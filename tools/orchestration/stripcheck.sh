@@ -11,15 +11,15 @@ set -u
 . "$(dirname "$0")/lib.sh"
 orch_parse_flags "$@" || exit $?
 HERE=$(cd "$(dirname "$0")" && pwd)
-for n in "${ARGS[@]}"; do
+for n in ${ARGS[@]+"${ARGS[@]}"}; do
   head=$(gh api "repos/$REPO_SLUG/pulls/$n" -q .head.sha)
   vline=$(orch_last_verdict "$n")
-  echo "$vline" | grep -q MERGE || { echo "$n NOT last verdict is not MERGE: $vline"; continue; }
+  orch_is_merge "$vline" || { echo "$n NOT last verdict is not MERGE: $vline"; continue; }
   vsha=$(echo "$vline" | grep -oE '[0-9a-f]{40}' | head -1)
   [ "$vsha" = "$head" ] && { echo "$n NOT already verdict at head"; continue; }
   git fetch -q origin "refs/pull/$n/head" 2>/dev/null; git fetch -q origin "$vsha" 2>/dev/null
   git merge-base --is-ancestor "$vsha" "$head" || { echo "$n NOT verdict sha not an ancestor of head (rewritten?)"; continue; }
-  merges=$(git rev-list --merges "$vsha..$head" | wc -l)
+  merges=$(git rev-list --merges "$vsha..$head" | wc -l | tr -d ' ')
   [ "$merges" -gt 0 ] && { echo "$n NOT $merges merge commit(s) since verdict (use mechcheck.sh)"; continue; }
   total=0; why=""; commits=0
   for c in $(git rev-list --reverse "$vsha..$head"); do

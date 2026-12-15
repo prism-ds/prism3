@@ -177,9 +177,12 @@ put docs/row.md '| row text <!-- DRAFT (#5316) --> <!-- src: x -->'
 put_lines docs/dd.md 'x // DRAFT (#5316)' '-- the reviewer must see this line go' 'end'
 put_lines docs/pp.md 'y // DRAFT (#5316)' 'end'
 put docs/hb.md 'md line  '
-put_lines src/str.ts 'const s = "DRAFT (#5316): hi";' 'const h = "<!-- DRAFT (#5316) -->";'
+put_lines src/str.ts 'const s = "// DRAFT (#5316): hi";' 'const h = "<!-- DRAFT (#5316) -->";'
 put docs/span.md 'show `<!-- DRAFT (#5316) -->` here'
 put docs/apos.md "| don't skip <!-- DRAFT (#5316) -->"
+put docs/plain.md 'DRAFT (#5316): visible words'
+put src/c.ts "f(); // it's done <!-- DRAFT (#5316) -->"
+put src/q.ts 'const q = "a \" b"; // DRAFT (#5316)'
 : >"$W/empty.txt"; printf '%s' 'tail // DRAFT (#5316)' >"$W/nonl.txt"; printf '%s\n' 'tail2 // DRAFT (#5316)' >"$W/withnl.txt"
 commit base; g branch -q base
 BASE=$(head_of)
@@ -293,10 +296,15 @@ spr s-pp; put_lines docs/pp.md 'y' '++ added unseen' 'end'; commit strip; setup_
 # ---- NOT: trailing whitespace trimmed on a line that held no marker (a markdown hard break is content)
 spr s-hb; do_strip_a; put docs/hb.md 'md line'; commit strip; setup_pr; expect strip-trailing-space-unrelated "^$N NOT changes more than markers: .*in docs/hb.md" "$(sc $N)"
 # ---- NOT: a marker inside a string literal or a markdown code span is content, not a comment
-spr s-str; put_lines src/str.ts 'const s = "hi";' 'const h = "<!-- DRAFT (#5316) -->";'; commit strip; setup_pr; expect strip-marker-in-string "^$N NOT changes more than markers: .*in src/str.ts" "$(sc $N)"
-spr s-str2; put_lines src/str.ts 'const s = "DRAFT (#5316): hi";' 'const h = "";'; commit strip; setup_pr; expect strip-html-marker-in-string "^$N NOT changes more than markers: .*in src/str.ts" "$(sc $N)"
+spr s-str; put_lines src/str.ts 'const s = "// hi";' 'const h = "<!-- DRAFT (#5316) -->";'; commit strip; setup_pr; expect strip-marker-in-string "^$N NOT changes more than markers: .*in src/str.ts" "$(sc $N)"
+spr s-str2; put_lines src/str.ts 'const s = "// DRAFT (#5316): hi";' 'const h = "";'; commit strip; setup_pr; expect strip-html-marker-in-string "^$N NOT changes more than markers: .*in src/str.ts" "$(sc $N)"
 spr s-span; put docs/span.md 'show `` here'; commit strip; setup_pr; expect strip-marker-in-md-code-span "^$N NOT changes more than markers: .*in docs/span.md" "$(sc $N)"
 spr s-apos; put docs/apos.md "| don't skip"; commit strip; setup_pr; expect strip-md-apostrophe-ok "^$N STRIP .*1 line\(s\) lost a marker" "$(sc $N)"
+# a "DRAFT (#N): " prefix counts only right after a comment opener; bare, it is visible prose
+spr s-plain; put docs/plain.md 'visible words'; commit strip; setup_pr; expect strip-prefix-without-comment-opener "^$N NOT changes more than markers: .*in docs/plain.md" "$(sc $N)"
+# once a comment has opened, an apostrophe in it does not open a string; an escaped quote does not close one
+spr s-cmt; put src/c.ts "f(); // it's done"; commit strip; setup_pr; expect strip-apostrophe-in-comment-ok "^$N STRIP .*1 line\(s\) lost a marker" "$(sc $N)"
+spr s-esc; put src/q.ts 'const q = "a \" b";'; commit strip; setup_pr; expect strip-escaped-quote-before-marker-ok "^$N STRIP .*1 line\(s\) lost a marker" "$(sc $N)"
 # ---- NOT: gates, verdicts, ancestry
 spr s-gt; do_strip_a; commit strip; setup_pr; gates "$H" failure; expect strip-gates-failure "^$N NOT gates=failure at head" "$(sc $N)"
 gates "$H" none; expect strip-gates-none "^$N NOT gates=none at head" "$(sc $N)"
@@ -340,7 +348,7 @@ PY
   mut enqueue.sh '[ "$g" != success ]' '[ "$g" != "$g" ]' enq-gates-failure
   mut enqueue.sh 'clean|blocked|unstable|has_hooks)' 'clean|blocked|unstable|has_hooks|dirty)' enq-state-dirty
   mut enqueue.sh 'grep -q "${h:0:8}"' 'grep -q ""' enq-verdict-other-head
-  mut enqueue.sh 'echo "$v" | grep -q "MERGE" &&' 'true &&' enq-verdict-changes
+  mut enqueue.sh 'orch_is_merge "$v" &&' 'true &&' enq-verdict-changes
   mut enqueue.sh 'if [ $DRY = 1 ]; then echo "$n ENQUEUE' 'if [ 0 = 1 ]; then echo "$n ENQUEUE' enq-dry-run-no-write
   mut enqueue.sh '-X DELETE' '-X GET' enq-enqueue-clears-then-sets
   mut enqueue.sh 'merge_method=squash' 'merge_method=merge' enq-enqueue-squash
@@ -351,7 +359,7 @@ PY
   mut mechcheck.sh '[ -z "$got" ] || [ "$got" = "$want" ] ||' 'true ||' mech-arm-content
   mut mechcheck.sh '[ "$plus" = "$minus" ] ||' 'true ||' mech-guide-noncitation
   mut mechcheck.sh '[ "$g" != success ]' '[ "$g" != "$g" ]' mech-gates-failure
-  mut mechcheck.sh 'echo "$vline" | grep -q MERGE ||' 'true ||' mech-verdict-changes
+  mut mechcheck.sh 'orch_is_merge "$vline" ||' 'true ||' mech-verdict-changes
   mut mechcheck.sh '[ "$vsha" = "$head" ] &&' 'false &&' mech-verdict-at-head
   mut mechcheck.sh 'packages/engine/out/*|' '' mech-generated
   mut mechcheck.sh 'if [ $POST = 1 ]' 'if [ 1 = 1 ]' mech-no-post-without-flag
@@ -361,18 +369,42 @@ PY
   mut stripcheck.sh '[ "$merges" -gt 0 ]' '[ "$merges" -gt 99 ]' strip-merge-commit
   mut stripcheck.sh '[ "$total" -eq 0 ]' '[ "$total" -eq 99 ]' strip-no-marker-removed
   mut stripcheck.sh '[ "$g" != success ]' '[ "$g" != "$g" ]' strip-gates-failure
-  mut stripcheck.sh 'echo "$vline" | grep -q MERGE ||' 'true ||' strip-verdict-changes
+  mut stripcheck.sh 'orch_is_merge "$vline" ||' 'true ||' strip-verdict-changes
   mut stripcheck.sh '[ -n "$why" ] &&' 'false &&' strip-changed-other-line
   mut stripcheck.sh '[ "$vsha" = "$head" ] &&' 'false &&' strip-verdict-at-head
   mut stripcheck.sh 'for c in $(git rev-list --reverse "$vsha..$head"); do' 'for c in $(git rev-list --reverse "$vsha..$head" | head -1); do' strip-second-commit-bad
   mut stripcheck.sh 'if [ $POST = 1 ]' 'if [ 1 = 1 ]' strip-no-post-without-flag
   mut stripcheck.sh 'if [ $DRY = 1 ]; then echo "(dry run)' 'if [ 0 = 1 ]; then echo "(dry run)' strip-post-dry-run-no-write
-  mut stripdiff.py "ok = len(want) == len(got) and all(w == g or w.rstrip() == g for w, g in zip(want, got))" 'ok = True' strip-changed-other-line
-  mut stripdiff.py 'elif HEADER_BAD.match(raw):' 'elif False:' strip-new-file
-  mut stripdiff.py 'elif HEADER_BAD.match(raw):' 'elif False:' strip-mode-change
+  mut stripdiff.py "ok = len(want) == len(got) and all(w == g or (marked and w.rstrip() == g) for (w, marked), g in zip(want, got))" 'ok = True' strip-changed-other-line
+  mut stripdiff.py 'elif in_header and HEADER_BAD.match(raw):' 'elif False:' strip-new-file
+  mut stripdiff.py 'elif in_header and HEADER_BAD.match(raw):' 'elif False:' strip-mode-change
   mut stripdiff.py "ok = ok and noeol['-'] == noeol['+']" 'pass' strip-eof-newline-added
-  mut stripdiff.py "return PREFIX.sub('', HTML.sub('', TRAIL.sub('', line)))" "return PREFIX.sub('', TRAIL.sub('', line))" strip-ok
+  mut stripdiff.py "    line = sub_outside_strings(HTML, '', line, md)
+" '' strip-ok
   mut stripdiff.py 'if s != m and ONLY.match(m):' 'if False:' strip-marker-only-line-deleted
+  # ---- #5401 review: verdict authors, the verdict word, pages, diff headers, whitespace, strings
+  AUTH='select((.author_association // "") as $a | ["OWNER", "MEMBER", "COLLABORATOR"] | index($a))
+        | '
+  mut lib.sh "$AUTH" '' enq-outsider-merge-ignored
+  mut lib.sh "$AUTH" '' enq-outsider-cannot-override-changes
+  mut lib.sh "$AUTH" '' mech-outsider-verdict-ignored
+  mut lib.sh "$AUTH" '' strip-outsider-verdict-ignored
+  mut lib.sh '["OWNER", "MEMBER", "COLLABORATOR"]' '["OWNER", "MEMBER"]' enq-verdict-from-COLLABORATOR-counts
+  mut lib.sh "split(\"\\n\")[0]' | tail -1" "split(\"\\n\")[0]'" enq-paginated-newest-wins
+  mut lib.sh "grep -oE '(— |: )(MERGE|CHANGES)' | head -1 | grep -q MERGE" 'grep -q MERGE' enq-heading-both-words
+  mut lib.sh "grep -oE '(— |: )(MERGE|CHANGES)' | head -1 | grep -q MERGE" 'grep -q MERGE' mech-heading-both-words
+  mut lib.sh "grep -oE '(— |: )(MERGE|CHANGES)' | head -1 | grep -q MERGE" 'grep -q MERGE' strip-heading-both-words
+  mut stripdiff.py "elif in_header and (raw.startswith(('index ', '--- ', '+++ ')) or raw == ''):" "elif (raw.startswith(('index ', '--- ', '+++ ')) or raw == ''):" strip-dashdash-line-deleted
+  mut stripdiff.py "elif in_header and (raw.startswith(('index ', '--- ', '+++ ')) or raw == ''):" "elif (raw.startswith(('index ', '--- ', '+++ ')) or raw == ''):" strip-plusplus-line-added
+  mut stripdiff.py '(marked and w.rstrip() == g)' 'w.rstrip() == g' strip-trailing-space-unrelated
+  mut stripdiff.py 'm.group(0) if in_string(line, m.start(), md) else m.expand(repl)' 'm.expand(repl)' strip-html-marker-in-string
+  mut stripdiff.py 'm.group(0) if in_string(line, m.start(), md) else m.expand(repl)' 'm.expand(repl)' strip-marker-in-md-code-span
+  mut stripdiff.py "PREFIX = re.compile(r'(//|/\*\*?|\*|#|<!--)(\s*)DRAFT" "PREFIX = re.compile(r'()()DRAFT" strip-prefix-without-comment-opener
+  mut stripdiff.py 'm.group(0) if in_string(line, m.start(), md) else m.expand(repl)' 'm.expand(repl)' strip-marker-in-string
+  mut stripdiff.py "quotes = '\`' if md else" "quotes = '\"\\'\`' if md else" strip-md-apostrophe-ok
+  mut stripdiff.py '            return False          # a comment opened' '            pass          # a comment opened' strip-apostrophe-in-comment-ok
+  mut stripdiff.py "                i += 2
+                continue" '                pass' strip-escaped-quote-before-marker-ok
   echo; echo "$MUT mutations, $MISS not caught"
   [ $MISS -eq 0 ] || RC=1
 fi

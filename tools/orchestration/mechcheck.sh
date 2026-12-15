@@ -6,21 +6,22 @@
 set -u
 . "$(dirname "$0")/lib.sh"
 orch_parse_flags "$@" || exit $?
-for n in "${ARGS[@]}"; do
+for n in ${ARGS[@]+"${ARGS[@]}"}; do
   head=$(gh api "repos/$REPO_SLUG/pulls/$n" -q .head.sha)
   vline=$(orch_last_verdict "$n")
-  echo "$vline" | grep -q MERGE || { echo "$n NOT last verdict is not MERGE: $vline"; continue; }
+  orch_is_merge "$vline" || { echo "$n NOT last verdict is not MERGE: $vline"; continue; }
   vsha=$(echo "$vline" | grep -oE '[0-9a-f]{40}' | head -1)
   [ "$vsha" = "$head" ] && { echo "$n NOT already verdict at head"; continue; }
   git fetch -q origin "refs/pull/$n/head" 2>/dev/null; git fetch -q origin "$vsha" 2>/dev/null
   git merge-base --is-ancestor "$vsha" "$head" || { echo "$n NOT verdict sha not an ancestor of head (rewritten?)"; continue; }
-  nonmerge=$(git rev-list --no-merges --first-parent "$vsha..$head" | wc -l)
+  nonmerge=$(git rev-list --no-merges --first-parent "$vsha..$head" | wc -l | tr -d ' ')
   [ "$nonmerge" -gt 0 ] && { echo "$n NOT $nonmerge non-merge commit(s) since verdict"; continue; }
   bad=""; files_all=""
   for m in $(git rev-list --merges --first-parent "$vsha..$head"); do
-    mapfile -t files < <(git show --remerge-diff --format= --name-only "$m" | sort -u)
-    files_all="$files_all ${files[*]}"
-    for f in "${files[@]}"; do
+    files=()   # bash 3.2 (macOS) has no mapfile
+    while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done < <(git show --remerge-diff --format= --name-only "$m" | sort -u)
+    files_all="$files_all ${files[*]+"${files[*]}"}"
+    for f in ${files[@]+"${files[@]}"}; do
       case "$f" in
         packages/engine/test-arms.txt) ;;
         packages/engine/test-arms/*)

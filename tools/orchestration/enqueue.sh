@@ -5,7 +5,7 @@
 set -u
 . "$(dirname "$0")/lib.sh"
 orch_parse_flags "$@" || exit $?
-for n in "${ARGS[@]}"; do
+for n in ${ARGS[@]+"${ARGS[@]}"}; do
   orch_in_file "$HOLDS" "^$n\$" && { echo "$n SKIP held (${HOLDS})"; continue; }
   # QFAIL: "N SHA" lines = this head failed in the merge queue for a real reason; never re-queue that head
   if orch_in_file "$QFAIL" "^$n "; then
@@ -23,7 +23,7 @@ for n in "${ARGS[@]}"; do
   for _ in 1 2 3; do [ "$st" != unknown ] && break; sleep "${ORCH_SLEEP:-4}"; st=$(gh api "repos/$REPO_SLUG/pulls/$n" -q .mergeable_state); done
   case "$st" in clean|blocked|unstable|has_hooks) ;; *) echo "$n SKIP state=$st"; continue;; esac
   v=$(orch_last_verdict "$n")
-  echo "$v" | grep -q "MERGE" && echo "$v" | grep -q "${h:0:8}" || { echo "$n SKIP no MERGE verdict at head ${h:0:8}"; continue; }
+  orch_is_merge "$v" && echo "$v" | grep -q "${h:0:8}" || { echo "$n SKIP no MERGE verdict at head ${h:0:8}"; continue; }
   if [ $DRY = 1 ]; then echo "$n ENQUEUE (dry run) $h"; continue; fi
   gh api -X DELETE "repos/$REPO_SLUG/pulls/$n/ccr/auto_merge" >/dev/null 2>&1
   echo "$n ENQUEUE $h $(gh api -X PUT "repos/$REPO_SLUG/pulls/$n/ccr/auto_merge" -f merge_method=squash 2>&1)"

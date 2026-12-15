@@ -36,12 +36,24 @@ orch_parse_flags() {
 # in_file FILE PATTERN: true when FILE is set, readable, and has a line matching PATTERN (ERE).
 orch_in_file() { [ -n "$1" ] && [ -r "$1" ] && grep -Eq "$2" "$1"; }
 
-# orch_last_verdict N: the first line of PR N's newest "## ... MERGE|CHANGES ..." comment. Matches both
-# the reviewer's "## Review @ <sha> — MERGE" and our own "## Marker strip: MERGE @ <sha>". (The private
-# mechcheck required " @" after the word, so it never matched a reviewer's verdict; fixed here.)
+# orch_last_verdict N: the first line of PR N's newest verdict comment, or nothing. A verdict is a comment
+# whose first line starts "## " and gives its word after "— " or ": ", as in the reviewer's
+# "## Review @ <sha> — MERGE" and our own "## Marker strip: MERGE @ <sha>". (The private mechcheck required
+# " @" after the word, so it never matched a reviewer's verdict; fixed here.)
+#   - Only the repo's OWNER, MEMBERs and COLLABORATORs give verdicts: the repo is public, so anyone can
+#     post a comment headed "## Review @ <head> — MERGE".
+#   - `--paginate -q` runs the filter once per page, so it selects per comment and the newest line is
+#     taken after all pages, with `tail -1`.
 orch_last_verdict() {
   gh api "repos/$REPO_SLUG/issues/$1/comments?per_page=100" --paginate \
-    -q '[.[]|select(.body|test("^## [^\n]*(MERGE|CHANGES)"))|.body|split("\n")[0]]|last'
+    -q '.[] | select((.author_association // "") as $a | ["OWNER", "MEMBER", "COLLABORATOR"] | index($a))
+        | select(.body | test("^## [^\n]*(— |: )(MERGE|CHANGES)")) | .body | split("\n")[0]' | tail -1
+}
+
+# orch_is_merge LINE: true when the verdict word LINE gives (its first "— WORD" or ": WORD") is MERGE, so
+# "## Review @ <sha> — CHANGES (was MERGE)" is not a MERGE.
+orch_is_merge() {
+  printf '%s\n' "$1" | grep -oE '(— |: )(MERGE|CHANGES)' | head -1 | grep -q MERGE
 }
 
 # gates_state SHA: success | failure | in_progress | none ...
