@@ -22556,33 +22556,29 @@ arm: {
       const taParts = textarea.anatomy!.parts;
       const withTa = (over: Record<string, unknown>) => ({ ...textarea, anatomy: { ...textarea.anatomy!, parts: { ...taParts, ...over } } }) as ComponentDef;
       const findIn = (n: AnatomyPlan['root'], name: string): AnatomyPlan['root'] | undefined => n.name === name ? n : n.children.map((c) => findIn(c, name)).find(Boolean);
-      const root = figmaAnatomySet(textarea, {})[0].root;
+      // #5424: the member that draws both, `footer=both`; the footer row carries the stack gap above it.
+      const root = figmaAnatomySet(textarea, {}).find((p) => p.coord.footer === 'both')!.root;
+      const ft = findIn(root, 'footer');
       const cc = findIn(root, 'counterCell');
       const mc = findIn(root, 'messageCell');
-      // #5424: no message row; the two cells sit in the body under the control, and NEITHER grows (in the column a
-      // grow would take the field's height). Each binds the stack gap above itself only.
-      ok(!findIn(root, 'messageRow') && mc?.layoutGrow === undefined && cc?.layoutGrow === undefined && cc?.bound.paddingTop === 'space/100' && mc?.bound.paddingTop === 'space/100'
-        && cc?.bound.paddingBottom === undefined && mc?.bound.paddingBottom === undefined,
-        `textarea grow/paddingTop: no message row (#5424), neither the message cell (layoutGrow ${String(mc?.layoutGrow)}) nor the counter cell (${String(cc?.layoutGrow)}) grows, and both cells bind the stack gap ABOVE only (top ${String(cc?.bound.paddingTop)}/${String(mc?.bound.paddingTop)}, bottom ${String(cc?.bound.paddingBottom)}/${String(mc?.bound.paddingBottom)})`);
+      ok(mc?.layoutGrow === true && cc?.layoutGrow === undefined && ft?.bound.paddingTop === 'space/100' && ft?.bound.paddingBottom === undefined
+        && cc?.bound.paddingTop === undefined && mc?.bound.paddingTop === undefined,
+        `textarea grow/paddingTop: at footer=both the message cell grows (layoutGrow ${String(mc?.layoutGrow)}), the counter cell does not (${String(cc?.layoutGrow)}), and the footer binds the stack gap ABOVE only (top ${String(ft?.bound.paddingTop)}, bottom ${String(ft?.bound.paddingBottom)}); neither cell pads (${String(mc?.bound.paddingTop)}/${String(cc?.bound.paddingTop)})`);
       const refuses = (d: ComponentDef, ...res: RegExp[]) => validateComponentDef(d).errors.some((e) => res.every((r) => r.test(e)));
       ok(refuses(withTa({ counter: { ...taParts.counter, grow: true } }), /declares 'grow'/, /only a 'box'/),
         "'grow' on a NON-box part is refused BY NAME");
-      // The #989 silent no-op, on a row textarea no longer has (#5424): a HUGGING row around the two cells, the
-      // message cell growing in it, with no crossAxisFill. The row is built here, so the refusal still fires by name.
+      // The #989 silent no-op: the footer HUGGING, with no crossAxisFill, around the growing message cell.
       ok(refuses(withTa({
-        body: { ...taParts.body, children: ['control', 'row'] },
-        row: { kind: 'box', layout: { direction: 'row', align: 'start', justify: 'end', sizing: { x: 'hug', y: 'hug' } }, children: ['messageCell', 'counterCell'] },
-        messageCell: { ...taParts.messageCell, crossAxisFill: undefined, grow: true },
-        counterCell: { ...taParts.counterCell, crossAxisFill: undefined, layout: { ...taParts.counterCell.layout!, sizing: { x: 'hug', y: 'hug' } } },
+        footer: { ...taParts.footer, crossAxisFill: undefined, layout: { ...taParts.footer.layout!, sizing: { x: 'hug', y: 'hug' } } },
       }), /declares 'grow'/, /does not bound its main axis/),
         "'grow' under a row that is neither floored, fixed nor stretched across a column is refused BY NAME — the #989 silent no-op; a HUGGING row with no crossAxisFill fires it, so a row's fill is load-bearing");
       ok(refuses(withTa({ container: { ...taParts.container, grow: true } }), /anatomy ROOT and declares 'grow'/),
         "'grow' on the anatomy root is refused BY NAME");
       ok(refuses(withTa({ counter: { ...taParts.counter, paddingTop: 'root-gap' } }), /declares 'paddingTop'/, /only a 'box'/),
         "'paddingTop' on a NON-box part is refused BY NAME");
-      ok(refuses(withTa({ messageCell: { ...taParts.messageCell, layout: undefined } }), /declares 'paddingTop'/, /binds no 'layout'/),
+      ok(refuses(withTa({ footer: { ...taParts.footer, layout: undefined } }), /declares 'paddingTop'/, /binds no 'layout'/),
         "'paddingTop' on a box with no layout is refused BY NAME");
-      ok(refuses(withTa({ messageCell: { ...taParts.messageCell, padding: { block: 'pad-y', inlineLabel: 'pad-x' } } }), /both 'padding' and 'paddingTop'/),
+      ok(refuses(withTa({ footer: { ...taParts.footer, padding: { block: 'pad-y', inlineLabel: 'pad-x' } } }), /both 'padding' and 'paddingTop'/),
         "'paddingTop' beside 'padding' is refused BY NAME");
     }
 
@@ -31802,7 +31798,7 @@ arm: {
         const FLOORS = new Map<ComponentDef, RegExp[]>([
           // #2292: each field's ROOT is built 320 wide (FIXED across) on both hosts, and the bordered control FILLS
           // it — FIXED along its row with the column's STRETCH (textarea's through `body`, which stretches too).
-          [textarea, [/\/body\/counterCell HORIZONTAL p:FIXED c:AUTO align:STRETCH /, /\/body\/messageCell VERTICAL p:AUTO c:FIXED align:STRETCH /, /\/message undefined p:FIXED .*align:STRETCH /, /\/label undefined p:FIXED .*align:STRETCH /,
+          [textarea, [/\/body\/footer HORIZONTAL p:FIXED c:AUTO align:STRETCH /, /\/footer\/messageCell VERTICAL p:AUTO c:FIXED align:INHERIT grow:1 /, /\/message undefined p:FIXED .*align:STRETCH /, /\/label undefined p:FIXED .*align:STRETCH /,
             new RegExp(`^/[^/]+/[^/]+ VERTICAL p:AUTO c:FIXED .* w:${BUILD_W}$`), /\/body VERTICAL p:AUTO c:FIXED align:STRETCH /, /\/body\/control HORIZONTAL p:FIXED c:AUTO align:STRETCH /]],
           [checkboxGroup, [/\/row1 undefined p:FIXED .*align:STRETCH /, /\/label undefined p:FIXED .*align:STRETCH /]],
           // radio-group is checkbox-group's twin (#1475), so its row and label stretch the same way (#1757 re-review).

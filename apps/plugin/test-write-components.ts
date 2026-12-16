@@ -4342,7 +4342,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const buildTextarea = async (m: Metrics, def: ComponentDef = textarea) => {
     const defs = componentDefs.map((d) => (d.id === 'textarea' ? def : d));
     // The textarea's medium column (#2266): the 24 members these arms were written for, 28 since #2318.
-    const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP }).filter((p) => d.id !== 'textarea' || p.size === 'medium');
+    // #5424: at footer=none, the column these arms measure; the footer's own arms are below.
+    const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP }).filter((p) => d.id !== 'textarea' || (p.size === 'medium' && p.coord.footer === 'none'));
     const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
     const f = fullFor(all);
     const page: Page = { children: [] };
@@ -4391,10 +4392,11 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     `textarea rows MUTATION: with both text layers' \`lines\` removed the control is ONE line tall, ${lineOf(REF_LEGACY)} + 2 × ${PAD_Y} + 2 × ${BORDER_Y} (got [${bare.heights.join(', ')}]) — so the arms above measure the reserved rows, not a hug that happens to agree`);
 }
 
-// ---- THE TEXTAREA'S RESIZE GRIP AND CHARACTER COUNTER (owner decisions (c) and (d), 2026-09-25) ------
+// ---- THE TEXTAREA'S RESIZE GRIP AND ITS FOOTER (owner decisions (c) and (d), 2026-09-25; #5424, 2026-12-15) ----
 // (c) a grip glyph pinned into the control's bottom-right corner behind a `resize handle` boolean, ON by
-// default; (d) a counter caption trailing the message behind a `character count` boolean, OFF by default.
-// Neither may move a box: the grip is out of the flow, and the counter is a caption beside a caption.
+// default; (d) a counter caption at the field's end edge, off by default. Since #5424 the message and the
+// counter are drawn by ONE `footer` variant property, `none | message | count | both`, each value exact: no
+// hidden layer, no empty band, and at `both` the message at the start and the counter at the end of one line.
 //
 // Driven through the REAL executor, dependency-first into one live file, with the shim's `layoutModel`
 // (a hidden child takes no cell, as on the host). ORACLES AUTHORED HERE (docs/34): the panel names and their
@@ -4403,9 +4405,10 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // corner is worked by hand from the control's measured box. Never read off the def or the plan.
 //
 // The mutations each arm exists to catch, by name: the grip left IN the flow (no `layoutPositioning`) fails
-// `textarea grip corner` and `textarea grip footprint`; the counter defaulted ON fails `textarea counter
-// default`; the stack gap moved from the cells back onto the column above the row fails `textarea counter
-// footprint` on the neither combination.
+// `textarea grip corner` and `textarea grip footprint`; the footer built at `none` too (its `presentWhen` dropped)
+// fails `textarea footer layers` and `textarea footer footprint`; the footer a column (the counter under the
+// message) fails `textarea footer one line` and `textarea footer footprint`; the footer packed to its start fails
+// `textarea footer one line` at `count`.
 {
   const textarea = componentDefs.find((d) => d.id === 'textarea')!;
   const GRIP = varValue('icon/size/xs');              // the smallest icon rung, as the shim binds it
@@ -4444,10 +4447,11 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   };
   const box = (n: Node | undefined) => (n ? `${Math.round((n.width as number) * 1000) / 1000}x${Math.round((n.height as number) * 1000) / 1000}` : 'absent');
 
-  const buildIt = async (def: ComponentDef, captionBox: number) => {
+  const buildIt = async (def: ComponentDef, captionBox: number, footers: readonly string[] = ['none']) => {
     const defs = componentDefs.map((d) => (d.id === 'textarea' ? def : d));
-    // The textarea's medium column (#2266): the 24 members these arms were written for, 28 since #2318.
-    const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP }).filter((p) => d.id !== 'textarea' || p.size === 'medium');
+    // The textarea's medium column (#2266): the 24 members these arms were written for, 28 since #2318, at each
+    // footer value asked for (#5424): the grip's arms read footer=none, the footer's arms all four.
+    const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP }).filter((p) => d.id !== 'textarea' || (p.size === 'medium' && footers.includes(String(p.coord.footer))));
     const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
     const f = fullFor(all);
     const page: Page = { children: [] };
@@ -4519,75 +4523,81 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   ok(b.members.length === 28 && gripFoot.length === 0,
     `textarea grip footprint: the control and the member measure alike with the grip on and off, on all 28 members (${gripFoot.length} moved — ${gripFoot[0] ?? 'none'})`);
 
-  // ---- the counter and the message: two INDEPENDENT booleans (the owner's answer 2, 2026-09-25) ----
-  // Each switch drives its own layer, and neither layer holds the other, so all four combinations exist.
-  const count = boolProp(b.set, 'character count');
-  const msg = boolProp(b.set, 'message');
-  const refOf = (n: Node | undefined) => (n?.componentPropertyReferences as Record<string, string> | null)?.visible;
-  const holder = (m: Node, key: string | undefined): Node | undefined => {
-    const walk = (n: Node): Node | undefined => {
-      if (refOf(n) === key) return n;
-      for (const c of (n.children as Node[] | undefined) ?? []) { const f = walk(c); if (f) return f; }
-      return undefined;
-    };
-    return key ? walk(m) : undefined;
-  };
-  const counters = b.members.map((m) => find(m, 'counter'));
-  const countLayers = b.members.map((m) => holder(m, count?.key));
-  const msgLayers = b.members.map((m) => holder(m, msg?.key));
-  ok(count?.type === 'BOOLEAN' && count.defaultValue === false
-    && countLayers.every((l, i) => l && l.visible === false && find(l, 'counter') === counters[i]),
-    `textarea counter default: a 'character count' BOOLEAN defaulting to false drives a layer holding the counter, and all 24 members build it hidden (${JSON.stringify(count)}; ${countLayers.filter((l) => l && l.visible === false).length} hidden)`);
-  ok(msg?.type === 'BOOLEAN' && msg.defaultValue === false
-    && msgLayers.every((l, i) => l && l.visible === false && find(l, 'message') !== undefined && !find(l, 'counter') && !find(countLayers[i], 'message')),
-    `textarea counter independent: the 'message' BOOLEAN (default false, #2926) drives a layer holding the message and NOT the counter, and the counter's layer holds no message, on all 28 members (${JSON.stringify(msg)})`);
-  const bodies = b.members.map((m) => find(m, 'body'));
-  // #5424 (was #1751's row): no row holds the two layers, since a row whose children are all hidden keeps its size
-  // on the host. The counter's layer is the body's LAST child, stretched across it, FIXED along its width and packed
-  // to its END (MAX), so the counter trails with the message on or off; the message's layer stretches above it.
-  // Neither grows: in a column a grow would take the field's height.
-  ok(b.members.every((m, i) => !find(m, 'messageRow') && bodies[i] && (bodies[i]!.children as Node[]).at(-1) === countLayers[i]
-      && (bodies[i]!.children as Node[]).at(-2) === msgLayers[i]
-      && countLayers[i]!.layoutAlign === 'STRETCH' && countLayers[i]!.primaryAxisSizingMode === 'FIXED' && countLayers[i]!.primaryAxisAlignItems === 'MAX'
-      && msgLayers[i]!.layoutAlign === 'STRETCH' && !countLayers[i]!.layoutGrow && !msgLayers[i]!.layoutGrow),
-    `textarea counter row: on all 24 members there is no message row; the counter's layer is the body's LAST child, after the message's, stretched across the body, FIXED along its width and justified to its end (MAX), and neither layer grows, so the counter trails with the message on or off`);
-  ok(counters.every((c) => c && c.characters === '0 / 200'),
-    `textarea counter text: the counter reads "0 / 200", the def's counter format (${counters[0]?.characters})`);
+  // ---- the footer: ONE variant property, four values (owner decision, 2026-12-15, #5424) ----
+  // The names are the owner's, typed here; the panel spells them lowercase (Q345).
+  const FOOTERS = ['none', 'message', 'count', 'both'];
+  const footerOf = (m: Node) => /(?:^|, )footer=([a-z]+)/.exec(m.name as string)?.[1];
+  const fb = await buildIt(textarea, GRIP - 1, FOOTERS);
+  const fdefs = ((fb.set as any)?.componentPropertyDefinitions ?? {}) as Record<string, { type: string; variantOptions?: string[] }>;
+  const fkey = Object.keys(fdefs).find((k) => k.split('#')[0] === 'footer');
+  const perValue = FOOTERS.map((v) => fb.members.filter((m) => footerOf(m) === v).length);
+  ok(fb.r.misses.length === 0 && fkey !== undefined && fdefs[fkey].type === 'VARIANT' && JSON.stringify([...(fdefs[fkey].variantOptions ?? [])].sort()) === JSON.stringify([...FOOTERS].sort())
+    && perValue.every((n) => n === 28) && !boolProp(fb.set, 'message') && !boolProp(fb.set, 'character count'),
+    `textarea footer property: the set has one 'footer' VARIANT property valued ${FOOTERS.join(', ')}, 28 members at each, and no 'message' or 'character count' switch (${JSON.stringify(fkey ? fdefs[fkey] : null)}; ${perValue.join('/')}; misses ${fb.r.misses[0] ?? 'none'})`);
 
-  // ---- the four combinations, each with no stray row or gap, with the caption's line box under and over
-  // the glyph. The expected height is worked here from the stack gap (the shim's `space/100`, the field's
-  // `root-gap`) and the measured label, control, message and counter: neither → label + gap + control; any
-  // shown → that plus ONE gap plus the taller of what is shown. Never read off the def or the plan.
+  // What each value draws, and nothing more: no layer under the box is hidden, at any value.
+  const DRAWS: Record<string, string[]> = { none: [], message: ['message'], count: ['counter'], both: ['message', 'counter'] };
+  const hidden = (n: Node): string[] => [...(n.visible === false ? [String(n.name)] : []), ...((n.children as Node[] | undefined) ?? []).flatMap(hidden)];
+  const layersOff: string[] = [];
+  for (const m of fb.members) {
+    const v = footerOf(m)!;
+    const foot = find(m, 'footer');
+    const drawn = ['message', 'counter'].filter((name) => find(m, name));
+    const hid = foot ? hidden(foot) : [];
+    if (JSON.stringify(drawn) !== JSON.stringify(DRAWS[v]) || (v === 'none') !== !foot || hid.length)
+      layersOff.push(`${m.name}: draws [${drawn.join(', ')}], footer ${foot ? 'built' : 'absent'}, hidden [${hid.join(', ')}]`);
+  }
+  ok(fb.members.length === 112 && layersOff.length === 0,
+    `textarea footer layers: none builds no footer; message draws the message, count the counter, both the two; no layer under the box is hidden, on all 112 members (${layersOff.length} off — ${layersOff[0] ?? 'none'})`);
+
+  const counters = fb.members.map((m) => find(m, 'counter')).filter(Boolean) as Node[];
+  ok(counters.length === 56 && counters.every((c) => c.characters === '0 / 200'),
+    `textarea counter text: the counter reads "0 / 200", the def's counter format, on the 56 members that draw it (${counters.length}; ${counters[0]?.characters})`);
+
+  // One line under the box: the message starts the footer, and the counter ends it, at the field's end edge, level
+  // with the message's top. Worked from the measured control and cells, never the def or the plan.
+  const near = (a: number, c: number) => Math.abs(a - c) < 1e-6;
+  const lineOff: string[] = [];
+  for (const m of fb.members) {
+    const v = footerOf(m)!;
+    if (v === 'none') continue;
+    const ctl = find(m, 'control'), foot = find(m, 'footer'), mc = find(m, 'messageCell'), cc = find(m, 'counterCell');
+    if (!ctl || !foot) { lineOff.push(`${m.name}: incomplete`); continue; }
+    const fw = foot.width as number;
+    const endsAtEdge = !cc || (near(fw, ctl.width as number) && near((cc.x as number) + (cc.width as number), fw));
+    const startsAtStart = !mc || near(mc.x as number, 0);
+    const level = !mc || !cc || (near(mc.y as number, cc.y as number) && (mc.x as number) + (mc.width as number) <= (cc.x as number) + 1e-6);
+    if (!(endsAtEdge && startsAtStart && level))
+      lineOff.push(`${m.name}: footer ${fw} (control ${ctl.width}); message cell ${mc ? `${mc.x},${mc.y} ${mc.width}` : '-'}; counter cell ${cc ? `${cc.x},${cc.y} ${cc.width}` : '-'}`);
+  }
+  ok(fb.members.length === 112 && lineOff.length === 0,
+    `textarea footer one line: at message, count and both the footer spans the field; the message starts it, the counter ends it at the field's end edge, and at both the two sit side by side, tops level, on all 84 members that draw a footer (${lineOff.length} off — ${lineOff[0] ?? 'none'})`);
+
+  // ---- each value's height, with the caption's line box under and over the glyph. Worked here from the stack
+  // gap (the shim's `space/100`, the field's `root-gap`) and the measured label, control, message and counter:
+  // none → label + gap + control; message or count → that plus ONE gap plus what it shows; both → that plus one
+  // gap plus the taller of the two, since they share a line. Never read off the def or the plan.
   const GAP = varValue('space/100');
   for (const captionBox of [GRIP - 1, GRIP + 4]) {
-    const bb = captionBox === GRIP - 1 ? b : await buildIt(textarea, captionBox);
+    const bb = captionBox === GRIP - 1 ? fb : await buildIt(textarea, captionBox, FOOTERS);
     const off: string[] = [];
     let cells = 0;
     for (const m of bb.members) {
-      const cl = holder(m, count?.key);
-      const ml = holder(m, msg?.key);
+      const v = footerOf(m)!;
       const label = find(m, 'label');
       const ctl = find(m, 'control');
       const message = find(m, 'message');
       const counter = find(m, 'counter');
-      if (!cl || !ml || !label || !ctl || !message || !counter) { off.push(`${m.name}: incomplete`); continue; }
+      if (!label || !ctl || (DRAWS[v].includes('message') && !message) || (DRAWS[v].includes('counter') && !counter)) { off.push(`${m.name}: incomplete`); continue; }
       const base = (label.height as number) + GAP + (ctl.height as number);
-      for (const [showMsg, showCount] of [[true, false], [false, true], [true, true], [false, false]] as const) {
-        ml.visible = showMsg;
-        cl.visible = showCount;
-        const shown = [showMsg ? (message.height as number) : 0, showCount ? (counter.height as number) : 0];
-        // #5424: the two stack under the control, each with its own gap above it (the row they shared kept its
-        // height with both off). So each shown part adds one gap and its own height.
-        const want = base + (showMsg ? GAP + shown[0] : 0) + (showCount ? GAP + shown[1] : 0);
-        const got = m.height as number;
-        if (Math.abs(got - want) > 1e-6) off.push(`${m.name} message ${showMsg ? 'on' : 'off'}, count ${showCount ? 'on' : 'off'}: ${got}, want ${want}`);
-        else cells++;
-      }
-      ml.visible = true;
-      cl.visible = false;
+      const shown = [message ? (message.height as number) : 0, counter ? (counter.height as number) : 0];
+      const want = v === 'none' ? base : base + GAP + Math.max(...shown);
+      const got = m.height as number;
+      if (Math.abs(got - want) > 1e-6) off.push(`${m.name}: ${got}, want ${want}`);
+      else cells++;
     }
-    ok(bb.members.length === 28 && bb.r.misses.length === 0 && off.length === 0 && cells === 112,
-      `textarea counter footprint (caption line box ${captionBox}, glyph ${GRIP}): message only, counter only, both and neither each measure label + gap + control, plus one gap and its own height for each part shown, and neither measures label + gap + control exactly (#5424), on all 28 members (${cells}/96; ${off.length} off — ${off[0] ?? 'none'})`);
+    ok(bb.members.length === 112 && bb.r.misses.length === 0 && off.length === 0 && cells === 112,
+      `textarea footer footprint (caption line box ${captionBox}, glyph ${GRIP}): none measures label + gap + control exactly, with no band under the box; message and count add one gap and what they show; both adds one gap and the taller of the two, on one line, on all 112 members (${cells}/112; ${off.length} off — ${off[0] ?? 'none'})`);
   }
 }
 
