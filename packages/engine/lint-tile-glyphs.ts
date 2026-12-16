@@ -151,11 +151,12 @@ const APPROVED: Readonly<Record<string, string>> = {
     'animation-style': '9a7d3eb570067bfa', // DRAFT (#5381)
     // #5381 follow-up (owner answers 2026-12-15): the collections redrawn by value type (Q5381.1), string and boolean
     // drawn (Q5381.3 B), and a mode (Q5381.5), computed from `docs/superpowers/5381-glyphs-2/build-5381b.mjs` on
-    // `claude/5381-collection-glyph-drawings` by that file's own digest. Each waits for the owner's approval.
-    'color-collection': '051c2b232813650a', // DRAFT (#5381)
-    'number-collection': '51390aa82f89d446', // DRAFT (#5381)
-    'string-collection': '9315f57e58d549fe', // DRAFT (#5381)
-    'boolean-collection': '96978c7a246ca1d0', // DRAFT (#5381)
+    // `claude/5381-collection-glyph-drawings` by that file's own digest; the four collections are its second pass (each
+    // type's mark alone, owner 2026-12-16). Each waits for the owner's approval.
+    'color-collection': 'b1d338ef94448240', // DRAFT (#5381)
+    'number-collection': '869c960bc0a16306', // DRAFT (#5381)
+    'string-collection': 'eb6848e5f427fcea', // DRAFT (#5381)
+    'boolean-collection': '909c2057bb1bc98d', // DRAFT (#5381)
     'mode': '15f1b5652c469ca1', // DRAFT (#5381)
 };
 
