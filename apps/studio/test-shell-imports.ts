@@ -501,7 +501,9 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
     ok(new RegExp(`\\b${fn}\\(`).test(src), `src/preview/${name}.ts draws Color › ${page}'s ${file} section through the shared ${fn}()`);
     ok(idx.includes(`from './${file}'`), `preview/sections/index.ts exports the ${file} section from ./${file}`);
   }
-  ok(!/\bdisabledSection\(/.test(intSrc), `#4804: src/preview/interactive.ts draws no Disabled section (it moved to Color › Contrast with its levers)`);
+  // #5428 (the owner's decisions of 2026-12-16): the disabled colors' rows sit below Links on Color › Interactive, so its
+  // preview draws the shared Disabled section again, through the same function (Q23), as well as Contrast's.
+  ok(/\bdisabledSection\(/.test(intSrc), `#5428: src/preview/interactive.ts draws the shared Disabled section through disabledSection(), beside its Disabled colors rows`);
   ok(/\blinksSection\(/.test(intSrc) && idx.includes(`from './links'`), 'src/preview/interactive.ts draws the Links section through the shared linksSection() (preview/sections/links)');
   const ownDisabledTitle = /palSection\(\s*'Disabled'/.test(mainSrc);
   ok(!ownDisabledTitle, `src/main.ts draws no "Disabled" section of its own${ownDisabledTitle ? " — main.ts defines its own \"Disabled\" section (palSection('Disabled', …)): the Style guide would drift from Color › Interactive" : ''}`);
