@@ -672,17 +672,6 @@ compares them in nine categories — binding presence and target, per-mode value
 scope/type, structure, contrast re-measured on the file's own colors, generator staleness, and the style
 definitions' own interiors.
 
-**The config is an INPUT (#1569), and that is the load-bearing thing about `expected.ts`.** A committed
-brand (`expected.ts aurora`) reads `out/figma/<brand>/`; a supplied brief (`--design <path>`, which is
-what the studio's "Export design.md" writes and what Apply actually posted) is projected through
-`figmaArtifacts(theme)` instead — the function `regen` writes through, so it is the same emission reached
-two ways, measured byte-identical for all 27 aurora artifacts and all 26 ref-standard ones. Without the flag,
-every lever an operator moved before applying reads as drift: one real scan went from 62 `high` findings
-outside category (a) to 1 with nothing about the file changed. Do **not** make this easier by inferring
-the config from the `actual.json` — `docs/34` shape 1: the expectation would then agree with the file by
-construction and report clean over the drift it exists to find. The config is what the emitter was TOLD,
-which is why it can only come from upstream of the file.
-
 **P2 closes the loop — build, scan, FIX, re-scan — and the safe/unsafe boundary is the whole design
 (#1553 P2).** `fix.ts` emits a `FixPlan` and applies nothing; the writes are the operator's, through one
 `figma_execute` in the README, dry run first. Exactly two op shapes are safe: (c) `setValueForMode` back to
@@ -703,13 +692,6 @@ moved levers** at every coordinate #1569 makes read as drift, so every such plan
 in its `notes` saying which config it was built at. A false positive in a report is noise; the same one in a
 plan is a write.
 
-**No gate sibling, and the reason is the subject rather than the difficulty.** The thing it measures is a
-Figma document, which is not in CI and is not owned by this repo: a designer nudging a value is a real
-finding and not a defect any commit here can fix. So it exits 0 carrying findings. What *is* gated is the
-harness's own correctness — `diff.ts --selftest` over committed fixtures, `expected.ts --selftest` over the
-two `fixtures/levers-*.design.md` configs, `fix.ts --selftest` over the hand-written `fix-manifest.json`,
-and `mutations.sh` behind all three — and those are self-checks the author runs, not CI steps.
-
 **The one thing to read before editing it: `state.ts`.** It holds the join key (`bindKey`, `canonValue`,
 `rootOf`, `instanceKey`, `underInstance`) for BOTH producers, and that is not tidiness. A join key computed
 two ways is not a noisier diff, it is a useless one — `binding-audit/reconcile.ts` one directory over
@@ -717,12 +699,3 @@ compares an `AnatomyPlan`'s pre-materialization names against a live file's mate
 5,433 of 5,433 *correct* bindings as WRONG-TOKEN (#1511). Plan names therefore resolve by **lookup**, never
 by `${root}/` concatenation, and the brand root is derived (`rootOf` throws rather than picking) because
 the root is itself a brand lever.
-
-**Where its lenience lives, and why that differs from `binding-audit/`.** Three plan/file differences are
-the same fact spelled two ways — a uniform `strokeWeight` against Figma's four per-side fields,
-`descendantFills` one level down, and bindings inherited through an INSTANCE. All three are reconciled in
-`diff.ts` and none in the reader, because only the diff knows what was PLANNED at a coordinate;
-`binding-audit/` put its one lenience in the reader and its README records the two weaknesses that
-followed. The instance case is suppressed and **counted** — 2,705 in aurora — and the count prints as a
-note, which is why `Report` carries both `unevaluated` (a blind spot) and `notes` (a judgement with its
-number). A suppression with no number attached to it is indistinguishable from a broken arm.
