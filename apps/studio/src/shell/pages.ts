@@ -39,6 +39,16 @@ export const CONTRAST_INTRO = 'How contrast is checked, and how strict buttons a
 export const FLOOR_HEADING = 'Contrast background';
 /** The Disabled copy, the Style guide's own, shared by the shared Disabled section and the levers' (Q23, Q51). */
 export const DISABLED_DESC = 'One set of disabled colors for every control, with no inverse version.';
+/** The disabled colors (#5428; the owner's decisions of 2026-12-16): the section on Color › Interactive, below Links,
+ *  the follow mark on a row that follows another until overridden, and Color › Contrast's line to the section. Its
+ *  description is `DISABLED_DESC` (Q23: the levers' copy is the preview section's). DRAFT (#5428), for the owner. */
+export const DISABLED_COLORS_COPY = {
+  title: 'Disabled colors',
+  follows: (name: string): string => `follows ${name.toLowerCase()}`,
+  linkLabel: 'Disabled colors',
+  linkValue: (n: number): string => n === 0 ? 'Auto' : `${n} picked`,
+  link: 'Pick on Interactive',
+} as const;
 /** The Interactive levers section's intro (owner decision Q53, APPROVED). */
 /** Color › Interactive's settings card (#3335, the owner's Q3335.1 A). DRAFT, for the owner's final read. */
 export const INTERACTIVE_SETTINGS_COPY = { title: 'Interactive settings', desc: 'Every button set, in every mode.' } as const;
@@ -271,6 +281,13 @@ export const DOMAINS = [
               { ctl: 'linkFamilies', schemaOnly: ['overrides'], drive: 'link' },
             ],
           },
+          {
+            // #5428 (the owner's decisions of 2026-12-16): the disabled colors, one row per role, below Links. The Disabled
+            // strength stays on Color › Contrast, which links here. The description is the preview's Disabled section's (Q23).
+            title: DISABLED_COLORS_COPY.title, desc: DISABLED_DESC, rows: [
+              { ctl: 'disabledColors', schemaOnly: ['overrides'], drive: 'disabled' },
+            ],
+          },
         ],
         // S5.2: moved. Its levers are `domains/color-interactive.ts`, its preview `preview/interactive.ts`.
         status: 'new',
@@ -297,6 +314,8 @@ export const DOMAINS = [
             title: 'Disabled', desc: DISABLED_DESC, rows: [
               { ctl: 'disabledSwitch', keys: ['disabledStrategy'], drive: 'disabled' },
               { ctl: 'disabledMin', keys: ['disabledMin'], drive: 'disabled' },
+              // #5428: the line to the disabled colors on Color › Interactive.
+              { ctl: 'disabledColorsLink', drive: 'disabled' },
             ],
           },
         ],

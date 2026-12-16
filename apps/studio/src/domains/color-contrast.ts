@@ -28,9 +28,10 @@ import {
   SURFACE_TOKENS, clearFloorReset, hasSubtleInks, floorAutoFollows, floorAutoLabel, floorAutoShortLabel, floorGroundSteps, floorGroups, floorResetNotice, rolesIn,
   setSurfaceFloor, stepHex, stepOfPath, stepsOf, surfaceSourceOf,
 } from '../state/fills-input';
-import { setLever, setStrictInteractiveContrast, setStatusSubtleInks } from '../state/interactive-input';
+import { DISABLED_ROWS, setLandOnDisabledColors, setLever, setStrictInteractiveContrast, setStatusSubtleInks } from '../state/interactive-input';
+import { homeLine } from '../ui/home-line';
 import { floorNoneText } from '../state/floor-refusal';
-import { DOMAINS, FLOOR_HEADING, type PageData, type Section } from '../shell/pages';
+import { DISABLED_COLORS_COPY, DOMAINS, FLOOR_HEADING, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
 import { choice, keepFocus, leverBlock, leverOf, markRefused, pageEdit, promoteLever, stateLine, subLine, switchButton, type LeverBlock } from '../ui/lever-kit';
@@ -230,7 +231,19 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
     return [{ el: b.el, said: b.said, key: 'disabledMin', block: b }];
   };
 
-  const ROWS: Record<string, () => Item[]> = { floor, toggle: strict, statusSubtleInks, disabledSwitch, disabledMin };
+  /** #5428 (the owner's decision of 2026-12-16): the line to the disabled colors, which live on Color › Interactive. Its
+   *  value counts the disabled colors picked in the previewed mode. */
+  const disabledColorsLink = (): Item[] => {
+    const forMode = brandState.overrides?.[currentMode] ?? {};
+    const n = DISABLED_ROWS.filter((r) => forMode[r.role] !== undefined).length;
+    const el = homeLine({
+      role: 'disabled-colors', label: DISABLED_COLORS_COPY.linkLabel, value: DISABLED_COLORS_COPY.linkValue(n),
+      link: DISABLED_COLORS_COPY.link, go: () => { setLandOnDisabledColors(true); setPage('interactive'); },
+    });
+    return [{ el, said: `${DISABLED_COLORS_COPY.linkLabel} ${DISABLED_COLORS_COPY.link}`.toLowerCase(), key: 'disabledColorsLink' }];
+  };
+
+  const ROWS: Record<string, () => Item[]> = { floor, toggle: strict, statusSubtleInks, disabledSwitch, disabledMin, disabledColorsLink };
 
   // ── the page ──────────────────────────────────────────────────────────────────────────────────
   const section = (s: Section, i: number): { el: HTMLElement; items: Item[] } => {

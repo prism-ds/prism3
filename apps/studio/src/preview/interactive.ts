@@ -5,8 +5,8 @@
  * Surfaces & fills): the Style guide's **Interactive** section, drawn by the SAME code the Style guide draws
  * it with (`preview/sections/interactive.ts`), with every column the brand ships, accents included (owner
  * decision Q39), and the Text row (Q32); and **Links**, the link role in each
- * state on the page and on the inverse fill. The shared **Disabled** section moved to Color › Contrast with its levers
- * (#4804, `preview/contrast.ts`). Every token chip carries its ratio badge (owner decision Q5).
+ * state on the page and on the inverse fill; and the shared **Disabled** section, which moved to Color › Contrast with
+ * its levers (#4804, `preview/contrast.ts`) and is drawn here too since #5428 put the disabled colors' rows below Links. Every token chip carries its ratio badge (owner decision Q5).
  * No Icons section (S5.3, the owner's QA-I10): the icon contrast control left the levers, so the preview's
  * sections still match the levers' one for one (Q23).
  *
@@ -27,7 +27,7 @@ import { resolvedModes } from '../state/verdict';
 import { h, hook } from '../shell/dom';
 import { LINKS_DESC } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
-import { BUILT_IN_SECTION_COLUMNS, interactiveSection, linksSection } from './sections/index';
+import { BUILT_IN_SECTION_COLUMNS, disabledSection, interactiveSection, linksSection } from './sections/index';
 import { SG_SURFACES, ground, oppositeOf, sgContext, type SgRole } from './sections/kit';
 import { themeBadgeMarks } from './badge-marks';
 
@@ -60,6 +60,8 @@ export const mountInteractivePreview = (host: HTMLElement, cleanups: (() => void
     const secs = [
       interactiveSection(c, { method: theme.outlineInteraction, underline: theme.typography.underline, surface: page.key, columns }),
       linksSection(c, LINKS_DESC),
+      // #5428: the disabled colors' levers sit below Links, so the shared Disabled section does here too (Q23).
+      disabledSection(c),
     ];
     // Q24: each section's container on the levers panel's gray. A class in the chrome's scope, beside the
     // legacy one, so `styles.css` keeps everything else about the section.

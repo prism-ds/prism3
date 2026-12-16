@@ -42,12 +42,12 @@ import { brandState, currentMode, getPath, searchQuery, setPage, setSearchHits, 
 import { isDerived, resolvedModes } from '../state/verdict';
 import { rolesIn, stepHex, stepOfPath, stepsOf } from '../state/fills-input';
 import {
-  BUILT_IN_COLUMNS, LINK_ROWS, addAccent, addSetOptions, isTextLinkRow, linkSurfacesOf, anchorOf, baselineAnchorStepOf, baselineStepOf, interactivePaletteOf, interactiveRowsFor,
-  REST_LABEL, overrideHeldOf, overrideLabel, pickerPalettesOf, removeAccent, setLever, setLinkPalette, setLinkRung, stepKeyOf, writeInteractiveRow,
+  BUILT_IN_COLUMNS, DISABLED_FOLLOWS, DISABLED_ROWS, LINK_ROWS, addAccent, addSetOptions, isTextLinkRow, linkSurfacesOf, anchorOf, baselineAnchorStepOf, baselineStepOf, interactivePaletteOf, interactiveRowsFor,
+  REST_LABEL, landOnDisabledColors, overrideHeldOf, overrideLabel, pickerPalettesOf, removeAccent, setLandOnDisabledColors, setLever, setLinkPalette, setLinkRung, stepKeyOf, writeInteractiveRow,
   type InteractiveRow, type LinkRungState,
 } from '../state/interactive-input';
 import { paletteRefOptions } from '../levers/controls';
-import { DOMAINS, type PageData, type Section } from '../shell/pages';
+import { DISABLED_COLORS_COPY, DOMAINS, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
 import { addRowButton, choice, jumpLabel, leverBlock, leverOf, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused } from '../ui/lever-kit';
@@ -434,8 +434,12 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const measured = res.against && res.against !== 'self' && typeof res.ratio === 'number';
     const ratio = !measured ? null : textLink && (res.min ?? 0) > 0 ? worstRatio(res.hex, linkGround(res, roles)) : res.ratio!;
     const below = ratio !== null && (res.min ?? 0) > 0 && ratio + 1e-9 < res.min!;
-    const now = overridden ? overrideLabel(current) : `Auto · ${autoName}`;
+    // #5428: a disabled role that follows another until overridden says so, and names it (the owner's decision of 2026-12-16).
+    const followsRole = !overridden ? DISABLED_FOLLOWS[r.role] : undefined;
+    const followsName = followsRole ? DISABLED_ROWS.find((x) => x.role === followsRole)?.label ?? followsRole : undefined;
+    const now = overridden ? overrideLabel(current) : `Auto · ${autoName}${followsName ? ` · ${DISABLED_COLORS_COPY.follows(followsName)}` : ''}`;
     const btn = hook(h('button', 'p3-btn p3-btn-page p3-pick'), 'int-pick');
+    if (followsRole) btn.dataset.follows = followsRole;
     btn.type = 'button';
     btn.id = `p3-ipick-${r.role.replace(/\./g, '-')}`;
     btn.dataset.role = r.role;
@@ -682,6 +686,14 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     for (const r of LINK_ROWS) { const it = rowOf(r, false); if (it) { box.append(it.el); out.push(it); } }
     return [{ el: box, said: '', key: 'linkFamilies' }, ...out];
   };
+  /** #5428: the disabled colors, one override row per role, each rated against its floor as every row is, and kept
+   *  below it with the below-floor mark when the floor rises (the owner's decision of 2026-12-16). */
+  const disabledColors = (): Item[] => {
+    const box = hook(h('div', 'p3-fillrows'), 'disabled-rows');
+    const out: Item[] = [];
+    for (const r of DISABLED_ROWS) { const it = rowOf(r, false); if (it) { box.append(it.el); out.push(it); } }
+    return [{ el: box, said: '', key: 'disabledColors' }, ...out];
+  };
 
   const one = (f: () => Item): (() => Item[]) => () => [f()];
   const ROWS: Record<string, (row: { keys?: readonly string[] }) => Item[]> = {
@@ -690,6 +702,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     outlineWash: washOpacity,
     linkStateRungs: one(rungs),
     linkFamilies,
+    disabledColors,
   };
 
   // ── the page ──────────────────────────────────────────────────────────────────────────────────
@@ -698,6 +711,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     if (s.cards) return setCards();
     const el = hook(h('section', 'p3-lsec'), 'lever-section');
     el.id = `p3-lsec-interactive-${i}`;
+    if (s.rows.some((r) => r.ctl === 'disabledColors')) el.dataset.section = 'disabled-colors';
     const head = h('div', 'p3-lsec-head');
     const title = h('h2', 'p3-lsec-title', s.title);
     title.id = `${el.id}-t`;
@@ -761,6 +775,18 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       if (!root.contains(document.activeElement) && openRole) pickers.get(openRole)?.();
     }
     if (host.scrollTop !== scrollTop) host.scrollTop = scrollTop;
+    // #5428: arrived from Color › Contrast's line to the disabled colors, so open on that section.
+    // A frame later, once the pane holds the page, so the scroll and the focus land.
+    if (landOnDisabledColors) {
+      setLandOnDisabledColors(false);
+      requestAnimationFrame(() => {
+        const title = root.querySelector<HTMLElement>('[data-section="disabled-colors"] .p3-lsec-title');
+        if (!title) return;
+        title.tabIndex = -1;
+        scrollToStart(title.closest<HTMLElement>('[data-section="disabled-colors"]')!);
+        title.focus({ preventScroll: true });
+      });
+    }
   };
 
 

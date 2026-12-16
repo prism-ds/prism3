@@ -7499,7 +7499,7 @@ if (runs('19')) console.log(`\nColor › Interactive (S5.2)\n${'='.repeat(78)}`)
 /** EXPECTED, by name (represented, not counted; docs/34): the preview's specimen roots, each a section on the
  *  brand's page color. Literal: the shared Interactive and Disabled sections (Q32), and Links. No Icons section
  *  since S5.3 (the owner's QA-I10). */
-const EXPECT_INTERACTIVE_SPECIMENS = ['Interactive', 'Links'];   // #4804: Disabled moved to Color › Contrast
+const EXPECT_INTERACTIVE_SPECIMENS = ['Interactive', 'Links', 'Disabled'];   // #4804: Disabled moved to Color › Contrast; #5428: drawn here too, below Links
 /** The manifest keys v6 homes on Interactive, with their hooks. R2: every lever on this page is shown. `iconContrast`
  *  left in S5.3 (QA-I10); `strictInteractiveContrast`, `disabledStrategy` and `disabledMin` for Color › Contrast in #4804. */
 // #3335 (Q3335.2 A): the button sets lever draws no block of its own (its heading and ⓘ went); it is the set cards and Add
@@ -7525,6 +7525,8 @@ const COLUMN_ROWS = (c) => [
   ...(DEFAULT_WASH ? [`interactive.${c}.overlay.hover`, `interactive.${c}.overlay.pressed`] : DEFAULT_SUBTLE_FILL ? [`interactive.${c}.subtle-fill.hover`, `interactive.${c}.subtle-fill.pressed`] : []),
   `interactive.${c}.on-fill`, `inverse.interactive.${c}.on-fill`,
 ];
+/** #5428: the Disabled colors rows, by role and label, in the owner's section below Links. Literal. */
+const DISABLED_COLOR_ROLES = [['disabled.fill', 'Fill'], ['disabled.on-fill', 'Text on fill'], ['disabled.text', 'Text'], ['disabled.icon', 'Icon'], ['disabled.border', 'Border']];
 const INTERACTIVE_ROW_ROLES = [...INTERACTIVE_COLUMNS.flatMap(([c]) => COLUMN_ROWS(c)),
   'text.link.default', 'inverse.text.link.default', 'icon.link.default', 'inverse.icon.link.default'];
 if (runs('19')) ok(INTERACTIVE_ROW_ROLES.length === 3 * (DEFAULT_WASH || DEFAULT_SUBTLE_FILL ? 22 : 20) + 4, `the literal row list names ${INTERACTIVE_ROW_ROLES.length} rows (3 columns × ${DEFAULT_WASH || DEFAULT_SUBTLE_FILL ? 22 : 20}, and 4 link families)`);
@@ -7639,7 +7641,7 @@ for (const host of ['web', 'figma']) {
         }),
         preview: [...document.querySelectorAll('[data-p3="interactive-style-guide"] [data-p3="style-guide-palette"] .sg-rn')].map((n) => n.textContent).filter((t) => t !== 'Disabled'),
       };
-    }, [INTERACTIVE_LEVERS.map(([, hk]) => hk), INTERACTIVE_ROW_ROLES]);
+    }, [INTERACTIVE_LEVERS.map(([, hk]) => hk), [...INTERACTIVE_ROW_ROLES, ...DISABLED_COLOR_ROLES.map(([r]) => r)]]);
     for (const [key, hk] of INTERACTIVE_LEVERS) {
       // Wash opacity is drawn only under a wash: under the default theme's Hover fill None (#4604) it is not drawn at all.
       if (key === 'outlineWash.hover' && !DEFAULT_WASH && !DEFAULT_SUBTLE_FILL) { ok(!c.levers[hk], `${host}: Interactive lever ${key} is not drawn under Hover fill None — rendered ${c.levers[hk]}`); continue; }
@@ -7948,6 +7950,61 @@ for (const host of ['web', 'plugin']) {
   } finally { await ctx.close(); }
 }
 } // 19
+// #5428 (the owner's decisions of 2026-12-16): the disabled colors on Color › Interactive, below Links. Each of the five
+// page disabled roles has a row; a pick writes `overrides[mode][role]` and Return to Auto clears it, row by row; the
+// on-fill row says it follows the fill until overridden; a pick below the floor is kept, with the below-floor mark, when
+// the floor rises; Color › Contrast's Disabled section links here. Literal roles, never read from `DISABLED_ROWS`.
+// MUTATION: one row's write dropped (`writeInteractiveRow` skipping `disabled.border`) → `#5428: the Border row's pick
+// writes overrides.light["disabled.border"]`, by name.
+if (runs('19')) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  try {
+    await page.evaluate(() => { window.__prism3TestEdit('disabledStrategy', 'reduced'); window.__prism3TestEdit('disabledMin', 3); });
+    await goPlace(page, 'color-interactive');
+    const pick = (role) => page.locator(`[data-p3="levers-pane"] [data-section="disabled-colors"] [data-p3="int-pick"][data-role="${role}"]`);
+    const label = (role) => page.evaluate((r) => document.querySelector(`[data-p3="levers-pane"] [data-p3="int-pick"][data-role="${r}"] .p3-btn-label`)?.textContent ?? null, role);
+    const drawn = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-section="disabled-colors"] [data-p3="int-pick"]')].map((b) => b.dataset.role));
+    ok(JSON.stringify(drawn) === JSON.stringify(DISABLED_COLOR_ROLES.map(([r]) => r)), `#5428: the Disabled colors section draws a row for each disabled role, in order — drew ${JSON.stringify(drawn)}`);
+    const follow = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="levers-pane"] [data-section="disabled-colors"] [data-p3="int-pick"]')].map((b) => [b.dataset.role, b.dataset.follows ?? null])));
+    ok(follow['disabled.on-fill'] === 'disabled.fill' && /· follows fill$/.test(await label('disabled.on-fill') ?? ''), `#5428: the Text on fill row follows Fill until overridden, and says so (follows ${follow['disabled.on-fill']}, "${await label('disabled.on-fill')}")`);
+    ok(['disabled.fill', 'disabled.text', 'disabled.icon', 'disabled.border'].every((r) => follow[r] === null), `#5428: no other disabled row claims to follow (the border's follow is held for the owner) — ${JSON.stringify(follow)}`);
+    for (const [role, name] of DISABLED_COLOR_ROLES) {
+      await hooks.click(pick(role));
+      await hooks.need(page, '[data-p3="levers-pane"] [data-p3="step-picker"]');
+      await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="300"]'));
+      await page.waitForFunction((r) => /^Override/.test(document.querySelector(`[data-p3="int-pick"][data-role="${r}"] .p3-btn-label`)?.textContent ?? ''), role, { timeout: 5000 }).catch(() => {});
+      const w = (await persisted(page))?.overrides?.light?.[role];
+      ok(w?.step === '300' && typeof w?.palette === 'string', `#5428: the ${name} row's pick writes overrides.light["${role}"] (wrote ${JSON.stringify(w)})`);
+      if (role === 'disabled.on-fill') ok(!(await page.evaluate(() => document.querySelector('[data-p3="int-pick"][data-role="disabled.on-fill"]')?.dataset.follows)), '#5428: an overridden Text on fill no longer says it follows Fill');
+      await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-auto"]'));
+      await page.waitForFunction((r) => /^Auto/.test(document.querySelector(`[data-p3="int-pick"][data-role="${r}"] .p3-btn-label`)?.textContent ?? ''), role, { timeout: 5000 }).catch(() => {});
+      ok((await persisted(page))?.overrides?.light?.[role] === undefined, `#5428: the ${name} row's Return to Auto clears overrides.light["${role}"] (${JSON.stringify((await persisted(page))?.overrides)})`);
+      await page.keyboard.press('Escape');
+    }
+    // Kept below the floor (the owner's decision): a light Text pick passes 3:1 nowhere near, then the floor rises to 4.5.
+    await hooks.click(pick('disabled.text'));
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="100"]'));
+    await page.waitForFunction(() => /^Override/.test(document.querySelector('[data-p3="int-pick"][data-role="disabled.text"] .p3-btn-label')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__prism3TestEdit('disabledMin', 4.5));
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="int-pick"][data-role="disabled.text"] [data-below="true"]'), null, { timeout: 5000 }).catch(() => {});
+    const kept = await page.evaluate(() => { const b = document.querySelector('[data-p3="int-pick"][data-role="disabled.text"]'); return { below: !!b?.querySelector('[data-below="true"]'), aria: b?.getAttribute('aria-label') ?? '', refused: !!b?.closest('[data-refused="true"]') }; });
+    ok((await persisted(page))?.overrides?.light?.['disabled.text']?.step === '100' && kept.below && /below floor/.test(kept.aria) && !kept.refused,
+      `#5428: a Text pick below the raised floor is kept, with the below-floor mark (${JSON.stringify({ held: (await persisted(page))?.overrides?.light?.['disabled.text'], ...kept })})`);
+    // Color › Contrast's Disabled section links to the section, and counts what is picked in the mode.
+    await goPlace(page, 'color-contrast');
+    const line = await page.evaluate(() => { const l = document.querySelector('[data-p3="levers-pane"] [data-p3="disabled-colors"]'); return { value: l?.querySelector('.p3-readout')?.textContent ?? null, in: l?.closest('[data-p3="lever-section"]')?.querySelector('.p3-lsec-title')?.textContent ?? null }; });
+    ok(line.in === 'Disabled' && line.value === '1 picked', `#5428: Color › Contrast's Disabled section carries the line to the disabled colors, counting 1 picked (${JSON.stringify(line)})`);
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="disabled-colors-link"]'));
+    const landed = () => { const sec = document.querySelector('[data-p3="levers-pane"] [data-section="disabled-colors"]'); const pane = document.querySelector('[data-p3="levers-pane"]'); const r = sec?.getBoundingClientRect(), pr = pane?.getBoundingClientRect(); return !!r && !!pr && r.top >= pr.top - 1 && r.top < pr.top + 120 && document.activeElement?.closest('[data-section="disabled-colors"]') === sec; };
+    await page.waitForFunction(landed, null, { timeout: 5000 }).catch(() => {});
+    const land = await page.evaluate(() => { const sec = document.querySelector('[data-p3="levers-pane"] [data-section="disabled-colors"]'); const pane = document.querySelector('[data-p3="levers-pane"]'); const r = sec?.getBoundingClientRect(), pr = pane?.getBoundingClientRect(); return { inView: !!r && !!pr && r.top >= pr.top - 1 && r.top < pr.bottom, focus: document.activeElement?.closest('[data-section="disabled-colors"]') === sec && !!sec }; });
+    ok(land.inView && land.focus, `#5428: the link opens Color › Interactive on the Disabled colors section, focus on its title (${JSON.stringify(land)})`);
+    ok(errors.length === 0, `#5428 disabled colors: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#5428 disabled colors: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // Owner copy (Q51, Q53, Q58, Q57, APPROVED, literal): the lever sections are the preview's, in its order; the
 // button-set strings; the Links and Icons descriptions, the same in the levers and the preview.
 // #3335 (the owner's Q3335.1 A): the brand-wide settings are their own card, "Interactive Settings" (DRAFT copy), and each
@@ -7956,9 +8013,12 @@ for (const host of ['web', 'plugin']) {
 const EXPECT_INTERACTIVE_SECTIONS = [
   ['Interactive settings', 'Every button set, in every mode.'],   // #3553 Q-UI3 A: sentence case, as every other card title
   ['Links', 'Link colors in each state, on the page and on its inverse.'],
+  // #5428 (the owner's decisions of 2026-12-16): the disabled colors, below Links. The title is DRAFT (#5428); the
+  // description is the preview's Disabled section's, approved (Q23).
+  ['Disabled colors', 'One set of disabled colors for every control, with no inverse version.'],
 ];
 /** Which section each lever sits in (Q51), by hook. */
-const EXPECT_PREVIEW_SECTIONS = ['Interactive', 'Links'];
+const EXPECT_PREVIEW_SECTIONS = ['Interactive', 'Links', 'Disabled'];   // #5428: Disabled pairs with Disabled colors
 const EXPECT_LEVER_SECTION = [['actionPalette', 'Primary interactive colors'], ['outlineInteraction', 'Interactive settings'], ['outlineWash.hover', 'Interactive settings'],
   ['neutralEmphasis', 'Neutral interactive colors'], ['linkPalette', 'Links'], ['linkStateRungs', 'Links']];
 /** #4804 (the owner's decision of 2026-12-02): Color › Contrast's lever sections, in the owner's order, each with the
@@ -8244,7 +8304,10 @@ if (runs('19')) {
     for (const [mode, label] of DERIVED) {
       await chooseAnyMode(page, mode);
       await page.waitForFunction((l) => document.querySelector('[data-p3="levers-derived-note"]')?.textContent?.startsWith(l), label, { timeout: 5000 }).catch(() => {});
-      const ctls = await page.evaluate(DERIVED_CONTROLS, ['[data-p3="levers-pane"] [data-p3="lever-section"]', DERIVED_CONTROL_QUERY]);
+      const all = await page.evaluate(DERIVED_CONTROLS, ['[data-p3="levers-pane"] [data-p3="lever-section"]', DERIVED_CONTROL_QUERY]);
+      // #5428: the line to the disabled colors is navigation, which a derived mode leaves usable (RX1 A, `STAYS_LIVE` in `frame.ts`).
+      const ctls = all.filter((c) => c.hook !== 'disabled-colors-link');
+      ok(all.some((c) => c.hook === 'disabled-colors-link' && !c.disabled), `#5428: previewing ${label}, the line to the disabled colors stays usable, as navigation does (RX1 A)`);
       const enabled = ctls.filter((c) => !c.disabled).map((c) => c.hook);
       const line = await page.evaluate(() => document.querySelector('[data-p3="levers-derived-note"]')?.textContent ?? null);
       ok(line === `${label} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.` && ctls.length >= 6 && enabled.length === 0,

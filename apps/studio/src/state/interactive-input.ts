@@ -257,6 +257,24 @@ export const LINK_ROWS: readonly InteractiveRow[] = [
   { role: 'icon.link.default', group: 'Icon link', label: 'Icon link', paletteKey: 'link', write: 'link-family' },
   { role: 'inverse.icon.link.default', group: 'Icon link · inverse', label: 'Icon link · inverse', paletteKey: 'link', write: 'link-family' },
 ];
+/** The disabled colors (#5428; the owner's decisions of 2026-12-16 on the issue): one override row per page disabled role,
+ *  from the neutral ramp, in Color › Interactive's Disabled colors section below Links. No inverse rows: the section's
+ *  description is the shared `DISABLED_DESC`, "with no inverse version". Labels DRAFT (#5428), for the owner. */
+export const DISABLED_ROWS: readonly InteractiveRow[] = [
+  { role: 'disabled.fill', group: 'Disabled colors', label: 'Fill', paletteKey: 'neutral', write: 'override' },
+  { role: 'disabled.on-fill', group: 'Disabled colors', label: 'Text on fill', paletteKey: 'neutral', write: 'override' },
+  { role: 'disabled.text', group: 'Disabled colors', label: 'Text', paletteKey: 'neutral', write: 'override' },
+  { role: 'disabled.icon', group: 'Disabled colors', label: 'Icon', paletteKey: 'neutral', write: 'override' },
+  { role: 'disabled.border', group: 'Disabled colors', label: 'Border', paletteKey: 'neutral', write: 'override' },
+];
+/** The disabled role each row follows until it is overridden (#5428), by the row label of the one it follows. Only
+ *  `disabled.on-fill` does in the engine: it is picked against `disabled.fill`, overrides included (`onDisabled` in
+ *  `modes.ts`). `disabled.border` takes the disabled floor against the page since #2750, so it follows nothing; whether
+ *  it should follow the fill is held for the owner on #5428. */
+export const DISABLED_FOLLOWS: Readonly<Record<string, string>> = { 'disabled.on-fill': 'disabled.fill' };
+/** Set by Color › Contrast's link to the disabled colors (#5428): Color › Interactive opens scrolled to that section. */
+export let landOnDisabledColors = false;
+export const setLandOnDisabledColors = (v: boolean): void => { landOnDisabledColors = v; };
 /** The surfaces a text link sits on beside its own floor ground, by family (#2990, Q2990.4 A): the page's and the
  *  inverse band's primary and secondary tiers. The third tier is held as #2991. */
 export const LINK_SURFACES: Readonly<Record<'text' | 'inverse.text', readonly string[]>> = {
