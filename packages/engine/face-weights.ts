@@ -33,10 +33,13 @@ export const KNOWN_WEIGHTS: Readonly<Record<string, readonly number[]>> = {
 };
 const KNOWN_WEIGHTS_LC: Record<string, readonly number[]> = Object.fromEntries(Object.entries(KNOWN_WEIGHTS).map(([k, v]) => [k.toLowerCase(), v]));
 
-/** The known faces that ship NO italic (#5346), each named as in `KNOWN_WEIGHTS`: the "unless noted" of its header.
+/** The known faces that ship NO italic (#5346, #5370), each named as in `KNOWN_WEIGHTS`: the "unless noted" of its header.
  *  `knownCutsOf` reports such a face's weights upright only, so an italic asked of it draws its nearest upright cut.
- *  Clash Display: its publisher, Fontshare, lists six styles, the weights alone. */
-export const NO_ITALIC: ReadonlySet<string> = new Set(['Clash Display']);
+ *  Clash Display: its publisher, Fontshare, lists six styles, the weights alone.
+ *  Manrope (200 to 800) and Space Grotesk (300 to 700): Google Fonts' own family metadata
+ *  (fonts.google.com/metadata/fonts) lists upright weights only, no `...i` variant as Inter has, and its CSS API refuses
+ *  an italic request for either (`css2?family=Manrope:ital,wght@1,400` answers 400, "Font family not found"). */
+export const NO_ITALIC: ReadonlySet<string> = new Set(['Clash Display', 'Manrope', 'Space Grotesk']);
 const NO_ITALIC_LC = new Set([...NO_ITALIC].map((k) => k.toLowerCase()));
 
 /** The known weight list for a family's primary name, or null when the family is unknown (never guarded or moved). */

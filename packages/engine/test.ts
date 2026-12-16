@@ -10618,6 +10618,13 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
     && !!inter && inter.filter((c) => c.italic).length === 9 && JSON.stringify(knownCutsOf('clash display ')) === JSON.stringify(clash),
     `#5346 no italic: Clash Display's cuts are its six weights, all upright, and an italic asks for the upright cut (got ${JSON.stringify(clash)})`);
 
+  // #5370: Manrope and Space Grotesk ship no italic either (Google Fonts lists upright weights only), so each reports its
+  // weights upright only. Mutation: remove either from `NO_ITALIC` → this arm fails.
+  const mr = knownCutsOf('Manrope'), sg = knownCutsOf('space grotesk');
+  ok(!!mr && mr.length === 7 && mr.every((c) => !c.italic) && !!sg && sg.length === 5 && sg.every((c) => !c.italic)
+    && JSON.stringify(nearestCut(sg, 500, true)) === JSON.stringify({ weight: 500, italic: false }),
+    `#5370 no italic: Manrope (7 weights) and Space Grotesk (5) report upright cuts only (got ${mr?.length}, ${sg?.length}, italic ${[...(mr ?? []), ...(sg ?? [])].filter((c) => c.italic).length})`);
+
   // THE LITERAL: label's `emphasis` (600) on Helvetica (400, 700) moves to 700; with `strong` at 800 no role is 700.
   const lit = tryBrand('w5224-literal', { families: { label: 'Helvetica' }, weightRoles: { strong: 800 } });
   ok(fw(lit, ['label', 'md', 'emphasis']) === 700

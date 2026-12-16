@@ -156,8 +156,8 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
       b.tabIndex = on ? 0 : -1;
     }
     // The select carries the same modes in the same words (concept v6's `modesel`). #5368 (owner, 2026-12-14): in a
-    // file with more than one brand, each brand's modes sit under its name (`modeGroups`), an added brand's by its
-    // appearance alone; a one-brand file has no heading.
+    // file with more than one brand, each brand's modes sit under its name (`modeGroups`), and every mode keeps its
+    // full label (#5418: the shortened labels were reverted); a one-brand file has no heading.
     const said = (m: string, label: string): string => {
       const f = v.per.find((x) => x.mode === m)?.f ?? 0;
       return `${label}${isDerived(m) ? ' (derived)' : ''} · ${f ? `${f} below floor` : 'all pass'}`;

@@ -198,16 +198,25 @@ export const brandFamilyFaces = (brand: readonly VarCollectionPlan[], text: Text
  * mode of its own collection, as a custom mode's `modeLevers.<mode>.families` writes it in the one-collection layout, with
  * no `brand` layer. The text plan names only the default mode's family (`fontFamilyPrimary`), so that mode's family was
  * never loaded, and the write that re-resolves the bound styles threw `unloaded font`. So each literal a bound family row
- * holds, in every mode, is crossed with the cut of every text style bound to it. A row that aliases in a mode (a `brand`
+ * holds, in every mode, is crossed with that mode's own cut of every text style bound to it (#5385). A row that aliases in a mode (a `brand`
  * twin) adds nothing there: `brandFamilyFaces` covers the twin.
  */
 export const modeFamilyFaces = (font: readonly VarCollectionPlan[], text: TextStylePlan): FontName[] => {
   const out: FontName[] = [];
   for (const p of font) for (const row of p.rows) {
-    const cuts = [...new Set(text.filter((r) => r.fontFamilyVar === row.name).map((r) => r.fontStyle))];
-    if (!cuts.length) continue;
+    const bound = text.filter((r) => r.fontFamilyVar === row.name);
+    if (!bound.length) continue;
     row.valuesByMode.forEach((family, i) => {
-      if (typeof family === 'string' && !row.aliasByMode[i]) for (const style of cuts) out.push({ family, style });
+      if (typeof family !== 'string' || row.aliasByMode[i]) return;
+      // #5385: the mode's OWN cut. A text style binds a cut variable (`fontStyleVar`) that a custom mode can move (a
+      // weight, an italic), so the cut in this mode is that variable's literal here; the style's baked `fontStyle` is
+      // the default mode's, and stands in only where the variable is missing from this collection or aliases.
+      const cuts = new Set(bound.map((r) => {
+        const sv = p.rows.find((x) => x.name === r.fontStyleVar);
+        const v = sv?.valuesByMode[i];
+        return typeof v === 'string' && !sv?.aliasByMode[i] ? v : r.fontStyle;
+      }));
+      for (const style of cuts) out.push({ family, style });
     });
   }
   return out;

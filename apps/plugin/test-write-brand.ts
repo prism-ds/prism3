@@ -413,6 +413,24 @@ const main = async () => {
       `#5376 I: the old layout's apply over bound styles loads Brand B's own family first, and Figma refuses no write (ok ${r1.guarded.ok}, refused ${J(refused)}, loaded ${J([...f.loaded].filter((k) => k.startsWith('Urbanist|')))})`);
   }
 
+  // ── J  A CUSTOM MODE'S OWN CUT, NOT THE DEFAULT'S (#5385) ───────────────────────────────────────────────────────
+  // A custom mode that moves a weight holds another cut in the bound cut variable (`core/font/style/…`), but the style's
+  // baked cut is the default mode's. The mode's own family must be crossed with the mode's own cut, or Figma can refuse
+  // the write that re-resolves the bound styles. The shim checks only the baked cut (`file-shim.ts`), so this reads the
+  // plan: Brand B's display family on Urbanist, its `strong` weight moved to 500 (body/strong is Semi Bold by default).
+  // Mutation: `modeFamilyFaces` back to the style's baked `fontStyle` → `#5385 J: …`.
+  console.log('J — a custom mode\'s family is crossed with that mode\'s own cut (#5385)');
+  {
+    const MOVED = oldPrism3() as BrandInput & Record<string, any>;
+    MOVED.modeLevers = { ...MOVED.modeLevers, 'brand-b': { ...MOVED.modeLevers?.['brand-b'], families: { body: 'Urbanist' }, weights: { strong: 500 } } };
+    const p = themePlans(MOVED);
+    const styleRow = p.fontPlan.flatMap((c) => c.rows).find((r) => /\/font\/style\/body\/strong$/.test(r.name))!;
+    const own = new Set(styleRow.valuesByMode.map(String)), baked = p.textPlan.find((r) => r.fontStyleVar === styleRow.name)!.fontStyle;
+    const mine = modeFamilyFaces(p.fontPlan, p.textPlan).filter((x) => x.family === 'Urbanist').map((x) => x.style);
+    ok(own.size === 2 && mine.includes('Medium') && !mine.includes(baked) && own.has(baked),
+      `#5385 J: Urbanist is crossed with Brand B's own Medium cut, not the default mode's ${baked} (cut variable ${J(styleRow.valuesByMode)}, crossed ${J(mine)})`);
+  }
+
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);
   process.exit(failed ? 1 : 0);
 };
