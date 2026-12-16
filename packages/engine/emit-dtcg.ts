@@ -228,6 +228,17 @@ const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string
     return [`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}${near ? `. Did you mean ${JSON.stringify(near)}?` : ''}`];
   }
   const e: string[] = [];
+  // `anyOf` (#5325): at least one branch must pass. `theme-schema.json` uses it for `outlineHoverFill.<mode>` (`hover`
+  // or `sets`). A branch with no `type` still enforces its `required`, which only the object arm below reads.
+  if (schema.anyOf) {
+    const passes = (b: any, i: number): boolean =>
+      (b.required ?? []).every((k: string) => typeof data === 'object' && data !== null && k in data)
+      && validate(data, b, defs, path, `${sp}.anyOf[${i}]`).length === 0;
+    if (!schema.anyOf.some(passes)) {
+      const wants = schema.anyOf.map((b: any) => b.required?.length ? andList(b.required.map((k: string) => `'${k}'`)) : takes(b, defs));
+      e.push(`${at} needs one of: ${wants.join(' or ')}; add one of them`);
+    }
+  }
   // Value constraints — type-INDEPENDENT. `enum` was previously only checked under
   // type:string, so a numeric enum (titleFloor: [16,18]) went unenforced (CR-04).
   if (schema.enum && !schema.enum.includes(data)) {
