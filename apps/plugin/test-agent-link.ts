@@ -2193,6 +2193,19 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     const later = (await run('activity', { since: probe.latest })).r.result?.data as { runs: unknown[]; kept?: unknown };
     ok(Array.isArray(later?.runs) && later.runs.length === 0 && canon(later?.kept) === canon(wantKept),
       `activity/kept-since: \`since\` keeps no session run and still lists every kept run, which has no seq (${later?.runs?.length} runs; kept ${String(canon(later?.kept) ?? 'no kept').slice(0, 80)})`);
+    // A RUN KEPT BETWEEN TWO READS (review 7758847248 gap): the panel keeps a finished run (`history-keep`, as History does
+    // when a run ends), and the next `activity` lists it at the head, stamped with who ran it (no Figma user here, so
+    // `Someone`) and this engine, the two earlier runs after it. A `kept` read once and reused would still answer the
+    // earlier list. Literal. (mutation: `kept` cached after the first read → `activity/kept-after-keep`)
+    await toUi({ type: 'history-keep', run: { op: 'components', kind: 'ok', verdict: 'Built Tag', at: '2026-12-15T08:00:00.000Z', agent: false, lines: ['Built Tag.'] } });
+    const after = (await run('activity', {})).r.result?.data as { kept?: unknown };
+    const wantAfter = [
+      { op: 'components', kind: 'ok', verdict: 'Built Tag', at: '2026-12-15T08:00:00.000Z', took: null, agent: false, by: 'Someone',
+        summary: null, lines: ['Built Tag.'], causes: [], steps: [], publish: null, failed: 0, engine: ENGINE_VERSION, brand: null, rows: [] },
+      ...wantKept,
+    ];
+    ok(canon(after?.kept) === canon(wantAfter),
+      `activity/kept-after-keep: a run the panel keeps between two reads is at the head of the next read's \`kept\`, by Someone at this engine, the earlier runs after it — got ${String(canon(after?.kept) ?? 'no kept').slice(0, 300)}`);
     store.set(SLOT, '{not json');
     const bad = await run('activity', {});
     ok(bad.r.ok === true && canon((bad.r.result?.data as { kept?: unknown })?.kept) === canon([]) && bad.writes.length === 0,
