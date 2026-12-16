@@ -295,13 +295,6 @@ reconciler diffs a *live* file, which is not in CI, so the gate count stays 60 (
 
 ## Notes moved from `tools/CLAUDE.md` (#5397)
 
-Builds the EXPECTED `(component, member, node, slot) → bound-variable` ledger from the engine's
-projection (`figmaAnatomyPlan`) and diffs the ACTUAL emitted binding against it, reporting **unbound**
-slots (a declared color bind the projector returns at no coordinate — the baked-where-it-should-bind
-class) and **mis-bound** slots (a slot bound to a role whose family mismatches its kind — the #1471
-glyph-inks-a-`text`-role class). `audit.ts` reports and exits 0; `--ledger` emits the per-member
-ledger JSON (the ledger is brand-invariant — the plan carries variable names, not values). #1499.
-
 **`--reconcile <export.json>` / `reconcile.ts` (#1511)** extend the tool from the engine's emission to
 a LIVE file. A read-only console snippet (documented in the README) dumps a Figma file's ACTUAL
 per-node bindings as small, versioned JSON; `--reconcile` diffs that against the ledger and reports
