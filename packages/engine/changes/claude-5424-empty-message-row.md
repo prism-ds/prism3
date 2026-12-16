@@ -1,4 +1,4 @@
 ---
 engine: minor
 ---
-Textarea in the design file no longer keeps an empty 24px band under the box when the message and the character count are both off: the field now ends at the box's bottom edge. The message and the counter sit directly under the box, each with its own switch, and the counter still trails at the field's end edge. With both on, the counter sits under the message in Figma; in code the two still share one row (#5424).
+Textarea in the design file has one Footer property, `none`, `message`, `count` or `both`, in place of its message and character-count switches. Each value is drawn exactly, so the field ends at the box's bottom edge with no empty band when nothing shows, and with both shown the message sits at the start and the count at the end of one line under the box, as in code (#5424).

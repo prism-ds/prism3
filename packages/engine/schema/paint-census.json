@@ -231,14 +231,14 @@
     },
     "textarea": {
       "set": {
-        "members": 84,
-        "assignments": 432,
-        "sha256": "f8365d485380967d82baeaaa5cf58d693ecf4507080ac29abdb9c7c680f44482"
+        "members": 336,
+        "assignments": 1560,
+        "sha256": "a8a1394c4a89d234512bc7136ec3b6e8dac56a90461dc7d148346f4c0ba94ad2"
       },
       "grid": {
-        "members": 108,
-        "assignments": 552,
-        "sha256": "73744af5b8e0583993630bb82497c6fe3c0218e578b18e0d37717596cedc7d04"
+        "members": 432,
+        "assignments": 1992,
+        "sha256": "5bbe9cd18ae5ac093d6af369c71b14615d96e854e8fc86d59ac83f831bfcc3d1"
       }
     },
     "checkbox-control": {
