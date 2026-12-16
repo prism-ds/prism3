@@ -31229,7 +31229,9 @@ arm: {
       // on the SHIPPED payloads against the budget the test passed in: `js.length`, never the packer's `bytes`.
       {
         // The medium column only since #2266 (the set is 72 across three sizes): the 24 members this arm was sized on.
-        const taPlans = figmaAnatomySet(componentDefs.find((d) => d.id === 'textarea')!, { swapTarget: 'placeholder' }).filter((p) => p.size === 'medium');
+        // At `footer=both` since #5424: the members that draw the message and the counter, as every member built both
+        // (hidden) before the footer axis, so the payloads this arm was sized on.
+        const taPlans = figmaAnatomySet(componentDefs.find((d) => d.id === 'textarea')!, { swapTarget: 'placeholder' }).filter((p) => p.size === 'medium' && p.coord.footer === 'both');
         const taNames = JSON.stringify(taPlans.map(planComponentName));
         const over: string[] = [];
         const lost: number[] = [];
@@ -32447,7 +32449,8 @@ arm: {
             if (!fd) { wrong.push(`${id}: no def`); continue; }
             const members = figmaAnatomySet(fd, { swapTarget: 'placeholder' }).filter((p) => {
               const c = p.coord as Record<string, string>;
-              return focusStates.includes(c.state) && Object.entries(coord).every(([k, v]) => c[k] === v);
+              // Textarea at `footer=none` (#5424): the edge is the control's, the same at every footer value.
+              return focusStates.includes(c.state) && Object.entries(coord).every(([k, v]) => c[k] === v) && (c.footer ?? 'none') === 'none';
             });
             // The cell carries the code input's two statuses since Q-CC1 A (#3554); the Counter has no status axis.
             const statuses = id === 'counter' ? ['default'] : id === 'code-input-cell' ? ['default', 'error'] : Object.keys(ROLE);
@@ -44545,6 +44548,9 @@ arm: {
     'divider.labeled': { prop: 'label', map: { undefined: 'false' }, reason: 'a divider is labeled by setting `label`; with no label it is the plain rule' },
     // #4110: code has no type prop. With no `src` the chain shows the initials of the required `name`, the first member.
     'avatar.type': { prop: 'src', map: { undefined: 'initials' }, reason: 'with no photo, an avatar shows the initials of its required name; the image and the glyph follow from src and name at run time' },
+    // #5424 (owner decision, 2026-12-15): the footer is the Figma projection of `showMessage` and `showCount`, both off by
+    // default, and with both off nothing shows under the box.
+    'textarea.footer': { prop: 'showMessage', map: { undefined: 'none', false: 'none' }, reason: 'the footer projects showMessage and showCount, both off by default, so nothing shows under the box: none' },
     'breadcrumbs.path': { prop: 'responsive', map: { undefined: 'full', false: 'full', true: 'full' }, reason: 'Breadcrumbs renders the trail by default; `responsive` only swaps in the parent link below 480px' },
   };
   // NO RECORDED EXCEPTIONS (#2752, owner decisions Q1 B and Q2 A, 2026-10-16): every size ladder leads with medium and
@@ -47517,8 +47523,10 @@ arm: {
         bad.push(`${planComponentName(p)}: ${JSON.stringify({ target: label?.nestTarget, variant: label?.nestVariant, member })}`);
       else if (want.state === 'disabled') dimmed++;
     }
-    ok(plans.length === 84 && dimmed === 12 && bad.length === 0,
-      `#2738 ${id} label-dims: the nested FieldLabel is at state=disabled on the 12 disabled members and at state=rest on the other 72, read-only included, and each coordinate resolves to one FieldLabel member (${plans.length} members, ${dimmed} dimmed)${bad.length ? ` — WRONG on ${bad.length}: ${bad.slice(0, 2).join(' | ')}` : ''}`);
+    // Textarea's × its four `footer` values since #5424.
+    const k = id === 'textarea' ? 4 : 1;
+    ok(plans.length === 84 * k && dimmed === 12 * k && bad.length === 0,
+      `#2738 ${id} label-dims: the nested FieldLabel is at state=disabled on the ${12 * k} disabled members and at state=rest on the other ${72 * k}, read-only included, and each coordinate resolves to one FieldLabel member (${plans.length} members, ${dimmed} dimmed)${bad.length ? ` — WRONG on ${bad.length}: ${bad.slice(0, 2).join(' | ')}` : ''}`);
     const limit = codeOnlyText(def.anatomy!.codeOnly).filter((e) => /LABEL's disabled dimming/i.test(e));
     ok(limit.length === 0, `#2738 ${id} codeOnly: no entry records the label's disabled dimming as a projection limit (found ${JSON.stringify(limit)})`);
   }
