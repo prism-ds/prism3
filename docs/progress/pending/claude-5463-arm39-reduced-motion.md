@@ -9,4 +9,4 @@
 
 **For the owner.** Option 1 on #5463, replacing the glide with one compositor-driven smooth scroll, goes to the owner with the A/B readout, about 01-02.
 
-**Trap.** This is a mitigation in one arm, not a fix of the wait. Every other arm that edits a lever still glides, and can still stall the same way until the glide changes.
+**Trap.** This is a mitigation in one arm, not a fix of the wait. Every other arm that edits a lever still glides, and can still stall the same way until the glide changes. And the wider fingerprint is not retroactive: a repetition's outcome is fixed when its lane runs, so the nights before this landed were tallied under the narrow one. At the readout, read those nights' `no-nbc` `other-fail` lines for either label.

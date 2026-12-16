@@ -51,6 +51,10 @@
  * `commit wait: a script scroll` or `… from a frame callback`, is a hit: it is the same wait, from a scroll on a task or
  * in a frame callback. Before calling the hypothesis supported on the 21-night result, still read every `other-fail`
  * repetition in `no-nbc`: a stall whose stack the reading could not label at all is not a hit, and may be the same wait.
+ * A repetition's outcome is fixed when its lane runs, not when the tally is read, so the nights run before #5463 landed
+ * on main were tallied under the narrower `commit wait: a script scroll from a frame callback`: a task-caller stall on
+ * one of those nights (the only caller since #5344) sits in `other-fail`. Read those nights' `no-nbc` `other-fail`
+ * lines for either label too.
  */
 import { spawn } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
