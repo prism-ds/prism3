@@ -1,0 +1,5 @@
+## (2026-12-16) — The build-component skill states its rules without their history (#5397 L6)
+
+**What changed.** A rules-without-history pass over `skills/prism3-build-component/SKILL.md`, as L2 did for `CLAUDE.md`. Hunks B and C from the L5 audit go in as written. Everything else is cut line by line: incident narrative ("first shipped as", "split at", "until the sweep finishes"), the owner-decision dates, and every issue ref that names neither a registered test arm nor a gate. A ref stays when `packages/engine/test-arms/` registers an arm under it or `lint-skills.ts` pins it. The `isReadOnly`/`isDisabled`/`pending` prohibition stays (audit finding 9). No rule changes. The file goes from 13,035 words to 12,881, issue refs from 71 to 49, and dated decisions from 6 lines to none.
+
+**Trap.** Several refs look like history but `lint-skills.ts` pins them by regex: `(owner rule, #2382)`, `owner Q354, #2751` and `(#1471)`. A cut there fails `lint-skills` by name, so check its `rulePhrase` list before cutting a ref in any skill.

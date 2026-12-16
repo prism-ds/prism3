@@ -129,7 +129,7 @@ identity (`id`, `name`, `aliases`, `category`, `status`, `tileGlyph`), `inherits
 `description`, then `props`, `states`, `variants`, `axisKinds`, `weightIntent`, the paint declarations
 (`paintKeys`, `densitySpacing`, `visibleGaps`), `tokens`, `anatomy`, `figmaProperties`, `accessibility`, `content`, `contentModel`, `docs`, `ai`,
 `composition`, `motion` and `notes`. `summary` comes before `description`. Button's factory and the Icon
-button factory write them the other way round; do not copy that (#2712). Which keys to write empty is still open there; the one empty
+button factory write them the other way round; do not copy that. Which keys to write empty is still open there; the one empty
 value that is already a statement is `figmaProperties.booleans` (§6). Never write `brandGlyphs`: `applyIconMap`
 attaches it from the brand input's icon art (#3076).
 
@@ -197,7 +197,7 @@ register` block in `packages/engine/test.ts` refuses a code span that does not h
 `description` or a prop description), all-caps words outside its acronym list, "brief §N",
 "def" and issue numbers in the consumer fields (summary, description, prop descriptions, accessibility,
 content, docs and ai's three decision fields), and `#2714 child-only whenToUse` holds the two templates.
-Motion and a part's `note` ship too but are not gated yet (#2773), so hold them to the same rules by hand.
+Motion and a part's `note` ship too but are not gated, so hold them to the same rules by hand.
 Write the `motion` field from the `prism3-motion` rules and recipes: token names, never numbers.
 
 ### Identity and relations — the #1700 rules
@@ -267,7 +267,7 @@ so the record never spreads by accident.
 
 Spell a binding key the way the nearest sibling spells the same job (`size.{size}.padding-x`, not a
 new abbreviation). The corpus has a few jobs under two spellings (`pad-x` and `padding-x`, `height` and
-`min-height`), and #2710 is folding them into one; do not add a third.
+`min-height`); do not add a third.
 
 ## 2. Materialized anatomy — the part tree
 
@@ -303,7 +303,7 @@ def rather than discovered. It carries two kinds of entry: structure Figma canno
 brief's code-tier rules (§9 i18n, §11 implementation) that have no other field. Both are
 maintainer-only.
 
-**Each entry is data, not a bare string** (#3441): `{ class, disposition, description }`. `class` is
+**Each entry is data, not a bare string**: `{ class, disposition, description }`. `class` is
 an id from the declared register in `packages/engine/code-only-register.ts` (`semantics`,
 `right-to-left`, `not-projected`, …), `disposition` is one of the four (`carried`, `lowered`,
 `refused`, `unsupported`), and `description` is the prose, written as before. Pick the class from the
@@ -317,8 +317,8 @@ an entry that leads with the name licenses dropping `pending` from the Figma sta
 admission uses one template, `pending — not projected: <why Figma cannot carry it>. <what the code
 does>`, and `packages/engine/test.ts` (`#2711 codeOnly admissions`) refuses any other phrasing. So an entry that merely opens with an axis or state name — a note about a
 state you do project — silently permits that state to vanish from Figma with every gate green (#867).
-Lead such entries with something else (`the spinner swap —`, `RTL —`). Both #1697 and #1699 retired
-an instance of this, and the same test now refuses an entry that leads with a name the set projects.
+Lead such entries with something else (`the spinner swap —`, `RTL —`); the same test refuses an
+entry that leads with a name the set projects.
 
 ## 3. Nesting — how a part points at another component
 
@@ -352,8 +352,7 @@ fact about the design (the def declares it). Three kinds:
   `{ appearance: { ghost: { shape: 'round' } } }` (the schema's own illustration). A host value with
   no entry keeps `variant`'s coordinate. A host *state* uses the same field: the Password field's
   `{ state: { disabled: { state: 'disabled' } } }` shows the nested Button's disabled member at the
-  field's disabled member, and its `variant` everywhere else. That mapping first shipped as a
-  separate `atState` field (#2317); one field now does both jobs, so never write `atState`. The rules,
+  field's disabled member, and its `variant` everywhere else. There is no `atState` field. The rules,
   including what it may map on a `nest-exposed` part, are on `NestingRelation` in
   `packages/engine/component-schema.ts`.
 
@@ -382,7 +381,7 @@ rung — button's pending state swaps in `spinner` this way.
 **A nested part that announces itself.** When you nest a component with its own live announcement
 inside a host that announces the same event, the host's `accessibility` `aria` tells the implementer to
 set `aria-hidden="true"` on the nested one. The spinner defaults to a polite "Loading" status, so Button
-and IconButton each say to hide it while they announce their own busy state (#1706); otherwise a
+and IconButton each say to hide it while they announce their own busy state; otherwise a
 screen reader hears it twice.
 
 **Standalone parts and page placement.** A def whose members are standalone parts rather than one
@@ -393,7 +392,7 @@ set-only properties. Every def is placed on a page in `TAXONOMY` in `apps/plugin
 focus-ring, spinner). The plugin test fails by name on a def placed nowhere; which section a new
 component belongs to is the owner's call.
 
-## 4. Aspect-lock — a proportion, not two dimensions (Option A)
+## 4. Aspect-lock — a proportion, not two dimensions
 
 A `box` that must hold a fixed proportion declares `aspectRatio` naming a variant axis whose
 values are `W:H` strings, and binds **exactly one** nominal dimension. The projector parses
@@ -464,12 +463,11 @@ whose actual value comes from the host, not from the plan.
   reason, and a part inside a control that is a target of its own (Tag's ×) in `INNER_TARGETS`.
   So in shipped prose, SC 2.5.5 is stated as intent, not as a guarantee for every size. See `packages/engine/components/select.ts` and
   `packages/engine/components/text-field.ts`.
-- **Selection → a tint and a 2px outline, at a constant label weight (the system pattern, owner decision
-  2026-09-28).** A control the user selects and deselects in place — Tag's select type today; a selectable
+- **Selection → a tint and a 2px outline, at a constant label weight (the system pattern, owner decision).** A control the user selects and deselects in place — Tag's select type today; a selectable
   card or a list option next — shows its selected state as a subtle tint plus a bold
   outline, and neither of the two moves its box. Bind the tint to `color.interactive.primary.subtle-fill.selected`
   in the `overlay` paint slot: the primary fill at an opacity step, emitted by every brand whose
-  `outlineInteraction` is not `none` (owner, 2026-09-29). It is brand-dependent in the token contract. On a
+  `outlineInteraction` is not `none`. It is brand-dependent in the token contract. On a
   `none` brand `applyOutlineInteraction` drops the binding, and the selected state is the outline and the
   check alone.
   Bind the outline to `color.interactive.primary.indicator.*`, the selection mark, at `border-width.thick` (2px), through a
@@ -479,19 +477,18 @@ whose actual value comes from the host, not from the plan.
   neutral one: the primary ink misses 4.5:1 on the tint (lowest 2.70:1). Add a check mark only where the
   component's brief calls for one, and never let the tint be the only cue. A check mark present only while
   selected is a flow cell of its own, so the selected member is one glyph and one gap wider than the
-  unselected one, and a row of them reflows on toggle unless the component reserves that width (Tag does not:
-  the owner let it widen, 2026-09-29). At hover and pressed the tint holds and the outline steps to
+  unselected one, and a row of them reflows on toggle unless the component reserves that width (Tag does not,
+  by owner decision). At hover and pressed the tint holds and the outline steps to
   `interactive.primary.indicator.hover` / `.pressed`. See `packages/engine/components/tag.ts`.
 
   **A selection mark on the page is a shape, so it binds `color.interactive.<c>.indicator.*`, never a text role and
-  never the outline edge** (#3346, owner 2026-11-03; narrowed by Q-CC13 A, 2026-11-11). That covers the selected
+  never the outline edge** (#3346, narrowed by Q-CC13 A). That covers the selected
   outline above, a selected tab's bar, a checked radio's ring, a switch's off thumb, a slider's disc and its
   selected bar (#3398 A), Pagination.Item's current-page underline (Q-CC12 A), and NavItem's current-page bar and
   vertical start edge (#4981 Q1). The indicator matches the label's color, overrides included,
   and a brand that quiets its outline edges (`border.*`) leaves it alone. A mark that sits on a fill takes the fill's
   side instead: a switch's on thumb, on the filled track, binds `interactive.<c>.on-fill`, and a checked radio's dot
-  is fill-colored (`interactive.<c>.fill.selected`). Link's current-page bar, the one named exception that bound
-  `color.icon.link.*`, retired with Link's `selection` axis (#4981): navigation rows are NavItem. No shape binds `interactive.<c>.text.*`, even where the values match.
+  is fill-colored (`interactive.<c>.fill.selected`). No shape binds `interactive.<c>.text.*`, even where the values match.
   The text cursor (caret) is the one shape exempt from that rule, by owner decision (#3397 A): it keeps the field's
   value ink, `color.text.primary`, matching CSS `caret-color: currentColor`.
 
@@ -503,9 +500,8 @@ whose actual value comes from the host, not from the plan.
 - **Glyph ink binds an icon role, never a text role (#1471).** A `vector` or an icon `slot` paints from an
   `icon.*` role (`color.icon.primary`, or the interactive `icon.*` twin the engine mints beside `text.*`),
   never a `text.*` role — even where the two resolve to the same value. The label beside the glyph keeps
-  `text.*` because it is text; the glyph says it is a glyph. This is the exact shape of a recurring QA
-  finding — icons wired to text variables — so bind the icon role by name and let a value-identical
-  rebinding read as the semantic correction it is, not a color change.
+  `text.*` because it is text; the glyph says it is a glyph. Bind the icon role by name: a value-identical
+  rebinding is a semantic correction, not a color change.
 
 ## 6. Naming canon — settled, not yours to re-decide
 
@@ -539,10 +535,10 @@ Renaming a property a placed instance already uses is a rename for that instance
 (a dialog has a title and a description). Its rules are literals in the gate, never read off a def,
 and the gate reads this section's root list, prefixed set, slot items and exempt controls back and fails if they
 differ from its literals.
-Until the sweep in #2759 finishes, breaches the gate already knows about are listed as `PENDING` in
-`packages/engine/lint-naming.ts`. Entries leave it as the renames land. Never add one: a new def follows the table.
+Breaches the gate already knows about are listed as `PENDING` in `packages/engine/lint-naming.ts`, and
+leave it as their renames land. Never add one: a new def follows the table.
 
-**Boolean props (#1326 decision 2).** DOM-backed booleans are bare; synthetic-state booleans
+**Boolean props.** DOM-backed booleans are bare; synthetic-state booleans
 are `is`-prefixed. So switch-row carries `readOnly` and `checked` (DOM-backed) beside `isPending`
 (synthetic); button and icon-button carry `disabled` (DOM-backed) beside `isPending`/`isInactive`
 (synthetic). The older `isReadOnly`/`isDisabled`/`pending` prop names no longer exist — do not
@@ -585,19 +581,19 @@ width, build one member and let the container set the width. Button's
 padding, which is layout. When a def you are writing seems to need an axis the table sends elsewhere,
 flag it in the PR with the case for it; the exception is the owner's call.
 
-**Selection-axis vocabulary (#1326 decision 1).** Switch spells its axis `[off, on]`;
+**Selection-axis vocabulary.** Switch spells its axis `[off, on]`;
 checkbox and radio spell theirs `[unchecked, checked]`, checkbox adding `indeterminate`. The
 switch spelling is a decision taken, not a default inherited — a def whose axis reads
 `[unchecked, checked]` is a checkbox somebody asked for. Match the family your component joins.
 
-**Figma display names (#1309/#1380).** `slotAxes`, `swaps`, `texts` and `booleans` each take an
+**Figma display names (#1380).** `slotAxes`, `swaps`, `texts` and `booleans` each take an
 optional `figmaName` — the label a designer reads in the Figma properties panel, decoupled from the
 code prop. The key stays the idiomatic code prop (`leadingVisual`, `label`) and is still validated
 against `props[].name`; `figmaName`, when present, is the panel name and need not be a declared prop.
 Absent, the key is the panel name. A variant axis whose code name is not the panel name takes its display
 name in `figmaProperties.variantAxisNames` (Accordion's `iconPosition` reads `icon position`).
 
-**The icon-property canon (#1380, split at #1331/#1379).** A leading/trailing icon has two Figma
+**The icon-property canon (#1380, #1331).** A leading/trailing icon has two Figma
 properties — its presence (is the glyph there?) and its content (which glyph) — and the canon governs how
 each projects. Content is always a swap: `figmaName` `↳ swap leading icon` / `↳ swap trailing icon`, the
 `↳ ` prefix (U+21B3 + space) making Figma nest it beneath the presence toggle, while the key stays the
@@ -634,8 +630,7 @@ container's geometry?
 So the rule is: **variant axis only when presence drives edge-hugging asymmetric padding; a node-visibility
 boolean otherwise.** Verify which case a new component is in against the actual defs before wiring it.
 
-**Axis value order is a decision, and it is fixed (#2501, owner decision Q213; sizes and slots by #2752,
-Q1 B and Q2 A).** A size axis leads with medium, the code default, and the rest run small to large, so an
+**Axis value order is fixed (owner decisions Q213, Q1 B and Q2 A).** A size axis leads with medium, the code default, and the rest run small to large, so an
 inserted control is medium. There are two named exceptions: Field label, whose code default is small, leads
 with small, and Spinner keeps the icon ladder from `x-small` up, because it builds one component per size and
 no set member is ever inserted as a default. A slot
@@ -671,7 +666,7 @@ slot replaced them. A Figma-only toggle that does not stand for a child is still
 component needs one (the Segmented control's label toggle): mark it `figmaOnly: true` and give it a
 `figmaName`, since it has no prop to take its panel name from.
 
-### What a content prop holds: `contentModel` (#822, owner decision 2026-12-06, shape C)
+### What a content prop holds: `contentModel` (#822)
 
 `content` is prose for a writer. `contentModel` is the same facts as data, for a block, an agent or a CMS asking
 "can this hold a 60-character heading, and what happens at 200?". It is keyed by prop name and carries only what the
@@ -689,8 +684,7 @@ def does not already state: `kind` (`text`, `richText`, `url`, `number`, `media`
 - **The Figma placeholder must fit the budget** (its `max`, or its `target` without one).
 - **A def with a TEXT property, a slot prop with `anyOf` or a native slot box needs a model**, or a line in
   `NOT_YET_MODELED` in `packages/engine/test.ts`, a list that only shrinks. A new def is modeled, not listed.
-- Every name in the model was approved as drafted (owner, 2026-12-07, on #5078): `max` stays advisory, checked only
-  against the Figma placeholder, and a single icon slot is not content.
+- `max` is advisory, checked only against the Figma placeholder, and a single icon slot is not content.
 
 ### The `figmaProperties` fields beyond the basics
 
@@ -715,7 +709,7 @@ below is yours, and read the field's comment in `packages/engine/component-schem
 ## Brand settings — every setting is VALUE or STRUCTURAL
 
 A component build often wants a new brand setting (a lever in `packages/engine/levers.ts`), and every
-setting adds work to the coded components. So every lever declares its `kind` (owner decisions on #2959).
+setting adds work to the coded components. So every lever declares its `kind` (#2959).
 The test is the code, nothing else:
 
 > **STRUCTURAL** = the coded component needs different markup, logic or states per option.
@@ -846,7 +840,7 @@ so a new def fails by name until you add it — or, for a floor list, stays unco
 | `lint-paint` admissions | a paint key whose ref legitimately does not carry its axis value in `PROVENANCE_EXCEPTIONS`; an axis whose values are not color families in `NON_FAMILY_AXES`; a bound paint key no projected coordinate reaches in `UNREACHED_EXPLAINED`. Each needs a reason and fails as stale when it stops applying. |
 | `packages/engine/test.ts`, field and gap floors | a def whose `densitySpacing` names a gap in `GAP_KEYS`; a def with an error, warning or success status in `SH_DEFS` (or `SH_EXEMPT` with the reason); a def with a read-only member in `RO_PINNED`. A def missing from these fails. |
 | `packages/engine/test.ts` | nothing for the brief: `KB_BRIEF_CATEGORY` is derived from `schema/kb-briefs.json` (refresh it if the brief is new). A def with a `presentWhen` part in `GATED_EXPECTED`, and a def binding a `size.<size>.control`, `dot` or `track` key in `CONTROL_DEFS`: both are exact-equality lists. |
-| `lint-control-shape-reach` | a def that binds a corner: a button, field or checkbox in `FAMILIES` (it then follows Control shape, so give it `levers.controlShape`), a def a claimed noun could be read to cover but the owner ruled out in `NOT_CLAIMED` with the decision (Counter, Q-CS4 B), anything else in `OUTSIDE_REASON` with the reason. Google Pay's wallet corner is held to half the height under every shape (a CLAMP failure names it). A def in none fails by name (#3765). |
+| `lint-control-shape-reach` | a def that binds a corner: a button, field or checkbox in `FAMILIES` (it then follows Control shape, so give it `levers.controlShape`), a def a claimed noun could be read to cover but the owner ruled out in `NOT_CLAIMED` with the decision (Counter, Q-CS4 B), anything else in `OUTSIDE_REASON` with the reason. Google Pay's wallet corner is held to half the height under every shape (a CLAMP failure names it). A def in none fails by name. |
 | `apps/plugin/src/file-taxonomy.ts` | the def on a page in `TAXONOMY` (§3). |
 | `lint-part-union` | a new part kind (§2) in `KINDS`, and in `ADMITS` under every field that kind may carry. A kind missing from either fails by name. |
 | `lint-tile-glyphs` | the def's Queue tile: `tileGlyph`, one of the drawings in `packages/engine/tile-glyphs.ts`, the glyph the plugin's Updates drawer draws beside its name. A new drawing goes to the owner for approval first; its digest goes in `APPROVED`, and the def in `DRAWS` (in `READINGS` with the reason when it draws a drawing named for another def). A def in neither fails UNREGISTERED, one with no glyph MISSING GLYPH. |
@@ -861,7 +855,7 @@ a column that hugs its width (`crossAxisFill`), or grows along a row that does (
 because the host turns that width fixed when the fill is written (#2928). A bar across the bottom of a
 hugging frame is a `foot` pin, not a stretched box. A part that stretches across a row that hugs its
 height, or grows down a column that does, fails by name too, unless the gate's `MEASURED_SAFE` list names it:
-the host keeps a hugging height, but only the shapes measured on a real file are vouched for (#3014).
+the host keeps a hugging height, but only the shapes measured on a real file are vouched for.
 
 `lint-component-docs` needs no entry: it reads the registry, so after `packages/engine/regen.ts` a
 new def must appear in `components.ai.json`, in its own `<id>.md` page and in the maintainer record, or
@@ -897,12 +891,11 @@ the failures, by name.** Two surface gates guard every component:
 For each decision the def takes from its brief, add an arm to `packages/engine/test.ts` that holds it
 against a literal from the brief, and mutate the def to watch that arm fail by name. Give a new def at
 least the kinds of test its nearest sibling has (paint, contrast, nesting, plugin build): siblings with
-different kinds of test are an open finding (#2764), not a pattern to copy. Commit a `wip:`
-checkpoint before each mutation so the `git checkout --` restore reaches your work and not a stale
-HEAD (the pathspec trap in `CLAUDE.md`), mutate, confirm the named failure, restore, and confirm clean.
+different kinds of test are not a pattern to copy. Commit a `wip:` checkpoint before each mutation so
+the restore reaches your work and not a stale HEAD, mutate, confirm the named failure, restore, and confirm clean.
 
 **Automatic in Figma — nothing to author.** The plugin writes Figma's purple dashed variant-set
-border on every freshly combined set (#1714), and places a section header at the top of each
+border on every freshly combined set, and places a section header at the top of each
 component page, titled from the page's primary def's name and described by its `summary` (#1711).
 
 The plugin also writes each set's prototype reactions, derived from the projected `state` axis: a set whose
@@ -917,7 +910,7 @@ a def: if a component has a hover or pressed look, project rest, hover and press
 ## 8. Versioning — which number moves
 
 `ENGINE_VERSION` answers *"what code produced this?"* and bumps on any observable change,
-including the projected component surface (#1252): a designer who meets a new variant axis, or
+including the projected component surface: a designer who meets a new variant axis, or
 864 members where there were 432, has met a different engine. A PR declares the bump and never
 picks the number: it adds a change note, `packages/engine/changes/<slug>.md`, with `engine: minor`
 (the class for any behavior change; `patch` only when no committed artifact moves) as its front matter and the changelog prose as its body. `fold.ts` assigns the
