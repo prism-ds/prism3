@@ -29098,6 +29098,36 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await settle(page);
     const c0 = await s5Read(page);
     ok(!c0.open, `${where}: #5198 s5 Escape at the list closes the drawer, as before (${JSON.stringify(c0.open)})`);
+    // #5453 (Q5198.30 A, the drawer-close half): "an open receipt stays open when the drawer closes or the tab changes".
+    // The tab change is #5446's; this is the drawer closing on a receipt, by the head's own control (Escape would step
+    // back first), then opening again. Reopened, the drawer shows its first tab, so History is asked for again.
+    step = 'the drawer closed on a receipt';
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    await page.locator('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const d0 = await s5Read(page);
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+    await settle(page);
+    const d1 = await s5Read(page);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const d2 = await s5Read(page);
+    // Escape answers whether the receipt is open (`receiptOpen`): from a receipt it steps back to the list, so a receipt
+    // still drawn but no longer open fails here too.
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const d3 = await s5Read(page);
+    // MUTATION: closing the drawer returns History to its list (`close()` gains `if (activity?.receiptOpen()) activity.back();`)
+    // → this arm, by name.
+    ok(d0.receipt?.op === 'update' && !d1.open && d2.open && d2.receipt?.op === 'update' && d2.receipt.title === 'Update file' && d2.receipt.others === 0 && d2.rows.length === 0
+      && d3.open && d3.receipt === null && d3.rows.length === 3,
+      `${where}: #5453 (Q5198.30) a receipt open when the drawer closes is still open when the drawer opens again on History, the same run's, and Escape steps back from it to the list (${JSON.stringify([d0.receipt?.op ?? null, d1.open, d2.open, d2.receipt?.op ?? null, d2.rows.length, d3.open, d3.receipt?.op ?? null, d3.rows.length])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
