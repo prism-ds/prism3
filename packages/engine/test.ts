@@ -22561,7 +22561,7 @@ arm: {
       const ft = findIn(root, 'footer');
       const cc = findIn(root, 'counterCell');
       const mc = findIn(root, 'messageCell');
-      ok(mc?.layoutGrow === true && cc?.layoutGrow === undefined && ft?.bound.paddingTop === 'space/100' && ft?.bound.paddingBottom === undefined
+      ok(mc?.layoutGrow === 1 && cc?.layoutGrow === undefined && ft?.bound.paddingTop === 'space/100' && ft?.bound.paddingBottom === undefined
         && cc?.bound.paddingTop === undefined && mc?.bound.paddingTop === undefined,
         `textarea grow/paddingTop: at footer=both the message cell grows (layoutGrow ${String(mc?.layoutGrow)}), the counter cell does not (${String(cc?.layoutGrow)}), and the footer binds the stack gap ABOVE only (top ${String(ft?.bound.paddingTop)}, bottom ${String(ft?.bound.paddingBottom)}); neither cell pads (${String(mc?.bound.paddingTop)}/${String(cc?.bound.paddingTop)})`);
       const refuses = (d: ComponentDef, ...res: RegExp[]) => validateComponentDef(d).errors.some((e) => res.every((r) => r.test(e)));
@@ -22813,7 +22813,8 @@ arm: {
     //     `showMessage` boolean (Code input #2789, Search #2912, Slider #3554 Q-CC6) must join this list, and so take the same
     //     default. The expected `false` is the owner's answer, not a value read off any def (docs/34).
     {
-      const MESSAGE_OFF_FAMILY = ['card-number-field', 'code-input', 'counter', 'password-field', 'search-field', 'select', 'slider', 'text-field', 'textarea'];
+      // Textarea left the list with #5424: its message is a `footer` value, not a switch, held off by default below.
+      const MESSAGE_OFF_FAMILY = ['card-number-field', 'code-input', 'counter', 'password-field', 'search-field', 'select', 'slider', 'text-field'];
       const withMsg = componentDefs.filter((d) => d.figmaProperties?.booleans?.showMessage).map((d) => d.id).sort();
       ok(JSON.stringify(withMsg) === JSON.stringify(MESSAGE_OFF_FAMILY),
         `#2926 the defs with a showMessage boolean are exactly the message-off family ${JSON.stringify(MESSAGE_OFF_FAMILY)} (got ${JSON.stringify(withMsg)}) — a new one joins the list and takes its default`);
@@ -22833,6 +22834,15 @@ arm: {
       }
       ok(msgBad.length === 0,
         `#2926 every field's message is OFF by default: the boolean, the prop and the built node (visible:false at every member) agree, and no doc says "shown by default"${msgBad.length ? ` — WRONG: ${msgBad.join(' | ')}` : ''}`);
+      // #5424 (owner decision, 2026-12-15): Textarea's message is drawn by its `footer` axis. It is off by default the
+      // same way: the axis leads with `none`, the value every member built before the axis lands on, which draws no
+      // message, and the prop defaults false.
+      const ta = componentDefs.find((x) => x.id === 'textarea')!;
+      const taSet = figmaAnatomySet(ta, { swapTarget: 'placeholder' });
+      const taNone = taSet.filter((p) => p.coord.footer === 'none');
+      ok((ta.variants as Record<string, string[]>).footer?.[0] === 'none' && ta.props.find((x) => x.name === 'showMessage')?.default === false
+        && taNone.length > 0 && taNone.every((p) => !findMsg(p.root)) && !ta.figmaProperties?.booleans?.showMessage,
+        `#2926 textarea's message is OFF by default through its footer (#5424): the axis leads with none (${String((ta.variants as Record<string, string[]>).footer?.[0])}), which draws no message on its ${taNone.length} members, showMessage defaults false, and no message switch remains`);
     }
 
     // (3) the boolean does NOT multiply the set — still status(4) × state(5) = 20 members.

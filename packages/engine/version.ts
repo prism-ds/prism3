@@ -848,9 +848,12 @@ export const CONTRACT_VERSION = '18.0.0';
  * 5.1.0 (the contract, MINOR): 21 icons added (#5123 slice 2, owner decision 7 of 2026-12-07): `edit`, which closes
  *   #2342, and the research's Tier 2 baseline of 20. Each is a new `name` value and a new `icon/<glyph>` component;
  *   nothing is renamed or removed.
+ * 5.2.0 (the contract, MINOR): Textarea's `footer` variant axis added (#5424, owner decision of 2026-12-15), `none |
+ *   message | count | both`, in place of its `message` and `character count` switches in Figma. No prop moves: the
+ *   switches were Figma properties, not contract facts, and `showMessage` and `showCount` stay the code API.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.9.0';
-export const COMPONENT_CONTRACT_VERSION = '5.1.0';
+export const COMPONENT_CONTRACT_VERSION = '5.2.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

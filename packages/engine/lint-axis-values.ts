@@ -1247,13 +1247,27 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
     axis: 'footer',
     values: ['inline', 'stacked', 'fill', 'none'],
     defs: ['dialog'],
-    relation: 'sole',
+    relation: 'canonical',
     reason:
       'How a panel lays out its actions (#2609, owner decision Q303.6 A; `fill` by Q492 B, #2880): a row at the end '
       + 'edge, full-width buttons stacked, a row whose buttons share the width equally, or no footer. The first three '
       + 'nest the Button group\'s `layout` of the same name, in its order. `inline` LEADS because it is the code '
       + 'default and Figma\'s default member. One def '
       + 'carries it. Distinct from `orientation` and `alignment`, argued in `VARIANT_AXES`.',
+  },
+  {
+    axis: 'footer',
+    values: ['none', 'message', 'count', 'both'],
+    defs: ['textarea'],
+    relation: 'overlapping',
+    reason:
+      'What a field draws under its box (#5424, owner decision of 2026-12-15, the names approved): nothing, the '
+      + 'message, the character count, or both on one line, the message at the start and the count at the end. One '
+      + 'Figma property in place of two switches, because on the host a frame whose switched children are all hidden '
+      + 'keeps its size and left an empty band. OVERLAPPING with Dialog\'s set on `none` alone, the same meaning in '
+      + 'both (no footer); the rest differ because a dialog\'s footer lays out actions and a field\'s shows text. '
+      + '`none` LEADS: the code default (`showMessage` and `showCount` both off) and where an update lands every '
+      + 'member built before the axis. Figma only: in code the two props are the API.',
   },
   {
     axis: 'layout',
