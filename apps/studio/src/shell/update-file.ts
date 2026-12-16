@@ -205,9 +205,9 @@ type PlanRow = { readonly key: string; readonly name: string; readonly step: Ste
   readonly tile: QueueTile; readonly line: string | null; readonly more: boolean; readonly out?: 'held' | 'blocked' };
 /** A Queue row's tile (#5198 slice 3, the drawings approved by the owner, 2026-12-14): a component's own glyph (`comp`, its
  *  def's `tileGlyph` as the catalog carries it), a row that is no component's (`row`: Theme, Usage panels, Style guides;
- *  since #5381, drafts for the owner's approval, Set up file and the slide-over's collections and style kinds), or a
- *  chrome glyph standing in where no drawing covers the row (`stand`: Can't update's lock, #3712 Q-UD2; text styles' T,
- *  the board's; a Clean up mode). */
+ *  since #5381, approved by the owner, Set up file, the slide-over's collections and style kinds, and a Clean up mode), or
+ *  a chrome glyph standing in where no drawing covers the row (`stand`: Can't update's lock, #3712 Q-UD2; text styles'
+ *  T, the board's). */
 type QueueTile = { readonly comp: string } | { readonly row: RowTileName } | { readonly stand: Glyph };
 /** A slide-over row's tile: a row drawing, or `letter`, the board's T for text styles. */
 type SlideTile = RowTileName | 'letter';
@@ -570,7 +570,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
 
   /** #5198 slice 3 (the drawings approved by the owner, 2026-12-14): a row's tile. A component draws its own glyph, the
    *  def's `tileGlyph` as the catalog carries it; Theme, Usage panels and Style guides draw theirs (`ROW_TILES`), and so
-   *  does Set up file (#5381, a draft for the owner's approval). A set the catalog has no glyph for keeps a stand-in. A Can't update row
+   *  does Set up file (#5381, approved by the owner). A set the catalog has no glyph for keeps a stand-in. A Can't update row
    *  keeps its lock where a due row has its box (#3712, Q-UD2): an owner decision this slice does not reopen. */
   const tileOf = (catalog: Catalog, src: QueueTile): HTMLElement => {
     const tile = h('span', 'p3-upd-tile');
@@ -1588,12 +1588,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     tile.append(g === 'letter' ? glyph('letter') : tileGlyph(ROW_TILES[g], g));
     return tile;
   };
-  /** A style kind's tile: text styles a T (the board's); the other four their #5381 drawings, drafts for the owner's
-   *  approval. A collection's tile is its kind's drawing (#5381, owner Q5381.3 B: color, number, string and boolean each
+  /** A style kind's tile: text styles a T (the board's); the other four their #5381 drawings, approved by the owner
+   *  (2026-12-15). A collection's tile is its kind's drawing (#5381, owner Q5381.3 B: color, number, string and boolean each
    *  their own). In Variables and styles a collection is a color one when it holds a color, a string one when every
    *  value is a string, else a number one (Theme writes no booleans); each value takes its own kind's tile. */
-  const STYLE_TILE: Record<ThemeStyleKind, SlideTile> = { text: 'letter', paint: 'paint-style', effect: 'effect-style', grid: 'grid-style', animation: 'animation-style' }; // DRAFT (#5381)
-  const COLLECTION_TILE: Record<CollectionKind, RowTileName> = { color: 'color-collection', number: 'number-collection', string: 'string-collection', boolean: 'boolean-collection' }; // DRAFT (#5381)
+  const STYLE_TILE: Record<ThemeStyleKind, SlideTile> = { text: 'letter', paint: 'paint-style', effect: 'effect-style', grid: 'grid-style', animation: 'animation-style' };
+  const COLLECTION_TILE: Record<CollectionKind, RowTileName> = { color: 'color-collection', number: 'number-collection', string: 'string-collection', boolean: 'boolean-collection' };
   const collectionTile = (k: CollectionKind): RowTileName => COLLECTION_TILE[k];
   const VALUE_KIND: Record<ValueKind, CollectionKind> = { c: 'color', n: 'number', s: 'string' };
   const detailKind = (rows: readonly { readonly kind: ValueKind }[]): CollectionKind =>
@@ -1682,7 +1682,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const slideQueueTile = (g: SlideTile): QueueTile => (g === 'letter' ? { stand: 'letter' } : { row: g });
   const cleanTileOf = (t: CleanTile): QueueTile =>
     'comp' in t ? { comp: t.comp } : 'row' in t ? { row: t.row } : 'style' in t ? (STYLE_TILE[t.style as ThemeStyleKind] ? slideQueueTile(STYLE_TILE[t.style as ThemeStyleKind]) : { stand: 'layers' })
-      : 'collection' in t ? { row: collectionTile(t.collection) } : { row: 'mode' }; // DRAFT (#5381)
+      : 'collection' in t ? { row: collectionTile(t.collection) } : { row: 'mode' };
   /** What Clean up's foot says and its Remove takes while the preview is in hand: the old one-line summary from a host
    *  that sends no groups, and nothing else, counts as the preview's own count. */
   const cleanCountNow = (items: readonly CleanItem[]): { readonly k: number; readonly n: number } => {

@@ -142,22 +142,22 @@ const APPROVED: Readonly<Record<string, string>> = {
     'usage-panels': '9bdd834de51b7ee7',
     'style-guides': 'a897266983132e5a',
     // #5381: the rows slice 3 left on stand-ins (Q5198.13), computed from `docs/superpowers/5381-glyphs/build-5381.mjs`
-    // on `claude/5381-glyph-drawings` by that file's own digest, never from `tile-draw.ts`. Each waits for the owner's
-    // approval: the marker comes off when it is given, and a drawing the owner changes comes back with its new digest.
-    'setup': '00f4debe40f2ad63', // DRAFT (#5381)
-    'paint-style': 'cb78a2d202d8f8ab', // DRAFT (#5381)
-    'effect-style': '1cc96df1a8197b32', // DRAFT (#5381)
-    'grid-style': '57268890044a9536', // DRAFT (#5381)
-    'animation-style': '9a7d3eb570067bfa', // DRAFT (#5381)
+    // on `claude/5381-glyph-drawings` by that file's own digest, never from `tile-draw.ts`. Approved by the owner on
+    // 2026-12-15 (comment 7758644134 on #5381); a drawing the owner changes comes back with its new digest.
+    'setup': '00f4debe40f2ad63',
+    'paint-style': 'cb78a2d202d8f8ab',
+    'effect-style': '1cc96df1a8197b32',
+    'grid-style': '57268890044a9536',
+    'animation-style': '9a7d3eb570067bfa',
     // #5381 follow-up (owner answers 2026-12-15): the collections redrawn by value type (Q5381.1), string and boolean
     // drawn (Q5381.3 B), and a mode (Q5381.5), computed from `docs/superpowers/5381-glyphs-2/build-5381b.mjs` on
     // `claude/5381-collection-glyph-drawings` by that file's own digest; the four collections are its second pass (each
-    // type's mark alone, owner 2026-12-16). Each waits for the owner's approval.
-    'color-collection': 'b1d338ef94448240', // DRAFT (#5381)
-    'number-collection': '869c960bc0a16306', // DRAFT (#5381)
-    'string-collection': 'eb6848e5f427fcea', // DRAFT (#5381)
-    'boolean-collection': '909c2057bb1bc98d', // DRAFT (#5381)
-    'mode': '15f1b5652c469ca1', // DRAFT (#5381)
+    // type's mark alone, owner 2026-12-16). Approved by the owner on 2026-12-16 (comment 7776149450 on #5452).
+    'color-collection': 'b1d338ef94448240',
+    'number-collection': '869c960bc0a16306',
+    'string-collection': 'eb6848e5f427fcea',
+    'boolean-collection': '909c2057bb1bc98d',
+    'mode': '15f1b5652c469ca1',
 };
 
 /** The drawer's rows that are no component, typed from #5198's Queue: the Theme row and the two Docs rows; then #5381's,

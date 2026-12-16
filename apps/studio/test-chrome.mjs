@@ -29155,7 +29155,7 @@ const S5_CHECK = { type: 'update-check', previewHash: 'H-5198-S5', missing: [], 
 }
 } // 5198-S5
 // =============================================================================================
-// #5381 — THE TILES FOR THE ROWS SLICE 3 LEFT ON STAND-INS (drafts for the owner's approval, Q5198.13)
+// #5381 — THE TILES FOR THE ROWS SLICE 3 LEFT ON STAND-INS (approved by the owner, Q5198.13)
 // =============================================================================================
 // The plugin, light at 1280 and dark at 380. A file not yet set up, with Theme due and a record holding a color
 // collection, a number one and a string one, and all five style kinds. Each row's tile is read by the drawing it names
