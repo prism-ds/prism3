@@ -25,6 +25,9 @@
  *   agent         an agent's run is kept with its Agent mark (question (b), as recommended).
  *   bounded       a run's long text is clipped, and 20 very long runs stay under the record's size bound.
  *   layeredits    a Layer edits run (the agent link's node writes) is kept like any other write.
+ *   receipt       a run's brand and receipt rows are kept and handed back whole (#5198 slice 5).
+ *   lenient       a run kept before slice 5, with neither, still reads: no brand, no rows.
+ *   bad-row       a blank brand reads as none, a row that does not read as one is dropped, and the rows stop at 60.
  *   bytes         20 runs of non-Latin and emoji layer names stay under Figma's 100 kB entry limit counted in UTF-8 BYTES, and
  *                 the newest runs are kept, not dropped to nothing (a character count lets the record pass at up to three times the limit).
  *
@@ -234,6 +237,43 @@ section('runner, Read-back, an agent, and the size bound');
   const bytes = Buffer.byteLength(wideValue, 'utf8');
   ok(bytes > 0 && bytes <= 100_000 && stored(wide)?.runs?.[0]?.verdict === 'applied 20' && (stored(wide)?.runs?.length ?? 0) >= 4,
     `#5176 bytes: 20 runs of non-Latin and emoji layer names keep the record under 100 000 UTF-8 bytes, the newest 4 or more kept (${JSON.stringify([wideValue.length, bytes, stored(wide)?.runs?.length, stored(wide)?.runs?.[0]?.verdict])})`);
+}
+
+section('receipt — a run keeps its brand and its receipt rows (#5198 slice 5)');
+{
+  const ROWS = [
+    { group: 'Can’t update', name: 'Popover', word: 'Can’t update', tone: 'blocked', tile: { stand: 'lock' } },
+    { group: 'Components · out of date', name: 'Button', word: 'Updated', tone: 'ok', tile: { comp: 'button' } },
+    { group: 'Components · out of date', name: 'Tag', word: 'Held', tone: 'held', tile: { comp: 'tag' } },
+  ];
+  const file = new Map<string, string>();
+  const a = await launch(file, { name: 'Ana Lopez' });
+  await a.send({ type: 'ui-ready' });
+  await a.send({ type: 'history-keep', run: { ...UPDATE_RUN, brand: 'Prism3', rows: ROWS } });
+  const b = await launch(file, { name: 'Ana Lopez' });
+  await b.send({ type: 'ui-ready' });
+  const r = (b.kept()?.runs[0] ?? {}) as Record<string, unknown>;
+  ok(r.brand === 'Prism3' && JSON.stringify(r.rows) === JSON.stringify(ROWS),
+    `#5198 s5 receipt: a run kept with its brand and its rows is handed back with both, so its receipt reads the same after a reopen (${JSON.stringify([r.brand, r.rows])})`);
+
+  // A record kept before slice 5 has neither field; it still reads, with no brand and no rows.
+  const before = new Map<string, string>([[SLOT, JSON.stringify({ v: 1, runs: [{ ...run(1), by: 'Ana Lopez', engine: '0.239.0' }] })]]);
+  const c = await launch(before, { name: 'Ana Lopez' });
+  await c.send({ type: 'ui-ready' });
+  const o = (c.kept()?.runs[0] ?? {}) as Record<string, unknown>;
+  ok(c.kept()?.runs.length === 1 && o.verdict === 'applied 1' && o.brand === null && JSON.stringify(o.rows) === '[]',
+    `#5198 s5 lenient: a run kept before the receipt rows still reads, with no brand and no rows (${JSON.stringify([c.kept()?.runs.length, o.verdict, o.brand, o.rows])})`);
+
+  // A row that does not read as one is dropped, the rest kept; a run's rows stop at 60 (typed by hand).
+  const rowsFile = new Map<string, string>();
+  const d = await launch(rowsFile, { name: 'Ana Lopez' });
+  await d.send({ type: 'ui-ready' });
+  const many = Array.from({ length: 80 }, (_, i) => ({ group: 'Components · out of date', name: `Set ${i}`, word: 'Updated', tone: 'ok', tile: { stand: 'layers' } }));
+  await d.send({ type: 'history-keep', run: { ...UPDATE_RUN, brand: '  ', rows: [{ group: 'x', name: 'Bad', word: 'Updated', tone: 'nope' }, 42, ...many] } });
+  const kr = (stored(rowsFile)?.runs?.[0] ?? {}) as Record<string, unknown>;
+  const kRows = (kr.rows ?? []) as { name: string }[];
+  ok(kr.brand === null && kRows.length === 60 && kRows[0]?.name === 'Set 0' && kRows[59]?.name === 'Set 59',
+    `#5198 s5 bad-row: a blank brand reads as none, a row that does not read as one is dropped, and a run keeps at most 60 rows (${JSON.stringify([kr.brand, kRows.length, kRows[0]?.name, kRows.at(-1)?.name])})`);
 }
 
 console.log(`\n${failed === 0 ? '✅ ALL PASS' : `❌ ${failed} FAILED`} — ${executed} assertions executed`);

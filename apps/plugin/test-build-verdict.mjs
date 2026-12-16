@@ -295,6 +295,16 @@ const readSurfaces = (page) => page.evaluate(() => {
   };
 });
 
+/** #5198 slice 5: History draws one row per run and opens a run's receipt only by its row's chevron, so a case that reads
+ *  a run's lines first opens the newest run's receipt (of `op`, else the Update file run's or the Build set's), the way
+ *  a designer does. The head is clicked in the page: History is drawn whether or not its tab shows. */
+const openReceipt = (page, op = null) => page.evaluate((k) => {
+  const sel = (o) => `[data-p3="activity-op"][data-op="${o}"] [data-p3="op-head"]`;
+  const head = document.querySelector(k ? sel(k) : `${sel('update')}, ${sel('components')}`);
+  if (head && head.getAttribute('aria-expanded') !== 'true') HTMLElement.prototype.click.call(head);
+  return !!head;
+}, op);
+
 /** A panel on the Components area, one fresh context per scenario.
  *
  *  A shared context would carry the previous scenario's `componentState` — and its localStorage brand —
@@ -599,9 +609,12 @@ for (const c of CONDITIONS) {
   // A build a designer must act on keeps its row open, its summary showing (#483's rule). #4992 S4: History opens nothing
   // by itself, so neither verdict opens it; a clean one leaves it as it was. Asserted because the misses live in the
   // detail, and this suite exists because of them.
+  // #5198 slice 5: the misses are the run's receipt, which opens by its row's chevron, never by itself.
   if (c.verdictOpens) {
-    ok(after.detail !== null && after.detail.length > 0, `${c.name}: the run's row is open, its To add step holding the misses (#3326 Q3326.6 A: behind the step's own disclosure)`);
-    ok((after.detail ?? '').includes(c.msg.summary.slice(0, 24)), `${c.name}: the open row's To add step carries the host's own summary`);
+    await openReceipt(page);
+    const opened = await readSurfaces(page);
+    ok(after.detail === null && opened.detail !== null && opened.detail.length > 0, `${c.name}: the run's receipt, opened by its chevron, holds the misses in its To add step (#3326 Q3326.6 A: behind the step's own disclosure; #5198 s5: closed until opened)`);
+    ok((opened.detail ?? '').includes(c.msg.summary.slice(0, 24)), `${c.name}: the open receipt's To add step carries the host's own summary`);
   } else {
     ok(barLanded && !after.drawerOpen, `${c.name}: a clean verdict opens nothing: History stays as it was, not shown (#4992 S4)`);
   }
@@ -635,9 +648,12 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     summary: `component build failed: in combineAsVariants: The nodes must all have the same parent — ${n} nodes had already reached the file; they are parked in the frame '⚠ Prism3 partial build — button (${n} nodes; undo to remove)' on this page. One undo removes the whole build.`,
   });
   await idleAgain(page);
+  const row = await readSurfaces(page);
+  ok(row.barVerdict.some((t) => (t ?? '').includes(String(n))),
+    `${label}: the Activity row states how many nodes were left, and it survives navigating away — read ${JSON.stringify(row.barVerdict)}`);
+  // #5198 slice 5: its detail is the run's receipt, opened by its chevron.
+  await openReceipt(page);
   const after = await readSurfaces(page);
-  ok(after.barVerdict.some((t) => (t ?? '').includes(String(n))),
-    `${label}: the Activity row states how many nodes were left, and it survives navigating away — read ${JSON.stringify(after.barVerdict)}`);
   ok(after.detail !== null && (after.detail ?? '').includes('parked in the frame'), `${label}: the open detail says where the leftovers are`);
   ok((after.detail ?? '').includes('⚠ Prism3 partial build'), `${label}: ...and names the frame, which is the only pointer the panel can give`);
   ok((after.detail ?? '').includes('One undo'), `${label}: ...and names the way out, which is one undo because the run is one undo entry`);
@@ -989,10 +1005,13 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     return {
       state: row?.dataset.state ?? null,
       verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null,
+      // #5198 slice 5: the row's verdict word, at its end; `op-verdict` is its second line, what the run did.
+      word: row?.querySelector('[data-p3="history-run-word"]')?.textContent ?? null,
       agent: !!agent && !agent.hidden,
       phase: [...(row?.querySelectorAll('[data-p3="op-progress"]') ?? [])].map((n) => n.textContent),
       expanded: row?.querySelector('[data-p3="op-head"]')?.getAttribute('aria-expanded') ?? null,
-      history: row?.querySelector('[data-p3="op-history"] summary')?.textContent ?? null,
+      // #5198 slice 5: every run of the operation, newest first, by its second line (in place of Earlier results).
+      runs: [...document.querySelectorAll(`[data-p3="activity-op"][data-op="${key}"]`)].map((n) => n.querySelector('[data-p3="op-verdict"]')?.textContent ?? null),
       drawerOpen: drawer?.dataset.open === 'true',
       dot: document.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null,
       status: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
@@ -1007,8 +1026,8 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   // #4992 S4 (B8): an agent's run opens nothing by itself; History holds its row and the Updates button's dot says it runs.
   ok(running.state === 'running' && !running.drawerOpen && running.dot === 'run',
     `S11 an agent's Apply Theme run shows on the Apply Theme row in History, opening nothing, the Updates button's dot running — state ${running.state}, History shown ${running.drawerOpen}, dot ${running.dot}`);
-  ok(running.agent && running.verdict === 'Running' && running.phase.some((t) => (t ?? '').includes('Writing to Figma…')),
-    `S11 the running row is tagged Agent, reads "Running", phase "Writing to Figma…" — agent ${running.agent}, verdict ${JSON.stringify(running.verdict)}, phase ${JSON.stringify(running.phase)}`);
+  ok(running.agent && running.word === 'Running' && running.phase.some((t) => (t ?? '').includes('Writing to Figma…')),
+    `S11 the running row is tagged Agent, reads "Running", phase "Writing to Figma…" — agent ${running.agent}, word ${JSON.stringify(running.word)}, phase ${JSON.stringify(running.phase)}`);
   ok(running.statusRole === 'status' && running.status === 'Apply theme, Writing to Figma…',
     `S11 the start is announced once through the drawer's polite status line — role ${running.statusRole}, read ${JSON.stringify(running.status)}`);
   // #2909: the panel's theme write is Update file's Theme step. Started while the agent's Apply runs, it posts nothing,
@@ -1027,8 +1046,10 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const landed = await readOp('apply');
   ok(landed.state === 'ok' && (landed.verdict ?? '').includes('42 roles written') && landed.agent,
     `S11 the agent's verdict lands on the row, still tagged Agent — state ${landed.state}, verdict ${JSON.stringify(landed.verdict)}, agent ${landed.agent}`);
-  ok(running.expanded === 'true' && landed.expanded === 'false',
-    `S11 a clean result collapses its row (#483, owner decision #1 on #1956), which a run had opened — running ${running.expanded}, landed ${landed.expanded}`);
+  // #483 (owner decision #1 on #1956) had a run open its row and a clean result collapse it. #5198 slice 5: a row's receipt
+  // opens only by its chevron, so neither the run nor its result opens it.
+  ok(running.expanded === 'false' && landed.expanded === 'false',
+    `S11 neither a run nor its clean result opens the run's receipt (#5198 s5) — running ${running.expanded}, landed ${landed.expanded}`);
 
   await post(page, { type: 'agent-finished', id: 'a1', cmd: 'apply-theme' });
   await page.waitForTimeout(100);
@@ -1039,15 +1060,16 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   await post(page, { type: 'agent-started', id: 'a2', cmd: 'apply-theme' });
   await settle('apply', 'running');
   const second = await readOp('apply');
-  ok(second.history === 'Earlier results (1)', `S11 a second run retires the first result to history — read ${JSON.stringify(second.history)}`);
+  ok(second.state === 'running' && second.runs.length === 2 && (second.runs[1] ?? '').includes('42 roles written'),
+    `S11 a second run is a row of its own above the first, which keeps its result (#5198 s5) — state ${second.state}, runs ${JSON.stringify(second.runs)}`);
 
   // A run that ends with no verdict (the command threw) leaves nothing running: the row goes back to the
   // result it had, rather than spinning forever.
   await post(page, { type: 'agent-finished', id: 'a2', cmd: 'apply-theme' });
   await settle('apply', 'ok');
   const reverted = await readOp('apply');
-  ok(reverted.state === 'ok' && (reverted.verdict ?? '').includes('42 roles written') && reverted.history === null,
-    `S11 a run that finishes with no verdict reverts the row to its last result — state ${reverted.state}, verdict ${JSON.stringify(reverted.verdict)}, history ${JSON.stringify(reverted.history)}`);
+  ok(reverted.state === 'ok' && (reverted.verdict ?? '').includes('42 roles written') && reverted.runs.length === 1,
+    `S11 a run that finishes with no verdict leaves no row of its own: the last result is the newest again — state ${reverted.state}, verdict ${JSON.stringify(reverted.verdict)}, runs ${JSON.stringify(reverted.runs)}`);
 
   // Seven more runs, each with its own verdict: the row holds the newest, and the history exactly the five
   // before it (concept v6). Seven, not six, so a cap of six would show six rather than coincide.
@@ -1058,13 +1080,12 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     await page.waitForFunction((w) => (document.querySelector('[data-p3="activity-op"][data-op="apply"] [data-p3="op-verdict"]')?.textContent ?? '') === w, `${i} roles written`, { timeout: 5000 }).catch(() => {});
     await post(page, { type: 'agent-finished', id: `h${i}`, cmd: 'apply-theme' });
   }
-  const kept = await page.evaluate(() => {
-    const row = document.querySelector('[data-p3="activity-op"][data-op="apply"]');
-    return { summary: row?.querySelector('[data-p3="op-history"] summary')?.textContent ?? null, items: [...(row?.querySelectorAll('[data-p3="op-history-entry"]') ?? [])].map((n) => n.textContent ?? '') };
-  });
-  const wantItems = [6, 5, 4, 3, 2].map((i) => `${i} roles written`);
-  ok(kept.summary === 'Earlier results (5)' && kept.items.length === 5 && kept.items.every((t, j) => t.includes(wantItems[j])),
-    `S11 the history keeps exactly five earlier results, newest first — read ${JSON.stringify(kept.summary)}, ${JSON.stringify(kept.items.map((t) => t.replace(/^\d\d:\d\d · /, '')))}`);
+  // #5198 slice 5: no Earlier results and no cap of five: every run is a row, newest first (History shows the file's last
+  // 20, as it keeps them, #5176).
+  const kept = (await readOp('apply')).runs;
+  const wantRuns = [7, 6, 5, 4, 3, 2, 1, 42].map((i) => `${i} roles written`);
+  ok(kept.length === 8 && kept.every((t, j) => (t ?? '').includes(wantRuns[j])),
+    `S11 each run is a row of its own, newest first — read ${JSON.stringify(kept)}`);
 
   await post(page, { type: 'agent-started', id: 'b1', cmd: 'build-components' });
   await post(page, { type: 'agent-progress', id: 'b1', progress: { phase: 'build', done: 24, total: 648 } });
@@ -1234,7 +1255,8 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const waitPosts = (n) => page.waitForFunction((k) => window.__builds.length >= k, n, { timeout: 4000 }).catch(() => {});
   // #3326 PR 2 (Q3326.4 A): the run is Update file's, one row; its To add step carries the queue's one result.
   const opState = () => page.evaluate(() => document.querySelector('[data-p3="activity-op"][data-op="update"]')?.dataset.state ?? null);
-  const history = () => page.evaluate(() => document.querySelectorAll('[data-p3="activity-op"][data-op="update"] [data-p3="op-history-entry"]').length);
+  // #5198 slice 5: the runs before the newest, each a row of its own (Earlier results until then).
+  const history = () => page.evaluate(() => Math.max(0, document.querySelectorAll('[data-p3="activity-op"][data-op="update"]').length - 1));
   const verdict = () => page.evaluate(() => { const st = [...document.querySelectorAll('[data-p3="activity-op"][data-op="update"] [data-p3="op-step"]')].find((n) => n.querySelector('[data-p3="op-step-name"]')?.textContent === 'To add');
     return st?.querySelector('[data-p3="op-step-words"]')?.textContent ?? null; });
   const result = (id) => post(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: `set '${id}'`, lines: [] });
@@ -1258,7 +1280,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     `#2700 a run of three posts each set after the last one's result, in the checklist's order, and Activity reads it as one running build between them — posted ${third}, Activity ${running2}`);
   const v = await verdict();
   ok(v === 'Built 3 sets' && hist2 === 0 && (await history()) === 0,
-    `#2700 the run ends with one Activity result, "Built 3 sets", and no Earlier results from the sets in between — read ${JSON.stringify(v)}, ${await history()} earlier`);
+    `#2700 the run ends with one Activity result, "Built 3 sets", and no earlier run from the sets in between — read ${JSON.stringify(v)}, ${await history()} earlier`);
 
   // Stop: the set being built finishes, and the run posts nothing after it.
   const before = (await posted()).length;
@@ -1308,7 +1330,9 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 // says "‹Operation› already running; the second request was declined." EXPECTED is that copy, written here.
 //
 // MUTATIONS, each failing here by name:
-//   · the drawer's refusal branch removed → `#1957 a declined second Apply goes into Earlier results …` and the live-line arm.
+//   · the drawer's refusal branch removed → `#1957 a declined second Apply is a row of its own …` and the live-line arm.
+// #5198 slice 5 replaces Earlier results with one row per run: the refusal is a row of its own reading "Refused", its
+// second line the busy message, and the running write keeps its row, running.
 // Not here: a refusal counted as needing attention. The drawer's counts read the host session's slots, not
 // its own records, so that mutation lives in the reducer and `test-host-session.ts`'s `refused:` arms catch it.
 // Writing the refusal as the row's result is masked here (the running row shows the run, and the run's own
@@ -1321,23 +1345,22 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   await page.waitForFunction(() => document.querySelector('[data-p3="activity-op"][data-op="apply"]')?.dataset.state === 'running', null, { timeout: 5000 }).catch(() => {});
   await post(page, { type: 'refused', code: 'busy', cmd: 'apply-theme', agent: false, message: BUSY });
   await page.waitForTimeout(200);
+  // Each Apply theme row, newest first: its state, its verdict word and its second line.
+  const rowsOf = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="activity-op"][data-op="apply"]')].map((r) => [r.dataset.state ?? null,
+    r.querySelector('[data-p3="history-run-word"]')?.textContent ?? null, r.querySelector('[data-p3="op-verdict"]')?.textContent ?? null]));
   const read = await page.evaluate(() => {
-    const row = document.querySelector('[data-p3="activity-op"][data-op="apply"]');
     const drawer = document.querySelector('[data-p3="activity-drawer"]');
     return {
-      state: row?.dataset.state ?? null,
-      verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null,
-      history: row?.querySelector('[data-p3="op-history"] summary')?.textContent ?? null,
-      items: [...(row?.querySelectorAll('[data-p3="op-history-entry"]') ?? [])].map((n) => (n.textContent ?? '').replace(/^\d\d:\d\d · /, '')),
       dot: document.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null,
       open: drawer?.dataset.open ?? null,
       status: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
     };
   });
-  ok(read.state === 'running' && read.verdict === 'Running',
-    `#1957 a declined second Apply leaves the row on the running write — the row keeps showing the running write: state ${read.state}, verdict ${JSON.stringify(read.verdict)}`);
-  ok(read.history === 'Earlier results (1)' && read.items.length === 1 && read.items[0].includes('Refused') && read.items[0].includes(BUSY),
-    `#1957 a declined second Apply goes into Earlier results as "Refused", with the busy message — ${JSON.stringify(read.history)}, ${JSON.stringify(read.items)}`);
+  const rows0 = await rowsOf();
+  ok(rows0.some(([st, w]) => st === 'running' && w === 'Running'),
+    `#1957 a declined second Apply leaves the running write on its own row, running — rows ${JSON.stringify(rows0)}`);
+  ok(rows0.length === 2 && rows0.some(([, w, line]) => w === 'Refused' && line === BUSY),
+    `#1957 a declined second Apply is a row of its own reading "Refused", its line the busy message — rows ${JSON.stringify(rows0)}`);
   ok(read.dot === 'run', `#1957 a declined request is not counted as needing attention: the Updates button's dot says only that a write runs (#4992 S4) — dot ${JSON.stringify(read.dot)}`);
   ok(read.open === 'false', `#1957 a declined request does not open the drawer — open ${read.open}`);
   ok(read.status === 'Apply theme already running; the second request was declined.',
@@ -1346,12 +1369,9 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   await post(page, { type: 'apply-result', ok: true, headline: '✓ 42 roles written', summary: '42 roles written' });
   await post(page, { type: 'agent-finished', id: 'r1', cmd: 'apply-theme' });
   await page.waitForFunction(() => document.querySelector('[data-p3="activity-op"][data-op="apply"]')?.dataset.state === 'ok', null, { timeout: 5000 }).catch(() => {});
-  const after = await page.evaluate(() => {
-    const row = document.querySelector('[data-p3="activity-op"][data-op="apply"]');
-    return { verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null, items: [...(row?.querySelectorAll('[data-p3="op-history-entry"]') ?? [])].map((n) => n.textContent ?? '') };
-  });
-  ok((after.verdict ?? '').includes('42 roles written') && after.items.length === 1 && after.items[0].includes('Refused'),
-    `#1957 the running write's verdict lands on the row after a refusal — verdict ${JSON.stringify(after.verdict)}, history ${JSON.stringify(after.items)}`);
+  const after = await rowsOf();
+  ok(after.length === 2 && after.some(([st, , line]) => st === 'ok' && (line ?? '').includes('42 roles written')) && after.some(([, w]) => w === 'Refused'),
+    `#1957 the running write's verdict lands on its own row after a refusal, and the refusal stays — rows ${JSON.stringify(after)}`);
   ok(errors.length === 0, `#1957 refusal: no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
@@ -1371,6 +1391,8 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const { page, errors } = await openPanel();
   await post(page, { type: 'seed-info', ok: false, present: true, summary: SENTENCE, failed: 2 });
   await page.waitForFunction(() => !!document.querySelector('[data-p3="activity-op"][data-op="readback"]'), null, { timeout: 5000 }).catch(() => {});
+  // #5198 slice 5: the sentence is the run's receipt, opened by its chevron.
+  await openReceipt(page, 'readback');
   const rb = await page.evaluate(() => {
     const row = document.querySelector('[data-p3="activity-op"][data-op="readback"]');
     const sums = row ? [...row.querySelectorAll('[data-p3="op-body"] > [data-p3="op-summary"]')] : [];
@@ -1380,17 +1402,16 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   });
   ok(rb.state === 'bad' && rb.verdict === '2 mismatches' && (rb.summary ?? '').includes(SENTENCE),
     `S11 a failing read-back reads "2 mismatches", its sentence showing in the row's details — state ${rb.state}, verdict ${JSON.stringify(rb.verdict)}, summary ${JSON.stringify(rb.summary)}`);
-  // A clean read-back that lands later, with no run the drawer saw, collapses the row the bad one opened.
-  const readRb = () => page.evaluate(() => {
-    const row = document.querySelector('[data-p3="activity-op"][data-op="readback"]');
-    return { state: row?.dataset.state, verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null, expanded: row?.querySelector('[data-p3="op-head"]')?.getAttribute('aria-expanded') };
-  });
+  // A clean read-back that lands later is a row of its own above the failing one (#5198 slice 5, in place of #483's
+  // collapse), and the failing run's receipt, open, stays open: a new run does not move the reader.
+  const readRb = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="activity-op"][data-op="readback"]')].map((row) => [row.dataset.state,
+    row.querySelector('[data-p3="op-verdict"]')?.textContent ?? null, row.querySelector('[data-p3="op-head"]')?.getAttribute('aria-expanded')]));
   const opened = await readRb();
   await post(page, { type: 'seed-info', ok: true, present: true, summary: 'Existing theme: 268 color vars, modes light', failed: 0 });
   await page.waitForFunction(() => document.querySelector('[data-p3="activity-op"][data-op="readback"]')?.dataset.state === 'ok', null, { timeout: 5000 }).catch(() => {});
   const clean = await readRb();
-  ok(opened.expanded === 'true' && clean.state === 'ok' && clean.verdict === 'Clean' && clean.expanded === 'false',
-    `S11 a clean read-back reads "Clean" and collapses the row the failing one opened — before ${JSON.stringify(opened)}, after ${JSON.stringify(clean)}`);
+  ok(JSON.stringify(opened) === '[["bad","2 mismatches","true"]]' && JSON.stringify(clean) === '[["ok","Clean","false"],["bad","2 mismatches","true"]]',
+    `S11 a clean read-back reads "Clean" on a row of its own above the failing one, whose open receipt stays open — before ${JSON.stringify(opened)}, after ${JSON.stringify(clean)}`);
   ok(errors.length === 0, `S11 read-back: no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
@@ -2324,8 +2345,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
 // this is the drawer's rendering only, and `test-agent-link.ts`'s `#2177` arms hold the agent's verdict byte for byte.
 //
 // Mutations, each against the built bundle, each failing by name:
-//   · the history joined back into one line → `#2281 <kind> <w>: the earlier results show their items as lines, newest first`
-//   · a history line inside the live region → `#2281 <kind> <w>: no earlier result sits in a live region`
+//   · the history joined back into one line → `#2281 <kind> <w>: each earlier run's receipt shows its items as lines …`
+//   · a history line inside the live region → `#2281 <kind> <w>: no earlier run's lines sit in a live region`
 //   · the last history line dropped → the first arm
 {
   const BUILT_A = 'Built from tree-a1b2c3d4 at 2026-10-07T09:00:00Z.';
@@ -2370,56 +2391,55 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       await page.waitForFunction(([op, h]) => document.querySelector(`[data-p3="activity-op"][data-op="${op}"] [data-p3="op-verdict"]`)?.textContent?.includes(h), [k.op, r.headline], { timeout: 5000 }).catch(() => {});
     }
     const row = `[data-p3="activity-op"][data-op="${k.op}"]`;
-    // #4992 S4: the rows are History's, shown in the Updates drawer.
+    // #4992 S4: the rows are History's, shown in the Updates drawer. #5198 slice 5: no Earlier results; each earlier run
+    // is a row of its own, newest first, and its lines are its receipt's, opened by its chevron.
     await historyOpen(page);
-    await hooks.click(page.locator(`${row} [data-p3="op-history"] > summary`));
-    // #3113 (Q3113.6 A): each earlier result is one line that opens its own lines.
-    for (const e of await page.locator(`${row} [data-p3="op-history-entry"] summary`).all()) await hooks.click(e);
-    await page.waitForFunction((s) => document.querySelector(s)?.checkVisibility() === true, `${row} [data-p3="op-history-line"]`, { timeout: 5000 }).catch(() => {});
     const want = [k.runs[1], k.runs[0]];
-    const seen = await page.evaluate(([r, live]) => {
-      const entries = [...document.querySelectorAll(`${r} [data-p3="op-history-entry"]`)];
-      const mono = getComputedStyle(document.documentElement).getPropertyValue('--p3-font-mono').trim();
-      const lines = [...document.querySelectorAll(`${r} [data-p3="op-history-line"]`)];
-      const status = document.querySelector('[data-p3="activity-status"]');
-      return {
-        heads: entries.map((e) => e.querySelector('[data-p3="op-history-head"]')?.textContent ?? null),
-        texts: entries.map((e) => [...e.querySelectorAll('[data-p3="op-history-line"]')].map((n) => n.textContent)),
-        mono,
-        fonts: lines.map((n) => getComputedStyle(n).fontFamily),
-        bullets: [...document.querySelectorAll(`${r} [data-p3="op-history-lines"]`)].map((n) => getComputedStyle(n).listStyleType),
-        live: [...document.querySelectorAll(`${r} [data-p3="op-history"], ${r} [data-p3="op-history"] *`)].filter((n) => n.closest(live)).length
-          + (status ? status.querySelectorAll('[data-p3="op-history"], [data-p3="op-history-entry"], [data-p3="op-history-head"], [data-p3="op-history-lines"], [data-p3="op-history-line"]').length : 0),
-      };
-    }, [row, LIVE]);
+    const heads = await page.evaluate((r) => [...document.querySelectorAll(r)].slice(1).map((n) => [n.querySelector('[data-p3="history-run-when"]')?.textContent ?? null, n.querySelector('[data-p3="op-verdict"]')?.textContent ?? null]), row);
+    const seen = { texts: [], fonts: [], bullets: [], live: 0, mono: '' };
+    const read = [];
+    for (const nth of [1, 2]) {
+      const back = page.locator('[data-p3="history-back"]:visible');
+      if (await back.count()) await hooks.click(back.first(), { timeout: 4000 });
+      await hooks.click(page.locator(`${row} [data-p3="op-head"]`).nth(nth), { timeout: 4000 });
+      const one = await page.evaluate(([r, n, live]) => {
+        const body = document.querySelectorAll(r)[n]?.querySelector('[data-p3="op-body"]');
+        const list = body?.querySelector(':scope > [data-p3="op-summary"]');
+        const lines = [...(list?.children ?? [])];
+        const status = document.querySelector('[data-p3="activity-status"]');
+        return { texts: lines.map((x) => x.textContent), fonts: lines.map((x) => getComputedStyle(x).fontFamily), bullet: list ? getComputedStyle(list).listStyleType : null,
+          mono: getComputedStyle(document.documentElement).getPropertyValue('--p3-font-mono').trim(),
+          live: (list && list.closest(live) ? 1 : 0) + (status && list && status.contains(list) ? 1 : 0) };
+      }, [row, nth, LIVE]);
+      seen.texts.push(one.texts); seen.fonts.push(...one.fonts); seen.bullets.push(one.bullet); seen.live += one.live; seen.mono = one.mono;
+      // The browser's own reading: the open receipt's lines, a list whose items are its lines, in order.
+      const cdp = await page.context().newCDPSession(page);
+      try {
+        await cdp.send('Accessibility.enable');
+        const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+        const { nodeIds: lists } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: `${row}:not([hidden]) > [data-p3="op-body"]:not([hidden]) > [data-p3="op-summary"]` });
+        for (const listId of lists) {
+          const role = (await cdp.send('Accessibility.getPartialAXTree', { nodeId: listId, fetchRelatives: false })).nodes.find((n) => !n.ignored)?.role?.value ?? null;
+          const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: listId, selector: ':scope > *' });
+          const items = [];
+          for (const id of nodeIds) {
+            const t = (await cdp.send('Accessibility.getPartialAXTree', { nodeId: id, fetchRelatives: true })).nodes;
+            const me = t.find((n) => n.backendDOMNodeId !== undefined && !n.ignored && n.role?.value === 'listitem');
+            items.push({ role: me?.role?.value ?? null, words: t.filter((n) => n.parentId === me?.nodeId && n.role?.value === 'StaticText').map((n) => n.name?.value ?? '').join('') });
+          }
+          read.push({ role, items });
+        }
+      } finally { await cdp.detach(); }
+    }
     ok(JSON.stringify(seen.texts) === JSON.stringify(want.map((r) => r.items.map(([, t]) => t))),
-      `#2281 ${k.op} ${w}: the earlier results show their items as lines, newest first (${want.map((r) => r.items.length).join(' and ')} lines) — read ${JSON.stringify(seen.texts.map((l) => l.map((t) => (t ?? '').slice(0, 30))))}`);
-    ok(seen.heads.length === 2 && seen.heads.every((t, i) => new RegExp(`^(1[0-2]|[1-9]):\\d\\d [AP]M${WORDS(want[i].headline).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`).test(t ?? '')),
-      `#2281 ${k.op} ${w}: each earlier result leads with its time and verdict, nothing after it — read ${JSON.stringify(seen.heads)}`);
+      `#2281 ${k.op} ${w}: each earlier run's receipt shows its items as lines, the runs newest first (${want.map((r) => r.items.length).join(' and ')} lines) — read ${JSON.stringify(seen.texts.map((l) => l.map((t) => (t ?? '').slice(0, 30))))}`);
+    ok(heads.length === 2 && heads.every(([t, v], i) => /^(1[0-2]|[1-9]):\d\d [AP]M$/.test(t ?? '') && v === WORDS(want[i].headline)),
+      `#2281 ${k.op} ${w}: each earlier run's row reads its time and its verdict's words — read ${JSON.stringify(heads)}`);
     ok(seen.mono !== '' && seen.fonts.length > 0 && seen.fonts.every((f) => f === seen.mono) && seen.bullets.length === 2 && seen.bullets.every((b) => b === 'none'),
       `#2281 ${k.op} ${w}: every earlier line is in the chrome's mono font (${seen.mono}), in an unbulleted list — read ${JSON.stringify([...new Set(seen.fonts)])}, ${JSON.stringify(seen.bullets)}`);
-    ok(seen.live === 0, `#2281 ${k.op} ${w}: no earlier result sits in a live region — ${seen.live} history nodes inside one`);
-    // The browser's own reading: per earlier result, a list whose items are its lines, in order.
-    const cdp = await page.context().newCDPSession(page);
-    const read = [];
-    try {
-      await cdp.send('Accessibility.enable');
-      const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
-      const { nodeIds: lists } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: `${row} [data-p3="op-history-lines"]` });
-      for (const listId of lists) {
-        const role = (await cdp.send('Accessibility.getPartialAXTree', { nodeId: listId, fetchRelatives: false })).nodes.find((n) => !n.ignored)?.role?.value ?? null;
-        const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: listId, selector: ':scope > *' });
-        const items = [];
-        for (const id of nodeIds) {
-          const t = (await cdp.send('Accessibility.getPartialAXTree', { nodeId: id, fetchRelatives: true })).nodes;
-          const me = t.find((n) => n.backendDOMNodeId !== undefined && !n.ignored && n.role?.value === 'listitem');
-          items.push({ role: me?.role?.value ?? null, words: t.filter((n) => n.parentId === me?.nodeId && n.role?.value === 'StaticText').map((n) => n.name?.value ?? '').join('') });
-        }
-        read.push({ role, items });
-      }
-    } finally { await cdp.detach(); }
+    ok(seen.live === 0, `#2281 ${k.op} ${w}: no earlier run's lines sit in a live region — ${seen.live} inside one`);
     ok(read.length === 2 && read.every((l, i) => l.role === 'list' && l.items.length === want[i].items.length && l.items.every((x, j) => x.role === 'listitem' && x.words === want[i].items[j][1])),
-      `#2281 ${k.op} ${w}: a screen reader reads each earlier result's lines in order, as a list — read ${JSON.stringify(read.map((l) => `${l.role}: ${l.items.map((x) => `${x.role} ${x.words.slice(0, 20)}`).join(' | ')}`))}`);
+      `#2281 ${k.op} ${w}: a screen reader reads each earlier run's lines in order, as a list — read ${JSON.stringify(read.map((l) => `${l.role}: ${l.items.map((x) => `${x.role} ${x.words.slice(0, 20)}`).join(' | ')}`))}`);
     ok(errors.length === 0, `#2281 ${k.op} ${w}: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
@@ -2430,9 +2450,10 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await post(page, { type: 'file-setup-result', ok: false, headline: '✗ setup failed', summary });
     await page.waitForFunction(() => !!document.querySelector('[data-p3="activity-op"][data-op="filesetup"] [data-p3="op-summary"]'), null, { timeout: 5000 }).catch(() => {});
     await post(page, { type: 'file-setup-result', ok: false, headline: '✗ setup failed again', summary: 'again' });
-    // #3113 (Q3113.5 A): a bad earlier result's one line is its reason.
-    await page.waitForFunction(() => !!document.querySelector('[data-p3="activity-op"][data-op="filesetup"] [data-p3="op-history-line"]'), null, { timeout: 5000 }).catch(() => {});
-    const texts = await page.evaluate(() => [...document.querySelectorAll('[data-p3="activity-op"][data-op="filesetup"] [data-p3="op-history-line"]')].map((n) => n.textContent));
+    // #3113 (Q3113.5 A): a bad earlier result's one line is its reason. #5198 slice 5: the earlier run is the second row,
+    // its line in its receipt's list.
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="activity-op"][data-op="filesetup"]').length === 2, null, { timeout: 5000 }).catch(() => {});
+    const texts = await page.evaluate(() => [...(document.querySelectorAll('[data-p3="activity-op"][data-op="filesetup"]')[1]?.querySelectorAll('[data-p3="op-body"] > [data-p3="op-summary"] > *') ?? [])].map((n) => n.textContent));
     ok(JSON.stringify(texts) === JSON.stringify([summary]), `#2281 an earlier result sent without items shows as its one line, in its own words — read ${JSON.stringify(texts)}`);
     ok(errors.length === 0, `#2281 no items: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
@@ -2548,7 +2569,8 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   // A check (no publish description) shows no block.
   await post(page, { type: 'component-update-result', ok: true, headline: 'Would change 1 of 1', summary: 'tag: 3 to update.', lines: ['tag: 3 to update.'] });
   await page.waitForFunction(() => (document.querySelector('[data-p3="activity-op"][data-op="components"] [data-p3="op-verdict"]')?.textContent ?? '') === 'Would change 1 of 1', null, { timeout: 5000 }).catch(() => {});
-  const check = await page.evaluate(() => document.querySelectorAll('[data-p3="activity-op"][data-op="components"] [data-p3="op-publish"]').length);
+  // #5198 slice 5: the check is a run of its own, the newest row; the Update above keeps its own receipt's block.
+  const check = await page.evaluate(() => document.querySelector('[data-p3="activity-op"][data-op="components"]')?.querySelectorAll('[data-p3="op-publish"]').length ?? -1);
   ok(check === 0, `#2858 a check offers no publish description — found ${check}`);
   ok(errors.length === 0, `#2858 publish description: no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
