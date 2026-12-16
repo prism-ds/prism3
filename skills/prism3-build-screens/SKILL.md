@@ -65,8 +65,11 @@ is short; this skill doesn't cover it yet.
    A component spec binds `space.*`, `size.*`, `radius.*` and the other Prism3 roles, so the page
    needs those as CSS custom properties too. For the house brand, install `@prism3/tokens`
    (`packages/tokens/README.md`). For any other brand, write `css/<id>.css` with the CLI's `--css`
-   or the MCP's `export_theme` with `css` in `include`, as `prism3-build-ui` rule 3 says. Each mode
-   is a `[data-theme="<mode>"]` block, so the mode switch below reaches it.
+   or the MCP's `export_theme` with `css` in `include`, as `prism3-build-ui` rule 3 says. If the
+   brand has no brief, so neither can run, build the token CSS with stock Style Dictionary over the
+   brand's token files, one `[data-theme="<mode>"]` block per mode, and list that build under
+   Invented. #4636 tracks an export that makes this step unnecessary. Each mode is a
+   `[data-theme="<mode>"]` block, so the mode switch below reaches it.
 4. **Use one mode switch for both themes.** shadcn/ui reads dark mode from a `dark` class on the
    root element; Prism3's token CSS reads it from `data-theme`. Set both from the same switch, in
    the same place, so the two can never disagree:

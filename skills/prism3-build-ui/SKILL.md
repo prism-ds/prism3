@@ -251,10 +251,10 @@ needs 4.5:1 against its surface.
 
 **A field's label sits one body step below its input.** Text field, select and textarea share
 one `size`: `small` is a 12px label over a 14px input, `medium` (the default) 14 over 16, and
-`large` 16 over 18. The message below stays 11px at every size. `small` is for fine pointers
-only: under `@media (pointer: coarse)`, set the small input's font size to 16px, because iOS
-Safari zooms the page when it focuses an input under 16px. Don't stop the zoom with
-`maximum-scale=1`: that blocks pinch zoom too.
+`large` 16 over 18. The message below stays `type.caption.md.default` at every size (11px in the
+house brand). `small` is for fine pointers only: under `@media (pointer: coarse)`, set the small
+input's font size to 16px, because iOS Safari zooms the page when it focuses an input under
+16px. Don't stop the zoom with `maximum-scale=1`: that blocks pinch zoom too.
 
 ## Never do: habits that make UI look machine-made
 

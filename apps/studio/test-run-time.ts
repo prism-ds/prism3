@@ -14,11 +14,16 @@
  *
  * Mutations that fail here by name (each after a `wip:` commit):
  *   · `runTime` back to `HH:MM` (`at.toTimeString().slice(0, 5)`) → `#3471 09:25 reads "9:25 AM"` and its siblings;
- *   · the date dropped (`return clock`) → `#3471 a run from an earlier day reads "Nov 6, 9:25 AM"`.
+ *   · the date dropped (`return clock`) → `#3471 a run from an earlier day reads "Nov 6, 9:25 AM"`;
+ *   · `runStamp`'s date dropped today → `#5198 s5 a receipt's head reads its date and time …`;
+ *   · `dayLabel`'s "Yesterday" step dropped → `#5198 s5 History's day labels …`.
+ *
+ * #5198 slice 5: History's rows show the clock alone under a day label, and a receipt heads with its date and time
+ * whatever the day. The day labels are typed here as built and accepted (the owner, 2026-12-15, Q5198.22–.24 A).
  */
 process.env.TZ = 'America/Los_Angeles';
 import { readFileSync } from 'node:fs';
-import { runTime } from './src/shell/run-time';
+import { dayLabel, runStamp, runTime } from './src/shell/run-time';
 
 let failed = 0;
 let executed = 0;
@@ -61,13 +66,25 @@ for (const [local, iso, want] of CASES) {
   ok(got === '12:07 AM', `#3471 a run just after midnight, read late the same day, shows the time only: "12:07 AM" (got "${got}")`);
 }
 
-// ONE PLACE: the drawer formats no time of its own. Every `p3-op-when` it draws goes through `when(…)`, which calls
-// `runTime`, and no clock reader is left in `activity.ts`.
+// #5198 slice 5: the receipt's head, its date and time whatever the day, its year on another year's run.
+{
+  const got = [runStamp(at('2026-11-07T17:25:00Z'), NOW), runStamp(at('2026-11-06T17:25:00Z'), NOW), runStamp(at('2025-12-08T00:10:00Z'), NOW)];
+  ok(JSON.stringify(got) === JSON.stringify(['Nov 7, 9:25 AM', 'Nov 6, 9:25 AM', 'Dec 7, 2025, 4:10 PM']),
+    `#5198 s5 a receipt's head reads its date and time whatever the day, and the year on another year's run (got ${JSON.stringify(got)})`);
+}
+{
+  // The viewer's local days: 9:05 PM on Nov 6 local is Nov 7 in UTC, and is yesterday.
+  const got = [dayLabel(at('2026-11-07T17:25:00Z'), NOW), dayLabel(at('2026-11-07T05:05:00Z'), NOW), dayLabel(at('2026-11-05T17:25:00Z'), NOW), dayLabel(at('2025-11-05T17:25:00Z'), NOW)];
+  ok(JSON.stringify(got) === JSON.stringify(['Today', 'Yesterday', 'Nov 5', 'Nov 5, 2025']),
+    `#5198 s5 History's day labels: "Today", "Yesterday" (by the viewer's day), then the date, its year on another year (got ${JSON.stringify(got)})`);
+}
+
+// ONE PLACE: the drawer formats no time of its own. #5198 slice 5: a row's time is `runClock`, its receipt's head
+// `runStamp` and its day label `dayLabel`, each read against the drawer's clock, and no clock reader is left in
+// `activity.ts`.
 const src = readFileSync(new URL('./src/shell/activity.ts', import.meta.url), 'utf8');
-const whens = [...src.matchAll(/'p3-op-when',\s*([^)]*\)?)/g)].map((m) => m[1]);
-// #4992 S4: the bar's short line, the second, went with the bar; a row's head time is set through `when(…)` below.
-ok(whens.length === 1 && whens.every((w) => w.startsWith('when(')), `#3471 every drawn 'p3-op-when' in activity.ts is "when(…)" (${JSON.stringify(whens)})`);
-ok(/const when = \(t: Date \| null\): string => \(t \? runTime\(t, now\(\)\) : ''\);/.test(src), '#3471 activity.ts draws a run\'s time through runTime, read against its clock');
+ok(/const t = runClock\(e\.t\);/.test(src) && /runStamp\(e\.t, now\(\)\)/.test(src) && /dayLabel\(e\.t, now\(\)\)/.test(src),
+  '#3471 activity.ts draws a run\'s time, its receipt\'s and its day\'s through run-time.ts, read against its clock');
 const readers = ['toTimeString', 'toLocaleTimeString', 'toLocaleString', 'getHours', 'getMinutes', 'Intl.DateTimeFormat'].filter((r) => src.includes(r));
 ok(readers.length === 0, `#3471 activity.ts reads no clock of its own (${JSON.stringify(readers)})`);
 

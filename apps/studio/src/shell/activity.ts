@@ -29,14 +29,26 @@
  * (`onRunKept`), which keeps the file's last 20 runs in the file with who ran them (`apps/plugin/src/history-record.ts`).
  * At start the main thread hands the kept runs back (`setKeptHistory`), and they are drawn as this session's earlier
  * results would be, each with its runner, so a reopened plugin, or another person in the file, sees the same History.
+ *
+ * ONE ROW PER RUN (#5198 slice 5; the owner's decisions of 2026-12-09 on the Q5 boards). History is read-only: one row
+ * per run, newest first, under a day label, every operation's runs in the one list (an agent's keep their Agent tag).
+ * A row reads its tile, what ran and what it did, its time, a plain verdict word and a chevron. The chevron slides to
+ * that run's receipt, in the list's place: its head is brand · when it ran · engine version ("Prism3 · Dec 8, 4:10 PM ·
+ * engine 0.240.0"), then what the run's row held before slice 5 (its runner, causes, notes, steps, lines, publish
+ * description and next steps), and, for Update file's run, its rows in the Queue's groups, each with how it went, Held
+ * and Can't update among them (the drawer hands them over as the run ends, `attachRows`). Back, or Escape, returns to
+ * the list with focus on the row. A row no longer opens by itself: a result landing, a failure or a run starting opens
+ * nothing; a page asking to show a result, and the Done receipt's "Show in History", open that run's receipt.
  */
 import { subscribe } from '../state/store';
 import type { OpKey } from '../state/host-session';
 import type { Cause } from '../../../plugin/src/messages';
 import type { ActivityRunning, ActivityStep } from '../../../plugin/src/activity-log';
-import type { KeptRun } from '../../../plugin/src/history-record';
-import { armEnter, enterMark, glyph, h, hook } from './dom';
-import { runTime } from './run-time';
+import type { KeptRow, KeptRun } from '../../../plugin/src/history-record';
+import { ENGINE_VERSION, ROW_TILES, type TileGlyph } from '@prism3/engine';
+import { UPDATE_COPY } from '../state/update-file';
+import { armEnter, enterMark, glyph, h, hook, isGlyph, tileGlyph, type Glyph } from './dom';
+import { dayLabel, runClock, runStamp } from './run-time';
 import { worstEnd } from './run-ended';
 
 /** The agent link's status (#2213; the owner's N1 A and AS1 A, 2026-10-06), as the plugin words it
@@ -74,8 +86,14 @@ export const onRunKept = (fn: ((run: RunToKeep) => void) | null): void => { keep
 /** #5176: who ran a kept run, under its row's lines. */
 export const runBy = (name: string): string => `Run by ${name}`;
 
-/** Earlier results kept per operation (concept v6). */
-export const HISTORY_MAX = 5;
+/** #5198 slice 5: the newest finished runs History lists, every operation's together; a run going now is listed too. The
+ *  number the file keeps (`HISTORY_KEEP` in `apps/plugin/src/history-record.ts`, #5176), written here rather than
+ *  imported: a value import would put the plugin's record code into the website's bundle, outside the site's deploy
+ *  triggers (`vercel-ignore.sh`). */
+const RUNS_SHOWN = 20;
+/** Earlier results kept per operation (concept v6). #5198 slice 5: each is a row of its own now, so an operation keeps
+ *  as many as History lists. */
+const HISTORY_MAX = RUNS_SHOWN - 1;
 
 /** Concept v6's operation titles (`OP_TITLE`). The drawer lists operations in the order they first ran. */
 export const OP_TITLE: Readonly<Record<OpKey, string>> = {
@@ -258,7 +276,33 @@ export type ActivityLend = { readonly read: ActivitySource; readonly closeDetail
   readonly showSet?: { readonly def: () => string | null; readonly can: () => boolean; readonly show: (def: string) => void };
   /** #533 (Q110 A): a run the panel started has ended and nothing else runs; `line` is its short line (`noticeLine`). Read
    *  once per run, as the drawer reads one result per run. Absent (the web), nothing is told. */
-  readonly ended?: (line: string) => void };
+  readonly ended?: (line: string) => void;
+  /** #5198 slice 5: the brand the panel writes for, as the brand switcher names it, read as a result lands, for its
+   *  receipt's head. Absent, the head names no brand. */
+  readonly brand?: () => string | null;
+  /** #5198 slice 5: a component's drawn glyph (its def's `tileGlyph`, as the catalog carries it), for a receipt row's
+   *  tile. Absent, or for an id the catalog lacks, the row draws the stand-in. */
+  readonly compGlyph?: (id: string) => TileGlyph | null };
+
+/** #5198 slice 5: History's words. The verdict words a row ends on are the Queue's own (`UPDATE_COPY`: Done, Running,
+ *  With problems, Failed) and the refusal's (#1957). `held` is the receipt's word for a row the run held
+ *  (the owner, 2026-12-15, Q5198.22–.24 A, accepted as built). */
+export const HISTORY_COPY = {
+  // `refused`: a refusal's row word (the owner, 2026-12-15, Q5198.22–.24 A).
+  word: { ok: UPDATE_COPY.rowState.done, warn: UPDATE_COPY.rowTone.warn, bad: UPDATE_COPY.rowTone.bad, run: UPDATE_COPY.rowState.running, refused: 'Refused' },
+  held: 'Held',
+  back: UPDATE_COPY.backTo(UPDATE_COPY.tabHistory),
+  /** The receipt's head: brand · when it ran · engine version (owner, 2026-12-09), each part only when known. */
+  head: (brand: string | null, when: string, engine: string | null): string => [brand, when, engine && `engine ${engine}`].filter(Boolean).join(' · '),
+} as const;
+
+/** #5198 slice 5: a History row's tile, by what ran. Theme and Style guides take their rows' approved drawings (slice 3);
+ *  the rest stand in with a chrome glyph, as no approved drawing covers them (Q5198.13 A's reading). */
+export const OP_TILE: Readonly<Record<RowKey, KeptRow['tile']>> = {
+  'apply': { row: 'theme' }, styleguide: { row: 'style-guides' }, update: { stand: 'updates' }, components: { stand: 'layers' },
+  filesetup: { stand: 'page' }, prune: { stand: 'x' }, readback: { stand: 'report' }, specs: { stand: 'report' },
+  override: { stand: 'swatches' }, layeredits: { stand: 'layers' },
+};
 
 /** Q3113.4 A: a bad result's next step that runs it again, by operation (DRAFT wording). The boot read-back has none:
  *  nothing in the panel asks for it. */
@@ -303,8 +347,15 @@ export type Activity = {
   readonly watch: (fn: () => void) => void;
   /** The History tab shows (true) or not. While it shows, every result is seen. */
   readonly shown: (on: boolean) => void;
-  /** Open row `k`'s body (the receipt's "Show in History"). */
+  /** Open row `k`'s body (the receipt's "Show in History"). #5198 slice 5: the receipt of `k`'s newest run. */
   readonly expand: (k: RowKey) => void;
+  /** #5198 slice 5: a run's receipt shows in the list's place. */
+  readonly receiptOpen: () => boolean;
+  /** #5198 slice 5: back from a receipt to the list, focus on its row (the back control, and Escape in the drawer). */
+  readonly back: () => void;
+  /** #5198 slice 5: Update file's run `n` ended with these receipt rows, the Queue's groups as its rows stood (the drawer
+   *  hands them over as the run ends), so its receipt draws them and the file keeps them. */
+  readonly attachRows: (n: number, rows: readonly KeptRow[]) => void;
 };
 
 /** The words the Updates button's name adds for History (concept v6's, Q3113.3 A's split). "agent link on" is not one of
@@ -350,7 +401,11 @@ type Result = { readonly ok: boolean; readonly verdict: string; readonly summary
   /** #4859: how long Update file's run took, m:ss, which the bar row draws after its time. */
   readonly took?: string | null;
   /** #5176: who ran it, when known: a kept run's runner, or this session's (`KeptHistory.you`). */
-  readonly by?: string | null };
+  readonly by?: string | null;
+  /** #5198 slice 5: the receipt's head: the brand it wrote for and the engine that ran it, when known. */
+  readonly brand?: string | null; readonly engine?: string | null;
+  /** #5198 slice 5: Update file's receipt rows, once the drawer hands them over (`attachRows`), or as the file kept them. */
+  rows?: readonly KeptRow[] };
 /** A recorded result's kind. A declined request (#1957) is not a failure: the running write goes on. */
 const kindOfResult = (r: Result): Kind => (r.refused ? 'ok' : r.kind ?? kindOf(r.ok, r.verdict, r.failed));
 /** The state's mark (Q3113.2 A): a glyph in its status ink, or the running ring, which says what the bar's dot said. */
@@ -381,14 +436,24 @@ const stepWords = (s: UpdateStepReading): string => {
 /** One operation's record: what the drawer has seen of it this session. `at` orders the records by what happened last,
  *  finer than `t`'s minute (#3326 PR 2: a run row and an operation's row can share one). */
 type Rec = { t: Date | null; at: number; result: Result | null; history: Result[] };
+/** #5198 slice 5: one row of History: a run, finished (`res`), or going now (`res` null), its operation and its time. */
+type Entry = { readonly key: string; readonly k: RowKey; readonly res: Result | null; readonly t: Date };
+/** #5198 slice 5: a drawn row: its head (the row the list shows) and its body (the run's receipt, shown in the list's
+ *  place while it is open). */
+type RunEl = { readonly root: HTMLElement; readonly head: HTMLButtonElement; readonly mark: HTMLElement; readonly line: HTMLElement; readonly tag: HTMLElement;
+  readonly when: HTMLElement; readonly word: HTMLElement; readonly body: HTMLElement; progress: HTMLElement | null };
+/** #5198 slice 5: how long Update file's ended run waits for its receipt rows before it is kept without them. */
+const ROWS_WAIT_MS = 2000;
+/** #5198 slice 5: a receipt row's mark, by how it went. A held row and one never reached draw the dash. A set the run
+ *  could not update draws none, as the Queue's Can't update row draws no checkbox: its tile is already the lock
+ *  (#3712 Q-UD2), and a second lock beside it would say the same thing twice. */
+const ROW_MARK: Readonly<Record<KeptRow['tone'], Glyph | null>> = { ok: 'check', warn: 'warn', bad: 'error', skip: 'dash', held: 'dash', blocked: null };
 
 const EMPTY: OpReading = { state: 'idle', ref: null, verdict: null, summary: null, phase: null, progress: null, agent: false };
 
 /** Mount History's rows. `cleanups` takes the subscriptions. `now` is the clock the times are read from. */
 export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?: () => Date }, cleanups: (() => void)[]): Activity => {
   const now = opts.now ?? (() => new Date());
-  /** A run's time as drawn (#3471): `runTime`, read against the clock now, so a run from an earlier day shows its date. */
-  const when = (t: Date | null): string => (t ? runTime(t, now()) : '');
   const { read, closeDetail } = opts.lend;
   const nameOf = opts.lend.nameOf ?? ((id: string) => id);
 
@@ -425,8 +490,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   let liveRunning = false;
   /** Every operation seen this session, and Update file's run (#3326 PR 2), in the order it first ran (v6). */
   const recs = new Map<RowKey, Rec>();
-  /** The rows whose bodies are expanded. */
-  const expanded = new Set<RowKey>();
+  /** #5198 slice 5: the run whose receipt shows in the list's place (its row's key, `Entry.key`), or null for the list. */
+  let openKey: string | null = null;
   /** #3326 PR 2: every verdict an Update file step ended on this session. An operation that holds one shows it under the
    *  run, so it draws no row of its own and is not counted twice. */
   const runRefs = new Set<unknown>();
@@ -439,12 +504,10 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   };
   /** The run's step that is out now, if any. */
   const runningStep = runningStepOf;
-  /** A row as the ranking reads it: running or not. */
-  const runningOf = (k: RowKey): boolean => (k === 'update' ? !!last.update && !last.update.done : last.ops[k].state === 'running');
-  /** The rendered rows, keyed, so a repaint keeps the header that holds focus. */
-  const rowEls = new Map<RowKey, { root: HTMLElement; head: HTMLButtonElement; mark: HTMLElement; tag: HTMLElement; words: HTMLElement; when: HTMLElement; body: HTMLElement; progress: HTMLElement | null }>();
-  /** The earlier result each drawn history entry shows, so an open one is found again by its result (#3113 review). */
-  const entryOf = new WeakMap<HTMLDetailsElement, Result>();
+  /** #5198 slice 5: the rendered rows, one per run, keyed by `Entry.key`, so a repaint keeps the row that holds focus. */
+  const rowEls = new Map<string, RunEl>();
+  /** #5198 slice 5: the day groups, by label, kept across repaints. */
+  const dayEls = new Map<string, { readonly root: HTMLElement; readonly list: HTMLElement }>();
   /** #4992 S4: the writes out now that are not Update file's run (that run's own step is counted by its button). */
   const runningNow = (r: ActivityReading): number => (Object.keys(r.ops) as OpKey[]).filter((k) => r.ops[k].state === 'running' && !owned(r, k)).length;
   const worse = (a: Kind | null, b: Kind): Kind => (a === 'bad' || b === 'bad' ? 'bad' : a === 'warn' || b === 'warn' ? 'warn' : 'ok');
@@ -627,150 +690,277 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
 
   /** What a row reads as while it runs (`liveReading`). */
   const liveOf = (k: RowKey): OpReading => liveReading(last, k);
-  const paintRow = (k: RowKey, rec: Rec, o: OpReading): void => {
-    let el = rowEls.get(k);
+  /** #5198 slice 5: a finished run's key, kept with its result, so its row and its open receipt are found again. */
+  const seqOf = new WeakMap<Result, number>();
+  let seqN = 0;
+  const keyOf = (x: Result): string => {
+    let n = seqOf.get(x);
+    if (n === undefined) { n = ++seqN; seqOf.set(x, n); }
+    return `run-${n}`;
+  };
+  /** #5198 slice 5: whether row `k` has a run going now. A step Update file's run owns is that run's, never its own row. */
+  const goingOf = (k: RowKey): boolean => (k === 'update' ? !!last.update && !last.update.done : last.ops[k].state === 'running' && !ownedRunning(last, k));
+  /** #5198 slice 5 (owner, 2026-12-09): every run History lists, newest first, every operation's together: each run going
+   *  now, each result and its earlier results, the newest `RUNS_SHOWN` finished ones. */
+  const entries = (): Entry[] => {
+    const out: Entry[] = [];
+    for (const [k, rec] of recs) {
+      if (goingOf(k)) out.push({ key: `live-${k}`, k, res: null, t: rec.t ?? now() });
+      if (rec.result) out.push({ key: keyOf(rec.result), k, res: rec.result, t: rec.result.t });
+      for (const x of rec.history) out.push({ key: keyOf(x), k, res: x, t: x.t });
+    }
+    // Newest first; a run going now before a result of the same moment.
+    out.sort((a, b) => b.t.getTime() - a.t.getTime() || (a.res ? 1 : 0) - (b.res ? 1 : 0));
+    let finished = 0;
+    return out.filter((e) => !e.res || ++finished <= RUNS_SHOWN);
+  };
+  /** A row's verdict word: the Queue's (Done, With problems, Failed, Running), or Refused for a declined request. */
+  const wordOf = (e: Entry): string => (!e.res ? HISTORY_COPY.word.run : e.res.refused ? HISTORY_COPY.word.refused : HISTORY_COPY.word[kindOfResult(e.res)]);
+  /** A row's second line, what the run did: the verdict's words (the host's headline, its mark dropped), a refusal's
+   *  reason, or, while it runs, its phase and how far it has got. */
+  const lineOf = (e: Entry): string => {
+    if (e.res) return e.res.refused ? e.res.summary ?? '' : verdictWords(e.res.verdict);
+    const o = liveOf(e.k);
+    return `${phaseReading(last, e.k) ?? HISTORY_COPY.word.run}${o.progress && o.progress.total > 1 ? ` ${o.progress.done} of ${o.progress.total}` : ''}`;
+  };
+  /** #5198 slice 5: a tile, as the Queue draws one (`tileOf` in `update-file.ts`): a row's own drawing, a component's, or
+   *  a chrome glyph standing in. A kept row names its tile by strings the file holds, so only a name drawn here is drawn. */
+  const tileEl = (t: KeptRow['tile']): HTMLElement => {
+    const tile = h('span', 'p3-upd-tile');
+    tile.setAttribute('aria-hidden', 'true');
+    const comp = 'comp' in t ? opts.lend.compGlyph?.(t.comp) ?? null : null;
+    tile.append('row' in t && Object.prototype.hasOwnProperty.call(ROW_TILES, t.row) ? tileGlyph(ROW_TILES[t.row as keyof typeof ROW_TILES], t.row)
+      : comp && 'comp' in t ? tileGlyph(comp, t.comp) : glyph('stand' in t && isGlyph(t.stand) ? t.stand : 'diamonds'));
+    return tile;
+  };
+  /** #5198 slice 5: Update file's receipt rows, in the Queue's groups, each with its mark, tile, name and how it went. */
+  const receiptRowsEl = (rows: readonly KeptRow[]): HTMLElement[] => [...new Set(rows.map((r) => r.group))].map((title) => {
+    const grp = hook(h('div', 'p3-upd-qgroup'), 'history-receipt-group');
+    const head = h('div', 'p3-upd-grouphead');
+    head.append(hook(h('h3', 'p3-card-title p3-upd-subtitle', title), 'update-group-title'));
+    const list = h('div', 'p3-upd-qlist');
+    for (const r of rows.filter((x) => x.group === title)) {
+      const el = hook(h('div', 'p3-upd-qrow p3-upd-runrow'), 'history-receipt-row');
+      el.dataset.tone = r.tone;
+      el.dataset.state = r.tone === 'ok' || r.tone === 'warn' || r.tone === 'bad' ? 'done' : 'skip';
+      if (r.tone === 'held') el.dataset.held = 'true';
+      const g = ROW_MARK[r.tone];
+      const m = g ? glyph(g) : h('span', 'p3-upd-runmark');
+      m.setAttribute('aria-hidden', 'true');
+      const text = h('div', 'p3-upd-qtext');
+      const top = h('span', 'p3-check-text p3-upd-checktext');
+      top.append(h('span', 'p3-upd-setname', r.name), hook(h('span', 'p3-sg-tag', r.word), 'history-receipt-word'));
+      text.append(top);
+      el.append(m, tileEl(r.tile), text);
+      list.append(el);
+    }
+    grp.append(head, list);
+    return grp;
+  });
+  /** #5198 slice 5 (owner, 2026-12-09): a run's receipt, in the list's place: back to History, the run's name and its
+   *  verdict word, its head (brand · when it ran · engine version), then what its row held. */
+  const receiptParts = (e: Entry, word: string): Node[] => {
+    const head = hook(h('div', 'p3-upd-slidehead'), 'history-receipt-top');
+    const back = hook(h('button', 'p3-btn p3-btn-ghost p3-btn-icon p3-upd-slideback'), 'history-back');
+    back.type = 'button';
+    back.dataset.key = 'history-back';
+    back.setAttribute('aria-label', HISTORY_COPY.back);
+    back.append(glyph('chevl'));
+    back.onclick = () => backToList();
+    head.append(back, hook(h('h3', 'p3-upd-slidetitle', ROW_TITLE[e.k]), 'history-receipt-title'), hook(h('span', 'p3-upd-slidesum', word), 'history-receipt-word-top'));
+    const res = e.res;
+    // A run going now heads with this session's brand and engine; a finished one with its own, when it was kept with them.
+    const brand = res ? res.brand ?? null : opts.lend.brand?.() ?? null;
+    const engine = res ? res.engine ?? null : ENGINE_VERSION;
+    const parts: Node[] = [head, hook(h('p', 'p3-sub p3-hist-receipthead', HISTORY_COPY.head(brand, runStamp(e.t, now()), engine)), 'history-receipt-head')];
+    if (!res) {
+      const o = liveOf(e.k);
+      const el = rowEls.get(e.key);
+      const prog = progressEl(ROW_TITLE[e.k], o);
+      if (el) el.progress = prog;
+      parts.push(prog);
+      // True of this plugin: the build lands each set on its own page and shows it (v6's line).
+      if (e.k === 'components') parts.push(h('p', 'p3-note', "Build set switches Figma to the set's page."));
+      return parts;
+    }
+    if (res.rows?.length) {
+      const done = res.rows.filter((r) => r.tone === 'ok' || r.tone === 'warn' || r.tone === 'bad').length;
+      const ran = res.rows.filter((r) => r.tone !== 'held' && r.tone !== 'blocked').length;
+      parts.push(hook(h('p', 'p3-sub', UPDATE_COPY.receiptSub(done, ran, res.took ?? null)), 'history-receipt-sub'), ...receiptRowsEl(res.rows));
+    }
+    parts.push(...linesOf(res, { list: 'op-summary', line: 'op-line', causes: 'op-causes', notes: 'op-notes', steps: 'op-steps', by: 'op-by' }));
+    if (res.publish) parts.push(publishBlock(res.publish));
+    // #2858 inside Update file's run: the update step's publish description, under the steps.
+    for (const st of res.steps ?? []) if (st.publish) parts.push(publishBlock(st.publish));
+    if (!res.ok && !res.refused) parts.push(nextSteps(e.k, res));
+    return parts;
+  };
+  /** #5198 slice 5: one run's row and its receipt. */
+  const paintRow = (e: Entry): RunEl => {
+    let el = rowEls.get(e.key);
     if (!el) {
-      const root = hook(h('div', 'p3-op'), 'activity-op');
-      root.dataset.op = k;
-      const head = hook(h('button', 'p3-op-head'), 'op-head');
+      const root = hook(h('div', 'p3-op p3-hist-run'), 'activity-op');
+      const head = hook(h('button', 'p3-op-head p3-hist-row'), 'op-head') as HTMLButtonElement;
       head.type = 'button';
-      head.id = `p3-op-${k}-h`;
-      head.setAttribute('aria-controls', `p3-op-${k}-b`);
+      head.dataset.key = e.key;
+      head.id = `p3-hist-${e.key}-h`;
+      head.setAttribute('aria-controls', `p3-hist-${e.key}-b`);
+      const mark = h('span', 'p3-op-markslot');
+      const text = h('span', 'p3-upd-qtext p3-hist-text');
+      const line = hook(h('span', 'p3-sub p3-upd-setline p3-op-verdict'), 'op-verdict');
+      text.append(hook(h('span', 'p3-upd-setname', ROW_TITLE[e.k]), 'history-run-name'), line);
       const tag = h('span', 'p3-op-agent');
       tag.append(glyph('agent'), 'Agent');
-      // Q3113.2 A: the verdict's words, after the mark, where the pill was.
-      const words = hook(h('span', 'p3-op-verdict'), 'op-verdict');
-      const mark = h('span', 'p3-op-markslot');
-      const when = h('span', 'p3-op-when');
-      head.append(glyph('chevr'), mark, h('b', undefined, ROW_TITLE[k]), words, tag, when);
-      const b = hook(h('div', 'p3-op-body'), 'op-body');
-      b.id = `p3-op-${k}-b`;
-      head.onclick = () => { if (expanded.has(k)) expanded.delete(k); else { expanded.add(k); armEnter(b.id); } paint(); };
+      const when = hook(h('span', 'p3-op-when'), 'history-run-when');
+      const word = hook(h('span', 'p3-upd-word'), 'history-run-word');
+      const chev = glyph('chevr');
+      chev.classList.add('p3-hist-chev');
+      head.append(mark, tileEl(OP_TILE[e.k]), text, tag, when, word, chev);
+      const b = hook(h('div', 'p3-op-body p3-hist-receipt'), 'op-body');
+      b.id = `p3-hist-${e.key}-b`;
+      head.onclick = () => openRun(e.key);
       root.append(head, b);
-      el = { root, head, mark, tag, words, when, body: b, progress: null };
-      rowEls.set(k, el);
+      el = { root, head, mark, line, tag, when, word, body: b, progress: null };
+      rowEls.set(e.key, el);
     }
-    const running = o.state === 'running';
-    const res = rec.result;
-    const kind: Kind | 'run' | null = running ? 'run' : res ? kindOfResult(res) : null;
-    el.tag.hidden = !(running ? o.agent : res?.agent);
-    if (el.mark.firstElementChild?.getAttribute('data-state') !== kind) el.mark.replaceChildren(...(kind ? [markOf(kind)] : []));
-    el.words.dataset.state = kind ?? 'idle';
-    const words = running ? 'Running' : res ? verdictWords(res.verdict) : '';
-    if (el.words.textContent !== words) el.words.textContent = words;
-    el.words.hidden = !running && !res;
-    el.root.dataset.state = running ? 'running' : res ? (res.ok ? 'ok' : 'bad') : 'idle';
-    el.root.dataset.kind = kind ?? 'idle';
-    const t = when(rec.t);
+    const res = e.res;
+    const kind: Kind | 'run' = res ? kindOfResult(res) : 'run';
+    el.root.dataset.op = e.k;
+    el.root.dataset.state = !res ? 'running' : res.ok ? 'ok' : 'bad';
+    el.root.dataset.kind = kind;
+    if (res?.refused) el.root.dataset.refused = 'true'; else delete el.root.dataset.refused;
+    el.tag.hidden = !(res ? res.agent : liveOf(e.k).agent);
+    if (el.mark.firstElementChild?.getAttribute('data-state') !== kind) el.mark.replaceChildren(markOf(kind));
+    const line = lineOf(e);
+    if (el.line.textContent !== line) el.line.textContent = line;
+    el.line.hidden = !line;
+    const t = runClock(e.t);
     if (el.when.textContent !== t) el.when.textContent = t;
-    const isOpen = expanded.has(k);
+    const word = wordOf(e);
+    if (el.word.textContent !== word) el.word.textContent = word;
+    const isOpen = openKey === e.key;
     el.head.setAttribute('aria-expanded', String(isOpen));
     el.body.hidden = !isOpen;
     enterMark(el.body, el.body.id);
-    const parts: Node[] = [];
     el.progress = null;
-    if (running) {
-      el.progress = progressEl(ROW_TITLE[k], o);
-      parts.push(el.progress);
-      // True of this plugin: the build lands each set on its own page and shows it (v6's line).
-      if (k === 'components') parts.push(h('p', 'p3-note', "Build set switches Figma to the set's page."));
-    } else if (res) {
-      parts.push(...linesOf(res, { list: 'op-summary', line: 'op-line', causes: 'op-causes', notes: 'op-notes', steps: 'op-steps', by: 'op-by' }));
-      if (res.publish) parts.push(publishBlock(res.publish));
-      // #2858 inside Update file's run: the update step's publish description, under the steps.
-      for (const st of res.steps ?? []) if (st.publish) parts.push(publishBlock(st.publish));
-      if (!res.ok) parts.push(nextSteps(k, res));
-    }
-    if (rec.history.length) {
-      const d = hook(h('details', 'p3-op-history'), 'op-history');
-      const dSum = h('summary', undefined, `Earlier results (${rec.history.length})`);
-      d.append(dSum);
-      const ul = enterMark(h('ul'), `p3-op-${k}-history`);
-      dSum.addEventListener('click', () => { if (!d.open) { armEnter(`p3-op-${k}-history`); ul.dataset.enter = 'true'; } });
-      // Q3113.6 A: each earlier result is one line, its time, its mark and its words (and Agent), that opens its own
-      // lines (#2281's mono list). Never in the live region, so nothing here is announced.
-      // An open entry stays open across a repaint by the result it shows, not by its place: a new result moves every entry
-      // down one, and an entry with no lines draws no `details`.
-      const wasOpen = new Set([...el.body.querySelectorAll<HTMLDetailsElement>('details.p3-op-entry')].filter((x) => x.open).map((x) => entryOf.get(x)));
-      rec.history.forEach((x) => {
-        const entry = hook(h('li', 'p3-op-entry-row'), 'op-history-entry');
-        const head = hook(h('span', 'p3-op-entry-head'), 'op-history-head');
-        head.append(markOf(kindOfResult(x)), h('span', 'p3-op-when', when(x.t)), h('span', undefined, x.refused ? x.verdict : verdictWords(x.verdict)));
-        if (x.agent) { const tag = h('span', 'p3-op-agent'); tag.append(glyph('agent'), 'Agent'); head.append(tag); }
-        const lines = x.summary || x.steps?.length || x.by ? linesOf(x, { list: 'op-history-lines', line: 'op-history-line', causes: 'op-history-causes', notes: 'op-history-notes', steps: 'op-history-steps', by: 'op-history-by' }) : [];
-        if (lines.length) {
-          head.prepend(glyph('chevr'));
-          const one = h('details', 'p3-op-entry') as HTMLDetailsElement;
-          const sum = h('summary');
-          sum.append(head);
-          sum.addEventListener('click', () => { if (!one.open) for (const n of lines) n.dataset.enter = 'true'; });
-          one.append(sum, ...lines);
-          entryOf.set(one, x);
-          if (wasOpen.has(x)) one.open = true;
-          entry.append(one);
-        } else entry.append(head);
-        ul.append(entry);
-      });
-      d.append(ul);
-      // A repaint keeps an open history open.
-      const was = el.body.querySelector('details.p3-op-history');
-      if ((was as HTMLDetailsElement | null)?.open) d.open = true;
-      parts.push(d);
-    }
-    el.body.replaceChildren(...parts);
+    el.body.replaceChildren(...receiptParts(e, word));
+    return el;
   };
 
-  /** Q3113.2 A: attention first (failures, then warnings), then what runs, then the rest, each in the order it first ran. */
-  const rank = (k: RowKey): number => {
-    if (runningOf(k)) return 2;
-    const r = recs.get(k)?.result;
-    const kind = r ? kindOfResult(r) : 'ok';
-    return kind === 'bad' ? 0 : kind === 'warn' ? 1 : 3;
+  /** #5198 slice 5: History's day label for the runs of `t`'s day, as a group kept across repaints. */
+  const dayOf = (label: string): { readonly root: HTMLElement; readonly list: HTMLElement } => {
+    let g = dayEls.get(label);
+    if (!g) {
+      const root = hook(h('section', 'p3-upd-qgroup p3-hist-day'), 'history-day');
+      const head = h('div', 'p3-upd-grouphead p3-hist-dayhead');
+      head.append(hook(h('h3', 'p3-card-title p3-upd-subtitle', label), 'history-day-label'));
+      const list = h('div', 'p3-upd-qlist p3-hist-list');
+      root.append(head, list);
+      g = { root, list };
+      dayEls.set(label, g);
+    }
+    return g;
   };
 
   const paint = (): void => {
     const had = document.activeElement;
-    /** The row that holds focus, if one does, so a repaint that rebuilds its body (a next step that started a run) puts
-     *  focus back on the row's header rather than on BODY. */
-    const focusRow = [...rowEls.values()].find((r) => had instanceof Node && r.root.contains(had)) ?? null;
-    for (const [k, rec] of recs) paintRow(k, rec, liveOf(k));
-    const keys = [...recs.keys()];
-    const order = keys.map((k, i) => [k, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([k]) => rowEls.get(k)!.root);
-    if (order.length !== rows.children.length || order.some((n, i) => rows.children[i] !== n)) {
-      rows.replaceChildren(...order);
-      // A row that moves keeps the focus it held (its header, or a control in it).
-      if (had instanceof HTMLElement && had.isConnected && document.activeElement !== had && rows.contains(had)) had.focus({ preventScroll: true });
+    /** The row that holds focus, if one does, so a repaint that rebuilds its receipt (a next step that started a run) puts
+     *  focus back on the receipt's back control, or the row, rather than on BODY. */
+    const focusAt = [...rowEls].find(([, r]) => had instanceof Node && r.root.contains(had)) ?? null;
+    const list = entries();
+    // A receipt open on a run going now follows the run to its result; one whose run left the list closes.
+    const follow = (key: string | null): string | null => {
+      if (key === null || list.some((e) => e.key === key)) return key;
+      const m = /^live-(.+)$/.exec(key);
+      const res = m ? recs.get(m[1] as RowKey)?.result ?? null : null;
+      return res && list.some((e) => e.res === res) ? keyOf(res) : null;
+    };
+    openKey = follow(openKey);
+    const open = openKey !== null;
+    const keys = new Set(list.map((e) => e.key));
+    for (const [key, el] of rowEls) if (!keys.has(key)) { el.root.remove(); rowEls.delete(key); }
+    const days = new Map<string, HTMLElement[]>();
+    for (const e of list) {
+      const el = paintRow(e);
+      el.root.hidden = open && e.key !== openKey;
+      el.head.hidden = open;
+      const label = dayLabel(e.t, now());
+      const at = days.get(label);
+      if (at) at.push(el.root); else days.set(label, [el.root]);
     }
-    // A next step that started its run is gone with the body it sat in: focus goes to its row's header.
-    if (focusRow && had instanceof HTMLElement && !had.isConnected && focusRow.root.isConnected) focusRow.head.focus({ preventScroll: true });
-    note.hidden = recs.size > 0;
-    // The agent link's full line heads History (Q3113.7 A), after the link's glyph and dot.
+    for (const label of [...dayEls.keys()]) if (!days.has(label)) dayEls.delete(label);
+    const groups = [...days].map(([label, roots]) => {
+      const g = dayOf(label);
+      if (roots.length !== g.list.children.length || roots.some((n, i) => g.list.children[i] !== n)) g.list.replaceChildren(...roots);
+      (g.root.firstElementChild as HTMLElement).hidden = open;
+      return g.root;
+    });
+    if (groups.length !== rows.children.length || groups.some((n, i) => rows.children[i] !== n)) rows.replaceChildren(...groups);
+    // A row that moves keeps the focus it held (its row, or a control in its receipt).
+    if (had instanceof HTMLElement && had.isConnected && document.activeElement !== had && rows.contains(had) && !had.closest('[hidden]')) had.focus({ preventScroll: true });
+    // A control gone with the receipt it sat in (rebuilt on each repaint): focus goes to the receipt's back control while
+    // it is open, else to the row; a run going now that ended takes focus to its result's row.
+    if (focusAt && had instanceof HTMLElement && !had.isConnected) {
+      const key = follow(focusAt[0]);
+      const el = key ? rowEls.get(key) : null;
+      const to = el ? (openKey === key ? el.body.querySelector<HTMLElement>('[data-p3="history-back"]') : el.head) : null;
+      to?.focus({ preventScroll: true });
+    }
+    note.hidden = list.length > 0;
+    body.dataset.receipt = String(open);
+    // The agent link's full line heads History (Q3113.7 A), after the link's glyph and dot; a receipt shows alone.
     if (linkText.textContent !== (agentLinkStatus.full ?? '')) linkText.textContent = agentLinkStatus.full ?? '';
     linkDetail.dataset.error = String(agentLinkStatus.error);
-    linkDetail.hidden = !agentLinkStatus.full;
+    linkDetail.hidden = !agentLinkStatus.full || open;
   };
-
+  /** #5198 slice 5: slide to a run's receipt; focus goes to its back control, the receipt's first control. */
+  const openRun = (key: string): void => {
+    openKey = key;
+    const el = rowEls.get(key);
+    if (el) armEnter(el.body.id);
+    paint();
+    rowEls.get(openKey ?? '')?.body.querySelector<HTMLElement>('[data-p3="history-back"]')?.focus({ preventScroll: true });
+  };
+  /** #5198 slice 5: back from a receipt to the list, focus on the run's row. */
+  const backToList = (): void => {
+    const key = openKey;
+    if (key === null) return;
+    openKey = null;
+    paint();
+    const el = rowEls.get(key);
+    el?.head.focus({ preventScroll: true });
+    el?.head.scrollIntoView?.({ block: 'nearest' });
+  };
+  /** #5198 slice 5: the newest run of row `k`, if History lists one. */
+  const newestOf = (k: RowKey): Entry | null => entries().find((e) => e.k === k) ?? null;
 
   /** What happened last, in order (`Rec.at`). */
   let stamp = 0;
+  /** #5198 slice 5: each Update file run's receipt rows, by its `n`, as the drawer handed them over; and the run that ended
+   *  before its rows came, kept once they do (`attachRows`). */
+  const rowsFor = new Map<number, readonly KeptRow[]>();
+  let keepLater: { readonly n: number; readonly res: Result } | null = null;
   const recOf = (k: RowKey): Rec => {
     let r = recs.get(k);
     if (!r) { r = { t: null, at: 0, result: null, history: [] }; recs.set(k, r); }
     return r;
   };
-  const resultOf = (o: OpReading, t: Date): Result => ({ ok: o.state === 'ok', verdict: o.verdict ?? '', summary: o.summary, lines: o.lines ?? null, publish: o.publish ?? null, causes: o.causes ?? null, agent: o.agent, t, ref: o.ref, failed: o.failed ?? 0, by: keptHistory?.you || null });
+  /** #5198 slice 5: what a result's receipt heads with, read as it lands: the brand the panel writes for, and this engine. */
+  const headOf = (): { readonly brand: string | null; readonly engine: string } => ({ brand: opts.lend.brand?.() ?? null, engine: ENGINE_VERSION });
+  const resultOf = (o: OpReading, t: Date): Result => ({ ok: o.state === 'ok', verdict: o.verdict ?? '', summary: o.summary, lines: o.lines ?? null, publish: o.publish ?? null, causes: o.causes ?? null, agent: o.agent, t, ref: o.ref, failed: o.failed ?? 0, by: keptHistory?.you || null, ...headOf() });
   /** #5176: a landed result, posted to be kept in the file's History. Plain data: a step's `ref` stays here. */
   const keep = (k: RowKey, r: Result): void => {
     if (!keepSink) return;
     try {
       keepSink({ op: k, kind: kindOfResult(r), verdict: r.verdict, at: r.t.toISOString(), took: r.took ?? null, agent: r.agent, summary: r.summary,
         lines: [...(r.lines ?? [])], causes: [...(r.causes ?? [])], steps: (r.steps ?? []).map((st) => ({ title: st.title, op: st.op, state: st.state, words: st.words, lines: [...st.lines], causes: [...st.causes], publish: st.publish })),
-        publish: r.publish ?? null, failed: r.failed ?? 0 });
+        publish: r.publish ?? null, failed: r.failed ?? 0, brand: r.brand ?? null, rows: [...(r.rows ?? [])] });
     } catch { /* History keeps it for this session */ }
   };
   /** #5176: a kept run as a result History draws: its runner named, its steps (Update file's) with no verdict to match. */
   const keptResult = (run: KeptRun): Result => ({ ok: run.kind === 'ok', kind: run.kind, verdict: run.verdict, summary: run.summary, lines: run.lines, publish: run.publish,
     causes: run.op === 'update' ? null : run.causes, agent: run.agent, t: new Date(run.at), ref: run, failed: run.failed, took: run.took, by: run.by,
+    brand: run.brand, engine: run.engine, rows: run.rows,
     // A step's operation is never Update file itself; one that reads as it is dropped.
     ...(run.op === 'update' ? { steps: run.steps.flatMap((st): UpdateStepReading[] => (st.op === 'update' ? [] : [{ ...st, op: st.op, ref: null }])) } : {}) });
   /** #5176: the file's kept runs, drawn once, when the main thread hands them over: oldest first, as this session's own
@@ -825,12 +1015,11 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       if (owned(cur, k)) continue;
       if (n.state === 'running') {
         if (p.state !== 'running') {
-          // v6 `startOp`: the last result becomes history, and the row opens on the run.
+          // v6 `startOp`: the last result becomes history. #5198 slice 5: the run is a row of its own, which opens nothing.
           const rec = recOf(k);
           retire(rec);
           rec.t = now();
-      rec.at = ++stamp;
-          expanded.add(k);
+          rec.at = ++stamp;
           live.textContent = `${OP_TITLE[k]}, ${n.phase ?? 'Running'}`;
           liveRunning = true;
         }
@@ -845,13 +1034,12 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
         if (n.state === 'idle' || n.ref === back?.ref) {
           rec.result = back && n.state !== 'idle' ? back : null;
           if (rec.result) rec.history = rec.history.filter((_, i) => i !== at);
-          if (!rec.result && !rec.history.length) { recs.delete(k); rowEls.delete(k); expanded.delete(k); }
+          if (!rec.result && !rec.history.length) recs.delete(k);
           continue;
         }
         rec.result = resultOf(n, rec.t ?? now());
         keep(k, rec.result);
-        // A clean result collapses its row (#483, owner decision #1 on #1956); a bad one opens it.
-        if (n.state === 'bad') expanded.add(k); else expanded.delete(k);
+        // #5198 slice 5: a result opens nothing, a failure neither (History is a read-only list; its row says it).
         landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
         said.push(finishLine(k, n));
         if (!n.agent) pendingEnds.push({ k, kind: n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok' });
@@ -864,7 +1052,6 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       rec.t = now();
       rec.at = ++stamp;
       rec.result = resultOf(n, rec.t ?? now());
-      if (n.state === 'bad') expanded.add(k); else expanded.delete(k);
       landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
     }
     // #3326 PR 2 (Q3326.4 A): Update file's run, one row. It starts when a new run is lent (the last result becomes history,
@@ -877,8 +1064,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       if (u.n !== pu?.n) {
         retire(rec);
         rec.t = now();
-      rec.at = ++stamp;
-        expanded.add('update');
+        rec.at = ++stamp;
         if (!u.done) {
           live.textContent = `${ROW_TITLE.update}, ${runningStep(cur)?.title ?? 'Running'}`;
           liveRunning = true;
@@ -887,9 +1073,16 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       if (u.done) {
         const kind = u.kind ?? 'ok';
         const causes = u.steps.flatMap((st) => st.causes);
-        rec.result = { ok: kind === 'ok', kind, verdict: u.verdict ?? ROW_TITLE.update, summary: null, lines: null, causes: null, steps: u.steps, agent: false, t: rec.t ?? now(), ref: u, took: u.took ?? null, by: keptHistory?.you || null };
-        keep('update', rec.result);
-        if (kind !== 'ok') expanded.add('update'); else expanded.delete('update');
+        rec.result = { ok: kind === 'ok', kind, verdict: u.verdict ?? ROW_TITLE.update, summary: null, lines: null, causes: null, steps: u.steps, agent: false, t: rec.t ?? now(), ref: u, took: u.took ?? null, by: keptHistory?.you || null,
+          ...headOf(), ...(rowsFor.has(u.n) ? { rows: rowsFor.get(u.n) } : {}) };
+        // #5198 slice 5: kept once its receipt rows are in (the drawer hands them over as the run ends, `attachRows`).
+        if (rowsFor.has(u.n)) keep('update', rec.result);
+        else {
+          const res = rec.result;
+          keepLater = { n: u.n, res };
+          // A run whose rows never come (no drawer drew it) is kept without them.
+          setTimeout(() => { if (keepLater?.res === res) { keepLater = null; keep('update', res); } }, ROWS_WAIT_MS);
+        }
         const firstBad = u.steps.find((st) => st.state === 'bad' || st.state === 'warn');
         // #4219: the step's own lines first, so a failure is announced with the host's reason, not the step's headline.
         said.push(finishLine('update', { state: kind === 'ok' ? 'ok' : 'bad', verdict: u.verdict, summary: null, lines: firstBad ? [...firstBad.lines, firstBad.words] : null, causes }, kind));
@@ -910,9 +1103,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       live.textContent = refusedLine(r);
       liveRunning = true;
     }
-    // A result a page asked to show (a bad verdict landing) opens its row; History opens nothing by itself (#4992 S4).
+    // A result a page asked to show (a bad verdict landing) opens its run's receipt; History opens nothing by itself (#4992
+    // S4). #5198 slice 5: the receipt of that row's newest run.
     const reveal = cur.detail !== null && cur.detail !== last.detail ? cur.detail : null;
-    if (reveal && recs.has(reveal)) expanded.add(reveal);
     const ran = runningNow(last);
     last = cur;
     const stillRunning = runningNow(cur) > 0 || (!!cur.update && !cur.update.done);
@@ -929,6 +1122,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     // #4992 S4 (B12): a result that lands while History is not showing is unseen until it shows.
     const was = unseenNow();
     if (!showing) for (const [k, kind] of landed) unseenBy.set(k, kind);
+    if (reveal && recs.has(reveal)) { const at = newestOf(reveal); if (at) openKey = at.key; }
     paint();
     if (unseenNow() !== was || runningNow(cur) !== ran) tell();
     // The request is answered: clear it, so the same pill asks again next time. `closeDetail` tells `host`
@@ -940,11 +1134,16 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   const onProgress = (): void => {
     const cur = read();
     last = { ...last, ops: { ...last.ops, ...Object.fromEntries((Object.keys(cur.ops) as OpKey[]).filter((k) => cur.ops[k].state === 'running' && last.ops[k]?.state === 'running').map((k) => [k, cur.ops[k]])) } };
-    for (const [k, el] of rowEls) {
-      // #3326 PR 2: Update file's row carries its running step's progress.
-      const o = liveOf(k);
-      if (o.state !== 'running' || !el.progress || !el.progress.isConnected) continue;
-      const next = progressEl(ROW_TITLE[k], o);
+    for (const e of entries()) {
+      // #3326 PR 2: Update file's row carries its running step's progress. #5198 slice 5: a run going now, its line too.
+      const el = rowEls.get(e.key);
+      if (e.res || !el) continue;
+      const o = liveOf(e.k);
+      if (o.state !== 'running') continue;
+      const line = lineOf(e);
+      if (el.line.textContent !== line) el.line.textContent = line;
+      if (!el.progress || !el.progress.isConnected) continue;
+      const next = progressEl(ROW_TITLE[e.k], o);
       el.progress.replaceWith(next);
       el.progress = next;
     }
@@ -963,7 +1162,19 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     watch: (fn) => { watchers.add(fn); cleanups.push(() => watchers.delete(fn)); },
     // A row opened by its toggle keeps its enter mark until its next repaint; History shown again draws it as it was, so
     // the mark goes as the tab shows (#3150: a redraw does not replay an expand).
-    shown: (on) => { if (on && !showing) for (const n of body.querySelectorAll<HTMLElement>('[data-enter]')) delete n.dataset.enter; showing = on; body.hidden = !on; body.dataset.open = String(on); if (on && unseenBy.size) { unseenBy.clear(); queueMicrotask(tell); } },
-    expand: (k) => { if (!recs.has(k) || expanded.has(k)) return; expanded.add(k); paint(); },
+    // #5198 slice 5: an open receipt stays open the same way, so History shown again is where it was left.
+    shown: (on) => {
+      if (on && !showing) for (const n of body.querySelectorAll<HTMLElement>('[data-enter]')) delete n.dataset.enter;
+      showing = on; body.hidden = !on; body.dataset.open = String(on);
+      if (on && unseenBy.size) { unseenBy.clear(); queueMicrotask(tell); }
+    },
+    expand: (k) => { const at = newestOf(k); if (!at || openKey === at.key) return; openKey = at.key; paint(); },
+    receiptOpen: () => openKey !== null,
+    back: backToList,
+    attachRows: (n, rows) => {
+      rowsFor.set(n, [...rows]);
+      const res = recs.get('update')?.result;
+      if (res && (res.ref as UpdateReading | null)?.n === n) { res.rows = rowsFor.get(n); if (keepLater?.res === res) { keepLater = null; keep('update', res); } paint(); }
+    },
   };
 };

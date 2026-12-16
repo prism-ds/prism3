@@ -1155,7 +1155,10 @@ const mountView = (view: RootView): void => {
           // #3326: a cause names its set by def id; the drawer shows the set's name.
           nameOf: (id: string) => entryOf(componentCatalog(), id)?.name ?? id,
           // #533 (Q110 A): a run's end, for the main thread's notice while minimized to the strip.
-          ended: (line: string) => commit.noteRunEnded(line) } : null,
+          ended: (line: string) => commit.noteRunEnded(line),
+          // #5198 slice 5: a receipt's head names the brand, as the brand switcher does, and its rows draw each set's glyph.
+          brand: () => shownName(brandState),
+          compGlyph: (id: string) => entryOf(componentCatalog(), id)?.glyph ?? null } : null,
         // #2909 IA v2 phase 1: Apply Theme and the Figma menu went into Update file, the plugin's one global write.
         updateFile: commit.isFigma ? updateFileLend : null,
         // #2069 (Q116 A): Report a problem, from the Activity drawer, which only the plugin draws. #3524: on the web, from

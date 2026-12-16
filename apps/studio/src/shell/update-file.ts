@@ -81,7 +81,8 @@ import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf,
 import { offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
-import { RUN_COPY, agentLinkNow, watchAgentLink, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
+import { HISTORY_COPY, RUN_COPY, agentLinkNow, watchAgentLink, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
+import type { KeptRow } from '../../../plugin/src/history-record';
 import type { UpdateProgress } from '../state/host-session';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
@@ -749,6 +750,20 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const u = end?.reading;
     return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null,
       done: all.filter((x) => x.tone !== 'skip').length, total: all.length, seen: false };
+  };
+  /** #5198 slice 5 (owner, 2026-12-09: "Held and Can't update are new results on it"): the run's rows for its receipt in
+   *  History, in the Queue's groups as the run drew them, each with how it went as the Done receipt reads it, a row this
+   *  opening held reading Held, and a set the run could not update, Can't update. */
+  const historyRowsOf = (rr: RunRows, end: RunEnd): KeptRow[] => {
+    const rc = receiptOf(rr, end);
+    const how = new Map(rc.groups.flatMap((g) => g.rows).map((x) => [x.row.key, x] as const));
+    return rr.groups.flatMap((g) => g.rows.map(({ row }): KeptRow => {
+      const tile = row.tile;
+      if (row.out === 'held') return { group: g.title, name: row.name, word: HISTORY_COPY.held, tone: 'held', tile };
+      if (row.out === 'blocked') return { group: g.title, name: row.name, word: UPDATE_COPY.word.blocked, tone: 'blocked', tile };
+      const x = how.get(row.key);
+      return { group: g.title, name: row.name, word: x?.word ?? RUN_COPY.notRun, tone: x?.tone ?? 'skip', tile };
+    }));
   };
   /** #4992 S4 (board B4): the Done receipt in the Queue tab: the run's verdict with its mark, the rows done and how long it
    *  took, each row with how it went, "Show in History", and Done in the foot. */
@@ -1839,6 +1854,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (runWas && !r.run) {
       // #4992 S4 (B4): the rows the run checked out stay as its receipt, seen at once only on an open drawer's Queue.
       if (rows) receipt = receiptOf(rows, r.ended);
+      // #5198 slice 5: History's receipt of the run draws its rows, held and can't-update ones among them.
+      if (rows && r.ended && activity) activity.attachRows(r.ended.reading.n, historyRowsOf(rows, r.ended));
       plan = null; said = null; live.textContent = '';
       if (railed) { railed = false; railFocus = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement); }
       if (open) {
@@ -1952,7 +1969,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     drawer.addEventListener('keydown', (e) => {
       // #5198 slice 2 (Q5198.6 A): inside the Theme slide-over, Escape steps back one level; at the Queue it closes.
       // #5198 slice 4: inside a collection's slide-over in Clean up, the same: back to the list, then closed.
-      if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); if (tab === 'queue' && slide && !lend.read().run && !receipt) slideBack(); else if (tab === 'clean' && cleanSlide !== null) cleanSlideBack(); else close(); return; }
+      // #5198 slice 5: inside a run's receipt in History, the same: back to History's list, then closed.
+      if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); if (tab === 'queue' && slide && !lend.read().run && !receipt) slideBack(); else if (tab === 'clean' && cleanSlide !== null) cleanSlideBack(); else if (tab === 'history' && activity?.receiptOpen()) activity.back(); else close(); return; }
       if (e.key === 'Tab') trapTab(drawer, e);
     });
     // A press outside an open ⋯ menu closes it.
