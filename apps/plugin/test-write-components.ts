@@ -4541,13 +4541,16 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   ok(msg?.type === 'BOOLEAN' && msg.defaultValue === false
     && msgLayers.every((l, i) => l && l.visible === false && find(l, 'message') !== undefined && !find(l, 'counter') && !find(countLayers[i], 'message')),
     `textarea counter independent: the 'message' BOOLEAN (default false, #2926) drives a layer holding the message and NOT the counter, and the counter's layer holds no message, on all 28 members (${JSON.stringify(msg)})`);
-  const rows = b.members.map((m) => find(m, 'messageRow'));
-  // #1751: the row FILLS (stretched AND its own width FIXED — the stretch alone hugs) and packs to its END,
-  // the message's layer GROWS beside the counter, and the counter's layer HUGS its caption.
-  ok(rows.every((r, i) => r && r.layoutAlign === 'STRETCH' && r.primaryAxisSizingMode === 'FIXED' && r.primaryAxisAlignItems === 'MAX'
-      && (r.children as Node[]).at(-1) === countLayers[i]
-      && countLayers[i]!.layoutGrow === 0 && countLayers[i]!.primaryAxisSizingMode === 'AUTO' && msgLayers[i]!.layoutGrow === 1),
-    `textarea counter row: on all 24 members the counter's layer is the LAST child of the stretched, FIXED-width message row justified to its end (MAX), the counter's layer hugs (layoutGrow 0, AUTO) and the message's grows (layoutGrow 1), so the counter trails with the message on or off`);
+  const bodies = b.members.map((m) => find(m, 'body'));
+  // #5424 (was #1751's row): no row holds the two layers, since a row whose children are all hidden keeps its size
+  // on the host. The counter's layer is the body's LAST child, stretched across it, FIXED along its width and packed
+  // to its END (MAX), so the counter trails with the message on or off; the message's layer stretches above it.
+  // Neither grows: in a column a grow would take the field's height.
+  ok(b.members.every((m, i) => !find(m, 'messageRow') && bodies[i] && (bodies[i]!.children as Node[]).at(-1) === countLayers[i]
+      && (bodies[i]!.children as Node[]).at(-2) === msgLayers[i]
+      && countLayers[i]!.layoutAlign === 'STRETCH' && countLayers[i]!.primaryAxisSizingMode === 'FIXED' && countLayers[i]!.primaryAxisAlignItems === 'MAX'
+      && msgLayers[i]!.layoutAlign === 'STRETCH' && !countLayers[i]!.layoutGrow && !msgLayers[i]!.layoutGrow),
+    `textarea counter row: on all 24 members there is no message row; the counter's layer is the body's LAST child, after the message's, stretched across the body, FIXED along its width and justified to its end (MAX), and neither layer grows, so the counter trails with the message on or off`);
   ok(counters.every((c) => c && c.characters === '0 / 200'),
     `textarea counter text: the counter reads "0 / 200", the def's counter format (${counters[0]?.characters})`);
 
@@ -4573,7 +4576,9 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
         ml.visible = showMsg;
         cl.visible = showCount;
         const shown = [showMsg ? (message.height as number) : 0, showCount ? (counter.height as number) : 0];
-        const want = base + (showMsg || showCount ? GAP + Math.max(...shown) : 0);
+        // #5424: the two stack under the control, each with its own gap above it (the row they shared kept its
+        // height with both off). So each shown part adds one gap and its own height.
+        const want = base + (showMsg ? GAP + shown[0] : 0) + (showCount ? GAP + shown[1] : 0);
         const got = m.height as number;
         if (Math.abs(got - want) > 1e-6) off.push(`${m.name} message ${showMsg ? 'on' : 'off'}, count ${showCount ? 'on' : 'off'}: ${got}, want ${want}`);
         else cells++;
@@ -4582,7 +4587,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
       cl.visible = false;
     }
     ok(bb.members.length === 28 && bb.r.misses.length === 0 && off.length === 0 && cells === 112,
-      `textarea counter footprint (caption line box ${captionBox}, glyph ${GRIP}): message only, counter only, both and neither each measure label + gap + control, plus one gap and the taller shown part when any is shown, on all 28 members (${cells}/96; ${off.length} off — ${off[0] ?? 'none'})`);
+      `textarea counter footprint (caption line box ${captionBox}, glyph ${GRIP}): message only, counter only, both and neither each measure label + gap + control, plus one gap and its own height for each part shown, and neither measures label + gap + control exactly (#5424), on all 28 members (${cells}/96; ${off.length} off — ${off[0] ?? 'none'})`);
   }
 }
 

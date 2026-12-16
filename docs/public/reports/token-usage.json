@@ -28955,10 +28955,6 @@
             "messageCell": {
               "members": 84,
               "where": {}
-            },
-            "messageRow": {
-              "members": 84,
-              "where": {}
             }
           }
         },

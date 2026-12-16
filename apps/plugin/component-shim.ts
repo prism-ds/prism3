@@ -1164,7 +1164,14 @@ export const makeShim = (opts: ShimOpts = {}) => {
         }
         // A LITERAL vertical padding counts where no variable is bound (#3360: the first-line pair writes a number).
         const pad = (bv.paddingTop?.value ?? (typeof node.paddingTop === 'number' ? node.paddingTop : 0)) + (bv.paddingBottom?.value ?? (typeof node.paddingBottom === 'number' ? node.paddingBottom : 0));
-        const flow = ((node.children as Node[]) ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE' && !(opts.layoutModel && c.visible === false));
+        const inFlow = ((node.children as Node[]) ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE');
+        const shown = inFlow.filter((c) => !(opts.layoutModel && c.visible === false));
+        // #5424 — AN AUTO-LAYOUT FRAME WHOSE CHILDREN ARE ALL HIDDEN KEEPS ITS SIZE, under `layoutModel`. Measured by the
+        // owner on a real file (2026-12-15): textarea's message row, its two cells both switched off, still measured the
+        // 24px of its message cell. The host lays out visible children only, and a frame with none left has nothing to
+        // re-hug, so it holds the size it last had. MODELED as the size it has with them shown. Before this the shim
+        // collapsed it to its padding, so a row of only switchable cells read as taking no space when it took 24px.
+        const flow = opts.layoutModel && node.layoutMode && node.layoutMode !== 'NONE' && !shown.length ? inFlow : shown;
         // Max, not sum: the row is HORIZONTAL, so the cross axis hugs the tallest child. A COLUMN (under
         // `layoutModel`) stacks its children, so its main axis is their sum plus the gaps between them.
         const content = opts.layoutModel && node.layoutMode === 'VERTICAL'

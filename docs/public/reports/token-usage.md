@@ -3542,7 +3542,6 @@ Type: dimension. Bound by 42 component(s).
 |  |  | control | size: large, medium · state: disabled, filled, hover, read-only, rest (40 of 84) |
 |  |  | counterCell | every member (84 of 84) |
 |  |  | messageCell | every member (84 of 84) |
-|  |  | messageRow | every member (84 of 84) |
 | toast | `gap`, `pad-end`, `pad-y` | container | every member (2 of 2) |
 | toggle-button | `size.large.padding-y`, `size.medium.gap`, `size.medium.padding-y`, `size.small.gap` | container | every member (100 of 120) |
 | tooltip | `pad-x` | bubble | every member (4 of 4) |

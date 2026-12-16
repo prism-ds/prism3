@@ -2514,31 +2514,33 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const LONG = 'The message under a field can run long, and when it does it wraps inside its cell beside the counter.'.padEnd(120, '.');
   const span: string[] = [], wrap: string[] = [], alone: string[] = [];
   for (const m of members) {
-    const ctl = find(m, 'control'), row = find(m, 'messageRow'), mc = find(m, 'messageCell'), cc = find(m, 'counterCell');
+    // #5424: no message row; the two cells sit in the body under the control, each as wide as it.
+    const ctl = find(m, 'control'), mc = find(m, 'messageCell'), cc = find(m, 'counterCell'), counter = find(m, 'counter');
     const msg = find(m, 'message') as (Node & { _main?: Node }) | undefined;
     const text = find(msg?._main ?? msg, 'label');
-    if (!ctl || !row || !mc || !cc || !text) { const why = `${m.name}: incomplete (${[ctl, row, mc, cc, text].map((n) => (n ? 1 : 0)).join("")}; message ${msg?.type}, main ${msg?._main?.type}:${JSON.stringify(((msg?._main?.children as Node[] | undefined) ?? []).map((c) => c.name))})`; span.push(why); wrap.push(why); alone.push(why); continue; }
+    if (!ctl || !mc || !cc || !counter || !text || find(m, 'messageRow')) { const why = `${m.name}: incomplete or a message row is back (${[ctl, mc, cc, counter, text].map((n) => (n ? 1 : 0)).join("")}; row ${find(m, 'messageRow') ? 'present' : 'absent'})`; span.push(why); wrap.push(why); alone.push(why); continue; }
     // Both switches on, as a designer sets them: the message cell is built hidden since #2926, the counter's always.
     mc.visible = true;
     cc.visible = true;
-    const edge = () => `row ${W(row)} / field ${W(ctl)}; counter ${X(cc)}+${W(cc)}; message ${X(mc)}+${W(mc)}`;
-    if (!(near(W(row), W(ctl)) && near(X(cc) + W(cc), W(row)) && X(mc) + W(mc) <= X(cc) + 1e-6)) span.push(`${m.name}: ${edge()}`);
+    const edge = () => `field ${W(ctl)}; message cell ${W(mc)}; counter cell ${W(cc)}; counter ${X(counter)}+${W(counter)}`;
+    const trails = () => near(W(cc), W(ctl)) && near(X(counter) + W(counter), W(cc));
+    if (!(near(W(mc), W(ctl)) && trails())) span.push(`${m.name}: ${edge()}`);
     const was = text.characters;
     text.characters = LONG;
     const h = (msg!.height as number) ?? 0;
-    if (!(h >= 2 * LINE && near(X(cc) + W(cc), W(row)) && near(W(row), W(ctl)))) wrap.push(`${m.name}: message ${h} tall; ${edge()}`);
+    if (!(h >= 2 * LINE && near(W(mc), W(ctl)) && trails())) wrap.push(`${m.name}: message ${h} tall; ${edge()}`);
     text.characters = was;
     mc.visible = false;
-    if (!near(X(cc) + W(cc), W(row))) alone.push(`${m.name}: ${edge()}`);
+    if (!trails()) alone.push(`${m.name}: ${edge()}`);
     mc.visible = true;
     cc.visible = false;
   }
   ok(members.length > 0 && span.length === 0,
-    `#1751 textarea row spans the field: with the counter on, on every member the message row is as wide as the control, the counter's right edge is the row's right edge, and the message ends before the counter starts (${span.length} off — ${span[0] ?? 'none'})`);
+    `#1751 textarea cells span the field: with the message and counter on, on every member there is no message row, the message cell and the counter cell are each as wide as the control, and the counter's right edge is its cell's (${span.length} off — ${span[0] ?? 'none'})`);
   ok(members.length > 0 && wrap.length === 0,
-    `#1751 textarea message wraps: a ${LONG.length}-character message wraps to ≥2 caption lines (≥${2 * LINE}px) through the nested field-message, and the counter stays at the right edge (${wrap.length} off — ${wrap[0] ?? 'none'})`);
+    `#1751 textarea message wraps: a ${LONG.length}-character message wraps to ≥2 caption lines (≥${2 * LINE}px) through the nested field-message at the field's width, and the counter stays at the right edge (${wrap.length} off — ${wrap[0] ?? 'none'})`);
   ok(members.length > 0 && alone.length === 0,
-    `#1751 textarea counter alone: with the message off, the counter still sits at the row's right edge (${alone.length} off — ${alone[0] ?? 'none'})`);
+    `#1751 textarea counter alone: with the message off, the counter still sits at the field's right edge (${alone.length} off — ${alone[0] ?? 'none'})`);
   // A COLUMN that fills across and hugs down: the messageCell (direction column, x:'fill', y:'hug'). Its
   // primary axis is y, so it must read AUTO primary / FIXED counter — the swap reads FIXED primary.
   const cols = members.map((m) => find(m, 'messageCell'));
@@ -2769,14 +2771,14 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
         const narrow = placedAt(String(m.name), id, NARROW);
         const narrower = placedAt(String(m.name), id, NARROWER);
         if (!wide || !narrow || !narrower) { off.push(`${m.name}: no instance`); continue; }
-        const placed = [W(wide), inside(wide, 'control'), inside(wide, 'label'), inside(wide, id === 'textarea' ? 'messageRow' : 'message')];
+        const placed = [W(wide), inside(wide, 'control'), inside(wide, 'label'), inside(wide, id === 'textarea' ? 'counterCell' : 'message')];
         const tight = inside(narrow, 'control');
         const floor = inside(narrower, 'control');
         if (!(unplaced[0] === 320 && unplaced[1] === 320 && placed.every((w) => w === COLUMN) && tight === NARROW && floor === 120))
-          off.push(`${m.name}: unplaced root/control ${unplaced.join('/')}; in a ${COLUMN} column instance/control/label/${id === 'textarea' ? 'messageRow' : 'message'} ${placed.join('/')}; in ${NARROW}, control ${tight}; in ${NARROWER}, control ${floor}`);
+          off.push(`${m.name}: unplaced root/control ${unplaced.join('/')}; in a ${COLUMN} column instance/control/label/${id === 'textarea' ? 'counterCell' : 'message'} ${placed.join('/')}; in ${NARROW}, control ${tight}; in ${NARROWER}, control ${floor}`);
       }
       ok(members.length > 0 && off.length === 0,
-        `#2292 ${id} fills its column: on every member an unplaced field reads 320 (root and box), an instance set to FILL a ${COLUMN}px column has its input box, label and ${id === 'textarea' ? 'message row' : 'message'} at ${COLUMN}, in a ${NARROW}px column the box shrinks to ${NARROW} (#2266, Q99 B), and in a ${NARROWER}px column it holds its 120 floor (${members.length} members, ${off.length} off — ${off[0] ?? 'none'})`);
+        `#2292 ${id} fills its column: on every member an unplaced field reads 320 (root and box), an instance set to FILL a ${COLUMN}px column has its input box, label and ${id === 'textarea' ? 'counter cell' : 'message'} at ${COLUMN}, in a ${NARROW}px column the box shrinks to ${NARROW} (#2266, Q99 B), and in a ${NARROWER}px column it holds its 120 floor (${members.length} members, ${off.length} off — ${off[0] ?? 'none'})`);
     }
     // #4473 (owner decision A, 2026-11-24): a placed Row HUGS ITS LABEL, and a parent can still stretch it. Found in a
     // rebind rehearsal: a placed checkbox-row with a HUG override on its width stayed 320 wide, because the row was

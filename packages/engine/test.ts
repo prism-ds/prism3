@@ -22529,17 +22529,23 @@ arm: {
       const root = figmaAnatomySet(textarea, {})[0].root;
       const cc = findIn(root, 'counterCell');
       const mc = findIn(root, 'messageCell');
-      // #1751: the MESSAGE cell grows now, and the counter cell hugs its caption at the row's end.
-      ok(mc?.layoutGrow === 1 && cc?.layoutGrow === undefined && findIn(root, 'messageRow')?.layoutGrow === undefined && cc?.bound.paddingTop === 'space/100' && mc?.bound.paddingTop === 'space/100'
+      // #5424: no message row; the two cells sit in the body under the control, and NEITHER grows (in the column a
+      // grow would take the field's height). Each binds the stack gap above itself only.
+      ok(!findIn(root, 'messageRow') && mc?.layoutGrow === undefined && cc?.layoutGrow === undefined && cc?.bound.paddingTop === 'space/100' && mc?.bound.paddingTop === 'space/100'
         && cc?.bound.paddingBottom === undefined && mc?.bound.paddingBottom === undefined,
-        `textarea grow/paddingTop: the message cell grows (layoutGrow ${String(mc?.layoutGrow)}), the counter cell (${String(cc?.layoutGrow)}) and the row do not, and both cells bind the stack gap ABOVE only (top ${String(cc?.bound.paddingTop)}/${String(mc?.bound.paddingTop)}, bottom ${String(cc?.bound.paddingBottom)}/${String(mc?.bound.paddingBottom)})`);
+        `textarea grow/paddingTop: no message row (#5424), neither the message cell (layoutGrow ${String(mc?.layoutGrow)}) nor the counter cell (${String(cc?.layoutGrow)}) grows, and both cells bind the stack gap ABOVE only (top ${String(cc?.bound.paddingTop)}/${String(mc?.bound.paddingTop)}, bottom ${String(cc?.bound.paddingBottom)}/${String(mc?.bound.paddingBottom)})`);
       const refuses = (d: ComponentDef, ...res: RegExp[]) => validateComponentDef(d).errors.some((e) => res.every((r) => r.test(e)));
       ok(refuses(withTa({ counter: { ...taParts.counter, grow: true } }), /declares 'grow'/, /only a 'box'/),
         "'grow' on a NON-box part is refused BY NAME");
-      // The row is unbounded only when it neither stretches nor fills: since #2292 the root is built at 320, so a
-      // row left at `sizing.x: 'fill'` stays bounded through `body` without its crossAxisFill. Hug it as well.
-      ok(refuses(withTa({ messageRow: { ...taParts.messageRow, crossAxisFill: undefined, layout: { ...taParts.messageRow.layout!, sizing: { ...taParts.messageRow.layout!.sizing, x: 'hug' } } } }), /declares 'grow'/, /does not bound its main axis/),
-        "'grow' under a row that is neither floored, fixed nor stretched across a column is refused BY NAME — the #989 silent no-op; a HUGGING messageRow with no crossAxisFill fires it, so the row's fill is load-bearing");
+      // The #989 silent no-op, on a row textarea no longer has (#5424): a HUGGING row around the two cells, the
+      // message cell growing in it, with no crossAxisFill. The row is built here, so the refusal still fires by name.
+      ok(refuses(withTa({
+        body: { ...taParts.body, children: ['control', 'row'] },
+        row: { kind: 'box', layout: { direction: 'row', align: 'start', justify: 'end', sizing: { x: 'hug', y: 'hug' } }, children: ['messageCell', 'counterCell'] },
+        messageCell: { ...taParts.messageCell, crossAxisFill: undefined, grow: true },
+        counterCell: { ...taParts.counterCell, crossAxisFill: undefined, layout: { ...taParts.counterCell.layout!, sizing: { x: 'hug', y: 'hug' } } },
+      }), /declares 'grow'/, /does not bound its main axis/),
+        "'grow' under a row that is neither floored, fixed nor stretched across a column is refused BY NAME — the #989 silent no-op; a HUGGING row with no crossAxisFill fires it, so a row's fill is load-bearing");
       ok(refuses(withTa({ container: { ...taParts.container, grow: true } }), /anatomy ROOT and declares 'grow'/),
         "'grow' on the anatomy root is refused BY NAME");
       ok(refuses(withTa({ counter: { ...taParts.counter, paddingTop: 'root-gap' } }), /declares 'paddingTop'/, /only a 'box'/),
@@ -31766,7 +31772,7 @@ arm: {
         const FLOORS = new Map<ComponentDef, RegExp[]>([
           // #2292: each field's ROOT is built 320 wide (FIXED across) on both hosts, and the bordered control FILLS
           // it — FIXED along its row with the column's STRETCH (textarea's through `body`, which stretches too).
-          [textarea, [/\/messageRow HORIZONTAL p:FIXED c:AUTO align:STRETCH /, /\/messageCell VERTICAL p:AUTO c:FIXED align:INHERIT grow:1 /, /\/message undefined p:FIXED .*align:STRETCH /, /\/label undefined p:FIXED .*align:STRETCH /,
+          [textarea, [/\/body\/counterCell HORIZONTAL p:FIXED c:AUTO align:STRETCH /, /\/body\/messageCell VERTICAL p:AUTO c:FIXED align:STRETCH /, /\/message undefined p:FIXED .*align:STRETCH /, /\/label undefined p:FIXED .*align:STRETCH /,
             new RegExp(`^/[^/]+/[^/]+ VERTICAL p:AUTO c:FIXED .* w:${BUILD_W}$`), /\/body VERTICAL p:AUTO c:FIXED align:STRETCH /, /\/body\/control HORIZONTAL p:FIXED c:AUTO align:STRETCH /]],
           [checkboxGroup, [/\/row1 undefined p:FIXED .*align:STRETCH /, /\/label undefined p:FIXED .*align:STRETCH /]],
           // radio-group is checkbox-group's twin (#1475), so its row and label stretch the same way (#1757 re-review).
