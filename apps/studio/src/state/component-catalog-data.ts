@@ -712,7 +712,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "glyph": null,
     "buildable": true,
     "reason": null,
-    "members": 84,
+    "members": 336,
     "nests": [
       "field-label",
       "icon",
