@@ -2372,9 +2372,9 @@ const chooseMode = async (page, mode) => {
 console.log(`\nColor › Interactive — the moved page, against each brand's emission\n${'='.repeat(78)}`);
 const SG_INTERACTIVE = '[data-p3="preview-body"] [data-p3="interactive-style-guide"]';
 /** The preview's specimen roots, by title, in order. Literal (S5.2; Icons gone in S5.3, QA-I10). */
-const EXPECT_INTERACTIVE_ROOTS = ['Interactive', 'Links'];   // #4804: Disabled moved to Color › Contrast
+const EXPECT_INTERACTIVE_ROOTS = ['Interactive', 'Links', 'Disabled'];   // #4804: Disabled moved to Color › Contrast; #5428: drawn here too, below Links
 /** The shared sections Color › Interactive draws, by title, with the marker each module stamps. Literal. */
-const EXPECT_INTERACTIVE_MARKER = { Interactive: 'interactive', Links: 'links' };
+const EXPECT_INTERACTIVE_MARKER = { Interactive: 'interactive', Links: 'links', Disabled: 'disabled' };
 /** #4804: Color › Contrast's preview (approved, owner, 2026-12-03, on #4868): Foreground on the contrast floor, then Interactive and Disabled
  *  on the page, each the shared module's. Literal. */
 const SG_CONTRAST = '[data-p3="preview-body"] [data-p3="contrast-style-guide"]';
