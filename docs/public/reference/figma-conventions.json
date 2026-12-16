@@ -1548,7 +1548,7 @@
         "kind": "component set",
         "page": "↳ Textarea",
         "section": "Components",
-        "members": 84,
+        "members": 336,
         "variantProperties": [
           {
             "name": "status",
@@ -1557,6 +1557,15 @@
               "error",
               "warning",
               "success"
+            ]
+          },
+          {
+            "name": "footer",
+            "values": [
+              "none",
+              "message",
+              "count",
+              "both"
             ]
           },
           {
@@ -1586,23 +1595,15 @@
             "type": "TEXT"
           },
           {
-            "name": "count",
-            "type": "TEXT"
-          },
-          {
             "name": "value",
             "type": "TEXT"
           },
           {
+            "name": "count",
+            "type": "TEXT"
+          },
+          {
             "name": "resize handle",
-            "type": "BOOLEAN"
-          },
-          {
-            "name": "message",
-            "type": "BOOLEAN"
-          },
-          {
-            "name": "character count",
             "type": "BOOLEAN"
           }
         ],

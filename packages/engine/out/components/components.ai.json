@@ -5155,6 +5155,15 @@
             "success"
           ],
           "kind": "runtime"
+        },
+        "footer": {
+          "values": [
+            "none",
+            "message",
+            "count",
+            "both"
+          ],
+          "kind": "authoring"
         }
       },
       "accessibility": {

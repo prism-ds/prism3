@@ -10,13 +10,14 @@ Peers come from three groupings, each derived from the definitions:
 
 Generated from the component definitions and the emission by `packages/engine/emit-analysis-reports.ts`; `regen.ts --check` fails when this page is stale. The same data for agents: [component-comparison.json](component-comparison.json). All reports: [index](index.md).
 
-## Findings (143)
+## Findings (144)
 
 ### axis values
 
 - **axis appearance** — the appearance axis takes 4 value sets — [filled, ghost, outline] in icon-button, icon-button-destructive, icon-button-neutral; [filled, outline, text] in button, button-destructive, button-neutral; [ghost, outline] in counter, toggle-icon-button; [outline, text] in toggle-button
 - **axis emphasis** — the emphasis axis takes 3 value sets — [bold, subtle] in divider; [bold, subtle, surface] in badge; [primary, secondary] in field-label
 - **axis expansion** — the expansion axis takes 2 value sets — [collapsed, expanded] in _accordion-indicator, accordion; [collapsed, expanded, none] in nav-item
+- **axis footer** — the footer axis takes 2 value sets — [both, count, message, none] in textarea; [fill, inline, none, stacked] in dialog
 - **axis inset** — the inset axis takes 2 value sets — [default, flush] in button, button-destructive, button-neutral; [inset, middle-inset, none] in divider
 - **axis intent** — the intent axis takes 2 value sets — [default, destructive] in menu-item; [neutral, success] in toast
 - **axis orientation** — the orientation axis takes 2 value sets — [horizontal, vertical] in divider, nav-item, step-item, steps; [horizontal] in page-nav
@@ -63,7 +64,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **tab-item** — tab-item has the variant axis selection and no prop of that name
 - **tag** — tag has the variant axis selection and no prop of that name
 - **text-field** — text-field has the variant axes style and status and no props of those names
-- **textarea** — textarea has the variant axes style and status and no props of those names
+- **textarea** — textarea has the variant axes style, status and footer and no props of those names
 - **toggle-button** — toggle-button has the variant axis selection and no prop of that name
 - **toggle-icon-button** — toggle-icon-button has the variant axis selection and no prop of that name
 
@@ -308,7 +309,8 @@ Generated from the component definitions and the emission by `packages/engine/em
 |  | primary, secondary | field-label |
 | expansion | collapsed, expanded | _accordion-indicator, accordion |
 |  | collapsed, expanded, none | nav-item |
-| footer | fill, inline, none, stacked | dialog |
+| footer | both, count, message, none | textarea |
+|  | fill, inline, none, stacked | dialog |
 | iconPosition | leading, trailing | accordion |
 | indicator | chevron, plus-minus | _accordion-indicator, accordion |
 | inset | default, flush | button, button-destructive, button-neutral |

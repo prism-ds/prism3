@@ -2018,7 +2018,7 @@
         {
           "class": "static-placeholder",
           "disposition": "LOWERED",
-          "description": "the CHARACTER COUNTER's live value (`maxLength` / `showCount`) — Figma draws a static \"0 / 200\" caption trailing the message, behind the `character count` boolean, off by default like `showCount`. Code counts graphemes, sets tabular numerals (`font-variant-numeric: tabular-nums`, which the type tokens do not carry, so Figma uses the caption style as it is) and paints the counter in the error role past the limit. In Figma, as in code, the counter and the message switch independently. In a right-to-left layout the counter anchors to the inline end, the LEFT, with the resize handle (brief §9); Figma members are drawn left to right."
+          "description": "the CHARACTER COUNTER's live value (`maxLength` / `showCount`) — Figma draws a static \"0 / 200\" caption trailing the message, at `footer=count` and `both`, absent by default like `showCount`. Code counts graphemes, sets tabular numerals (`font-variant-numeric: tabular-nums`, which the type tokens do not carry, so Figma uses the caption style as it is) and paints the counter in the error role past the limit. In Figma, as in code, the counter and the message show independently: the `footer` axis draws each, both or neither. In a right-to-left layout the counter anchors to the inline end, the LEFT, with the resize handle (brief §9); Figma members are drawn left to right."
         },
         {
           "class": "announcement",

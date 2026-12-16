@@ -61,9 +61,9 @@ Type: dimension. Bound by 31 component(s).
 | text-field | `border-width.disabled`, `border-width.empty` (not drawn), `border-width.filled`, `border-width.hover`, `border-width.pending` (not drawn), `border-width.read-only`, `border-width.rest`, `caret-width` | caret | state: focus-visible (12 of 84) |
 |  |  | caretEnd | state: focus-visible-filled (12 of 84) |
 |  |  | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
-| textarea | `border-width.disabled`, `border-width.empty` (not drawn), `border-width.filled`, `border-width.hover`, `border-width.pending` (not drawn), `border-width.read-only`, `border-width.rest`, `caret-width`, `grip-inset` | caret | state: focus-visible (12 of 84) |
-|  |  | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
-|  |  | gripGlyph | every member (84 of 84) |
+| textarea | `border-width.disabled`, `border-width.empty` (not drawn), `border-width.filled`, `border-width.hover`, `border-width.pending` (not drawn), `border-width.read-only`, `border-width.rest`, `caret-width`, `grip-inset` | caret | state: focus-visible (48 of 336) |
+|  |  | control | state: disabled, filled, hover, read-only, rest (240 of 336) |
+|  |  | gripGlyph | every member (336 of 336) |
 | toggle-button | `unselected.border-width` | container | selection: unselected (60 of 120) |
 | toggle-icon-button | `unselected.border-width` | container | selection: unselected (30 of 60) |
 | wallet-button | `border-width` | container | every member (68 of 68) |
@@ -159,7 +159,7 @@ Type: color. Bound by 12 component(s).
 | select | `error.border.empty` (not drawn), `error.border.filled`, `error.border.focus-visible`, `error.border.focus-visible-filled`, `error.border.hover`, `error.border.read-only`, `error.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: error (18 of 84) |
 | switch-control | `error.off.border.focus-visible`, `error.off.border.hover`, `error.off.border.pressed`, `error.off.border.rest`, `error.on.border.focus-visible`, `error.on.border.hover`, `error.on.border.pressed`, `error.on.border.rest` | track | state: focus-visible, hover, pressed, rest · status: error (16 of 40) |
 | text-field | `error.border.empty` (not drawn), `error.border.filled`, `error.border.focus-visible`, `error.border.focus-visible-filled`, `error.border.hover`, `error.border.read-only`, `error.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: error (18 of 84) |
-| textarea | `error.border.empty` (not drawn), `error.border.filled`, `error.border.focus-visible`, `error.border.focus-visible-filled`, `error.border.hover`, `error.border.read-only`, `error.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: error (18 of 84) |
+| textarea | `error.border.empty` (not drawn), `error.border.filled`, `error.border.focus-visible`, `error.border.focus-visible-filled`, `error.border.hover`, `error.border.read-only`, `error.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: error (72 of 336) |
 
 ### `color.border.focus`
 
@@ -189,7 +189,7 @@ Type: color. Bound by 25 component(s).
 | tab-item | `focus-ring` | (not drawn) | — |
 | tag | `focus-ring` | (not drawn) | — |
 | text-field | `border.focus-visible`, `border.focus-visible-filled` | control | state: focus-visible, focus-visible-filled · status: default (6 of 84) |
-| textarea | `border.focus-visible`, `border.focus-visible-filled` | control | state: focus-visible, focus-visible-filled · status: default (6 of 84) |
+| textarea | `border.focus-visible`, `border.focus-visible-filled` | control | state: focus-visible, focus-visible-filled · status: default (24 of 336) |
 | toggle-button | `focus-ring` | (not drawn) | — |
 | toggle-icon-button | `focus-ring` | (not drawn) | — |
 
@@ -244,7 +244,7 @@ Type: color. Bound by 8 component(s).
 | search-field | `success.border.empty` (not drawn), `success.border.filled`, `success.border.focus-visible`, `success.border.focus-visible-filled`, `success.border.hover`, `success.border.read-only`, `success.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: success (18 of 84) |
 | select | `success.border.empty` (not drawn), `success.border.filled`, `success.border.focus-visible`, `success.border.focus-visible-filled`, `success.border.hover`, `success.border.read-only`, `success.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: success (18 of 84) |
 | text-field | `success.border.empty` (not drawn), `success.border.filled`, `success.border.focus-visible`, `success.border.focus-visible-filled`, `success.border.hover`, `success.border.read-only`, `success.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: success (18 of 84) |
-| textarea | `success.border.empty` (not drawn), `success.border.filled`, `success.border.focus-visible`, `success.border.focus-visible-filled`, `success.border.hover`, `success.border.read-only`, `success.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: success (18 of 84) |
+| textarea | `success.border.empty` (not drawn), `success.border.filled`, `success.border.focus-visible`, `success.border.focus-visible-filled`, `success.border.hover`, `success.border.read-only`, `success.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: success (72 of 336) |
 
 ### `color.border.tertiary`
 
@@ -270,7 +270,7 @@ Type: color. Bound by 8 component(s).
 | search-field | `warning.border.empty` (not drawn), `warning.border.filled`, `warning.border.focus-visible`, `warning.border.focus-visible-filled`, `warning.border.hover`, `warning.border.read-only`, `warning.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: warning (18 of 84) |
 | select | `warning.border.empty` (not drawn), `warning.border.filled`, `warning.border.focus-visible`, `warning.border.focus-visible-filled`, `warning.border.hover`, `warning.border.read-only`, `warning.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: warning (18 of 84) |
 | text-field | `warning.border.empty` (not drawn), `warning.border.filled`, `warning.border.focus-visible`, `warning.border.focus-visible-filled`, `warning.border.hover`, `warning.border.read-only`, `warning.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: warning (18 of 84) |
-| textarea | `warning.border.empty` (not drawn), `warning.border.filled`, `warning.border.focus-visible`, `warning.border.focus-visible-filled`, `warning.border.hover`, `warning.border.read-only`, `warning.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: warning (18 of 84) |
+| textarea | `warning.border.empty` (not drawn), `warning.border.filled`, `warning.border.focus-visible`, `warning.border.focus-visible-filled`, `warning.border.hover`, `warning.border.read-only`, `warning.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: warning (72 of 336) |
 
 ### `color.disabled.border`
 
@@ -299,7 +299,7 @@ Type: color. Bound by 24 component(s).
 | tab-item | `disabled.fill` | indicator | selection: selected · state: disabled (3 of 30) |
 | tag | `disabled.border` | container | state: disabled (9 of 45) |
 | text-field | `disabled.border` | control | state: disabled (12 of 84) |
-| textarea | `disabled.border` | control | state: disabled (12 of 84) |
+| textarea | `disabled.border` | control | state: disabled (48 of 336) |
 | toggle-button | `disabled.border` | container | state: disabled (18 of 120) |
 | toggle-icon-button | `disabled.border` | container | state: disabled (9 of 60) |
 
@@ -328,7 +328,7 @@ Type: color. Bound by 18 component(s).
 |  |  | onGlyph | selection: on · state: disabled (4 of 40) |
 |  |  | track | state: disabled (8 of 40) |
 | text-field | `disabled.fill` | control | state: disabled (12 of 84) |
-| textarea | `disabled.fill` | control | state: disabled (12 of 84) |
+| textarea | `disabled.fill` | control | state: disabled (48 of 336) |
 
 ### `color.disabled.icon`
 
@@ -399,8 +399,8 @@ Type: color. Bound by 15 component(s).
 | text-field | `disabled.icon.on-fill`, `disabled.label.on-fill` | leadingVisual | state: disabled (12 of 84) |
 |  |  | placeholder | state: disabled (12 of 84) |
 |  |  | trailingVisual | state: disabled (12 of 84) |
-| textarea | `disabled.icon.on-fill`, `disabled.label.on-fill` | gripGlyph | state: disabled (12 of 84) |
-|  |  | placeholder | state: disabled (12 of 84) |
+| textarea | `disabled.icon.on-fill`, `disabled.label.on-fill` | gripGlyph | state: disabled (48 of 336) |
+|  |  | placeholder | state: disabled (48 of 336) |
 
 ### `color.disabled.text`
 
@@ -432,7 +432,7 @@ Type: color. Bound by 16 component(s).
 | tab-item | `disabled.label` | label | state: disabled (6 of 30) |
 |  |  | labelReserve | state: disabled (6 of 30) |
 | tag | `disabled.label` | label | state: disabled (9 of 45) |
-| textarea | `disabled.indicator` | counter | state: disabled (12 of 84) |
+| textarea | `disabled.indicator` | counter | footer: both, count · state: disabled (24 of 336) |
 | toggle-button | `disabled.label` | label | state: disabled (24 of 120) |
 
 ### `color.field.border.hover`
@@ -449,7 +449,7 @@ Type: color. Bound by 9 component(s).
 | search-field | `border.hover` | control | state: hover · status: default (3 of 84) |
 | select | `border.hover` | control | state: hover · status: default (3 of 84) |
 | text-field | `border.hover` | control | state: hover · status: default (3 of 84) |
-| textarea | `border.hover` | control | state: hover · status: default (3 of 84) |
+| textarea | `border.hover` | control | state: hover · status: default (12 of 336) |
 
 ### `color.field.border.rest`
 
@@ -467,7 +467,7 @@ Type: color. Bound by 11 component(s).
 | select | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
 | slider | `fill` | track | state: focus-visible, hover, pressed, rest (24 of 30) |
 | text-field | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
-| textarea | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
+| textarea | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (36 of 336) |
 
 ### `color.field.fill`
 
@@ -482,7 +482,7 @@ Type: color. Bound by 8 component(s).
 | search-field | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | select | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | text-field | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
-| textarea | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
+| textarea | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (288 of 336) |
 
 ### `color.foreground.danger`
 
@@ -700,7 +700,7 @@ Type: color. Bound by 7 component(s).
 | icon | `tone.secondary` | (not drawn) | — |
 | step-item | `indicator` | connectorH | orientation: horizontal (8 of 16) |
 |  |  | connectorV | orientation: vertical (8 of 16) |
-| textarea | `icon` | gripGlyph | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
+| textarea | `icon` | gripGlyph | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (288 of 336) |
 
 ### `color.icon.success`
 
@@ -2201,8 +2201,8 @@ Type: color. Bound by 24 component(s).
 | text-field | `caret`, `caret-end`, `label` | caret | state: focus-visible (12 of 84) |
 |  |  | caretEnd | state: focus-visible-filled (12 of 84) |
 |  |  | value | state: filled, focus-visible-filled, read-only (36 of 84) |
-| textarea | `caret`, `label` | caret | state: focus-visible (12 of 84) |
-|  |  | value | state: filled, focus-visible-filled, read-only (36 of 84) |
+| textarea | `caret`, `label` | caret | state: focus-visible (48 of 336) |
+|  |  | value | state: filled, focus-visible-filled, read-only (144 of 336) |
 
 ### `color.text.secondary`
 
@@ -2234,8 +2234,8 @@ Type: color. Bound by 17 component(s).
 | step-item | `upcoming.body`, `upcoming.label` | label | status: upcoming (4 of 16) |
 |  |  | number | status: upcoming (4 of 16) |
 | text-field | `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
-| textarea | `indicator`, `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | counter | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
-|  |  | placeholder | state: focus-visible, hover, rest (36 of 84) |
+| textarea | `indicator`, `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | counter | footer: both, count · state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (144 of 336) |
+|  |  | placeholder | state: focus-visible, hover, rest (144 of 336) |
 
 ### `color.text.success`
 
@@ -2382,7 +2382,7 @@ Type: dimension. Bound by 6 component(s).
 |  |  | caretEnd | size: large · state: focus-visible-filled (4 of 84) |
 | text-field | `size.large.caret-height` | caret | size: large · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: large · state: focus-visible-filled (4 of 84) |
-| textarea | `size.large.caret-height` | caret | size: large · state: focus-visible (4 of 84) |
+| textarea | `size.large.caret-height` | caret | size: large · state: focus-visible (16 of 336) |
 
 ### `control.size.lg.radius`
 
@@ -2454,7 +2454,7 @@ Type: dimension. Bound by 6 component(s).
 |  |  | caretEnd | size: medium · state: focus-visible-filled (4 of 84) |
 | text-field | `size.medium.caret-height` | caret | size: medium · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: medium · state: focus-visible-filled (4 of 84) |
-| textarea | `size.medium.caret-height` | caret | size: medium · state: focus-visible (4 of 84) |
+| textarea | `size.medium.caret-height` | caret | size: medium · state: focus-visible (16 of 336) |
 
 ### `control.size.md.radius`
 
@@ -2546,7 +2546,7 @@ Type: dimension. Bound by 6 component(s).
 |  |  | caretEnd | size: small · state: focus-visible-filled (4 of 84) |
 | text-field | `size.small.caret-height` | caret | size: small · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: small · state: focus-visible-filled (4 of 84) |
-| textarea | `size.small.caret-height` | caret | size: small · state: focus-visible (4 of 84) |
+| textarea | `size.small.caret-height` | caret | size: small · state: focus-visible (16 of 336) |
 
 ### `control.size.sm.radius`
 
@@ -2670,7 +2670,7 @@ Type: dimension. Bound by 32 component(s).
 | tab-item | `ring-width` | focusRing | state: focus-visible (6 of 30) |
 | tag | `ring-width` | focusRing | state: focus-visible (9 of 45) |
 | text-field | `border-width.focus-visible`, `border-width.focus-visible-filled` | control | state: focus-visible, focus-visible-filled (24 of 84) |
-| textarea | `border-width.focus-visible`, `border-width.focus-visible-filled` | control | state: focus-visible, focus-visible-filled (24 of 84) |
+| textarea | `border-width.focus-visible`, `border-width.focus-visible-filled` | control | state: focus-visible, focus-visible-filled (96 of 336) |
 | toggle-button | `ring-width` | focusRing | state: focus-visible (24 of 120) |
 | toggle-icon-button | `ring-width` | focusRing | state: focus-visible (12 of 60) |
 | wallet-button | `ring-width` | focusRing | state: focus-visible (34 of 68) |
@@ -2913,7 +2913,7 @@ Type: dimension. Bound by 21 component(s).
 | tag | `size.small.icon` | checkGlyph | selection: selected · size: small · type: select (5 of 45) |
 |  |  | closeGlyph | selection: unselected · size: small · type: dismissible (5 of 45) |
 |  |  | leadingVisual | size: small (15 of 45) |
-| textarea | `grip-size` | gripGlyph | every member (84 of 84) |
+| textarea | `grip-size` | gripGlyph | every member (336 of 336) |
 | toggle-button | `size.small.icon` | leadingVisual | leading: true · size: small (20 of 120) |
 
 ### `motion.duration-reduced.fast`
@@ -3188,7 +3188,7 @@ Type: dimension. Bound by 13 component(s).
 |  |  | lastBar | shape: text (2 of 4) |
 |  |  | middleBar | shape: text (2 of 4) |
 | text-field | `radius` | control | every member (84 of 84) |
-| textarea | `radius` | control | every member (84 of 84) |
+| textarea | `radius` | control | every member (336 of 336) |
 
 ### `radius.xl`
 
@@ -3467,7 +3467,7 @@ Type: dimension. Bound by 23 component(s).
 | tag | `size.medium.check-gap`, `size.medium.underline.inset` (not drawn), `size.small.dismissible.visible-gap` (not drawn), `size.small.select.gap` | content | size: small · type: select (10 of 45) |
 |  |  | labelCheck | size: medium (15 of 45) |
 | text-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
-| textarea | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
+| textarea | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (80 of 336) |
 | toggle-button | `size.small.padding-y` | container | selection: unselected · size: small (20 of 120) |
 
 ### `space.100`
@@ -3538,10 +3538,9 @@ Type: dimension. Bound by 42 component(s).
 | text-field | `root-gap`, `size.large.gap`, `size.large.pad-y`, `size.medium.gap`, `size.medium.pad-y`, `size.small.gap` | container | every member (84 of 84) |
 |  |  | content | every member (84 of 84) |
 |  |  | control | every member (84 of 84) |
-| textarea | `root-gap`, `size.large.pad-y`, `size.medium.pad-y` | container | every member (84 of 84) |
-|  |  | control | size: large, medium · state: disabled, filled, hover, read-only, rest (40 of 84) |
-|  |  | counterCell | every member (84 of 84) |
-|  |  | messageCell | every member (84 of 84) |
+| textarea | `root-gap`, `size.large.pad-y`, `size.medium.pad-y` | container | every member (336 of 336) |
+|  |  | control | size: large, medium · state: disabled, filled, hover, read-only, rest (160 of 336) |
+|  |  | footer | footer: both, count, message (252 of 336) |
 | toast | `gap`, `pad-end`, `pad-y` | container | every member (2 of 2) |
 | toggle-button | `size.large.padding-y`, `size.medium.gap`, `size.medium.padding-y`, `size.small.gap` | container | every member (100 of 120) |
 | tooltip | `pad-x` | bubble | every member (4 of 4) |
@@ -3617,7 +3616,7 @@ Type: dimension. Bound by 24 component(s).
 | tab-item | `size.medium.padding-x` | content | size: medium (10 of 30) |
 | tag | `size.large.padding-x`, `size.large.select.padding-end` | content | size: large (15 of 45) |
 | text-field | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
-| textarea | `size.medium.pad-x`, `size.small.pad-x` | control | size: medium, small · state: disabled, filled, hover, read-only, rest (40 of 84) |
+| textarea | `size.medium.pad-x`, `size.small.pad-x` | control | size: medium, small · state: disabled, filled, hover, read-only, rest (160 of 336) |
 | toast | `pad-x` | container | every member (2 of 2) |
 | toggle-button | `size.large.padding-x-visual`, `size.medium.padding-x`, `size.small.padding-x` | container | selection: unselected (50 of 120) |
 
@@ -3653,7 +3652,7 @@ Type: dimension. Bound by 11 component(s).
 | list-item | `size.medium.ordered.marker-column`, `size.medium.unordered.marker-column`, `size.x-small.icon.marker-column` | markerBox | size: medium, x-small (3 of 12) |
 | select | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | sign-in-button | `size.large.apple.padding-x`, `size.large.facebook.padding-x` | container | provider: apple, facebook · size: large · style: black, blue, outline, white (20 of 96) |
-| textarea | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (20 of 84) |
+| textarea | `size.large.pad-x` | control | size: large · state: disabled, filled, hover, read-only, rest (80 of 336) |
 | toggle-button | `size.large.padding-x`, `size.small.hit-target` (not drawn) | container | selection: unselected · size: large (20 of 120) |
 
 ### `space.400`
@@ -3716,8 +3715,8 @@ Type: typography. Bound by 10 component(s).
 |  |  | value | size: large · state: filled, focus-visible-filled, read-only (12 of 84) |
 | text-field | `size.large.type` | placeholder | size: large · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: large · state: filled, focus-visible-filled, read-only (12 of 84) |
-| textarea | `size.large.type` | placeholder | size: large · state: disabled, focus-visible, hover, rest (16 of 84) |
-|  |  | value | size: large · state: filled, focus-visible-filled, read-only (12 of 84) |
+| textarea | `size.large.type` | placeholder | size: large · state: disabled, focus-visible, hover, rest (64 of 336) |
+|  |  | value | size: large · state: filled, focus-visible-filled, read-only (48 of 336) |
 
 ### `type.body.lg.default-link`
 
@@ -3774,8 +3773,8 @@ Type: typography. Bound by 18 component(s).
 | step-item | `size.medium.type` | label | size: medium · status: current, error, upcoming (6 of 16) |
 | text-field | `size.medium.type` | placeholder | size: medium · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: medium · state: filled, focus-visible-filled, read-only (12 of 84) |
-| textarea | `size.medium.type` | placeholder | size: medium · state: disabled, focus-visible, hover, rest (16 of 84) |
-|  |  | value | size: medium · state: filled, focus-visible-filled, read-only (12 of 84) |
+| textarea | `size.medium.type` | placeholder | size: medium · state: disabled, focus-visible, hover, rest (64 of 336) |
+|  |  | value | size: medium · state: filled, focus-visible-filled, read-only (48 of 336) |
 
 ### `type.body.md.default-link`
 
@@ -3854,8 +3853,8 @@ Type: typography. Bound by 22 component(s).
 | switch-row | `size.medium.text` | label | size: medium (2 of 4) |
 | text-field | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: small · state: filled, focus-visible-filled, read-only (12 of 84) |
-| textarea | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (16 of 84) |
-|  |  | value | size: small · state: filled, focus-visible-filled, read-only (12 of 84) |
+| textarea | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (64 of 336) |
+|  |  | value | size: small · state: filled, focus-visible-filled, read-only (48 of 336) |
 | toast | `type` | message | every member (2 of 2) |
 | tooltip | `type` | label | every member (4 of 4) |
 
@@ -3964,7 +3963,7 @@ Type: typography. Bound by 3 component(s).
 |---|---|---|---|
 | badge | `size.small.inline.type` | label | emphasis: subtle · size: small · style: inline · type: status (5 of 50) |
 | field-message | `type` | label | every member (4 of 4) |
-| textarea | `counter-type` | counter | every member (84 of 84) |
+| textarea | `counter-type` | counter | footer: both, count (168 of 336) |
 
 ### `type.caption.md.line-box`
 
@@ -4655,7 +4654,7 @@ Declared, not drawn: `color.border.focus`
 
 ### textarea
 
-29 token(s); 84 design-file member(s).
+29 token(s); 336 design-file member(s).
 
 `border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.disabled.text`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.icon.secondary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.xs`, `radius.sm`, `space.075`, `space.100`, `space.200`, `space.300`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`, `type.caption.md.default`
 

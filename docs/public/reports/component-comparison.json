@@ -5780,6 +5780,12 @@
           "error",
           "warning",
           "success"
+        ],
+        "footer": [
+          "none",
+          "message",
+          "count",
+          "both"
         ]
       },
       "props": [
@@ -6841,6 +6847,17 @@
       }
     ],
     "footer": [
+      {
+        "values": [
+          "both",
+          "count",
+          "message",
+          "none"
+        ],
+        "components": [
+          "textarea"
+        ]
+      },
       {
         "values": [
           "fill",
@@ -11915,6 +11932,15 @@
     },
     {
       "kind": "axis values",
+      "subject": "axis footer",
+      "components": [
+        "dialog",
+        "textarea"
+      ],
+      "detail": "the footer axis takes 2 value sets — [both, count, message, none] in textarea; [fill, inline, none, stacked] in dialog"
+    },
+    {
+      "kind": "axis values",
       "subject": "axis inset",
       "components": [
         "button",
@@ -12919,7 +12945,7 @@
       "components": [
         "textarea"
       ],
-      "detail": "textarea has the variant axes style and status and no props of those names"
+      "detail": "textarea has the variant axes style, status and footer and no props of those names"
     },
     {
       "kind": "axis without prop",
