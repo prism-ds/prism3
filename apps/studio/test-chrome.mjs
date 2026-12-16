@@ -18163,6 +18163,8 @@ const RO_EXCEPTIONS = [
   'shape-control-shape-link',
   // #3093: the panel over the scrim's read-only row on Surfaces & fills only opens Dialog surface's home.
   'raised-surface-link',
+  // #5428: Color › Contrast's line to the disabled colors only opens Color › Interactive on them.
+  'disabled-colors-link',
   'fills-continue', 'interactive-continue', 'contrast-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
 ];
 /** The studio's boxed note (RX2 A), by its classes. */
