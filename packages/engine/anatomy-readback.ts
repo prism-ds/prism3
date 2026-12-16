@@ -948,7 +948,10 @@ export const fieldCoverage = (): { checked: string[]; unchecked: { field: string
 const childrenOf = (n: HostNode): HostNode[] => (Array.isArray(n.children) ? (n.children as HostNode[]) : []);
 
 /** The plan fields that take a child out of its parent's flow (#5419). Written out here rather than shared with the
- *  executor, which lifts by its own list: this is the reader's side of the comparison (docs/34). */
+ *  executor, which lifts by its own list: this is the reader's side of the comparison (docs/34). The six are `pin` (the
+ *  edge pin), `atNextStart` (the next-start caret), `absoluteInset` (the ring's inset), `absoluteCenter` (the centered
+ *  overlay), `cornerInset` (the corner pin) and `footPin` (the foot pin). They stay here, out of the report: a stale
+ *  pin reads `layoutPositioning: ABSOLUTE (Prism3 expects AUTO)`, the shape of every other line (owner, #5443). */
 const LIFTS = ['pin', 'atNextStart', 'absoluteInset', 'absoluteCenter', 'cornerInset', 'footPin'] as const;
 
 /** One node, plan against host. Children matched BY NAME — never by index — with extras and absences
@@ -969,7 +972,7 @@ const diffNode = (plan: FigmaNodePlan, node: HostNode, member: string, path: str
   // back clean and was recorded as built. A child (never a root, which has no auto-layout parent) whose plan lifts it by
   // none of these reads anything but ABSOLUTE.
   if (parent && !LIFTS.some((k) => plan[k] !== undefined) && node.layoutPositioning === 'ABSOLUTE')
-    out.push({ member, path, field: 'layoutPositioning', expected: `in the flow (the plan lifts it by none of ${LIFTS.join(', ')})`, actual: 'ABSOLUTE' });
+    out.push({ member, path, field: 'layoutPositioning', expected: 'AUTO', actual: 'ABSOLUTE' });
 
   const kids = childrenOf(node);
   const byName = new Map<string, HostNode>();

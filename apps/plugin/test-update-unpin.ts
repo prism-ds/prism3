@@ -17,6 +17,7 @@
  *               `layoutPositioning`, and passes the same member as built. Mutation: the in-the-flow check (`LIFTS`) in
  *               `anatomy-readback.ts` removed → `readback/stale lift`. With only the executor's reset removed and this
  *               check in place, the update's apply reports the stale icons as faults → `unpin/apply clean` too.
+ *               `readback/wording` (#5443): the stale pin's line expects AUTO, the owner's wording, never the plan-field names.
  *
  * INDEPENDENCE (docs/34): positions and constraints are read off the shim's own nodes and compared to hand-written
  * literals; the plans only say which members the brand gives icons.
@@ -112,6 +113,12 @@ const update = async (w: Awaited<ReturnType<typeof world>>, plans: AnatomyPlan[]
   const div = diffAnatomy([plan], [m as unknown as HostNode], planComponentName, ports);
   ok(div.some((d) => d.path.endsWith('/leadingVisual') && d.field === 'layoutPositioning' && d.actual === 'ABSOLUTE'),
     `readback/stale lift: an icon the plan leaves in the flow, held ABSOLUTE, fails by layoutPositioning (${div.map((d) => `${d.path}.${d.field}: ${d.actual}`).join('; ') || 'no divergence'})`);
+  // #5443 (owner, 2026-12-15): the report's line is `…leadingVisual.layoutPositioning: ABSOLUTE (Prism3 expects AUTO)`,
+  // the shape of every other line (update-apply's `field: actual (Prism3 expects expected)`), so `expected` is AUTO and
+  // names none of the plan fields that lift a child.
+  const stale = div.find((d) => d.path.endsWith('/leadingVisual') && d.field === 'layoutPositioning');
+  ok(stale?.expected === 'AUTO',
+    `readback/wording: a stale pin expects AUTO, with no plan-field names (${stale ? `${stale.field}: ${stale.actual} (Prism3 expects ${stale.expected})` : 'no divergence'})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
