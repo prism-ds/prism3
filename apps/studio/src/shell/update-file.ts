@@ -78,14 +78,14 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import { offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
 import { HISTORY_COPY, RUN_COPY, agentLinkNow, watchAgentLink, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
 import type { KeptRow } from '../../../plugin/src/history-record';
 import type { UpdateProgress } from '../state/host-session';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
-import type { ThemeDetail } from '../../../plugin/src/theme-detail';
+import type { ThemeDetail, ValueKind } from '../../../plugin/src/theme-detail';
 import { armEnter, entering, glyph, h, holdInert, hook, pendingLabel, setBusy, tileGlyph, trapTab, type Glyph } from './dom';
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
@@ -1589,10 +1589,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     return tile;
   };
   /** A style kind's tile: text styles a T (the board's); the other four their #5381 drawings, drafts for the owner's
-   *  approval. A collection's tile, and each of its values', is the color collection's drawing when it holds a color,
-   *  else the other collection's (a number, a string or a boolean). */
+   *  approval. A collection's tile is its kind's drawing (#5381, owner Q5381.3 B: color, number, string and boolean each
+   *  their own). In Variables and styles a collection is a color one when it holds a color, a string one when every
+   *  value is a string, else a number one (Theme writes no booleans); each value takes its own kind's tile. */
   const STYLE_TILE: Record<ThemeStyleKind, SlideTile> = { text: 'letter', paint: 'paint-style', effect: 'effect-style', grid: 'grid-style', animation: 'animation-style' }; // DRAFT (#5381)
-  const collectionTile = (color: boolean): RowTileName => (color ? 'color-collection' : 'number-collection'); // DRAFT (#5381)
+  const COLLECTION_TILE: Record<CollectionKind, RowTileName> = { color: 'color-collection', number: 'number-collection', string: 'string-collection', boolean: 'boolean-collection' }; // DRAFT (#5381)
+  const collectionTile = (k: CollectionKind): RowTileName => COLLECTION_TILE[k];
+  const VALUE_KIND: Record<ValueKind, CollectionKind> = { c: 'color', n: 'number', s: 'string' };
+  const detailKind = (rows: readonly { readonly kind: ValueKind }[]): CollectionKind =>
+    rows.some((r) => r.kind === 'c') ? 'color' : rows.length && rows.every((r) => r.kind === 's') ? 'string' : 'number';
   /** A color swatch, its value as its fill. */
   const swatch = (hex: string): HTMLElement => {
     const sw = h('span', 'p3-swatch p3-upd-swatch');
@@ -1621,7 +1626,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         b.append(slideTile(tile), h('span', 'p3-upd-setname', name), hook(h('span', 'p3-upd-word', count), 'update-slide-count'), chev);
         return b;
       };
-      for (const c of d.collections) list.append(row(`theme-col=${c.name}`, 'update-slide-collection', collectionTile(c.rows.some((r) => r.kind === 'c')), c.name, UPDATE_COPY.values(c.rows.length), () => openSlide({ at: 'collection', name: c.name })));
+      for (const c of d.collections) list.append(row(`theme-col=${c.name}`, 'update-slide-collection', collectionTile(detailKind(c.rows)), c.name, UPDATE_COPY.values(c.rows.length), () => openSlide({ at: 'collection', name: c.name })));
       for (const k of d.styles) list.append(row(`theme-styles=${k.kind}`, 'update-slide-collection', STYLE_TILE[k.kind], UPDATE_COPY.themeStyleKind[k.kind], UPDATE_COPY.styles(k.rows.length), () => openSlide({ at: 'styles', kind: k.kind })));
       wrap.append(list, hook(h('p', 'p3-sub p3-upd-slidenote', UPDATE_COPY.themeNote), 'update-theme-note'));
       return [wrap];
@@ -1646,7 +1651,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           seen.append(swatch(r.to));
         } else seen.textContent = r.from === null ? r.to : UPDATE_COPY.valuePair(r.from, r.to);
         pair.append(seen, h('span', 'p3-sr', UPDATE_COPY.pairName(r.mode, r.from, r.to)));
-        row.append(slideTile(collectionTile(r.kind === 'c')), text, pair, hook(h('span', 'p3-upd-word', r.status === 'added' ? UPDATE_COPY.added : UPDATE_COPY.changed), 'update-slide-word'));
+        row.append(slideTile(collectionTile(VALUE_KIND[r.kind])), text, pair, hook(h('span', 'p3-upd-word', r.status === 'added' ? UPDATE_COPY.added : UPDATE_COPY.changed), 'update-slide-word'));
         list.append(row);
       }
       wrap.append(list);
@@ -1672,12 +1677,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     return cleanItemsOf({ groups: r.prune.preview?.groups ?? null, panels: r.panelsOff ? r.panelsClean.count : null, tables: r.retired, setName: (id: string) => displayNameOf(r.catalog, id) });
   };
   /** #5198 slice 4: a Clean up row's tile. Canvas labels draw the set's own glyph and the Docs rows theirs (slice 3's); a
-   *  style kind and a collection draw the slide-over's tiles (#5381's drafts, and text styles' T); a mode keeps its
-   *  stand-in, as no drawing covers it. */
+   *  style kind and a collection draw the slide-over's tiles (#5381's drafts, and text styles' T); a mode draws #5381's
+   *  mode drawing, a draft for the owner to compare with the `layers` stand-in it replaces (Q5381.5). */
   const slideQueueTile = (g: SlideTile): QueueTile => (g === 'letter' ? { stand: 'letter' } : { row: g });
   const cleanTileOf = (t: CleanTile): QueueTile =>
     'comp' in t ? { comp: t.comp } : 'row' in t ? { row: t.row } : 'style' in t ? (STYLE_TILE[t.style as ThemeStyleKind] ? slideQueueTile(STYLE_TILE[t.style as ThemeStyleKind]) : { stand: 'layers' })
-      : 'collection' in t ? { row: collectionTile(t.collection) } : { stand: 'layers' };
+      : 'collection' in t ? { row: collectionTile(t.collection) } : { row: 'mode' }; // DRAFT (#5381)
   /** What Clean up's foot says and its Remove takes while the preview is in hand: the old one-line summary from a host
    *  that sends no groups, and nothing else, counts as the preview's own count. */
   const cleanCountNow = (items: readonly CleanItem[]): { readonly k: number; readonly n: number } => {
@@ -1699,7 +1704,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       row.dataset.name = name;
       const text = h('div', 'p3-upd-qtext');
       text.append(h('span', 'p3-upd-setname', name));
-      row.append(slideTile(collectionTile('collection' in c.tile && c.tile.collection)), text, hook(h('span', 'p3-upd-word', UPDATE_COPY.cleanWord.stale), 'clean-slide-word'));
+      row.append(slideTile(collectionTile('collection' in c.tile ? c.tile.collection : 'number')), text, hook(h('span', 'p3-upd-word', UPDATE_COPY.cleanWord.stale), 'clean-slide-word'));
       list.append(row);
     }
     wrap.append(list, hook(h('p', 'p3-sub p3-upd-slidenote', UPDATE_COPY.cleanSlideNote), 'clean-slide-note'));

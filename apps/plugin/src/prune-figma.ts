@@ -937,3 +937,23 @@ export const prunePreviewHashOf = (plan: PrunePlan, furniture: readonly string[]
  *  test drives every arm. `previewHash` empty is a missing echo, refused as a moved file. */
 export const pruneConfirmRefusal = (o: { previewHash: string; currentHash: string }): string | null =>
   o.previewHash !== o.currentHash ? PRUNE_COPY.moved : null;
+
+/** #5381: WHAT EACH COLLECTION HOLDS, for Clean up's row tiles (owner Q5381.3 B, 2026-12-15: string and boolean
+ *  collections take drawings of their own). A collection that holds any color is a color one, as `colorCollections`
+ *  has said since #5198 slice 4. Else it is a string or a boolean one when every variable in it is that type. Every
+ *  other collection, a number one or a mix of types, is listed in none and draws the number collection's tile. A
+ *  collection with no variables is listed in none. */
+export const collectionValueKinds = (
+  cols: readonly { readonly id: string; readonly name: string }[],
+  vars: readonly { readonly variableCollectionId: string; readonly resolvedType: string }[],
+): { color: string[]; string: string[]; boolean: string[] } => {
+  const out = { color: [] as string[], string: [] as string[], boolean: [] as string[] };
+  for (const c of cols) {
+    const types = vars.filter((v) => v.variableCollectionId === c.id).map((v) => v.resolvedType);
+    if (!types.length) continue;
+    if (types.includes('COLOR')) out.color.push(c.name);
+    else if (types.every((t) => t === 'STRING')) out.string.push(c.name);
+    else if (types.every((t) => t === 'BOOLEAN')) out.boolean.push(c.name);
+  }
+  return out;
+};

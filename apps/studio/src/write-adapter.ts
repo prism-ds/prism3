@@ -367,7 +367,9 @@ export const pruneGroupsOf = (v: unknown): PruneGroups | null => {
   // tile). Both optional: an older host sends neither, and a malformed one is dropped, never the whole preview.
   const cv = byKey(v.collectionVars, 'collection');
   return { styles, variables: coll(variables), modes: coll(modes), collections: v.collections, furniture: v.furniture,
-    ...(cv ? { collectionVars: coll(cv) } : {}), ...(strs(v.colorCollections) ? { colorCollections: v.colorCollections } : {}) };
+    ...(cv ? { collectionVars: coll(cv) } : {}), ...(strs(v.colorCollections) ? { colorCollections: v.colorCollections } : {}),
+    // #5381: the collections holding only strings, and only booleans (each its tile), optional and dropped alone as above.
+    ...(strs(v.stringCollections) ? { stringCollections: v.stringCollections } : {}), ...(strs(v.booleanCollections) ? { booleanCollections: v.booleanCollections } : {}) };
 };
 /** #5198 slice 4: the removable usage panels by set, as `panels-clean-result` carries them. A malformed entry is dropped. */
 const panelSetsOf = (v: unknown): { set: string; name: string; n: number }[] | null =>

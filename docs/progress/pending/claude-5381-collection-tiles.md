@@ -1,0 +1,9 @@
+## (2026-12-16) — Collection tiles by value type, and a mode tile, as drafts (#5381)
+
+The owner's answers on #5381 (2026-12-15): five of #5438's seven drawings are approved; the color and number collections read as *collection* first and should read as *color* and *number* first (Q5381.1); string and boolean collections get drawings of their own (Q5381.3 B); and a mode tile is drawn to compare with the `layers` stand-in (Q5381.5, open).
+
+- **Five drawings**, on `claude/5381-collection-glyph-drawings` (`docs/superpowers/5381-glyphs-2/`, no PR), with the review page and a 16px closeness table. Each collection tile is its type's mark in full ink with one faint card corner behind it: two swatches, a number sign, opening quotes, a check over a cross. The mode tile is one column of a faint collection, in full ink. Every new drawing is at least 57% from its nearest at 16px, where #5438's two collections were 28–30%.
+- **`ROW_TILES` and `lint-tile-glyphs.ts`** carry the five, each `// DRAFT (#5381)`; the digests are the drawing file's own.
+- **Which tile a collection takes.** Variables and styles reads it off the values: a color collection when any value is a color, a string one when every value is a string, else a number one (Theme writes no booleans); each value takes its own kind's tile. Clean up reads it off the host: the plugin's prune preview now also lists the collections holding only strings and only booleans (`collectionValueKinds`, `stringCollections`, `booleanCollections`). An older host sends neither list, and its string and boolean collections keep the number tile.
+- **A Clean up mode** draws the mode drawing in place of the `layers` stand-in, so the owner can compare the two in the drawer.
+- **Not in this PR:** the approved five still carry `DRAFT (#5381)`; stripping them is the approval step, left for its own change.

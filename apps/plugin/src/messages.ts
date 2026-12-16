@@ -283,6 +283,11 @@ export type PruneGroups = {
   collectionVars?: { collection: string; names: string[] }[];
   /** #5198 slice 4: the collections, plan-owned or stranded, that hold a color variable, so the row draws the color tile. */
   colorCollections?: string[];
+  /** #5381: the collections that hold only string variables, and only boolean ones, each for its own tile
+   *  (`collectionValueKinds`). A collection in none of the three draws the number collection's tile. Absent from an
+   *  older host's preview, whose string and boolean collections then draw that tile too. */
+  stringCollections?: string[];
+  booleanCollections?: string[];
 };
 
 /** #5198 slice 4: the rows Clean up's checkbox list held out of a delete. One hold is one row: a style (its kind and

@@ -754,9 +754,11 @@ export type CleanHold =
   | { readonly kind: 'furniture'; readonly def: string }
   | { readonly kind: 'panel'; readonly set: string }
   | { readonly kind: 'table'; readonly id: string };
-/** A row's tile: a style kind's, a collection's (`collection` true when it holds a color), a mode's, a component's own
- *  glyph (the set whose labels are stale), or the Docs rows' drawings. */
-export type CleanTile = { readonly style: string } | { readonly collection: boolean } | { readonly mode: true } | { readonly comp: string }
+/** What a collection's values are, for its tile (#5381): a color, a number, a string or a boolean. */
+export type CollectionKind = 'color' | 'number' | 'string' | 'boolean';
+/** A row's tile: a style kind's, a collection's (by what it holds, #5381), a mode's, a component's own glyph (the set
+ *  whose labels are stale), or the Docs rows' drawings. */
+export type CleanTile = { readonly style: string } | { readonly collection: CollectionKind } | { readonly mode: true } | { readonly comp: string }
   | { readonly row: 'usage-panels' | 'style-guides' };
 /**
  * #5198 slice 4 (the q5-cleanup board): one of Clean up's rows. `key` is its hold's identity; `n`, the items Remove takes
@@ -784,9 +786,14 @@ export const cleanItemsOf = (o: {
   if (g) {
     for (const s of g.styles) for (const name of s.names) out.push({ key: `style=${s.kind}/${name}`, group: 'styles', name, n: 1, word: W.stale,
       line: UPDATE_COPY.cleanStyleLine(UPDATE_COPY.styleKind[s.kind] ?? s.kind), tile: { style: s.kind }, hold: { kind: 'style', style: s.kind, name } });
+    // #5381: a collection's kind, from the host's lists: color first, as before; then only strings, only booleans; any
+    // other a number one. An older host sends no string or boolean list, so those draw the number tile, as they did.
     const color = new Set(g.colorCollections ?? []);
+    const strings = new Set(g.stringCollections ?? []);
+    const booleans = new Set(g.booleanCollections ?? []);
+    const kindOf = (name: string): CollectionKind => (color.has(name) ? 'color' : strings.has(name) ? 'string' : booleans.has(name) ? 'boolean' : 'number');
     const col = (name: string, vars: readonly string[]): CleanItem => ({ key: `col=${name}`, group: 'variables', name, n: Math.max(vars.length, 1),
-      line: UPDATE_COPY.cleanVarsLine(vars.length), word: UPDATE_COPY.cleanStaleN(vars.length), tile: { collection: color.has(name) },
+      line: UPDATE_COPY.cleanVarsLine(vars.length), word: UPDATE_COPY.cleanStaleN(vars.length), tile: { collection: kindOf(name) },
       hold: { kind: 'collection', name }, vars });
     for (const v of g.variables) if (v.names.length) out.push(col(v.collection, v.names));
     for (const c of g.collections) out.push(col(c, g.collectionVars?.find((x) => x.collection === c)?.names ?? []));

@@ -36,7 +36,7 @@ import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_D
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, supersededBrandModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY } from './prune-figma';
+import { computePrunePlan, supersededBrandModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
 import { isRefusal, rootOf, verifyReadback } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
@@ -844,6 +844,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
       const n = prunePlanCount(plan);
       const summary = n === 0 && staleFurn.length ? furniturePruneText(staleFurn.length, false) + keptBrandModesNote(plan) : prunePreviewSummary(plan, brands) + furnText(false, staleFurn.length);
       // #4878: and the same items by kind, for Clean up's rows.
+      const kinds = collectionValueKinds(cols, vars);
       const groups: PruneGroups = {
         styles: plan.styles.map((g) => ({ kind: g.kind, names: g.names, renamed: g.byProvenance })),
         variables: plan.variables.map((g) => ({ collection: g.collection, names: g.names })),
@@ -851,9 +852,9 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
         collections: plan.collections,
         furniture: staleFurn.map((f) => f.tag.def),
         // #5198 slice 4: a stranded collection's variables, for its read-only slide-over; and which collections hold a
-        // color, for the row's tile.
+        // color, for the row's tile. #5381: and which hold only strings or only booleans, for theirs.
         collectionVars: plan.collections.map((c) => ({ collection: c, names: snapshot.collections.find((x) => x.name === c)?.variableNames ?? [] })),
-        colorCollections: cols.filter((c) => vars.some((v) => v.variableCollectionId === c.id && v.resolvedType === 'COLOR')).map((c) => c.name),
+        colorCollections: kinds.color, stringCollections: kinds.string, booleanCollections: kinds.boolean,
       };
       sink.post({ type: 'prune-result', ok: true, applied: false, count: n + staleFurn.length, summary, previewHash: hash, groups });
       return;

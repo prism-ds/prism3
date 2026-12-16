@@ -574,8 +574,21 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     `#5198 s4 rows: a style's second line names its kind, and reads Stale (${at('style=effect/shadow/elevated-3')?.line})`);
   ok(at('col=color')?.line === '2 variables Prism3 no longer writes' && at('col=color')?.word === '2 stale' && same(at('col=color')?.vars, groups.variables[0].names)
     && at('col=old-motion')?.line === '3 variables Prism3 no longer writes' && same(at('col=old-motion')?.vars, ['pds3/motion/a', 'pds3/motion/b', 'pds3/motion/c'])
-    && same(at('col=color')?.tile, { collection: true }) && same(at('col=space')?.tile, { collection: false }),
+    && same(at('col=color')?.tile, { collection: 'color' }) && same(at('col=space')?.tile, { collection: 'number' }),
     `#5198 s4 rows: a collection row counts its stale variables, "n stale", and lists them for its slide-over, a stranded one's as the host listed them (${JSON.stringify(at('col=old-motion'))})`);
+  // #5381 (owner Q5381.3 B, 2026-12-15): a collection's tile is its kind, from the host's lists: color first, then only
+  // strings, only booleans, any other a number. Typed here; an older host's preview, with no string or boolean list,
+  // draws those as number collections, as before. MUTATION: `kindOf` ignoring `booleanCollections` → this arm.
+  {
+    const kinded = cleanItemsOf({ groups: { ...groups, variables: [...groups.variables, { collection: 'fonts', names: ['pds3/font/old'] }, { collection: 'flags', names: ['pds3/flag/old'] }],
+      stringCollections: ['fonts'], booleanCollections: ['flags'] }, panels: null, tables: [], setName: (id) => id });
+    const older = cleanItemsOf({ groups: { ...groups, variables: [...groups.variables, { collection: 'fonts', names: ['pds3/font/old'] }, { collection: 'flags', names: ['pds3/flag/old'] }] },
+      panels: null, tables: [], setName: (id) => id });
+    const tiles = (xs: typeof items) => xs.filter((x) => x.group === 'variables').map((x) => [x.name, x.tile]);
+    ok(same(tiles(kinded), [['color', { collection: 'color' }], ['space', { collection: 'number' }], ['fonts', { collection: 'string' }], ['flags', { collection: 'boolean' }], ['old-motion', { collection: 'number' }]])
+      && same(tiles(older), [['color', { collection: 'color' }], ['space', { collection: 'number' }], ['fonts', { collection: 'number' }], ['flags', { collection: 'number' }], ['old-motion', { collection: 'number' }]]),
+      `#5381 Clean up tiles: a collection's tile is its kind, color, number, string or boolean, from the host's lists; an older host's string and boolean collections draw the number tile (${JSON.stringify(tiles(kinded))})`);
+  }
   ok(at('mode=color/wireframe')?.line === 'Mode in color · its value goes from every variable' && at('mode=color/wireframe')?.word === 'Stale',
     `#5198 s4 rows: a mode's second line names its collection (${at('mode=color/wireframe')?.line})`);
   ok(at('furn=button')?.line === '2 canvas labels Prism3 no longer draws' && at('furn=button')?.word === 'Stale' && same(at('furn=button')?.tile, { comp: 'button' }),

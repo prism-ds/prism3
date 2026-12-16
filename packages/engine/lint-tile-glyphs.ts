@@ -19,8 +19,8 @@
  *                   layer order moved. A drawing changes only with the owner's approval, and the new digest is
  *                   recorded in the PR that carries it.
  *   ROW TILES       the drawer's rows that are no component (`ROW_TILES`) are not exactly Theme, Usage panels and
- *                   Style guides, and #5381's seven: Set up file, a color and any other collection, and the Color,
- *                   Effect, Grid and Animation style kinds.
+ *                   Style guides, and #5381's ten: Set up file, the color, number, string and boolean collections,
+ *                   the Color, Effect, Grid and Animation style kinds, and a Clean up mode.
  *   INK             a layer's ink is not one of the seven the renderer draws, or the subject's `TILE_INKS` is not that
  *                   set.
  *   PATH            a path uses a command other than absolute M, L, H, V, A and Z, or a point off the 24-unit grid.
@@ -145,18 +145,25 @@ const APPROVED: Readonly<Record<string, string>> = {
     // on `claude/5381-glyph-drawings` by that file's own digest, never from `tile-draw.ts`. Each waits for the owner's
     // approval: the marker comes off when it is given, and a drawing the owner changes comes back with its new digest.
     'setup': '00f4debe40f2ad63', // DRAFT (#5381)
-    'color-collection': 'a72f9cd52732b935', // DRAFT (#5381)
-    'number-collection': 'ceeac4a107bdf867', // DRAFT (#5381)
     'paint-style': 'cb78a2d202d8f8ab', // DRAFT (#5381)
     'effect-style': '1cc96df1a8197b32', // DRAFT (#5381)
     'grid-style': '57268890044a9536', // DRAFT (#5381)
     'animation-style': '9a7d3eb570067bfa', // DRAFT (#5381)
+    // #5381 follow-up (owner answers 2026-12-15): the collections redrawn by value type (Q5381.1), string and boolean
+    // drawn (Q5381.3 B), and a mode (Q5381.5), computed from `docs/superpowers/5381-glyphs-2/build-5381b.mjs` on
+    // `claude/5381-collection-glyph-drawings` by that file's own digest. Each waits for the owner's approval.
+    'color-collection': '051c2b232813650a', // DRAFT (#5381)
+    'number-collection': '51390aa82f89d446', // DRAFT (#5381)
+    'string-collection': '9315f57e58d549fe', // DRAFT (#5381)
+    'boolean-collection': '96978c7a246ca1d0', // DRAFT (#5381)
+    'mode': '15f1b5652c469ca1', // DRAFT (#5381)
 };
 
 /** The drawer's rows that are no component, typed from #5198's Queue: the Theme row and the two Docs rows; then #5381's,
- *  Set up file, the two collection kinds and the four style kinds a drawing covers (text styles keep the board's T). */
+ *  Set up file, the four collection kinds (color, number, string, boolean), the four style kinds a drawing covers (text
+ *  styles keep the board's T), and a Clean up mode. */
 const ROWS = ['theme', 'usage-panels', 'style-guides',
-  'setup', 'color-collection', 'number-collection', 'paint-style', 'effect-style', 'grid-style', 'animation-style'];
+  'setup', 'color-collection', 'number-collection', 'string-collection', 'boolean-collection', 'paint-style', 'effect-style', 'grid-style', 'animation-style', 'mode'];
 
 /** EVERY REGISTERED DEF AND THE DRAWING IT DRAWS, typed from the registry at approval (74 defs). A def whose id is its
  *  drawing's name draws its own; the rest are in `READINGS`. */

@@ -33,6 +33,7 @@ import { applyGridStylePlan } from './src/write-grid-styles';
 import {
   computePrunePlan, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, STYLE_KINDS,
   isEngineDescription, orphanStyles, unlessRenamedPlanned, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY,
+  collectionValueKinds,
 } from './src/prune-figma';
 import type { PruneInput, PruneApi, StyleKind, StyleNames, FileStyles } from './src/prune-figma';
 import { dead, dieOnRemove, removeOnce } from './removal-shim';
@@ -1012,6 +1013,21 @@ console.log('\n#3697 R6 — each removal tried, running counts, the confirm guar
     `#3869 computePrunePlan spares a renamed variable: \`…/white (Prism3)\` is the plan's; \`…/zz (Prism3)\` is still offered (${JSON.stringify(plan.variables)})`);
   ok(JSON.stringify(unlessRenamedPlanned(['a (Prism3)', 'b', 'a (Prism3)x'], ['a', 'b'])) === JSON.stringify(['b', 'a (Prism3)x']),
     '#3869 unlessRenamedPlanned strips trailing suffixes only, and leaves an unsuffixed name to the caller');
+}
+
+// ---- #5381: WHAT EACH COLLECTION HOLDS, for Clean up's row tiles (owner Q5381.3 B, 2026-12-15) ----------------------
+// Typed here from the owner's rule, never read from the helper: any color makes a color collection; else every variable a
+// string makes a string one, every one a boolean a boolean one; a number or a mix of types is in none; no variables, none.
+// MUTATION: `every` for `some` in the string or boolean test → `#5381 collection kinds` (the mixed collection lands there).
+{
+  const cols = [{ id: 'c1', name: 'color' }, { id: 'c2', name: 'fonts' }, { id: 'c3', name: 'flags' }, { id: 'c4', name: 'size' },
+    { id: 'c5', name: 'mixed' }, { id: 'c6', name: 'empty' }, { id: 'c7', name: 'brand' }];
+  const v = (id: string, t: string) => ({ variableCollectionId: id, resolvedType: t });
+  const vars = [v('c1', 'COLOR'), v('c1', 'FLOAT'), v('c2', 'STRING'), v('c2', 'STRING'), v('c3', 'BOOLEAN'), v('c4', 'FLOAT'),
+    v('c5', 'STRING'), v('c5', 'BOOLEAN'), v('c5', 'FLOAT'), v('c7', 'STRING'), v('c7', 'COLOR')];
+  const got = collectionValueKinds(cols, vars);
+  ok(JSON.stringify(got) === JSON.stringify({ color: ['color', 'brand'], string: ['fonts'], boolean: ['flags'] }),
+    `#5381 collection kinds: a collection with any color is a color one (color, brand), only strings a string one (fonts), only booleans a boolean one (flags), and a number, mixed or empty collection is in none (${JSON.stringify(got)})`);
 }
 
 console.log(`\nplugin OPT-IN PRUNE: ${failed === 0 ? 'ALL PASS' : failed + ' FAILED'} — ${executed} assertions executed`);
