@@ -19,4 +19,5 @@ That put Q539's Q?3 A (keep the control on the label's first line) against Q?1 A
 
 - `lint-executor-revision.ts` does not require a bump: the executor's code is unchanged, and the plan stamp already moves for Switch.Row. The revision rises to 85 anyway, per the owner's note on the issue, and `executor-reach.json` names `switch-row`.
 - No placed consumers yet, so the reflow of existing rows is accepted. No master file is touched.
+- The Update keeps the set and every member's key and id, but rebuilds the label, the control cell and the nested switch: the update path moves a node into an inserted frame (#2595), not up out of one. `test-update-apply.ts` "switch row — … (#5435)" holds that only `content`'s subtree is rebuilt. Filed separately.
 - The description placeholder "Supporting text" is Checkbox.Row's and is DRAFT copy (#5435).
