@@ -546,7 +546,7 @@ default, so pass a longer `timeoutMs` in the command's args.
 3. **Page to page.** At one breakpoint, each role uses one text style, one component and variant, and
    one spacing to its parent (the auto layout gap, or the distance from the previous sibling).
 4. **Binding.** Every variable and style comes from the library, inside instances too, and no visible
-   solid fill or stroke outside an instance is a raw color. A hidden paint, or one at 0% opacity, isn't read, and nor are gradient or image paints. This is section 7's audit in short form; section 7
+   solid fill or stroke outside an instance is a raw color. A hidden paint, or one at 0% opacity, isn't read. Gradient and image paints aren't read either. This is section 7's audit in short form; section 7
    still applies in full to a rebind.
 
 **Padding is yours to read.** Check 3's spacing is the auto layout gap or the distance from the previous
