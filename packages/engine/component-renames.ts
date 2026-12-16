@@ -156,6 +156,10 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'image-placeholder', kind: 'def', to: 'image', issue: 4113 },
   { def: 'image', kind: 'property', property: 'marker', issue: 4113 },
   { def: 'image', kind: 'property', property: 'Marker', issue: 4113 },
+  // #5424 (owner decision, 2026-12-15): Textarea's `message` and `character count` switches are replaced by its `footer`
+  // variant axis. Its members gain `footer=none`, the first value, as any added axis does.
+  { def: 'textarea', kind: 'property', property: 'message', issue: 5424 },
+  { def: 'textarea', kind: 'property', property: 'character count', issue: 5424 },
   // #2343 PR 3 — the provider logos' kinds renamed, `card/` → `payment/` (Q780 A) and `wallet/` → `logo/` (Q783 A), as the
   // owner's artwork replaced the placeholders. Each mark is a single component, `provider-logo/<kind>/<name>`, so an update
   // renames the component in place and every instance keeps it. A wallet lockup was the logo in one ink; its black
