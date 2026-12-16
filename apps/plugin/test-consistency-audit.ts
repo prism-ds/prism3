@@ -23,6 +23,9 @@
  *   the audit → `the audit wrote nothing to the file`; the page load dropped → `the page is loaded before it is read`;
  *   the findings sorted with `localeCompare` again → `#3701 findings are ordered by code unit`; the case fold dropped
  *   from the audit's comparator (plain code-unit order) → the same arm.
+ *   #5433: `phone` dropped from the mobile classifier → `#5433 phone is a mobile word`; dropped from the page-key strip
+ *   → `#5433 phone is stripped from the page key` and `#5433 phone pairs with desktop`; the 0%-opacity skip dropped →
+ *   `#5433 invisible paints are skipped`; widened to any opacity below 1 → `#5433 a half-opacity raw stroke is still reported`.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -111,7 +114,7 @@ const instance = (name: string, main: string, label: string, labelExtra: Record<
   return n;
 };
 
-type PageOpts = { autoHeading?: boolean; extras?: boolean; rawRun?: boolean; gap?: number; priceStyle?: string; filter?: 'button-md' | 'button-lg' | 'text'; divider?: 'bound' | 'raw'; legacyVar?: boolean; legacyInside?: boolean };
+type PageOpts = { autoHeading?: boolean; extras?: boolean; rawRun?: boolean; gap?: number; priceStyle?: string; filter?: 'button-md' | 'button-lg' | 'text'; divider?: 'bound' | 'raw'; legacyVar?: boolean; legacyInside?: boolean; dividerFills?: any[]; dividerStrokes?: any[] };
 const frame = (name: string, width: number, bp: 'desktop' | 'mobile', heading: string, o: PageOpts = {}): any => {
   const children: any[] = [
     instance('Nav link', 'link', heading),
@@ -121,7 +124,7 @@ const frame = (name: string, width: number, bp: 'desktop' | 'mobile', heading: s
     o.filter === 'text'
       ? text('Filter trigger', 'Filter & sort', 's:body-md')
       : instance('Filter button', o.filter ?? 'button-md', 'Filter & sort', o.legacyInside ? { fillStyleId: 's:old-ink' } : {}),
-    node({ type: 'RECTANGLE', name: 'Divider', x: 0, y: 0, width, height: 1, fills: [o.divider === 'raw' ? raw(0.9, 0.9, 0.9) : bound('var:surface')] }),
+    node({ type: 'RECTANGLE', name: 'Divider', x: 0, y: 0, width, height: 1, fills: o.dividerFills ?? [o.divider === 'raw' ? raw(0.9, 0.9, 0.9) : bound('var:surface')], ...(o.dividerStrokes ? { strokes: o.dividerStrokes } : {}) }),
     // Mixed fills: the paints live on the runs. One run is raw on the drifted Account / Desktop.
     text('Promo', 'Free returns', 's:body-md', { fills: MIXED, runs: [{ fills: [bound('var:ink')] }, { fills: [o.rawRun ? raw(0.8, 0, 0) : bound('var:surface')] }] }),
   ];
@@ -164,6 +167,24 @@ const accented = ((): string => {
     frame('apple / Desktop', 1440, 'desktop', 'apple', { divider: 'raw' }),
     frame('Ébène / Desktop', 1440, 'desktop', 'Ébène', { divider: 'raw' }),
     frame('Fig / Desktop', 1440, 'desktop', 'Fig', { divider: 'raw' }),
+  ] });
+  page.loadAsync = async () => {};
+  return page.id;
+})();
+/** #5433, found in a rebind run: a mobile frame named "Phone", and a stroke left at 0% opacity. Three pages; `Orders`
+ *  names its mobile frame `Orders / Phone`, at 375 (so its width says mobile too: the arm reads `classifiedBy`), and
+ *  pairs its price differently from the other two, so check 2 has a drift to find only once `Orders / Desktop` and
+ *  `Orders / Phone` are one page. The dividers carry raw paints nobody can see: a 0%-opacity stroke, a 0%-opacity fill,
+ *  and a hidden stroke. One divider carries a 50%-opacity raw stroke, which IS drawn, so the skip is not "any opacity". */
+const phone = ((): string => {
+  const ghost = { ...raw(0, 0, 0), opacity: 0 };
+  const page = node({ type: 'PAGE', name: 'Phone set', children: [
+    frame('Orders / Desktop', 1440, 'desktop', 'Orders', { dividerStrokes: [ghost] }),
+    frame('Orders / Phone', 375, 'mobile', 'Orders', { priceStyle: 's:body-md', dividerFills: [bound('var:surface'), { ...raw(1, 0, 0), opacity: 0 }] }),
+    frame('Saved / Desktop', 1440, 'desktop', 'Saved', { dividerStrokes: [{ ...raw(0, 0, 0), visible: false }, ghost] }),
+    frame('Saved / Mobile', 375, 'mobile', 'Saved'),
+    frame('Home / Desktop', 1440, 'desktop', 'Home', { dividerStrokes: [{ ...raw(0.2, 0.2, 0.2), opacity: 0.5 }] }),
+    frame('Home / Mobile', 375, 'mobile', 'Home'),
   ] });
   page.loadAsync = async () => {};
   return page.id;
@@ -270,6 +291,25 @@ section('#3701 — the findings order does not move with the host locale');
   const order = of(r, 4).filter((f: any) => f.role === 'divider').map((f: any) => f.frame);
   ok(JSON.stringify(order) === JSON.stringify(['apple / Desktop', 'Fig / Desktop', 'Ébène / Desktop']),
     `#3701 findings are ordered by code unit after a case fold, as the engine's localeFreeCompare orders, not by the host's collation (${JSON.stringify(order)})`);
+}
+
+section('#5433 — "Phone" is a breakpoint word, and an invisible paint is not a raw color');
+{
+  const r = await audit({ pageId: phone });
+  const ph = r.frames.find((f: any) => f.name === 'Orders / Phone');
+  ok(ph?.breakpoint === 'mobile' && ph?.classifiedBy === 'name',
+    `#5433 phone is a mobile word: 'Orders / Phone' is mobile by its name, not its width (${JSON.stringify(ph)})`);
+  ok(ph?.page === 'orders' && r.frames.find((f: any) => f.name === 'Orders / Desktop')?.page === 'orders',
+    `#5433 phone is stripped from the page key: 'Orders / Desktop' and 'Orders / Phone' are the one page 'orders' (${JSON.stringify(r.frames.map((f: any) => f.page))})`);
+  const c2 = of(r, 2);
+  ok(c2.length === 1 && c2[0].frame === 'Orders / Phone' && c2[0].role === 'price'
+    && c2[0].expected === 'type/body/md → type/body/sm' && c2[0].actual === 'type/body/md → type/body/md',
+    `#5433 phone pairs with desktop: check 2 compares Orders / Desktop with Orders / Phone and reports the price's pair (${show(c2)})`);
+  const c4 = of(r, 4);
+  ok(c4.every((f: any) => f.frame === 'Home / Desktop'),
+    `#5433 invisible paints are skipped: no check-4 finding for a 0%-opacity stroke or fill, or a hidden stroke (${show(c4)})`);
+  ok(c4.length === 1 && c4[0].role === 'divider' && c4[0].actual === 'raw #333333' && c4[0].detail.includes('raw stroke'),
+    `#5433 a half-opacity raw stroke is still reported, once: the skip is for paints at 0% only (${show(c4)})`);
 }
 
 section('read-only');
