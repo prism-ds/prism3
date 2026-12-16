@@ -29120,9 +29120,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     if (await back2.count()) await hooks.click(back2, WAIT);
     await settle(page);
     const b2 = await s5Read(page);
+    // The new run's place in the list is not read: it is stamped now, and the kept runs sit at fixed local times (9:05 AM today).
     // MUTATION: a run that lands closes the open receipt (`openKey = null` in the reading handler when a result lands) → this arm, by name.
-    ok(l1.receipt?.op === 'update' && l1.receipt.title === 'Update file' && l1.receipt.others === 0 && l1.rows.length === 0 && b2.rows.length === 4 && b2.rows[0][0] === 'apply',
-      `${where}: #5198 s5 (Q5198.36) a run that lands while a receipt is open leaves the reader on that receipt, the new run newest in the list behind it (${JSON.stringify([l1.receipt?.op ?? null, l1.receipt?.others, l1.rows.length, b2.rows.map((x) => x[0])])})`);
+    ok(l1.receipt?.op === 'update' && l1.receipt.title === 'Update file' && l1.receipt.others === 0 && l1.rows.length === 0 && b2.rows.length === 4 && b2.rows.filter((x) => x[0] === 'apply').length === 2,
+      `${where}: #5198 s5 (Q5198.36) a run that lands while a receipt is open leaves the reader on that receipt, the new run in the list behind it (${JSON.stringify([l1.receipt?.op ?? null, l1.receipt?.others, l1.rows.length, b2.rows.map((x) => x[0])])})`);
     await page.keyboard.press('Escape');
     await settle(page);
     const c0 = await s5Read(page);
