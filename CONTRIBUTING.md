@@ -478,7 +478,8 @@ verdict with no such line cannot be told apart from one that never asked (#2850)
 **Agents may edit `CLAUDE.md` in a PR; the owner reviews the diff before merge** (owner decision
 Q-HY4 A, 2026-11-11, as Q319.1 A said). The one exception is #2921's paragraph (Q503 A): Q529 A made
 that text the owner's to paste, and it covers that paragraph only. An agent edit of `CLAUDE.md` is held
-to every rule the file states, the gate list included (`lint-doc-gates.ts`).
+to every rule the file states. It holds no gate list: it points at §3 and `ci.yml`, and `lint-doc-gates.ts`
+keeps those pointers in it.
 
 ### Running a lane (#3240)
 

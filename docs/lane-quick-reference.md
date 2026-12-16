@@ -74,7 +74,8 @@ Formats: `docs/progress/pending/README.md`, `packages/engine/changes/README.md`.
 - A docs-only PR also runs `bash .github/scripts/test-docs-only.sh`.
 - Run long commands in the foreground, or in chunks that fit the timeout. Never end a turn while
   one runs: nobody wakes a lane that waits.
-- The Ready comment's `Gaps` names what you left to CI. Rationale: `CONTRIBUTING.md` §3 and §4.
+- The Ready comment's `Gaps` names what you left to CI. Why each gate exists: `docs/gates-reference.md`;
+  who runs what, and `Gaps`: `CONTRIBUTING.md` §3 and §4.
 
 ## A mutation counts only if it fails by name
 

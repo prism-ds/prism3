@@ -2893,7 +2893,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Disabled control border — muted neutral",
+      "description": "Disabled control border — muted neutral, 3:1 on background/secondary",
       "value": {
         "r": 0.5137255191802979,
         "g": 0.5058823823928833,
@@ -5787,7 +5787,7 @@
       "scopes": [
         "STROKE_COLOR"
       ],
-      "description": "Disabled control border — muted neutral",
+      "description": "Disabled control border — muted neutral, 3:1 on inverse/background/secondary",
       "value": {
         "r": 0.46666666865348816,
         "g": 0.4588235318660736,

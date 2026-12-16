@@ -82,7 +82,22 @@ export type KeptRun = {
   readonly failed: number;
   /** The engine version that ran it, for the receipt's head (#5198); `null` when not known. */
   readonly engine: string | null;
+  /** #5198 slice 5: the brand the run wrote for, as the brand switcher named it, for the receipt's head; `null` when not
+   *  known (a run kept before slice 5). */
+  readonly brand: string | null;
+  /** #5198 slice 5: Update file's rows as its receipt draws them, in the Queue's groups, each with how it went, a held row
+   *  and a set it could not update among them; empty for every other run, and for a run kept before slice 5. */
+  readonly rows: readonly KeptRow[];
 };
+/** #5198 slice 5: one row of Update file's receipt. `tone`: how it went (`skip`: never reached; `held`: held for a later
+ *  update; `blocked`: a set the run could not update). `tile`: the Queue's tile, a component's (`comp`), a row's own
+ *  (`row`) or a stand-in glyph (`stand`), drawn by the panel, which checks the names it knows. */
+export type KeptRowTone = 'ok' | 'warn' | 'bad' | 'skip' | 'held' | 'blocked';
+export type KeptRow = { readonly group: string; readonly name: string; readonly word: string; readonly tone: KeptRowTone;
+  readonly tile: { readonly comp: string } | { readonly row: string } | { readonly stand: string } };
+/** How many receipt rows one run keeps. */
+export const ROWS_MAX = 60;
+const ROW_TONES: readonly string[] = ['ok', 'warn', 'bad', 'skip', 'held', 'blocked'];
 
 const str = (x: unknown): x is string => typeof x === 'string';
 /** `s` clipped to `n` characters, the cut marked. */
@@ -94,6 +109,15 @@ const clipCause = (c: Cause): Cause => ({ kind: c.kind, subject: c.subject === n
   ...(c.step ? { step: clip(c.step) } : {}), ...(c.why ? { why: clip(c.why) } : {}), ...(c.stays ? { stays: clip(c.stays) } : {}), ...(c.todo ? { todo: clip(c.todo) } : {}) });
 const clipStep = (s: ActivityStep): ActivityStep => ({ title: clip(s.title), op: s.op, state: s.state, words: clip(s.words), lines: capList(s.lines, LINES_MAX),
   causes: s.causes.slice(0, CAUSES_MAX).map(clipCause), publish: s.publish === null ? null : clip(s.publish, TEXT_MAX * 4) });
+/** `x` as receipt rows (#5198 slice 5), each that does not read as one dropped alone, at most `ROWS_MAX`. */
+const rowsIn = (x: unknown): KeptRow[] => (Array.isArray(x) ? x : []).flatMap((r): KeptRow[] => {
+  if (!r || typeof r !== 'object') return [];
+  const o = r as Record<string, unknown>;
+  if (!str(o.group) || !str(o.name) || !str(o.word) || !str(o.tone) || !ROW_TONES.includes(o.tone)) return [];
+  const t = o.tile && typeof o.tile === 'object' ? o.tile as Record<string, unknown> : {};
+  const tile = str(t.comp) ? { comp: clip(t.comp, 64) } : str(t.row) ? { row: clip(t.row, 64) } : { stand: str(t.stand) ? clip(t.stand, 64) : 'diamonds' };
+  return [{ group: clip(o.group, 80), name: clip(o.name, 120), word: clip(o.word, 60), tone: o.tone as KeptRowTone, tile }];
+}).slice(0, ROWS_MAX);
 
 /** The runner's name: Figma's user, trimmed and clipped, or `SOMEONE` when Figma names nobody (no user, an empty name,
  *  or a read that throws, as it does without the `currentuser` permission). */
@@ -121,6 +145,7 @@ export const keptRunIn = (x: unknown, stamp?: { readonly by: string; readonly en
     lines: capList(Array.isArray(o.lines) ? o.lines.filter(str) : [], LINES_MAX), causes: causesIn(o.causes).slice(0, CAUSES_MAX).map(clipCause),
     steps: stepsIn(o.steps).slice(0, STEPS_MAX).map(clipStep), publish: str(o.publish) ? clip(o.publish, TEXT_MAX * 4) : null, failed,
     engine: engine === null ? null : clip(engine, 32),
+    brand: str(o.brand) && o.brand.trim() ? clip(o.brand.trim(), NAME_MAX) : null, rows: rowsIn(o.rows),
   };
 };
 
@@ -147,7 +172,7 @@ export const historyValue = (runs: readonly KeptRun[]): string => {
   if (bytesOf(value) > RECORD_MAX && kept.length === 1) {
     const r = kept[0];
     value = json([{ ...r, lines: capList(r.lines, 3), causes: r.causes.slice(0, 3),
-      steps: r.steps.map((s) => ({ ...s, lines: capList(s.lines, 3), causes: s.causes.slice(0, 3), publish: null })), publish: null }]);
+      steps: r.steps.map((s) => ({ ...s, lines: capList(s.lines, 3), causes: s.causes.slice(0, 3), publish: null })), publish: null, rows: r.rows.slice(0, 3) }]);
   }
   // Still too long (cannot happen at the caps above): keep no run rather than write a value Figma refuses.
   return bytesOf(value) > RECORD_MAX ? json([]) : value;

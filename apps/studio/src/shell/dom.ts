@@ -160,6 +160,9 @@ const GLYPHS = {
   letter: 'letter-t',
 } as const satisfies Record<string, TablerIcon>;
 export type Glyph = keyof typeof GLYPHS;
+/** Whether `name` is a glyph the chrome draws (#5198 slice 5: a kept receipt row names its stand-in by a string the file
+ *  holds, and `glyph` draws only a name it knows). */
+export const isGlyph = (name: string): name is Glyph => Object.prototype.hasOwnProperty.call(GLYPHS, name);
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** A decorative glyph, hidden from assistive technology: the control it sits in carries the name. Drawn on

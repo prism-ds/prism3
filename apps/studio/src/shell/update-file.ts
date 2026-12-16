@@ -81,7 +81,8 @@ import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf,
 import { offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
-import { RUN_COPY, agentLinkNow, watchAgentLink, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
+import { HISTORY_COPY, RUN_COPY, agentLinkNow, watchAgentLink, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
+import type { KeptRow } from '../../../plugin/src/history-record';
 import type { UpdateProgress } from '../state/host-session';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
@@ -203,10 +204,13 @@ export type RunEnd = { readonly reading: UpdateReading; readonly built: (id: str
 type PlanRow = { readonly key: string; readonly name: string; readonly step: StepKey; readonly ids: readonly string[];
   readonly tile: QueueTile; readonly line: string | null; readonly more: boolean; readonly out?: 'held' | 'blocked' };
 /** A Queue row's tile (#5198 slice 3, the drawings approved by the owner, 2026-12-14): a component's own glyph (`comp`, its
- *  def's `tileGlyph` as the catalog carries it), a row that is no component's (`row`: Theme, Usage panels, Style guides),
- *  or a chrome glyph standing in where no approved drawing covers the row (`stand`: Set up file; Can't update's lock,
- *  #3712 Q-UD2). */
+ *  def's `tileGlyph` as the catalog carries it), a row that is no component's (`row`: Theme, Usage panels, Style guides;
+ *  since #5381, drafts for the owner's approval, Set up file and the slide-over's collections and style kinds), or a
+ *  chrome glyph standing in where no drawing covers the row (`stand`: Can't update's lock, #3712 Q-UD2; text styles' T,
+ *  the board's; a Clean up mode). */
 type QueueTile = { readonly comp: string } | { readonly row: RowTileName } | { readonly stand: Glyph };
+/** A slide-over row's tile: a row drawing, or `letter`, the board's T for text styles. */
+type SlideTile = RowTileName | 'letter';
 /** A list row's parts (`listRow`, #5198 slice 1), the Queue's and Clean up's. */
 type ListRow = { readonly role: string; readonly id: string; readonly tile: QueueTile;
   readonly name: string; readonly line: HTMLElement | null; readonly word: HTMLElement | null; readonly box: HTMLElement | null;
@@ -565,8 +569,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let queueN = 0;
 
   /** #5198 slice 3 (the drawings approved by the owner, 2026-12-14): a row's tile. A component draws its own glyph, the
-   *  def's `tileGlyph` as the catalog carries it; Theme, Usage panels and Style guides draw theirs (`ROW_TILES`). Set up
-   *  file has no drawing, so it keeps its stand-in, and so would a set the catalog has no glyph for. A Can't update row
+   *  def's `tileGlyph` as the catalog carries it; Theme, Usage panels and Style guides draw theirs (`ROW_TILES`), and so
+   *  does Set up file (#5381, a draft for the owner's approval). A set the catalog has no glyph for keeps a stand-in. A Can't update row
    *  keeps its lock where a due row has its box (#3712, Q-UD2): an owner decision this slice does not reopen. */
   const tileOf = (catalog: Catalog, src: QueueTile): HTMLElement => {
     const tile = h('span', 'p3-upd-tile');
@@ -587,7 +591,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const has = (step: StepKey): boolean => run.steps.includes(step);
     const pr = (key: string, name: string, step: StepKey, tile: QueueTile, ids: readonly string[] = []): PlanRow => ({ key, name, step, ids, tile, line: null, more: false });
     const groups = plan ?? [
-      { title: UPDATE_COPY.groupFile, rows: has('setup') ? [pr('setup', UPDATE_COPY.setup, 'setup', { stand: 'layers' })] : [] },
+      { title: UPDATE_COPY.groupFile, rows: has('setup') ? [pr('setup', UPDATE_COPY.setup, 'setup', { row: 'setup' })] : [] },
       { title: UPDATE_COPY.groupTheme, rows: has('theme') ? [pr('theme', UPDATE_COPY.themeRow, 'theme', { row: 'theme' })] : [] },
       { title: UPDATE_COPY.components, rows: [...(has('sets') ? run.sets.map((id) => pr(`add=${id}`, nameOf(id), 'sets', { comp: id }, [id])) : []),
         ...(has('update') ? (run.update?.defs ?? []).map((id) => pr(`due=${id}`, nameOf(id), 'update', { comp: id }, [id])) : [])] },
@@ -749,6 +753,20 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const u = end?.reading;
     return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null,
       done: all.filter((x) => x.tone !== 'skip').length, total: all.length, seen: false };
+  };
+  /** #5198 slice 5 (owner, 2026-12-09: "Held and Can't update are new results on it"): the run's rows for its receipt in
+   *  History, in the Queue's groups as the run drew them, each with how it went as the Done receipt reads it, a row this
+   *  opening held reading Held, and a set the run could not update, Can't update. */
+  const historyRowsOf = (rr: RunRows, end: RunEnd): KeptRow[] => {
+    const rc = receiptOf(rr, end);
+    const how = new Map(rc.groups.flatMap((g) => g.rows).map((x) => [x.row.key, x] as const));
+    return rr.groups.flatMap((g) => g.rows.map(({ row }): KeptRow => {
+      const tile = row.tile;
+      if (row.out === 'held') return { group: g.title, name: row.name, word: HISTORY_COPY.held, tone: 'held', tile };
+      if (row.out === 'blocked') return { group: g.title, name: row.name, word: UPDATE_COPY.word.blocked, tone: 'blocked', tile };
+      const x = how.get(row.key);
+      return { group: g.title, name: row.name, word: x?.word ?? RUN_COPY.notRun, tone: x?.tone ?? 'skip', tile };
+    }));
   };
   /** #4992 S4 (board B4): the Done receipt in the Queue tab: the run's verdict with its mark, the rows done and how long it
    *  took, each row with how it went, "Show in History", and Done in the foot. */
@@ -1118,7 +1136,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const on = t.setup;
       counted.push(on);
       // Unchecked, it keeps its own line, which names what setup would build (#3467 Q3 A), rather than the held line.
-      list.append(pickRow({ role: 'update-row-setup', id: 'setup', tile: { stand: 'layers' }, name: UPDATE_COPY.setup, line: sub, word: null,
+      list.append(pickRow({ role: 'update-row-setup', id: 'setup', tile: { row: 'setup' }, name: UPDATE_COPY.setup, line: sub, word: null,
         box: pick('update-pick', on ? 'remove-item=setup' : 'add-item=setup', UPDATE_COPY.setup, on, () => { ticks = { ...t, setup: !on }; }, on ? 'add-item=setup' : 'remove-item=setup') }));
       body.push(grp);
     }
@@ -1563,15 +1581,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     head.append(back, hook(h('h3', 'p3-upd-slidetitle', title), 'update-slide-title'), hook(h('span', 'p3-upd-slidesum', summary), 'update-slide-summary'));
     return head;
   };
-  const slideTile = (g: 'palette' | 'hash' | 'letter' | 'layers'): HTMLElement => {
+  /** A slide-over row's tile: a row drawing (`ROW_TILES`), or the board's T for text styles. */
+  const slideTile = (g: SlideTile): HTMLElement => {
     const tile = h('span', 'p3-upd-tile');
     tile.setAttribute('aria-hidden', 'true');
-    tile.append(glyph(g));
+    tile.append(g === 'letter' ? glyph('letter') : tileGlyph(ROW_TILES[g], g));
     return tile;
   };
-  /** A style kind's tile: text styles a T (the board's). The kinds the board does not draw keep their stand-ins: slice 3's
-   *  approved drawings are the components' and the Queue's own rows, and draw no style kind or collection. */
-  const STYLE_TILE: Record<ThemeStyleKind, 'palette' | 'letter' | 'layers'> = { text: 'letter', paint: 'palette', effect: 'layers', grid: 'layers', animation: 'layers' };
+  /** A style kind's tile: text styles a T (the board's); the other four their #5381 drawings, drafts for the owner's
+   *  approval. A collection's tile, and each of its values', is the color collection's drawing when it holds a color,
+   *  else the other collection's (a number, a string or a boolean). */
+  const STYLE_TILE: Record<ThemeStyleKind, SlideTile> = { text: 'letter', paint: 'paint-style', effect: 'effect-style', grid: 'grid-style', animation: 'animation-style' }; // DRAFT (#5381)
+  const collectionTile = (color: boolean): RowTileName => (color ? 'color-collection' : 'number-collection'); // DRAFT (#5381)
   /** A color swatch, its value as its fill. */
   const swatch = (hex: string): HTMLElement => {
     const sw = h('span', 'p3-swatch p3-upd-swatch');
@@ -1592,7 +1613,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const list = h('div', 'p3-upd-slidelist');
     if (at.at === 'top') {
       wrap.append(slideHead(UPDATE_COPY.themeRow, themeSummaryOf(d), UPDATE_COPY.tabQueue));
-      const row = (key: string, role: string, tile: 'palette' | 'hash' | 'letter' | 'layers', name: string, count: string, go: () => void): HTMLElement => {
+      const row = (key: string, role: string, tile: SlideTile, name: string, count: string, go: () => void): HTMLElement => {
         const b = btn('p3-btn p3-btn-ghost p3-upd-slidelink', role, key, '', go);
         const chev = h('span', 'p3-upd-chev');
         chev.setAttribute('aria-hidden', 'true');
@@ -1600,7 +1621,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         b.append(slideTile(tile), h('span', 'p3-upd-setname', name), hook(h('span', 'p3-upd-word', count), 'update-slide-count'), chev);
         return b;
       };
-      for (const c of d.collections) list.append(row(`theme-col=${c.name}`, 'update-slide-collection', c.rows.some((r) => r.kind === 'c') ? 'palette' : 'hash', c.name, UPDATE_COPY.values(c.rows.length), () => openSlide({ at: 'collection', name: c.name })));
+      for (const c of d.collections) list.append(row(`theme-col=${c.name}`, 'update-slide-collection', collectionTile(c.rows.some((r) => r.kind === 'c')), c.name, UPDATE_COPY.values(c.rows.length), () => openSlide({ at: 'collection', name: c.name })));
       for (const k of d.styles) list.append(row(`theme-styles=${k.kind}`, 'update-slide-collection', STYLE_TILE[k.kind], UPDATE_COPY.themeStyleKind[k.kind], UPDATE_COPY.styles(k.rows.length), () => openSlide({ at: 'styles', kind: k.kind })));
       wrap.append(list, hook(h('p', 'p3-sub p3-upd-slidenote', UPDATE_COPY.themeNote), 'update-theme-note'));
       return [wrap];
@@ -1625,7 +1646,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           seen.append(swatch(r.to));
         } else seen.textContent = r.from === null ? r.to : UPDATE_COPY.valuePair(r.from, r.to);
         pair.append(seen, h('span', 'p3-sr', UPDATE_COPY.pairName(r.mode, r.from, r.to)));
-        row.append(slideTile(r.kind === 'c' ? 'palette' : 'hash'), text, pair, hook(h('span', 'p3-upd-word', r.status === 'added' ? UPDATE_COPY.added : UPDATE_COPY.changed), 'update-slide-word'));
+        row.append(slideTile(collectionTile(r.kind === 'c')), text, pair, hook(h('span', 'p3-upd-word', r.status === 'added' ? UPDATE_COPY.added : UPDATE_COPY.changed), 'update-slide-word'));
         list.append(row);
       }
       wrap.append(list);
@@ -1651,10 +1672,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     return cleanItemsOf({ groups: r.prune.preview?.groups ?? null, panels: r.panelsOff ? r.panelsClean.count : null, tables: r.retired, setName: (id: string) => displayNameOf(r.catalog, id) });
   };
   /** #5198 slice 4: a Clean up row's tile. Canvas labels draw the set's own glyph and the Docs rows theirs (slice 3's); a
-   *  style kind, a collection and a mode keep the slide-over's stand-ins, as no approved drawing covers them (Q5198.13). */
+   *  style kind and a collection draw the slide-over's tiles (#5381's drafts, and text styles' T); a mode keeps its
+   *  stand-in, as no drawing covers it. */
+  const slideQueueTile = (g: SlideTile): QueueTile => (g === 'letter' ? { stand: 'letter' } : { row: g });
   const cleanTileOf = (t: CleanTile): QueueTile =>
-    'comp' in t ? { comp: t.comp } : 'row' in t ? { row: t.row } : 'style' in t ? { stand: STYLE_TILE[t.style as ThemeStyleKind] ?? 'layers' }
-      : 'collection' in t ? { stand: t.collection ? 'palette' : 'hash' } : { stand: 'layers' };
+    'comp' in t ? { comp: t.comp } : 'row' in t ? { row: t.row } : 'style' in t ? (STYLE_TILE[t.style as ThemeStyleKind] ? slideQueueTile(STYLE_TILE[t.style as ThemeStyleKind]) : { stand: 'layers' })
+      : 'collection' in t ? { row: collectionTile(t.collection) } : { stand: 'layers' };
   /** What Clean up's foot says and its Remove takes while the preview is in hand: the old one-line summary from a host
    *  that sends no groups, and nothing else, counts as the preview's own count. */
   const cleanCountNow = (items: readonly CleanItem[]): { readonly k: number; readonly n: number } => {
@@ -1676,7 +1699,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       row.dataset.name = name;
       const text = h('div', 'p3-upd-qtext');
       text.append(h('span', 'p3-upd-setname', name));
-      row.append(slideTile('collection' in c.tile && c.tile.collection ? 'palette' : 'hash'), text, hook(h('span', 'p3-upd-word', UPDATE_COPY.cleanWord.stale), 'clean-slide-word'));
+      row.append(slideTile(collectionTile('collection' in c.tile && c.tile.collection)), text, hook(h('span', 'p3-upd-word', UPDATE_COPY.cleanWord.stale), 'clean-slide-word'));
       list.append(row);
     }
     wrap.append(list, hook(h('p', 'p3-sub p3-upd-slidenote', UPDATE_COPY.cleanSlideNote), 'clean-slide-note'));
@@ -1839,6 +1862,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (runWas && !r.run) {
       // #4992 S4 (B4): the rows the run checked out stay as its receipt, seen at once only on an open drawer's Queue.
       if (rows) receipt = receiptOf(rows, r.ended);
+      // #5198 slice 5: History's receipt of the run draws its rows, held and can't-update ones among them.
+      if (rows && r.ended && activity) activity.attachRows(r.ended.reading.n, historyRowsOf(rows, r.ended));
       plan = null; said = null; live.textContent = '';
       if (railed) { railed = false; railFocus = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement); }
       if (open) {
@@ -1952,7 +1977,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     drawer.addEventListener('keydown', (e) => {
       // #5198 slice 2 (Q5198.6 A): inside the Theme slide-over, Escape steps back one level; at the Queue it closes.
       // #5198 slice 4: inside a collection's slide-over in Clean up, the same: back to the list, then closed.
-      if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); if (tab === 'queue' && slide && !lend.read().run && !receipt) slideBack(); else if (tab === 'clean' && cleanSlide !== null) cleanSlideBack(); else close(); return; }
+      // #5198 slice 5: inside a run's receipt in History, the same: back to History's list, then closed.
+      if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); if (tab === 'queue' && slide && !lend.read().run && !receipt) slideBack(); else if (tab === 'clean' && cleanSlide !== null) cleanSlideBack(); else if (tab === 'history' && activity?.receiptOpen()) activity.back(); else close(); return; }
       if (e.key === 'Tab') trapTab(drawer, e);
     });
     // A press outside an open ⋯ menu closes it.
