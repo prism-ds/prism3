@@ -1655,6 +1655,8 @@
     },
     "members": 4,
     "properties": {
+      "description": "BOOLEAN",
+      "description text": "TEXT",
       "label": "TEXT"
     }
   },
