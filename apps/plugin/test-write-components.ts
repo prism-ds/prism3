@@ -4455,7 +4455,9 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
     const f = fullFor(all);
     const page: Page = { children: [] };
-    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [VALUE]: 20, [CAPTION]: captionBox }, varOverrides: { 'border-width/hairline': INSET } });
+    // The caption's style reports the line the shim draws it at, as the host's does: the message's first-line padding reads
+    // it off the style (#3360), so a style line that disagreed with the drawn one would move a status member's box.
+    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [VALUE]: 20, [CAPTION]: captionBox }, styleMetrics: { [CAPTION]: { fontSize: captionBox, lineHeight: { unit: 'PIXELS', value: captionBox } } }, varOverrides: { 'border-width/hairline': INSET } });
     const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
     await prebuildDependencies(def, { defs, project, host: shim as any, build });
     const r = await build(def);
@@ -4533,7 +4535,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const perValue = FOOTERS.map((v) => fb.members.filter((m) => footerOf(m) === v).length);
   ok(fb.r.misses.length === 0 && fkey !== undefined && fdefs[fkey].type === 'VARIANT' && JSON.stringify([...(fdefs[fkey].variantOptions ?? [])].sort()) === JSON.stringify([...FOOTERS].sort())
     && perValue.every((n) => n === 28) && !boolProp(fb.set, 'message') && !boolProp(fb.set, 'character count'),
-    `textarea footer property: the set has one 'footer' VARIANT property valued ${FOOTERS.join(', ')}, 28 members at each, and no 'message' or 'character count' switch (${JSON.stringify(fkey ? fdefs[fkey] : null)}; ${perValue.join('/')}; misses ${fb.r.misses[0] ?? 'none'})`);
+    `textarea footer property (#5424): the set has one 'footer' VARIANT property valued ${FOOTERS.join(', ')}, 28 members at each, and no 'message' or 'character count' switch (${JSON.stringify(fkey ? fdefs[fkey] : null)}; ${perValue.join('/')}; misses ${fb.r.misses[0] ?? 'none'})`);
 
   // What each value draws, and nothing more: no layer under the box is hidden, at any value.
   const DRAWS: Record<string, string[]> = { none: [], message: ['message'], count: ['counter'], both: ['message', 'counter'] };
@@ -4548,7 +4550,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
       layersOff.push(`${m.name}: draws [${drawn.join(', ')}], footer ${foot ? 'built' : 'absent'}, hidden [${hid.join(', ')}]`);
   }
   ok(fb.members.length === 112 && layersOff.length === 0,
-    `textarea footer layers: none builds no footer; message draws the message, count the counter, both the two; no layer under the box is hidden, on all 112 members (${layersOff.length} off — ${layersOff[0] ?? 'none'})`);
+    `textarea footer layers (#5424): none builds no footer; message draws the message, count the counter, both the two; no layer under the box is hidden, on all 112 members (${layersOff.length} off — ${layersOff[0] ?? 'none'})`);
 
   const counters = fb.members.map((m) => find(m, 'counter')).filter(Boolean) as Node[];
   ok(counters.length === 56 && counters.every((c) => c.characters === '0 / 200'),
@@ -4571,7 +4573,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
       lineOff.push(`${m.name}: footer ${fw} (control ${ctl.width}); message cell ${mc ? `${mc.x},${mc.y} ${mc.width}` : '-'}; counter cell ${cc ? `${cc.x},${cc.y} ${cc.width}` : '-'}`);
   }
   ok(fb.members.length === 112 && lineOff.length === 0,
-    `textarea footer one line: at message, count and both the footer spans the field; the message starts it, the counter ends it at the field's end edge, and at both the two sit side by side, tops level, on all 84 members that draw a footer (${lineOff.length} off — ${lineOff[0] ?? 'none'})`);
+    `textarea footer one line (#5424): at message, count and both the footer spans the field; the message starts it, the counter ends it at the field's end edge, and at both the two sit side by side, tops level, on all 84 members that draw a footer (${lineOff.length} off — ${lineOff[0] ?? 'none'})`);
 
   // ---- each value's height, with the caption's line box under and over the glyph. Worked here from the stack
   // gap (the shim's `space/100`, the field's `root-gap`) and the measured label, control, message and counter:
@@ -4597,7 +4599,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
       else cells++;
     }
     ok(bb.members.length === 112 && bb.r.misses.length === 0 && off.length === 0 && cells === 112,
-      `textarea footer footprint (caption line box ${captionBox}, glyph ${GRIP}): none measures label + gap + control exactly, with no band under the box; message and count add one gap and what they show; both adds one gap and the taller of the two, on one line, on all 112 members (${cells}/112; ${off.length} off — ${off[0] ?? 'none'})`);
+      `textarea footer footprint (#5424, caption line box ${captionBox}, glyph ${GRIP}): none measures label + gap + control exactly, with no band under the box; message and count add one gap and what they show; both adds one gap and the taller of the two, on one line, on all 112 members (${cells}/112; ${off.length} off — ${off[0] ?? 'none'})`);
   }
 }
 
@@ -4665,11 +4667,16 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   for (const [id, want] of Object.entries(INK)) {
     const def = componentDefs.find((d) => d.id === id)!;
     const page: Page = { children: [] };
-    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true });
+    // The caption as tall as its style's line, as on the host: the shim's default metrics (16px at 150%, 24px). Textarea
+    // draws its message at `footer=message` and `both` (#5424), and its first-line padding reads that line off the style,
+    // so a caption drawn at 0 would read as a footprint the host never has.
+    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { 'caption/md/default': 24 } });
     const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
     await prebuildDependencies(def, { defs: componentDefs, project, host: shim as any, build });
     const r = await build(def);
     const set = page.children.find((c) => c.name === id && c.type === 'COMPONENT_SET') as Node | undefined;
+    // Textarea's members at each of its four `footer` values (#5424); the other fields have no footer axis.
+    const FOOTS = id === 'textarea' ? ['none', 'message', 'count', 'both'] : [''];
     const members = ((set?.children as Node[] | undefined) ?? []);
     const wrong: string[] = [];
     const caretWrong: string[] = [];
@@ -4689,8 +4696,9 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     for (const m of members) {
       const coord = Object.fromEntries(String(m.name).split(', ').map((kv) => kv.split('=')));
       const state = coord.state;
-      seen.add(`${coord.size}|${coord.status}|${state}`);
-      boxAt.set(`${coord.size}|${coord.status}|${state}`, `${Math.round(m.width as number)}x${Math.round(m.height as number)}`);
+      const ft = coord.footer ?? '';
+      seen.add(`${coord.size}|${coord.status}|${state}|${ft}`);
+      boxAt.set(`${coord.size}|${coord.status}|${state}|${ft}`, `${Math.round(m.width as number)}x${Math.round(m.height as number)}`);
       const ph = named(m, 'placeholder');
       const val = named(m, 'value');
       if (!(state in want)) { wrong.push(`${m.name}: a state the owner's rule does not name`); continue; }
@@ -4742,14 +4750,14 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
       else if (!shown || kids[kids.indexOf(caret) + 1] !== shown) caretWrong.push(`${m.name}: caret is not immediately before the ${layer} (row [${kids.map((k) => k.name).join(', ')}])`);
       else if (!hName || !(Math.abs(refLegacyVarPx(hName) - lineWant) < 1e-6)) caretWrong.push(`${m.name}: caret height ${hName} is ${hName ? refLegacyVarPx(hName) : '?'}px on Ref Legacy, want one line of the value type, ${lineWant}px`);
     }
-    const missing = SIZES.flatMap((sz) => STATUSES.flatMap((st) => Object.keys(want).filter((s2) => !seen.has(`${sz}|${st}|${s2}`)).map((s2) => `size=${sz}, status=${st}, state=${s2}`)));
-    ok(r.misses.length === 0 && members.length === SIZES.length * STATUSES.length * Object.keys(want).length && wrong.length === 0 && missing.length === 0,
+    const missing = FOOTS.flatMap((ft) => SIZES.flatMap((sz) => STATUSES.flatMap((st) => Object.keys(want).filter((s2) => !seen.has(`${sz}|${st}|${s2}|${ft}`)).map((s2) => `size=${sz}, status=${st}, state=${s2}${ft ? `, footer=${ft}` : ''}`))));
+    ok(r.misses.length === 0 && members.length === SIZES.length * STATUSES.length * Object.keys(want).length * FOOTS.length && wrong.length === 0 && missing.length === 0,
       `field ink (${id}): on all ${members.length} members exactly one text layer shows, the owner's for its state, in the owner's ink and on its own property — placeholder ${PLACEHOLDER} at rest/hover/focus-visible, ${DISABLED} at disabled, value ${VALUE} at filled${'read-only' in want ? '/read-only' : ''} (${wrong.length} wrong — ${wrong[0] ?? 'none'}; ${missing.length} missing — ${missing[0] ?? 'none'}; ${r.misses[0] ?? '0 misses'})`);
-    const drift = SIZES.flatMap((sz) => STATUSES.filter((st) => boxAt.get(`${sz}|${st}|focus-visible`) !== boxAt.get(`${sz}|${st}|rest`)).map((st) => `size=${sz}, status=${st}: focus-visible ${boxAt.get(`${sz}|${st}|focus-visible`)}, rest ${boxAt.get(`${sz}|${st}|rest`)}`));
-    const caretMembers = SIZES.length * STATUSES.length * CARET_AT[id].length;
+    const drift = FOOTS.flatMap((ft) => SIZES.flatMap((sz) => STATUSES.filter((st) => boxAt.get(`${sz}|${st}|focus-visible|${ft}`) !== boxAt.get(`${sz}|${st}|rest|${ft}`)).map((st) => `size=${sz}, status=${st}${ft ? `, footer=${ft}` : ''}: focus-visible ${boxAt.get(`${sz}|${st}|focus-visible|${ft}`)}, rest ${boxAt.get(`${sz}|${st}|rest|${ft}`)}`)));
+    const caretMembers = SIZES.length * STATUSES.length * CARET_AT[id].length * FOOTS.length;
     ok(caretWrong.length === 0 && carets === caretMembers && drift.length === 0 && !r.misses.some((x) => x.startsWith('footprint -> ')),
       `field caret (${id}): ${caretMembers ? `a caret on exactly the ${caretMembers} focused members — ${CARET_INK}, ${CARET_WIDTH} wide, one value line tall, immediately before the placeholder (or the value, when it holds one) — and each focus-visible member measures its rest sibling` : 'no caret on any member'} (${carets} caret(s); ${caretWrong.length} wrong — ${caretWrong[0] ?? 'none'}; ${drift.length} footprint drift — ${drift[0] ?? 'none'})`);
-    const endMembers = SIZES.length * STATUSES.length * CARET_END_AT[id].length;
+    const endMembers = SIZES.length * STATUSES.length * CARET_END_AT[id].length * FOOTS.length;
     ok(endWrong.length === 0 && endCarets === endMembers,
       `field end caret (${id}): ${endMembers ? `a caret immediately after the value on exactly the ${endMembers} focused members that hold one — ${CARET_INK}, ${CARET_WIDTH} wide, one value line tall` : 'no end caret on any member'} (${endCarets} end caret(s)${endWrong.length ? `; ${endWrong.length} wrong — ${endWrong.slice(0, 2).join('; ')}` : ''})`);
     ok(posWrong.length === 0 && positioned === endMembers,
@@ -5631,8 +5639,9 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
       if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${fid} ${m.name}: ${got.join(' / ')}`);
     }
   }
-  ok(read === 5 * 84 && wrong.length === 0,
-    `#2695 underline fields read back with their per-side weights bound: none / none / hairline (thick at focus) / none, on all ${read} of 420 members (the search field following, #2888) (${wrong.slice(0, 3).join('; ') || 'ok'})`);
+  // Textarea's 84 × its four `footer` values since #5424.
+  ok(read === 4 * 84 + 336 && wrong.length === 0,
+    `#2695 underline fields read back with their per-side weights bound: none / none / hairline (thick at focus) / none, on all ${read} of 672 members (the search field following, #2888) (${wrong.slice(0, 3).join('; ') || 'ok'})`);
   ok(misses.length === 0, `#2695 underline fields: no stroke binding is reported discarded (${misses.slice(0, 3).join('; ') || 'none'})`);
 }
 

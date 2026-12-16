@@ -19892,7 +19892,9 @@ arm: {
       for (const id of FIELDS) {
         const outline = figmaAnatomySet(def(id));
         const under = figmaAnatomySet(applyFieldStyle(def(id), 'underline'));
-        if (under.length !== 84 || outline.length !== 84) bad.count.push(`${id}: ${outline.length} outline, ${under.length} underline`);
+        // Textarea's 84 × its four `footer` values since #5424: a Figma axis of its own, not one Field style adds.
+        const members = id === 'textarea' ? 336 : 84;
+        if (under.length !== members || outline.length !== members) bad.count.push(`${id}: ${outline.length} outline, ${under.length} underline`);
         for (const p of under) {
           const st = String(p.coord.state), status = String(p.coord.status), at = `${id}@${p.size}/${status}/${st}`;
           const c = find(p.root, 'control');
@@ -19920,7 +19922,7 @@ arm: {
           if (FOCUS.includes(st) && find(p.root, 'focusRing')?.absoluteInset !== 'focus/ring/offset') bad.ring.push(`${at}: ${find(p.root, 'focusRing')?.absoluteInset}`);
         }
       }
-      ok(bad.count.length === 0, `#2695 Q14: each field keeps its 84 members under underline, no variant axis added (${bad.count.join('; ') || 'ok'})`);
+      ok(bad.count.length === 0, `#2695 Q14: each field keeps its members under underline (84, Textarea's 336), no variant axis added (${bad.count.join('; ') || 'ok'})`);
       ok(bad.line.length === 0, `#2695 Q2/Q3: the bottom line is 1px (border-width/hairline), and 2px (border-width/thick) at every focus-visible state (${bad.line.slice(0, 3).join('; ') || 'ok'})`);
       ok(bad.sides.length === 0, `#2695 Q2: top, end and start bind border-width/none, and no scalar weight is bound (${bad.sides.slice(0, 3).join('; ') || 'ok'})`);
       ok(bad.pad.length === 0, `#2695 Q5: the inline padding is space/0 on both sides (${bad.pad.slice(0, 3).join('; ') || 'ok'})`);
@@ -21036,8 +21038,10 @@ arm: {
       // (2) the three fields, at each size: the nested label follows, the input type scales, the geometry moves.
       for (const def of [textField, select, textarea]) {
         for (const size of SIZES) {
-          const empty = figmaAnatomyPlan(def, size, { status: 'default', state: 'focus-visible' } as never).root;
-          const filled = figmaAnatomyPlan(def, size, { status: 'default', state: 'filled' } as never).root;
+          // Textarea's message is drawn at `footer=message` (#5424); the other two fields carry no footer axis.
+          const foot = def === textarea ? { footer: 'message' } : {};
+          const empty = figmaAnatomyPlan(def, size, { status: 'default', state: 'focus-visible', ...foot } as never).root;
+          const filled = figmaAnatomyPlan(def, size, { status: 'default', state: 'filled', ...foot } as never).root;
           const label = findIn(empty, 'label');
           const ctl = findIn(empty, 'control');
           const bad: string[] = [];
@@ -21063,9 +21067,11 @@ arm: {
         // in-place update (#2265) lands every member of a set built before #2266 (they were all the medium field).
         // Kept by owner decision Q221 B as the named exception to #2501's smallest-to-largest. 72 until #2318's
         // `focus-visible-filled` column (size 3 × status 4 × state 7; 28 per size).
+        // Textarea's × its four `footer` values since #5424: 336, 112 per size.
         const set = figmaAnatomySet(def, { swapTarget: 'placeholder' });
-        ok(set.length === 84 && set[0].size === 'medium' && SIZES.every((sz) => set.filter((p) => p.size === sz).length === 28),
-          `#2266 ${def.id}: the set is 84 members, 28 per size, led by size=medium (got ${set.length}, first ${String(set[0]?.size)})`);
+        const k = def === textarea ? 4 : 1;
+        ok(set.length === 84 * k && set[0].size === 'medium' && SIZES.every((sz) => set.filter((p) => p.size === sz).length === 28 * k),
+          `#2266 ${def.id}: the set is ${84 * k} members, ${28 * k} per size, led by size=medium (got ${set.length}, first ${String(set[0]?.size)})`);
       }
 
       // (2b) #2318 (owner decision Q157, 2026-10-09): THE FOCUSED FIELD THAT HOLDS A VALUE, `state=focus-visible-filled`,
@@ -21103,7 +21109,8 @@ arm: {
           }
           const set = figmaAnatomySet(def, { swapTarget: 'placeholder' });
           const added = set.filter((p) => planComponentName(p).includes('state=focus-visible-filled'));
-          ok(bad.length === 0 && seen === 12 && added.length === 12,
+          // Textarea's 12 × its four `footer` values since #5424.
+          ok(bad.length === 0 && seen === 12 && added.length === (def === textarea ? 48 : 12),
             `#2318 ${def.id}: the focused field that holds a value shows the value in text.primary, no placeholder, no ring and the 2px focus edge in the focus (or status) color, ${def === textField ? 'with the caret immediately after the value' : 'with no caret'}, in all 12 new members (${added.length} built${bad.length ? `; WRONG: ${bad.slice(0, 4).join(' | ')}` : ''})`);
         }
       }

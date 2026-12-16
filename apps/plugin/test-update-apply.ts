@@ -4066,7 +4066,8 @@ section('grid — a set laid out in another axis order reads its members as move
     return figmaAnatomySet(d as never, { swapTarget: SWAP_TARGET });
   };
   const at = (set: Node): Map<string, string> => new Map(membersOf(set).map((m) => [String(m.name), `${m.x},${m.y}`] as const));
-  for (const [id, n, axis] of [['button', 576, 'x'], ['icon-button', 216, 'x'], ['select', 56, 'y'], ['textarea', 56, 'y']] as const) {
+  // Textarea's 56 × its four `footer` values (#5424): 224.
+  for (const [id, n, axis] of [['button', 576, 'x'], ['icon-button', 216, 'x'], ['select', 56, 'y'], ['textarea', 224, 'y']] as const) {
     const along = axis === 'x' ? 'state' : 'size';
     const plans = plansOf(id);
     const w = await world(id, reordered(id, along));
@@ -5708,9 +5709,10 @@ section('field style — a field set built in one Field style is redrawn in plac
       const ringsBefore = [...before.members.values()].filter((b) => [...b.kids.keys()].some((k) => RING.test(k))).length;
       const ringsAfter = [...after.members.values()].filter((b) => [...b.kids.keys()].some((k) => RING.test(k))).length;
       ok(lost.length === 0 && JSON.stringify(after.set) === JSON.stringify(before.set), `field style/${tag} in place: the set, every member and every node under it keep their keys and ids${dropsRing ? ', but for the ring Outline does not draw' : ''} (${lost.slice(0, 2).join('; ') || 'all kept'})`);
-      // 24 = 3 sizes × 4 statuses × the 2 focus states, typed.
-      ok(dropsRing ? ringsBefore === 24 && ringsAfter === 0 : ringsBefore === 0 && ringsAfter === 24,
-        `field style/${tag} ring (#3399): the focus ring is on all 24 focus members under underline and on none under outline (before ${ringsBefore}, after ${ringsAfter})`);
+      // 24 = 3 sizes × 4 statuses × the 2 focus states, typed; textarea's × its 4 `footer` values (#5424), 96.
+      const FOCUS = id === 'textarea' ? 96 : 24;
+      ok(dropsRing ? ringsBefore === FOCUS && ringsAfter === 0 : ringsBefore === 0 && ringsAfter === FOCUS,
+        `field style/${tag} ring (#3399): the focus ring is on all ${FOCUS} focus members under underline and on none under outline (before ${ringsBefore}, after ${ringsAfter})`);
       // THE WASH (#2774, then #2926): until #2926 an outline hover washed and had to draw translucent; since #2926 no
       // field washes under either style, so no plan asks for one in either direction.
       const washed = to.filter((p) => /\/overlay\//.test(String(findPart(p.root as unknown as Node, 'control')?.paints?.fills ?? ''))).map((p) => planComponentName(p));
@@ -6754,25 +6756,28 @@ section("label dims — a field built while its label read at rest on every memb
     const w = await world(id, old, { fileSets: [{ name: 'field-label', variants: LABEL_MEMBERS }], componentProps });
     const members = membersOf(w.set());
     const disabled = (m: Node): boolean => String(m.name).split(', ').includes('state=disabled');
-    ok(members.length === 84 && members.filter(disabled).length === 12 && members.every((m) => stateOf(labelOf(m)) === 'rest'),
-      `premise: the ${id} file holds 84 members, 12 disabled, each label instancing FieldLabel at state=rest (${members.length}; ${[...new Set(members.map((m) => stateOf(labelOf(m))))].join(', ')})`);
+    // Textarea's set is the others' × its four `footer` values (#5424).
+    const k = id === 'textarea' ? 4 : 1;
+    const [ALL, DIS, REST] = [84 * k, 12 * k, 72 * k];
+    ok(members.length === ALL && members.filter(disabled).length === DIS && members.every((m) => stateOf(labelOf(m)) === 'rest'),
+      `premise: the ${id} file holds ${ALL} members, ${DIS} disabled, each label instancing FieldLabel at state=rest (${members.length}; ${[...new Set(members.map((m) => stateOf(labelOf(m))))].join(', ')})`);
     const labelIds = new Map(members.map((m) => [String(m.name), String(labelOf(m)?.id)] as const));
     const before = identityOf(w.set());
     const { pre, res } = await confirm(w, [{ def: id, plans: planned }]);
     const p = pre.sets[0];
-    ok(p.counts.update === 12 && p.counts.current === 72 && p.counts.add + p.counts.drop === 0 && !p.blockers.length && !p.replacements.length,
-      `${id} label/dry run: the 12 disabled members read update, the other 72 current, nothing added, dropped or replaced (${JSON.stringify(p.counts)}; ${p.replacements.length} replacements)`);
+    ok(p.counts.update === DIS && p.counts.current === REST && p.counts.add + p.counts.drop === 0 && !p.blockers.length && !p.replacements.length,
+      `${id} label/dry run: the ${DIS} disabled members read update, the other ${REST} current, nothing added, dropped or replaced (${JSON.stringify(p.counts)}; ${p.replacements.length} replacements)`);
     const v = applyVerdict(res);
     ok(v.ok, `${id} label/verdict: ${v.headline} (${v.lines.slice(0, 2).join(' | ').slice(0, 240)})`);
     const wrong = membersOf(w.set()).filter((m) => stateOf(labelOf(m)) !== (disabled(m) ? 'disabled' : 'rest')).map((m) => `${String(m.name)}=${stateOf(labelOf(m))}`);
-    ok(wrong.length === 0, `${id} label/dimmed: the label instances FieldLabel at state=disabled on the 12 disabled members and at state=rest on the 72 others (${wrong.length} off: ${wrong.slice(0, 2).join('; ')})`);
+    ok(wrong.length === 0, `${id} label/dimmed: the label instances FieldLabel at state=disabled on the ${DIS} disabled members and at state=rest on the ${REST} others (${wrong.length} off: ${wrong.slice(0, 2).join('; ')})`);
     const after = identityOf(w.set());
     const moved = membersOf(w.set()).filter((m) => String(labelOf(m)?.id) !== labelIds.get(String(m.name))
       || after.members.get(String(m.name))?.key !== before.members.get(String(m.name))?.key).map((m) => String(m.name));
     ok(moved.length === 0 && JSON.stringify(after.set) === JSON.stringify(before.set),
-      `${id} label/in place: the set, every member's key and every label instance's id are kept, so the label was swapped, not rebuilt (${moved.slice(0, 2).join('; ') || 'all 84'})`);
+      `${id} label/in place: the set, every member's key and every label instance's id are kept, so the label was swapped, not rebuilt (${moved.slice(0, 2).join('; ') || `all ${ALL}`})`);
     const post = (await previewUpdate(w.host, [{ def: id, plans: planned }])).sets[0];
-    ok(post.counts.current === 84, `${id} label/current: the next dry run reads all 84 current (${JSON.stringify(post.counts)})`);
+    ok(post.counts.current === ALL, `${id} label/current: the next dry run reads all ${ALL} current (${JSON.stringify(post.counts)})`);
   }
 }
 

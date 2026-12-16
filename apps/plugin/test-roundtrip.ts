@@ -2202,9 +2202,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     }
   }
   // 6 fields × 3 sizes × 4 statuses × 2 focus states = 144, the Code cell's 4 sizes × 2 statuses × 2 = 16 (its status
-  // axis since Q-CC1 A, #3554), the Counter's outline 3.
-  ok(focusMembers === 163 && off.length === 0,
-    `#3399 focus edge as built: in all ${focusMembers} of 163 focus members of the 8 field sets, the frame's four side weights read back focus/ring/width (hairline at rest), drawn inside and out of the layout, in the status role, at the rest member's own corner radius, with no focusRing node${off.length ? ` — ${off.length} off: ${off.slice(0, 4).join(' | ')}` : ''}`);
+  // axis since Q-CC1 A, #3554), the Counter's outline 3; and Textarea's 24 × 3 more for its `footer` values (#5424), 72.
+  ok(focusMembers === 235 && off.length === 0,
+    `#3399 focus edge as built: in all ${focusMembers} of 235 focus members of the 8 field sets, the frame's four side weights read back focus/ring/width (hairline at rest), drawn inside and out of the layout, in the status role, at the rest member's own corner radius, with no focusRing node${off.length ? ` — ${off.length} off: ${off.slice(0, 4).join(' | ')}` : ''}`);
 }
 
 
@@ -2381,8 +2381,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     return { n, off };
   };
   const focus = await focusOf();
-  ok(focus.n === 163 && focus.off.length === 0,
-    `#4599 focus: in all ${focus.n} of 163 focus members of the 8 field sets the content sits where it sits at rest — the 2px edge draws inside and the 1px rest border is held as a reserve${focus.off.length ? ` — ${focus.off.length} off: ${focus.off.slice(0, 3).join(' | ')}` : ''}`);
+  // The same 235 as #3399's (Textarea's `footer` values since #5424).
+  ok(focus.n === 235 && focus.off.length === 0,
+    `#4599 focus: in all ${focus.n} of 235 focus members of the 8 field sets the content sits where it sits at rest — the 2px edge draws inside and the 1px rest border is held as a reserve${focus.off.length ? ` — ${focus.off.length} off: ${focus.off.slice(0, 3).join(' | ')}` : ''}`);
   // MUTATION: the flag left ON at focus. The 2px edge then takes layout space on top of the reserve, and the content moves.
   const flagOn = await focusOf((p) => {
     if (!String(p.coord.state).startsWith('focus-visible')) return;
