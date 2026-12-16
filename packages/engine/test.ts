@@ -28901,7 +28901,8 @@ arm: {
       const WANT_CARET = 'ABSOLUTE MIN/MIN where it sat in the flow, the placeholder at rest';
       for (const id of ['text-field', 'textarea']) {
         const plans = figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: 'placeholder' });
-        const pick = (state: string) => plans.find((q) => q.size === 'medium' && q.coord.state === state && Object.entries(q.coord).every(([k, v]) => k === 'state' || k === 'size' || v === 'default'))!;
+        // Every other coordinate at its default: `default`, and Textarea's `footer` at `none` (#5424).
+        const pick = (state: string) => plans.find((q) => q.size === 'medium' && q.coord.state === state && Object.entries(q.coord).every(([k, v]) => k === 'state' || k === 'size' || v === 'default' || (k === 'footer' && v === 'none')))!;
         const focus = pick('focus-visible'), rest = pick('rest');
         const both = [rest, focus];
         // main's plan: the caret back in the flow, the reference position.

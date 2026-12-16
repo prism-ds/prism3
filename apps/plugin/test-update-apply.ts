@@ -7444,7 +7444,8 @@ section('message default off — Update flips the set\'s `message` default to of
   // typed here as the old file's value, never read off the def, which now says false.
   const LABEL_MEMBERS = ['medium', 'small', 'large'].flatMap((size) => ['primary', 'secondary'].flatMap((emphasis) => ['regular', 'bold'].flatMap((weight) =>
     ['rest', 'disabled'].map((state) => `size=${size}, emphasis=${emphasis}, weight=${weight}, state=${state}`))));
-  for (const id of ['text-field', 'password-field', 'select', 'textarea']) {
+  // Textarea left the list with #5424: its message is a `footer` value, not a switch (the engine test holds it off by default).
+  for (const id of ['text-field', 'password-field', 'select']) {
     const d = componentDefs.find((x) => x.id === id)!;
     const fp = d.figmaProperties!;
     const oldDef = { ...d, figmaProperties: { ...fp, booleans: { ...fp.booleans, showMessage: { ...fp.booleans!.showMessage, default: true } } } };
