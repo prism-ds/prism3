@@ -403,7 +403,9 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   run the owner started from the panel: op, time, verdict, headline, lines, each set built with problems and its
   reasons, and the build stamp. Read from `src/activity-log.ts`, the main thread's memory of every verdict it posted to
   the panel plus the panel's own summaries of a multi-set build and of Update file's run (`activity-note`). It posts no
-  verdict and writes nothing; `test-agent-link.ts` and `test-agent-bridge.ts` assert the write log stays empty.
+  verdict and writes nothing; `test-agent-link.ts` and `test-agent-bridge.ts` assert the write log stays empty. Beside
+  them, `kept` (#5343) is the History the file keeps (#5176, `src/history-record.ts`), each run with who ran it and its
+  engine, so an agent reads earlier sessions' runs too.
 - ✅ **`context`** (#3300 B, Q3300.2 A) — what the open file is, for an agent's first read: the stored brand and its modes,
   the variable collections, the sets the as-built ledger names and which are due (no page loaded, so `partial`), the read
   and write commands, where to read more (the bridge's resources) and the engine MCP server to use for brand work. It

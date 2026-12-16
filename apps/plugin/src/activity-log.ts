@@ -12,7 +12,7 @@
  *     `activity-note` when the run ends, and `main.ts` records it.
  * So the log holds the drawer's results without reading the panel's DOM, and persists nothing: it is memory, gone when
  * the plugin closes. Nothing here writes to the file. The drawer's History is kept in the file since #5176, by its own
- * record (`history-record.ts`), which this log does not read yet (#5343).
+ * record (`history-record.ts`); the `activity` command reads that record beside this log, as `kept` (#5343, in `main.ts`).
  *
  * PER-SET PROBLEMS. A build's verdict says "built with problems" and names its misses only in prose. The build knows
  * them as data, so `buildComponents` attaches them to its run (`annotate`): one entry per set that was not clean, with
