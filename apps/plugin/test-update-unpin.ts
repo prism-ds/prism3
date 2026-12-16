@@ -18,6 +18,10 @@
  *               `anatomy-readback.ts` removed → `readback/stale lift`. With only the executor's reset removed and this
  *               check in place, the update's apply reports the stale icons as faults → `unpin/apply clean` too.
  *
+ * ONLY WHERE THE BUTTON DRAWS AN EDGE (#5388, owner decision A): "Locked to edges" pins the icons of a filled or outline
+ * button. A text button keeps its icons in the flow under both settings, so the arms below pin, unpin and repin the edged
+ * members' icons, and hold the text members' icons in the flow throughout. Which appearances draw an edge is typed here.
+ *
  * INDEPENDENCE (docs/34): positions and constraints are read off the shim's own nodes and compared to hand-written
  * literals; the plans only say which members the brand gives icons.
  */
@@ -71,17 +75,21 @@ const update = async (w: Awaited<ReturnType<typeof world>>, plans: AnatomyPlan[]
   return { pre, res, again };
 };
 
+const EDGED = /^appearance=(filled|outline)\b/;
 {
   const w = await world(EDGES);
   const before = icons(w.set());
   const members = (w.set().children as Node[]).length;
-  ok(before.length > 0 && before.every((i) => i.pos === 'ABSOLUTE' && (i.c?.horizontal === 'MIN' || i.c?.horizontal === 'MAX')),
-    `premise: the edges build pins every icon (${before.length} icon layer(s), ${before.filter((i) => i.pos === 'ABSOLUTE').length} ABSOLUTE)`);
+  const edged = before.filter((i) => EDGED.test(i.at));
+  const plain = before.filter((i) => !EDGED.test(i.at));
+  ok(edged.length > 0 && plain.length > 0 && edged.every((i) => i.pos === 'ABSOLUTE' && (i.c?.horizontal === 'MIN' || i.c?.horizontal === 'MAX')) && plain.every((i) => i.pos === 'AUTO'),
+    `premise: the edges build pins every filled and outline icon, and leaves every text icon in the flow (${edged.filter((i) => i.pos === 'ABSOLUTE').length} of ${edged.length} edged pinned; ${plain.filter((i) => i.pos === 'AUTO').length} of ${plain.length} text in the flow)`);
+  const pinned = new Set(edged.map((i) => i.at));
 
   const down = await update(w, LABEL);
   ok((down.pre.sets[0]?.counts.current ?? members) < members, `premise: Button is due after the switch to label-adjacent (${down.pre.sets[0]?.counts.current} of ${members} current)`);
   const after = icons(w.set());
-  const stale = after.filter((i) => i.pos !== 'AUTO' || i.c?.horizontal !== 'MIN' || i.c?.vertical !== 'MIN');
+  const stale = after.filter((i) => i.pos !== 'AUTO' || (pinned.has(i.at) && (i.c?.horizontal !== 'MIN' || i.c?.vertical !== 'MIN')));
   ok(after.length === before.length && stale.length === 0,
     `unpin/in flow: every icon the edges build pinned reads AUTO, constraints MIN/MIN, after the update to label-adjacent (${after.length} icon layer(s); stale: ${stale.slice(0, 3).map((i) => `${i.at} ${i.pos} ${JSON.stringify(i.c)}`).join('; ') || 'none'})`);
   const ids = new Map(before.map((i) => [i.at, i.id]));
@@ -94,9 +102,11 @@ const update = async (w: Awaited<ReturnType<typeof world>>, plans: AnatomyPlan[]
 
   const up = await update(w, EDGES);
   const back = icons(w.set());
-  const wrong = back.filter((i) => i.pos !== 'ABSOLUTE' || i.c?.horizontal !== (i.at.endsWith('/leadingVisual') ? 'MIN' : 'MAX') || i.c?.vertical !== 'CENTER');
+  const wrong = back.filter((i) => (EDGED.test(i.at)
+    ? i.pos !== 'ABSOLUTE' || i.c?.horizontal !== (i.at.endsWith('/leadingVisual') ? 'MIN' : 'MAX') || i.c?.vertical !== 'CENTER'
+    : i.pos !== 'AUTO'));
   ok(back.length === before.length && wrong.length === 0 && applyVerdict(up.res).ok,
-    `repin/pinned: the update back to edges pins every icon again, leading MIN and trailing MAX, centered (${back.length} icon layer(s); wrong: ${wrong.slice(0, 3).map((i) => `${i.at} ${i.pos} ${JSON.stringify(i.c)}`).join('; ') || 'none'}; ${applyVerdict(up.res).headline})`);
+    `repin/pinned: the update back to edges pins every filled and outline icon again, leading MIN and trailing MAX, centered, and leaves every text icon in the flow (${back.length} icon layer(s); wrong: ${wrong.slice(0, 3).map((i) => `${i.at} ${i.pos} ${JSON.stringify(i.c)}`).join('; ') || 'none'}; ${applyVerdict(up.res).headline})`);
   ok(up.again.sets[0]?.counts.current === members, `repin/current: the next dry run reads every member current (${up.again.sets[0]?.counts.current} of ${members})`);
 }
 
