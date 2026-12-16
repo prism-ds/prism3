@@ -1585,6 +1585,11 @@ const RULE_PHRASES: RulePhrase[] = [
   rulePhrase('build-component: repeating content is an items slot, never a boolean per child', 'prism3-build-component', '## 6.',
     [/Never declare a toggle\s+per child/],
     '#2660, owner decision Q307'),
+  // #5461: the retired prop names stay retired. Found holding nothing in #5397 L6's review (#5455): deleting the sentence
+  // left every gate green.
+  rulePhrase('build-component: never reintroduce isReadOnly, isDisabled or pending', 'prism3-build-component', '## 6.',
+    [/The older `isReadOnly`\/`isDisabled`\/`pending` prop names no longer exist/, /do not\s+reintroduce them/],
+    '#1328 (the skill as first written), #5397 L5 audit finding 9'),
   // prism3-build-ui
   rulePhrase('build-ui: names are the API, never invent a token', 'prism3-build-ui', '## Rules',
     [/\*\*1\. Names are the API — never invent a token\.\*\*/, /do \*\*not\*\* guess a\s+plausible-sounding name/],
