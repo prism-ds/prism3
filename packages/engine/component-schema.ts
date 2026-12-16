@@ -1010,9 +1010,16 @@ export type PartFields = {
    *  the reserve is a sum of three). Applied only where the slot is FILLED, so an empty side keeps its bound
    *  padding. An overlay that takes a pinned cell (the pending spinner) takes its pin with it.
    *
+   *  ONLY AT SOME VALUES OF AN AXIS (`at`, #5388, owner decision A, 2026-12-14): the pin holds where the coordinate's
+   *  `at.axis` is one of `at.values`, and elsewhere the slot stays in flow, as authored. "Locked to edges" pins only
+   *  where the button draws an edge (a fill or a border): on a text button the edge is not drawn, so an icon pinned
+   *  to it would float away from its label. Absent, the pin holds at every member. A coordinate that does not give
+   *  the axis keeps the pin.
+   *
    *  Refused on any kind but `slot`, under a parent that is not an auto-layout ROW with inline padding, and
-   *  with keys other than the def's sizes or a `reserve` that does not clear `inset`. */
-  pin?: { edge: 'start' | 'end'; inset: Record<string, number>; reserve: Record<string, number> };
+   *  with keys other than the def's sizes or a `reserve` that does not clear `inset`; an `at` naming an axis the def
+   *  does not declare, or no value, or a value its axis does not hold. */
+  pin?: { edge: 'start' | 'end'; inset: Record<string, number>; reserve: Record<string, number>; at?: { axis: string; values: string[] } };
   /** For `box` parts: the binding key giving the frame's MINIMUM height — Figma's auto-layout `minHeight`,
    *  bound to a variable. The token-bound twin of `minWidth`'s literal, and a token rather than a
    *  literal because the floor it states IS a token's value: `field-message`'s row reserves its status
@@ -6215,6 +6222,13 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         const inset = p.pin.inset?.[v], reserve = p.pin.reserve?.[v];
         if (!(typeof inset === 'number' && inset >= 0 && typeof reserve === 'number' && reserve > inset))
           e.push(`anatomy part '${n}' at size '${v}': pin inset ${String(inset)} / reserve ${String(reserve)} — the inset must be a px number and the reserve must clear it (it holds the inset, the icon and the gap)`);
+      }
+      // #5388: a pin held at some values of an axis names a declared axis and values it holds, or it holds nowhere.
+      if (p.pin.at !== undefined) {
+        const vals = (def.variants as Record<string, readonly string[] | undefined> | undefined)?.[p.pin.at.axis];
+        if (!Array.isArray(vals)) e.push(`anatomy part '${n}': pin 'at' names axis '${p.pin.at.axis}', which the def does not declare`);
+        else if (!p.pin.at.values?.length || p.pin.at.values.some((x) => !vals.includes(x)))
+          e.push(`anatomy part '${n}': pin 'at' values [${(p.pin.at.values ?? []).join(', ')}] are not a non-empty list of '${p.pin.at.axis}' values [${vals.join(', ')}]`);
       }
     }
     // ---- `minHeight`, the BOX kind's token-bound auto-layout height FLOOR ----

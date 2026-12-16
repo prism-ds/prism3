@@ -521,7 +521,7 @@
         }
       ],
       "tip": "Where button icons sit: beside the label, or pinned to the button's edges.",
-      "description": "Where button icons sit. Attached to label keeps them beside the label. Locked to edges pins them to the button edges and centers the label in the space between."
+      "description": "Where button icons sit. Attached to label keeps them beside the label. Locked to edges pins them to the button edges and centers the label in the space between. It applies only to buttons with a fill or a border: text buttons keep their icons beside the label."
     },
     {
       "key": "buttonContentSize",

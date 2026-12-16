@@ -2319,8 +2319,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // #5095 S2: Tokens (the word approved by the owner, 2026-12-08) draws the stack Inspect's button drew (`layers`,
         // Tabler's stack-2), a glyph approved by the owner, 2026-12-08.
         // #5095 S2 (glyph approved by the owner, 2026-12-08): More draws Tabler's dots (`more`).
-        // #2075 S2: Start draws Tabler's plus (`plus`), a DRAFT for the owner (Q-SR12 A).
-        const Q2909_19_A = web ? (folded ? ['plus', 'swatches', 'diamonds', 'layers', 'send', 'more'] : ['plus', 'swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system']) : folded ? ['plus', 'swatches', 'diamonds', 'layers', 'page', 'send', 'more'] : ['plus', 'swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'help', 'report', 'system'];
+        // #5447 (owner decision, 2026-12-15): Start draws Tabler's new-section (`newSection`), replacing `plus`; the label stays DRAFT (Q-SR12 A).
+        const Q2909_19_A = web ? (folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system']) : folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'collapse', 'help', 'report', 'system'];
         ok(JSON.stringify(rl.icons) === JSON.stringify(Q2909_19_A),
           `rail ${where}: each tile draws its Q2909.19 A icon by name, Appearance the current choice's (${web ? 'System' : 'Match Figma'}, a monitor; Q2995.3 B) (${rl.order.map((o, i) => `${o}=${rl.icons[i]}`).join(', ')})`);
         // #3164 (the owner, 2026-10-30: "Change the icon for Theme to IconColorSwatch"): the Theme tile draws Tabler's
@@ -2329,6 +2329,10 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // back to `circles` in `dom.ts` → this arm, by name, at every width and theme on both hosts.
         const themeIcon = rl.tabler[rl.order.indexOf('rail-theme')];
         ok(themeIcon === 'color-swatch', `#3164 rail ${where}: the Theme tile draws Tabler's color-swatch (drew ${themeIcon})`);
+        // #5447: the Start tile draws Tabler's `new-section` (a plus in a dashed square), by its Tabler name, a literal from the
+        // decision, never read from `dom.ts`. MUTATION: Start's glyph back to `plus` → this arm, by name, at every width and theme.
+        const startIcon = rl.tabler[rl.order.indexOf('rail-start')];
+        ok(startIcon === 'new-section', `#5447 rail ${where}: the Start tile draws Tabler's new-section (drew ${startIcon})`);
         // #3164 (Q3164.1 A, the owner's "brighter colors than the muted dark colors"): the mark paints the lifted set, its four
         // stops in order and back to the first, literals from the decision, never read from `styles.css`. Each stop then holds
         // 3:1 against the rail's ground as rendered (WCAG 1.4.11, a graphic), the WCAG formula computed here. MUTATION: the

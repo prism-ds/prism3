@@ -175,11 +175,10 @@ const DOCS_URL = 'https://prism3-ds.vercel.app/docs/';
 const runner = (): string => runnerName(() => figma.currentUser);
 /** #5176: the file's kept History, and the name this session's runs are kept under, for History at start. A record that
  *  cannot be read reads as none (`readHistory`), so History starts fresh. */
-const sendHistory = (): void => {
-  let runs: KeptRun[] = [];
-  try { runs = readHistory(readRecord(figma.root, HISTORY_KEY)); } catch { /* unreadable: start fresh */ }
-  postToUi({ type: 'history-kept', runs, you: runner() });
+const keptHistory = (): KeptRun[] => {
+  try { return readHistory(readRecord(figma.root, HISTORY_KEY)); } catch { return []; /* unreadable: start fresh */ }
 };
+const sendHistory = (): void => { postToUi({ type: 'history-kept', runs: keptHistory(), you: runner() }); };
 /** #5176: keep `run` at the head of the file's History, the oldest past 20 dropped. A file this person cannot write
  *  (view only) keeps nothing, and the panel's History still shows the run for this session. */
 const keepHistory = (run: unknown): void => {
@@ -3011,8 +3010,10 @@ const dispatch = createDispatcher({
     try { activityLog.post(m, 'agent', agentCmd); } catch { /* a reader */ }
     postToUi(m.type === 'prune-result' && !m.applied ? { ...m, pillOnly: true } : m);
   },
-  // #3309: the read-only `activity` command reads the log, and only reads it.
-  activity: (a) => activityLog.list(a),
+  // #3309: the read-only `activity` command reads the log, and only reads it. #5343 (owner decision, 2026-12-14): and the
+  // runs History keeps in the file (`kept`, #5176), each with who ran it and its engine, so an agent reads after a reopen
+  // what the person's History shows. Read each time, never cached: another person's run may have been kept since.
+  activity: (a) => ({ ...activityLog.list(a), kept: keptHistory() }),
   census: () => componentCensus(figma as unknown as Parameters<typeof componentCensus>[0], ENGINE_VERSION),
   // #3147 Phase 2a: what the read-only node commands read. They only read it (`agent-reads.ts`).
   host: () => figma as unknown as ReadHost,

@@ -1596,7 +1596,7 @@ const cellOf=(name)=>{
   // hardcoded so a payload does not answer for Button only. \`SLOT_KEYS\` carries the slot axes' FIGMA
   // display names in leading-then-trailing order — the member name now spells \`leading icon\`, so
   // \`seg('leading')\` would find nothing and drop the cohort segment this side of the comparison.
-  return {row,col,group:seg('size').concat(...SLOT_KEYS.map(seg),...FOOTPRINT_VARIES.map(seg)).join(', ')};
+  return {row,col,group:seg('size').concat(...SLOT_KEYS.map(seg),...FOOTPRINT_VARIES.map(seg),PIN_AT?['pinned='+(PIN_AT.values.includes(v[PIN_AT.axis])&&PIN_AT.slots.some(k=>v[k]=='true'))]:[]).join(', ')};
 };
 const cells=members.map(c=>cellOf(c.name));
 const colW=[],rowH=[];
@@ -1823,7 +1823,7 @@ export const planSetChunks = (
   // `setLayout` per slice instead would compute `rowLabels`/`colVals` from a fifth of the members, so a
   // later chunk's `col` indices would restart at 0 and it would land on top of the first — #510's
   // stacking bug, reintroduced one chunk at a time.
-  const { cells, props, refs, refOverrides, axes, component, rowKeys, colKey, rowLabels, colVals, footprintVaries, slotKeys } = planSetLayout(plans, 'planSetChunks');
+  const { cells, props, refs, refOverrides, axes, component, rowKeys, colKey, rowLabels, colVals, footprintVaries, slotKeys, pinAt } = planSetLayout(plans, 'planSetChunks');
 
   // `name` + `root` only. `row`/`col`/`group` are all derivable from the name inside the payload, and
   // the payload's bytes are the budget this whole function exists to respect.
@@ -1844,6 +1844,7 @@ const ROW_LABELS=${JSON.stringify(rowLabels)};
 const COL_KEY=${JSON.stringify(colKey)};
 const COL_VALS=${JSON.stringify(colVals)};
 const FOOTPRINT_VARIES=${JSON.stringify(footprintVaries)};
+const PIN_AT=${JSON.stringify(pinAt ?? null)};
 // The slot axes FIGMA display names (#1309/#1380), in the fixed leading-then-trailing order the cohort
 // group writes. cellOf seg()s these so the chunk cohort key matches the member name Figma carries
 // (leading icon), not the old hardcoded leading. Empty for a def with no slot axes.

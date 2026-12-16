@@ -2156,9 +2156,61 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
       total: Math.min(at0.total + 1, ACTIVITY_KEEP),
       latest: at0.latest + 1,
       running: [],
+      kept: [],
     };
     ok(canon(atRead(got)) === canon(want),
       `activity/agent: an agent's build-components is logged as the agent's run, named by its command — got ${canon(atRead(got)).slice(0, 300)}`);
+  }
+  // #5343 (owner decision, 2026-12-14: Activity shows who ran each run): `activity` reads the History the file keeps
+  // (#5176), as an earlier session, or another person, left it in the file: each run with who ran it and its engine,
+  // newest first, whatever `since` and `limit` say. The record is written to the root as the plugin keeps it, the
+  // expected runs typed here as `readHistory` hands them on (its defaults filled in), and the record removed after.
+  // A record that does not parse reads as no History, and the read still answers. Literal.
+  // (mutations: `kept` dropped from main's `activity` → `activity/kept`, `activity/kept-since`, `activity/kept-corrupt`;
+  // `readHistory`'s `JSON.parse` unguarded AND `keptHistory`'s catch removed → `activity/kept-corrupt`. Either guard alone
+  // keeps the read answering, so dropping one is not caught, by design.)
+  {
+    const SLOT = k('prism3', 'run-history');
+    const was = store.get(SLOT);
+    store.set(SLOT, JSON.stringify({ v: 1, runs: [
+      { op: 'update', kind: 'warn', verdict: 'File updated with a warning', at: '2026-12-14T15:10:00.000Z', took: '1:04', agent: false, by: 'Ana Lopez',
+        summary: null, lines: [], causes: [], steps: [{ title: 'Theme', op: 'apply', state: 'ok', words: '✓ applied', lines: ['12 variables'], causes: [], publish: null }],
+        publish: null, failed: 0, engine: '0.240.0', brand: 'Aurora',
+        rows: [{ group: 'Components out of date', name: 'Button', word: 'Updated', tone: 'ok', tile: { comp: 'button' } }] },
+      { op: 'components', kind: 'ok', verdict: 'Built Badge', at: '2026-12-13T09:00:00.000Z', agent: true, by: 'Someone', lines: ['Built Badge.'], engine: '0.239.0' },
+    ] }));
+    const wantKept = [
+      { op: 'update', kind: 'warn', verdict: 'File updated with a warning', at: '2026-12-14T15:10:00.000Z', took: '1:04', agent: false, by: 'Ana Lopez',
+        summary: null, lines: [], causes: [], steps: [{ title: 'Theme', op: 'apply', state: 'ok', words: '✓ applied', lines: ['12 variables'], causes: [], publish: null }],
+        publish: null, failed: 0, engine: '0.240.0', brand: 'Aurora',
+        rows: [{ group: 'Components out of date', name: 'Button', word: 'Updated', tone: 'ok', tile: { comp: 'button' } }] },
+      { op: 'components', kind: 'ok', verdict: 'Built Badge', at: '2026-12-13T09:00:00.000Z', took: null, agent: true, by: 'Someone',
+        summary: null, lines: ['Built Badge.'], causes: [], steps: [], publish: null, failed: 0, engine: '0.239.0', brand: null, rows: [] },
+    ];
+    const probe = (await run('activity', { limit: 1 })).r.result?.data as { total: number; latest: number; kept?: unknown };
+    ok(canon(probe?.kept) === canon(wantKept),
+      `activity/kept: the History the file keeps is read whole beside this session's runs, each with who ran it and its engine, newest first, a limit of 1 notwithstanding — got ${String(canon(probe?.kept) ?? 'no kept').slice(0, 400)}`);
+    const later = (await run('activity', { since: probe.latest })).r.result?.data as { runs: unknown[]; kept?: unknown };
+    ok(Array.isArray(later?.runs) && later.runs.length === 0 && canon(later?.kept) === canon(wantKept),
+      `activity/kept-since: \`since\` keeps no session run and still lists every kept run, which has no seq (${later?.runs?.length} runs; kept ${String(canon(later?.kept) ?? 'no kept').slice(0, 80)})`);
+    // A RUN KEPT BETWEEN TWO READS (review 7758847248 gap): the panel keeps a finished run (`history-keep`, as History does
+    // when a run ends), and the next `activity` lists it at the head, stamped with who ran it (no Figma user here, so
+    // `Someone`) and this engine, the two earlier runs after it. A `kept` read once and reused would still answer the
+    // earlier list. Literal. (mutation: `kept` cached after the first read → `activity/kept-after-keep`)
+    await toUi({ type: 'history-keep', run: { op: 'components', kind: 'ok', verdict: 'Built Tag', at: '2026-12-15T08:00:00.000Z', agent: false, lines: ['Built Tag.'] } });
+    const after = (await run('activity', {})).r.result?.data as { kept?: unknown };
+    const wantAfter = [
+      { op: 'components', kind: 'ok', verdict: 'Built Tag', at: '2026-12-15T08:00:00.000Z', took: null, agent: false, by: 'Someone',
+        summary: null, lines: ['Built Tag.'], causes: [], steps: [], publish: null, failed: 0, engine: ENGINE_VERSION, brand: null, rows: [] },
+      ...wantKept,
+    ];
+    ok(canon(after?.kept) === canon(wantAfter),
+      `activity/kept-after-keep: a run the panel keeps between two reads is at the head of the next read's \`kept\`, by Someone at this engine, the earlier runs after it — got ${String(canon(after?.kept) ?? 'no kept').slice(0, 300)}`);
+    store.set(SLOT, '{not json');
+    const bad = await run('activity', {});
+    ok(bad.r.ok === true && canon((bad.r.result?.data as { kept?: unknown })?.kept) === canon([]) && bad.writes.length === 0,
+      `activity/kept-corrupt: a History record that does not parse reads as none, the read still answers, and nothing is written (${JSON.stringify(bad.r.error ?? (bad.r.result?.data as { kept?: unknown })?.kept ?? 'no kept')})`);
+    if (was === undefined) store.delete(SLOT); else store.set(SLOT, was);
   }
   // #3300 B: `context/protected` — each protected default, listed exactly, on its own line so a miss names the rule.
   // (mutations: the FINAL test dropped → `context/protected/final`; the walk going inside a locked node →

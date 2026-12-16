@@ -767,6 +767,17 @@ export type AnatomyPlan = {
    *  Always an array, empty for the defs that make no such claim, because the cohort key concatenates it
    *  and an `undefined` there would read as a segment rather than as none. */
   footprintVaries: string[];
+  /** The footprint rule's one named exception (#5388, owner decision B, 2026-12-15): a pin held only at some values
+   *  of an axis (`PartDef.pin.at`, "Locked to edges" on a button). Where the pin holds, the slot reserves its edge
+   *  room; where it does not, the icon sits beside the label and the reserve goes with it, so the box is narrower by
+   *  design. `planSetLayout` writes `pinned=true|false` into the cohort key, keyed on whether the MEMBER HOLDS a pinned
+   *  icon (#5394 review), never on its appearance alone: a filled button with no icon pins nothing and reserves nothing,
+   *  so it stays `pinned=false` and is compared with a text button with no icon. Members are compared with members that
+   *  pin the same way: an edged member with an icon against the others with that icon, everything else together.
+   *  Nothing else is exempted, and every other comparison stands. `axis` and `slots` (the slot axes whose part carries
+   *  the pin) under their Figma names, because the payload's `cellOf` re-derives the key from member names. OMITTED
+   *  where no pin carries `at`, so every other def's plan, digest and cohort key are as they were. */
+  pinAt?: { axis: string; values: string[]; slots: string[] };
   /** WHEN each projected axis changes (#1611) — every `variantAxes` entry and the state axis, keyed by
    *  the name the member coordinate spells, read through `axisKindOf` so an unclassified axis arrives as
    *  `runtime`. On the plan for `gridAxis`'s reason (`planSetLayout` never receives the def), and on it
@@ -1912,9 +1923,15 @@ export const figmaAnatomyPlan = (
   // The pin a node carries (#1667): its own when it is a pinned part (only ever projected when present),
   // or the replaced cell's when it is the overlay that took that cell. In a flush parent (#2350) it sits AT
   // the edge: the inset it was pinned at was that side's padding, and a flush box has none.
+  // #5388: a pin held only at some values of an axis (`PartDef.pin.at`) is no pin elsewhere: the slot stays in flow.
+  const pinHere = (pin: PartDef['pin']): typeof pin => {
+    if (!pin?.at) return pin;
+    const v = axisValue(pin.at.axis);
+    return v === undefined || pin.at.values.includes(v) ? pin : undefined;
+  };
   const pinOf = (name: string): FigmaNodePlan['pin'] => {
     const from = activeOverlay && name === activeOverlay[0] && replacedByOverlay ? replacedByOverlay : name;
-    const pin = a.parts[from]?.pin;
+    const pin = pinHere(a.parts[from]?.pin);
     if (!pin) return undefined;
     const flushed = isFlush(a.parts[parentOf.get(from) ?? '']);
     return { edge: pin.edge === 'start' ? 'MIN' : 'MAX', inset: flushed ? 0 : perSize(from, 'pin inset', pin.inset) };
@@ -2081,7 +2098,7 @@ export const figmaAnatomyPlan = (
         // flow, so the padding holds its room. Keyed off `pin`, and off the CELL being filled (the caller's
         // slot or an overlay that took it), the same question the two lines above ask.
         for (const c of p.children ?? []) {
-          const pin = a.parts[c]?.pin;
+          const pin = pinHere(a.parts[c]?.pin);
           if (!pin || !slotPresent(c)) continue;
           const side = pin.edge === 'start' ? 'paddingLeft' : 'paddingRight';
           delete bound[side];
@@ -2682,6 +2699,11 @@ export const figmaAnatomyPlan = (
     ...(def.figmaProperties?.gridAxis ? { gridAxis: def.figmaProperties.gridAxis } : {}),
     ...(def.figmaProperties?.pressState ? { pressState: def.figmaProperties.pressState } : {}),
     footprintVaries: [...(def.figmaProperties?.footprintVaries ?? [])],
+    ...(() => {
+      const at = Object.values(a.parts).find((p) => p.pin?.at)?.pin?.at;
+      const slots = (def.figmaProperties?.slotAxes ?? []).filter((s) => a.parts[s.part]?.pin?.at).map((s) => slotAxisFigmaName(s));
+      return at ? { pinAt: { axis: variantAxisFigmaName(def.figmaProperties, at.axis), values: [...at.values], slots } } : {};
+    })(),
     axisKinds: Object.fromEntries(
       [...(def.figmaProperties?.variantAxes ?? []), ...(def.figmaProperties?.stateAxis ? [def.figmaProperties.stateAxis.name] : [])]
         .map((a) => [a, axisKindOf(def, a)]),
@@ -3204,7 +3226,9 @@ export const TEXT_FILL_STATES = ['hover', 'pressed'] as const;
  *      on reserves `inset + icon + gap` as literal padding, so the label never runs under it. The label is
  *      untouched — HUG text in a `justify: center` row — so it centers in the space BESIDE the icons at
  *      every width: with only a trailing icon it sits left of the button's center (Ref Legacy's layout).
- *      `attached` leaves the icons in flow, exactly as authored.
+ *      `attached` leaves the icons in flow, exactly as authored. ONLY WHERE THE BUTTON DRAWS AN EDGE (#5388, owner
+ *      decision A): an appearance with no fill and no border at rest (the text appearance) keeps its icons next to the
+ *      label, through the pin's `at` (`PartDef.pin`).
  *   3. "One step smaller" (`content: 'smaller'`). Medium's label type and icon bind small's
  *      (`CONTENT_OFFSET`). Height, padding, gap and the other two sizes are untouched, and no token moves —
  *      this is a button-only rebinding, never a change to the shared type or icon ladders. With "Locked to
@@ -3288,6 +3312,16 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
 
   const parts: Record<string, PartDef> = { ...a.parts, [a.root]: { ...root, minWidth } };
   if (layout.icons === 'edges') {
+    // #5388 (owner decision A, 2026-12-14): only where the button DRAWS AN EDGE, a fill or a border at rest. An appearance
+    // draws one when every member of it does: each selection value (ToggleButton's) keys the container's `fill` or
+    // `border` for it. Read off the def's own keys, so a text appearance (and any other with no container paint) keeps
+    // its icons next to the label, and a toggle's text appearance, bordered only when selected, does not move its icon
+    // as it toggles (owner, 2026-12-14). Every appearance drawing one leaves the pin as it was, with no `at`.
+    const appearances = def.variants?.appearance ?? [];
+    const prefixes = def.variants?.selection?.length ? def.variants.selection.map((v) => `${v}.`) : [''];
+    const drawsEdge = (ap: string): boolean => prefixes.every((p) => tokens[`${p}${ap}.fill`] !== undefined || tokens[`${p}${ap}.border`] !== undefined);
+    const edged = appearances.filter(drawsEdge);
+    const edgeAt = edged.length < appearances.length ? { axis: 'appearance', values: edged } : undefined;
     const kids = root.children ?? [];
     const label = kids.findIndex((c) => a.parts[c]?.kind === 'text');
     if (label < 0) throw new Error(`${def.id}: "Locked to edges" centers the label between the icons, and '${a.root}' has no text child`);
@@ -3299,7 +3333,8 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
       if (!p.size) throw new Error(`${def.id}: "Locked to edges" reserves the icon's width, and slot '${c}' binds no size`);
       const inset = Object.fromEntries(sizes.map((v) => [v, at(inlineVisual, v, 'visual padding')]));
       const reserve = Object.fromEntries(sizes.map((v) => [v, at(inlineVisual, v, 'visual padding') + at(p.size!, v, 'icon') + at(root.gap!, v, 'gap')]));
-      parts[c] = { ...p, pin: { edge: i < label ? 'start' : 'end', inset, reserve } };
+      if (edgeAt && !edgeAt.values.length) return;
+      parts[c] = { ...p, pin: { edge: i < label ? 'start' : 'end', inset, reserve, ...(edgeAt ? { at: edgeAt } : {}) } };
     });
   }
   return { ...def, tokens, anatomy: { ...a, parts } };
@@ -4726,6 +4761,9 @@ export const planSetLayout = (plans: AnatomyPlan[], fn: string) => {
       ...(p.slotAxes.includes('trailing') ? [`${p.slotFigmaNames?.trailing ?? 'trailing'}=${p.slots.trailing}`] : []),
       // Under each axis's Figma name (#2571), since `vals` is parsed from the member name.
       ...heldAxes(p).map((k) => p.axisFigmaNames?.[k] ?? k).flatMap((k) => (valsAt(i)[k] === undefined ? [] : [`${k}=${valsAt(i)[k]}`])),
+      // THE NAMED EXCEPTION (#5388, `AnatomyPlan.pinAt`), last, so the payload's `cellOf` can append it in the same place.
+      // Read off the member's own nodes (does it hold a pin?); the payload reads it off the name, and #5388's arm compares.
+      ...(p.pinAt ? [`pinned=${holdsPin(p.root)}`] : []),
     ].join(', '),
   }));
 
@@ -4787,7 +4825,7 @@ export const planSetLayout = (plans: AnatomyPlan[], fn: string) => {
   // leading-then-trailing order the `group` uses, resolved through `slotFigmaNames`. Empty for a def with
   // no slot axes, so its payload is byte-identical.
   const slotKeys = ['leading', 'trailing'].filter((k) => plan0.slotAxes.includes(k)).map((k) => plan0.slotFigmaNames?.[k] ?? k);
-  return { cells, props, refs: [...refs.values()], refOverrides, axes, rows: rows.length, cols: cols.length, component: plan0.component, rowKeys, colKey: colKey ?? '', rowLabels: rows, colVals: cols, footprintVaries: heldAxes(plan0).map((k) => plan0.axisFigmaNames?.[k] ?? k), slotKeys };
+  return { cells, props, refs: [...refs.values()], refOverrides, axes, rows: rows.length, cols: cols.length, component: plan0.component, rowKeys, colKey: colKey ?? '', rowLabels: rows, colVals: cols, footprintVaries: heldAxes(plan0).map((k) => plan0.axisFigmaNames?.[k] ?? k), slotKeys, ...(plan0.pinAt ? { pinAt: plan0.pinAt } : {}) };
 };
 
 /**
@@ -4805,6 +4843,9 @@ export const planSetLayout = (plans: AnatomyPlan[], fn: string) => {
  * instance's before and after — field-label's `weight` (#1611). A runtime axis stays out of this list,
  * so its members are compared: a toggle that goes bold when selected must reserve the bold width.
  */
+/** Does this node, or any below it, carry a `pin` (#5388)? The footprint exception's key, read off the plan. */
+const holdsPin = (n: FigmaNodePlan): boolean => !!n.pin || (n.children ?? []).some(holdsPin);
+
 export const heldAxes = (p: AnatomyPlan): string[] => [
   ...p.footprintVaries,
   ...p.gridAxisOrder.filter((a) => p.axisKinds[a] === 'authoring' && !p.footprintVaries.includes(a)),

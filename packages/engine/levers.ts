@@ -223,10 +223,11 @@ export const leverManifest: Lever[] = [
     tip: 'How big the dot in a selected radio is, as a share of the radio. Default is half.',
     description: 'How big the dot in a selected radio is, as a share of the radio, at every size. Default is half. The dot rounds to a 2px step and never covers the ring.' },
   // The button levers (#1667). Labels and option labels are the owner's exact words.
+  // #5388 (owner decision A, 2026-12-14): the description's last sentence is a DRAFT for the owner (#5388).
   { key: 'buttonIcons', group: 'form', kind: 'structural', label: 'Button icons', control: 'enum', default: 'attached',
     options: enumOpts(['attached', 'Attached to label'], ['edges', 'Locked to edges']),
     tip: 'Where button icons sit: beside the label, or pinned to the button\'s edges.',
-    description: 'Where button icons sit. Attached to label keeps them beside the label. Locked to edges pins them to the button edges and centers the label in the space between.' },
+    description: 'Where button icons sit. Attached to label keeps them beside the label. Locked to edges pins them to the button edges and centers the label in the space between. It applies only to buttons with a fill or a border: text buttons keep their icons beside the label.' },
   // #2918 (owner Q527) — label, option labels and description are a DRAFT for the owner (option A); the keys stay.
   { key: 'buttonContentSize', group: 'form', kind: 'value', label: 'Medium button label & icon', control: 'enum', default: 'match',
     options: enumOpts(['match', 'Medium'], ['smaller', 'Small']),
