@@ -328,13 +328,13 @@
     "switch-row": {
       "set": {
         "members": 4,
-        "assignments": 4,
-        "sha256": "0340268fbb26331c7d4c07124edfc7f1c62f0c7f776ad3905cda01cf1f411e82"
+        "assignments": 8,
+        "sha256": "8edee7149a8733a70d3f81258857548c536d617224038ff5d8e01c4e533effdc"
       },
       "grid": {
         "members": 28,
-        "assignments": 28,
-        "sha256": "abd2b6eb87c941527f7eb66e013a0e5a25871739bac6daac26ff00bfc9b64415"
+        "assignments": 56,
+        "sha256": "8b22e3d3b5893064bdb0acffa4afe7bd3a0f81281dbe216c3dc9371f946fcbdf"
       }
     },
     "select": {

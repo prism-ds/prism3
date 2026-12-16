@@ -2752,12 +2752,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "THE FULL-WIDTH SETTINGS ROW, this component's actual habitat and layout rather than anatomy. The row HUGS its children here, so `label` and the control sit adjacent with the gap between them; a settings panel stretches the row and pins the control to the trailing edge, and `justify` on a hugging row cannot express that. `labelPosition: trailing` — the control-leading order for a switch among other form controls — is the same kind of fact: a prop that reorders this row, and the reordered form is the code projection's."
-        },
-        {
-          "class": "semantics",
-          "disposition": "REFUSED",
-          "description": "The `description` prop — helper text beneath the label, describedby-wired, where the CONSEQUENCE of the setting goes. Checkbox.Row and Radio.Row project theirs since #3153 (owner Q853 A); this row keeps it in code (Q3153.2 A). A second text part under `label` rather than beside it, which would change the row's vertical shape for content that is optional at every member."
+          "description": "`labelPosition: trailing` — the control-leading order for a switch among other form controls. A prop that reorders this row, and the reordered form is the code projection's; the Figma set draws the default, label-leading order. The full-width settings row itself is projected since #5435: the row's `space-between` pins the switch to the trailing edge when the row is stretched."
         },
         {
           "class": "right-to-left",

@@ -20,9 +20,11 @@ A control for a binary on/off setting that takes effect immediately — no save,
 
 Shown on the default member: size `medium`, status `default`.
 
-1. **Content** — The label and the control, side by side and top-aligned. The row centers this box in its minimum height, and the control stays beside the label's first line.
-2. **Label** — The setting's name, and part of what a person clicks; it stays the same when the switch changes.
-3. **Control** — The switch, centered on the label's first line; it follows the row's size, status and selection.
+1. **Row** — The setting's text and the switch, centered on each other. Stretched to a panel's width, the switch sits at the trailing edge.
+2. **Text stack** — The label and the description under it, starting at the label's edge.
+3. **Label** — The setting's name, and part of what a person clicks; it stays the same when the switch changes.
+4. **Description** (optional) — The optional description under the label: what turning the setting on does, in the muted text color, one type step smaller. Hidden by default.
+5. **Control** — The switch, centered on the setting's text; it follows the row's size, status and selection.
 
 ## Styles
 
@@ -130,10 +132,11 @@ Generated from the plan that builds the design-file component: 4 members. Values
 | Part | Kind | In |
 | --- | --- | --- |
 | `row` | frame | every member |
-| `row/content` | frame | every member |
-| `row/content/label` | text | every member |
-| `row/content/controlCell` | frame | every member |
-| `row/content/controlCell/control` | instance | every member |
+| `row/textStack` | frame | every member |
+| `row/textStack/label` | text | every member |
+| `row/textStack/description` | text | every member |
+| `row/controlCell` | frame | every member |
+| `row/controlCell/control` | instance | every member |
 
 ### Spacing and size
 
@@ -145,19 +148,19 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `row` | `space.100` / `space.0` / `space.100` / `space.0` | — | — | — | — | min height `size.md.height` |
-| `row/content` | — | `space.150` | — | — | — | — |
-| `row/content/controlCell` | — | — | `type.body.sm.line-box` | — | — | — |
-| `row/content/controlCell/control` | — | — | `control.size.md.track` | — | — | — |
+| `row` | `space.100` / `space.0` / `space.100` / `space.0` | `space.150` | — | — | — | min height `size.md.height` |
+| `row/textStack` | — | `space.050` | — | — | — | — |
+| `row/controlCell` | — | — | `type.body.sm.line-box` | — | — | — |
+| `row/controlCell/control` | — | — | `control.size.md.track` | — | — | — |
 
 **size=small**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `row` | `space.075` / `space.0` / `space.075` / `space.0` | — | — | — | — | min height `size.sm.height` |
-| `row/content` | — | `space.100` | — | — | — | — |
-| `row/content/controlCell` | — | — | `type.body.xs.line-box` | — | — | — |
-| `row/content/controlCell/control` | — | — | `control.size.sm.track` | — | — | — |
+| `row` | `space.075` / `space.0` / `space.075` / `space.0` | `space.100` | — | — | — | min height `size.sm.height` |
+| `row/textStack` | — | `space.050` | — | — | — | — |
+| `row/controlCell` | — | — | `type.body.xs.line-box` | — | — | — |
+| `row/controlCell/control` | — | — | `control.size.sm.track` | — | — | — |
 
 ### Type
 
@@ -165,8 +168,10 @@ Keyed by `size`.
 
 | Members | Part | Text style |
 | --- | --- | --- |
-| size=medium | `row/content/label` | `type.body.sm.default` |
-| size=small | `row/content/label` | `type.body.xs.default` |
+| size=medium | `row/textStack/label` | `type.body.sm.default` |
+| size=medium | `row/textStack/description` | `type.body.xs.default` |
+| size=small | `row/textStack/label` | `type.body.xs.default` |
+| size=small | `row/textStack/description` | `type.body.xs.default` |
 
 ### Color
 
@@ -176,21 +181,25 @@ Keyed by `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `row/content/label` | — | — | `color.text.primary` | — |
+| `row/textStack/label` | — | — | `color.text.primary` | — |
+| `row/textStack/description` | — | — | `color.text.secondary` | — |
 
 **status=error**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `row/content/label` | — | — | `color.text.primary` | — |
+| `row/textStack/label` | — | — | `color.text.primary` | — |
+| `row/textStack/description` | — | — | `color.text.secondary` | — |
 
 ### Nesting and properties
 
-- `row/content/controlCell/control` nests `switch-control` at `selection=off, state=rest, status=default`; follows `size`, `status`; exposes `selection`, `state`, `showStateLabel`
+- `row/controlCell/control` nests `switch-control` at `selection=off, state=rest, status=default`; follows `size`, `status`; exposes `selection`, `state`, `showStateLabel`
 
 | Property | Type | Default |
 | --- | --- | --- |
 | `label` | text | `Switch label` |
+| `description text` | text | `Supporting text` |
+| `description` | boolean | `false` |
 
 ---
 

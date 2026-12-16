@@ -63,6 +63,7 @@
     "81": [],
     "82": [],
     "83": ["button", "button-destructive", "button-neutral", "toggle-button"],
-    "84": []
+    "84": [],
+    "85": ["switch-row"]
   }
 }

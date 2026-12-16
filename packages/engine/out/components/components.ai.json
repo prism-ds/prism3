@@ -7055,10 +7055,6 @@
           "disposition": "UNSUPPORTED"
         },
         {
-          "class": "semantics",
-          "disposition": "REFUSED"
-        },
-        {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED"
         }

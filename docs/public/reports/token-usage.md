@@ -428,7 +428,7 @@ Type: color. Bound by 16 component(s).
 |  |  | minLabel | state: disabled (6 of 30) |
 |  |  | valueRange | state: disabled · type: range (3 of 30) |
 |  |  | valueSingle | state: disabled · type: single (3 of 30) |
-| switch-row | `disabled.label` | (not drawn) | — |
+| switch-row | `disabled.indicator`, `disabled.label` | (not drawn) | — |
 | tab-item | `disabled.label` | label | state: disabled (6 of 30) |
 |  |  | labelReserve | state: disabled (6 of 30) |
 | tag | `disabled.label` | label | state: disabled (9 of 45) |
@@ -2206,7 +2206,7 @@ Type: color. Bound by 24 component(s).
 
 ### `color.text.secondary`
 
-Type: color. Bound by 17 component(s).
+Type: color. Bound by 18 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2233,6 +2233,7 @@ Type: color. Bound by 17 component(s).
 |  |  | minLabel | state: focus-visible, hover, pressed, rest (24 of 30) |
 | step-item | `upcoming.body`, `upcoming.label` | label | status: upcoming (4 of 16) |
 |  |  | number | status: upcoming (4 of 16) |
+| switch-row | `indicator` | description | every member (4 of 4) |
 | text-field | `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
 | textarea | `indicator`, `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | counter | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 |  |  | placeholder | state: focus-visible, hover, rest (36 of 84) |
@@ -3404,7 +3405,7 @@ Type: dimension. Bound by 4 component(s).
 
 ### `space.050`
 
-Type: dimension. Bound by 20 component(s).
+Type: dimension. Bound by 21 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3434,6 +3435,7 @@ Type: dimension. Bound by 20 component(s).
 |  |  | lastLine | shape: text (2 of 4) |
 |  |  | middleLine | shape: text (2 of 4) |
 | step-item | `rail-gap` | rail | every member (16 of 16) |
+| switch-row | `description-gap` | textStack | every member (4 of 4) |
 | tag | `size.large.dismissible.gap`, `size.large.dismissible.label-inset`, `size.medium.dismissible.gap`, `size.medium.dismissible.label-inset`, `size.small.check-gap`, `size.small.dismissible.label-inset`, `size.small.underline.inset` (not drawn) | content | selection: unselected · size: large, medium · type: dismissible (10 of 45) |
 |  |  | labelCheck | every member (25 of 45) |
 | toast | `controls-gap` | controls | every member (2 of 2) |
@@ -3529,8 +3531,7 @@ Type: dimension. Bound by 42 component(s).
 | slider | `gap` | container | every member (30 of 30) |
 | step-item | `size.medium.gap` | container | size: medium (8 of 16) |
 | steps | `size.medium.gap` | items | size: medium (2 of 4) |
-| switch-row | `size.medium.pad-y`, `size.small.gap` | content | size: small (2 of 4) |
-|  |  | row | size: medium (2 of 4) |
+| switch-row | `size.medium.pad-y`, `size.small.gap` | row | every member (4 of 4) |
 | tab-item | `size.large.gap`, `size.medium.gap` | content | size: large, medium (20 of 30) |
 | tag | `group-gap` (not drawn), `size.large.check-gap`, `size.large.dismissible.visible-gap` (not drawn), `size.large.underline.inset` (not drawn), `size.medium.dismissible.visible-gap` (not drawn), `size.medium.select.gap`, `size.small.padding-x`, `size.small.select.padding-end` | content | size: medium, small (25 of 45) |
 |  |  | labelCheck | size: large (15 of 45) |
@@ -3579,7 +3580,7 @@ Type: dimension. Bound by 24 component(s).
 | segmented-control-segment | `size.small.padding-x` | content | size: small (10 of 30) |
 | sign-in-button | `size.large.apple.gap`, `size.large.facebook.gap`, `size.large.google.padding-x`, `size.large.google.padding-x-visual`, `size.medium.apple.padding-x-visual`, `size.medium.facebook.padding-x-visual`, `size.medium.google.padding-x`, `size.medium.google.padding-x-visual`, `size.small.apple.padding-x-visual`, `size.small.facebook.padding-x-visual`, `size.small.google.padding-x`, `size.small.google.padding-x-visual` | container | every member (96 of 96) |
 | slider | `inputs-gap` | inputs | every member (30 of 30) |
-| switch-row | `size.medium.gap` | content | size: medium (2 of 4) |
+| switch-row | `size.medium.gap` | row | size: medium (2 of 4) |
 | tab-item | `size.small.padding-x` | content | size: small (10 of 30) |
 | tag | `size.large.select.gap`, `size.medium.padding-x`, `size.medium.select.padding-end` | content | size: large, medium (25 of 45) |
 | toast | `glyph-gap` | content | every member (2 of 2) |
@@ -3918,7 +3919,8 @@ Type: typography. Bound by 7 component(s).
 | slider | `milestone-type` | maxLabel | every member (30 of 30) |
 |  |  | milestone | every member (30 of 30) |
 |  |  | minLabel | every member (30 of 30) |
-| switch-row | `size.small.text` | label | size: small (2 of 4) |
+| switch-row | `description.medium.text`, `description.small.text`, `size.small.text` | description | every member (4 of 4) |
+|  |  | label | size: small (2 of 4) |
 
 ### `type.body.xs.default-link`
 
@@ -4614,9 +4616,9 @@ Declared, not drawn: `color.border.focus`
 
 ### switch-row
 
-14 token(s); 4 design-file member(s).
+16 token(s); 4 design-file member(s).
 
-`color.disabled.text`, `color.text.primary`, `control.size.md.track`, `control.size.sm.track`, `size.md.height`, `size.sm.height`, `space.0`, `space.075`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.sm.line-box`, `type.body.xs.default`, `type.body.xs.line-box`
+`color.disabled.text`, `color.text.primary`, `color.text.secondary`, `control.size.md.track`, `control.size.sm.track`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.075`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.sm.line-box`, `type.body.xs.default`, `type.body.xs.line-box`
 
 Declared, not drawn: `color.disabled.text`
 

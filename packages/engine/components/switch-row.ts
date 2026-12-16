@@ -75,6 +75,16 @@
  *
  * `test.ts` #2894 measures the result in every corpus brand.
  *
+ * ── THE DESCRIPTION AND THE TRAILING SWITCH (#5435, owner decision 2026-12-16, and A on the pin) ───────────────────
+ *
+ * Switch.Row's Figma set gets Checkbox.Row's description (Q853 A): one type step under the label (floored at 12),
+ * muted ink, 4px under the label in its text column, behind a `description` boolean, off by default. And at fill width
+ * the switch trails: the ROOT pairs the text column with the control cell and justifies `space-between`, so a stretched
+ * row carries the switch to its trailing edge. That RELAXES Q?3 A for this row only (owner decision A): the root
+ * centers both children, so with the description on, the switch centers on the label and description together, the
+ * settings-row convention. On a single line nothing moves. `content` is gone; an Update reflows placed rows, which the
+ * owner accepted (no placed consumers yet). Checkbox.Row and Radio.Row keep first-line alignment.
+ *
  * ── THE LABEL LEADS, WHICH IS THE FAMILY'S ONE STRUCTURAL DIVERGENCE ────────────────────────────────
  *
  * Brief §3: the label LEADS and the control TRAILS, because a switch's habitat is a settings row where
@@ -163,6 +173,10 @@ export const switchRow: ComponentDef = {
     // (field-label's pairing) and not `disabled.on-fill`.
     'label': 'color.text.primary',
     'disabled.label': 'color.disabled.text',
+    // THE DESCRIPTION (#5435, owner decision on the issue, Checkbox.Row's Q853 A): helper text under the label in the
+    // muted ink, dimming with the label, through the `indicator` slot as Checkbox.Row and Dialog paint theirs.
+    'indicator': 'color.text.secondary',
+    'disabled.indicator': 'color.disabled.text',
 
     // ── THE ROW'S TOP/BOTTOM PADDING, a MINIMUM per size (owner Q539, Q?1 A and Q?5 A on #2894). The row had no
     // block padding, so in Figma it hugged its line box (21/24 at comfortable) and the track spilled past it
@@ -183,10 +197,10 @@ export const switchRow: ComponentDef = {
     'size.small.min-height': 'size.sm.height',
     'size.medium.min-height': 'size.md.height',
 
-    // ── THE ALIGNMENT BOX (#1201). One line of the LABEL tall, per rung — `control.size.*.line-box` is
-    // the baked `body.{rung}` line-box. The nested control centers inside a box this tall while the ROW
-    // stays top-aligned, so on a single line the control reads centered and on a WRAPPING label it holds
-    // the first line instead of floating to the paragraph's middle.
+    // ── THE CONTROL CELL (#1201). One line of the LABEL tall, per rung — the baked `body.{rung}` line-box. Since
+    // #5435 (owner decision A) the ROW centers the cell and the text column on each other, so the cell no longer
+    // holds the control on a first line: on a single line it is the label's own height, and the row's numbers are
+    // unchanged; with the description showing, the control centers on the label and description together.
     //
     // #3153 (owner Q852, Q3153.2 A): the box is the label's OWN line box, `type.body.{label rung}.line-box` (18/21), as
     // on the two option rows. It stays the cell's fixed HEIGHT here, not a floor: the track is taller than the line
@@ -215,46 +229,56 @@ export const switchRow: ComponentDef = {
     // #3153 (owner Q852, Q3153.1 A and Q3153.2 A): one step below the row's size, as on the two option rows: 12 and 14.
     'size.small.text': 'type.body.xs.default',
     'size.medium.text': 'type.body.sm.default',
+    // THE DESCRIPTION'S TYPE (#5435, Checkbox.Row's Q853 A): one step below the label, floored at `body.xs`: 12 under
+    // 12, 12 under 14. The gap above it is a small FIXED step, not moved by density. Keyed `description.{size}.*`, not
+    // `size.{size}.*`, for the reason Checkbox.Row gives: `lint-rung-names` reads every `size.*` key as the size's rung.
+    'description.small.text': 'type.body.xs.default',
+    'description.medium.text': 'type.body.xs.default',
+    'description-gap': 'space.050',
   },
 
   // ── ANATOMY — THE LABELED ROW THAT NESTS THE CONTROL (#1354) ───────────────────────────────────
   //
-  // Three parts now, not five: the whole ROW is the hit target, `controlCell` is the #1201 line-box
-  // wrapper, and its CHILD is a `nest` of `switch-control` where the track, thumb, glyphs and focus ring
-  // used to be authored in place. The atom paints itself and moves its own thumb; the Row paints the
-  // label. The Row is LABEL-FIRST — the family's one structural divergence — because a switch's habitat
-  // is the settings row with the toggle at the trailing edge.
+  // The whole ROW is the hit target, `textStack` holds the label and the optional description, `controlCell` is the
+  // #1201 line-box wrapper, and its CHILD is a `nest` of `switch-control` where the track, thumb, glyphs and focus
+  // ring used to be authored in place. The atom paints itself and moves its own thumb; the Row paints the text. The
+  // Row is LABEL-FIRST — the family's one structural divergence — because a switch's habitat is the settings row with
+  // the toggle at the trailing edge.
   //
-  // THE CONTROL AND LABEL MUST NOT CENTER ON EACH OTHER. This def's content rules say long labels wrap while the
-  // fixed-width track does not shrink, so centering them would float the control to the middle of a two-line
-  // label (the wrong repair `test.ts` #1009 half-1 forbids). Since #2894 (owner Q539, Q?3 A and Q?5 A,
-  // Accordion's Q276 A pattern) the ROW centers ONE child, `content`, in its ladder floor; `content` stays
-  // top-aligned and the centering lives one level further down, in `controlCell`, which is one line-box tall.
+  // THE SWITCH TRAILS AT FILL WIDTH, AND CENTERS ON THE TEXT (#5435, owner decision A, 2026-12-16). The ROW carries
+  // `space-between` over its two children, so when a settings panel stretches the row (a designer's FILL) the switch
+  // pins to the trailing edge. That has to be the root's own justification: growing an inner box across a row whose
+  // width hugs freezes the row's width on the host (`lint-fill-under-hug.ts`). The row CENTERS both children, which
+  // RELAXES Q?3 A (#2894) for this row only: with the description showing, the switch centers on the label and the
+  // description together, the settings-row convention, not on the label's first line. Checkbox.Row and Radio.Row keep
+  // first-line alignment (their control leads the text). `test.ts` #1009 half-1 and #2894 name this exception.
   anatomy: {
     root: 'row',
     parts: {
       // THE HIT TARGET, and nothing else. No `paintSlots` (#933): this box is structure, and the def keys
       // no row-level fill or border for it to name. Its floor is the control-height ladder (`minHeight`, #2894),
-      // and it centers `content` in it, so a single-line row measures 36/44 at comfortable with the slack split
-      // above and below.
+      // and it centers the text column and the control cell in it, so a single-line row measures 36/44 at comfortable
+      // with the slack split above and below. It HUGS as built; stretched (FILL), `space-between` carries the control
+      // cell to the trailing edge (#5435, owner decision A). LABEL-FIRST: `children` is `[textStack, controlCell]`.
       row: {
         kind: 'box', mirror: 'reverses',
         role: 'target',
-        layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
+        layout: { direction: 'row', align: 'center', justify: 'space-between', sizing: { x: 'hug', y: 'hug' } },
         minHeight: 'size.{size}.min-height',
         padding: { block: 'size.{size}.pad-y', inlineLabel: 'pad-x' },
-        children: ['content'],
+        gap: 'size.{size}.gap',
+        children: ['textStack', 'controlCell'],
+        note: 'The setting\'s text and the switch, centered on each other. Stretched to a panel\'s width, the switch sits at the trailing edge.',
       },
-      // THE ROW'S ONE FLOW CHILD (#2894, owner Q539 Q?3 A — named `content`). The row centers this box; the box
-      // keeps the label and control TOP-aligned inside it. LABEL-FIRST: `children` is `[label, controlCell]`,
-      // the switch's structural divergence. Draws nothing; hugs, as the row does.
-      content: {
+      // THE TEXT COLUMN (#5435, Checkbox.Row's Q853 A). The label and, under it, the optional description, which
+      // starts at the label's edge. Draws nothing; hugs.
+      textStack: {
         kind: 'box',
         role: 'presentation',
-        layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
-        gap: 'size.{size}.gap',
-        children: ['label', 'controlCell'],
-        note: 'The label and the control, side by side and top-aligned. The row centers this box in its minimum height, and the control stays beside the label\'s first line.',
+        layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
+        gap: 'description-gap',
+        children: ['label', 'description'],
+        note: 'The label and the description under it, starting at the label\'s edge.',
       },
       // No `paintSlot` — the default is `label`, and at `disabled` the projector reaches `disabled.label`
       // (page ink) rather than `disabled.label.on-fill`, because this text sits beside the track's fill
@@ -269,10 +293,20 @@ export const switchRow: ComponentDef = {
         // and does not localize.
         note: 'The setting\'s name, and part of what a person clicks; it stays the same when the switch changes.',
       },
+      // THE DESCRIPTION (#5435, Checkbox.Row's Q853 A). Helper text under the label: one type step below it, in the
+      // muted ink, a small fixed gap above it. Hidden by default behind the `description` boolean, so a row without one
+      // is unchanged.
+      description: {
+        kind: 'text',
+        type: 'description.{size}.text',
+        paintSlot: 'indicator',
+        optional: true,
+        note: 'The optional description under the label: what turning the setting on does, in the muted text color, one type step smaller. Hidden by default.',
+      },
       // THE ALIGNMENT BOX (#1201). One line of the label tall (`size.{size}.control-box` → the baked
-      // `body.{rung}` line-box), centering the control on its cross axis. Draws nothing — it gives the
-      // control a line-tall box to center within, so the top-aligned row holds it on the FIRST line of a
-      // wrapping label. Height FIXED; width HUGs the (2:1) control.
+      // `body.{rung}` line-box), centering the control on its cross axis. Draws nothing. The row centers it against
+      // the text column (#5435), so on a single line the control sits on the label's center. Height FIXED; width HUGs
+      // the (2:1) control.
       controlCell: {
         kind: 'box',
         role: 'presentation',
@@ -306,7 +340,7 @@ export const switchRow: ComponentDef = {
         // control cell inside the line-box wrapper. It EXPOSES the control's selection, state and showStateLabel (the
         // consumer drives them from the Row), follows the Row's size and status, and pins its own height so it is
         // centered within the taller wrapper rather than stretched to fill it.
-        note: 'The switch, centered on the label\'s first line; it follows the row\'s size, status and selection.',
+        note: 'The switch, centered on the setting\'s text; it follows the row\'s size, status and selection.',
       },
     },
     codeOnly: [
@@ -339,13 +373,7 @@ export const switchRow: ComponentDef = {
         class: 'responsive-layout',
         disposition: 'unsupported',
         description:
-          'THE FULL-WIDTH SETTINGS ROW, this component\'s actual habitat and layout rather than anatomy. The row HUGS its children here, so `label` and the control sit adjacent with the gap between them; a settings panel stretches the row and pins the control to the trailing edge, and `justify` on a hugging row cannot express that. `labelPosition: trailing` — the control-leading order for a switch among other form controls — is the same kind of fact: a prop that reorders this row, and the reordered form is the code projection\'s.',
-      },
-      {
-        class: 'semantics',
-        disposition: 'refused',
-        description:
-          'The `description` prop — helper text beneath the label, describedby-wired, where the CONSEQUENCE of the setting goes. Checkbox.Row and Radio.Row project theirs since #3153 (owner Q853 A); this row keeps it in code (Q3153.2 A). A second text part under `label` rather than beside it, which would change the row\'s vertical shape for content that is optional at every member.',
+          '`labelPosition: trailing` — the control-leading order for a switch among other form controls. A prop that reorders this row, and the reordered form is the code projection\'s; the Figma set draws the default, label-leading order. The full-width settings row itself is projected since #5435: the row\'s `space-between` pins the switch to the trailing edge when the row is stretched.',
       },
       {
         class: 'right-to-left',
@@ -380,10 +408,15 @@ export const switchRow: ComponentDef = {
       // setting (voice-standard §1 recessive). #1470 (owner-directed) set the wording to "Switch label" —
       // it names the component itself, matching the `Checkbox label` / `Radio option` scaffolding.
       label: { part: 'label', default: 'Switch label' },
+      // DRAFT copy (#5435): the description's placeholder, Checkbox.Row's and Dialog's.
+      description: { part: 'description', default: 'Supporting text', figmaName: 'description text' },
     },
     // No `swaps` — the Row nests `switch-control` and exposes its properties (the def picks the control,
     // the consumer drives it). No `slotAxes`.
-    booleans: {},
+    // #5435 (owner decision, Checkbox.Row's Q853 A): the description is off by default.
+    booleans: {
+      description: { part: 'description', default: false },
+    },
   },
 
   accessibility: {
