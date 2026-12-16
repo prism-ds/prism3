@@ -2,9 +2,9 @@
 
 This document provides comprehensive information for future AI agents working on the Token Press Figma plugin project.
 
-## ⚠️ CRITICAL: Source File Locations
+## Source file locations
 
-**THE PLUGIN IS WRITTEN IN TYPESCRIPT, NOT JAVASCRIPT!**
+The plugin source is TypeScript in `src/`.
 
 ### ✅ Correct Files to Edit
 ```
@@ -20,10 +20,10 @@ src/
     └── exporter.ts       # ⭐ MAIN EXPORT LOGIC - Edit this for token transformations
 ```
 
-### ❌ NEVER Edit These Files (Legacy/Test Files)
+### Don't edit these (obsolete, not built)
 ```
-src/working-code.js        # OBSOLETE - Old monolithic version
-src/simple-code.js         # OBSOLETE - Testing file only
+src/legacy/working-code.js # old monolithic version
+src/legacy/simple-code.js  # testing file only
 ```
 
 **Build Process**:

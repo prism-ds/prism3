@@ -546,7 +546,7 @@ default, so pass a longer `timeoutMs` in the command's args.
 3. **Page to page.** At one breakpoint, each role uses one text style, one component and variant, and
    one spacing to its parent (the auto layout gap, or the distance from the previous sibling).
 4. **Binding.** Every variable and style comes from the library, inside instances too, and no visible
-   solid fill or stroke outside an instance is a raw color. It does not read gradient or image paints. This is section 7's audit in short form; section 7
+   solid fill or stroke outside an instance is a raw color. A hidden paint, or one at 0% opacity, isn't read. Gradient and image paints aren't read either. This is section 7's audit in short form; section 7
    still applies in full to a rebind.
 
 **Padding is yours to read.** Check 3's spacing is the auto layout gap or the distance from the previous
@@ -559,7 +559,7 @@ trailing `copy` or `copy 2` removed, so `Price copy` and `price` are one role. A
 `Heading 1` and `Heading 2` are two roles. A layer Figma named (`Frame 12`, `Rectangle 4`, or a text
 layer still named after its own text) has no role, and checks 2 and 3 skip it; the output's `coverage`
 block counts the text layers without one, so name the layers that matter. A frame is desktop or mobile by the words in its name (`desktop`, `lg`, `xl`;
-`mobile`, `sm`, `xs`), or by its width when the name has neither. Frames whose names match once those
+`mobile`, `phone`, `sm`, `xs`), or by its width when the name has neither. Frames whose names match once those
 words are removed are one page at two breakpoints. Check the `frames` list in the output before reading
 the findings: a frame classified wrongly makes every pairing finding wrong.
 

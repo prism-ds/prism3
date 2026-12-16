@@ -296,11 +296,12 @@ export const HISTORY_COPY = {
   head: (brand: string | null, when: string, engine: string | null): string => [brand, when, engine && `engine ${engine}`].filter(Boolean).join(' · '),
 } as const;
 
-/** #5198 slice 5: a History row's tile, by what ran. Theme and Style guides take their rows' approved drawings (slice 3);
- *  the rest stand in with a chrome glyph, as no approved drawing covers them (Q5198.13 A's reading). */
+/** #5198 slice 5: a History row's tile, by what ran. Theme and Style guides take their rows' approved drawings (slice 3),
+ *  and Set up file the Queue's (#5439; drawn in #5381, approved Q5381.1), so one operation draws one tile in both; the rest
+ *  stand in with a chrome glyph, as no approved drawing covers them (Q5198.13 A's reading). */
 export const OP_TILE: Readonly<Record<RowKey, KeptRow['tile']>> = {
   'apply': { row: 'theme' }, styleguide: { row: 'style-guides' }, update: { stand: 'updates' }, components: { stand: 'layers' },
-  filesetup: { stand: 'page' }, prune: { stand: 'x' }, readback: { stand: 'report' }, specs: { stand: 'report' },
+  filesetup: { row: 'setup' }, prune: { stand: 'x' }, readback: { stand: 'report' }, specs: { stand: 'report' },
   override: { stand: 'swatches' }, layeredits: { stand: 'layers' },
 };
 

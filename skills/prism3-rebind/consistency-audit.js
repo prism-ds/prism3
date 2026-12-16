@@ -27,7 +27,7 @@
 //                 by a regular expression. Any match counts.
 //
 // THE DEFINITIONS THE CHECKS USE.
-//   Breakpoint. A frame whose name has the word desktop, lg or xl is desktop; mobile, sm or xs is mobile. A name
+//   Breakpoint. A frame whose name has the word desktop, lg or xl is desktop; mobile, phone, sm or xs is mobile. A name
 //     with neither is classified by width (mobileMaxWidth). The output lists every frame with its class and why.
 //   Page. Frames that share a name once the breakpoint words and separators are removed are one page, at two
 //     breakpoints: 'Wishlist / Desktop' and 'Wishlist / Mobile' are the page 'wishlist'.
@@ -46,8 +46,8 @@
 //   3 page-to-page   at one breakpoint, each role has one text style, one component and variant, and one
 //                    spacing to its anchor, across every frame.
 //   4 binding        every variable and style a node uses is the library's, and no visible solid fill or
-//                    stroke outside an instance is a raw color with no variable or style. Gradient and image
-//                    paints are not read.
+//                    stroke outside an instance is a raw color with no variable or style. A paint that is hidden
+//                    or at 0% opacity draws nothing and is not read (#5433). Gradient and image paints are not read.
 
 const input = (typeof auditInput === 'object' && auditInput) || {};
 const started = Date.now();
@@ -114,12 +114,12 @@ if (Array.isArray(input.frameIds) && input.frameIds.length) {
 }
 frames = frames.filter(visible);
 
-const BP_WORDS = /\b(desktop|mobile|lg|xl|sm|xs)\b/gi;
+const BP_WORDS = /\b(desktop|mobile|phone|lg|xl|sm|xs)\b/gi;
 const mobileMax = Number.isFinite(input.mobileMaxWidth) ? input.mobileMaxWidth : 767;
 const classify = (f) => {
   const name = String(f.name ?? '').toLowerCase();
   if (/\b(desktop|lg|xl)\b/.test(name)) return { bp: 'desktop', by: 'name' };
-  if (/\b(mobile|sm|xs)\b/.test(name)) return { bp: 'mobile', by: 'name' };
+  if (/\b(mobile|phone|sm|xs)\b/.test(name)) return { bp: 'mobile', by: 'name' };
   return { bp: f.width <= mobileMax ? 'mobile' : 'desktop', by: `width ${f.width}` };
 };
 const frameInfo = frames.map((f) => {
@@ -349,7 +349,7 @@ const checkBindings = async () => {
         const styled = prop === 'fills' ? node.fillStyleId : node.strokeStyleId;
         if (styled && !isMixed(styled)) continue;
         for (const p of paints) {
-          if (p.visible === false || p.type !== 'SOLID') continue;
+          if (p.visible === false || p.opacity === 0 || p.type !== 'SOLID') continue; // #5433: an invisible paint draws nothing
           if (aliasIds(p.boundVariables).length) continue;
           const hex = '#' + ['r', 'g', 'b'].map((c) => Math.round(p.color[c] * 255).toString(16).padStart(2, '0')).join('');
           count('raw color');

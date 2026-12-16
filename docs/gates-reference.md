@@ -96,15 +96,15 @@ must exit 0 (the Ref Legacy reproduction)
 
 ### `npx tsx packages/engine/emit-dtcg.ts`
 
-every alias resolves + every mode contrast contract passes
+The rationale is in the gate's own header: [`packages/engine/emit-dtcg.ts`](../packages/engine/emit-dtcg.ts).
 
 ### `npx tsx packages/engine/emit-figma.ts`
 
-the Figma import artifact
+The rationale is in the gate's own header: [`packages/engine/emit-figma.ts`](../packages/engine/emit-figma.ts).
 
 ### `npx tsx packages/engine/regen.ts --check`
 
-no committed artifact has drifted (#281) — the only gate reading the committed tree
+The rationale is in the gate's own header: [`packages/engine/regen.ts`](../packages/engine/regen.ts).
 
 ### `npx tsx packages/engine/token-contract.ts --check`
 
@@ -112,15 +112,15 @@ the token-NAME contract hasn't broken (#464)
 
 ### `npx tsx packages/engine/lint-contract-version.ts`
 
-CONTRACT_VERSION against the MERGE BASE's (#2334): the line above compares the constant with the baseline's number, both in the tree, so writing an old number back into both passed it. This reads both at the base with git: MAJOR for a removed or retyped guaranteed path, at least MINOR for an added one, the base's own number when nothing moved. Needs history, FAILS with no base ref; first parent on main's push run (`comparison-base.ts`, replayed by `lint-push-base.ts` below)
+The rationale is in the gate's own header: [`packages/engine/lint-contract-version.ts`](../packages/engine/lint-contract-version.ts).
 
 ### `npx tsx packages/engine/component-contract.ts --check`
 
-the component contract and the component schema (#1325): each def's names, props, defaults, values, states, variants and slots (COMPONENT_CONTRACT_VERSION), and the shape of one published entry (COMPONENT_SCHEMA_VERSION), against a baseline only --accept writes, after the bump the diff needs (docs/30)
+The rationale is in the gate's own header: [`packages/engine/component-contract.ts`](../packages/engine/component-contract.ts).
 
 ### `npx tsx packages/engine/emit-agent-reference.ts --check`
 
-docs/public/reference/commands.json matches the code (#2637): every MCP tool of both servers, every agent-link command (args, what it writes, what it refuses) and every CLI entry point, regenerated in memory from the code and compared with the committed file, reported per tool, command and flag. Not a regen step: the file is served docs, not emission, and carries no engine version. The CLI list is checked both ways against every file that reads process.argv. Regenerate with the same command without --check, then review the diff.
+The rationale is in the gate's own header: [`packages/engine/emit-agent-reference.ts`](../packages/engine/emit-agent-reference.ts).
 
 ### `npx tsx packages/engine/emit-figma-conventions.ts --check`
 
@@ -128,15 +128,15 @@ docs/public/reference/figma-conventions.json matches the code (#2647): the page 
 
 ### `npx tsx packages/engine/lint-skills.ts`
 
-shipped skills still make true claims
+The rationale is in the gate's own header: [`packages/engine/lint-skills.ts`](../packages/engine/lint-skills.ts).
 
 ### `npx tsx packages/engine/lint-motion-literals.ts`
 
-the motion skill types no duration, curve or spring constant (a shape oracle, never the emitted values), and every motion.* name it quotes resolves in every brand (#3413)
+The rationale is in the gate's own header: [`packages/engine/lint-motion-literals.ts`](../packages/engine/lint-motion-literals.ts).
 
 ### `npx tsx packages/engine/lint-doc-gates.ts`
 
-this checklist stays in sync with ci.yml (#613) and names no RETIRED gate: a deleted gate's line names no ci.yml step, so only RETIRED_GATES, a literal register, sees it left behind (S8.3)
+The rationale is in the gate's own header: [`packages/engine/lint-doc-gates.ts`](../packages/engine/lint-doc-gates.ts).
 
 ### `npx tsx packages/engine/lint-layout-claims.ts`
 
@@ -152,15 +152,15 @@ every reported contrast ratio matches the color it was measured against (#956), 
 
 ### `npx tsx packages/engine/lint-description-claims.ts`
 
-every `N:1` / `~N:1` / `N%` a description states holds for its token in the mode it is read in (#1623) — DTCG canonical, base + overlay, and the Figma rows, recomputed from the value. The gate above checks the `$extensions` numbers; this checks the PROSE, which was a second, unchecked report of them: a step-500 pivot claim stamped by step number was false on two ramps, and every dark / HC overlay carried light-mode sentences
+The rationale is in the gate's own header: [`packages/engine/lint-description-claims.ts`](../packages/engine/lint-description-claims.ts).
 
 ### `npx tsx packages/engine/lint-emission-version.ts`
 
-the emission moved only with a declared engine bump — an added change note, or a fold's forward version (#1807) — and only a fold writes ENGINE_VERSION, its changelog, or deletes a note; a fold's version is the exact next one and keeps every note's prose (#1141's miss). Reads GIT, because every in-tree copy of the version is STAMPED FROM the constant and therefore agrees with it at every commit — including the ones where the bump was forgotten (docs/34 shape 1). Content-changed and version-changed are only distinguishable ACROSS commits, so the base ref is the oracle and an unresolvable one FAILS
+The rationale is in the gate's own header: [`packages/engine/lint-emission-version.ts`](../packages/engine/lint-emission-version.ts).
 
 ### `npx tsx packages/engine/lint-component-surface.ts`
 
-the PROJECTED COMPONENT SURFACE moved only with a declared engine bump (#1252; since #1807 an added change note). The gate above is scoped to `out/` and component payloads are not committed there — the plugin builds them from the defs — so a def change that takes a Figma set from 432 members to 864 leaves it silent. #1224 shipped exactly that. Two arms: DRIFT (the live projection vs an authored baseline only `--accept` rewrites) and VERSION (did the baseline move without the bump). Reuses `planStamp`, the shipped hash, rather than minting a second statement of what a member is (docs/34 shape 8); brand-independent, because `figmaAnatomySet` takes a def and no theme
+The rationale is in the gate's own header: [`packages/engine/lint-component-surface.ts`](../packages/engine/lint-component-surface.ts).
 
 ### `npx tsx packages/engine/lint-component-renames.ts`
 
@@ -168,15 +168,15 @@ a def, an axis or a variant value that leaves schema/component-axes.json is decl
 
 ### `npx tsx packages/engine/lint-push-base.ts`
 
-on main's push run the merge base is HEAD, so the five git-history gates above compared a squash with itself and passed (#2556, the #2551 gap). `comparison-base.ts` gives them HEAD's first parent there; this replays main's push run in a $TMPDIR clone against each real gate: a squash breaking the gate's rule must fail by its own assertion, one keeping it pass. It also replays a merge-group run (#4106): each gate, progress-order and executor-revision too, reads the group's parent and fails without it
+The rationale is in the gate's own header: [`packages/engine/lint-push-base.ts`](../packages/engine/lint-push-base.ts).
 
 ### `npx tsx apps/plugin/lint-executor-revision.ts`
 
-the component executor's code (write-components and every file it reaches by a value import, comments excluded) changed only with a raised EXECUTOR_REVISION (#1098, #2265). The update dry run reports a member stamped by an older revision as needing a re-apply; a forgotten bump reports it as current. Reads the merge base with git, same history need as above. Two PRs claiming one number (#2551): a PR run re-fetches main and fails a number main holds; main's push run also compares HEAD^, so a squash landing a taken number fails there. Its self-check replays #2529/#2548 in a $TMPDIR repo
+The rationale is in the gate's own header: [`apps/plugin/lint-executor-revision.ts`](../apps/plugin/lint-executor-revision.ts).
 
 ### `npx tsx apps/plugin/lint-executor-reach.ts`
 
-each new EXECUTOR_REVISION's entry in executor-reach.json names every set it redraws (#3101): Update file makes a set due for an executor change only when an entry names it. When the revision rose, it draws every set no new entry names with the base's executor and this tree's, in the shim (fresh, update, update across levers, update over an update, two brands), and fails one that drew differently. Older entries may not change. Minutes when it measures; reads the merge base with git
+The rationale is in the gate's own header: [`apps/plugin/lint-executor-reach.ts`](../apps/plugin/lint-executor-reach.ts).
 
 ### `npx tsx packages/engine/lint-materialization-renames.ts`
 
@@ -188,19 +188,19 @@ every axis VALUES set is declared in AXIS_VALUE_SETS with a reason, and stands i
 
 ### `npx tsx packages/engine/lint-decisions-index.ts`
 
-every recorded decision is indexed, and every index row is real (#886), both directions: an index row must resolve to a real `Decided (date, #issue): title` heading in its named doc, and every such heading anywhere in `docs/` must be indexed. The converse is the point — nothing else catches a decision that exists only in an issue thread, or a decision superseded by a later one
+The rationale is in the gate's own header: [`packages/engine/lint-decisions-index.ts`](../packages/engine/lint-decisions-index.ts).
 
 ### `npx tsx packages/engine/lint-progress-order.ts`
 
-docs/00-progress.md stays newest-entry-first (#931). Exempt from every OTHER gate touching this file (lint-advisory-expiry.ts, lint-decisions-index.ts, lint-layout-claims.ts, lint-shape-index.ts, lint-voice.ts) for CONTENT, correctly — an append-only dated log is accurate prose forever. That argument was applied file-wide, so ORDERING fell through the gap those five open together. A rebase routinely lands the incoming entry second with no textual conflict; three hand-fixes in 24 hours across two lanes is what filed this. EXPECTED = sorted(dates, descending), a real transformation of the parsed headings, never a restatement of the file (docs/34 shape 1). Fails on 0 matched headings rather than passing over nothing (shape 9). Since #1807 also: every pending fragment is one well-formed entry, and every folded one is in the log at its landing day in MERGE order (#1104's same-day order, which the date sort ties), read from `git log --first-parent` with its own code, never fold.ts's; and every PR but a fold ADDS a fragment. Since #2583 it reads the log and docs/progress/archive/ as one sequence, and a diff that writes the archive must be a pure move: the same sections, in order, byte for byte
+The rationale is in the gate's own header: [`packages/engine/lint-progress-order.ts`](../packages/engine/lint-progress-order.ts).
 
 ### `npx tsx packages/engine/lint-payload-manifest.ts`
 
-every emitted artifact is classified payload or ours (#674). The manifest is AUTHORED, never regenerated: built from a scan it would classify each new artifact itself and call that a pass. Adding an emitted artifact FAILS this until a human classifies it. It checks a class is DECLARED, not that it is RIGHT — that is what the `why` on each rule is for
+The rationale is in the gate's own header: [`packages/engine/lint-payload-manifest.ts`](../packages/engine/lint-payload-manifest.ts).
 
 ### `npx tsx packages/engine/typecheck-components.ts`
 
-the component defs typecheck against their schema (#657). `tsc --noEmit` over the DECLARED scope in packages/engine/tsconfig.json — a check, not a build; the engine stays buildless and the gate asserts it. The half that is the point: every tracked def must be REPRESENTED in what tsc actually read, because a passing typecheck says nothing about which files it opened — before this, 1 of 5 defs was checked, via a plugin import. And since #742 a REGISTRY arm, both directions: every tracked def file contributes an export to components/index.ts's `componentDefs`, and every member of that set comes from a tracked def file. git's index stays the ORACLE — the registry is only ever the SUBJECT, or the gate would be confirming a list agrees with itself
+The rationale is in the gate's own header: [`packages/engine/typecheck-components.ts`](../packages/engine/typecheck-components.ts).
 
 ### `npx tsx packages/engine/lint-overlay-completeness.ts`
 
@@ -208,23 +208,23 @@ each mode's overlay carries EXACTLY the leaves that vary in it (#708). Both dire
 
 ### `npx tsx packages/engine/lint-overlay-provenance.ts`
 
-an overlay leaf's provenance describes ITS OWN value, not the base mode's (#1257). The sibling question the completeness gate does not ask: that one checks WHICH leaves are present and what their `$value` is, and both were right. This asks whether a leaf is internally CONSISTENT. The projector spread the mode entry over the leaf's TOP level, where a mode's `contrast`/`against` are not fields a leaf carries — so the mode's correct rating landed outside `$extensions` as a stray sibling of `$type`, and the BASE's `aliasOf` and `contrast` stayed inside beside a value they do not describe. Measured before the fix: 2369 aliased leaves across all twelve overlays, EVERY one naming a path its own value does not resolve to (`$value: {…palette.white}` beside `aliasOf: …palette.neutral.050`), 2057 also with a stale contrast. Nothing was computed wrongly — it was filed at the wrong depth, which is why every gate stayed green: `regen --check` compares bytes of what the engine writes, and the engine wrote the wrong thing consistently. Four arms: A resolves `aliasOf` and `$value` through the palette by this file's OWN walker and compares the colours; B compares the overlay against the CANONICAL tree's own `modes[mode]` entry — two artifacts, two producers, and the arm that survives a refactor deriving `aliasOf` from `$value` (docs/34 shape 17, which arm A alone would NOT catch — stated in the gate's header as its limit); C refuses any non-`$` top-level key, the old spread's visible signature; D checks the CAUSE upstream, that a canonical mode entry carries its own `aliasOf` at all — before #1257 none did, so a projector-only fix would have had to invent one. Three floors, since every arm is vacuous over an empty set
+The rationale is in the gate's own header: [`packages/engine/lint-overlay-provenance.ts`](../packages/engine/lint-overlay-provenance.ts).
 
 ### `npx tsx packages/engine/lint-figma-destination.ts`
 
-a leaf's OWN claim about where it lands in Figma (`$extensions.prism3.figma.{collection,mode(s), variable}`) must agree with the collection, modes and variables the Figma emitter actually writes (#1138). Two hand-authored literal sites in two emitters: tree.ts writes the claim, emit-figma-*.ts writes the destination. #1089 renamed the Figma collection `surface` -> `color.surface` and left tree.ts alone — 128 leaves per brand, three brands, naming a collection that did not exist, for weeks. Every other gate was legitimately green: overlay completeness reads a DIFFERENT extension, the exporter harness never reads the DTCG side, and regen --check diffs bytes of what the engine writes — the wrong value was written CONSISTENTLY, so it was stable and reproducible. Independence rests on a NARROW fact, and only the narrow form is true: emit-figma*.ts never reads the DESTINATION sub-keys (collection/mode/modes/variable) off a leaf's own `$extensions.prism3.figma`. It DOES read that block (emit-figma-styles.ts:191, `sampledStops`), and it reads an `r.figma.modes` that is spelled like a destination read and is not (that `r` is `$extensions.prism3.responsive`). If a destination key ever joins those, this becomes docs/34 shape 1 and needs redesigning, not patching. The re-check is in the gate's header and returns ZERO when the property holds; the `grep -n prism3` this line used to prescribe returns 24. A brand with a token tree and no out/figma/ has its emission BUILT IN MEMORY rather than skipped (shape 15; none since #1119 committed harbor's); a brand in neither out/figma/ nor COMPUTED_ORACLE FAILS, never skips
+The rationale is in the gate's own header: [`packages/engine/lint-figma-destination.ts`](../packages/engine/lint-figma-destination.ts).
 
 ### `npx tsx packages/engine/lint-stranded-collections.ts`
 
-no collection ships that nothing writes, and nothing writes one that does not ship (#1152). The orphan report (#479) is produced BY an executor ABOUT the collection it just walked, so it can only describe drift INSIDE somewhere a plan reaches; a collection nothing plans is never upserted, never indexed, never counted, and its silence is indistinguishable from a clean bill. #1148 made one — variableCollectionId is readonly, so the colour collapse renames the value tier onto `color` and leaves a designer's `color.surface` standing. THE CRUX: a gate for this cannot ask an executor anything, because an executor has no opinion about a collection it never walks. Every arm enumerates from OUTSIDE them — the emitted artifacts, the authored COLLECTION_RENAMES, the executor sources' own text — and uses the plan set only as the subtrahend. What is deliberately NOT an arm: the plan's collection NAMES are read off the emission by construction (#1097), so comparing them to it is x === x (docs/34 shape 17). The header says so, so nobody adds it back believing it is coverage
+The rationale is in the gate's own header: [`packages/engine/lint-stranded-collections.ts`](../packages/engine/lint-stranded-collections.ts).
 
 ### `npx tsx packages/engine/lint-ramp-steps.ts`
 
-a studio ramp's authored step list is a SUBSET of the ladder it resolves against (#1179). paintRadiusPreview iterated a hardcoded RADIUS_STEPS and read each step's px out of `rp.dims`, which resolve-preview builds from only the refs the PREVIEW SPEC binds — nothing bound radius.capsule, so it fell through `?? 0` and the ramp rendered `capsule · 0px` with a sharp swatch (#1177). Nothing caught it: test:smoke asserts the panel RENDERS and a 0px corner renders fine, typecheck is satisfied because `?? 0` makes the expression total, and regen never sees the studio — a step resolving to nothing produced a plausible number and a plausible picture. SUBJECT = the authored arrays parsed from studio SOURCE (main.ts touches `document` at import time and cannot load under tsx); ORACLE = the ladder, computed by running the engine over 5 themes incl. two radiusScale extremes. Never derive one from the other (shape 17), and never hard-code the rungs here — that is a third authored copy (shape 4). Two arms: an authored step the ladder lacks, and a ladder rung the list omits WITHOUT declaring it in `omits` (the lint-context-nodes posture — a curated subset is fine, an oversight is not). Floors: a scan that finds nothing FAILS rather than reporting a clean zero, and every `*STEPS*` literal in the studio must be classified here, so a new ramp is a decision not an omission
+The rationale is in the gate's own header: [`packages/engine/lint-ramp-steps.ts`](../packages/engine/lint-ramp-steps.ts).
 
 ### `npx tsx packages/engine/lint-ramp-values.ts`
 
-the VALUE half of the ramp class, and the actual #1177 mechanism (#1186). lint-ramp-steps proves a step NAME is a real rung; it does not prove the step resolves to a VALUE in the map the preview reads. `capsule` WAS in theme.dims.radius — the name gate passes it — but `rp.dims`, which resolve-preview builds from only the refs the preview SPEC binds, carried nothing for it, so `?? 0` rendered `capsule · 0px`. Measured: the ladder has 6 rungs, rp.dims carries 4, and that gap is permanent — the map answers "what do preview COMPONENTS bind", a different question. So the invariant is "in the map OR visibly special-cased by the preview". THE CRUX: the special-cased set is DISCOVERED from how the preview branches (`step === '<rung>'`), never listed in the gate — a list is a second copy that rots the moment a fourth rung is special-cased (shape 4). Arm B (special-cased AND present in the map) is what makes that discovery trustworthy: an over-collecting scan would otherwise be a SILENT false negative, and arm B turns it into a failure. Arm C covers the literal-key reads (`rp.dims['radius.md']`), same defect with no loop to make it visible. SUBJECT = the studio source; ORACLE = resolvePreview() RUN, never a re-derivation of which refs the spec binds
+The rationale is in the gate's own header: [`packages/engine/lint-ramp-values.ts`](../packages/engine/lint-ramp-values.ts).
 
 ### `npx tsx packages/engine/lint-paint.ts`
 
@@ -240,11 +240,11 @@ a def's size enum names the ENGINE's rungs, not a brief's (#756). The KB briefs 
 
 ### `npx tsx packages/engine/lint-shape-index.ts`
 
-a published docs/34 shape NUMBER never means something else (#786). Citations across the repo reference these numbers as stable ids and nothing enforced the binding. The live citation count is what the run prints, never a figure written here. Know what it protects: a hazard with ZERO INCIDENTS — shapes 1-9 byte-identical since 2026-08-08, 10-15 each APPENDED, same-number-different-title across the doc's whole history ZERO, and the "12 -> 13 renumber" that motivated the issue happened at FILING time, so no citation was ever invalidated. Hence the cheap version, not the stable-slug migration that would rewrite every citation to fix damage that has not occurred. ARM A, the binding: EXPECTED is authored schema/shape-index.json, ACTUAL is the doc's headings. The naive gate reads the CURRENT doc to decide what to expect — docs/34 shape 1, in the file that defines shape 1. Git history is independent but dies under a shallow checkout, so the memory is a committed file: AUTHORED, not a regen artifact, and --accept APPENDS ONLY, refusing a retitle. ARM B is existence: every cited number resolves, with the citing files asserted REPRESENTED so a regex that stops matching fails instead of reporting 0. It CANNOT check a citation names the RIGHT shape — that is prose, and review is its only guard
+The rationale is in the gate's own header: [`packages/engine/lint-shape-index.ts`](../packages/engine/lint-shape-index.ts).
 
 ### `npx tsx packages/engine/lint-schema-classification.ts`
 
-every file in packages/engine/schema/ has a DECIDED place in the two prose gates (#807). Principle 5's rule — a file kept out of regen must be hand-named in lint-us-english.ts AND lint-voice.ts — lived in prose and was carried out by whoever remembered. Three files were in neither gate with no record of a decision, so nothing distinguished "deliberately exempt" from "nobody looked": the same membership-by-location defect payload-manifest.json exists to remove, reproduced one tier up. Three classes now: SCHEMA_ARTIFACTS (regen-covered, so both gates cover it automatically), hand-named in BOTH prose gates, or EXEMPT with a stated reason. Requiring BOTH is deliberate — the gates share one scope rule, so a file in one and not the other is a DIVERGENCE at most one side of which can be right. EXPECTED comes from `git ls-files` — the DIRECTORY, never the lists being checked. Measured: a union-of-the-lists version prints `clean` at exit 0 on the very file the directory-derived one fails on, since an unclassified file is by definition in no list. Both directions, so a stale entry cannot rot quietly. Its LIMIT: it proves a human wrote an answer down, not that the answer is right — moving a prose-carrying file to EXEMPT passes, which is what each entry's `why` is for
+The rationale is in the gate's own header: [`packages/engine/lint-schema-classification.ts`](../packages/engine/lint-schema-classification.ts).
 
 ### `npx tsx packages/engine/lint-absolute-inset.ts`
 
@@ -260,11 +260,11 @@ a text style's cut (weight/style) is BOUND to a STRING variable, never baked (#1
 
 ### `npx tsx packages/engine/lint-size-override-coherence.ts`
 
-a per-rung DESKTOP/MOBILE size override (typography.sizeOverrides, #1587) may not produce an incoherent fluid ramp: mobile <= desktop per rung (no inverted rung) and a non-decreasing mobile ramp. The DERIVE gets this free (mobileEndpoint clamps); an AUTHORED pin escapes it, so the engine refuses an inverted/backwards pin at build. ARM A reads the committed out/figma export (EXPECTED is the invariant, never re-run through mobileEndpoint); ARM B/C/D drive brandTheme over gate-authored inputs (inversion/backwards REJECTED, a valid pin TAKES EFFECT, a legal multi-rung override not over-refused). Mutation-verified BY NAME (delete invert throw → B; delete monotonicity throw → B; drop the resolution hook → C; drop mobileEndpoint's Math.min +regen → A).
+The rationale is in the gate's own header: [`packages/engine/lint-size-override-coherence.ts`](../packages/engine/lint-size-override-coherence.ts).
 
 ### `npx tsx packages/engine/lint-standalone-floor.ts`
 
-a def offered as a build target must project members that acquire an EXTENT, and a def that cannot must declare figmaProperties.notStandalone. #869: building focus-ring produced a 100x100 WHITE BOX with the correct focus color at 1px — not a crash and not a miss report, an artifact that READS AS A SUCCESSFUL BUILD, which is worse than an error. Measured, and it contradicts #869 on both of its load-bearing points: the def does not error, and the artifact is not a half-build. 2 members, 0 binding errors, 0 set properties, planSetLayout succeeds, nothing throws — a COMPLETE build of a plan carrying no geometry. The 100x100 is Figma's default frame; the 1px is write-components.ts's deliberate strokeWeight fallback. Nested it is fine: Button sites it absolutely and the executor resizes it to parent + inset*2, which is where all five absent fields come from, and there was never a standalone path to lose. WHY NOTHING SAW IT is #802's class: every other gate asks whether a thing exists, a ref resolves, a count matches, or nothing threw — and this plan is VALID. Valid, and it describes nothing usable. The def's own codeOnly ALREADY SAID SO ("the members are strokeless"), so the defect is a decision recorded where only humans look, not a missing check. EXPECTED is the def's declaration; ACTUAL is measured from the projected plan by this file's own walk, which deliberately does not call the picker's filter or the plugin's refusal — all three read the same field. Both directions: a STALE declaration fails too, because #740 may give the ring its own size and a refusal that outlives its reason withholds a buildable def while showing a designer something untrue. The rule is six extent MECHANISMS measured across the corpus (21 of 22 node names have one), not a def allowlist — and each mechanism is asserted against a positive and a NEAR-MISS case, because weakening one of them changed nothing on the first attempt: no def has a childless auto-layout root, so the discriminating clause was never reached. A mutation that changes nothing is indistinguishable from a blind spot. Its LIMIT: the PLAN, not a Figma file — it claims some mechanism determines the root's size, not that the size is the one a designer wanted, and not that the result is visible
+The rationale is in the gate's own header: [`packages/engine/lint-standalone-floor.ts`](../packages/engine/lint-standalone-floor.ts).
 
 ### `npx tsx packages/engine/lint-glyph-geometry.ts`
 
@@ -272,35 +272,35 @@ a `vector` part submits an outline that DRAWS SOMETHING — filled, non-zero box
 
 ### `npx tsx packages/engine/lint-icon-count.ts`
 
-the icon def's METADATA PROSE (every field that ships: summary, description, prop descriptions, part notes, codeOnly, accessibility, content, docs, ai, motion; #3062 holds that list to the emitted components.ai.json entry) may not restate a glyph count that disagrees with the live vocabulary (#1293). EXPECTED is ICON_NAMES.length, read from icon-glyphs.ts — never a second hardcoded numeral, which would be the #1110 trap (two constants agreeing with each other, docs/34 shape 1). #1290's lesson: name the source, not the number, so a clean run finds ZERO counts — the DESIGNED state. Its liveness is proven by a self-check that feeds a known-bad string ("a set of 39 members") and fails if it comes back clean, plus a floor asserting the icon-def extraction was non-empty (docs/34 shape 9). SCOPE is the icon def only: changelog history (version.ts, docs/00-progress.md) legitimately states the count of its moment and is out of scope, and so is field-message.ts's dated "#920 landed 39 glyphs". The provider-logo def (#2343) is held one notch stricter: its prose states NO count of marks at all, because the provider list is data (Q-B7 amended).
+The rationale is in the gate's own header: [`packages/engine/lint-icon-count.ts`](../packages/engine/lint-icon-count.ts).
 
 ### `npx tsx packages/engine/lint-icon-cap.ts`
 
-no icon-set glyph is bound or drawn above 56px (#5123, owner decision 6), in every example brand at every density. EXPECTED is the owner's number typed in the gate, never the icon.size ladder it caps (2xl stays for Avatar's box). A glyph a component owns is not an icon: Image's 180px marker became one in #5123.
+The rationale is in the gate's own header: [`packages/engine/lint-icon-cap.ts`](../packages/engine/lint-icon-cap.ts).
 
 ### `npx tsx packages/engine/lint-tile-glyphs.ts`
 
-every component def carries its Queue tile, the glyph the Updates drawer draws beside its name, and each is the drawing the owner approved (#5198 slice 3). The defs are counted three ways (the registry, the def files git tracks, the typed DRAWS register), never from the glyph table; the drawings are held to digests of the approved file, not of the table.
+The rationale is in the gate's own header: [`packages/engine/lint-tile-glyphs.ts`](../packages/engine/lint-tile-glyphs.ts).
 
 ### `npx tsx packages/engine/lint-mark-provenance.ts`
 
-every provider logo under marks/ has one record in marks/provenance.json and every record a file (#2343): EXPECTED is the folder walked from disk, ACTUAL the records a person typed, both directions. Each record carries source, rightsHolder, dateRetrieved, terms, usage, colors, allowedForms and placeholder (width for a logo), and the repository-visibility note (owner decision Q-B1 B) survives in provenance.json and marks/NOTICE.md. A self-check feeds bad records first (docs/34 shape 9). No count of marks is asserted anywhere.
+The rationale is in the gate's own header: [`packages/engine/lint-mark-provenance.ts`](../packages/engine/lint-mark-provenance.ts).
 
 ### `npx tsx packages/engine/lint-mark-colors.ts`
 
-a provider logo is NEVER RETINTED (#2343). Fills re-parsed from each source SVG by the gate's own reader, against (a) the record's colors, (b) the emitted provider-logo-glyphs.ts, in order and spelled as supplied, and (c) the provider-logo Figma plans, where no node binds a variable or names a paint; and (d) no host pushes descendantFills, a paint or a paint variable into a provider-logo/* instance, and each states fixedPaint; the hosts are listed by hand, both ways (the Card number field is the first). And (i), #3066: every mark file and emitted document paints its list in schema/mark-paints.json, seeded from the owner's drop (3675273d), not from the record; only `--accept --decision <ref>` rewrites it, stamping the ref. `--seed-check` re-reads the seed (local only).
+The rationale is in the gate's own header: [`packages/engine/lint-mark-colors.ts`](../packages/engine/lint-mark-colors.ts).
 
 ### `npx tsx packages/engine/lint-mark-slots.ts`
 
-a PAYMENT-TILE SLOT takes card networks only (#2343 PR 4, Q-C7 A). The tiles are read from the marks folder by the gate's own viewBox reader (32x20); the host's code prop offers exactly the gate's own literal card-network list, each such a tile (never a wallet or pay-later tile), defaults to generic, and every member's slot (and the set's swap property) starts at provider-logo/<tile folder>/generic, binding its height alone under the aspect lock.
+The rationale is in the gate's own header: [`packages/engine/lint-mark-slots.ts`](../packages/engine/lint-mark-slots.ts).
 
 ### `npx tsx packages/engine/lint-nesting.ts`
 
-the component NESTING graph (anatomy.parts[*].nests) resolves and is acyclic (#1226 PR-A). Two arms, each mutation-proven BY NAME: nest-resolves — every id named in `nests` is a real def in componentDefs (EXPECTED = the registry, SUBJECT = the refs, so not x===x); acyclic — the graph has no cycle, so a build order (nested target first, then consumer) EXISTS. FLOOR: >=1 nest edge, or the arms pass over nothing. NOT an ORDER gate — index.ts's array order has no consumer (#1226 PR-A item 3), so acyclicity is the real invariant, pinning no one order.
+The rationale is in the gate's own header: [`packages/engine/lint-nesting.ts`](../packages/engine/lint-nesting.ts).
 
 ### `npx tsx packages/engine/lint-hit-target.ts`
 
-every interactive control presents a >=44px hit target (WCAG 2.5.5, #1443) at its DEFAULT size on the COMFORTABLE + SPACIOUS densities, or is one of two named PERMANENT exceptions: small button or tag, and compact density (a deliberate dense mode, owner- decided). EXPECTED is 44 as a LITERAL, not scale.ts's AAA_TARGET_PX (which the emitter uses — that would be x>=x); ACTUAL is the px of the token each control binds, resolved per density, so a reverted binding fails BY NAME. Each build is asserted to be the density it claims (compact cannot mask a comfortable/ spacious regression) and both exceptions asserted actually below the floor (a lift fails by name). Every def is represented (measured or excluded). Targets INSIDE a control too (#1741): each INNER_TARGETS part (Tag's × slot) is measured at the floor through its own `size` binding, and a nested interactive control not listed there fails. The def marks such a part `innerTarget`, and the marks and the list are compared both ways.
+The rationale is in the gate's own header: [`packages/engine/lint-hit-target.ts`](../packages/engine/lint-hit-target.ts).
 
 ### `npx tsx packages/engine/lint-lever-sweep.ts`
 
@@ -309,15 +309,15 @@ no lever setting silently deletes a guaranteed path or a component binding (#957
 
 ### `npx tsx packages/engine/lint-figma-descriptions.ts`
 
-every Figma variable + style description is in the plugin register (#1623 sign-off): within a ceiling DERIVED from docs/voice-standard.md (~90 + 10), and no backtick, dotted path, all-caps emphasis, issue ref or Prism 2. ≥5 committed brands, every example brand read (committed, or built in memory if it has no emission); every Figma file kind represented. Also: no DTCG description names Prism 2 or an issue. Components (#4886): each def's description is its summary, then "Use when:" / "Avoid when:" lines holding its ai.whenToUse / ai.avoidWhen, backticks dropped (SUMMARY, USE-WHEN, AVOID-WHEN, LINES, HAND-TYPED); ≥70 defs.
+The rationale is in the gate's own header: [`packages/engine/lint-figma-descriptions.ts`](../packages/engine/lint-figma-descriptions.ts).
 
 ### `npx tsx packages/engine/lint-tool-neutral-prose.ts`
 
-consumer prose names no tool (#2411, owner Q167): DTCG $description (token, group, per mode), decisions[], the .ai.json guidance fields and the component docs + pages, read from the committed out/ against a TYPED word list. Exempt by path, never by word (figma.*, out/figma/**, css, responsive.web, generator.*, modifiers.*). Also no `note` under any $extensions, and each gradient's a11y.clears.<ink> matches its worst case, recomputed from the stops (#2422). Every promised field represented per brand and file, with floors.
+The rationale is in the gate's own header: [`packages/engine/lint-tool-neutral-prose.ts`](../packages/engine/lint-tool-neutral-prose.ts).
 
 ### `npx tsx packages/engine/lint-consumer-build.ts`
 
-the consumer set carries no build metadata (#2552, owner Q250 A): every base + overlay file has no $extensions, a token keeps only $value, $type and $description, no key or string names a tool, and each file byte-matches the gate's OWN derivation from the committed canonical tree (never the projector). Every alias resolves against its base; every brand ships a base + one overlay per mode.
+The rationale is in the gate's own header: [`packages/engine/lint-consumer-build.ts`](../packages/engine/lint-consumer-build.ts).
 
 ### `npx tsx packages/engine/lint-advisory-expiry.ts`
 
@@ -329,11 +329,11 @@ every registered component def reaches its docs (#1701): the JSON out/components
 
 ### `npx tsx packages/engine/lint-ecosystem.ts`
 
-the ecosystem diagram's data matches the code (#2637, Q304): docs/public/ecosystem/ecosystem.json is the SUBJECT, the code the ORACLE. Every source path and docs link is git-tracked; every edge joins known nodes, is never more built than either end, and names a known connection; every trace step is an edge; every check sits on a node. LANES: MCP tools (toolDefs) only in agent lanes, plugin messages (UiToMain) only in figma lanes and never with a web claim; an agent command that is also a UiToMain type needs the figma lane, one that is not must not have it; a web-only or figma-only UI feature cites a PRISM3_HOST branch. The defs, MCP tools, agent commands, bridge tools and skills it lists are exactly the code's, both ways, each with a floor; the page fetches the data and writes no feature label itself; its text tokens clear 4.5:1.
+The rationale is in the gate's own header: [`packages/engine/lint-ecosystem.ts`](../packages/engine/lint-ecosystem.ts).
 
 ### `npx tsx packages/engine/lint-guide-claims.ts`
 
-the designer guides still describe the app (#3264, owner decision 3): docs/public/guides/*.md are the SUBJECT, the code the ORACLE. LABEL: every **bold** span is a whole string literal or HTML text in apps/{studio,plugin,tokenpress}/src, comments not counted; an italic part is a placeholder matched to a template's ${…}. CITE: every src: citation is git-tracked, and the cited lines hold one of the claim's quotes, code spans or labels. MARKER (#4455): a citation names its lines by text, path@"first".."last", never by line number, so a PR that inserts lines above it leaves it alone; a marker gone, or held twice, fails by name. --convert rewrites a line-number citation. COUNT: "<n> component sets" equals componentDefs; regen.ts writes it into each GUIDE_ARTIFACTS guide, and a floor fails (#4517). SCOPE: every guide index.md lists is read and cites something; each source tree yields literals. FINGERPRINT (#3417): a claim that quotes nothing carries #<8 hex>, the SHA-256 of the cited lines, so a change to them fails by name. --stamp adds a missing one and never rewrites one. ORDER (#3519): a list of **bold** labels joined by commas and "and" holds the order its cited lines hold them in, so a reorder fails by name.
+The rationale is in the gate's own header: [`packages/engine/lint-guide-claims.ts`](../packages/engine/lint-guide-claims.ts).
 
 ### `npx tsx packages/engine/lint-release-notes.ts`
 
@@ -341,19 +341,19 @@ every release's notes in docs/public/releases/ list exactly the changes git show
 
 ### `npx tsx packages/engine/lint-naming.ts`
 
-the defs follow the build-component skill's naming table (#2759; Q345, Q349, Q350, Q355): lowercase Figma property names, the `_` prefix exactly where whenToUse says a part is used only inside its parent, roots from a closed role list and never the def's id, `<shape>Glyph` glyph layers, a Row's `controlCell`. The rules are literals in the gate. Known breaches wait in PENDING, which fails as stale when one clears. NOT checked: "main text is `label`" (a judgment).
+The rationale is in the gate's own header: [`packages/engine/lint-naming.ts`](../packages/engine/lint-naming.ts).
 
 ### `npx tsx packages/engine/lint-fill-under-hug.ts`
 
-no projected member stretches a child across a column that hugs its width, or grows one along a row that does (#2928, owner QA Q537): the host turns that width FIXED when the fill is written. The rule is typed in the gate; the subject is the plans the executors build from. Its height twins (#3014) pass only the fills MEASURED_SAFE names as measured on a real file.
+The rationale is in the gate's own header: [`packages/engine/lint-fill-under-hug.ts`](../packages/engine/lint-fill-under-hug.ts).
 
 ### `npx tsx packages/engine/lint-token-consumers.ts`
 
-every guaranteed contract token is read by a def, an alias in the committed emission or the preview spec, or is declared in UNREAD_BY_DESIGN with a reason and the count it claims (#3409, Q33 A). The register is authored; a held entry is an owner question, never a deletion.
+The rationale is in the gate's own header: [`packages/engine/lint-token-consumers.ts`](../packages/engine/lint-token-consumers.ts).
 
 ### `npx tsx packages/engine/lint-code-only-classes.ts`
 
-every def's codeOnly entry has a class from the declared register in code-only-register.ts and one of four dispositions (#3441, #3437 Q1 A); a register class no entry uses fails; an admission is classed not-projected; the payload's syncBoundary matches the defs.
+The rationale is in the gate's own header: [`packages/engine/lint-code-only-classes.ts`](../packages/engine/lint-code-only-classes.ts).
 
 ### `npx tsx packages/engine/lint-locale-order.ts`
 
@@ -361,7 +361,7 @@ no comparison in the engine, a test or a tool depends on the host's locale (#369
 
 ### `npx tsx packages/engine/lint-design-md-round-trip.ts`
 
-design.md carries every brand setting (#3984, Q-DM2 A): witnesses built from theme-schema.json, not from design-md.ts, set every property, branch, enum value and boolean; each survives toDesignMd → parseDesignMd deep-equal, or the lost property fails by path. An unset schema property fails as unrepresented.
+The rationale is in the gate's own header: [`packages/engine/lint-design-md-round-trip.ts`](../packages/engine/lint-design-md-round-trip.ts).
 
 ### `npx tsx packages/engine/lint-engine-facade.ts`
 
@@ -373,35 +373,35 @@ theme.ts is named re-exports from its theme-*.ts axis modules and nothing else (
 
 ### `npx tsx packages/engine/lint-part-union.ts`
 
-PartDef is a union by `kind` (#3698 F4): every (kind, field) pair, from an authored field-major table held to the schema by tsc (#3781), compiles where the validator admits it and fails by name everywhere else; every kind a shipped def uses is probed.
+The rationale is in the gate's own header: [`packages/engine/lint-part-union.ts`](../packages/engine/lint-part-union.ts).
 
 ### `npx tsx packages/engine/lint-projector-def-ids.ts`
 
-the Figma projection keys on no def id (#3698 F4): no def-id lookup and no def-id-keyed table in anatomy-figma.ts outside a typed allowlist; a component's style reach is `levers` on its def.
+The rationale is in the gate's own header: [`packages/engine/lint-projector-def-ids.ts`](../packages/engine/lint-projector-def-ids.ts).
 
 ### `npx tsx packages/engine/lint-control-shape-reach.ts`
 
-Control shape reaches what its description says (#3765): each button, field and checkbox takes the claimed corner under every shape and field style, nothing outside moves, and the description claims no family or corner the typed claim does not hold.
+The rationale is in the gate's own header: [`packages/engine/lint-control-shape-reach.ts`](../packages/engine/lint-control-shape-reach.ts).
 
 ### `npx tsx packages/engine/lint-test-arms.ts`
 
-a registered test arm is still in its suite (#1834): each (suite, #NNNN) in a test's string literals is held to the authored test-arms/ registry, one file per arm so concurrent PRs never conflict (#4455). A merge that drops an arm fails ARM GONE by name; a new arm fails UNREGISTERED until --accept adds its file.
+The rationale is in the gate's own header: [`packages/engine/lint-test-arms.ts`](../packages/engine/lint-test-arms.ts).
 
 ### `npx tsx packages/engine/lint-format-history.ts`
 
-one version of a published format names one shape (#4458, #4330): schema/format-history.json holds a row per version with a hash of its JSON schema's shape. Two PRs raising one format to the same number conflict on the record; kept both, DUPLICATE; kept one, SHAPE. A raise: bump the constant and the $id, then --accept --note "<what it adds>" (appends).
+The rationale is in the gate's own header: [`packages/engine/lint-format-history.ts`](../packages/engine/lint-format-history.ts).
 
 ### `npx tsx packages/engine/lint-client-ids.ts`
 
-no client name or fixture id outside the allowlist (#4645): every tracked path and file is matched against the deny-list in client-ids.ts, and every hit fails by path:line. No baseline: a name kept on purpose needs a named line or a rule-scoped path in the gate's allowlist. A further client name goes in only as a hash: --hash "<name>".
+The rationale is in the gate's own header: [`packages/engine/lint-client-ids.ts`](../packages/engine/lint-client-ids.ts).
 
 ### `npx tsx packages/engine/lint-reference-trees.ts`
 
-the reference trees parse, resolve and link (#4703): every JSON under reference/ parses, every DTCG alias resolves per mode, every raw-figma alias id and name is a real variable, and each DTCG variableId is unique, names the same variable as its token's path and aliases what raw-figma aliases. Brands are discovered; git ls-files proves each was walked.
+The rationale is in the gate's own header: [`packages/engine/lint-reference-trees.ts`](../packages/engine/lint-reference-trees.ts).
 
 ### `npx tsx packages/engine/shadcn-vars.ts --check`
 
-the shadcn map covers the pinned shadcn variable set (#2997): every pinned name mapped, every extra declared, the map version equal to the pin's; only --accept moves the pin, after a version raise, and the pin is held to the base's pin from git (a name added needs MINOR, dropped MAJOR). Per target.
+The rationale is in the gate's own header: [`packages/engine/shadcn-vars.ts`](../packages/engine/shadcn-vars.ts).
 
 ### `npx tsx packages/engine/lint-shadcn-contract.ts`
 
@@ -413,11 +413,11 @@ the shadcn theme clears its contrast floors (#2997), measured in Chromium on the
 
 ### `npx tsx packages/engine/lint-shadcn-roundtrip.ts`
 
-every shadcn oklch() lands on its emitted 8-bit color (#2997), parsed by Chromium, against the full tree; every Tailwind shadow layer on the brand's shadow in that mode (#4355).
+The rationale is in the gate's own header: [`packages/engine/lint-shadcn-roundtrip.ts`](../packages/engine/lint-shadcn-roundtrip.ts).
 
 ### `npx tsx packages/engine/lint-spec-supplement.ts`
 
-the spec supplement lines up with Spectacular (#2996): each element, prop and Figma name against a hand- copied fixture of Spectacular's own output, each $token path mapped, each code name in the contract.
+The rationale is in the gate's own header: [`packages/engine/lint-spec-supplement.ts`](../packages/engine/lint-spec-supplement.ts).
 
 ## The web, plugin, TokenPress, exporter, tokens and repo gates
 
@@ -519,7 +519,7 @@ THE RELEASE BUILD CARRIES NO DEV-ONLY CODE (#2530). Each dev-only marker, author
 
 ### `npx tsx apps/plugin/lint-network-reach.ts`
 
-EACH PLUGIN BUILD REACHES ONLY WHAT ITS MANIFEST ALLOWS (#3138, the owner's network model). One codebase, two plugins: "Prism3 Studio" (release/) lists the two Google Fonts hosts and the local bridge (#3147), and every host its bundles name is one of them or reference-only, with a reason; "Prism3 Studio Offline" (release-offline/) allows ["none"] and carries no request primitive and no allowed host. Lists authored in the gate (docs/34); the loader must be in release/ so its absence offline means something. Runs after build:release (it builds both). Mutation: a fetch outside the PRISM3_NETWORK gate — [fetch] fires by name on release-offline/ui.html.
+The rationale is in the gate's own header: [`apps/plugin/lint-network-reach.ts`](../apps/plugin/lint-network-reach.ts).
 
 ### `npm run test      -w @prism3/tokenpress`
 
@@ -559,7 +559,7 @@ run AFTER the web AND plugin builds — its scope is both built bundles: apps/st
 
 ### `npx tsx packages/engine/lint-voice.ts`
 
-voice-standard.md §2 banned-phrase list (#617) — sibling to lint-us-english.ts, same reason it runs here. Same bundle scope since #948: it reads apps/plugin/dist (main.js + ui.html) too, the hole #937 closed above for the US-English gate
+The rationale is in the gate's own header: [`packages/engine/lint-voice.ts`](../packages/engine/lint-voice.ts).
 
 ### `sh tools/claude-md-freshness/mutations.sh`
 
@@ -567,7 +567,7 @@ the mutation battery for the CLAUDE.md-freshness SessionStart hook (#1110), wire
 
 ### `bash .github/scripts/test-docs-only.sh`
 
-the docs-only exemption (#3698 R4): the classifier and the aggregator's half, by literal cases. A docs change that also touches an app file is never exempt, and no file a prose gate scans (its --files) counts as docs. No git, no network
+The rationale is in the gate's own header: [`.github/scripts/test-docs-only.sh`](../.github/scripts/test-docs-only.sh).
 
 ### `bash .github/scripts/test-all-gates.sh`
 
@@ -575,11 +575,11 @@ the base cases of all-gates.sh, the `gates` step the merge rule reads (#3736): f
 
 ### `npx tsx .github/scripts/test-deploy-freshness.ts`
 
-the test for deploy-freshness.mjs, the daily production-freshness monitor (#4634), which is not a merge gate: its decision by literal cases, its git half in a throwaway repo in $TMPDIR with the real vercel-ignore.sh
+The rationale is in the gate's own header: [`.github/scripts/test-deploy-freshness.ts`](../.github/scripts/test-deploy-freshness.ts).
 
 ### `npx tsx .github/scripts/test-registry-served.ts`
 
-the test for registry-served.mjs, the daily check that production serves each hosted shadcn registry item as committed (#4660), not a merge gate: a local server on 127.0.0.1 and a throwaway repo in $TMPDIR
+The rationale is in the gate's own header: [`.github/scripts/test-registry-served.ts`](../.github/scripts/test-registry-served.ts).
 
 ### `bash .github/scripts/test-install-chromium.sh`
 
