@@ -29071,6 +29071,25 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: #5198 s5 Update file's receipt draws its rows in the Queue's groups, Held and Can't update among them, under "1 of 1 done · took 1:04" (${JSON.stringify([r0.receipt?.groups, r0.receipt?.rows, r0.receipt?.sub])})`);
     // MUTATION: the Can't update row's mark a lock again (`ROW_MARK.blocked` 'lock') beside its lock tile → this arm, by name.
     ok(JSON.stringify(r0.locks) === '[1]', `${where}: #5198 s5 a Can't update receipt row draws its lock once, as its tile, not again as its mark (${JSON.stringify(r0.locks)})`);
+    step = 'History hidden and shown again';
+    await hooks.click(page.locator('[data-p3="update-tab-queue"]'), WAIT);
+    await settle(page);
+    const h0 = await s5Read(page);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const h1 = await s5Read(page);
+    // Escape answers whether the receipt is open (`receiptOpen`): from a receipt it steps back to the list; from the list it
+    // closes the drawer. Read with it, a receipt still drawn but no longer open is caught too.
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const h2 = await s5Read(page);
+    // MUTATION: History's hiding closes an open receipt (`shown(false)` setting `openKey = null`) → this arm, by name.
+    ok(h0.receipt === null && h1.receipt?.op === 'update' && h1.receipt.others === 0 && h1.rows.length === 0 && h1.receipt.title === 'Update file'
+      && h2.open && h2.receipt === null && h2.rows.length === 3,
+      `${where}: #5198 s5 (Q5198.30) a receipt open when History is hidden for the Queue is still open when History shows again, the same run's, and Escape steps back from it to the list (${JSON.stringify([h0.receipt?.op ?? null, h1.receipt?.op, h1.receipt?.others, h1.rows.length, h1.receipt?.title, h2.open, h2.receipt?.op ?? null, h2.rows.length])})`);
+    await page.locator('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
     step = 'Escape, back to the list';
     await page.keyboard.press('Escape');
     await settle(page);
@@ -29090,6 +29109,20 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const b1 = await s5Read(page);
     ok(b1.receipt === null && b1.rows.length === 3 && b1.focusOp === 'components',
       `${where}: #5198 s5 Back returns to the list, focus on the run's row (${JSON.stringify([b1.receipt, b1.rows.length, b1.focusOp])})`);
+    step = 'a run landing on a receipt';
+    await hooks.click(page.locator('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]'), WAIT);
+    await settle(page);
+    await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'theme applied', lines: ['theme applied'] });
+    await settle(page);
+    const l1 = await s5Read(page);
+    // Back only from a receipt still shown, so a landing that closed it fails this arm, not a missing hook.
+    const back2 = page.locator('[data-p3="activity-op"][data-op="update"] [data-p3="history-back"]:visible');
+    if (await back2.count()) await hooks.click(back2, WAIT);
+    await settle(page);
+    const b2 = await s5Read(page);
+    // MUTATION: a run that lands closes the open receipt (`openKey = null` in the reading handler when a result lands) → this arm, by name.
+    ok(l1.receipt?.op === 'update' && l1.receipt.title === 'Update file' && l1.receipt.others === 0 && l1.rows.length === 0 && b2.rows.length === 4 && b2.rows[0][0] === 'apply',
+      `${where}: #5198 s5 (Q5198.36) a run that lands while a receipt is open leaves the reader on that receipt, the new run newest in the list behind it (${JSON.stringify([l1.receipt?.op ?? null, l1.receipt?.others, l1.rows.length, b2.rows.map((x) => x[0])])})`);
     await page.keyboard.press('Escape');
     await settle(page);
     const c0 = await s5Read(page);
