@@ -551,8 +551,9 @@ export const viewLabel = (v: ViewId): string => (VIEWS as readonly (readonly [st
  *  the S2 PR, O3, decided 2026-12-08). "Tokens" is approved by the owner, 2026-12-08 (O6); its glyph (`layers`) is approved by the owner, 2026-12-08. */
 export const RAIL_AREAS = [
   // #2075 S2 (Q-SR1 A, 2026-12-11): Start comes first, always shown, in both hosts: the sources a brand starts from, and
-  // the review of what a source proposed (`shell/start-area.ts`). "Start" is a DRAFT (Q-SR12 A), and so is its glyph.
-  { id: 'start', label: 'Start', name: 'Start', glyph: 'plus' },
+  // the review of what a source proposed (`shell/start-area.ts`). "Start" is a DRAFT (Q-SR12 A); its glyph, Tabler's new-section, is the owner's
+  // decision (2026-12-15, #5447).
+  { id: 'start', label: 'Start', name: 'Start', glyph: 'newSection' },
   { id: 'theme', label: 'Theme', name: 'Theme', glyph: 'swatches' },
   // Whole since Q732 A (2026-10-26): at the rail's 9px the word fits one line, so the wireframe's "Compo-nents" break went.
   { id: 'components', label: 'Components', name: 'Components', glyph: 'diamonds' },
