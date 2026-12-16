@@ -29153,6 +29153,32 @@ const S5_CHECK = { type: 'update-check', previewHash: 'H-5198-S5', missing: [], 
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #5439: History draws Set up file with the Queue's Set up file tile (`setup`, drawn in #5381 and approved Q5381.1), so
+// one operation draws one tile in both places; Apply theme keeps Theme's drawing beside it. Read by the drawing each row's
+// tile names (`data-tile`), else a stand-in's chrome glyph (`data-glyph`); the expected names are typed.
+// MUTATION: Set up file back on the page stand-in (`OP_TILE.filesetup` → `{ stand: 'page' }`) → this arm, by name.
+{
+  const where = '5439 figma light 1280';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'the kept runs';
+  try {
+    await postMsg(page, { type: 'history-kept', you: 'Someone', runs: [
+      { op: 'filesetup', kind: 'ok', verdict: '✓ set up the file', at: S5_AT.today, took: null, agent: false, by: 'Someone', summary: 'File set up', lines: ['File set up'], causes: [], steps: [], publish: null, failed: 0, engine: '0.240.0' },
+      { op: 'apply', kind: 'ok', verdict: '✓ applied', at: S5_AT.yesterday, took: null, agent: false, by: 'Someone', summary: 'Theme applied', lines: ['Theme applied'], causes: [], steps: [], publish: null, failed: 0, engine: '0.240.0' }] });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const tiles = await page.evaluate(() => [...document.querySelectorAll('[data-p3="activity-drawer"] [data-p3="activity-op"]')]
+      .filter((r) => r.querySelector('[data-p3="op-head"]')?.checkVisibility())
+      .map((r) => { const g = r.querySelector('[data-p3="op-head"] > .p3-upd-tile svg'); return [r.dataset.op, g?.dataset.tile ?? null, g?.dataset.glyph ?? null]; }));
+    ok(JSON.stringify(tiles) === JSON.stringify([['filesetup', 'setup', null], ['apply', 'theme', null]]),
+      `${where}: #5439 History's Set up file row draws the Queue's Set up file tile, setup, and Apply theme Theme's (${JSON.stringify(tiles)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5198-S5
 // =============================================================================================
 // #5381 — THE TILES FOR THE ROWS SLICE 3 LEFT ON STAND-INS (drafts for the owner's approval, Q5198.13)
