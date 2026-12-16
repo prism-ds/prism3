@@ -148,7 +148,7 @@ a context node (since #1140, the one top-level `inverse` group) is a GROUP unles
 
 ### `npx tsx packages/engine/lint-ratio-truth.ts`
 
-every reported contrast ratio matches the color it was measured against (#956), recomputed from the FINAL emitted colors. `test.ts`'s contract check reads each role's own recorded `ratio`, so it asks the reporting path whether the reporting path is right — and agreed with itself while 43 of 53 roles recorded contrast against a surface the tree no longer had. This never reads `ratio` to decide the truth. Also requires a role below its min to be WARNED: generated output complies or says so; silence is the one outcome ruled out. Sweeps MOVED grounds on purpose — at defaults every brand is clean, so a corpus-only run would report a confident zero over the only inputs that cannot show the bug. Stated hole: the 18 translucent overlays are unverified and counted in its own output — they model `against` in the OPPOSITE direction (the role is the wash, `against` names the ink on top of it)
+The rationale is in the gate's own header: [`packages/engine/lint-ratio-truth.ts`](../packages/engine/lint-ratio-truth.ts).
 
 ### `npx tsx packages/engine/lint-description-claims.ts`
 
@@ -252,11 +252,11 @@ an absolutely-positioned part carrying an `inset` leaves a VISIBLE GAP between i
 
 ### `npx tsx packages/engine/lint-lineheight-bake.ts`
 
-a text style's line height is emitted as an UNBOUND, mode-invariant PERCENT bake, never a variable binding (#1356, part of the #1329 host-truth audit). The audit found lineHeight boundVariables empty everywhere and asked whether that was deliberate: it is, and correct. The role is a UNITLESS multiplier; Figma binds line height only as PIXELS; and no line-height Figma variable is even emitted to bind to. A faithful bind would need a per-size PIXEL variable (size-dependent, a NEW name) and would lose the mode invariance the PERCENT bake preserves — an owner contract decision, not an engine fix. Asserts UNBOUND (A), PERCENT (B), the letterSpacing sibling (C), the mode-invariance witness over fluid composites (D, non-empty floor), and that no line-height variable exists to bind to (E). Independent of the emitter: reads the committed out/figma export, EXPECTED is the documented contract, not a computed value. Mutation-verified BY NAME (bound:false→true fires A; PERCENT→PIXELS fires B).
+The rationale is in the gate's own header: [`packages/engine/lint-lineheight-bake.ts`](../packages/engine/lint-lineheight-bake.ts).
 
 ### `npx tsx packages/engine/lint-cut-binding.ts`
 
-a text style's cut (weight/style) is BOUND to a STRING variable, never baked (#1485). The numeric weight axis cannot reach a WIDTH cut like "Light Condensed"; the STRING cut can, so it is themeable and reachable from Figma's binding UI. The sibling of the line-height gate, opposite verdict: line height must STAY unbound, the cut must BE bound. Asserts the cut is bound to a per-category STRING cut variable (A), that variable exists in core as STRING/FONT_STYLE with a non-empty value (B), fontWeight stays unbound parallel data (C), and the cut is per-CATEGORY so two categories in one weight role cannot collapse onto one value — the silent "Light Condensed"->"Light" downgrade (D). Independent of the emitter: reads the committed out/figma export, EXPECTED is #1485's contract, not a computed value. Mutation-verified BY NAME (bound:true→false fires A; binding fontWeight fires C).
+The rationale is in the gate's own header: [`packages/engine/lint-cut-binding.ts`](../packages/engine/lint-cut-binding.ts).
 
 ### `npx tsx packages/engine/lint-size-override-coherence.ts`
 
@@ -304,8 +304,7 @@ The rationale is in the gate's own header: [`packages/engine/lint-hit-target.ts`
 
 ### `npx tsx packages/engine/lint-lever-sweep.ts`
 
-no lever setting silently deletes a guaranteed path or a component binding (#957). Sweeps every toggle + enum option, ONE AT A TIME, over minimal + harbor + ref-legacy-redesign. (a) a guaranteed path from the COMMITTED token-contract.json that the base emits and the setting does not must match REMOVALS EXACTLY, both directions (a stale entry fails);
-(b) every def, materialized for the setting, binds only what that setting's Figma EMISSION holds (the #1608 class). Oracles are emitted output, never the lever table. Engine throws must match REFUSALS by message. Not swept: sliders, structured levers (#1632), combinations — stated in its header.
+The rationale is in the gate's own header: [`packages/engine/lint-lever-sweep.ts`](../packages/engine/lint-lever-sweep.ts).
 
 ### `npx tsx packages/engine/lint-figma-descriptions.ts`
 
@@ -321,11 +320,11 @@ The rationale is in the gate's own header: [`packages/engine/lint-consumer-build
 
 ### `npx tsx packages/engine/lint-advisory-expiry.ts`
 
-a stated advisory window, once it closes, fails the build. The one gate here whose ORACLE IS THE CLOCK: no API, no issue state, no network, and the repo cannot edit the calendar. The smoke suite below is non-blocking with a date on it, and that dated promise is written in SIX places — ci.yml twice, verify.ts, test-smoke.mjs twice, and CLAUDE.md/this file/the PR template. All six go false on the same morning, and nothing else would say so. GATING, not advisory: a gate that watches for expired advisories and is itself advisory would be its own joke. The wider "forward claim" class is a tools/ harness rather than a gate because its recall is unknown; this sub-class is where that objection dissolves, since the pattern is literal and recall is MEASURED — 904 dates across 548 tracked text files, 13 claims, complement read by hand. Anchored on the DATE, not the phrase, which is what makes the denominator finite and printable. docs/00-progress.md is exempt BY GENRE — the same exemption lint-layout-claims.ts grants it, a property of that document and not of the pattern: its dated entries describe the repo as it was, so a closed window recorded there is correct prose forever. Verified in BOTH directions with an injected clock (PRISM3_TODAY), never by editing the dates in the files — that would test a different program.
+The rationale is in the gate's own header: [`packages/engine/lint-advisory-expiry.ts`](../packages/engine/lint-advisory-expiry.ts).
 
 ### `npx tsx packages/engine/lint-component-docs.ts`
 
-every registered component def reaches its docs (#1701): the JSON out/components/components.ai.json, one page per def, and the NON-payload maintainer record schema/component-maintainer.json. Reads the committed files, never the projector. Every def in all three, both ways, floor 24; the JSON validates against the AUTHORED component-docs.schema.json and every field it declares is carried; each def doc value round-trips to its JSON path and into its OWN page section or table cell (a page-wide search cannot see `small` leave the Variants table), axis kinds included; codeOnly/notes are in the maintainer record and in neither payload form; no Prism 2 in the payload. LIMIT: a claim phrased with neither `advis...` nor `continue-on-error` is not seen, and the run prints the whole census so a count that drops without a deletion in the diff is the tell
+The rationale is in the gate's own header: [`packages/engine/lint-component-docs.ts`](../packages/engine/lint-component-docs.ts).
 
 ### `npx tsx packages/engine/lint-ecosystem.ts`
 
@@ -365,7 +364,7 @@ The rationale is in the gate's own header: [`packages/engine/lint-design-md-roun
 
 ### `npx tsx packages/engine/lint-engine-facade.ts`
 
-the studio and the plugin import the engine only through its four entries (#3698 F4): `@prism3/engine`, `/components`, `/figma`, `/harness`. A deep or relative engine path fails by file and line; no bundled file imports the node-only harness; each entry is named re-exports only, imported by no engine module.
+The rationale is in the gate's own header: [`packages/engine/lint-engine-facade.ts`](../packages/engine/lint-engine-facade.ts).
 
 ### `npx tsx packages/engine/lint-theme-split.ts`
 

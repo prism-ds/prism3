@@ -38,9 +38,8 @@
 # the stale world for every later arm. The first draft shared one clone and the mutant "fired", which
 # reads as *the fetch does not matter* — the opposite of the truth, from a green-looking arm.
 #
-# NO GATE SIBLING, and the reason is a scope decision rather than an impossibility: #1110 asks for a
-# report with no CI step, and this harness would run in CI perfectly well (every arm is local `file://`
-# git, no network). Wiring it is #1123, rather than folded in here.
+# WIRED INTO CI (#1123), the one tools/ battery that is a gate. #1110 asked for a report with no CI step;
+# #1123 wired it, which works because every arm is local `file://` git, no network.
 #
 # Run: sh tools/claude-md-freshness/mutations.sh          (exits non-zero if any arm fails)
 #

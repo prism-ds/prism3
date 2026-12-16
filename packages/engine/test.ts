@@ -43897,6 +43897,33 @@ arm: {
   const studioLine = gatesRef.slice(gatesRef.indexOf('npm run test         -w @prism3/studio'), gatesRef.indexOf('npm run build        -w @prism3/studio'));
   ok(JSON.parse(R('apps/studio/package.json')).scripts.test.includes('run-suites') && studioLine.includes('suites.json') && !/the provenance model \(#722\)/.test(studioLine),
     '#4203 the gate reference: studio `npm run test` is described as the suites.json run, not the provenance test file');
+  // #5457: gate-reference entries that contradicted their gate, and a header that called its own CI wiring pending.
+  // Each claim is held against the code fact that makes it false, never against the header's prose.
+  const entryOf = (cmd: string) => { const h = gatesRef.indexOf(`### \`${cmd}\``); return h < 0 ? '' : gatesRef.slice(h, gatesRef.indexOf('\n### ', h + 1)); };
+  const gateSrc5457 = (g: string) => R(`packages/engine/${g}.ts`);
+  const facadeEntries = [...(gateSrc5457('lint-engine-facade').match(/const ENTRIES: Record<string, string> = \{([\s\S]*?)\};/)?.[1] ?? '').matchAll(/^\s*'@prism3\/engine[^']*':/gm)].length;
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+  const stale5457: [string, boolean][] = [
+    ['lint-ratio-truth: translucent overlays unverified, though it recomputes ink-on-composite',
+      /overlays are unverified/.test(entryOf('npx tsx packages/engine/lint-ratio-truth.ts')) && /r\.model === 'ink-on-composite'/.test(gateSrc5457('lint-ratio-truth'))],
+    ['lint-lineheight-bake: no line-height variable, though the emission has them',
+      /no line-height (Figma )?variable (exists|is even emitted)/.test(entryOf('npx tsx packages/engine/lint-lineheight-bake.ts')) && /font\/line-height\//.test(R('packages/engine/out/figma/prism3/text-spacing.json'))],
+    ['lint-cut-binding: a FONT_STYLE-scoped cut, though the gate holds the scopes to []',
+      /FONT_STYLE/.test(entryOf('npx tsx packages/engine/lint-cut-binding.ts')) && /JSON\.stringify\(v\.scopes\) !== '\[\]'/.test(gateSrc5457('lint-cut-binding'))],
+    ['lint-lever-sweep: sliders not swept, though SWEPT_CONTROLS has slider',
+      /Not swept: sliders/.test(entryOf('npx tsx packages/engine/lint-lever-sweep.ts')) && /SWEPT_CONTROLS[^=]*= \[[^\]]*'slider'/.test(gateSrc5457('lint-lever-sweep'))],
+    [`lint-engine-facade: an entry count other than the ${facadeEntries} in ENTRIES`,
+      [...entryOf('npx tsx packages/engine/lint-engine-facade.ts').matchAll(/its (\w+) entries/g)].some((m) => m[1] !== words[facadeEntries])],
+    ['lint-advisory-expiry: a census the gate does not state',
+      [...entryOf('npx tsx packages/engine/lint-advisory-expiry.ts').matchAll(/(\d+) dates across (\d+)/g)].some((m) => !gateSrc5457('lint-advisory-expiry').includes(`${m[2]} files / ${m[1]} dates`))],
+    ['lint-component-docs: lint-advisory-expiry\'s marker LIMIT',
+      /continue-on-error/.test(entryOf('npx tsx packages/engine/lint-component-docs.ts')) && !/continue-on-error/.test(gateSrc5457('lint-component-docs'))],
+    ['tools/claude-md-freshness/mutations.sh: its header calls the CI wiring pending, though ci.yml runs it',
+      /Wiring it is #1123/.test(R('tools/claude-md-freshness/mutations.sh')) && /run: sh tools\/claude-md-freshness\/mutations\.sh/.test(R('.github/workflows/ci.yml'))],
+  ];
+  const found5457 = stale5457.filter(([, stale]) => stale).map(([what]) => what);
+  ok(facadeEntries >= 4 && entryOf('npx tsx packages/engine/lint-lever-sweep.ts') !== '' && found5457.length === 0,
+    `#5457 the gate reference and the freshness battery make no claim the code contradicts (${facadeEntries} facade entries; contradicted: ${found5457.join('; ') || 'none'})`);
 }
 
 // ---- #3472: prism3-build-ui says what it can't build, early, with a worked negative that isn't the adherence test's ----
