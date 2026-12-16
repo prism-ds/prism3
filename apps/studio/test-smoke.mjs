@@ -6397,15 +6397,33 @@ await hooks.arm('smoke arm 39 of 42', async () => {
   const ORDER = ['both', 'only', 'upright'];
   for (const [k, chip] of ORDER.entries()) {
     const { ctx, page, drain } = await openBrand(brand);
+    // #5463, HELD BY #4465 DECISION 2: each chip's reveal glides the preview in about 25 script scrolls, and a script
+    // scroll can wait forever on a commit that never completes (CI's `[commit wait: a script scroll]`, 12-12 to 12-16).
+    // The glide itself (`preview/follow-edit.ts`) stays as it is until the NonBlockingCommit A/B reads out, so this arm
+    // runs under reduced motion, where the reveal is one jump. That cuts this arm's exposure; it does not fix the wait.
+    // Take this out when the glide changes. What this arm checks is the chips' exports, not the glide (QA-B9 is).
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await gotoType(page);
+    await page.evaluate(() => {
+      const own = Element.prototype.scrollTo;
+      window.__p3Scrolls = 0;
+      Element.prototype.scrollTo = function (...a) { window.__p3Scrolls++; return own.apply(this, a); };
+    });
     // Each click is read as pressed before the next (`aria-pressed`, `chipChoice`; the old wait read `aria-checked`,
     // which the chip never carries, and swallowed the timeout), and a chip that never reads pressed says so (#4487).
     let pressed = true;
-    for (const c of ORDER.slice(0, k + 1)) {
+    const clicks = ORDER.slice(0, k + 1);
+    for (const c of clicks) {
       const sel = `[data-p3="italic-row"][data-group="${G}"] ${CHIP[c]}`;
       await hooks.click(page.locator(sel));
       pressed = pressed && await page.waitForFunction((x) => document.querySelector(x)?.getAttribute('aria-pressed') === 'true', sel, { timeout: 5000 }).then(() => true, () => false);
     }
+    // A measuring window, not a wait for the app: 500ms is past the 200ms glide, so a reveal that glides has made all its
+    // steps when the count is read. Mutation this fails by name: the `emulateMedia` line above dropped → `#5463 …`.
+    await page.waitForTimeout(500);
+    const scrolls = await page.evaluate(() => window.__p3Scrolls);
+    ok(scrolls <= clicks.length,
+      `#5463 italics chips up to "${WORDS[chip]}" reveal by a jump under reduced motion: at most one script scroll per click (${scrolls} for ${clicks.length})`);
     const ls = await exported(page);
     ok(pressed && !!ls && RULE[chip](ls), `italics chip "${WORDS[chip]}" on ${G} exports ${SAYS[chip]} (${pressed ? '' : 'a chip never read pressed; '}${ls ? ls.map((l) => `${l.key.split('.').slice(2).join('.')}${l.italic ? '*' : ''}`).join(' ') : 'no export: the base file never arrived'})`);
     errs.push(...drain());

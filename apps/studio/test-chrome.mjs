@@ -9449,6 +9449,15 @@ for (const host of ['web', 'figma']) {
     const confirmedHit = outcomeOf({ confirmed: true, code: 1, text: `✗ section 20: ${FINGERPRINT}` });
     ok(confirmedHit === 'hit' && outcomeOf({ confirmed: true, code: 1, text: '✗ section 20: some other failure' }) === 'other-fail' && outcomeOf({ confirmed: false, code: 1, text: `✗ ${FINGERPRINT}` }) === 'arm-unconfirmed',
       '#4465 tally: a fingerprinted failure is a hit, any other nonzero exit is other-fail, and an unconfirmed arm is neither');
+    // #5463: the script-scroll commit wait is a hit from either caller, and the compositor's commit wait is not. The lines
+    // are typed as CI's stall readings print them (main run 49743098066, the task caller; merge group 49133518061, the
+    // frame callback), not built from FINGERPRINT. Mutation this fails by name: FINGERPRINT back to `commit wait: a script
+    // scroll from a frame callback` → `#5463 tally: …` (the task caller reads other-fail).
+    const reading = (label) => `✗ smoke arm 39 of 42: locator.click: Timeout 30000ms exceeded. · renderer 5218 untimed wait (0x189) [${label}]; 23 more thread(s)`;
+    const callers = ['commit wait: a script scroll', 'commit wait: a script scroll from a frame callback', 'compositor commit wait']
+      .map((l) => outcomeOf({ confirmed: true, code: 1, text: reading(l) }));
+    ok(callers.join(' ') === 'hit hit other-fail',
+      `#5463 tally: a script-scroll commit wait is a hit whether a task or a frame callback scrolled, and a compositor commit wait is not (${callers.join(' ')})`);
     lay(all, (l) => (l.lane === 2 ? [{ ...pass, code: 1, confirmed: false, outcome: 'arm-unconfirmed' }, { ...pass, rep: 2, code: 1, outcome: 'other-fail' }] : l.lane === 1 ? [{ ...pass, code: 1, outcome: 'hit' }] : [pass]));
     const mixed = tallyOf(fx, lanes);
     ok(mixed.per['no-nbc'].hits === 0 && mixed.per['no-nbc'].unconfirmed === 1 && mixed.per['no-nbc'].other === 1 && mixed.per.control.hits === 1,

@@ -47,12 +47,10 @@
  * fingerprint the readout rule counts (`FINGERPRINT`); any other nonzero exit is its own column, and a repetition whose
  * arm was not confirmed (`arm-unconfirmed`) is counted in neither arm's hits.
  *
- * READING THE RESULT (#5308). A stall whose thread reading carries only the shorter label `commit wait: a script scroll`,
- * without `from a frame callback`, is not `FINGERPRINT`, so it counts as `other-fail`, not as a hit. That follows the
- * readout rule as written (fingerprinted hits only). But it is the same wait, seen from a scroll the reading could not
- * place in a frame callback, so a `no-nbc` arm with no hits is not yet a clean arm. Before calling the hypothesis
- * supported on the 21-night result, read every `other-fail` repetition in `no-nbc` first: its lane summary and its
- * `stall-report-<lane>-no-nbc` log. One that reads `commit wait: a script scroll` is a stall in the arm meant to have none.
+ * READING THE RESULT (#5308, #5463). A stall whose thread reading carries either label of the script-scroll commit wait,
+ * `commit wait: a script scroll` or `… from a frame callback`, is a hit: it is the same wait, from a scroll on a task or
+ * in a frame callback. Before calling the hypothesis supported on the 21-night result, still read every `other-fail`
+ * repetition in `no-nbc`: a stall whose stack the reading could not label at all is not a hit, and may be the same wait.
  */
 import { spawn } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -77,8 +75,11 @@ const arg = (name, fallback) => {
 const OUT = resolve(REPO, arg('out', 'apps/studio/chrome-record/stall-stress'));   // ignored with the records
 /** The arms (#4465 arm split). The flag each one sets lives where the browser is launched, `STALL_ARMS` in test-chrome.mjs. */
 export const ARMS = ['control', 'no-nbc'];
-/** The failure the readout rule counts: the stalled main thread waiting on a commit, from a script scroll in a frame callback. */
-export const FINGERPRINT = 'commit wait: a script scroll from a frame callback';
+/** The failure the readout rule counts: the stalled main thread waiting on a commit, from a script scroll, whatever ran it.
+ *  A substring of both labels the stack table (`FINGERPRINTS`, test-bounded.mjs) gives that wait, `commit wait: a script
+ *  scroll` and `… from a frame callback`, and of neither of the others (`compositor commit wait` among them). Widened by
+ *  #5463: since #5344 no frame callback scrolls, and a scroll on a task waited the same way on main (run 49743098066). */
+export const FINGERPRINT = 'commit wait: a script scroll';
 /** One repetition's outcome. `arm-unconfirmed` (the suite never printed its arm's line: the launch, the probe or the
  *  read-back stopped it) outranks the exit code, so such a repetition is a hit in no arm. A `hit` carries the fingerprint on
  *  a ✗ line; any other nonzero exit is `other-fail`. */
