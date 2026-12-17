@@ -509,6 +509,14 @@
   background-image: repeating-linear-gradient(135deg, transparent 0 var(--p3-space-050), var(--p3-fill-1) var(--p3-space-050) var(--p3-space-100));
 }
 .p3-mode-count { font-size: var(--p3-fs-12); }
+/* #5291 (owner decision Q5291.1 B2): a file with an added brand draws a brand select over the appearance segments. The
+   segments wrap where the row is short (at 380 the four take two rows), and a held one reads as the disabled skin below. */
+.p3-modes-wrap:not([data-fit="split"]) > .p3-modes-brand { display: none; }
+.p3-modes-wrap[data-fit="split"] { flex-direction: column; gap: var(--p3-space-100); align-items: stretch; }
+.p3-modes-wrap[data-fit="split"][data-row="own"] { align-items: stretch; }
+.p3-modes-brand > .p3-select { width: 100%; }
+.p3-modes-wrap[data-fit="split"] > .p3-modes { flex-wrap: wrap; overflow: visible; align-self: flex-start; }
+.p3-modes-wrap[data-fit="split"] > .p3-modes-select { display: none; }
 
 .p3-stack { display: grid; gap: var(--p3-space-300); align-content: start; }
 /* A container (the 2026-10-01 radius split): radius-xl, a hairline, the page ground. */
@@ -1753,7 +1761,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-sg-field-name { padding: 0; font-size: var(--p3-fs-14); font-weight: var(--p3-fw-emphasis); line-height: var(--p3-lh-compact); color: var(--p3-text); }
 legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* A disabled select takes the disabled field (F1 A), as the text field does: no dashed edge (#2155). */
-:is(.p3-sg, .p3-modes-select) .p3-select:disabled { background: var(--p3-disabled-fill); border-color: var(--p3-disabled-edge); color: var(--p3-disabled-ink); cursor: not-allowed; }
+:is(.p3-sg, .p3-modes-select, .p3-modes-brand) .p3-select:disabled { background: var(--p3-disabled-fill); border-color: var(--p3-disabled-edge); color: var(--p3-disabled-ink); cursor: not-allowed; }
 .p3-sg-kinds { display: grid; gap: var(--p3-space-100); min-width: 0; margin: 0; padding: 0; border: 0; }
 .p3-sg-chips { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 .p3-sg-chips > .p3-sg-check { width: auto; border-color: var(--p3-edge); }

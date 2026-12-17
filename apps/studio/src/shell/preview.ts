@@ -21,7 +21,7 @@ import { isDerived, verdictLine, verdictOf, type Verdict } from '../state/verdic
 import { glyph, h, hook, tile } from './dom';
 import { ENGINE_VERSION } from '@prism3/engine';
 import { buildChip, buildTitle } from '../build-identity';
-import { modeGroups, modeLabel } from '../state/mode-label';
+import { appearanceSegments, modeGroups, modeLabel, NO_HC_LINE, type AppearanceSegment } from '../state/mode-label';
 import { shownName } from '../state/brand-input';
 
 /** A mode's name as the mode control shows it (`state/mode-label.ts`, #1729). */
@@ -72,7 +72,20 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
   // A held control writes nothing, whatever reaches its handler (a scripted event reaches a disabled one; #2321).
   select.onchange = () => { if (!select.disabled && currentMode !== select.value) setCurrentMode(select.value as typeof currentMode); };
   selWrap.append(select, glyph('chev'));
-  wrap.append(group, selWrap);
+  // #5291 (owner decision Q5291.1 B2): in a file with an added brand the control is a brand select over a segmented
+  // appearance control (`data-fit="split"`); the radios and the select above are what a one-brand file keeps. DRAFT
+  // (#5291): the two accessible names, "Brand" and "Appearance", which the mocks draw with no visible label.
+  const brandWrap = h('div', 'p3-selwrap p3-modes-brand');
+  const brandSel = hook(h('select', 'p3-select'), 'mode-brand');
+  brandSel.setAttribute('aria-label', 'Brand');
+  brandWrap.append(brandSel, glyph('chev'));
+  /** The line a held segment is described by (Q5291.2, owner-approved wording). Read by assistive technology and shown
+   *  as the segment's tooltip; the mocks draw no visible line. */
+  const heldLine = h('span', 'p3-modes-held-line', NO_HC_LINE);
+  heldLine.id = 'p3-modes-held-line';
+  heldLine.hidden = true;
+  let split = false;
+  wrap.append(brandWrap, group, selWrap, heldLine);
   wrap.dataset.fit = 'radios';
   /** Radios when every one fits, the select otherwise. #2383: the select is never narrower than its longest option,
    *  so where the title, the select and Inspect do not fit one row, the select takes its own row under the title
@@ -93,6 +106,21 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
     (wrap.dataset.fit === 'select' ? select : radios.find((b) => b.tabIndex === 0) ?? radios[0])?.focus();
   };
   const place = (): void => {
+    if (split) {
+      // The split has no select to fall back to; its segments wrap (chrome.css). It takes its own row where title and
+      // control do not fit one.
+      wrap.dataset.fit = 'split';
+      delete wrap.dataset.row;
+      const head = wrap.parentElement;
+      if (!head) return;
+      const cs = getComputedStyle(head);
+      const room = head.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const items = [...head.children].filter((n) => n.getClientRects().length > 0);
+      const need = items.reduce((a, n) => a + (n === wrap ? Math.max(brandWrap.getBoundingClientRect().width, group.scrollWidth) : n.getBoundingClientRect().width), 0)
+        + (parseFloat(cs.columnGap) || 0) * Math.max(0, items.length - 1);
+      if (need > room + 1) wrap.dataset.row = 'own';
+      return;
+    }
     if (wrap.dataset.fit !== 'radios') wrap.dataset.fit = 'radios';
     delete wrap.dataset.row;
     const over = group.scrollWidth > group.clientWidth + 1;
@@ -111,24 +139,45 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
   group.setAttribute('aria-label', 'Preview mode');
   let radios: HTMLButtonElement[] = [];
   let shape = '';
+  let segs: readonly AppearanceSegment[] | null = null;
   let why: string | null = null;
   /** The hold, put on every radio and the select; re-run when the radios are redrawn for a new mode set. */
   const applyHold = (): void => {
-    for (const n of [...radios, select]) {
-      if (n.disabled !== (why !== null)) n.disabled = why !== null;
-      if (why) n.setAttribute('aria-describedby', why); else n.removeAttribute('aria-describedby');
+    for (const n of [...radios, select, brandSel]) {
+      // A segment the brand has no mode for stays held whatever releases the control, and says so.
+      const brandHeld = n.dataset.held === 'true';
+      const off = why !== null || brandHeld;
+      if (n.disabled !== off) n.disabled = off;
+      const line = why ?? (brandHeld ? heldLine.id : null);
+      if (line) n.setAttribute('aria-describedby', line); else n.removeAttribute('aria-describedby');
     }
   };
   const paint = (): void => {
     const v = verdict();
     const modes = rp.modes as readonly string[];
-    if (modes.join(' ') !== shape) {
-      shape = modes.join(' ');
-      radios = modes.map((m) => {
+    const groupsNow = modeGroups(modes, theme.customModes, shownName(brandState));
+    split = groupsNow !== null;
+    const here = groupsNow?.find((g) => g.modes.some((x) => x.mode === currentMode)) ?? groupsNow?.[0];
+    segs = here ? appearanceSegments(here, theme.customModes) : null;
+    const items: readonly AppearanceSegment[] = segs ?? modes.map((m) => ({ slot: m, label: modeLabel(m), mode: m }));
+    const key = `${split ? `split ${here!.brand}|` : ''}${items.map((x) => `${x.slot}=${x.mode ?? ''}`).join(' ')}`;
+    if (key !== shape) {
+      shape = key;
+      radios = items.map(({ slot, label, mode: m }) => {
         const b = hook(h('button', 'p3-seg-tab p3-mode'), 'mode-option');
         b.type = 'button';
-        b.dataset.mode = m;
         b.setAttribute('role', 'radio');
+        if (m === null) {
+          // Held (#5291): no mode to choose, so no `data-mode`, no verdict dot, out of the tab order (`disabled`).
+          b.dataset.slot = slot;
+          b.dataset.held = 'true';
+          b.tabIndex = -1;
+          b.title = NO_HC_LINE;
+          b.setAttribute('aria-checked', 'false');
+          b.replaceChildren(h('span', 'p3-mode-name', label));
+          return b;
+        }
+        b.dataset.mode = m;
         if (isDerived(m)) b.dataset.derived = 'true';
         b.onclick = () => { if (!b.disabled && currentMode !== m) setCurrentMode(m as typeof currentMode); };
         return b;
@@ -138,7 +187,8 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
       queueMicrotask(fit);
     }
     for (const b of radios) {
-      const m = b.dataset.mode!;
+      const m = b.dataset.mode;
+      if (m === undefined) continue;
       const f = v.per.find((x) => x.mode === m)?.f ?? 0;
       const on = m === currentMode;
       // Redrawn only when what it says moved (S2: the control is on screen beside the levers now, so a
@@ -148,7 +198,7 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
       b.dataset.sig = sig;
       const dot = h('span', f ? 'p3-dot p3-dot-bad' : 'p3-dot p3-dot-ok');
       dot.setAttribute('aria-hidden', 'true');
-      const parts: (Node | string)[] = [h('span', 'p3-mode-name', modeLabel(m)), dot];
+      const parts: (Node | string)[] = [h('span', 'p3-mode-name', items.find((x) => x.mode === m)?.label ?? modeLabel(m)), dot];
       if (f) parts.push(h('span', 'p3-mode-count', String(f)));
       b.replaceChildren(...parts);
       b.setAttribute('aria-label', `${modeLabel(m)}${isDerived(m) ? ', derived' : ''}, ${f ? `${f} below floor` : 'all pairs at or above floor'}`);
@@ -162,7 +212,7 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
       const f = v.per.find((x) => x.mode === m)?.f ?? 0;
       return `${label}${isDerived(m) ? ' (derived)' : ''} · ${f ? `${f} below floor` : 'all pass'}`;
     };
-    const groups = modeGroups(modes, theme.customModes, shownName(brandState));
+    const groups = groupsNow;
     type Opt = readonly [string, string];
     const opts: readonly (readonly [string | null, readonly Opt[]])[] = groups
       ? groups.map((g) => [g.brand, g.modes.map((x): Opt => [x.mode, said(x.mode, x.label)])])
@@ -182,9 +232,28 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
       queueMicrotask(fit);
     }
     if (select.value !== currentMode) select.value = currentMode;
+    // The brand select (#5291): each brand, the chosen one the current mode's.
+    const brandSig = groupsNow ? groupsNow.map((g) => `${g.brand}:${g.modes.map((x) => x.mode).join(',')}`).join('|') : '';
+    if (brandSel.dataset.sig !== brandSig) {
+      brandSel.dataset.sig = brandSig;
+      brandSel.replaceChildren(...(groupsNow ?? []).map((g) => { const o = h('option', undefined, g.brand); o.value = g.brand; o.dataset.modes = g.modes.map((x) => x.mode).join(' '); return o; }));
+    }
+    if (here && brandSel.value !== here.brand) brandSel.value = here.brand;
+    // A new brand or mode set redraws the radios and the hold on them.
+    applyHold();
+  };
+  // Choosing a brand keeps the appearance where the brand has it, else the nearest: HC light falls back to Light.
+  brandSel.onchange = () => {
+    if (brandSel.disabled) return;
+    const target = modeGroups(rp.modes as readonly string[], theme.customModes, shownName(brandState))?.find((g) => g.brand === brandSel.value);
+    if (!target) return;
+    const to = appearanceSegments(target, theme.customModes);
+    const slot = segs?.find((x) => x.mode === currentMode)?.slot ?? currentMode;
+    const pick = to.find((x) => x.slot === slot && x.mode) ?? to.find((x) => x.slot === slot.replace(/^hc-/, '') && x.mode) ?? to.find((x) => x.mode);
+    if (pick?.mode && pick.mode !== currentMode) setCurrentMode(pick.mode as typeof currentMode);
   };
   group.addEventListener('keydown', (e) => {
-    const to = stepKey(radios, e.target as HTMLElement, e.key);
+    const to = stepKey(radios.filter((b) => !b.disabled), e.target as HTMLElement, e.key);
     if (!to) return;
     e.preventDefault();
     to.focus();
