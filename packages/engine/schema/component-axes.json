@@ -1537,6 +1537,12 @@
   },
   "slider": {
     "axes": {
+      "header": [
+        "both",
+        "label",
+        "none",
+        "value"
+      ],
       "size": [
         "large",
         "medium",
@@ -1554,18 +1560,16 @@
         "single"
       ]
     },
-    "members": 30,
+    "members": 120,
     "properties": {
       "inputs": "BOOLEAN",
-      "label": "BOOLEAN",
       "message": "BOOLEAN",
       "milestones": "BOOLEAN",
-      "value": "BOOLEAN",
+      "range text": "TEXT",
+      "value text": "TEXT",
       "↳ max label": "TEXT",
       "↳ milestone": "TEXT",
-      "↳ min label": "TEXT",
-      "↳ range text": "TEXT",
-      "↳ value text": "TEXT"
+      "↳ min label": "TEXT"
     }
   },
   "spinner": {

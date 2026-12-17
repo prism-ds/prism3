@@ -21944,18 +21944,20 @@ arm: {
       const STATES5 = ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'];
       const SIZES = ['medium', 'small', 'large'];
       const sizeOf = (m: AnatomyPlan) => (m.size ?? m.coord.size) as string;
-      const sOf = (size: string, type: string, state: string) => sMembers.find((m) => sizeOf(m) === size && m.coord.type === type && m.coord.state === state);
+      const sOf = (size: string, type: string, state: string) => sMembers.find((m) => sizeOf(m) === size && m.coord.type === type && m.coord.state === state && m.coord.header === 'both');
       const tOf = (size: string, state: string) => tMembers.find((m) => sizeOf(m) === size && m.coord.state === state);
       // Q550 e: the three sizes, a literal: thumb rung, track width.
       const THUMB: Record<string, string> = { small: 'control/size/sm/thumb', medium: 'control/size/md/thumb', large: 'control/size/lg/thumb' };
       const TRACK: Record<string, string> = { small: 'border-width/thick', medium: 'border-width/heavy', large: 'border-width/x-heavy' };
 
       // (1) Call 2 A × Q550 e: size [medium, small, large] × type [single, range] × five states = 30 members; Q347: the
-      // first member is the code default, medium single at rest. The Thumb: 3 sizes × 5 states = 15.
-      const WANT_NAMES = ['single', 'range'].flatMap((t) => SIZES.flatMap((z) => STATES5.map((s) => `type=${t}, size=${z}, state=${s}`)));
+      // first member is the code default, medium single at rest. #5441 (owner decision of 2026-12-16): × the header's
+      // four values, both first, for 120. The Thumb: 3 sizes × 5 states = 15.
+      const HEADERS = ['both', 'label', 'value', 'none'];
+      const WANT_NAMES = ['single', 'range'].flatMap((t) => HEADERS.flatMap((h) => SIZES.flatMap((z) => STATES5.map((s) => `type=${t}, header=${h}, size=${z}, state=${s}`))));
       const gotNames = sMembers.map(planComponentName);
-      ok(JSON.stringify(gotNames) === JSON.stringify(WANT_NAMES) && gotNames[0] === 'type=single, size=medium, state=rest',
-        `#2669 call 2 A / Q550 e slider: 30 members, type single, range × size medium, small, large × five states, the first type=single, size=medium, state=rest (${gotNames.length}: ${gotNames.slice(0, 3).join(' | ')} …)`);
+      ok(JSON.stringify(gotNames) === JSON.stringify(WANT_NAMES) && gotNames[0] === 'type=single, header=both, size=medium, state=rest',
+        `#2669 call 2 A / Q550 e, #5441 slider: 120 members, type single, range × header both, label, value, none × size medium, small, large × five states, the first type=single, header=both, size=medium, state=rest (${gotNames.length}: ${gotNames.slice(0, 3).join(' | ')} …)`);
       const WANT_THUMB = SIZES.flatMap((z) => STATES5.map((s) => `size=${z}, state=${s}`));
       ok(JSON.stringify(tMembers.map(planComponentName)) === JSON.stringify(WANT_THUMB),
         `#2669 Q349 / Q550 e Slider.Thumb: 15 members, size medium, small, large × five states (${tMembers.map(planComponentName).slice(0, 3).join(' | ')} …)`);
@@ -22028,7 +22030,8 @@ arm: {
       {
         const BOX = 320, FIELD_LABEL_BUILT_AT = 320;
         const outside: string[] = [];
-        for (const m of sMembers) {
+        // #5441: on every member whose header draws the value, with the label (both) or without it (value).
+        for (const m of sMembers.filter((x) => x.coord.header === 'both' || x.coord.header === 'value')) {
           const header = findIn(m.root, 'header');
           const value = findIn(m.root, m.coord.type === 'range' ? 'valueRange' : 'valueSingle');
           if (!header || !value || m.root.placementWidth !== BOX || header.layoutAlign !== 'STRETCH') {
@@ -22043,8 +22046,10 @@ arm: {
         }
         ok(outside.length === 0, `#2669 QA item 1 the value readout stays inside the component's ${BOX}px, at the header's end opposite the label (${outside.length} off — ${outside.slice(0, 2).join('; ') || 'none'})`);
         // The label sits at the start and the readout is the last child, so it ends the row.
-        const order = sMembers.filter((m) => { const h = findIn(m.root, 'header'); return h?.children[0]?.name === 'label' && h.children[h.children.length - 1].name.startsWith('value'); });
-        ok(order.length === sMembers.length, `#2669 QA item 1 the header holds the label first and the readout last on every member (${order.length} of ${sMembers.length})`);
+        // #5441: on the members that draw both; each other value draws one of them, held in the plugin's header arms.
+        const both = sMembers.filter((m) => m.coord.header === 'both');
+        const order = both.filter((m) => { const h = findIn(m.root, 'header'); return h?.children[0]?.name === 'label' && h.children[h.children.length - 1].name.startsWith('value'); });
+        ok(both.length === 30 && order.length === both.length, `#2669 QA item 1 the header holds the label first and the readout last on every member that draws both (${order.length} of ${both.length})`);
       }
 
       // (3c) Q550 c: no gap under the header. The header, the control row and the milestones sit in one column at
@@ -22052,7 +22057,9 @@ arm: {
       const gapOff = sMembers.flatMap((m) => {
         const field = findIn(m.root, 'field');
         const kids = (field?.children ?? []).map((k) => k.name);
-        return field?.bound?.itemSpacing === 'space/0' && JSON.stringify(kids) === JSON.stringify(['header', 'control', 'milestones']) && m.root.bound?.itemSpacing === 'space/100'
+        // #5441: at header=none no header is built, so the control row starts the field.
+        const want = m.coord.header === 'none' ? ['control', 'milestones'] : ['header', 'control', 'milestones'];
+        return field?.bound?.itemSpacing === 'space/0' && JSON.stringify(kids) === JSON.stringify(want) && m.root.bound?.itemSpacing === 'space/100'
           ? [] : [`${planComponentName(m)}: field gap ${String(field?.bound?.itemSpacing)} holding ${kids.join(', ')}, container gap ${String(m.root.bound?.itemSpacing)}`];
       });
       ok(gapOff.length === 0, `#2669 Q550 c the header sits on the control row with a 0px gap (space/0), the milestones under it, the container gap space/100 (${gapOff.length} off — ${gapOff.slice(0, 2).join('; ') || 'none'})`);
@@ -22083,22 +22090,23 @@ arm: {
 
       // (5) Calls 4 A / 7 A, Q550 d, Q345: the panel. Lowercase names; label and value on; milestones, inputs and message
       // off (the message toggle is `message`, as on every field: #3554 Q-CC6 A). No end labels and no ticks: the milestones replace them.
+      // #5441: the label and the value are the `header` axis now, not switches.
       const panel = planSetProperties(sMembers).filter((p) => p.type === 'BOOLEAN').map((p) => `${p.name}=${String(p.default)}`).sort();
-      ok(JSON.stringify(panel) === JSON.stringify(['inputs=false', 'label=true', 'message=false', 'milestones=false', 'value=true']),
-        `#2669 calls 4 A / 7 A, Q550 d, Q345, #3554 Q-CC6 A slider booleans: label and value on, milestones, inputs and message off, all lowercase (${panel.join(', ')})`);
+      ok(JSON.stringify(panel) === JSON.stringify(['inputs=false', 'message=false', 'milestones=false']),
+        `#2669 calls 4 A / 7 A, Q550 d, Q345, #3554 Q-CC6 A, #5441 slider booleans: milestones, inputs and message off, all lowercase, and no label or value switch (${panel.join(', ')})`);
       // #2967 (Q550 kept them medium): every nested input is a medium TextField, at every slider size. Without this only
       // `lint-component-surface`'s plan digest held the size, and `--accept` clears a digest. A literal, never read off
-      // the def: one input in a single member, two in a range, so the floor below is 15 + 30.
+      // the def: one input in a single member, two in a range, so the floor below is (15 + 30) × the 4 header values.
       const inputsOf = (n: any): any[] => [...(n?.nestTarget === 'text-field' ? [n] : []), ...(n?.children ?? []).flatMap(inputsOf)];
       const inputs = sMembers.flatMap((m) => inputsOf(m.root).map((n) => ({ at: planComponentName(m), size: n.nestVariant?.size })));
       const inputSizeOff = inputs.filter((x) => x.size !== 'medium').map((x) => `${x.at}: ${String(x.size)}`);
-      ok(inputs.length === 45 && inputSizeOff.length === 0,
+      ok(inputs.length === 180 && inputSizeOff.length === 0,
         `#2967 Q550 slider inputs: every nested input is a medium TextField at every slider size, one per single member and two per range (${inputs.length} inputs; ${inputSizeOff.length} not medium — ${inputSizeOff.slice(0, 3).join('; ') || 'none'})`);
       // #2967: `texts.defaultValue → range text` is forced (a texts key must be a declared prop), and a projector reading
       // it would map the readout to the starting value. One `notes.projection` entry must say the keying is not a prop mapping. The
       // phrases are literals here, never read off the def.
       const keyNote = (sliderDef.notes?.projection ?? []).filter((e) => /range text/.test(e) && /defaultValue/.test(e) && /not a prop mapping/.test(e) && /Code Connect/.test(e));
-      ok(sliderDef.figmaProperties?.texts?.defaultValue?.figmaName === '↳ range text' && keyNote.length === 1,
+      ok(sliderDef.figmaProperties?.texts?.defaultValue?.figmaName === 'range text' && keyNote.length === 1,
         `#2967 slider: range text is keyed to defaultValue, and one notes.projection entry says the keying is mechanical, not a prop mapping, for a Code Connect projection (${keyNote.length} entries)`);
       const msOff = sMembers.flatMap((m) => {
         const ms = findIn(m.root, 'milestones');
@@ -44758,6 +44766,9 @@ arm: {
     // #5424 (owner decision, 2026-12-15): the footer is the Figma projection of `showMessage` and `showCount`, both off by
     // default, and with both off nothing shows under the box.
     'textarea.footer': { prop: 'showMessage', map: { undefined: 'none', false: 'none' }, reason: 'the footer projects showMessage and showCount, both off by default, so nothing shows under the box: none' },
+    // #5441 (owner decision, 2026-12-16): the header is the Figma projection of `hideLabel` and `showValue`, the label
+    // shown and the value on by default, so both show above the track.
+    'slider.header': { prop: 'showValue', map: { undefined: 'both', true: 'both' }, reason: 'the header projects hideLabel and showValue, the label shown and the value on by default, so the header draws both' },
     'breadcrumbs.path': { prop: 'responsive', map: { undefined: 'full', false: 'full', true: 'full' }, reason: 'Breadcrumbs renders the trail by default; `responsive` only swaps in the parent link below 480px' },
   };
   // NO RECORDED EXCEPTIONS (#2752, owner decisions Q1 B and Q2 A, 2026-10-16): every size ladder leads with medium and
@@ -47364,7 +47375,11 @@ arm: {
     const d = componentDefs.find((x) => x.id === id)!;
     const h = d.props.find((p) => p.name === 'hideLabel');
     const sw = d.figmaProperties?.booleans?.showLabel as { part?: string; figmaOnly?: boolean } | undefined;
-    ok(h?.type === 'boolean' && h.default === dflt && !d.props.some((p) => p.name === 'showLabel') && sw?.part === 'label' && sw.figmaOnly === true,
+    // #5441: Slider's label shows through its Figma-only `header` axis instead of a switch (no prop of that name).
+    const figmaOk = id === 'slider'
+      ? sw === undefined && !!d.variants?.header && !d.props.some((p) => p.name === 'header')
+      : sw?.part === 'label' && sw.figmaOnly === true;
+    ok(h?.type === 'boolean' && h.default === dflt && !d.props.some((p) => p.name === 'showLabel') && figmaOk,
       `Q-CC7 ${id}: hides its label through the code prop hideLabel (default ${String(dflt)}), declares no code showLabel, and its Figma label switch is Figma-only (got ${h ? String(h.default) : 'no hideLabel'}, switch ${JSON.stringify(sw)})`);
   }
   const sl = componentDefs.find((x) => x.id === 'slider')!;
@@ -47374,7 +47389,8 @@ arm: {
     `Q-CC5 slider: FieldLabel is nest-exposed as on the fields, exposing emphasis and weight, starting primary and regular, following size (got ${JSON.stringify(n)})`);
   type LN = { name: string; children: LN[]; nestTarget?: string; nestVariant?: Record<string, string> };
   const findL = (x: LN, nm: string): LN | undefined => x.name === nm ? x : x.children.map((c) => findL(c, nm)).find(Boolean);
-  const off = figmaAnatomySet(sl, {}).flatMap((pl) => {
+  // #5441: on the members whose header draws the label.
+  const off = figmaAnatomySet(sl, {}).filter((pl) => pl.coord.header === 'both' || pl.coord.header === 'label').flatMap((pl) => {
     const lab = findL(pl.root as LN, 'label');
     const want = { size: String(pl.size ?? pl.coord.size), emphasis: 'primary', weight: 'regular', state: pl.coord.state === 'disabled' ? 'disabled' : 'rest' };
     return lab?.nestTarget === 'field-label' && JSON.stringify(lab.nestVariant) === JSON.stringify(want) ? [] : [`${planComponentName(pl)}: ${JSON.stringify(lab?.nestVariant)}`];

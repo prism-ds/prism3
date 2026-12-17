@@ -160,6 +160,14 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // variant axis. Its members gain `footer=none`, the first value, as any added axis does.
   { def: 'textarea', kind: 'property', property: 'message', issue: 5424 },
   { def: 'textarea', kind: 'property', property: 'character count', issue: 5424 },
+  // #5441 (owner decision, 2026-12-16): Slider's `label` and `value` switches are replaced by its `header` variant axis.
+  // Its members gain `header=both`, the first value, as any added axis does.
+  { def: 'slider', kind: 'property', property: 'label', issue: 5441 },
+  { def: 'slider', kind: 'property', property: 'value', issue: 5441 },
+  // #5476 named the two readouts `↳ value text` and `↳ range text`, as children of the `value` switch. With that switch
+  // gone they are root properties again, so they take their plain names back, renamed in place.
+  { def: 'slider', kind: 'property-rename', from: '↳ value text', to: 'value text', issue: 5441 },
+  { def: 'slider', kind: 'property-rename', from: '↳ range text', to: 'range text', issue: 5441 },
   // #2343 PR 3 — the provider logos' kinds renamed, `card/` → `payment/` (Q780 A) and `wallet/` → `logo/` (Q783 A), as the
   // owner's artwork replaced the placeholders. Each mark is a single component, `provider-logo/<kind>/<name>`, so an update
   // renames the component in place and every instance keeps it. A wallet lockup was the logo in one ink; its black
@@ -266,7 +274,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     ['dialog', 'show title'], ['dialog', 'title'], ['dialog', 'description'], ['dialog', 'description text'], ['dialog', 'close'],
     ['progress', 'label text'], ['progress', 'value text'], ['progress', 'complete value text'],
     ['banner', 'title text'], ['banner', 'body text'], ['banner', 'link'],
-    ['slider', 'value text'], ['slider', 'range text'], ['slider', 'min label'], ['slider', 'milestone'], ['slider', 'max label'],
+    ['slider', 'min label'], ['slider', 'milestone'], ['slider', 'max label'],
     ['popover', 'title'], ['popover', 'title text'], ['popover', 'close'],
     ['menu-item', 'indicator'], ['menu-item', 'checked'], ['menu-item', 'leading icon'], ['menu-item', 'description text'], ['menu-item', 'shortcut text'],
     ['menu-group', 'heading text'],
