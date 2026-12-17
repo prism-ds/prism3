@@ -14,8 +14,9 @@
  * found in the front matter by name. A JavaScript error out of the engine (a `TypeError` on a missing key) names no
  * line, so it is never guessed at: a wrong line is worse than none.
  */
-import { brandTheme, type BrandInput, resolveAllModes, hexToRgb, rgbToOklch, storedOklch, parseDesignMd, parseStandardDesignMd, standardToBrandInput, isStandardDesignMd, resolveHexAnchors } from '@prism3/engine';
+import { type BrandInput, hexToRgb, rgbToOklch, storedOklch, parseDesignMd, parseStandardDesignMd, standardToBrandInput, isStandardDesignMd, resolveHexAnchors } from '@prism3/engine';
 import { studioMessage } from './floor-refusal';
+import { assertEngineTakes } from './engine-takes';
 
 // ---- the brands a start path makes ------------------------------------------------------------------
 
@@ -208,9 +209,10 @@ export const validateDesignMd = (text: string): ImportResult => {
   }
   input = storedInput(input);
 
-  // The modes resolve too: some refusals are made there, not in `brandTheme` (the contrast floor's, #2227), and a
-  // brief that passed here would otherwise load and fail as the next edit.
-  try { resolveAllModes(brandTheme(input)); }
+  // Asked as the store asks (`assertEngineTakes`: the theme, then `resolvePreview`): some refusals are made past
+  // `brandTheme` (the contrast floor's, #2227; the shadow mode-entry shape's, #4549), and a brief that passed here
+  // would otherwise look loaded while the store held the previous brand.
+  try { assertEngineTakes(input); }
   catch (e) { return refusal(text, e, 'This design.md loaded, but the engine refused it: ', input, IMPORT_NEXT_STEP); }
   return { input };
 };
