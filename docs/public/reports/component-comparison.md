@@ -616,6 +616,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | list-item | — | — |
 |  | toggle-icon-button | — | — |
 | id | card-number-field | — | — |
+|  | checkbox-row | — | — |
 |  | code-input | — | — |
 |  | field-message | — | — |
 |  | password-field | — | — |
@@ -745,6 +746,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 | name | avatar | — | — |
 |  | card-number-field | — | — |
 |  | checkbox-group | — | — |
+|  | checkbox-row | — | — |
 |  | code-input | — | — |
 |  | counter | — | — |
 |  | icon | — | 63 values |
@@ -830,6 +832,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | page-nav | — | — |
 | required | card-number-field | false | — |
 |  | checkbox-group | false | — |
+|  | checkbox-row | false | — |
 |  | code-input | false | — |
 |  | field-label | false | — |
 |  | password-field | false | — |

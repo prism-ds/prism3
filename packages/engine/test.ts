@@ -47844,6 +47844,17 @@ arm: {
   const ROW_PROPS: [string, string][] = [['checkbox-row', 'disabled'], ['radio-row', 'disabled'], ['radio-row', 'readOnly'], ['switch-row', 'disabled']];
   const rowBad = ROW_PROPS.filter(([id, n]) => shapeOf(id, n) !== BOOL_OFF).map(([id, n]) => `${id}.${n}: ${shapeOf(id, n)}`);
   ok(rowBad.length === 0, `Q351 A row props: Checkbox.Row, Radio.Row and Switch.Row each carry disabled, and Radio.Row readOnly, as a real boolean defaulting false (${rowBad.join('; ') || 'all 4'})`);
+  // #4016 (owner decision Q-CR1 A): a standalone consent line needs name, id and required, restated in Text field's shapes.
+  const CR_FORM: Record<string, string> = {
+    name: JSON.stringify({ type: 'string', required: false }),
+    id: JSON.stringify({ type: 'string', required: false }),
+    required: BOOL_OFF,
+  };
+  const crBad = Object.entries(CR_FORM).filter(([n, want]) => shapeOf('checkbox-row', n) !== want).map(([n]) => `${n}: ${shapeOf('checkbox-row', n)}`);
+  ok(crBad.length === 0, `#4016 checkbox row form props: Checkbox.Row restates name, id and required in Text field's shapes (${crBad.join('; ') || 'all 3'})`);
+  const cgRequired = propsOf('checkbox-group').find((p) => p.name === 'required')?.description ?? '';
+  ok(/a row inside a group never sets its own required/.test(cgRequired) && !/never owns its own required/.test(cgRequired),
+    '#4016 checkbox group required: the line agrees with the Row now declaring required (a row inside a group never sets its own)');
 }
 
 // ---- #3506 (owner Q142 A on #3408): THE EMISSION CARRIES EVERY CORNER, STROKE, FOCUS-RING AND MOTION BINDING ----

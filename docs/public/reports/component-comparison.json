@@ -1398,6 +1398,16 @@
           "name": "value"
         },
         {
+          "name": "name"
+        },
+        {
+          "name": "id"
+        },
+        {
+          "name": "required",
+          "default": false
+        },
+        {
           "name": "disabled",
           "default": false
         },
@@ -8705,6 +8715,9 @@
         "id": "card-number-field"
       },
       {
+        "id": "checkbox-row"
+      },
+      {
         "id": "code-input"
       },
       {
@@ -9376,6 +9389,9 @@
         "id": "checkbox-group"
       },
       {
+        "id": "checkbox-row"
+      },
+      {
         "id": "code-input"
       },
       {
@@ -10015,6 +10031,10 @@
       },
       {
         "id": "checkbox-group",
+        "default": false
+      },
+      {
+        "id": "checkbox-row",
         "default": false
       },
       {
