@@ -4788,9 +4788,9 @@ const EMITTED_AT = (() => {
   return (mode, role) => resolveHex(withOverlay(mode), `${root}.color.${role}`);
 })();
 /** Each mode's `color.background.primary`. */
-/** The default theme's one per-mode lever as it ships (#1729): Brand B's display face. Typed here, never read from the
+/** The default theme's per-mode levers as they ship (#1729, #5204): Brand B's display face and italic headings. Typed here, never read from the
  *  input, so an edit that wrote to a per-mode map it should not touch fails by name. */
-const BRAND_B_LEVERS = JSON.stringify({ 'brand-b-light': { families: { display: 'Clash Display', title: 'Clash Display' } }, 'brand-b-dark': { families: { display: 'Clash Display', title: 'Clash Display' } } });
+const BRAND_B_LEVERS = JSON.stringify({ 'brand-b-light': { families: { display: 'Clash Display', title: 'Clash Display' }, italicDefault: ['display', 'title'] }, 'brand-b-dark': { families: { display: 'Clash Display', title: 'Clash Display' }, italicDefault: ['display', 'title'] } });   // and its italic headings (#5204)
 const EMITTED = Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'].map((m) => [m, EMITTED_AT(m, 'background.primary')]));   // the default theme's Brand B, light and dark (#1729, #4472)
 /** PM1 B (#2321): Palettes always shows Light, so its opacity scale's ink is Light's `color.text.primary`. */
 const EMITTED_LIGHT_INK = EMITTED_AT('light', 'text.primary');
@@ -17378,21 +17378,27 @@ const ITALIC_CHIP = { upright: '[data-p3="italic-choice-upright"]', both: '[data
 const ITALIC_LOADED = { display: 'upright', title: 'upright', body: 'both', label: 'upright', caption: 'upright', eyebrow: 'upright', code: 'upright' };
 /** Each step: the text type, the chip, how it is pressed, and the two lists the saved brand must then hold (undefined:
  *  unset). Worked out by hand from the rule above; step 3 presses the pressed chip and must write nothing. Re-worked for
- *  #5185 slice E's loaded state (no italicDefault): steps 4 and 8 put a heading on Italic only, so Italic only → Upright
- *  and Italic only → Upright + italic stay covered, and the last step leaves the same brand as before. */
+ *  #5185 slice E's loaded state (no italicDefault): steps 4 and 8 put a type on Italic only, so Italic only → Upright
+ *  and Italic only → Upright + italic stay covered, and the last step leaves the same brand as before. Since #5204 Brand
+ *  B's modes set display and title italic, so their Upright + italic is refused (`ITALIC_REFUSED`) and the walk takes
+ *  label and eyebrow instead, the same transitions on types no mode sets. */
 const ITALIC_STEPS = [
   ['caption', 'both', 'key', ['body', 'caption'], undefined],
   ['body', 'only', 'click', ['caption'], ['body']],
   ['body', 'only', 'click', ['caption'], ['body']],
-  ['display', 'only', 'click', ['caption'], ['display', 'body']],
-  ['display', 'both', 'click', ['display', 'caption'], ['body']],
-  ['caption', 'upright', 'click', ['display'], ['body']],
-  ['body', 'upright', 'click', ['display'], undefined],
-  ['title', 'only', 'click', ['display'], ['title']],
-  ['title', 'upright', 'click', ['display'], undefined],
-  ['display', 'upright', 'click', undefined, undefined],
+  ['label', 'only', 'click', ['caption'], ['body', 'label']],
+  ['label', 'both', 'click', ['label', 'caption'], ['body']],
+  ['caption', 'upright', 'click', ['label'], ['body']],
+  ['body', 'upright', 'click', ['label'], undefined],
+  ['eyebrow', 'only', 'click', ['label'], ['eyebrow']],
+  ['eyebrow', 'upright', 'click', ['label'], undefined],
+  ['label', 'upright', 'click', undefined, undefined],
   ['body', 'both', 'click', ['body'], undefined],
 ];
+/** #5204: the text types Brand B's modes set italic in prism3 as loaded, whose Upright + italic chip is refused with
+ *  its reason, and the words of that reason. Literal. */
+const ITALIC_REFUSED = ['display', 'title'];
+const ITALIC_IN_MODE = 'Another mode sets this text type italic, so it has no upright weight there to pair an italic with.';
 const italicBrand = (italics, italicDefault) => {
   const b = JSON.parse(JSON.stringify(BOOT_INPUT));
   if (italics) b.typography.italics = italics; else delete b.typography.italics;
@@ -17442,6 +17448,15 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
       // #3117 (Q3117.1 B): no chip draws a check, pressed or not; the pressed chip's edge shows it (section 3117).
       ok(r.chips.every((c) => c[4] === false), `${where}: row "${r.g}" draws no check on any chip — ${JSON.stringify(r.chips.map((c) => [c[0], c[4]]))}`);
     }
+    // #5204: a type a mode sets italic refuses Upright + italic, by its reason, and only that chip; the rest offer all three.
+    const refused = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="italic-row"]')].map((r) => {
+      const grp = r.querySelector('[data-p3="italic-choice"]');
+      const ids = (grp?.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+      return [r.dataset.group, [...r.querySelectorAll('.p3-btn.p3-chip')].filter((c) => c.disabled).map((c) => c.dataset.value),
+        ids.map((id) => document.getElementById(id)?.textContent?.trim() ?? null)];
+    }));
+    ok(refused.every(([g, off, why]) => ITALIC_REFUSED.includes(g) ? JSON.stringify(off) === '["both"]' && JSON.stringify(why) === JSON.stringify([ITALIC_IN_MODE]) : off.length === 0),
+      `${where}: #5204 Upright + italic is refused on display and title, which Brand B sets italic, with its reason, and on no other type — ${JSON.stringify(refused)}`);
     const s0 = await saved();
     ok(canon(s0) === canon(BOOT_INPUT), `${where}: before any click, the saved brand is prism3 as loaded — ${wireDiff({ input: s0 }, { input: BOOT_INPUT })}`);
     const chipSel = (g, v) => `[data-p3="levers-pane"] [data-p3="italic-row"][data-group="${g}"] ${ITALIC_CHIP[v]}`;

@@ -123,6 +123,10 @@ export type TypeComposite = {
   // composite object for every other category is unchanged. Distinct from `italic`, which marks the
   // paired MODIFIER variant and drives the `-italic` path suffix.
   italicDefault?: true;
+  // #5204 — the modes whose `modeLevers.<mode>.italicDefault` sets this composite's category otherwise than the base:
+  // `true` where the mode makes it italic and the base is upright, `false` the reverse. Absent ⇒ every mode follows
+  // `italicDefault`. Read by `tree.ts`, which hangs the mode's `fontStyle` on the composite's per-mode value.
+  italicDefaultByMode?: Record<string, boolean>;
   // #1368 — a verbatim Figma face pinned for THIS slot (see `FacePin`). Present only on the composites
   // whose (group, weightRole) the brand pinned via `typography.faces`; absent ⇒ the fontStyle is derived
   // from the weight-role numeric as before. Carries the whole pin so the emitter needs no re-lookup.

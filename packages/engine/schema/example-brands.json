@@ -65,13 +65,21 @@
         "families": {
           "display": "Clash Display",
           "title": "Clash Display"
-        }
+        },
+        "italicDefault": [
+          "display",
+          "title"
+        ]
       },
       "brand-b-dark": {
         "families": {
           "display": "Clash Display",
           "title": "Clash Display"
-        }
+        },
+        "italicDefault": [
+          "display",
+          "title"
+        ]
       }
     },
     "surfaces": {

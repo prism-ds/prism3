@@ -189,6 +189,11 @@ export const preloadFonts = async (
  * every brand's mode, is crossed with the cut of every text style bound to the family it feeds. Empty for one brand.
  * The cut is spelled for the file's own family: a brand's family that spells it otherwise is reported unavailable by the
  * preload, never re-spelled here.
+ *
+ * #5204: a cut can have a twin too (`core/font/style/<cat>/<role>`), when a brand sets a category italic
+ * (`modeLevers.<mode>.italicDefault`) or moves its weight. Then a brand switch sets the style's cut as well as its family,
+ * so each brand's mode also loads the pair it resolves to: its family twin's value with its cut twin's value, in that
+ * brand's mode.
  */
 export const brandFamilyFaces = (brand: readonly VarCollectionPlan[], text: TextStylePlan): FontName[] =>
   brandFacesByBrand(brand, text).map(({ family, style }) => ({ family, style }));
@@ -211,10 +216,13 @@ export const modeFamilyFaces = (font: readonly VarCollectionPlan[], text: TextSt
       // #5385: the mode's OWN cut. A text style binds a cut variable (`fontStyleVar`) that a custom mode can move (a
       // weight, an italic), so the cut in this mode is that variable's literal here; the style's baked `fontStyle` is
       // the default mode's, and stands in only where the variable is missing from this collection or aliases.
-      const cuts = new Set(bound.map((r) => {
+      // Both cuts, though (#5204 × #5385): the family row is written before the cut row, so when the family lands, a mode
+      // the apply just added still holds the default mode's cut, and the style re-resolves on that; the mode's own cut
+      // follows once the cut row is written. They differ wherever a mode moves a weight or sets italic.
+      const cuts = new Set(bound.flatMap((r) => {
         const sv = p.rows.find((x) => x.name === r.fontStyleVar);
         const v = sv?.valuesByMode[i];
-        return typeof v === 'string' && !sv?.aliasByMode[i] ? v : r.fontStyle;
+        return typeof v === 'string' && !sv?.aliasByMode[i] ? [v, r.fontStyle] : [r.fontStyle];
       }));
       for (const style of cuts) out.push({ family, style });
     });
@@ -228,14 +236,27 @@ export type BrandFace = FontName & { brand: string };
 /** `brandFamilyFaces`, keeping which brand each face is for (#5355), so a missing one can be named with its brand. */
 export const brandFacesByBrand = (brand: readonly VarCollectionPlan[], text: TextStylePlan): BrandFace[] => {
   const out: BrandFace[] = [];
-  for (const p of brand) for (const row of p.rows) {
-    const m = /^([^/]+)\/brand\/(core\/font\/family\/.+)$/.exec(row.name);
-    if (!m) continue;
-    const fed = `${m[1]}/${m[2]}`;
-    const cuts = [...new Set(text.filter((r) => r.fontFamilyVar === fed).map((r) => r.fontStyle))];
-    row.valuesByMode.forEach((family, i) => {
-      if (typeof family === 'string') for (const style of cuts) out.push({ family, style, brand: p.modes[i] ?? '' });
-    });
+  for (const p of brand) {
+    const twinOf = new Map(p.rows.map((r) => [r.name, r] as const));
+    for (const row of p.rows) {
+      const m = /^([^/]+)\/brand\/(core\/font\/family\/.+)$/.exec(row.name);
+      if (!m) continue;
+      const fed = `${m[1]}/${m[2]}`;
+      const styles = text.filter((r) => r.fontFamilyVar === fed);
+      const cuts = [...new Set(styles.map((r) => r.fontStyle))];
+      row.valuesByMode.forEach((family, i) => {
+        if (typeof family === 'string') for (const style of cuts) out.push({ family, style, brand: p.modes[i] ?? '' });
+      });
+      // #5204: the cut a brand's mode resolves to, when the style's cut has a twin: its family twin with its cut twin.
+      for (const cutVar of new Set(styles.map((r) => r.fontStyleVar))) {
+        const cutTwin = cutVar?.startsWith(`${m[1]}/`) ? twinOf.get(`${m[1]}/brand/${cutVar.slice(m[1].length + 1)}`) : undefined;
+        if (!cutTwin) continue;
+        row.valuesByMode.forEach((family, i) => {
+          const style = cutTwin.valuesByMode[i];
+          if (typeof family === 'string' && typeof style === 'string') out.push({ family, style, brand: p.modes[i] ?? '' });
+        });
+      }
+    }
   }
   return out;
 };
