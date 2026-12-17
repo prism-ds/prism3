@@ -10,12 +10,13 @@
 
 ### How it is held
 
-- `test:chrome` section 9, six `#5291` arms on web at 1600: the brand select lists both brands; the file's own brand has four live segments with dots; Brand B keeps Light checked, with HC light and HC dark held, disabled, tab stop -1, no dot, and the owner's line (typed in the test); ArrowRight skips the held segments; Dark stays Dark across brands and HC light falls to Light. MUTATIONS, each failing by name: `applyHold` no longer disabling a segment with no mode (`brandHeld`, `shell/preview.ts`); `appearanceSegments` never drawing the held segments (`hcNone`, `state/mode-label.ts`).
+- `test:chrome` section 9, six `#5291` arms on web at 1600: the brand select lists both brands; the file's own brand has four live segments with dots; Brand B keeps Light checked, with HC light and HC dark held, disabled, tab stop -1, no dot, and the owner's line (typed in the test); ArrowRight skips the held segments; Dark stays Dark across brands, HC light falls to Light and HC dark falls to Dark (the `hc-` → base step of `brandSel.onchange`; deleting it fails the HC dark arm by name). MUTATIONS, each failing by name: `applyHold` no longer disabling a segment with no mode (`brandHeld`, `shell/preview.ts`); `appearanceSegments` never drawing the held segments (`hcNone`, `state/mode-label.ts`).
 - Sections 3, 9, 11, 16 and 17 and `test-plays-the-data.ts` read the control through the brand select now: `pickMode` and `chooseMode` choose the brand that has a mode first, and section 17's "none clipped" reads the chosen brand's segments against its option's modes.
 
 ### Readings for the owner
 
 - **Q5291.3a, a one-brand file:** built as A, today's control kept. Asked on #5291.
+- **Q5291.4, head layout:** owner decision A (2026-12-17): one row where it fits, wrapping under the title where it does not, as built.
 - **Q5291.3b, a mode that fits none of the four slots** (an unbranded custom mode): built as A, its own segment after the four, under its own label. Asked on #5291.
 - **DRAFT (#5291):** two accessible names, "Brand" on the select and "Appearance" on the segments. The mocks draw no visible label.
 - **A missing HC segment is drawn held only for a brand with no high-contrast mode at all.** With dark off, a brand keeps HC light and has no HC dark segment, since the held line would be false for it.
