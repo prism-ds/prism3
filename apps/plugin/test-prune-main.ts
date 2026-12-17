@@ -412,33 +412,35 @@ ok(ended >= 0 && after.some((m) => m.done === true),
 }
 
 // #5262 (owner decision (b), 2026-12-11) — CLEAN UP JUDGES AGAINST THE BRAND THE FILE HOLDS, NOT THE ONE OPEN IN THE
-// PANEL. The owner's template: the file holds Prism3's preset (display and title at `default`, #5205) and still carries
+// PANEL. The owner's template: the file holds Prism3's preset (display and title at one role, #5205: `max` since #5384) and still carries
 // a `display/3xl/emphasis` from the preset before it, while the panel's brand ships display and title at `emphasis` and
 // `strong`. Both directions, typed here from that file and never read from a plan (docs/34):
-//   · nothing the file's brand writes is listed, though the panel's brand does not write it (the `…/default` items);
+//   · nothing the file's brand writes is listed, though the panel's brand does not write it (the `…/max` items);
 //   · what the file's brand no longer writes is listed, though the panel's brand writes it (`display/3xl/emphasis`).
 // Then a file that holds no brand, and one whose brand this build can't read: nothing is listed, and the line says why.
 {
   const X: BrandInput = brandFromDesignMd(readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8'));
-  // The panel's brand takes Inter for display and title: since #5224 a weight a known face lacks is refused, and the preset's
-  // Instrument Serif has no 500. Inter has them, so Y still plans display and title at emphasis and strong.
-  const Y = { ...X, typography: { ...X.typography, families: { ...X.typography.families, display: 'Inter', title: 'Inter' }, weights: { display: ['emphasis', 'strong'], title: ['emphasis', 'strong'] } } } as BrandInput;
+  // The panel's brand takes Inter for display and title: since #5224 a weight a known face lacks is refused, and the
+  // preset's faces lack 500 (Instrument Serif, Brand B's since #5384, has only 400). Inter has them, so Y still plans
+  // display and title at emphasis and strong, in Brand B's modes too.
+  const Y = { ...X, typography: { ...X.typography, families: { ...X.typography.families, display: 'Inter', title: 'Inter' }, weights: { display: ['emphasis', 'strong'], title: ['emphasis', 'strong'] } },
+    modeLevers: Object.fromEntries(Object.entries(X.modeLevers ?? {}).map(([m, l]) => [m, { ...l, families: { ...l?.families, display: 'Inter', title: 'Inter' } }])) } as BrandInput;
   for (const b of [X, Y]) for (const r of themePlans(b).textPlan) {
     if (!file.faces.some((f) => f.family === r.fontFamilyPrimary && f.style === r.fontStyle)) file.faces.push({ family: r.fontFamilyPrimary, style: r.fontStyle });
   }
   const ax = await send({ type: 'apply-theme', input: X }, ['apply-result']);
   if (ax?.type !== 'apply-result') throw new Error(`premise: Apply Theme of Prism3's preset did not answer (${JSON.stringify(ax)?.slice(0, 300)})`);
   const textNames = (): string[] => (file as any).styles.text.map((st: any) => String(st.name));
-  if (!textNames().includes('display/3xl/default') || textNames().includes('display/3xl/emphasis')) throw new Error(`premise: Prism3's preset writes display/3xl/default and not …/emphasis (${JSON.stringify(textNames().filter((n) => n.startsWith('display/3xl')))})`);
+  if (!textNames().includes('display/3xl/max') || textNames().includes('display/3xl/emphasis')) throw new Error(`premise: Prism3's preset writes display/3xl/max and not …/emphasis (${JSON.stringify(textNames().filter((n) => n.startsWith('display/3xl')))})`);
   const leftover = file.createTextStyle();
   leftover.name = 'display/3xl/emphasis';
   const pv = await send({ type: 'prune', input: Y, confirm: false }, ['prune-result']);
   const styles: string[] = (pv?.groups?.styles ?? []).flatMap((g: any) => (g.kind === 'text' ? g.names : []));
   const vars: string[] = (pv?.groups?.variables ?? []).flatMap((g: any) => g.names);
-  const DEFAULT = /^(display|title)\/[^/]+\/default$|font\/style\/(display|title)\/default$|font-fluid\/(display|title)\/[^/]+\/default$/;
+  const DEFAULT = /^(display|title)\/[^/]+\/max$|font\/style\/(display|title)\/max$|font-fluid\/(display|title)\/[^/]+\/max$/;
   const heading = (n: string): boolean => /^(display|title)\/|font\/style\/(display|title)\/|font-fluid\/(display|title)\//.test(n);
   ok(pv?.type === 'prune-result' && pv.applied === false && !styles.some((n) => DEFAULT.test(n)) && !vars.some((n) => DEFAULT.test(n)),
-    `#5262 main/prune judges the file's brand: with the panel's display and title weights at emphasis and strong, nothing the file's brand writes is listed, none of its display/title …/default styles or variables (listed: ${JSON.stringify([...styles, ...vars].filter(heading))})`);
+    `#5262 main/prune judges the file's brand: with the panel's display and title weights at emphasis and strong, nothing the file's brand writes is listed, none of its display/title …/max styles or variables (listed: ${JSON.stringify([...styles, ...vars].filter(heading))})`);
   ok(styles.includes('display/3xl/emphasis'),
     `#5262 main/prune lists what the file's brand no longer writes, though the panel's brand writes it: display/3xl/emphasis (listed: ${JSON.stringify(styles.filter(heading))})`);
   const NS = 'prism3', KEY = 'brandInput';

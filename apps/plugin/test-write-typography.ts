@@ -711,9 +711,10 @@ ok(fresh.byOrigin.crossed === 0 && fresh.byOrigin.file === 0 && fresh.loaded ===
 // would pass with the reconciliation deleted (docs/34 shape 1).
 // Since #5185 slice E the house brand sets its headings upright in Instrument Serif (one weight, 400), so these blocks
 // keep the case they were written for on a fixture: Prism3 with its pre-#5185 Playfair Display italic headings, at the
-// 500/600 heading weights it shipped until decision 3 on #5205 (2026-12-09).
+// 500/600 heading weights it shipped until decision 3 on #5205 (2026-12-09). Brand B's modes take Playfair too: since
+// #5384 their own face is Instrument Serif, which has no 500 or 600.
 const p3Input = exampleBrands()['prism3'] as BrandInput;
-const PLAYFAIR_P3 = { ...p3Input, typography: { ...p3Input.typography, families: { ...p3Input.typography?.families, display: 'Playfair Display', title: 'Playfair Display' }, italicDefault: ['display', 'title'], weights: { ...p3Input.typography?.weights, display: ['emphasis', 'strong'], title: ['emphasis', 'strong'] } } } as BrandInput;
+const PLAYFAIR_P3 = { ...p3Input, modeLevers: Object.fromEntries(Object.entries(p3Input.modeLevers ?? {}).map(([m, l]) => [m, { ...l, families: { ...(l as any)?.families, display: 'Playfair Display', title: 'Playfair Display' } }])), typography: { ...p3Input.typography, families: { ...p3Input.typography?.families, display: 'Playfair Display', title: 'Playfair Display' }, italicDefault: ['display', 'title'], weights: { ...p3Input.typography?.weights, display: ['emphasis', 'strong'], title: ['emphasis', 'strong'] } } } as BrandInput;
 {
   const PLAYFAIR = ['Regular', 'Italic', 'Medium', 'Medium Italic', 'SemiBold', 'SemiBold Italic', 'Bold', 'Bold Italic',
     'ExtraBold', 'ExtraBold Italic', 'Black', 'Black Italic'];

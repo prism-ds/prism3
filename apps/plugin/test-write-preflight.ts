@@ -658,10 +658,10 @@ for (const c of ['skip', 'rename'] as const) {
 // first apply made cleared, so only the second apply could bind them again. Names are literals.
 {
   const BLUR = 'pds3/blur/glass';
-  // Display ships `default` only since decision 3 on #5205 (`emphasis` and `strong` before).
-  const SIZE = 'pds3/font-fluid/display/3xl/default';
+  // Display ships one role since decision 3 on #5205 (`emphasis` and `strong` before): `max` since #5384 (`default` before).
+  const SIZE = 'pds3/font-fluid/display/3xl/max';
   const FAMILY = 'pds3/core/font/family/display';
-  const STYLE = 'pds3/core/font/style/display/default';
+  const STYLE = 'pds3/core/font/style/display/max';
   const f = new FileShim();
   await apply(f);
   const retyped = [BLUR, SIZE, FAMILY, STYLE].map((n) => f.vars.find((v) => v.name === n));
@@ -678,17 +678,17 @@ for (const c of ['skip', 'rename'] as const) {
   const blurBound = (glass?.effects ?? []).filter((e: any) => e.boundVariables?.radius);
   ok(!!glass && glass.effects.length > 0 && blurBound.length === 0,
     `Q112 skip blur radius: the glass style keeps its literal radius, bound to nothing (${JSON.stringify(blurBound.map((e: any) => e.boundVariables))})`);
-  const hero = f.styles.text.find((x) => x.name === 'display/3xl/default');
+  const hero = f.styles.text.find((x) => x.name === 'display/3xl/max');
   ok(!!hero && hero.bound.fontSize === undefined,
-    `Q112 skip text fontSize: display/3xl/default binds no font size (${hero?.bound.fontSize ?? 'none'})`);
+    `Q112 skip text fontSize: display/3xl/max binds no font size (${hero?.bound.fontSize ?? 'none'})`);
   ok(!!hero && hero.bound.fontFamily === undefined,
-    `Q112 skip text fontFamily: display/3xl/default binds no font family (${hero?.bound.fontFamily ?? 'none'})`);
+    `Q112 skip text fontFamily: display/3xl/max binds no font family (${hero?.bound.fontFamily ?? 'none'})`);
   ok(!!hero && hero.bound.fontStyle === undefined,
-    `Q112 skip text fontStyle: display/3xl/default binds no font style (${hero?.bound.fontStyle ?? 'none'})`);
+    `Q112 skip text fontStyle: display/3xl/max binds no font style (${hero?.bound.fontStyle ?? 'none'})`);
   // The control: a text style none of the four is bound to still binds, so the arms above are not blind.
-  const other = f.styles.text.find((x) => x.name === 'display/2xl/default');
-  ok(!!other && other.bound.fontSize === 'pds3/font-fluid/display/2xl/default',
-    `Q112 skip references (control): display/2xl/default still binds its own font size (${other?.bound.fontSize ?? 'none'})`);
+  const other = f.styles.text.find((x) => x.name === 'display/2xl/max');
+  ok(!!other && other.bound.fontSize === 'pds3/font-fluid/display/2xl/max',
+    `Q112 skip references (control): display/2xl/max still binds its own font size (${other?.bound.fontSize ?? 'none'})`);
 }
 
 // ── PRUNE AFTER A RENAME (#3558) ──
@@ -748,16 +748,16 @@ for (const c of ['skip', 'rename'] as const) {
 // ── A SKIPPED SIZE KEEPS THE STYLE'S SIZE (#3557) ──
 // A text style whose size variable is skipped binds nothing for its size, so it must carry the size as a literal, never
 // the host's default 12. A hand-made `type-sets` collection, skipped whole: every fluid size is skipped. The expected
-// size is a literal: type-sets' modes are desktop then mobile, and display/3xl/default is 160 on desktop and 48 on
+// size is a literal: type-sets' modes are desktop then mobile, and display/3xl/max is 160 on desktop and 48 on
 // mobile. The first mode is the collection's default, what the binding resolved to by default, so 160.
 {
   const f = new FileShim();
   f.addCollection('type-sets');
   f.writes = [];
   const { guarded: g } = await applyWith(f, { 'collection:type-sets': 'skip' });
-  const hero = f.styles.text.find((x) => x.name === 'display/3xl/default');
+  const hero = f.styles.text.find((x) => x.name === 'display/3xl/max');
   ok(g.ok && !!hero && hero.bound.fontSize === undefined && hero.fontSize === 160,
-    `#3557 skip type-sets: display/3xl/default binds no size and keeps 160, the size its variable resolved to in the first mode (${g.ok ? `${hero?.fontSize} bound to ${hero?.bound.fontSize ?? 'nothing'}` : 'refused'})`);
+    `#3557 skip type-sets: display/3xl/max binds no size and keeps 160, the size its variable resolved to in the first mode (${g.ok ? `${hero?.fontSize} bound to ${hero?.bound.fontSize ?? 'nothing'}` : 'refused'})`);
   const stranded = f.styles.text.filter((x) => x.bound.fontSize === undefined && (x.fontSize === undefined || x.fontSize === 12));
   ok(g.ok && f.styles.text.length > 0 && stranded.length === 0,
     `#3557 skip type-sets: no text style is left with no size binding at the host default 12 (${stranded.length} of ${f.styles.text.length}: ${stranded.slice(0, 3).map((x) => x.name).join(', ') || 'none'})`);

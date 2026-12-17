@@ -159,7 +159,7 @@ ok(ty() === with3({}), `#3878: removeLibraryFace(roboto) on the last face unsets
 console.log('\n3. Weights: the role numbers per mode, and each category\'s shipped roles with their locks');
 reset();
 T.setWeightRole('light', 'strong', 700);
-ok(ty() === with3({ weightRoles: { emphasis: 500, strong: 700 } }) && takes() && engine().weightRoles.find((w) => w.role === 'strong')?.value === 700,
+ok(ty() === with3({ weightRoles: { emphasis: 500, strong: 700, max: 700 } }) && takes() && engine().weightRoles.find((w) => w.role === 'strong')?.value === 700,
   `setWeightRole(light, strong, 700) writes typography.weightRoles.strong and the engine resolves 700 (${JSON.stringify((store.brandState.typography as any).weightRoles)})`);
 T.setWeightRole('light', 'strong', 600);
 ok(pristine(), 'setWeightRole(light, strong, 600) returns the brand to the bytes it was loaded with');
@@ -168,15 +168,15 @@ ok(JSON.stringify(store.brandState.modeLevers) === '{"dark":{"weights":{"strong"
 T.setWeightRole('dark', 'strong', undefined);
 ok(pristine(), 'setWeightRole(dark, strong, reset) prunes back to the brand as loaded');
 const ORDER = ['subtle', 'default', 'emphasis', 'strong', 'max'];
-// Prism3's display and title ship `default` only since the owner's decision 3 on #5205 (2026-12-09). Since #5224 the
-// tick is on body (Inter, which has 300): display is Instrument Serif, which has only 400, so the engine refuses subtle
-// there and the Type page disables that box. Body ships its default set, `default` and `strong`.
+// Prism3's display and title ship one role since the owner's decision 3 on #5205 (2026-12-09): `max`, DM Sans at 700,
+// since #5384. Since #5224 the tick is on body (Inter, which has 300), so a display face's weights can't refuse it. Body
+// ships its default set, `default` and `strong`.
 T.toggleCategoryWeight('body', 'subtle', ORDER, new Set(['default', 'strong']));
-ok(ty() === with3({ weights: { display: ['default'], title: ['default'], body: ['subtle', 'default', 'strong'] } }) && takes(),
+ok(ty() === with3({ weights: { display: ['max'], title: ['max'], body: ['subtle', 'default', 'strong'] } }) && takes(),
   `toggleCategoryWeight(body, subtle) ticks subtle in role order (${JSON.stringify((store.brandState.typography as any).weights)})`);
 T.setCategoryWeights('body', []);
 T.setCategoryWeights('display', []);
-ok(ty() === with3({ weights: { title: ['default'] } }), `setCategoryWeights(display, []) UNSETS the category's key (${JSON.stringify((store.brandState.typography as any).weights)})`);
+ok(ty() === with3({ weights: { title: ['max'] } }), `setCategoryWeights(display, []) UNSETS the category's key (${JSON.stringify((store.brandState.typography as any).weights)})`);
 const labelLock = T.categoryWeightLock('label', 'emphasis', new Set(['emphasis']));
 ok(!!labelLock && labelLock.startsWith('Label always ships emphasis — ') && labelLock.endsWith('.'),
   `categoryWeightLock(label, emphasis) refuses: label keeps emphasis (${labelLock})`);
@@ -634,8 +634,8 @@ ok(JSON.stringify(playfair) === '[400,500,600,700,800,900]', `knownWeightsOf("Pl
 }
 
 console.log('\n10. The type sample\'s display line (#1942, owner decisions Q67, Q76): display.md.strong, else the largest display style');
-// Prism3 itself lacks `display.md.strong` since the owner's decision 3 on #5205 (display ships `default` only), so its
-// own sample opens on the fallback, `display.3xl.default`. The strong arm runs on Prism3 with display set back to
+// Prism3 itself lacks `display.md.strong` since the owner's decision 3 on #5205 (display ships one role, `max` since
+// #5384), so its own sample opens on the fallback, `display.3xl.max`. The strong arm runs on Prism3 with display set back to
 // emphasis and strong (on Playfair Display, #5224), and the second fallback is fed here: that typography with every `display.md.*` style taken
 // out, which leaves sm, lg, xl, 2xl and 3xl. EXPECTED is worked out by hand from the
 // default theme's display ramp: 3xl is 160px, the largest, and `display.3xl.emphasis` is its first style at that
@@ -643,8 +643,8 @@ console.log('\n10. The type sample\'s display line (#1942, owner decisions Q67, 
 {
   reset();
   const plain = engine();
-  ok(typeSamplePicks(plain)[0]?.path === 'display.3xl.default',
-    `Prism3, display at default only, has no display.md.strong: the sample opens with the largest display style, display.3xl.default (drew ${typeSamplePicks(plain)[0]?.path})`);
+  ok(typeSamplePicks(plain)[0]?.path === 'display.3xl.max',
+    `Prism3, display at max only, has no display.md.strong: the sample opens with the largest display style, display.3xl.max (drew ${typeSamplePicks(plain)[0]?.path})`);
   // Since #5224 a display set naming 500 and 600 needs a display face that has them: Instrument Serif has only 400, and
   // the engine refuses the pick. Playfair Display (400 to 900), Prism3's display face before #5185 slice E, has both.
   T.setFamily('light', 'display', 'Playfair Display');
