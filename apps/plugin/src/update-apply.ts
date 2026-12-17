@@ -58,7 +58,8 @@ import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
 import { blockHeadersLines, placeBlockHeaders, type BlockHeaderApi, type BlockHeaderDue } from './page-header';
 import { readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type FurnitureOutcome } from './canvas-furniture';
-import { docPanelReaches, readPanelTag, type PanelApi, type PNode } from './doc-panel';
+import { rerecordSpecPanels } from './spec-panel';
+import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { RETAINED_KEY, REACTIONS, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
@@ -272,6 +273,10 @@ export type ApplyResult = {
   refusedAll?: string;
   /** #5389: how many members' earlier records were stored upgraded before the first set was written (`writeUpgrade`). */
   upgraded?: number;
+  /** #4097: how many usage and spec panels that read unedited were recorded again in the current print form before the
+   *  first set was written. Bookkeeping, not a change to the file: it is never counted among what the run wrote, and a
+   *  receipt line names only what changed. */
+  rerecorded?: number;
   /** #3697 L1: the run threw after it began writing, with this message. `outcomes` and the rest hold what was done
    *  before the throw, so the caller records the sets that finished. */
   failed?: string;
@@ -1313,6 +1318,10 @@ export const applyUpdate = async (
       if (!rec || (rec.id && rec.id !== idOf(m)) || !needsUpgrade(rec)) continue;
       if ((await writeUpgrade(m)).length) res.upgraded = (res.upgraded ?? 0) + 1;
     }
+    // #4097 (Q4097 A): a usage or spec panel of the set that reads unedited is recorded again in the current print form,
+    // so an older print stops reading "(edited)" at the next change. The same pass, the same place: before any set is written.
+    const again = (await rerecordDocPanels(host as unknown as Pick<PanelApi, 'root'>, live as unknown as PNode)) + (await rerecordSpecPanels(host as unknown as Pick<PanelApi, 'root'>, live as unknown as PNode));
+    if (again) res.rerecorded = (res.rerecorded ?? 0) + again;
   }
   for (const [i, { t, p, live, stampOnly, carryOnly, descOnly }] of ready.entries()) {
     // #3170 Q3170.4 A: "Stop after <set>" is read at each boundary, so the set before it is finished and this one untouched.

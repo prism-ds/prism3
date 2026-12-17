@@ -980,6 +980,28 @@ const recordOf = (m: Node) => JSON.parse(pdOfMember(m, BASELINE_KEY)) as { nodes
     `#5389/overwritten: the overwritten member's record is rewritten, and the next check is clean (${JSON.stringify(post.counts)}, ${JSON.stringify(post.handEdits)})`);
 }
 {
+  // #4097 (Q4097 A): MEMBERS WRITTEN BEFORE #4070'S FIX CONVERGE ON AN UPDATE. Records from before `inst` (and the field
+  // digest) read a nested set's property change as a hand edit on every member (`#4070 nested/written before`). An Update
+  // that reads the members current stores their records in the new form, so the NEXT change to the nested set's
+  // properties reads clean, with no Overwrite. Mutation: the pre-pass's `writeUpgrade` dropped (`update-apply.ts`) →
+  // `#4097/members converge`.
+  const stale = await nestedWorld();
+  for (const m of membersOf(stale.lists)) earlierRecord(m);
+  (stale.items.editComponentProperty as (k: string, v: { name: string }) => string)(textProp(stale.items), { name: 'caption' });
+  const read = (await previewUpdate(stale.file, [{ def: 'list', plans: stale.list }])).sets[0];
+  ok(read.counts.handEdited === 12, `#4097 premise: with no Update between, a rename on List.Item reads as a hand edit on all 12 List members of an earlier record (${JSON.stringify(read.counts)})`);
+  const w = await nestedWorld();
+  for (const m of membersOf(w.lists)) earlierRecord(m);
+  const items = plansOf('list-item').map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root.bound as Record<string, string>).itemSpacing = 'space/999'; return q; });
+  const targets = [{ def: 'list-item', plans: items }, { def: 'list', plans: w.list }];
+  const pre = await previewUpdate(w.file, targets);
+  await applyUpdate(w.file, w.api as any, targets, previewHashOf(pre));
+  (w.items.editComponentProperty as (k: string, v: { name: string }) => string)(textProp(w.items), { name: 'caption' });
+  const after = (await previewUpdate(w.file, [{ def: 'list', plans: w.list }])).sets[0];
+  ok(after.counts.handEdited === 0 && after.counts.current === 12 && membersOf(w.lists).every((m) => !!recordOf(m).inst?.['items/item1']),
+    `#4097/members converge: after an Update, the next rename on List.Item leaves all 12 List members current, their records holding \`inst\` (${JSON.stringify(after.counts)})`);
+}
+{
   // KEPT, ON A CURRENT RECORD: the edit kept by an update that rewrote its member keeps its field digest, so the next
   // check still names the field (#5266), never "no recorded field differs".
   const w = await world(TAG);

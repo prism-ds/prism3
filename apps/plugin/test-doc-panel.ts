@@ -264,7 +264,7 @@ import { componentDefs, docSections, MAINTAINER_REGISTER, NAMES_A_TOOL, type Com
 import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
 import { fixHostMethods, makeShim, type Node } from './component-shim';
-import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, firstLineKey, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
+import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, firstLineKey, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, rerecordDocPanels, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
 import { dueOf, entryFor, readLedger, recordSets, type LedgerEntry } from './src/as-built-ledger';
 import { RELEASES } from './src/library-about';
 import { EXECUTOR_REVISION } from './src/executor-revision';
@@ -2732,6 +2732,45 @@ section('format due/… — Update file offers and redraws a panel drawn by an o
     && JSON.stringify(c.after.dialog) === '{"state":"current"}' && again.length === 0,
     `format due/blocked: a lead set whose panel draw is still blocked is offered once, the apply acts on it without drawing, and the next read is current, so it is not offered again`,
     `read ${JSON.stringify(c.read)}, checked ${JSON.stringify(c.checked)}, panels ${c.due}, on page ${c.all.length}, outcomes ${JSON.stringify(c.outcomes)}, after ${JSON.stringify(c.after)}`);
+}
+
+/* ── #4097: a panel that reads unedited is recorded again in the current print form by an Update ─────────────── */
+section('#4097/… — Update records an unedited older-form panel again, and never one a designer edited');
+{
+  // A usage panel drawn from today's plan (so not due, and never redrawn) whose print is in the fourth form, as every panel
+  // drawn before #4470 is. An Update that runs on its set writes the fifth form beside it, in place: the same node, its
+  // plan and name untouched. An edited panel's print is left as recorded, so the edit still reads. Mutations
+  // (`update-apply.ts`, the pre-pass before the first write): the `rerecordDocPanels` call dropped → `#4097/rerecorded`;
+  // (`doc-panel.ts`) `rerecordPrint`'s `printMatches` guard dropped → `#4097/edited kept`.
+  const run = async (label: string, edit?: (old: N) => void) => {
+    const p = page(`↳ #4097 ${label}`);
+    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+    const set = sets[sets.length - 1];
+    p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
+    for (const m of set.children) members.set(String(m.id), m);
+    const panels = host([p]);
+    const uh = fixHostMethods({ ...api, root: fixHostMethods({ ...(api.root as object), findAllWithCriteria: (c: never) => labelHost(panels).root.findAllWithCriteria(c) }) }) as unknown as UpdateHost & PanelApi & FurnitureApi;
+    const d = componentDefs.find((x) => x.id === 'dialog')!;
+    await drawDocPanel(uh, set, d, { names });
+    const old = panelsOn(p)[0];
+    const v4 = await printV4(old);
+    old.setSharedPluginData!('prism3', 'docPanelPrint', v4);
+    edit?.(old);
+    const targets: UpdateTarget[] = [{ def: 'dialog', plans: plansOf('dialog'), doc: { def: d, names } }];
+    const pre = await previewUpdate(uh, targets);
+    const res = await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), {});
+    return { old, v4, pre, res, all: panelsOn(p), now: String(old.getSharedPluginData!('prism3', 'docPanelPrint')) };
+  };
+  const a = await run('unedited');
+  ok(a.v4.startsWith('4:') && !a.pre.sets[0]?.furniture?.panels,
+    `#4097 premise: the panel is in the fourth form and its plan is current, so the check offers no panel (${a.v4.slice(0, 2)}, ${a.pre.sets[0]?.furniture?.panels})`);
+  ok(a.now.startsWith('5:') && a.now === await panelPrint(a.old) && a.old.removed !== true && a.all.length === 1 && a.all[0] === a.old && a.res.rerecorded === 1,
+    `#4097/rerecorded: an Update that reads the panel unedited writes its print in the fifth form, in place, on the same node (${a.now.slice(0, 2)}, ${a.all.length} panel(s), rerecorded ${a.res.rerecorded})`);
+  ok(a.res.outcomes.every((o) => o.updated.length === 0 && !o.refused) && !String(a.old.name).endsWith('(edited)'),
+    `#4097/no claim: the re-record is not counted as a write: no member updated, no outcome refused, the panel's name unchanged (${JSON.stringify(a.res.outcomes.map((o) => o.updated.length))})`);
+  const b = await run('edited', (old) => { walk(old).find((c) => c.type === 'TEXT' && String(c.characters).length > 20)!.characters = 'Our dialogs always confirm before deleting.'; });
+  ok(b.now === b.v4 && !b.res.rerecorded && texts(b.old).includes('Our dialogs always confirm before deleting.'),
+    `#4097/edited kept: a panel a designer edited keeps the print it was recorded with, so the edit still reads (${b.now.slice(0, 2)}, rerecorded ${b.res.rerecorded})`);
 }
 
 /* ── orphan: a deleted set's panels before its def is built again ─────────────────────────────────────── */
