@@ -148,7 +148,8 @@ section('map — the per-def reaction map, literal (owner decision Q238 A, part 
     // disabled member (the inactive end) carries none.
     'pagination-item': [87, 30, 45],
     // #2669: the Slider, 3 sizes × 2 types × (rest → hover, rest → pressed, hover → pressed); its Thumb, 3 sizes of the same.
-    'slider': [30, 12, 18], '_slider-thumb': [15, 6, 9],
+    // #5441: × 4 header values, each row the same three reactions.
+    'slider': [120, 48, 72], '_slider-thumb': [15, 6, 9],
     // #2428 (owner decision Q344): Code input's cell, 4 sizes × 2 statuses × 6 states (error is its status axis since
     // Q-CC1 A, #3554). No pressed look: While pressing goes to the active cell (focus-visible). 4 sizes × 2 statuses ×
     // (rest → hover, rest → active, hover → active), each within its status.

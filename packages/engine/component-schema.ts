@@ -4226,13 +4226,24 @@ export type State = (typeof STATES)[number];
  * sides carry the stroke; `inset` is whether a control keeps its inline padding; `placement` is where a layer sits
  * over the page it covers. None says "rounded and closed, or square and open at the sides". An AUTHORING axis.
  * `lint-axis-values.ts` carries the two values as a `sole` set.
+ *
+ * ── `header`: THE THIRTY-FIFTH NAME, FOR SLIDER (#5441, owner decision of 2026-12-16; the name is a DRAFT reading) ──
+ *
+ * `header` (`both | label | value | none`) is WHAT A CONTROL DRAWS IN THE ROW ABOVE IT: Slider's label, its value text,
+ * both on one line, or no row. Two switches could not give that on the host: a frame whose children are all hidden
+ * keeps its size, so the slider kept an empty band above the track with both off (#5441, as Textarea's footer did in
+ * #5424). It clears the bar with the nearest defeated: `footer` is what sits UNDER a part (a dialog's actions, a
+ * field's message and count), and a slider's header is above its track; `labeled` is whether a control shows its word
+ * beside its icon, a two-value yes or no, while this also draws a value with no label; `layout` is how a part arranges
+ * children that are all there. None says "label, value, both or neither, above". An AUTHORING axis, Figma only: in
+ * code `hideLabel` and `showValue` are the API. `lint-axis-values.ts` carries the four values as a `sole` set.
  */
 export const VARIANT_AXES = [
   'size', 'intent', 'appearance', 'tone',
   'width', 'style', 'indicator', 'offset', 'selection',
   'name', 'surface', 'weight', 'value', 'intensity', 'ratio',
   'status', 'emphasis', 'shape', 'type', 'direction', 'inset', 'orientation', 'alignment', 'expansion', 'iconPosition',
-  'placement', 'footer', 'layout', 'labeled', 'kind', 'path', 'separator', 'provider', 'edge',
+  'placement', 'footer', 'layout', 'labeled', 'kind', 'path', 'separator', 'provider', 'edge', 'header',
 ] as const;
 
 /** One member of the closed axis-NAME vocabulary. Values are not constrained — see `VARIANT_AXES`. */

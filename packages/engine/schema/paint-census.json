@@ -735,14 +735,14 @@
     },
     "slider": {
       "set": {
-        "members": 30,
-        "assignments": 180,
-        "sha256": "7228d8b2ee37c0e5fb1f24515d22614a58b9fc50275431657b9afb31ec2fb96e"
+        "members": 120,
+        "assignments": 660,
+        "sha256": "24d8d0d6aa31a1270d38a438fb1ad75b1b176926499968f465e16fd1214417a9"
       },
       "grid": {
-        "members": 30,
-        "assignments": 180,
-        "sha256": "fd0072ad203afc3627c9e01a6b5d4b3ac6b26e84851152cbe87158b0f5f20a62"
+        "members": 120,
+        "assignments": 660,
+        "sha256": "f0722b659d4b77721c1ee5fe5fb9a4c27c49fa63c829b0ab73da65fe39e82dff"
       }
     },
     "code-input-cell": {
