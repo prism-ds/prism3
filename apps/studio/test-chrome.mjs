@@ -19264,7 +19264,9 @@ for (const host of ['web', 'figma']) {
   for (const w of [1280, 640, 380]) {
     const where = `#1821 ${host} ${w}`;
     const narrow = w <= 560;
-    const { ctx, page, errors } = await open({ host, theme: 'light', w, h: 900 });
+    // #5291: this arm reads the radios-to-select fit, which a file with an added brand no longer draws (it draws the brand
+    // select over segments), so it runs on a one-brand example.
+    const { ctx, page, errors } = await open({ host, theme: 'light', w, h: 900, brand: 'aurora' });
     let cases = 0, step = 'open';
     try {
       step = `choose ${CS_MODE} on color-fills`;
@@ -19521,6 +19523,8 @@ for (const [theme, H] of [['light', 420], ['dark', 420], ['light', 300]]) {
 }
 } // 38
 // =============================================================================================
+// #5291: this arm reads the select the fit draws, which a file with an added brand does not (it draws the brand select over
+// segments), so it runs on a one-brand example.
 // 41. #2383: the preview header's mode select shows its whole selected label, and the header never runs sideways
 // =============================================================================================
 // Both hosts, both chrome themes, at 640, 800, 380 and 1280; on Palettes (held to Light, #2321), Interactive and Surfaces &
@@ -19590,7 +19594,7 @@ for (const host of ['web', 'figma']) {
     for (const w of MS_WIDTHS) {
       const where = `#2383 ${host} ${theme} ${w}`;
       const narrow = w <= 560;
-      const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+      const { ctx, page, errors } = await open({ host, theme, w, h: 900, brand: 'aurora' });
       const toPreview = async () => { if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]')); };
       const toSettings = async () => { if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]')); };
       const settle = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
