@@ -32033,7 +32033,8 @@ console.log(`\n#4187 — Color levers at 1280: one picker column, a name that cu
 // and Foreground's Inverse group, which has one row with a contrast target, shows a ratio on all three of its rows while the
 // page group, which has none, shows none. ACTUAL is the page at 1280 × 800.
 // MUTATION: delete the `.p3-fillrow:has(> .p3-btn.p3-pick)` rule in chrome.css → the picker-column arms fail by list name;
-// `tokenLabel` without `direction: rtl` → the name arm; `rows('foreground', …, true)` without its flag → the ratio arm.
+// `tokenLabel` without `direction: rtl` → the name arm; `rows('foreground', …, true)` without its flag → the ratio arm;
+// the fallback ratio measured on `#ffffff` instead of the group's ground → the ratio-value arm, in Dark.
 for (const theme of ['light', 'dark']) {
   const where = `4187 web ${theme} 1280`;
   const { ctx, page, errors } = await open({ host: 'web', theme, w: 1280, h: 800 });
@@ -32069,6 +32070,34 @@ for (const theme of ['light', 'dark']) {
     });
     ok(fg.page.length === 3 && fg.page.every((x) => !x), `${where}: Foreground's page group has no contrast target and shows no ratio (read ${JSON.stringify(fg.page)})`);
     ok(fg.inverse.length === 3 && fg.inverse.every(Boolean), `${where}: Foreground's Inverse group shows a ratio on all three rows (read ${JSON.stringify(fg.inverse)})`);
+    // The VALUE of each Inverse ratio (reviewer C's should-fix, #5504). EXPECTED is not the code under test: WCAG contrast
+    // worked here from the swatches' painted colors, the Inverse row's swatch on the Page background's `background.primary`
+    // swatch, the ground Tertiary's own contrast target names, floored to two places as every surface prints one. ACTUAL
+    // is the picker button's `.p3-pick-ratio` text. Tertiary's ratio is the engine's own, so it is also the check that this
+    // oracle agrees with the engine. Both modes: in Light the ground is white, so only Dark tells a fixed `#ffffff` ground
+    // from the right one.
+    const lum = (rgb) => { const f = (c) => { const x = c / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]); };
+    const wcag = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+    for (const mode of ['light', 'dark']) {
+      await chooseMode(page, mode);
+      const read = await page.evaluate(() => {
+        const rgbOf = (el) => (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+        const pane = document.querySelector('[data-p3="levers-pane"]');
+        const ground = pane.querySelector('[data-p3="lever-surfaces"] [data-p3="surface-row"][data-role="background.primary"] .p3-fill-sw');
+        const rows = Object.fromEntries(['inverse.foreground.primary', 'inverse.foreground.secondary', 'inverse.foreground.tertiary'].map((r) => {
+          const row = pane.querySelector(`[data-p3="foreground-rows"] .p3-fillrow[data-role="${r}"]`);
+          return [r, { sw: row ? rgbOf(row.querySelector('.p3-fill-sw')) : null, shown: row?.querySelector('.p3-pick-ratio')?.textContent ?? null }];
+        }));
+        return { ground: ground ? rgbOf(ground) : null, rows };
+      });
+      ok(!!read.ground && read.ground.length === 3, `${where} ${mode}: the Page background's Primary swatch is read as the ground (read ${JSON.stringify(read.ground)})`);
+      for (const [role, r] of Object.entries(read.rows)) {
+        const want = r.sw && read.ground ? Math.floor(wcag(r.sw, read.ground) * 100 + 1e-9) / 100 : null;
+        const got = r.shown ? parseFloat(r.shown) : null;
+        ok(want !== null && got !== null && /^\d+\.\d\d:1$/.test(r.shown) && Math.abs(got - want) < 0.011,
+          `${where} ${mode}: ${role} reads its ratio on the page ground, ${want?.toFixed(2)}:1 (read ${JSON.stringify(r.shown)})`);
+      }
+    }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);
