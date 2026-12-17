@@ -41,7 +41,7 @@ export const NO_HC_LINE = 'This brand has no high-contrast modes yet';
 /** One segment of the appearance control: its label and the mode it chooses, or `null` where the brand has none (held). */
 export type AppearanceSegment = { readonly slot: string; readonly label: string; readonly mode: string | null };
 /** One brand's appearance segments (#5291). The four appearances always draw, in order; a high-contrast one the brand
- *  lacks has `mode: null` (the control holds it). A mode that fits none of the four (an unbranded custom mode, or one
+ *  lacks has `mode: null` (the control holds it, but only for a brand with no high-contrast mode at all). A mode that fits none of the four (an unbranded custom mode, or one
  *  whose base is none of them) follows as a segment of its own, so no mode is unreachable (Q5291.3b A, DRAFT until the
  *  owner answers). A mode fills the slot of its own name first (the file's `light`), then the slot of its `base`
  *  (an added brand's `brand-b-light` is based on `light`), the first mode to claim a slot keeping it. */
@@ -58,8 +58,10 @@ export const appearanceSegments = (group: ModeGroup, customModes: readonly { nam
   return [
     ...APPEARANCES.flatMap((slot): AppearanceSegment[] => {
       const mode = taken.get(slot) ?? null;
-      // Light and Dark are drawn only where the brand has them; the held line is the high-contrast one.
-      return mode === null && !slot.startsWith('hc-') ? [] : [{ slot, label: modeLabel(slot), mode }];
+      // A slot with no mode is drawn, held, only for a brand with no high-contrast mode at all (the line says so); a brand
+      // with one of the two (dark turned off takes HC dark with it) simply has no segment for the other.
+      const hcNone = !taken.has('hc-light') && !taken.has('hc-dark');
+      return mode === null && !(slot.startsWith('hc-') && hcNone) ? [] : [{ slot, label: modeLabel(slot), mode }];
     }),
     ...extras.map((m): AppearanceSegment => ({ slot: m, label: modeLabel(m), mode: m })),
   ];

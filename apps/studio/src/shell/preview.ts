@@ -144,7 +144,7 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
     if (need > room + 1) wrap.dataset.row = 'own';
   };
   group.setAttribute('role', 'radiogroup');
-  group.setAttribute('aria-label', 'Preview mode');
+  group.setAttribute('aria-label', 'Preview mode');   // "Appearance" in the split (paint), DRAFT (#5291)
   let radios: HTMLButtonElement[] = [];
   let shape = '';
   let segs: readonly AppearanceSegment[] | null = null;
@@ -165,6 +165,7 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
     const modes = rp.modes as readonly string[];
     const groupsNow = modeGroups(modes, theme.customModes, shownName(brandState));
     split = groupsNow !== null;
+    group.setAttribute('aria-label', split ? 'Appearance' : 'Preview mode');
     const here = groupsNow?.find((g) => g.modes.some((x) => x.mode === currentMode)) ?? groupsNow?.[0];
     segs = here ? appearanceSegments(here, theme.customModes) : null;
     const items: readonly AppearanceSegment[] = segs ?? modes.map((m) => ({ slot: m, label: modeLabel(m), mode: m }));
