@@ -17,8 +17,8 @@ file's plan and apply, the page header, the page moves and the MCP paste. A read
 
 ### Scrim replaces `_scrim-backdrop`
 
-Set up file no longer builds the private `_scrim-backdrop` template. Dialog's examples draw Scrim instances, found
-by name like any component in the file, unbound from the 720 size before each is fitted. A file without Scrim draws
+Set up file no longer builds the private `_scrim-backdrop` template. Dialog's examples draw Scrim instances, taken
+only from the Scrim a Scrim build stamped (not a designer's own `Scrim`, nor a duplicate of Prism3's), unbound from the 720 size before each is fitted. A file without Scrim draws
 no scrims and says so once, asking for Scrim to be built rather than for Set up file (DRAFT wording). A file that
 already holds `_scrim-backdrop` keeps it, unread; Dialog's next build clears the old instances, because both are
 tagged as Dialog's furniture.
