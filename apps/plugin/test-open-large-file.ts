@@ -102,7 +102,7 @@
  */
 import { fixHostMethods, makeShim } from './component-shim';
 import type { Node } from './component-shim';
-import { componentDefs, figmaAnatomySet, planComponentName } from '@prism3/engine/components';
+import { componentDefs, figmaAnatomySet, planComponentName, standaloneComponentName } from '@prism3/engine/components';
 import { materializerFor } from './src/brand-def';
 import { SWAP_TARGET } from './src/build-deps';
 import { entryFor, LEDGER_KEY, LEDGER_V } from './src/as-built-ledger';
@@ -933,7 +933,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
     const plans = plansOf.get(d.id)!;
     membersOf.set(d.id, plans.length);
     if (d.figmaProperties!.emitAsComponents) {
-      for (const p of plans) { const c = tnode('COMPONENT', `${d.id}/${valueOf(p)}`, [partNodes(p.root)]); singleComps.push(c); allMembers.push({ def: d.id, node: c }); }
+      for (const p of plans) { const c = tnode('COMPONENT', standaloneComponentName(d.id, valueOf(p)), [partNodes(p.root)]); singleComps.push(c); allMembers.push({ def: d.id, node: c }); }
       continue;
     }
     // #3313: one member of the first unedited set carries a glyph frame whose vector reaches past it, a fault only the

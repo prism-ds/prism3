@@ -1377,6 +1377,11 @@
       "↳ description text": "TEXT"
     }
   },
+  "scrim": {
+    "axes": {},
+    "members": 1,
+    "properties": {}
+  },
   "search-field": {
     "axes": {
       "size": [
