@@ -1787,6 +1787,11 @@
           "description": "aria-describedby wiring — the message's entire relationship to its field is a DOM one the HOST owns (§6): the field references this node's id in its describedby chain and sets aria-invalid on error. Figma has no accessibility tree and no node-to-node reference, so the projection is a glyph and a caption that sit below a field and are associated with it by proximity alone. This is the same ceiling `field-label`'s htmlFor hits, and it is the reason both defs are presentational in Figma and load-bearing in code."
         },
         {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "the status prefix (#4003) — in code, a visually hidden text run before the caption at the error, warning and success statuses, holding the errorPrefix, warningPrefix or successPrefix string (\"Error:\", \"Warning:\", \"Success:\" by default). It is read through the host's aria-describedby, so a screen reader hears the status where the glyph, which is aria-hidden, is silent. The default status has none. Figma has no accessibility tree and no visually hidden text, and the visible caption is the same with or without it, so it is not projected."
+        },
+        {
           "class": "announcement",
           "disposition": "REFUSED",
           "description": "the announcement — the message is never a live region of its own (§6, §11). On error the host sets aria-invalid=\"true\" on the field and references this message's id in aria-describedby, and focus moves to the invalid field or to the form's error summary, so the message is read once, with the field. The one region that announces is the form's error summary (§12). A live region on the field fires while focus moves to the field and reads the error twice. That is runtime behavior with no visual expression at all: the Figma member for `status=error` looks identical whether the message was there on load or arrived on submit."

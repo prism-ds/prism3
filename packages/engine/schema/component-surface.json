@@ -440,7 +440,7 @@
     },
     "field-message": {
       "members": 4,
-      "sha256": "56070259232e4489c60885b72ec06d416b9d23b61d4add588728d848dc6b0d52",
+      "sha256": "feb3a3150806e3ffcf3673983a04c546ab988981e8c7f49e30e73bb8266a731f",
       "properties": [
         "message:TEXT"
       ]

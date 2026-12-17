@@ -1976,6 +1976,18 @@
           "name": "message"
         },
         {
+          "name": "errorPrefix",
+          "default": "Error:"
+        },
+        {
+          "name": "warningPrefix",
+          "default": "Warning:"
+        },
+        {
+          "name": "successPrefix",
+          "default": "Success:"
+        },
+        {
           "name": "icon"
         },
         {
@@ -8434,6 +8446,12 @@
         ]
       }
     ],
+    "errorPrefix": [
+      {
+        "id": "field-message",
+        "default": "Error:"
+      }
+    ],
     "expanded": [
       {
         "id": "nav-item"
@@ -10976,6 +10994,12 @@
         "default": false
       }
     ],
+    "successPrefix": [
+      {
+        "id": "field-message",
+        "default": "Success:"
+      }
+    ],
     "suffix": [
       {
         "id": "text-field"
@@ -11611,6 +11635,12 @@
     "valueText": [
       {
         "id": "progress"
+      }
+    ],
+    "warningPrefix": [
+      {
+        "id": "field-message",
+        "default": "Warning:"
       }
     ],
     "weight": [
