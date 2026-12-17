@@ -97,8 +97,10 @@ type Levers = { settings: ComponentSettings; sizes: SizeStep[] };
  * chain. `apps/plugin/test-roundtrip.ts` holds the two to each other on every def, for every example brand and one
  * brand with every lever off its default, so a lever added to one and not the other fails there by def.
  */
-const leversOf = (input: BrandInput | null): Levers => {
-  let theme: Theme | null = null;
+const leversOf = (input: BrandInput | null, given?: Theme): Levers => {
+  // #4637: `given` is a brand with no BrandInput (the reference brand): the settings its theme carries are its own, and
+  // the levers only a BrandInput sets take their defaults.
+  let theme: Theme | null = input ? null : given ?? null;
   if (input) try { theme = brandTheme(input); } catch { theme = null; }
   return {
     sizes: theme ? theme.dims.sizes : componentSizes('comfortable', SPACE_BASE),
@@ -121,16 +123,16 @@ const leversOf = (input: BrandInput | null): Levers => {
         textHover: input?.buttonTextHover ?? DEFAULT_BUTTON_LAYOUT.textHover,
         borderWeight: input?.buttonBorderWeight ?? DEFAULT_BUTTON_LAYOUT.borderWeight,
       },
-      radioDot: input?.radioDot ?? RADIO_DOT_DEFAULT,
-      raisedSurface: input?.raisedSurface ?? 'card',
+      radioDot: input ? input.radioDot ?? RADIO_DOT_DEFAULT : theme?.radioDot ?? RADIO_DOT_DEFAULT,
+      raisedSurface: input ? input.raisedSurface ?? 'card' : theme?.raisedSurface ?? 'card',
       ...(input?.icons && (Object.keys(input.icons.map ?? {}).length || Object.keys(input.icons.glyphs ?? {}).length) ? { icons: currentIconNames(input.icons) } : {}),
     },
   };
 };
 
 /** `def` resolved against a brand's settings, in `materializerFor`'s order. `null` is the brand-neutral build. */
-export const brandMaterializer = (input: BrandInput | null): ((def: ComponentDef) => ComponentDef) => {
-  const { settings: s, sizes } = leversOf(input);
+export const brandMaterializer = (input: BrandInput | null, theme?: Theme): ((def: ComponentDef) => ComponentDef) => {
+  const { settings: s, sizes } = leversOf(input, theme);
   const px = sizeRefPx(sizes);
   return (def) => applyMinWidthRatio(applyButtonLayout(
     applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(def, s.icons), s.controlShape), fieldStyleFor(def, input)), s.tagStyle), s.dialogTitleSize), s.bannerStyle), s.currentIndicator), s.weightAvailability), s.outlineInteraction), s.density),
@@ -177,16 +179,19 @@ const NOTE_BRAND =
   'resolves, and each `spec` is built with them, so its token names are the ones this brand binds. A spacing or ' +
   'size token carries its px in the brand\'s default mode. Generated, never edited: change the definition or the brand.';
 
-export const exportComponentDefs = (defs: readonly ComponentDef[], opts: { brand?: BrandInput; build?: string } = {}): ComponentDefsExport => {
+/** `brand` is a BrandInput; `theme` is a brand that has none, the reference brand (#4637, owner decision B): its specs
+ *  are resolved against its own token tree, with the settings its theme carries (density, outline interaction, weights,
+ *  sizes, radio dot, raised surface) and the defaults for the levers only a BrandInput sets. `brand` wins over `theme`. */
+export const exportComponentDefs = (defs: readonly ComponentDef[], opts: { brand?: BrandInput; theme?: Theme; build?: string } = {}): ComponentDefsExport => {
   const input = opts.brand ?? null;
   let brand: ComponentDefsExport['brand'] = null;
   let materialize: (def: ComponentDef) => ComponentDef = specMaterialize;
   let px: ((ref: string) => number | undefined) | undefined;
-  if (input) {
-    const theme = brandTheme(input);   // throws on an input the engine refuses: the caller reports it
+  const theme = input ? brandTheme(input) : opts.theme;   // `brandTheme` throws on an input the engine refuses: the caller reports it
+  if (theme) {
     const { tree } = buildTree(theme);
-    brand = { id: theme.id, name: String(input.name ?? theme.id), root: theme.root, mode: theme.modes[0], settings: leversOf(input).settings };
-    materialize = brandMaterializer(input);
+    brand = { id: theme.id, name: String(input?.name ?? theme.id), root: theme.root, mode: theme.modes[0], settings: leversOf(input, theme).settings };
+    materialize = brandMaterializer(input, theme);
     px = (ref) => { const n = at(tree, `${theme.root}.${ref}`); return n && n.$value !== undefined ? pxOf(tree, n) : undefined; };
   }
   const components: Record<string, ComponentDefEntry> = {};
@@ -203,7 +208,7 @@ export const exportComponentDefs = (defs: readonly ComponentDef[], opts: { brand
     // #3698 R1: only when the caller has one and it says more than the version (see `build-identity.ts`).
     ...(opts.build && opts.build !== ENGINE_VERSION ? { build: opts.build } : {}),
     contractVersion: CONTRACT_VERSION,
-    note: input ? NOTE_BRAND : NOTE_NEUTRAL,
+    note: theme ? NOTE_BRAND : NOTE_NEUTRAL,
     brand,
     components,
   };

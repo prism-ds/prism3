@@ -390,12 +390,12 @@ Keyed by `tone`, `edge`.
 
 | Property | Type | Default |
 | --- | --- | --- |
-| `title text` | text | `Title` |
-| `body text` | text | `Body text. Say what happened and what to do next.` |
-| `icon` | boolean | `true` |
 | `title` | boolean | `true` |
+| `↳ title text` | text | `Title` |
 | `body` | boolean | `true` |
-| `link` | boolean | `false` |
+| `↳ body text` | text | `Body text. Say what happened and what to do next.` |
+| `↳ link` | boolean | `false` |
+| `icon` | boolean | `true` |
 | `rich body` | boolean | `false` |
 | `actions` | boolean | `false` |
 | `close` | boolean | `false` |

@@ -142,8 +142,8 @@ Keyed by `type`.
 
 | Property | Type | Default |
 | --- | --- | --- |
-| `heading text` | text | `Group heading` |
 | `heading` | boolean | `true` |
+| `↳ heading text` | text | `Group heading` |
 | `items` | slot | — |
 
 ---

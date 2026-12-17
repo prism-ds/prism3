@@ -409,7 +409,7 @@ export const switchRow: ComponentDef = {
       // it names the component itself, matching the `Checkbox label` / `Radio option` scaffolding.
       label: { part: 'label', default: 'Switch label' },
       // DRAFT copy (#5435): the description's placeholder, Checkbox.Row's and Dialog's.
-      description: { part: 'description', default: 'Supporting text', figmaName: 'description text' },
+      description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
     },
     // No `swaps` — the Row nests `switch-control` and exposes its properties (the def picks the control,
     // the consumer drives it). No `slotAxes`.

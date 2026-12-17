@@ -381,12 +381,12 @@ Keyed by `placement`, `footer`.
 
 | Property | Type | Default |
 | --- | --- | --- |
-| `title` | text | `Dialog title` |
-| `description text` | text | `Supporting text` |
 | `header` | boolean | `true` |
-| `show title` | boolean | `true` |
-| `description` | boolean | `false` |
-| `close` | boolean | `true` |
+| `↳ show title` | boolean | `true` |
+| `↳ title` | text | `Dialog title` |
+| `↳ description` | boolean | `false` |
+| `↳ description text` | text | `Supporting text` |
+| `↳ close` | boolean | `true` |
 | `dividers` | boolean | `false` |
 | `body` | slot | — |
 

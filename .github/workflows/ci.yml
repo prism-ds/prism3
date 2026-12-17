@@ -846,6 +846,9 @@ jobs:
       - name: The component nesting graph resolves and is acyclic
         run: npx tsx packages/engine/lint-nesting.ts
 
+      - name: A set lists each property under the switch that shows it
+        run: npx tsx packages/engine/lint-property-order.ts
+
       # #1443: every interactive control presents a >=44px hit target (WCAG 2.5.5) at its default size on
       # the comfortable + spacious densities, or is one of two named PERMANENT exceptions — small button,
       # and compact density (a deliberate dense mode, owner-decided). EXPECTED is the 44 floor as a

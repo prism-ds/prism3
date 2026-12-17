@@ -300,14 +300,14 @@ export const menuItem: ComponentDef = {
     excludeCoordinates: [{ type: ['submenu'], intent: ['destructive'] }],
     texts: {
       label: { part: 'label', default: 'Menu item' },
-      description: { part: 'description', default: 'Supporting text', figmaName: 'description text' },
-      shortcut: { part: 'shortcut', default: '⌘K', figmaName: 'shortcut text' },
+      description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
+      shortcut: { part: 'shortcut', default: '⌘K', figmaName: '↳ shortcut text' },
     },
     booleans: {
       leading: { part: 'leadCell', default: false, figmaName: 'leading', figmaOnly: true },
-      indicator: { part: 'indicatorCell', default: false, figmaName: 'indicator', figmaOnly: true },
-      checked: { part: 'checkGlyph', default: false },
-      leadingIcon: { part: 'leadingVisual', default: true, figmaName: 'leading icon' },
+      indicator: { part: 'indicatorCell', default: false, figmaName: '↳ indicator', figmaOnly: true },
+      checked: { part: 'checkGlyph', default: false, figmaName: '↳ checked' },
+      leadingIcon: { part: 'leadingVisual', default: true, figmaName: '↳ leading icon' },
       description: { part: 'description', default: false },
       shortcut: { part: 'shortcut', default: false },
     },
@@ -510,7 +510,7 @@ export const menuGroup: ComponentDef = {
 
   figmaProperties: {
     variantAxes: ['type'],
-    texts: { heading: { part: 'heading', default: 'Group heading', figmaName: 'heading text' } },
+    texts: { heading: { part: 'heading', default: 'Group heading', figmaName: '↳ heading text' } },
     booleans: { heading: { part: 'headingCell', default: true } },
   },
 

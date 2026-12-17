@@ -446,7 +446,7 @@ export const fieldLabel: ComponentDef = {
       // so they do not collide. `characters` is REQUIRED for the marker to render at all (#798) — a text
       // node with no TEXT property projects blank — and `*` is Prism 2's `_Form label` `required` content.
       // The property stays editable in Figma, so a brand can carry `(required)` or another glyph.
-      required: { part: 'indicator', figmaName: 'required marker', default: '*' },
+      required: { part: 'indicator', figmaName: '↳ required marker', default: '*' },
     },
     // #1338 — THE `required` PRESENCE BOOLEAN (Prism 2's `Required`). The `indicator` node is emitted at
     // every member and HIDDEN by default since #1699 (built `visible: false` — `default: false` is both the
