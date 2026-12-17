@@ -9049,8 +9049,11 @@ arm: {
       const p = d.props.find((x) => x.name === 'disabled');
       if (p) { disabledProps++; if (/accessibility tree/.test(p.description)) stray.push(`${d.id} disabled prop`); }
       for (const text of strings(d)) {
+        const nativeDisabled = /(?<![-\w])disabled\b/.test(text);
         for (const sentence of text.split(/(?<=[.;])\s+/)) {
-          if (/(leaves?|removes? it from|out of) the tab order and the accessibility tree/.test(sentence)) stray.push(`${d.id}: ${sentence.slice(0, 80)}`);
+          // A string about native disabled may not say a control leaves the tree, or contrast it as the one that "stays" there.
+          if ((nativeDisabled && /\b(leaves?|removes?|out of|exits?|drops?)\b[^.;]*accessibility tree/.test(sentence))
+            || /native disabled,? so it (stays|remains|keeps)[^.;]*accessibility tree/.test(sentence)) stray.push(`${d.id}: ${sentence.slice(0, 80)}`);
         }
       }
     }

@@ -241,7 +241,7 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
         class: 'composition',
         disposition: 'refused',
         description:
-          'Exposed state in a host — a host such as a counter nests this button with its `state` exposed, so the designer can show one side disabled at a limit. In code the host sets isInactive on that button at the limit rather than native disabled, so it stays in the accessibility tree.',
+          'Exposed state in a host — a host such as a counter nests this button with its `state` exposed, so the designer can show one side disabled at a limit. In code the host sets isInactive on that button at the limit rather than native disabled.',
       },
       {
         class: 'not-projected',
