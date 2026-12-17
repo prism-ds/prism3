@@ -14952,11 +14952,11 @@ const FOCUS_SWEEP_NEEDS = {
   web: ['[data-p3="palettes-continue"]', '[data-p3="density-choice-comfortable"]', '[data-p3="brand-name"]', '[data-p3="primary-hex"]',
     // Q2909.9 A: the web's own controls are its rail's tiles (its bar's Export tile went to the rail).
     '[data-p3="tab-color"]', '[data-p3="color-sub-palettes"]', '[data-p3="neutral-chroma-slider"]', '[data-p3="search-open"]',
-    '[data-p3="mode-select"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],
+    '[data-p3="mode-brand"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],   // #5291: the brand select, the split's first stop
   // #2909: the plugin's own controls are the rail's tiles and the bar's Update file (the Components set box went, Q2909.5 A).
   figma: ['[data-p3="palettes-continue"]', '[data-p3="density-choice-comfortable"]', '[data-p3="brand-name"]', '[data-p3="primary-hex"]',
     '[data-p3="tab-color"]', '[data-p3="color-sub-palettes"]', '[data-p3="neutral-chroma-slider"]', '[data-p3="search-open"]',
-    '[data-p3="mode-select"]', '[data-p3="update-file"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]',
+    '[data-p3="mode-brand"]', '[data-p3="update-file"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]',
     '[data-p3="agent-toggle"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],
 };
 /** The focused controls photographed for review when a screenshot directory is given: [hook, file name part]. */
@@ -31004,8 +31004,11 @@ for (const w of [1280, 380]) {
       await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       await settleModes(page);
       const narrow = await selectGroups(page);
-      ok(narrow?.shown === true && JSON.stringify(narrow.groups) === JSON.stringify(TWO_BRANDS),
-        `${where}: in the Preview pane the header shows the select, grouped by brand (${JSON.stringify(narrow)})`);
+      // #5291: in a file with an added brand the header's brand select is what draws the brands (the grouped select stays in
+      // the DOM, hidden, for the legacy fit), so the Preview pane shows the brand select and not the grouped one.
+      const brands = await page.evaluate(() => { const b = document.querySelector('[data-p3="mode-brand"]'); return { shown: !!b?.getClientRects().length, options: b ? [...b.options].map((o) => o.textContent) : null }; });
+      ok(narrow?.groups && JSON.stringify(narrow.groups) === JSON.stringify(TWO_BRANDS) && brands.shown && JSON.stringify(brands.options) === '["Prism3","Brand B"]',
+        `${where}: in the Preview pane the header shows the brand select, Prism3 then Brand B, over the same modes grouped by brand (${JSON.stringify([narrow, brands])})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
