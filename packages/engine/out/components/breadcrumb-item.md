@@ -36,7 +36,7 @@ Shown on the default member: kind `ancestor`, separator `chevron`, size `medium`
 
 ## Usage guidelines
 
-Items make up a Breadcrumbs trail and are set inside it: ancestors first, the current page last, and an overflow item where a long trail collapses. Change an item's kind in the trail; never place an item on its own. In Figma, the current page label property sets the current page's text; an ancestor's text is set on its nested Link, in the Link's own label property.
+Items make up a Breadcrumbs trail and are set inside it: ancestors first, the current page last, and an overflow item where a long trail collapses. Change an item's kind in the trail; never place an item on its own.
 
 **In RTL.** The layout mirrors: the start edge is on the right.
 
