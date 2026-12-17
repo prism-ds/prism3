@@ -9097,6 +9097,20 @@ arm: {
   ok(gapPx.length === 7 && narrow.length === 0,
     `tag group spacing is at least 8px in all ${gapPx.length} builds${narrow.length ? ` — ${narrow.map(([b, px]) => `${b} ${px ?? 'unresolved'}`).join('; ')}` : ''}`);
 
+  // SEGMENTED CONTROL SELECTED STATE (#4004, owner decision Q-4004 A, 2026-12-17). The view behavior marks the selected
+  // button aria-pressed="true" and the others "false", as Tag.Group does, because aria-current is for the current item in a
+  // set (a page, a step) and some screen readers stay silent on it for a button. The literals below are the decision.
+  {
+    const strings = (v: unknown): string[] => typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
+    const sc = componentDefs.find((d) => d.id === 'segmented-control');
+    const seg = componentDefs.find((d) => d.id === 'segmented-control-segment');
+    const shipped = strings([sc, seg]).join('\n');
+    ok(!!sc && !!seg && !/aria-current/.test(shipped) && !/do not announce/.test(shipped),
+      `#4004 segmented control: no shipped line marks the selected option with aria-current or says screen readers may not announce it (${/aria-current/.test(shipped) ? 'aria-current present' : 'none'})`);
+    ok(/aria-pressed="true"/.test(sc?.accessibility.role ?? '') && /aria-pressed="false"/.test(sc?.accessibility.role ?? '') && /aria-pressed/.test(seg?.accessibility.role ?? ''),
+      `#4004 segmented control: the view behavior's role line has the selected button aria-pressed="true" and the others "false" (${(sc?.accessibility.role ?? '').slice(0, 110)})`);
+  }
+
   // TAG.GROUP (#1739, owner 2026-11-18: A, A, A), each decision held against a literal from the decision, never read off
   // the def. (1) Multiple selection as pressed toggle buttons; (2) overflow wraps, no "+N more"; (3) a set holding a row
   // of three nested tags, the gap bound to `space.100` across and down, the same step as Tag's `group-gap`.
