@@ -207,8 +207,8 @@ Keyed by `status`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `label` | text | `Radio option` |
-| `description text` | text | `Supporting text` |
 | `description` | boolean | `false` |
+| `↳ description text` | text | `Supporting text` |
 
 ---
 

@@ -253,6 +253,7 @@ npx tsx packages/engine/lint-mark-provenance.ts     # every provider logo under 
 npx tsx packages/engine/lint-mark-colors.ts         # a provider logo is NEVER RETINTED (#2343). Fills
 npx tsx packages/engine/lint-mark-slots.ts          # a PAYMENT-TILE SLOT takes card networks only (#2343
 npx tsx packages/engine/lint-nesting.ts             # the component NESTING graph (anatomy.parts[*].nests)
+npx tsx packages/engine/lint-property-order.ts      # a set lists each PROPERTY under its switch (#5476)
 npx tsx packages/engine/lint-hit-target.ts          # every interactive control presents a >=44px hit
 npx tsx packages/engine/lint-lever-sweep.ts         # no lever setting silently deletes a guaranteed
 npx tsx packages/engine/lint-figma-descriptions.ts  # every Figma variable + style description is in the

@@ -17,6 +17,10 @@ import { RefLegacyMeasured, RampSpec, Theme, refLegacySpecsFrom, refLegacyThemeF
 
 const here = dirname(fileURLToPath(import.meta.url));
 
+/** The reference brand's id: the one shipped brand with no brief and no BrandInput. The MCP's `score_consumption` and
+ *  `get_component`, and `cli.ts --component-specs`, take it where a BrandInput or a brief goes (#4637, owner decision B). */
+export const REFERENCE_BRAND = 'ref-legacy';
+
 /** Path to the Ref Legacy *measurement* fixture (reverse-engineered Ref Legacy anchors). */
 export const REF_LEGACY_MEASURED = resolve(here, './schema/ref-legacy-measured.json');
 

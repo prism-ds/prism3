@@ -54,7 +54,7 @@ import type { BlockKey } from '../state/component-groups';
 import { leverHook } from '../levers/controls';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, selectField, setText, subLine, switchButton, tokenLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
+import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, subLine, switchButton, tokenLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
 import { noteSectionEdit, scrollToStart } from '../preview/follow-edit';
 import { fmtRatio, stepPicker, worstRatio, type StepPickerOpts } from '../ui/step-picker';
 
@@ -320,7 +320,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     el.dataset.role = RAISED_ROLE;
     const sw = h('span', 'p3-fill-sw');
     sw.dataset.content = '';
-    sw.style.background = res.hex;
+    paintSwatch(sw, res);
     const go = hook(h('button', 'p3-btn p3-btn-ghost p3-deplink'), 'raised-surface-link');
     go.type = 'button';
     go.append(h('span', 'p3-btn-label', RAISED_COPY.link(lever)), glyph('chevr'));
@@ -532,10 +532,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const at = stepOfPath(res.path);
     // A role on a fixed primitive (an on-color ink on `white` or `black`) has no step; its Auto names the primitive.
     const atName = at ? `${at.palette} ${at.step}` : (res.path?.split('.').pop() ?? '');
-    // A field fill that is transparent reads as the ground it sits on, so its swatch shows that ground.
+    // A field fill that is transparent draws on the checkerboard (#5479), so it reads as no fill, not as white.
     const tf = r.transparent;
     const transparent = !!tf && ov === undefined;
-    const groundHex = roles[tf?.ground ?? 'background.primary']?.hex ?? '#ffffff';
     // What the role is measured against, and its floor. A field fill is judged by its value ink on it.
     // A role held to its floor on more grounds than its own (`border.tertiary`, #5185) passes them as `also`, so the
     // picker rates each step at its worst across all of them and says so, and the row's ratio is that worst too.
@@ -553,7 +552,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     el.dataset.role = r.role;
     const sw = h('span', 'p3-fill-sw');
     sw.dataset.content = '';
-    sw.style.background = transparent ? groundHex : res.hex;
+    paintSwatch(sw, transparent ? null : res);
     const nm = tokenLabel(r.role, r.label);
     const btn = hook(h('button', 'p3-btn p3-btn-page p3-pick'), 'fill-pick');
     btn.type = 'button';
@@ -615,7 +614,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     el.dataset.role = role;
     const sw = h('span', 'p3-fill-sw');
     sw.dataset.content = '';
-    sw.style.background = res.hex;
+    paintSwatch(sw, res);
     const nm = tokenLabel(role, label);
     const at = stepOfPath(res.path);
     el.append(sw, nm, hook(h('span', 'p3-fill-read', at ? `${at.palette} ${at.step}` : (res.path ?? '')), 'focus-readout'));

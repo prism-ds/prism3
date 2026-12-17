@@ -148,13 +148,26 @@ export class FileShim {
         // The style is re-resolved IN THE MODE WRITTEN (#5204 × #5385): #5376's refusal came from a write to a custom mode,
         // so the host resolves the style there, by that mode's value of its bound cut variable (`fontStyle`), a literal;
         // the baked `fontName.style` (the default mode's) stands in where the cut is unbound or aliases in that mode.
+        //   #5378: and through an alias. A style bound to a row that aliases this variable in any mode (a `brand` twin,
+        //   #4472) resolves through it, so the write re-resolves that style too. Through an alias, only a face the host
+        //   HAS is refused unloaded: one it lacks no preload can load, and Apply Theme reports it as a font gap and writes
+        //   the theme anyway (`brandFontGaps`), which `test-prune-hold.ts` and `test-agent-bridge.ts` hold.
         if (!alias && t === 'STRING') {
+          const reaches = (id: string | undefined, seen = new Set<string>()): boolean => {
+            if (!id || seen.has(id)) return false;
+            if (id === this.id) return true;
+            seen.add(id);
+            const from = shim.vars.find((x) => x.id === id);
+            return Object.values(from?.valuesByMode ?? {}).some((x: any) => x?.type === 'VARIABLE_ALIAS' && reaches(x.id, seen));
+          };
           for (const st of shim.styles.text) {
-            if (st.boundVariables.fontFamily?.id !== this.id) continue;
+            const direct = st.boundVariables.fontFamily?.id === this.id;
+            if (!direct && !reaches(st.boundVariables.fontFamily?.id)) continue;
             const cutVar = shim.vars.find((x: any) => x.id === (st.boundVariables.fontStyle as { id?: string } | undefined)?.id);
             const inMode = cutVar?.valuesByMode?.[modeId];
             const cut = typeof inMode === 'string' ? inMode : st.fontName.style;
             const face = `${value}|${cut}`;
+            if (!direct && !shim.faces.some((x) => x.family === value && x.style === cut)) continue;
             if (!shim.loaded.has(face)) throw new Error(`in setValueForMode: Cannot write to node with unloaded font "${value} ${cut}"`);
           }
         }

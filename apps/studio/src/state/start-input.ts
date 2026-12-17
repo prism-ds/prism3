@@ -9,8 +9,8 @@
  *
  * WHERE AN IMPORT ERROR POINTS (owner decision S7). An error reads "Line ‹n›: ‹what is wrong›. ‹How to fix it›.", and
  * an error with no line drops the "Line ‹n›: " prefix. The engine's parser hands its line over as data (#5321,
- * `DesignMdError.frontmatterLine`), counted from the first line INSIDE the front matter, so the file line is N + 1 (the
- * opening `---` is line 1, and the parser refuses a brief that does not open with it); its words are never parsed for it. An engine refusal that names a key (`surfaces.light.base: …`) or quotes one is
+ * `DesignMdError.frontmatterLine`), counted from the file's first line since #5358 (the opening `---` is line 1, and the parser refuses a brief that
+ * does not open with it), so it is the file line as it stands; its words are never parsed for it. An engine refusal that names a key (`surfaces.light.base: …`) or quotes one is
  * found in the front matter by name. A JavaScript error out of the engine (a `TypeError` on a missing key) names no
  * line, so it is never guessed at: a wrong line is worse than none.
  */
@@ -149,7 +149,7 @@ export const IMPORT_NEXT_STEP = 'Fix it in the design.md, then import it again.'
  *  and the words with the parser's own line left out, so the "Line ‹n›: " in front is the only line the reader sees. */
 const parserLine = (e: unknown): { line: number; unlocated: string } | null => {
   const x = e as { frontmatterLine?: unknown; unlocated?: unknown } | null;
-  return typeof x?.frontmatterLine === 'number' && typeof x.unlocated === 'string' ? { line: x.frontmatterLine + 1, unlocated: x.unlocated } : null;
+  return typeof x?.frontmatterLine === 'number' && typeof x.unlocated === 'string' ? { line: x.frontmatterLine, unlocated: x.unlocated } : null;
 };
 
 const refusal = (text: string, e: unknown, prefix: string, input?: BrandInput, next = ''): { error: ImportError } => {

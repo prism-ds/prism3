@@ -249,6 +249,25 @@ export const stateLine = (text: string, kind: 'hint' | 'warn' = 'hint'): HTMLEle
 };
 export const subLine = (text: string): HTMLElement => h('p', 'p3-sub', text);
 
+/** #5479 (owner, 2026-12-16): a fill row's swatch paint. A value with no fill (`null`: a transparent field fill, the
+ *  outline button's Rest) or with alpha below 1 draws on the transparency checkerboard the glass and scrim rows use
+ *  (`p3-checker`), the translucent value as a wash over it, so "no fill" never reads as white. An opaque value fills the
+ *  swatch. */
+export const paintSwatch = (sw: HTMLElement, fill: { hex: string; alpha?: number } | null): void => {
+  sw.replaceChildren();
+  const alpha = fill ? fill.alpha ?? 1 : 0;
+  sw.classList.toggle('p3-checker', alpha < 1);
+  sw.dataset.transparent = String(alpha < 1);
+  if (alpha >= 1) { sw.style.background = fill!.hex; return; }
+  sw.style.background = '';
+  if (!fill || alpha <= 0) return;
+  const n = parseInt(fill.hex.slice(1, 7), 16);
+  const wsh = h('span', 'p3-scrim-wash');
+  wsh.dataset.content = '';
+  wsh.style.background = `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+  sw.append(wsh);
+};
+
 /** A control's name and the token it sets (the owner's QA-B2, 2026-10-02): the label first, so it is read first,
  *  and the token under it, in mono. Every fill row, every Surfaces & fills field and every Type family row draws
  *  its name through this one helper, so the order is decided once. It reverses #1980's "token first" (and Type's

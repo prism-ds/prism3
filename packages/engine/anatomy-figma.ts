@@ -3813,6 +3813,24 @@ const refNodes = (n: FigmaNodePlan): FigmaNodePlan[] =>
 const visibleRefNodes = (n: FigmaNodePlan): FigmaNodePlan[] =>
   [...(n.visibleProp ? [n] : []), ...n.children.flatMap(visibleRefNodes)];
 
+/** THE PANEL'S PARENT SWITCHES (#5476, owner Q5476.1–.4 A): a component property's PARENT is the nearest BOOLEAN whose
+ *  node is the property's own node or holds it, read off the node tree a plan builds. A text or a swap on a switch's
+ *  own node is that switch's child; a boolean looks only ABOVE its node, since two switches on one node are peers.
+ *  Slots have none (Figma places a slot's property itself). The first plan to place a property names its parent. */
+const propertyParents = (plans: readonly AnatomyPlan[]): Map<string, string> => {
+  const parents = new Map<string, string>();
+  const put = (name: string, p: string | undefined): void => { if (p !== undefined && p !== name && !parents.has(name)) parents.set(name, p); };
+  const walk = (n: FigmaNodePlan, above: readonly string[]): void => {
+    const nearest = above[above.length - 1];
+    if (n.propertyRef) put(n.propertyRef.prop, n.propertyRef.field === 'characters' || n.propertyRef.field === 'mainComponent' ? (n.visibleProp ?? nearest) : nearest);
+    if (n.visibleProp) put(n.visibleProp, nearest);
+    const next = n.visibleProp ? [...above, n.visibleProp] : above;
+    for (const c of n.children) walk(c, next);
+  };
+  for (const plan of plans) walk(plan.root, []);
+  return parents;
+};
+
 /**
  * The COMPONENT PROPERTIES to declare on a set — derived from the nodes the plans actually BUILD,
  * not from the def's declaration.
@@ -3920,9 +3938,23 @@ export const planSetProperties = (plans: AnatomyPlan[]): FigmaPropertyPlan[] => 
     if (swap) { ordered.push(swap); emitted.add(swap.name); }
   }
   for (const p of all) if (p.type === 'INSTANCE_SWAP' && !emitted.has(p.name)) ordered.push(p);
+  // THE GROUPS (#5476, owner Q5476.1–.4 A). The by-kind order above is the order each group keeps inside itself. The
+  // panel then reads: each independent TEXT (no parent switch and none of its own), then each parent switch with its
+  // children directly beneath it, depth-first, then every other independent property. A child is named `↳ …` in its
+  // def (one arrow at any depth), which `lint-property-order.ts` holds against the def's own part tree.
+  const parents = propertyParents(plans);
+  const parentOf = (p: FigmaPropertyPlan): string | undefined => { const q = parents.get(p.name); return q !== undefined && byName.has(q) ? q : undefined; };
+  const kids = (name: string): FigmaPropertyPlan[] => ordered.filter((p) => parentOf(p) === name);
+  const roots = ordered.filter((p) => parentOf(p) === undefined);
+  const grouped: FigmaPropertyPlan[] = [];
+  const emit = (p: FigmaPropertyPlan): void => { grouped.push(p); for (const k of kids(p.name)) emit(k); };
+  const leadsAlone = (p: FigmaPropertyPlan): boolean => p.type === 'TEXT' && kids(p.name).length === 0;
+  for (const r of roots) if (leadsAlone(r)) emit(r);
+  for (const r of roots) if (kids(r.name).length > 0) emit(r);
+  for (const r of roots) if (!leadsAlone(r) && kids(r.name).length === 0) emit(r);
   // Slots last: Figma places a slot's property where its node creates it, so the order here is the read-back's.
-  for (const p of all) if (p.type === 'SLOT') ordered.push(p);
-  return ordered;
+  for (const p of all) if (p.type === 'SLOT') grouped.push(p);
+  return grouped;
 };
 
 /** Every Figma text style a plan applies. */

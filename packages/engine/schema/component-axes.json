@@ -154,14 +154,14 @@
     "properties": {
       "actions": "BOOLEAN",
       "body": "BOOLEAN",
-      "body text": "TEXT",
       "close": "BOOLEAN",
       "icon": "BOOLEAN",
-      "link": "BOOLEAN",
       "rich body": "BOOLEAN",
       "richBody": "SLOT",
       "title": "BOOLEAN",
-      "title text": "TEXT"
+      "↳ body text": "TEXT",
+      "↳ link": "BOOLEAN",
+      "↳ title text": "TEXT"
     }
   },
   "breadcrumb-item": {
@@ -443,8 +443,8 @@
     "members": 6,
     "properties": {
       "description": "BOOLEAN",
-      "description text": "TEXT",
-      "label": "TEXT"
+      "label": "TEXT",
+      "↳ description text": "TEXT"
     }
   },
   "code-input": {
@@ -542,13 +542,13 @@
     "members": 16,
     "properties": {
       "body": "SLOT",
-      "close": "BOOLEAN",
-      "description": "BOOLEAN",
-      "description text": "TEXT",
       "dividers": "BOOLEAN",
       "header": "BOOLEAN",
-      "show title": "BOOLEAN",
-      "title": "TEXT"
+      "↳ close": "BOOLEAN",
+      "↳ description": "BOOLEAN",
+      "↳ description text": "TEXT",
+      "↳ show title": "BOOLEAN",
+      "↳ title": "TEXT"
     }
   },
   "divider": {
@@ -600,7 +600,7 @@
     "properties": {
       "label": "TEXT",
       "required": "BOOLEAN",
-      "required marker": "TEXT"
+      "↳ required marker": "TEXT"
     }
   },
   "field-message": {
@@ -1003,8 +1003,8 @@
     "members": 1,
     "properties": {
       "heading": "BOOLEAN",
-      "heading text": "TEXT",
-      "items": "SLOT"
+      "items": "SLOT",
+      "↳ heading text": "TEXT"
     }
   },
   "menu-item": {
@@ -1027,15 +1027,15 @@
     },
     "members": 15,
     "properties": {
-      "checked": "BOOLEAN",
       "description": "BOOLEAN",
-      "description text": "TEXT",
-      "indicator": "BOOLEAN",
       "label": "TEXT",
       "leading": "BOOLEAN",
-      "leading icon": "BOOLEAN",
       "shortcut": "BOOLEAN",
-      "shortcut text": "TEXT",
+      "↳ checked": "BOOLEAN",
+      "↳ description text": "TEXT",
+      "↳ indicator": "BOOLEAN",
+      "↳ leading icon": "BOOLEAN",
+      "↳ shortcut text": "TEXT",
       "↳ swap leading icon": "INSTANCE_SWAP"
     }
   },
@@ -1184,11 +1184,11 @@
     "members": 1,
     "properties": {
       "body": "SLOT",
-      "close": "BOOLEAN",
       "footer": "BOOLEAN",
       "header": "BOOLEAN",
-      "title": "BOOLEAN",
-      "title text": "TEXT"
+      "↳ close": "BOOLEAN",
+      "↳ title": "BOOLEAN",
+      "↳ title text": "TEXT"
     }
   },
   "progress": {
@@ -1213,12 +1213,12 @@
     },
     "members": 12,
     "properties": {
-      "complete value text": "TEXT",
       "label": "BOOLEAN",
-      "label text": "TEXT",
       "message": "BOOLEAN",
       "value": "BOOLEAN",
-      "value text": "TEXT"
+      "↳ complete value text": "TEXT",
+      "↳ label text": "TEXT",
+      "↳ value text": "TEXT"
     }
   },
   "provider-logo": {
@@ -1373,8 +1373,8 @@
     "members": 6,
     "properties": {
       "description": "BOOLEAN",
-      "description text": "TEXT",
-      "label": "TEXT"
+      "label": "TEXT",
+      "↳ description text": "TEXT"
     }
   },
   "search-field": {
@@ -1553,14 +1553,14 @@
     "properties": {
       "inputs": "BOOLEAN",
       "label": "BOOLEAN",
-      "max label": "TEXT",
       "message": "BOOLEAN",
-      "milestone": "TEXT",
       "milestones": "BOOLEAN",
-      "min label": "TEXT",
-      "range text": "TEXT",
       "value": "BOOLEAN",
-      "value text": "TEXT"
+      "↳ max label": "TEXT",
+      "↳ milestone": "TEXT",
+      "↳ min label": "TEXT",
+      "↳ range text": "TEXT",
+      "↳ value text": "TEXT"
     }
   },
   "spinner": {
@@ -1656,8 +1656,8 @@
     "members": 4,
     "properties": {
       "description": "BOOLEAN",
-      "description text": "TEXT",
-      "label": "TEXT"
+      "label": "TEXT",
+      "↳ description text": "TEXT"
     }
   },
   "tab-item": {
