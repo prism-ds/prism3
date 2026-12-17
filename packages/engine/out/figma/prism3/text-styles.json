@@ -2,8 +2,8 @@
   "$collection": "text-styles",
   "styles": [
     {
-      "name": "display/3xl/default",
-      "description": "display 3xl default — 48→160px Instrument Serif, tight line-height, for hero headlines.",
+      "name": "display/3xl/max",
+      "description": "display 3xl max — 48→160px DM Sans, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -13,19 +13,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/display/default",
+          "variable": "pds3/core/font/style/display/max",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/display/3xl/default",
+          "variable": "pds3/font-fluid/display/3xl/max",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 400
+          "value": 700
         },
         "lineHeight": {
           "bound": false,
@@ -52,8 +52,8 @@
       }
     },
     {
-      "name": "display/2xl/default",
-      "description": "display 2xl default — 48→128px Instrument Serif, tight line-height, for hero headlines.",
+      "name": "display/2xl/max",
+      "description": "display 2xl max — 48→128px DM Sans, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -63,19 +63,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/display/default",
+          "variable": "pds3/core/font/style/display/max",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/display/2xl/default",
+          "variable": "pds3/font-fluid/display/2xl/max",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 400
+          "value": 700
         },
         "lineHeight": {
           "bound": false,
@@ -102,8 +102,8 @@
       }
     },
     {
-      "name": "display/xl/default",
-      "description": "display xl default — 48→96px Instrument Serif, tight line-height, for hero headlines.",
+      "name": "display/xl/max",
+      "description": "display xl max — 48→96px DM Sans, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -113,19 +113,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/display/default",
+          "variable": "pds3/core/font/style/display/max",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/display/xl/default",
+          "variable": "pds3/font-fluid/display/xl/max",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 400
+          "value": 700
         },
         "lineHeight": {
           "bound": false,
@@ -152,8 +152,8 @@
       }
     },
     {
-      "name": "display/lg/default",
-      "description": "display lg default — 40→80px Instrument Serif, tight line-height, for hero headlines.",
+      "name": "display/lg/max",
+      "description": "display lg max — 40→80px DM Sans, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -163,19 +163,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/display/default",
+          "variable": "pds3/core/font/style/display/max",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/display/lg/default",
+          "variable": "pds3/font-fluid/display/lg/max",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 400
+          "value": 700
         },
         "lineHeight": {
           "bound": false,
@@ -202,8 +202,8 @@
       }
     },
     {
-      "name": "display/md/default",
-      "description": "display md default — 40→64px Instrument Serif, tight line-height, for hero headlines.",
+      "name": "display/md/max",
+      "description": "display md max — 40→64px DM Sans, tight line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -213,19 +213,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/display/default",
+          "variable": "pds3/core/font/style/display/max",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/display/md/default",
+          "variable": "pds3/font-fluid/display/md/max",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 400
+          "value": 700
         },
         "lineHeight": {
           "bound": false,
@@ -252,8 +252,8 @@
       }
     },
     {
-      "name": "display/sm/default",
-      "description": "display sm default — 36→48px Instrument Serif, snug line-height, for hero headlines.",
+      "name": "display/sm/max",
+      "description": "display sm max — 36→48px DM Sans, snug line-height, for hero headlines.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -263,19 +263,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/display/default",
+          "variable": "pds3/core/font/style/display/max",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/display/sm/default",
+          "variable": "pds3/font-fluid/display/sm/max",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 400
+          "value": 700
         },
         "lineHeight": {
           "bound": false,
@@ -302,8 +302,8 @@
       }
     },
     {
-      "name": "title/2xl/default",
-      "description": "title 2xl default — 36→40px Instrument Serif, snug line-height, for headings.",
+      "name": "title/2xl/max",
+      "description": "title 2xl max — 36→40px DM Sans, snug line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -313,19 +313,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/title/default",
+          "variable": "pds3/core/font/style/title/max",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/title/2xl/default",
+          "variable": "pds3/font-fluid/title/2xl/max",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 400
+          "value": 700
         },
         "lineHeight": {
           "bound": false,
@@ -352,8 +352,8 @@
       }
     },
     {
-      "name": "title/xl/default",
-      "description": "title xl default — 28→32px Instrument Serif, snug line-height, for headings.",
+      "name": "title/xl/max",
+      "description": "title xl max — 28→32px DM Sans, snug line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -363,19 +363,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/title/default",
+          "variable": "pds3/core/font/style/title/max",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/title/xl/default",
+          "variable": "pds3/font-fluid/title/xl/max",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 400
+          "value": 700
         },
         "lineHeight": {
           "bound": false,
@@ -402,8 +402,8 @@
       }
     },
     {
-      "name": "title/lg/default",
-      "description": "title lg default — 24→28px Instrument Serif, snug line-height, for headings.",
+      "name": "title/lg/max",
+      "description": "title lg max — 24→28px DM Sans, snug line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -413,19 +413,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/title/default",
+          "variable": "pds3/core/font/style/title/max",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/title/lg/default",
+          "variable": "pds3/font-fluid/title/lg/max",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 400
+          "value": 700
         },
         "lineHeight": {
           "bound": false,
@@ -452,8 +452,8 @@
       }
     },
     {
-      "name": "title/md/default",
-      "description": "title md default — 20→24px Instrument Serif, compact line-height, for headings.",
+      "name": "title/md/max",
+      "description": "title md max — 20→24px DM Sans, compact line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -463,19 +463,19 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/title/default",
+          "variable": "pds3/core/font/style/title/max",
           "collection": "core",
           "resolvedType": "STRING"
         },
         "fontSize": {
           "bound": true,
-          "variable": "pds3/font-fluid/title/md/default",
+          "variable": "pds3/font-fluid/title/md/max",
           "collection": "type-sets",
           "resolvedType": "FLOAT"
         },
         "fontWeight": {
           "bound": false,
-          "value": 400
+          "value": 700
         },
         "lineHeight": {
           "bound": false,
@@ -502,8 +502,8 @@
       }
     },
     {
-      "name": "title/sm/default",
-      "description": "title sm default — 20px Instrument Serif, compact line-height, for headings.",
+      "name": "title/sm/max",
+      "description": "title sm max — 20px DM Sans, compact line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -513,7 +513,7 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/title/default",
+          "variable": "pds3/core/font/style/title/max",
           "collection": "core",
           "resolvedType": "STRING"
         },
@@ -525,7 +525,7 @@
         },
         "fontWeight": {
           "bound": false,
-          "value": 400
+          "value": 700
         },
         "lineHeight": {
           "bound": false,
@@ -552,8 +552,8 @@
       }
     },
     {
-      "name": "title/xs/default",
-      "description": "title xs default — 18px Instrument Serif, compact line-height, for headings.",
+      "name": "title/xs/max",
+      "description": "title xs max — 18px DM Sans, compact line-height, for headings.",
       "properties": {
         "fontFamily": {
           "bound": true,
@@ -563,7 +563,7 @@
         },
         "fontStyle": {
           "bound": true,
-          "variable": "pds3/core/font/style/title/default",
+          "variable": "pds3/core/font/style/title/max",
           "collection": "core",
           "resolvedType": "STRING"
         },
@@ -575,7 +575,7 @@
         },
         "fontWeight": {
           "bound": false,
-          "value": 400
+          "value": 700
         },
         "lineHeight": {
           "bound": false,

@@ -8473,7 +8473,7 @@
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Each brand's value for core/font/family/display",
-      "value": "Clash Display",
+      "value": "Instrument Serif",
       "alias": null,
       "hiddenFromPublishing": true
     },
@@ -8482,7 +8482,7 @@
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Each brand's value for core/font/family/title",
-      "value": "Clash Display",
+      "value": "Instrument Serif",
       "alias": null,
       "hiddenFromPublishing": true
     },
@@ -8532,19 +8532,31 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/core/font/style/display/default",
+      "name": "pds3/brand/core/font/weight-role/max",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's value for core/font/weight-role/max",
+      "value": 400,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/weight/400"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/core/font/style/display/max",
       "resolvedType": "STRING",
       "scopes": [],
-      "description": "Each brand's value for core/font/style/display/default",
+      "description": "Each brand's value for core/font/style/display/max",
       "value": "Italic",
       "alias": null,
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/core/font/style/title/default",
+      "name": "pds3/brand/core/font/style/title/max",
       "resolvedType": "STRING",
       "scopes": [],
-      "description": "Each brand's value for core/font/style/title/default",
+      "description": "Each brand's value for core/font/style/title/max",
       "value": "Italic",
       "alias": null,
       "hiddenFromPublishing": true

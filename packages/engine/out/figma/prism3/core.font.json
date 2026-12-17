@@ -8,8 +8,8 @@
       "scopes": [
         "FONT_FAMILY"
       ],
-      "description": "Display font — Instrument Serif; falls back to ui-serif, Georgia, Cambria, …",
-      "value": "Instrument Serif",
+      "description": "Display font — DM Sans; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
+      "value": "DM Sans",
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/brand/core/font/family/display"
@@ -25,8 +25,8 @@
       "scopes": [
         "FONT_FAMILY"
       ],
-      "description": "Title font — Instrument Serif; falls back to ui-serif, Georgia, Cambria, …",
-      "value": "Instrument Serif",
+      "description": "Title font — DM Sans; falls back to system-ui, -apple-system, Segoe UI, Roboto, …",
+      "value": "DM Sans",
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/brand/core/font/family/title"
@@ -531,11 +531,11 @@
       "scopes": [
         "FONT_WEIGHT"
       ],
-      "description": "Weight role 'max' → 900.",
-      "value": 900,
+      "description": "Weight role 'max' → 700.",
+      "value": 700,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/font/weight/900"
+        "name": "pds3/brand/core/font/weight-role/max"
       },
       "hiddenFromPublishing": true,
       "codeSyntax": {
@@ -543,26 +543,26 @@
       }
     },
     {
-      "name": "pds3/core/font/style/display/default",
+      "name": "pds3/core/font/style/display/max",
       "resolvedType": "STRING",
       "scopes": [],
-      "description": "Font style for display default text styles",
-      "value": "Regular",
+      "description": "Font style for display max text styles",
+      "value": "Bold",
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/core/font/style/display/default"
+        "name": "pds3/brand/core/font/style/display/max"
       },
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/core/font/style/title/default",
+      "name": "pds3/core/font/style/title/max",
       "resolvedType": "STRING",
       "scopes": [],
-      "description": "Font style for title default text styles",
-      "value": "Regular",
+      "description": "Font style for title max text styles",
+      "value": "Bold",
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/core/font/style/title/default"
+        "name": "pds3/brand/core/font/style/title/max"
       },
       "hiddenFromPublishing": true
     },

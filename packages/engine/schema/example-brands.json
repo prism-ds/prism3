@@ -63,23 +63,29 @@
     "modeLevers": {
       "brand-b-light": {
         "families": {
-          "display": "Clash Display",
-          "title": "Clash Display"
+          "display": "Instrument Serif",
+          "title": "Instrument Serif"
         },
         "italicDefault": [
           "display",
           "title"
-        ]
+        ],
+        "weights": {
+          "max": 400
+        }
       },
       "brand-b-dark": {
         "families": {
-          "display": "Clash Display",
-          "title": "Clash Display"
+          "display": "Instrument Serif",
+          "title": "Instrument Serif"
         },
         "italicDefault": [
           "display",
           "title"
-        ]
+        ],
+        "weights": {
+          "max": 400
+        }
       }
     },
     "surfaces": {
@@ -126,8 +132,8 @@
     },
     "typography": {
       "families": {
-        "display": "Instrument Serif",
-        "title": "Instrument Serif",
+        "display": "DM Sans",
+        "title": "DM Sans",
         "body": "Inter",
         "label": "Inter",
         "caption": "Inter",
@@ -136,15 +142,16 @@
       },
       "weights": {
         "display": [
-          "default"
+          "max"
         ],
         "title": [
-          "default"
+          "max"
         ]
       },
       "weightRoles": {
         "emphasis": 500,
-        "strong": 600
+        "strong": 600,
+        "max": 700
       },
       "italics": [
         "body"

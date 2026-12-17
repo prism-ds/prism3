@@ -8473,7 +8473,7 @@
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Each brand's value for core/font/family/display",
-      "value": "Instrument Serif",
+      "value": "DM Sans",
       "alias": null,
       "hiddenFromPublishing": true
     },
@@ -8482,7 +8482,7 @@
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Each brand's value for core/font/family/title",
-      "value": "Instrument Serif",
+      "value": "DM Sans",
       "alias": null,
       "hiddenFromPublishing": true
     },
@@ -8532,20 +8532,32 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/core/font/style/display/default",
+      "name": "pds3/brand/core/font/weight-role/max",
+      "resolvedType": "FLOAT",
+      "scopes": [],
+      "description": "Each brand's value for core/font/weight-role/max",
+      "value": 700,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/weight/700"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/core/font/style/display/max",
       "resolvedType": "STRING",
       "scopes": [],
-      "description": "Each brand's value for core/font/style/display/default",
-      "value": "Regular",
+      "description": "Each brand's value for core/font/style/display/max",
+      "value": "Bold",
       "alias": null,
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/core/font/style/title/default",
+      "name": "pds3/brand/core/font/style/title/max",
       "resolvedType": "STRING",
       "scopes": [],
-      "description": "Each brand's value for core/font/style/title/default",
-      "value": "Regular",
+      "description": "Each brand's value for core/font/style/title/max",
+      "value": "Bold",
       "alias": null,
       "hiddenFromPublishing": true
     },

@@ -7402,158 +7402,158 @@
     }
   },
   "typography": {
-    "type.display.sm.default": {
-      "$description": "display sm default — 36→48px fluid Instrument Serif, snug line-height, default weight, tight tracking",
-      "meaning": "Type style — display sm default (48px, display face)",
+    "type.display.sm.max": {
+      "$description": "display sm max — 36→48px fluid DM Sans, snug line-height, max weight, tight tracking",
+      "meaning": "Type style — display sm max (48px, display face)",
       "when_to_use": "Large expressive headlines and hero moments.",
       "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.display}",
         "fontSize": "{pds3.core.font.size.48}",
-        "fontWeight": "{pds3.core.font.weight-role.default}",
+        "fontWeight": "{pds3.core.font.weight-role.max}",
         "lineHeight": "{pds3.core.font.line-height-role.snug}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
       }
     },
-    "type.display.md.default": {
-      "$description": "display md default — 40→64px fluid Instrument Serif, tight line-height, default weight, tight tracking",
-      "meaning": "Type style — display md default (64px, display face)",
+    "type.display.md.max": {
+      "$description": "display md max — 40→64px fluid DM Sans, tight line-height, max weight, tight tracking",
+      "meaning": "Type style — display md max (64px, display face)",
       "when_to_use": "Large expressive headlines and hero moments.",
       "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.display}",
         "fontSize": "{pds3.core.font.size.64}",
-        "fontWeight": "{pds3.core.font.weight-role.default}",
+        "fontWeight": "{pds3.core.font.weight-role.max}",
         "lineHeight": "{pds3.core.font.line-height-role.tight}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
       }
     },
-    "type.display.lg.default": {
-      "$description": "display lg default — 40→80px fluid Instrument Serif, tight line-height, default weight, tight tracking",
-      "meaning": "Type style — display lg default (80px, display face)",
+    "type.display.lg.max": {
+      "$description": "display lg max — 40→80px fluid DM Sans, tight line-height, max weight, tight tracking",
+      "meaning": "Type style — display lg max (80px, display face)",
       "when_to_use": "Large expressive headlines and hero moments.",
       "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.display}",
         "fontSize": "{pds3.core.font.size.80}",
-        "fontWeight": "{pds3.core.font.weight-role.default}",
+        "fontWeight": "{pds3.core.font.weight-role.max}",
         "lineHeight": "{pds3.core.font.line-height-role.tight}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
       }
     },
-    "type.display.xl.default": {
-      "$description": "display xl default — 48→96px fluid Instrument Serif, tight line-height, default weight, tighter tracking",
-      "meaning": "Type style — display xl default (96px, display face)",
+    "type.display.xl.max": {
+      "$description": "display xl max — 48→96px fluid DM Sans, tight line-height, max weight, tighter tracking",
+      "meaning": "Type style — display xl max (96px, display face)",
       "when_to_use": "Large expressive headlines and hero moments.",
       "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.display}",
         "fontSize": "{pds3.core.font.size.96}",
-        "fontWeight": "{pds3.core.font.weight-role.default}",
+        "fontWeight": "{pds3.core.font.weight-role.max}",
         "lineHeight": "{pds3.core.font.line-height-role.tight}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
       }
     },
-    "type.display.2xl.default": {
-      "$description": "display 2xl default — 48→128px fluid Instrument Serif, tight line-height, default weight, tighter tracking",
-      "meaning": "Type style — display 2xl default (128px, display face)",
+    "type.display.2xl.max": {
+      "$description": "display 2xl max — 48→128px fluid DM Sans, tight line-height, max weight, tighter tracking",
+      "meaning": "Type style — display 2xl max (128px, display face)",
       "when_to_use": "Large expressive headlines and hero moments.",
       "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.display}",
         "fontSize": "{pds3.core.font.size.128}",
-        "fontWeight": "{pds3.core.font.weight-role.default}",
+        "fontWeight": "{pds3.core.font.weight-role.max}",
         "lineHeight": "{pds3.core.font.line-height-role.tight}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
       }
     },
-    "type.display.3xl.default": {
-      "$description": "display 3xl default — 48→160px fluid Instrument Serif, tight line-height, default weight, tighter tracking",
-      "meaning": "Type style — display 3xl default (160px, display face)",
+    "type.display.3xl.max": {
+      "$description": "display 3xl max — 48→160px fluid DM Sans, tight line-height, max weight, tighter tracking",
+      "meaning": "Type style — display 3xl max (160px, display face)",
       "when_to_use": "Large expressive headlines and hero moments.",
       "avoid_when": "Do not use for product-UI headings (use title) or running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.display}",
         "fontSize": "{pds3.core.font.size.160}",
-        "fontWeight": "{pds3.core.font.weight-role.default}",
+        "fontWeight": "{pds3.core.font.weight-role.max}",
         "lineHeight": "{pds3.core.font.line-height-role.tight}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
       }
     },
-    "type.title.xs.default": {
-      "$description": "title xs default — 18px Instrument Serif, compact line-height, default weight, snug tracking",
-      "meaning": "Type style — title xs default (18px, title face)",
+    "type.title.xs.max": {
+      "$description": "title xs max — 18px DM Sans, compact line-height, max weight, snug tracking",
+      "meaning": "Type style — title xs max (18px, title face)",
       "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
       "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.title}",
         "fontSize": "{pds3.core.font.size.18}",
-        "fontWeight": "{pds3.core.font.weight-role.default}",
+        "fontWeight": "{pds3.core.font.weight-role.max}",
         "lineHeight": "{pds3.core.font.line-height-role.compact}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
       }
     },
-    "type.title.sm.default": {
-      "$description": "title sm default — 20px Instrument Serif, compact line-height, default weight, snug tracking",
-      "meaning": "Type style — title sm default (20px, title face)",
+    "type.title.sm.max": {
+      "$description": "title sm max — 20px DM Sans, compact line-height, max weight, snug tracking",
+      "meaning": "Type style — title sm max (20px, title face)",
       "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
       "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.title}",
         "fontSize": "{pds3.core.font.size.20}",
-        "fontWeight": "{pds3.core.font.weight-role.default}",
+        "fontWeight": "{pds3.core.font.weight-role.max}",
         "lineHeight": "{pds3.core.font.line-height-role.compact}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
       }
     },
-    "type.title.md.default": {
-      "$description": "title md default — 20→24px fluid Instrument Serif, compact line-height, default weight, snug tracking",
-      "meaning": "Type style — title md default (24px, title face)",
+    "type.title.md.max": {
+      "$description": "title md max — 20→24px fluid DM Sans, compact line-height, max weight, snug tracking",
+      "meaning": "Type style — title md max (24px, title face)",
       "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
       "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.title}",
         "fontSize": "{pds3.core.font.size.24}",
-        "fontWeight": "{pds3.core.font.weight-role.default}",
+        "fontWeight": "{pds3.core.font.weight-role.max}",
         "lineHeight": "{pds3.core.font.line-height-role.compact}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
       }
     },
-    "type.title.lg.default": {
-      "$description": "title lg default — 24→28px fluid Instrument Serif, snug line-height, default weight, snug tracking",
-      "meaning": "Type style — title lg default (28px, title face)",
+    "type.title.lg.max": {
+      "$description": "title lg max — 24→28px fluid DM Sans, snug line-height, max weight, snug tracking",
+      "meaning": "Type style — title lg max (28px, title face)",
       "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
       "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.title}",
         "fontSize": "{pds3.core.font.size.28}",
-        "fontWeight": "{pds3.core.font.weight-role.default}",
+        "fontWeight": "{pds3.core.font.weight-role.max}",
         "lineHeight": "{pds3.core.font.line-height-role.snug}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
       }
     },
-    "type.title.xl.default": {
-      "$description": "title xl default — 28→32px fluid Instrument Serif, snug line-height, default weight, snug tracking",
-      "meaning": "Type style — title xl default (32px, title face)",
+    "type.title.xl.max": {
+      "$description": "title xl max — 28→32px fluid DM Sans, snug line-height, max weight, snug tracking",
+      "meaning": "Type style — title xl max (32px, title face)",
       "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
       "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.title}",
         "fontSize": "{pds3.core.font.size.32}",
-        "fontWeight": "{pds3.core.font.weight-role.default}",
+        "fontWeight": "{pds3.core.font.weight-role.max}",
         "lineHeight": "{pds3.core.font.line-height-role.snug}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
       }
     },
-    "type.title.2xl.default": {
-      "$description": "title 2xl default — 36→40px fluid Instrument Serif, snug line-height, default weight, snug tracking",
-      "meaning": "Type style — title 2xl default (40px, title face)",
+    "type.title.2xl.max": {
+      "$description": "title 2xl max — 36→40px fluid DM Sans, snug line-height, max weight, snug tracking",
+      "meaning": "Type style — title 2xl max (40px, title face)",
       "when_to_use": "Section and page headings; pick the size for visual prominence and set the DOM level (h1–h6) by document structure independently.",
       "avoid_when": "Do not bind the size to a heading level; do not use for running text (use body).",
       "resolves_to": {
         "fontFamily": "{pds3.core.font.family.title}",
         "fontSize": "{pds3.core.font.size.40}",
-        "fontWeight": "{pds3.core.font.weight-role.default}",
+        "fontWeight": "{pds3.core.font.weight-role.max}",
         "lineHeight": "{pds3.core.font.line-height-role.snug}",
         "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
       }
@@ -8486,24 +8486,12 @@
         "type.caption.md.default",
         "type.caption.md.default-link",
         "type.code.inline.default",
-        "type.display.2xl.default",
-        "type.display.3xl.default",
-        "type.display.lg.default",
-        "type.display.md.default",
-        "type.display.sm.default",
-        "type.display.xl.default",
         "type.label.lg.default",
         "type.label.lg.default-link",
         "type.label.md.default",
         "type.label.md.default-link",
         "type.label.sm.default",
-        "type.label.sm.default-link",
-        "type.title.2xl.default",
-        "type.title.lg.default",
-        "type.title.md.default",
-        "type.title.sm.default",
-        "type.title.xl.default",
-        "type.title.xs.default"
+        "type.label.sm.default-link"
       ]
     },
     "core.font.weight-role.emphasis": {
@@ -8554,34 +8542,48 @@
       ]
     },
     "core.font.weight-role.max": {
-      "$description": "weight role 'max' → 900 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)",
-      "meaning": "Function-named weight → 900 — the name holds across brands (the role is the contract; each brand maps the numeric).",
+      "$description": "weight role 'max' → 700 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)",
+      "meaning": "Function-named weight → 700 — the name holds across brands (the role is the contract; each brand maps the numeric).",
       "when_to_use": "Reference `core.font.weight-role.max` (not the numeric) so a brand weight re-map reflows every consumer at once.",
-      "avoid_when": "Do not hard-code the numeric (900); reference the role.",
-      "resolves_to": "{pds3.core.font.weight.900}"
+      "avoid_when": "Do not hard-code the numeric (700); reference the role.",
+      "resolves_to": "{pds3.core.font.weight.700}",
+      "used_by": [
+        "type.display.2xl.max",
+        "type.display.3xl.max",
+        "type.display.lg.max",
+        "type.display.md.max",
+        "type.display.sm.max",
+        "type.display.xl.max",
+        "type.title.2xl.max",
+        "type.title.lg.max",
+        "type.title.md.max",
+        "type.title.sm.max",
+        "type.title.xl.max",
+        "type.title.xs.max"
+      ]
     },
     "core.font.family.display": {
-      "$description": "font family — display → Instrument Serif",
+      "$description": "font family — display → DM Sans",
       "meaning": "Font family role — display",
       "when_to_use": "The typeface stack for display type. Reach for it through a type style (`type.*`).",
       "avoid_when": "Do not apply it on its own — a type style sets it together with the size and weight it was chosen for.",
-      "resolves_to": "{pds3.core.font.typeface.instrument-serif}",
+      "resolves_to": "{pds3.core.font.typeface.dm-sans}",
       "mode_overrides": {
-        "light": "{pds3.core.font.typeface.instrument-serif}",
-        "brand-b-light": "{pds3.core.font.typeface.clash-display}",
-        "brand-b-dark": "{pds3.core.font.typeface.clash-display}"
+        "light": "{pds3.core.font.typeface.dm-sans}",
+        "brand-b-light": "{pds3.core.font.typeface.instrument-serif}",
+        "brand-b-dark": "{pds3.core.font.typeface.instrument-serif}"
       }
     },
     "core.font.family.title": {
-      "$description": "font family — title → Instrument Serif",
+      "$description": "font family — title → DM Sans",
       "meaning": "Font family role — title",
       "when_to_use": "The typeface stack for title type. Reach for it through a type style (`type.*`).",
       "avoid_when": "Do not apply it on its own — a type style sets it together with the size and weight it was chosen for.",
-      "resolves_to": "{pds3.core.font.typeface.instrument-serif}",
+      "resolves_to": "{pds3.core.font.typeface.dm-sans}",
       "mode_overrides": {
-        "light": "{pds3.core.font.typeface.instrument-serif}",
-        "brand-b-light": "{pds3.core.font.typeface.clash-display}",
-        "brand-b-dark": "{pds3.core.font.typeface.clash-display}"
+        "light": "{pds3.core.font.typeface.dm-sans}",
+        "brand-b-light": "{pds3.core.font.typeface.instrument-serif}",
+        "brand-b-dark": "{pds3.core.font.typeface.instrument-serif}"
       }
     },
     "core.font.family.body": {
@@ -13791,26 +13793,26 @@
         "radius.round"
       ]
     },
-    "core.font.typeface.instrument-serif": {
-      "$description": "typeface — Instrument Serif",
-      "meaning": "Typeface primitive — instrument-serif",
+    "core.font.typeface.dm-sans": {
+      "$description": "typeface — DM Sans",
+      "meaning": "Typeface primitive — dm-sans",
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.family.display",
         "core.font.family.title",
-        "type.display.2xl.default",
-        "type.display.3xl.default",
-        "type.display.lg.default",
-        "type.display.md.default",
-        "type.display.sm.default",
-        "type.display.xl.default",
-        "type.title.2xl.default",
-        "type.title.lg.default",
-        "type.title.md.default",
-        "type.title.sm.default",
-        "type.title.xl.default",
-        "type.title.xs.default"
+        "type.display.2xl.max",
+        "type.display.3xl.max",
+        "type.display.lg.max",
+        "type.display.md.max",
+        "type.display.sm.max",
+        "type.display.xl.max",
+        "type.title.2xl.max",
+        "type.title.lg.max",
+        "type.title.md.max",
+        "type.title.sm.max",
+        "type.title.xl.max",
+        "type.title.xs.max"
       ]
     },
     "core.font.typeface.inter": {
@@ -13890,26 +13892,26 @@
         "type.code.inline.default"
       ]
     },
-    "core.font.typeface.clash-display": {
-      "$description": "typeface — Clash Display",
-      "meaning": "Typeface primitive — clash-display",
+    "core.font.typeface.instrument-serif": {
+      "$description": "typeface — Instrument Serif",
+      "meaning": "Typeface primitive — instrument-serif",
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.family.display",
         "core.font.family.title",
-        "type.display.2xl.default",
-        "type.display.3xl.default",
-        "type.display.lg.default",
-        "type.display.md.default",
-        "type.display.sm.default",
-        "type.display.xl.default",
-        "type.title.2xl.default",
-        "type.title.lg.default",
-        "type.title.md.default",
-        "type.title.sm.default",
-        "type.title.xl.default",
-        "type.title.xs.default"
+        "type.display.2xl.max",
+        "type.display.3xl.max",
+        "type.display.lg.max",
+        "type.display.md.max",
+        "type.display.sm.max",
+        "type.display.xl.max",
+        "type.title.2xl.max",
+        "type.title.lg.max",
+        "type.title.md.max",
+        "type.title.sm.max",
+        "type.title.xl.max",
+        "type.title.xs.max"
       ]
     },
     "core.font.size.10": {
@@ -14012,7 +14014,7 @@
         "type.label.lg.default-link",
         "type.label.lg.emphasis",
         "type.label.lg.emphasis-link",
-        "type.title.xs.default"
+        "type.title.xs.max"
       ]
     },
     "core.font.size.20": {
@@ -14022,8 +14024,8 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "type.eyebrow.lg.emphasis",
-        "type.title.md.default",
-        "type.title.sm.default"
+        "type.title.md.max",
+        "type.title.sm.max"
       ]
     },
     "core.font.size.24": {
@@ -14032,8 +14034,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.title.lg.default",
-        "type.title.md.default"
+        "type.title.lg.max",
+        "type.title.md.max"
       ]
     },
     "core.font.size.28": {
@@ -14042,8 +14044,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.title.lg.default",
-        "type.title.xl.default"
+        "type.title.lg.max",
+        "type.title.xl.max"
       ]
     },
     "core.font.size.32": {
@@ -14052,7 +14054,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.title.xl.default"
+        "type.title.xl.max"
       ]
     },
     "core.font.size.36": {
@@ -14061,8 +14063,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.sm.default",
-        "type.title.2xl.default"
+        "type.display.sm.max",
+        "type.title.2xl.max"
       ]
     },
     "core.font.size.40": {
@@ -14071,9 +14073,9 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.lg.default",
-        "type.display.md.default",
-        "type.title.2xl.default"
+        "type.display.lg.max",
+        "type.display.md.max",
+        "type.title.2xl.max"
       ]
     },
     "core.font.size.48": {
@@ -14082,10 +14084,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.2xl.default",
-        "type.display.3xl.default",
-        "type.display.sm.default",
-        "type.display.xl.default"
+        "type.display.2xl.max",
+        "type.display.3xl.max",
+        "type.display.sm.max",
+        "type.display.xl.max"
       ]
     },
     "core.font.size.56": {
@@ -14100,7 +14102,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.md.default"
+        "type.display.md.max"
       ]
     },
     "core.font.size.72": {
@@ -14115,7 +14117,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.lg.default"
+        "type.display.lg.max"
       ]
     },
     "core.font.size.96": {
@@ -14124,7 +14126,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.xl.default"
+        "type.display.xl.max"
       ]
     },
     "core.font.size.112": {
@@ -14139,7 +14141,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.2xl.default"
+        "type.display.2xl.max"
       ]
     },
     "core.font.size.144": {
@@ -14154,7 +14156,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
-        "type.display.3xl.default"
+        "type.display.3xl.max"
       ]
     },
     "core.font.weight.300": {
@@ -14173,6 +14175,7 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.weight-role.default",
+        "core.font.weight-role.max",
         "type.body.lg.default",
         "type.body.lg.default-italic",
         "type.body.lg.default-italic-link",
@@ -14194,24 +14197,24 @@
         "type.caption.md.default",
         "type.caption.md.default-link",
         "type.code.inline.default",
-        "type.display.2xl.default",
-        "type.display.3xl.default",
-        "type.display.lg.default",
-        "type.display.md.default",
-        "type.display.sm.default",
-        "type.display.xl.default",
+        "type.display.2xl.max",
+        "type.display.3xl.max",
+        "type.display.lg.max",
+        "type.display.md.max",
+        "type.display.sm.max",
+        "type.display.xl.max",
         "type.label.lg.default",
         "type.label.lg.default-link",
         "type.label.md.default",
         "type.label.md.default-link",
         "type.label.sm.default",
         "type.label.sm.default-link",
-        "type.title.2xl.default",
-        "type.title.lg.default",
-        "type.title.md.default",
-        "type.title.sm.default",
-        "type.title.xl.default",
-        "type.title.xs.default"
+        "type.title.2xl.max",
+        "type.title.lg.max",
+        "type.title.md.max",
+        "type.title.sm.max",
+        "type.title.xl.max",
+        "type.title.xs.max"
       ]
     },
     "core.font.weight.500": {
@@ -14265,16 +14268,28 @@
       "$description": "font weight 700 — numeric reference (the brand's literal axis value)",
       "meaning": "Font weight primitive — numeric 700 (reference tier)",
       "tier": "primitive",
-      "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight."
+      "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
+      "aliased_by": [
+        "core.font.weight-role.max",
+        "type.display.2xl.max",
+        "type.display.3xl.max",
+        "type.display.lg.max",
+        "type.display.md.max",
+        "type.display.sm.max",
+        "type.display.xl.max",
+        "type.title.2xl.max",
+        "type.title.lg.max",
+        "type.title.md.max",
+        "type.title.sm.max",
+        "type.title.xl.max",
+        "type.title.xs.max"
+      ]
     },
     "core.font.weight.900": {
       "$description": "font weight 900 — numeric reference (the brand's literal axis value)",
       "meaning": "Font weight primitive — numeric 900 (reference tier)",
       "tier": "primitive",
-      "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
-      "aliased_by": [
-        "core.font.weight-role.max"
-      ]
+      "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight."
     },
     "core.font.line-height.105": {
       "$description": "line height 1.05× — unitless multiplier (ladder step 105)",
@@ -14283,11 +14298,11 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.line-height-role.tight",
-        "type.display.2xl.default",
-        "type.display.3xl.default",
-        "type.display.lg.default",
-        "type.display.md.default",
-        "type.display.xl.default"
+        "type.display.2xl.max",
+        "type.display.3xl.max",
+        "type.display.lg.max",
+        "type.display.md.max",
+        "type.display.xl.max"
       ]
     },
     "core.font.line-height.115": {
@@ -14297,7 +14312,7 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.line-height-role.snug",
-        "type.display.sm.default",
+        "type.display.sm.max",
         "type.eyebrow.lg.emphasis",
         "type.eyebrow.md.emphasis",
         "type.eyebrow.sm.emphasis",
@@ -14313,9 +14328,9 @@
         "type.label.sm.default-link",
         "type.label.sm.emphasis",
         "type.label.sm.emphasis-link",
-        "type.title.2xl.default",
-        "type.title.lg.default",
-        "type.title.xl.default"
+        "type.title.2xl.max",
+        "type.title.lg.max",
+        "type.title.xl.max"
       ]
     },
     "core.font.line-height.125": {
@@ -14325,9 +14340,9 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.line-height-role.compact",
-        "type.title.md.default",
-        "type.title.sm.default",
-        "type.title.xs.default"
+        "type.title.md.max",
+        "type.title.sm.max",
+        "type.title.xs.max"
       ]
     },
     "core.font.line-height.140": {
@@ -14515,9 +14530,9 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.letter-spacing-role.tighter",
-        "type.display.2xl.default",
-        "type.display.3xl.default",
-        "type.display.xl.default"
+        "type.display.2xl.max",
+        "type.display.3xl.max",
+        "type.display.xl.max"
       ]
     },
     "core.font.letter-spacing.neg-20": {
@@ -14527,9 +14542,9 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.letter-spacing-role.tight",
-        "type.display.lg.default",
-        "type.display.md.default",
-        "type.display.sm.default"
+        "type.display.lg.max",
+        "type.display.md.max",
+        "type.display.sm.max"
       ]
     },
     "core.font.letter-spacing.neg-15": {
@@ -14548,12 +14563,12 @@
       "consume": "Private primitive — reach for it through a type style (`type.*`, in the typography tier of this file), not the raw size/weight.",
       "aliased_by": [
         "core.font.letter-spacing-role.snug",
-        "type.title.2xl.default",
-        "type.title.lg.default",
-        "type.title.md.default",
-        "type.title.sm.default",
-        "type.title.xl.default",
-        "type.title.xs.default"
+        "type.title.2xl.max",
+        "type.title.lg.max",
+        "type.title.md.max",
+        "type.title.sm.max",
+        "type.title.xl.max",
+        "type.title.xs.max"
       ]
     },
     "opacity.0": {
