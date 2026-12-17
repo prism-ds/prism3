@@ -31,9 +31,10 @@ is short; this skill doesn't cover it yet.
 ## 1. Start
 
 1. **Name the brand and get its brief.** Get the brand's `design.md` brief or its BrandInput. The
-   scoring tools need it: `score_consumption` takes the brand to resolve names and score pairs. If
-   neither exists, say at the start that the build can't be scored, and say it again in the
-   hand-off.
+   scoring tools need it: `score_consumption` takes the brand to resolve names and score pairs. The
+   reference brand has neither: pass `"ref-legacy"` as `brand`, and `score_consumption` and
+   `get_component` read its committed tokens. If any other brand has neither, say at the start
+   that the build can't be scored, and say it again in the hand-off.
 2. **Pick the stack.** Use the stack the brief names. When it names none, use React with shadcn/ui
    and Tailwind, themed with the brand's exported shadcn/ui theme (step 2).
 3. **List, then get.** List the components, then get each one you expect to place, as

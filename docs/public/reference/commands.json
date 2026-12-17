@@ -257,8 +257,18 @@
             "type": "object",
             "properties": {
               "brand": {
-                "type": "object",
-                "description": "The same BrandInput you passed to theme_brand — see that tool for the full input schema."
+                "anyOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "ref-legacy"
+                    ]
+                  }
+                ],
+                "description": "The same BrandInput you passed to theme_brand — see that tool for the full input schema. Or \"ref-legacy\", the reference brand, which has no BrandInput: it is scored from its committed tokens."
               },
               "refs": {
                 "type": "array",
@@ -644,8 +654,18 @@
                 "description": "A component id from list_components, such as \"button\"."
               },
               "brand": {
-                "type": "object",
-                "description": "Optional. The same BrandInput you pass to theme_brand — see that tool for the full input schema."
+                "anyOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "ref-legacy"
+                    ]
+                  }
+                ],
+                "description": "Optional. The same BrandInput you pass to theme_brand — see that tool for the full input schema. Or \"ref-legacy\", the reference brand, which has no BrandInput: its names and values come from its committed tokens."
               }
             },
             "required": [

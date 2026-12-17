@@ -35442,6 +35442,34 @@ arm: {
   ok(stamped.$extensions?.generator?.version === ENGINE_VERSION,
     'version: every emitted tree carries the engine version, so a suspect value can be traced to the code that produced it');
 }
+// #4637 (owner decision B): `cli.ts ref-legacy --component-specs` writes the reference brand's component specs with no
+// brief, resolved against its own tree and the settings its theme carries; every other output is refused, because its
+// tokens are committed. The expected settings are the theme's own, each checked to differ from the brand-neutral default,
+// so a run that fell back to the neutral export cannot pass. BY-NAME MUTATION: make `exportComponentDefs` ignore
+// `opts.theme`, or build the reference settings from `leversOf(null)` → this arm fails.
+{
+  const refTheme = refLegacyTheme();
+  const refOut = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-cli-ref-'));
+  try {
+    const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), 'ref-legacy', '--out', refOut, '--component-specs'], { cwd: HERE, encoding: 'utf8' });
+    const file = join(refOut, 'ref-legacy.component-contracts.json');
+    const ex = readdirSync(refOut).includes('ref-legacy.component-contracts.json') ? JSON.parse(readFileSync(file, 'utf8')) : {};
+    const s = ex.brand?.settings ?? {};
+    // Only settings where the reference brand differs from the brand-neutral export: its density equals the neutral
+    // default, so a density row could not tell the two apart (review of #5478).
+    const want: Array<[string, unknown, unknown]> = [
+      ['outlineInteraction', refTheme.outlineInteraction, 'overlay-neutral'],
+      ['radioDot', refTheme.radioDot, 50],
+      ['raisedSurface', refTheme.raisedSurface, 'card'],
+    ];
+    const wrong = want.filter(([k, v, neutral]) => s[k] !== v || v === neutral).map(([k, v]) => `${k} ${JSON.stringify(s[k])} (want ${JSON.stringify(v)})`);
+    ok(r.status === 0 && ex.brand?.id === 'ref-legacy' && ex.brand?.root === refTheme.root && wrong.length === 0 && Object.keys(ex.components ?? {}).length > 0,
+      `#4637 cli.ts ref-legacy --component-specs: writes the reference brand's specs with no brief, under its id and root, with the settings its theme carries — got exit ${r.status}, brand ${ex.brand?.id}/${ex.brand?.root}, ${Object.keys(ex.components ?? {}).length} components${wrong.length ? `; wrong: ${wrong.join(', ')}` : ''}${r.status ? ` (${(r.stderr || '').trim().slice(-200)})` : ''}`);
+    const css = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), 'ref-legacy', '--out', join(refOut, 'css'), '--component-specs', '--css'], { cwd: HERE, encoding: 'utf8' });
+    ok(css.status !== 0 && /reference brand, which has no brief/.test(css.stderr ?? '') && !readdirSync(refOut).includes('css'),
+      `#4637 cli.ts ref-legacy: an output other than --component-specs is refused, and nothing is written — got exit ${css.status}: ${(css.stderr || '').trim().slice(0, 200)}`);
+  } finally { rmSync(refOut, { recursive: true, force: true }); }
+}
 // THE WEB THEMES ON EVERY SURFACE BUT A BROWSER'S (the lane after #2997). The expected side is the committed
 // `out/shadcn/**` and `out/tailwind/**`: regen's, written from the handoff on disk and held by `regen --check`. Held to it
 // byte for byte:
@@ -51041,7 +51069,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   for (const [tool, a] of [['export_theme', { id: 'acme', outDir: './unw' }], ['score_consumption', { refs: ['color.text.primary'] }]] as const) {
     const r = mcpCallTool(tool, a, undefined, io4120);
     const msg = JSON.parse(r.content[0].text).error as string;
-    ok(r.isError === true && msg === `${tool} requires \`brand\`: a BrandInput object`,
+    // #4637: score_consumption also takes the reference brand's id, and its refusal names both shapes.
+    ok(r.isError === true && msg === `${tool} requires \`brand\`: a BrandInput object${tool === 'score_consumption' ? ' or "ref-legacy"' : ''}`,
       `#4120 ${tool} with no \`brand\` names the missing argument (got ${JSON.stringify(msg)})`);
   }
 }

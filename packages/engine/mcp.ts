@@ -47,6 +47,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { brandTheme, BrandInput, type Theme } from './theme';
 import { buildTree, FAILS_SCHEMA, validateBrandInput, windowsInvalidName } from './emit-dtcg';
+import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
 import { buildOverlaySet } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { buildLeverManifest, type Lever } from './levers';
@@ -376,7 +377,8 @@ export const toolDefs = (brandSchema: unknown) => [
         // NOT a second inline copy of the 52KB brand schema — that is what made tools/list 91,500
         // chars before, and adding this tool put it straight back to 95,907 until the size gate
         // caught it. One canonical copy lives on theme_brand; everything else points at it.
-        brand: { type: 'object', description: 'The same BrandInput you passed to theme_brand — see that tool for the full input schema.' },
+        // #4637: or the reference brand's id, which has no BrandInput. DRAFT (#4637): the added sentence.
+        brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: `The same BrandInput you passed to theme_brand — see that tool for the full input schema. Or "${REFERENCE_BRAND}", the reference brand, which has no BrandInput: it is scored from its committed tokens.` },
         refs: { type: 'array', items: { type: 'string' }, description: 'Token refs the output used. It accepts brace syntax, root-qualified or root-relative paths, and CSS custom properties: --<root>-color-text-primary, the shipped --pds3-color-text-primary, or either inside var().' },
         pairs: {
           type: 'array', description: 'Optional foreground/background pairs the output placed together, checked against the contrast floor in EVERY mode.',
@@ -509,7 +511,8 @@ export const toolDefs = (brandSchema: unknown) => [
       type: 'object',
       properties: {
         id: { type: 'string', description: 'A component id from list_components, such as "button".' },
-        brand: { type: 'object', description: 'Optional. The same BrandInput you pass to theme_brand — see that tool for the full input schema.' },
+        // #4637: or the reference brand's id, which has no BrandInput. DRAFT (#4637): the added sentence.
+        brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: `Optional. The same BrandInput you pass to theme_brand — see that tool for the full input schema. Or "${REFERENCE_BRAND}", the reference brand, which has no BrandInput: its names and values come from its committed tokens.` },
       },
       required: ['id'],
       additionalProperties: false,
@@ -584,9 +587,14 @@ export const REFUSED_BY_ENGINE = 'the engine refused the brand input';
 const readBrandArg = (args: any, bare: boolean): unknown =>
   args && typeof args === 'object' && 'brand' in args ? args.brand : bare ? args : undefined;
 /** #4120: a missing or non-object `brand`, named, instead of the validator's `(root): expected object`. DRAFT wording. */
-const missingBrand = (tool: string, brand: unknown): ToolResult | undefined =>
+const missingBrand = (tool: string, brand: unknown, reference = false): ToolResult | undefined =>
   brand && typeof brand === 'object' && !Array.isArray(brand) ? undefined
-    : text({ error: `${tool} requires \`brand\`: a BrandInput object`, errors: [`brand is ${shapeOf(brand)}; it takes a BrandInput object, such as { "id": "acme", "primary": { "l": 0.55, "c": 0.18, "h": 265 }, "neutral": { "hue": "cool", "chroma": 0.01 } }`] }, true);
+    : text({ error: `${tool} requires \`brand\`: a BrandInput object${reference ? ` or "${REFERENCE_BRAND}"` : ''}`, errors: [`brand is ${shapeOf(brand)}; it takes a BrandInput object, such as { "id": "acme", "primary": { "l": 0.55, "c": 0.18, "h": 265 }, "neutral": { "hue": "cool", "chroma": 0.01 } }${reference ? `, or the string "${REFERENCE_BRAND}" for the reference brand` : ''}`] }, true); // DRAFT (#4637): the reference clauses
+
+/** #4637 (owner decision B, 2026-12-16): the reference brand, named by its id where a BrandInput goes. It has no brief and
+ *  no BrandInput (`refLegacyThemeFrom` builds it from its committed measurement), so `score_consumption` and
+ *  `get_component` score and resolve it from its committed tokens alone. Only these two tools take the string. */
+export { REFERENCE_BRAND };
 
 const text = (obj: unknown, isError = false): ToolResult =>
   ({ content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2) }], ...(isError ? { isError: true } : {}) });
@@ -638,6 +646,14 @@ const buildBrand = (brand: unknown): { theme: Theme; built: ReturnType<typeof bu
   catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [(e as Error).message] }, true); }
 };
 const refused = (r: ReturnType<typeof buildBrand>): r is ToolResult => 'content' in r;
+/** #4637: `brand` given as a string. The reference brand's id builds its theme and tree; any other string is refused as
+ *  a missing brand is, naming both shapes `brand` takes. `undefined` when `brand` is not a string, so the caller reads it as a BrandInput. */
+const referenceBrand = (tool: string, brand: unknown): ReturnType<typeof buildBrand> | undefined => {
+  if (typeof brand !== 'string') return undefined;
+  if (brand !== REFERENCE_BRAND) return missingBrand(tool, brand, true)!;
+  try { const theme = refLegacyTheme(); return { theme, built: stampBuild(buildTree(theme)) }; }
+  catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [(e as Error).message] }, true); }
+};
 
 /** How a malformed value reads in a refusal: `missing`, `null`, `an array`, `an object`, or the value itself. */
 const shapeOf = (v: unknown): string =>
@@ -902,9 +918,13 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       const nearest = componentDefs.map((d) => d.id).filter((c) => words.some((w) => c.includes(w))).slice(0, 5);
       return text({ error: `get_component: no component has the id "${id}"`, errors: [`"${id}" is not a component id; list_components returns every id${nearest.length ? `. Nearest: ${nearest.join(', ')}` : ''}`], ...(nearest.length ? { nearest } : {}) }, true);
     }
-    let brand: { input: BrandInput; theme: Theme; tree: unknown } | undefined;
-    if (args && typeof args === 'object' && 'brand' in args) {
-      const noBrand = missingBrand('get_component', args.brand);
+    let brand: { input: BrandInput | null; theme: Theme; tree: unknown } | undefined;
+    const ref = args && typeof args === 'object' && 'brand' in args ? referenceBrand('get_component', args.brand) : undefined;
+    if (ref) {
+      if (refused(ref)) return ref;
+      brand = { input: null, theme: ref.theme, tree: ref.built.tree };
+    } else if (args && typeof args === 'object' && 'brand' in args) {
+      const noBrand = missingBrand('get_component', args.brand, true);
       if (noBrand) return noBrand;
       const errors = validateBrandInput(args.brand);
       if (errors.length) return text({ error: FAILS_SCHEMA, errors }, true);
@@ -970,14 +990,18 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
   }
 
   if (name === 'score_consumption') {
-    const noBrand = missingBrand('score_consumption', args?.brand);
-    if (noBrand) return noBrand;
-    const errors = validateBrandInput(args?.brand);
-    if (errors.length) return text({ error: FAILS_SCHEMA, errors }, true);
+    const ref = referenceBrand('score_consumption', args?.brand);
+    if (ref && refused(ref)) return ref;
+    if (!ref) {
+      const noBrand = missingBrand('score_consumption', args?.brand, true);
+      if (noBrand) return noBrand;
+      const errors = validateBrandInput(args?.brand);
+      if (errors.length) return text({ error: FAILS_SCHEMA, errors }, true);
+    }
     if (!Array.isArray(args?.refs)) return text({ error: 'score_consumption requires `refs`: an array of token refs' }, true);
     const bad = scoreInputErrors(args.refs, args.pairs);
     if (bad.length) return text({ error: 'score_consumption input failed validation', errors: bad }, true);
-    const b = buildBrand(args.brand);
+    const b = ref ?? buildBrand(args.brand);
     if (refused(b)) return b;
     const { theme, built: { tree } } = b;
     const out: Record<string, unknown> = { consumption: scoreConsumption(args.refs as string[], tree, theme.root) };
