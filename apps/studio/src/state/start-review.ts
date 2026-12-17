@@ -32,6 +32,12 @@ export const START_COPY = {
   openScan: 'Open a scan',
   openScanHint: 'A scan the Prism3 plugin saved, or an agent captured, as a scan file (.json).',
   saveScan: 'Save the scan',
+  // #5345 (the start dialog's sources, now Start's): the color, example and design.md cards. "Start from a color" and the
+  // examples' line are the owner's DRAFT list (comment 7795302498); the design.md card keeps the dialog's title.
+  fromColor: 'Start from a color',
+  examples: 'Explore an example',
+  examplesHint: 'Opens in a new project. This file is not changed.',
+  importMd: 'Import a design.md',
   themed: 'This file already has a Prism3 theme.',
   themedLink: 'Open it in Theme',
   reading: 'Reading this file',
