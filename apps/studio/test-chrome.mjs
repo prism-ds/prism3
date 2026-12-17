@@ -24983,6 +24983,7 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
 //     Mutations this fails by name: `fit`'s focus move dropped (preview.ts) → `3013 <host>: narrowing to … focus moves
 //     from the checked radio to the select …` and `… widening … to the checked radio …`; the move made whatever held
 //     focus (its `had` test dropped) → `3013 <host>: … focus on the verdict stays there …` (Inspect until #5095 S2).
+// #5291: this arm reads the radios-to-select fit, which only a one-brand file draws; it runs on a one-brand example.
 if (runs('3013')) {
 console.log(`\nMode control focus (#3013)\n${'='.repeat(78)}`);
 const frames3 = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
@@ -24993,7 +24994,7 @@ const focusNow = (page) => page.evaluate(() => {
 });
 for (const host of ['figma', 'web']) {
   const where = `3013 ${host}`;
-  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1600, h: 900 });
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1600, h: 900, brand: 'aurora' });
   let step = 'Shape & depth';
   try {
     await goPlace(page, 'shape');   // #4812: Depth's page merged into Shape & depth

@@ -512,10 +512,11 @@
 /* #5291 (owner decision Q5291.1 B2): a file with an added brand draws a brand select over the appearance segments. The
    segments wrap where the row is short (at 380 the four take two rows), and a held one reads as the disabled skin below. */
 .p3-modes-wrap:not([data-fit="split"]) > .p3-modes-brand { display: none; }
-.p3-modes-wrap[data-fit="split"] { flex-direction: column; gap: var(--p3-space-100); align-items: stretch; }
-.p3-modes-wrap[data-fit="split"][data-row="own"] { align-items: stretch; }
-.p3-modes-brand > .p3-select { width: 100%; }
-.p3-modes-wrap[data-fit="split"] > .p3-modes { flex-wrap: wrap; overflow: visible; align-self: flex-start; }
+.p3-modes-wrap[data-fit="split"] { flex: 1 1 auto; flex-wrap: wrap; gap: var(--p3-space-100); align-items: center; }
+/* The head wraps the split under the title where the two do not fit one row; nothing is measured. */
+.p3-preview-head:has(> .p3-modes-wrap[data-fit="split"]) { flex-wrap: wrap; row-gap: var(--p3-space-100); }
+.p3-modes-brand > .p3-select { width: auto; }
+.p3-modes-wrap[data-fit="split"] > .p3-modes { flex-wrap: wrap; overflow: visible; }
 .p3-modes-wrap[data-fit="split"] > .p3-modes-select { display: none; }
 
 .p3-stack { display: grid; gap: var(--p3-space-300); align-content: start; }
