@@ -8,8 +8,8 @@ them. The Figma half is a Mac job, drafted on the PR and not run here.
 ## How it was run
 
 - **One fresh subagent**, started with no conversation context. It worked in an empty folder outside any git
-  repository and was told not to read anything outside it. Its final report lists the files it read outside the
-  folder: none. Network was allowed only for npm, the shadcn CLI and a Playwright browser.
+  repository and was told not to read anything outside it. By the lane's account, it read no files outside the
+  folder; `REPORT.md` doesn't list the files it read. Network was allowed only for npm, the shadcn CLI and a Playwright browser.
 - **The brief** is `BRIEF.md`, from #4617's test-run evidence: an account settings page (header, profile fields and
   Save, three notification switches, a destructive Delete with a confirm dialog, light and dark), for the reference
   brand `ref-legacy`, in React + shadcn/ui + Tailwind with the brand's exported theme.
@@ -50,9 +50,9 @@ Against the original test (#4617's body), the skill moved these:
 |---|---|---|
 | `prism3-standins.css` 82–318: text-field, buttons, switch-row, alert dialog, their states, motion and reduced motion | about 240 | **Yes.** Each block maps to a Stand-ins row (`Input` + `Label`, `Button` ×2, `Switch`, `AlertDialog`). |
 | The class edits in `src/components/ui/*.tsx` (stock motion, rings and sizes removed) | 14 edits | **Yes.** They are part of each stand-in's restyle. |
-| `prism3-standins.css` 9–78: `color-scheme`, `body`, the page shell (`container.narrow`, padding, section gaps), the page and section headings, the secondary text, the form and switch-list columns | about 70 | **No.** The ledger lists them under **Composed**: page layout and typography from tokens, with no component. |
+| `prism3-standins.css` 9–78: `color-scheme`, `body`, the page shell (`container.narrow`, padding, section gaps), the page and section headings, the secondary text, the form and switch-list columns | about 70 | **No.** The ledger lists the page shell, headings, secondary text and columns under **Composed**: page layout and typography from tokens, with no component. `color-scheme` (9–11) and `body`'s default ink and type (15–20) appear under no ledger heading. |
 | `app/tokens/sd.config.mjs`: a stock Style Dictionary config that builds the brand's token CSS (`--refds-*`, one `[data-theme]` block per mode) | 1 file | **No.** The ledger lists it under **Invented**. It stands in for `cli.ts --css`, which needs a brief this brand doesn't have (#4636). |
-| `src/index.css` 4–13: the font imports and the token CSS imports | 10 | Setup the skill asks for (step 2), not restyling |
+| `src/index.css` 4–13: the font imports and the token CSS imports, and the removed `@fontsource-variable/inter` import that init wrote | 10 | Setup the skill asks for (step 2), not restyling |
 
 So the criterion isn't met as written. The CSS outside Stand-ins is token-bound page composition, plus a token CSS
 build this brand has no other path to. Whether page-shell CSS counts as "hand CSS" under #4617's criterion is reading 1

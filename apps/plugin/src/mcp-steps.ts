@@ -294,7 +294,8 @@ const writeStep = async (
     // file holds none for the plugin to read, and the record's parts would ride every later script's ledger.
     if (kind !== 'persist' && shared.mode === 'live') { try { clearRecord(host.root); } catch { /* as above */ } }
     if (d.fonts) {
-      const pf = await preloadFonts(d.fonts as unknown as TextStylePlan, fontPreloadApiOf(host));
+      // #5378: and the brand twins' and the custom modes' own faces the step carries (`faces`), as Apply Theme loads them.
+      const pf = await preloadFonts(d.fonts as unknown as TextStylePlan, fontPreloadApiOf(host), (d.faces ?? []) as { family: string; style: string }[]);
       r.fonts = { loaded: pf.loaded, attempted: pf.attempted, unavailable: pf.unavailable };
     }
     await body(host, d, r);
