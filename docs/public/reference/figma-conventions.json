@@ -1438,12 +1438,12 @@
             "type": "TEXT"
           },
           {
-            "name": "required marker",
-            "type": "TEXT"
-          },
-          {
             "name": "required",
             "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ required marker",
+            "type": "TEXT"
           }
         ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/field-label.md"
@@ -1701,12 +1701,12 @@
             "type": "TEXT"
           },
           {
-            "name": "description text",
-            "type": "TEXT"
-          },
-          {
             "name": "description",
             "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
           }
         ],
         "codeOnly": {
@@ -1825,12 +1825,12 @@
             "type": "TEXT"
           },
           {
-            "name": "description text",
-            "type": "TEXT"
-          },
-          {
             "name": "description",
             "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
           }
         ],
         "codeOnly": {
@@ -1952,12 +1952,12 @@
             "type": "TEXT"
           },
           {
-            "name": "description text",
-            "type": "TEXT"
-          },
-          {
             "name": "description",
             "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
           }
         ],
         "codeOnly": {
@@ -2826,27 +2826,27 @@
         ],
         "properties": [
           {
-            "name": "title",
-            "type": "TEXT"
-          },
-          {
-            "name": "description text",
-            "type": "TEXT"
-          },
-          {
             "name": "header",
             "type": "BOOLEAN"
           },
           {
-            "name": "show title",
+            "name": "↳ show title",
             "type": "BOOLEAN"
           },
           {
-            "name": "description",
+            "name": "↳ title",
+            "type": "TEXT"
+          },
+          {
+            "name": "↳ description",
             "type": "BOOLEAN"
           },
           {
-            "name": "close",
+            "name": "↳ description text",
+            "type": "TEXT"
+          },
+          {
+            "name": "↳ close",
             "type": "BOOLEAN"
           },
           {
@@ -3257,24 +3257,24 @@
         ],
         "properties": [
           {
-            "name": "label text",
-            "type": "TEXT"
-          },
-          {
-            "name": "value text",
-            "type": "TEXT"
-          },
-          {
-            "name": "complete value text",
-            "type": "TEXT"
-          },
-          {
             "name": "label",
             "type": "BOOLEAN"
           },
           {
+            "name": "↳ label text",
+            "type": "TEXT"
+          },
+          {
             "name": "value",
             "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ value text",
+            "type": "TEXT"
+          },
+          {
+            "name": "↳ complete value text",
+            "type": "TEXT"
           },
           {
             "name": "message",
@@ -3332,10 +3332,6 @@
             "type": "TEXT"
           },
           {
-            "name": "label",
-            "type": "BOOLEAN"
-          },
-          {
             "name": "leading icon",
             "type": "BOOLEAN"
           },
@@ -3352,6 +3348,10 @@
             "name": "↳ swap trailing icon",
             "type": "INSTANCE_SWAP",
             "swapTarget": "icon/clear"
+          },
+          {
+            "name": "label",
+            "type": "BOOLEAN"
           },
           {
             "name": "message",
@@ -3418,10 +3418,6 @@
             "type": "TEXT"
           },
           {
-            "name": "leading icon",
-            "type": "BOOLEAN"
-          },
-          {
             "name": "card mark",
             "type": "BOOLEAN"
           },
@@ -3429,6 +3425,10 @@
             "name": "↳ swap card mark",
             "type": "INSTANCE_SWAP",
             "swapTarget": "provider-logo/payment/generic"
+          },
+          {
+            "name": "leading icon",
+            "type": "BOOLEAN"
           },
           {
             "name": "message",
@@ -3475,27 +3475,27 @@
         ],
         "properties": [
           {
-            "name": "title text",
-            "type": "TEXT"
-          },
-          {
-            "name": "body text",
-            "type": "TEXT"
-          },
-          {
-            "name": "icon",
-            "type": "BOOLEAN"
-          },
-          {
             "name": "title",
             "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ title text",
+            "type": "TEXT"
           },
           {
             "name": "body",
             "type": "BOOLEAN"
           },
           {
-            "name": "link",
+            "name": "↳ body text",
+            "type": "TEXT"
+          },
+          {
+            "name": "↳ link",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "icon",
             "type": "BOOLEAN"
           },
           {
@@ -3582,35 +3582,35 @@
         ],
         "properties": [
           {
-            "name": "value text",
-            "type": "TEXT"
-          },
-          {
-            "name": "min label",
-            "type": "TEXT"
-          },
-          {
-            "name": "milestone",
-            "type": "TEXT"
-          },
-          {
-            "name": "max label",
-            "type": "TEXT"
-          },
-          {
-            "name": "range text",
-            "type": "TEXT"
-          },
-          {
-            "name": "label",
-            "type": "BOOLEAN"
-          },
-          {
             "name": "value",
             "type": "BOOLEAN"
           },
           {
+            "name": "↳ value text",
+            "type": "TEXT"
+          },
+          {
+            "name": "↳ range text",
+            "type": "TEXT"
+          },
+          {
             "name": "milestones",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ min label",
+            "type": "TEXT"
+          },
+          {
+            "name": "↳ milestone",
+            "type": "TEXT"
+          },
+          {
+            "name": "↳ max label",
+            "type": "TEXT"
+          },
+          {
+            "name": "label",
             "type": "BOOLEAN"
           },
           {
@@ -3846,19 +3846,19 @@
         ],
         "properties": [
           {
-            "name": "title text",
-            "type": "TEXT"
-          },
-          {
             "name": "header",
             "type": "BOOLEAN"
           },
           {
-            "name": "title",
+            "name": "↳ title",
             "type": "BOOLEAN"
           },
           {
-            "name": "close",
+            "name": "↳ title text",
+            "type": "TEXT"
+          },
+          {
+            "name": "↳ close",
             "type": "BOOLEAN"
           },
           {
@@ -3984,27 +3984,19 @@
             "type": "TEXT"
           },
           {
-            "name": "description text",
-            "type": "TEXT"
-          },
-          {
-            "name": "shortcut text",
-            "type": "TEXT"
-          },
-          {
             "name": "leading",
             "type": "BOOLEAN"
           },
           {
-            "name": "indicator",
+            "name": "↳ indicator",
             "type": "BOOLEAN"
           },
           {
-            "name": "checked",
+            "name": "↳ checked",
             "type": "BOOLEAN"
           },
           {
-            "name": "leading icon",
+            "name": "↳ leading icon",
             "type": "BOOLEAN"
           },
           {
@@ -4012,8 +4004,16 @@
             "type": "BOOLEAN"
           },
           {
+            "name": "↳ description text",
+            "type": "TEXT"
+          },
+          {
             "name": "shortcut",
             "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ shortcut text",
+            "type": "TEXT"
           }
         ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/menu-item.md"
@@ -4036,12 +4036,12 @@
         ],
         "properties": [
           {
-            "name": "heading text",
-            "type": "TEXT"
-          },
-          {
             "name": "heading",
             "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ heading text",
+            "type": "TEXT"
           }
         ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/menu-group.md"

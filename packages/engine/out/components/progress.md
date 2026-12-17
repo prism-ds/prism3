@@ -291,11 +291,11 @@ Keyed by `shape`, `type`, `status`.
 
 | Property | Type | Default |
 | --- | --- | --- |
-| `label text` | text | `Label` |
-| `value text` | text | `50%` |
-| `complete value text` | text | `100%` |
 | `label` | boolean | `true` |
+| `↳ label text` | text | `Label` |
 | `value` | boolean | `true` |
+| `↳ value text` | text | `50%` |
+| `↳ complete value text` | text | `100%` |
 | `message` | boolean | `true` |
 
 ---

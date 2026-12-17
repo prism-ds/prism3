@@ -540,7 +540,7 @@ export const checkboxRow: ComponentDef = {
       // a link in a consent line — that capability is described on the prop, separate from this scaffold.
       label: { part: 'label', default: 'Checkbox label' },
       // DRAFT copy (#3153): the description's placeholder, Dialog's.
-      description: { part: 'description', default: 'Supporting text', figmaName: 'description text' },
+      description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
     },
     // No `swaps` — the Row nests `checkbox-control` and exposes its selection/state (the def picks the
     // control, the consumer drives its properties), and the two glyphs that were gated by `presentWhen`

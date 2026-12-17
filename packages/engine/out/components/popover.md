@@ -175,10 +175,10 @@ Keyed by `placement`.
 
 | Property | Type | Default |
 | --- | --- | --- |
-| `title text` | text | `Popover title` |
 | `header` | boolean | `true` |
-| `title` | boolean | `true` |
-| `close` | boolean | `true` |
+| `↳ title` | boolean | `true` |
+| `↳ title text` | text | `Popover title` |
+| `↳ close` | boolean | `true` |
 | `footer` | boolean | `false` |
 | `body` | slot | — |
 

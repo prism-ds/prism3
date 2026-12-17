@@ -209,8 +209,8 @@ Keyed by `status`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `label` | text | `Checkbox label` |
-| `description text` | text | `Supporting text` |
 | `description` | boolean | `false` |
+| `↳ description text` | text | `Supporting text` |
 
 ---
 

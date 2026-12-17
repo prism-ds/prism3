@@ -32,7 +32,7 @@
  * Exit codes: 0 = clean; 1 = schema violation, a broken alias, or a failed mode
  * contrast contract (so it fails CI). Errors print a readable diagnosis.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 import { Theme, brandTheme } from './theme';
@@ -51,6 +51,7 @@ import { buildBrandCss, brandCssPath } from './brand-css';
 import type { ModeResult } from './modes';
 import { iconCoverage } from './icon-map';
 import { readFailure, writeFailure } from './fs-errors';
+import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
 
 // #3698 R1: the build identity a live run stamps beside the engine version (`build-identity.ts`). `--committed` drops it:
 // regen passes that flag for the one committed artifact it writes through this CLI (ref-standard), whose stamp is the fold's.
@@ -58,8 +59,8 @@ let build: string | undefined = BUILD_IDENTITY;
 
 /** `--component-specs` (#3425): the brand's component contracts and their Specs projection, beside its tokens. The export
  *  is written under its contract name and, for one release, under its old name too (#1325, Q-CC1 A). */
-const writeComponentSpecs = (input: BrandInput, resolvedOut: string) => {
-  const doc = exportComponentDefs(componentDefs, { brand: input, build });
+const writeComponentSpecs = (src: { brand: BrandInput } | { theme: Theme }, resolvedOut: string) => {
+  const doc = exportComponentDefs(componentDefs, { ...src, build });
   const names = componentDefsFileNames(doc.brand!.id);
   const text = JSON.stringify(doc, null, 2) + '\n';
   // #4214: through the write guard `emitTheme` uses, all three checked before the first is written.
@@ -211,7 +212,7 @@ const main = () => {
     else if (a === '--css') css = true;
     else if (a === '--committed') build = undefined;
     else if (a === '--help' || a === '-h') {
-      console.log('Usage: tsx cli.ts <design.md> [--out <dir>] [--fidelity] [--component-specs] [--shadcn] [--tailwind] [--css] [--committed]\n\n  <design.md>   a brand brief: YAML frontmatter, engine-native (examples/*.design.md) or the standard dialect (a flat colors: hex map, optional x-prism3: block)\n  --out <dir>   output directory (default: engine/out) for <id>.tokens.json + <id>.ai.json, and the same tokens as\n                <id>.base.tokens.json + one <id>.<mode>.overlay.tokens.json per mode beyond the base, and\n                <id>.css-only.json, each spring as a CSS linear() curve for the shippable token CSS, and\n                <id>.reduced-motion.media.tokens.json, each duration pointed at its reduced twin, for reduced motion\n  --fidelity    (standard dialect) also write <id>-fidelity-report.md — the observed-vs-generated diff\n  --component-specs  also write <id>.component-contracts.json + <id>.component-defs.specs.json — every component\n                contract with this brand\'s component settings resolved, and the same contracts as a Specs components set\n                (and <id>.component-defs.json, the same contracts under their old name, for one release)\n  --shadcn      also write shadcn/<id>.css (the shadcn/ui theme\'s light and dark variables) and\n                shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs)\n  --tailwind    also write tailwind/<id>.theme.css, the brand as a Tailwind v4 theme\n  --css         also write css/<id>.css, every token as a CSS custom property, with a block for each mode\n  --committed   (maintainers) stamp the engine version only, never the build identity, as regen does for the files the repo commits');
+      console.log('Usage: tsx cli.ts <design.md> [--out <dir>] [--fidelity] [--component-specs] [--shadcn] [--tailwind] [--css] [--committed]\n\n  <design.md>   a brand brief: YAML frontmatter, engine-native (examples/*.design.md) or the standard dialect (a flat colors: hex map, optional x-prism3: block);\n                or ref-legacy, the reference brand, which has no brief, with --component-specs only\n  --out <dir>   output directory (default: engine/out) for <id>.tokens.json + <id>.ai.json, and the same tokens as\n                <id>.base.tokens.json + one <id>.<mode>.overlay.tokens.json per mode beyond the base, and\n                <id>.css-only.json, each spring as a CSS linear() curve for the shippable token CSS, and\n                <id>.reduced-motion.media.tokens.json, each duration pointed at its reduced twin, for reduced motion\n  --fidelity    (standard dialect) also write <id>-fidelity-report.md — the observed-vs-generated diff\n  --component-specs  also write <id>.component-contracts.json + <id>.component-defs.specs.json — every component\n                contract with this brand\'s component settings resolved, and the same contracts as a Specs components set\n                (and <id>.component-defs.json, the same contracts under their old name, for one release)\n  --shadcn      also write shadcn/<id>.css (the shadcn/ui theme\'s light and dark variables) and\n                shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs)\n  --tailwind    also write tailwind/<id>.theme.css, the brand as a Tailwind v4 theme\n  --css         also write css/<id>.css, every token as a CSS custom property, with a block for each mode\n  --committed   (maintainers) stamp the engine version only, never the build identity, as regen does for the files the repo commits');
       process.exit(0);
     }
     else if (a.startsWith('-')) fail(`unknown flag: ${a}`);
@@ -222,6 +223,20 @@ const main = () => {
 
   const here = dirname(fileURLToPath(import.meta.url));
   const resolvedOut = outDir ? resolve(process.cwd(), outDir) : resolve(here, 'out');
+
+  // ---- #4637 (owner decision B): the reference brand by its id, which has no brief ----
+  // Its tokens are committed, so the only thing written is its component specs, from the theme its committed measurement
+  // builds. A file that happens to be named `ref-legacy` is still read as a brief.
+  // The reference brand's id, unless a FILE of that name is there: a directory named `ref-legacy` (as under `reference/`)
+  // is not a brief, so it does not take the brief path (review of #5478).
+  const isFile = (p: string): boolean => { try { return statSync(p).isFile(); } catch { return false; } };
+  if (designPath === REFERENCE_BRAND && !isFile(resolve(process.cwd(), designPath))) {
+    // DRAFT (#4637)
+    if (!componentSpecs || fidelity || css || webThemes.shadcn || webThemes.tailwind) return fail(`'${REFERENCE_BRAND}' is the reference brand, which has no brief: cli.ts writes only its component specs, with --component-specs. Its tokens are committed as packages/engine/out/${REFERENCE_BRAND}.*`);
+    try { mkdirSync(resolvedOut, { recursive: true }); }
+    catch (e) { return fail(`could not write the component specs for '${REFERENCE_BRAND}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
+    return writeComponentSpecs({ theme: refLegacyTheme() }, resolvedOut);
+  }
 
   // ---- read ----
   let text: string;
@@ -261,7 +276,7 @@ const main = () => {
       catch (e) { return fail(`could not write the fidelity report for '${theme.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
       console.log(`  [written] ${reportPath}  (anchor ΔE00 ${anchorDe.toFixed(2)})`);
     }
-    if (componentSpecs) writeComponentSpecs(input, resolvedOut);
+    if (componentSpecs) writeComponentSpecs({ brand: input }, resolvedOut);
     if (webThemes.shadcn || webThemes.tailwind) writeWebThemes(theme, resolvedOut, webThemes);
     if (css) writeBrandCss(theme, resolvedOut);
     return;
@@ -278,7 +293,7 @@ const main = () => {
   try { theme = brandTheme(input); }
   catch (e) { return fail(`the engine refused '${(input as any).id}': ${(e as Error).message}`); }   // #4200 B (DRAFT)
   emitAndGate(theme, resolvedOut, designPath!, 'engine-native');
-  if (componentSpecs) writeComponentSpecs(input as BrandInput, resolvedOut);
+  if (componentSpecs) writeComponentSpecs({ brand: input as BrandInput }, resolvedOut);
   if (webThemes.shadcn || webThemes.tailwind) writeWebThemes(theme, resolvedOut, webThemes);
   if (css) writeBrandCss(theme, resolvedOut);
 };

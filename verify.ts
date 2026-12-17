@@ -1261,6 +1261,11 @@ export const GATES: Gate[] = [
     cmd: engine('lint-nesting.ts'),
   },
   {
+    id: 'lint-property-order',
+    ciStep: 'A set lists each property under the switch that shows it',
+    cmd: engine('lint-property-order.ts'),
+  },
+  {
     id: 'lint-hit-target',
     ciStep: 'Interactive controls meet the 44px hit-target floor',
     cmd: engine('lint-hit-target.ts'),
