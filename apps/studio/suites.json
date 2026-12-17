@@ -16,6 +16,7 @@
     { "file": "test-status-strip.ts", "floor": 41 },
     { "file": "test-engine-warnings.ts", "floor": 6 },
     { "file": "test-lever-controls.ts", "floor": 7 },
+    { "file": "test-mode-split.ts", "floor": 11 },
     { "file": "test-shell-imports.ts", "floor": 315 },
     { "file": "test-removed-legacy.ts", "floor": 22 },
     { "file": "test-pages.ts", "floor": 98 },

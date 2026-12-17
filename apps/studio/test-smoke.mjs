@@ -2314,6 +2314,19 @@ const gotoInteractive = async (page) => {
  * still pending …` and returns false, with no retry. No mode control on the page owes nothing. A declaration, not a
  * `const`, so the arms above its line can call it.
  */
+/** #5291 (owner decision Q5291.1 B2): in a multi-brand file the mode control is a brand select over the picked brand's
+ *  radios, and another brand's radios are hidden. A mode of another brand is reached by picking its brand first, as a
+ *  designer does. Nothing to do in a one-brand file, or for a mode already shown. Bounded. */
+async function brandFor(page, mode) {
+  const key = await page.evaluate((m) => {
+    const sel = document.querySelector('[data-p3="mode-brand"]');
+    const r = document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`);
+    return sel && r && sel.getClientRects().length > 0 && r.hidden ? r.dataset.brand ?? null : null;
+  }, mode);
+  if (key === null) return;
+  await hooks.selectOption(page.locator('[data-p3="mode-brand"]'), key);
+  await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.hidden === false, mode, { timeout: 5000 });
+}
 async function fitSettled(page, label) {
   const FIT_MS = 5000;
   const done = await page.waitForFunction(() => !document.querySelector('[data-fit-pending]'), null, { timeout: FIT_MS }).then(() => true, () => false);
@@ -2331,6 +2344,7 @@ async function pickModeAny(page, mode) {
   // shown a moment before they give way to the select.
   if (!await fitSettled(page, `pickModeAny ${mode}`)) return;
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await brandFor(page, mode);
   const select = page.locator('[data-p3="mode-select"]');
   if (await select.isVisible()) await hooks.selectOption(select, mode);
   else await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
@@ -2347,6 +2361,7 @@ const chooseMode = async (page, mode) => {
     await goPlace(page, 'brand');
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     if (!await fitSettled(page, `chooseMode ${mode} (from Components, on Brand)`)) return;
+    await brandFor(page, mode);
     const radio = page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`);
     if (await radio.count() && await radio.first().isVisible()) await hooks.click(radio.first());
     else await hooks.selectOption(page.locator('[data-p3="mode-select"]'), mode);

@@ -189,10 +189,10 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
       if (split && segs) {
         const shown = segs.map((s) => (s.mode === null ? heldSegment(s.slot) : radios.find((r) => r.dataset.mode === s.mode)!));
         held = shown.filter((n) => n.dataset.p3 === 'mode-held');
-        for (const r of radios) r.hidden = !shown.includes(r);
+        for (const r of radios) { r.hidden = !shown.includes(r); r.dataset.brand = split.brandOf[r.dataset.mode!] ?? ''; }
         group.replaceChildren(...shown, ...radios.filter((r) => r.hidden));
       } else {
-        for (const r of radios) r.hidden = false;
+        for (const r of radios) { r.hidden = false; delete r.dataset.brand; }
         group.replaceChildren(...radios);
       }
       for (const r of radios) delete r.dataset.sig;

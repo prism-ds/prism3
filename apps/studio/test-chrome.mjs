@@ -1418,6 +1418,19 @@ const goPlace = async (page, place) => {
  *  #4342 family). Bounded, a page that draws no frame fails in `STEP_MS` naming this step and saying whether the page
  *  renders, where it stopped on a watched page, rather than at the watchdog naming the check before. `ms` is for the
  *  self-check alone. */
+/** #5291 (owner decision Q5291.1 B2): in a multi-brand file the mode control is a brand select over the picked brand's
+ *  radios, and another brand's radios are hidden. A mode of another brand is reached by picking its brand first, as a
+ *  designer does. Nothing to do in a one-brand file, or for a mode already shown. Bounded. */
+async function brandFor(page, mode) {
+  const key = await page.evaluate((m) => {
+    const sel = document.querySelector('[data-p3="mode-brand"]');
+    const r = document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`);
+    return sel && r && sel.getClientRects().length > 0 && r.hidden ? r.dataset.brand ?? null : null;
+  }, mode);
+  if (key === null) return;
+  await page.locator('[data-p3="mode-brand"]').selectOption(key);
+  await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.hidden === false, mode, { timeout: 5000 });
+}
 async function settleModes(page, ms = STEP_MS) {
   await within(page, "the mode control (settleModes)", (async () => {
     // #3668: the header's resize is delivered in the frame after a page opens, and the fit it asks for runs in the frame
@@ -1458,6 +1471,7 @@ async function modeLook(page, mode, ms = STEP_MS) {
 async function pickMode(page, mode) {
   await settleModes(page);
   await modeLook(page, mode);
+  await brandFor(page, mode);
   if (await page.locator('[data-p3="mode-select"]').isVisible()) await page.locator('[data-p3="mode-select"]').selectOption(mode);
   else await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
   await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true'
@@ -5805,6 +5819,14 @@ const choosable = (page) => page.evaluate(() => {
   const g = group?.getBoundingClientRect();
   const radios = shown(group) ? [...group.querySelectorAll('[data-p3="mode-option"]')] : [];
   const whole = radios.filter((r) => { const b = r.getBoundingClientRect(); return b.left >= g.left - 0.5 && b.right <= g.right + 0.5; });
+  // #5291: in a multi-brand file the brand select picks which brand's radios show; every mode is choosable through it.
+  const brand = document.querySelector('[data-p3="mode-brand"]');
+  if (shown(brand)) {
+    const vis = radios.filter(shown);
+    return { split: true, radios: vis.length, clipped: vis.filter((r) => !whole.includes(r)).map((r) => r.dataset.mode),
+      modes: [...brand.options].flatMap((o) => radios.filter((r) => r.dataset.brand === o.value).map((r) => r.dataset.mode)), select: false,
+      selected: radios.find((r) => r.getAttribute('aria-checked') === 'true')?.dataset.mode ?? null };
+  }
   return { radios: radios.length, clipped: radios.filter((r) => !whole.includes(r)).map((r) => r.dataset.mode),
     modes: shown(sel) ? [...sel.options].map((o) => o.value) : whole.map((r) => r.dataset.mode), select: shown(sel), selected: shown(sel) ? sel.value : null };
 });
@@ -5816,7 +5838,7 @@ const settled = async (page) => {
   await settleModes(page); // #3700: past any fit still owed, then read until settled as before.
   for (const end = Date.now() + 2000; Date.now() < end;) {
     const c = await choosable(page);
-    if (c.select || (c.radios > 0 && c.clipped.length === 0)) return c;
+    if (c.select || c.split || (c.radios > 0 && c.clipped.length === 0)) return c;
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
   }
   return choosable(page);
@@ -5846,7 +5868,8 @@ for (const { w, h } of WIDTHS) {
       const where = `web light ${w} / brand, ${want.length} modes`;
       // #5368: the select groups its options by brand, so an added custom mode (the file's own brand's) lists before
       // Brand B's; the radios keep the order the modes are in.
-      const order = c.select ? [...want.filter((m) => !m.startsWith('brand-b-')), ...want.filter((m) => m.startsWith('brand-b-'))] : want;
+      // #5291: the split lists them the same way, brand by brand.
+      const order = c.select || c.split ? [...want.filter((m) => !m.startsWith('brand-b-')), ...want.filter((m) => m.startsWith('brand-b-'))] : want;
       ok(c.clipped.length === 0 && JSON.stringify(c.modes) === JSON.stringify(order), `${where}: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c)}`);
       if (c.select) {
         await modeLook(page, `custom-${n}`);
@@ -6619,6 +6642,7 @@ const showMode = async (page, mode) => {
   // `settleModes`, not two frames, which can both land before a resize's fit.
   await settleModes(page);
   await modeLook(page, mode);
+  await brandFor(page, mode);
   const radio = page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`);
   if (await radio.count() && await radio.first().isVisible()) await hooks.click(radio.first());
   else await page.locator('[data-p3="mode-select"]').selectOption(mode);
@@ -8042,6 +8066,7 @@ const chooseAnyMode = async (page, mode) => {
   // hid it for the select, so the click waited for a radio that never came back (section 26, Components to Brand).
   await settleModes(page);
   await modeLook(page, mode);
+  await brandFor(page, mode);
   const radio = page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`);
   if (await radio.count() && await radio.isVisible()) await hooks.click(radio);
   else await page.locator('[data-p3="mode-select"]').selectOption(mode);
@@ -11404,6 +11429,7 @@ const openMotion = async (page) => {
 const chooseModeAny = async (page, mode) => {
   await settleModes(page);
   await modeLook(page, mode);
+  await brandFor(page, mode);
   if (await page.locator('[data-p3="mode-select"]').isVisible()) await page.locator('[data-p3="mode-select"]').selectOption(mode);
   else await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
   await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true'
@@ -18193,7 +18219,9 @@ const roShowMode = async (page, mode) => {
   // #3700: by `settleModes`, not two frames, which can both land before a resize's fit.
   await settleModes(page);
   await modeLook(page, mode);
-  const radios = await page.evaluate(() => document.querySelector('[data-p3="mode-control"]')?.parentElement?.dataset.fit === 'radios');
+  await brandFor(page, mode);
+  // #5291: the split shows radios too.
+  const radios = await page.evaluate(() => document.querySelector('[data-p3="mode-control"]')?.parentElement?.dataset.fit !== 'select');
   if (radios) await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`).first());
   else await page.locator('[data-p3="mode-select"]').selectOption(mode);
   await page.waitForFunction((m) => [...document.querySelectorAll('[data-p3="mode-option"]')].some((b) => b.dataset.mode === m && b.getAttribute('aria-checked') === 'true'), mode, { timeout: 5000 }).catch(() => {});
@@ -30914,13 +30942,14 @@ for (const w of [1280, 380]) {
     ok(JSON.stringify(two?.groups) === JSON.stringify(TWO_BRANDS),
       `${where}: the mode select groups its modes by brand, Prism3 then Brand B, each mode with its full label (${JSON.stringify(two)})`);
     if (w === 380) {
-      // At 380 the shell shows one pane; the mode control is the Preview pane's, and there the fit draws the select.
+      // At 380 the shell shows one pane; the mode control is the Preview pane's. Since #5291 (Q5291.1 B2) a two-brand
+      // file shows the brand select and the appearance segments there, not this select, which stays grouped.
       step = 'the Preview pane at 380';
       await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       await settleModes(page);
       const narrow = await selectGroups(page);
-      ok(narrow?.shown === true && JSON.stringify(narrow.groups) === JSON.stringify(TWO_BRANDS),
-        `${where}: in the Preview pane the header shows the select, grouped by brand (${JSON.stringify(narrow)})`);
+      ok(narrow?.shown === false && JSON.stringify(narrow.groups) === JSON.stringify(TWO_BRANDS),
+        `${where}: in the Preview pane the select is not shown (the split is, #5291) and stays grouped by brand (${JSON.stringify(narrow)})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -30933,6 +30962,87 @@ for (const w of [1280, 380]) {
     const got = await selectGroups(one.page);
     ok(!!got && got.groups.length > 1 && got.groups.every(([g]) => g === null),
       `${where}: a one-brand theme's mode select shows no brand heading (${JSON.stringify(got)})`);
+    ok(one.errors.length === 0, `${where} aurora: 0 console errors${one.errors.length ? ` — ${one.errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the one-brand case stopped — ${stopped(e)}`);
+  } finally { await one.ctx.close(); }
+}
+}
+
+// #5291 (owner decision Q5291.1 B2, 2026-12-17, the multi-brand stop-gap until #5345): in a file with more than one brand
+// the mode control is a brand select over appearance segments. The segments show the picked brand's modes. An appearance
+// it lacks among Light, Dark, HC light and HC dark is held: disabled, out of the tab order, with no verdict dot, and for
+// high contrast described by the line the owner approved (Q5291.2 keep). Typed here, from the decision and the default
+// theme's brand file (Prism3 with four modes, Brand B with light and dark), at 1280 and 380.
+//
+// MUTATIONS: the held segments drawn as choosable (`heldSegment` not disabled, `shell/preview.ts`) → `#5291 … held`;
+// the held line never shown (`heldLine.hidden` always true) → `#5291 … the line`; `modeForBrand` without its fallback
+// (`state/mode-label.ts`) → `#5291 … from HC dark`; the split never drawn (`modeSplit` → null) → `#5291 … the split`.
+if (runs('5291')) {
+console.log(`\n#5291 — the mode control: a brand, then an appearance\n${'='.repeat(78)}`);
+const NO_HC = 'This brand has no high-contrast modes yet';
+const splitRead = (page) => page.evaluate(() => {
+  const wrap = document.querySelector('[data-p3="mode-control"]')?.parentElement;
+  const brand = document.querySelector('[data-p3="mode-brand"]');
+  const shown = (n) => !!n && n.getClientRects().length > 0;
+  const segs = [...(wrap?.querySelectorAll('[data-p3="mode-control"] > *') ?? [])].filter(shown).map((n) => ({
+    hook: n.dataset.p3, mode: n.dataset.mode ?? null, slot: n.dataset.slot ?? null, name: n.querySelector('.p3-mode-name')?.textContent ?? '',
+    disabled: n.disabled, tab: n.tabIndex, dot: !!n.querySelector('.p3-dot'), checked: n.getAttribute('aria-checked'), describedby: n.getAttribute('aria-describedby') }));
+  const line = document.querySelector('[data-p3="mode-held-line"]');
+  return { fit: wrap?.dataset.fit ?? null, brand: shown(brand) ? { value: brand.value, name: brand.getAttribute('aria-label'), options: [...brand.options].map((o) => o.textContent) } : null,
+    select: shown(document.querySelector('[data-p3="mode-select"]')), segs, line: shown(line) ? { text: line.textContent, id: line.id } : null };
+});
+for (const w of [1280, 380]) {
+  const where = `#5291 web light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h: 900 });
+  let step = 'the default theme';
+  try {
+    await goPlace(page, 'color-fills');
+    if (w === 380) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    await settleModes(page);
+    const a = await splitRead(page);
+    ok(a.fit === 'split' && !a.select && JSON.stringify(a.brand?.options) === JSON.stringify(['Prism3', 'Brand B']) && a.brand?.value === '',
+      `${where}: the split — a brand select (Prism3, Brand B), Prism3 picked, and no select of every mode (${JSON.stringify({ fit: a.fit, select: a.select, brand: a.brand })})`);
+    ok(JSON.stringify(a.segs.map((x) => [x.mode, x.name, x.disabled, x.dot])) === JSON.stringify([['light', 'Light', false, true], ['dark', 'Dark', false, true], ['hc-light', 'HC light', false, true], ['hc-dark', 'HC dark', false, true]]) && a.line === null,
+      `${where}: Prism3 shows its four appearances, each with its dot, none held, and no line (${JSON.stringify(a.segs)})`);
+    step = 'Brand B picked';
+    await page.locator('[data-p3="mode-brand"]').selectOption('+brand-b');
+    await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 });
+    await settleModes(page);
+    const b = await splitRead(page);
+    ok(JSON.stringify(b.segs.filter((x) => x.hook === 'mode-option').map((x) => [x.mode, x.name, x.checked])) === JSON.stringify([['brand-b-light', 'Light', 'true'], ['brand-b-dark', 'Dark', 'false']]),
+      `${where}: Brand B picked from Light opens on its Light, and shows Light and Dark (${JSON.stringify(b.segs.map((x) => x.mode ?? x.slot))})`);
+    const held = b.segs.filter((x) => x.hook === 'mode-held');
+    ok(JSON.stringify(held.map((x) => [x.slot, x.name])) === JSON.stringify([['hc-light', 'HC light'], ['hc-dark', 'HC dark']]) && held.every((x) => x.disabled && x.tab === -1 && !x.dot && x.checked === 'false'),
+      `${where}: HC light and HC dark are held: disabled, out of the tab order, no verdict dot (${JSON.stringify(held)})`);
+    ok(b.line?.text === NO_HC && held.every((x) => x.describedby === b.line.id),
+      `${where}: the line under them says "${NO_HC}", and describes each held segment (${JSON.stringify(b.line)})`);
+    step = 'the keyboard';
+    await page.locator('[data-p3="mode-option"][data-mode="brand-b-light"]').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    const kb = await page.evaluate(() => ({ on: document.activeElement?.dataset.mode ?? document.activeElement?.dataset.p3 ?? null,
+      checked: document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode ?? null }));
+    ok(kb.on === 'brand-b-light' && kb.checked === 'brand-b-light', `${where}: the arrow keys step Light, Dark, Light and pass the held segments by (${JSON.stringify(kb)})`);
+    step = 'Prism3 HC dark, then Brand B';
+    await page.locator('[data-p3="mode-brand"]').selectOption('');
+    await hooks.click(page.locator('[data-p3="mode-option"][data-mode="hc-dark"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="hc-dark"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 });
+    await page.locator('[data-p3="mode-brand"]').selectOption('+brand-b');
+    const fromHc = await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode === 'brand-b-dark', null, { timeout: 5000 }).then(() => true, () => false);
+    ok(fromHc, `${where}: Brand B picked from HC dark opens on its Dark`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5291-split-brand-b-${w}.png`) });
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+  const one = await open({ host: 'web', theme: 'light', w, h: 900, brand: 'aurora' });
+  try {
+    await goPlace(one.page, 'color-fills');
+    if (w === 380) await hooks.click(one.page.locator('[data-p3="pane-toggle-preview"]'));
+    await settleModes(one.page);
+    const got = await splitRead(one.page);
+    ok(got.fit !== 'split' && got.brand === null && got.line === null, `${where}: a one-brand theme draws no split, no brand select and no line (${JSON.stringify({ fit: got.fit, brand: got.brand })})`);
     ok(one.errors.length === 0, `${where} aurora: 0 console errors${one.errors.length ? ` — ${one.errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the one-brand case stopped — ${stopped(e)}`);
