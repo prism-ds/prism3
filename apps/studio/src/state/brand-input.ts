@@ -136,9 +136,11 @@ export const setModeOn = (mode: Exclude<BuiltIn, 'light'>): void => {
 
 /** Turn a built-in mode off, with what `planModeOff` names going with it and their per-mode data dropped (the
  *  confirm listed it). ATOMIC (orchestrator review of #1939): the whole change is built on a copy and asked of
- *  the engine first, as the store's rebuild asks it (`engineRefusal`, #4548); only an input the engine takes replaces the working brand. A refused one returns the
- *  engine's message and leaves the brand exactly as it was, byte for byte,
- *  as the legacy toggle did. The caller rebuilds on success. */
+ *  the engine first, as the store's rebuild asks it (`engineRefusal`, #4548); only an input the engine takes replaces
+ *  the working brand. A refused one returns the engine's message and leaves the brand exactly as it was, byte for
+ *  byte, as the legacy toggle did, when the brand being changed resolves. A brand the engine already refused is not
+ *  this change's refusal: the change is taken, even if the result is still refused (`commitAtomic`). The caller
+ *  rebuilds on success. */
 export const setModeOff = (mode: Exclude<BuiltIn, 'light'>): string | null => {
   const { off } = planModeOff(mode);
   return commitAtomic((next) => {

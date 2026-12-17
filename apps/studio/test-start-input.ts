@@ -244,7 +244,7 @@ const whileOnlyPreviewRefuses = <T>(fn: () => T): T => {
   const v = sharedPreviewVariant();
   const saved = v.weights;
   v.weights = { bogus: 'regular' };
-  try { return fn(); } finally { v.weights = saved; }
+  try { return fn(); } finally { delete v.weights; if (saved) v.weights = saved; }
 };
 {
   const brief = '---\nid: prev4549\nprimary: { l: 0.55, c: 0.15, h: 260 }\nneutral: { hue: 260, chroma: 0.01 }\n---\n';

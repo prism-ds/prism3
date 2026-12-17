@@ -1,9 +1,10 @@
 /**
  * Whether the engine takes a brand, asked as the store's own rebuild asks it (`store.ts` `resolve`): the theme, then
  * the preview resolution, which resolves every mode and has one refusal of its own (the shadow mode-entry shape).
- * Every writer that validates a brand before the store sees it asks THIS, so none checks something weaker than what
- * the next rebuild will (#4548 mode off, #4549 design.md import). `brandTheme` alone, or `resolveAllModes` alone,
- * lets through a brand the store then refuses while it holds the previous one.
+ * The writers that ask THIS are `commitAtomic` (and so mode off, #4548) and the design.md import (#4549), so neither
+ * checks something weaker than what the next rebuild will. `brandTheme` alone, or `resolveAllModes` alone, lets
+ * through a brand the store then refuses while it holds the previous one. Not every writer asks it yet: the
+ * `restore-input` reduce, the restore-failure reason and `savedFrom` still check `brandTheme` alone (#5509).
  *
  * Throws the engine's error; `engineRefusal` returns its message. Never touches the working brand (`input` is cloned).
  */

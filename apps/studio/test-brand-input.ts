@@ -95,7 +95,8 @@ const sharedPreviewVariant = (): { weights?: Record<string, string> } =>
   resolvePreview(brandTheme(structuredClone(prism3))).spec.components[0].variants[0] as { weights?: Record<string, string> };
 /** #4548: no brand input reaches the one refusal only `resolvePreview` makes (an engine bug, by design), so the engine's
  *  own exported `previewSpec` is made unreadable to it: `resolveAllModes` never reads it, the store's rebuild does. It
- *  refuses only the first resolve (the candidate's: `commitAtomic` asks it first), so the brand being changed still
+ *  refuses only the first resolve (the candidate's: `commitAtomic` asks it first; one `resolvePreview` reads `weights`
+ *  twice, so the getter refuses the first two reads and nothing after), so the brand being changed still
  *  resolves, as a brand the store holds does. Restored after `fn`. */
 const whileOnlyPreviewRefusesTheCandidate = <T>(fn: () => T): T => {
   const v = sharedPreviewVariant();
