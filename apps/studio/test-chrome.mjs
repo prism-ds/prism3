@@ -3433,6 +3433,15 @@ for (const theme of ['light', 'dark']) {
     ok(fell.segs.find((x) => x.checked === 'true')?.mode === 'brand-b-light', `${where}: #5291 Dark stays Dark across brands, and HC light, which Brand B lacks, falls to its Light (${JSON.stringify(fell.segs.map((x) => [x.mode, x.checked]))})`);
     await page.locator('[data-p3="mode-brand"]').selectOption('Prism3');
     await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="light"]')?.getAttribute('aria-checked') === 'true');
+    // HC dark falls to Brand B's Dark, not its first live segment (Light): the `hc-` → base step of `brandSel.onchange`.
+    // MUTATION: that step (`slot.replace(/^hc-/, '')`, `shell/preview.ts`) deleted → this assertion, by name.
+    await hooks.click(page.locator('[data-p3="mode-option"][data-mode="hc-dark"]'));
+    await page.locator('[data-p3="mode-brand"]').selectOption('Brand B');
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"]'));
+    const fellDark = await split();
+    ok(fellDark.segs.find((x) => x.checked === 'true')?.mode === 'brand-b-dark', `${where}: #5291 HC dark, which Brand B lacks, falls to its Dark, not its Light (${JSON.stringify(fellDark.segs.map((x) => [x.mode, x.checked]))})`);
+    await page.locator('[data-p3="mode-brand"]').selectOption('Prism3');
+    await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="dark"]')?.getAttribute('aria-checked') === 'true');
     await hooks.click(page.locator('[data-p3="mode-option"][data-mode="hc-dark"]'));   // as the section left it
   }
   // #5095 S2: the header holds no Inspect, beside the levers or anywhere (section 8 holds its absence in the document).
