@@ -38,14 +38,14 @@ import { applyIconMap, applyOutlineInteraction, applyButtonLayout, applyCurrentI
 import { buildFigmaColor, buildFigmaTextStyles, tailOf } from '@prism3/engine/figma';
 import { refLegacyTheme } from '@prism3/engine/harness';
 import { sizeRefPx, type BrandInput } from '@prism3/engine';
-import { applyComponentPlan } from './src/write-components';
+import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { makeShim, varValue } from './component-shim';
 import { materializeForBrand, materializerFor } from './src/brand-def';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { planTargets, prebuildDependencies, SWAP_TARGET } from './src/build-deps';
 import { reactionMap } from './src/reactions';
 import { readSpecTag } from './src/spec-tag';
-import { snapshotMember } from './src/member-baseline';
+import { snapshotMember, STAMP_SHAPE } from './src/member-baseline';
 import { withSetSlots } from './src/update-plan';
 import type { Node, Page, ShimOpts } from './component-shim';
 
@@ -2475,6 +2475,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const idOf = (n: string) => vars.find((x) => x.name.endsWith(n))?.id;
   ok(!!c && c.fills?.[0]?.boundVariables?.color?.id === idOf('color/scrim/default') && c.boundVariables?.width?.id === idOf('container/narrow') && c.boundVariables?.height?.id === idOf('container/narrow'),
     `#5436 scrim: its fill binds color/scrim/default and its width and height bind container/narrow (${JSON.stringify({ fill: c?.fills?.[0]?.boundVariables, bound: c?.boundVariables })})`);
+  // The stamp is what Dialog's scrims are drawn from (`prism3Scrim`, #5489 review): a built Scrim carries one.
+  const stamp = (page.children[0] as unknown as { getSharedPluginData?: (ns: string, k: string) => string })?.getSharedPluginData?.('prism3', STAMP_KEY) ?? '';
+  ok(STAMP_SHAPE.test(stamp), `#5436 scrim: the built component carries a member stamp, so Dialog's scrims find it (${JSON.stringify(stamp)})`);
 }
 
 // ── #1670: THE SPINNER, BUILT AND READ BACK — HOST-TRUTH ─────────────────────────────────────────────

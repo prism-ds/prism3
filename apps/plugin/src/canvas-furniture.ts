@@ -481,6 +481,17 @@ const templatePicker = (api: Pick<FurnitureApi, 'root'>): ((type: string, name: 
   return (type, name) => templates.find((n) => n.type === type && n.name === name) ?? templates.find((n) => n.type === type && isTemplateSet(n.name, name));
 };
 
+/** THE SCRIM PRISM3 BUILT (#5489 review): the Scrim component the scrims are drawn from is the one a Scrim build made,
+ *  named exactly `scrim` and carrying its member stamp. Not `templatePicker`'s any-case rule: a designer's own `Scrim`
+ *  is common in product files, and drawing it behind Dialog's examples would hide the missing-Scrim line. A file with no
+ *  Prism3 Scrim counts it as missing. */
+const prism3Scrim = (api: Pick<FurnitureApi, 'root'>): XNode | undefined =>
+  (api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly XNode[]).find((n) => {
+    if (n.type !== 'COMPONENT' || n.name !== SCRIM_DEF) return false;
+    const m = { id: n.id, stamp: n.getSharedPluginData?.(NS, STAMP_KEY) ?? '', recordId: readBaseline(n)?.id };
+    return builtByPrism3([m])(m);
+  });
+
 /** What a set's furniture lacks, as the dry run lists it (#2803). Each count is a part the draw would place and the page
  *  does not hold where the draw would place it; `clear` counts the def's furniture on the set's parent that no wanted
  *  part matched, which the draw clears. All zero when the furniture is current. */
@@ -541,7 +552,7 @@ export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout
   const rows = left?.createInstance ? plan.rows : [];
   const boxes = [
     ...(plan.backdrops.length && pick('COMPONENT', BACKDROP_COMPONENT)?.createInstance ? plan.backdrops : []),
-    ...(plan.scrims.length && pick('COMPONENT', SCRIM_DEF)?.createInstance ? plan.scrims : []),
+    ...(plan.scrims.length && prism3Scrim(api)?.createInstance ? plan.scrims : []),
   ];
   // Every instance of this def's furniture on the parent: what the draw clears first (`clearFurniture`).
   const drawn = (parent.children as readonly XNode[]).filter((c) => !c.removed && readTag(c)?.def === defId);
@@ -703,7 +714,7 @@ export const drawFurniture = async (
   // The Scrim's own size is bound to its nominal 720px square (`container/narrow`), and an instance inherits that
   // binding, so each instance's width and height are unbound before it takes the reach the plan gives it.
   if (plan.scrims.length) {
-    const scrim = pick('COMPONENT', SCRIM_DEF);
+    const scrim = prism3Scrim(api);
     if (!scrim) out.missing = [...(out.missing ?? []), SCRIM_DEF];
     else if (!scrim.createInstance) out.skipped.push(`No scrim for ${defId}: the ${SCRIM_DEF} component cannot be instanced`);
     else {

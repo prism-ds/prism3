@@ -2805,7 +2805,15 @@ section('single, lone — Scrim, one component with no axes, read and updated in
   const t = { def: 'scrim', plans: next, single: true };
   const pre = await previewUpdate(w.host, [t]);
   ok(pre.sets[0]?.counts.update === 1 && pre.sets[0].counts.add === 0, `lone/dry run: the repainted scrim is read out of date, not added (${JSON.stringify(pre.sets[0]?.counts)})`);
+  // THE ONE COMPONENT IS MARKED IN PROGRESS before the update writes to it (#3797), as every member is: the apply reads the
+  // node's name `scrim` back to the coordinate '' (`namesFor`, #5489 review). Read through the host's own write.
+  const lone = w.comps()[0] as unknown as { setSharedPluginData: (ns: string, k: string, v: string) => void };
+  const realSet = lone.setSharedPluginData;
+  let markedLone = false;
+  lone.setSharedPluginData = (ns: string, k: string, val: string) => { if (k === UPDATING_KEY && val) markedLone = true; realSet.call(lone, ns, k, val); };
   const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
+  lone.setSharedPluginData = realSet;
+  ok(markedLone, 'lone/marked: the apply marks the scrim in progress before writing it, reading its name as the coordinate \'\'');
   const v = applyVerdict(res);
   const after = w.comps();
   ok(v.ok && res.outcomes[0]?.updated.length === 1 && res.outcomes[0].added === 0 && after.length === 1 && String(after[0]!.key) === before.key && String(after[0]!.id) === before.id,

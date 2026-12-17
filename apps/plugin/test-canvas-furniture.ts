@@ -193,8 +193,9 @@ const fakeTemplates = (o: { labels?: boolean; backdrop?: boolean; scrim?: boolea
   };
   const backdrop = { type: 'COMPONENT', name: '_inverse-backdrop', fills: [{ type: 'SOLID', color: { r: 0.5, g: 0.5, b: 0.5 }, boundVariables: { color: { id: 'V:bound' } } }], createInstance: backdropInstance };
   // The Scrim component (#5436, in place of the retired `_scrim-backdrop` template), already bound, as a file that built
-  // Scrim holds it: a standalone component named for its def, with no set.
-  const scrim = { type: 'COMPONENT', name: 'scrim', fills: [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 }, opacity: 0.4, boundVariables: { color: { id: 'V:scrim' } } }], createInstance: backdropInstance };
+  // Scrim holds it: a standalone component named for its def, with no set, carrying the member stamp the build writes.
+  const scrim = { type: 'COMPONENT', id: 'C:scrim', name: 'scrim', fills: [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 }, opacity: 0.4, boundVariables: { color: { id: 'V:scrim' } } }], createInstance: backdropInstance,
+    getSharedPluginData: (_ns: string, key: string) => (key === 'memberStamp' ? 'scrim|0123456789abcdef|87' : '') };
   const api: FurnitureApi = {
     root: { findAllWithCriteria: () => [...(o.labels === false ? [] : [labelSet]), ...(o.backdrop === false ? [] : [backdrop]), ...(o.scrim === false ? [] : [scrim])] },
     loadFontAsync: async () => {},
@@ -1028,6 +1029,18 @@ section('scrim — Dialog: the backdrop is furniture behind each center, bottom 
   const kept = await drawFurniture(withOld, s3, furnitureLayout(p3), 'dialog');
   ok(kept.scrims === 0 && JSON.stringify(kept.missing) === JSON.stringify(['scrim']),
     `scrim/retired: a file holding only _scrim-backdrop draws no scrim from it and asks for Scrim (${kept.scrims}, ${JSON.stringify(kept.missing)})`);
+  // A FILE WITH A DESIGNER'S OWN SCRIM (#5489 review): a `Scrim` and an unstamped `scrim` that no Scrim build made are not
+  // Prism3's, so neither is drawn behind Dialog's examples, and the run still asks for Scrim.
+  const foreign = [
+    { type: 'COMPONENT', id: 'C:theirs', name: 'Scrim', fills: [], createInstance: backdropInstance },
+    { type: 'COMPONENT', id: 'C:theirs2', name: 'scrim', fills: [], createInstance: backdropInstance, getSharedPluginData: () => '' },
+  ];
+  const withForeign: FurnitureApi = { ...legacy, root: { findAllWithCriteria: (c: unknown) => [...legacyRoot.findAllWithCriteria(c), ...foreign] } };
+  const { plans: p4, set: s4 } = await buildOnPage('dialog');
+  const theirs = await drawFurniture(withForeign, s4, furnitureLayout(p4), 'dialog');
+  ok(theirs.scrims === 0 && JSON.stringify(theirs.missing) === JSON.stringify(['scrim'])
+    && furnitureItems([theirs], 'build')[0] === 'No scrims drawn: this file has no Scrim component. Build Scrim, then build again',
+    `scrim/foreign: a designer's Scrim and an unstamped scrim draw no scrim, and the run asks for Scrim (${theirs.scrims}, ${JSON.stringify(theirs.missing)})`);
 }
 
 /* ── rollout: furniture on every def that builds a set (#2502, owner decision Q212 A) ──────────────────────── */
