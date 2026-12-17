@@ -265,6 +265,11 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-slowmo{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)}
 .mo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:14px 0 2px}
 @media(max-width:760px){.mo-grid{grid-template-columns:repeat(2,1fr)}}
+/* #5286 (owner decision Q5286.1 A, 2026-12-17, extending 4186.2 A): the Transitions grid stacks to one column where two
+   columns can't hold its pills' widest segment, read from the specimen ground's width. At the plugin's 380 floor the ground
+   leaves 160px, and two 70px columns broke "transition" inside the word. Two columns need 204px (measured, prism3 example);
+   the threshold leaves room for CI's wider Linux face and is rounded up. */
+@container sg-ground (max-width:239px){.mo-grid{grid-template-columns:minmax(0,1fr)}}
 .mo-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 .mo-stage{position:relative;aspect-ratio:1;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .mo-stage-svg{position:absolute;inset:0;width:100%;height:100%}
@@ -664,6 +669,11 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
   .sg-phd .tpill{white-space:normal;overflow:visible;direction:ltr;word-break:normal}
 }
 @container sg-ground (max-width:199px){.sg-g3{grid-template-columns:minmax(0,1fr)}}
+/* #5286 (owner decision Q5286.1 A, 2026-12-17): the Foreground section's Bold and Subtle grids stack the same way. Their
+   wrapping pills broke "foreground" in every `color.foreground.*` path in two 73px columns; two columns need 224px
+   (measured, prism3 example), with the same room for CI's face. The other five-column grids elide their pills, so they
+   keep their columns. */
+@container sg-ground (max-width:259px){.sg-g5.sg-fg5{grid-template-columns:minmax(0,1fr)}}
 /* Heading sizes — the per-size table (#328 follow-through) */
 
 .mtbl{margin-top:18px}
@@ -680,6 +690,11 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mtbl-tbl tbody tr:last-child td{border-bottom:0}
 .mtbl-stick{position:sticky;left:0;background:var(--panel);z-index:2;border-right:1px solid var(--line);width:var(--tbl-col-name);min-width:var(--tbl-col-name)}
 .mtbl-tbl thead .mtbl-stick{z-index:3;background:var(--paper)}
+/* #5286 (owner decision Q5286.2 A, 2026-12-17): the pinned Token pill elides to its column, as every one-line pill does
+   (#289). A table cell grows to its content's width, and `max-width:100%` resolves against that grown width, so the pill
+   takes the column's own width less the cell's padding (12px each side) and its right border. Without it a long path
+   (`font.family.display`) drew the column at 159px and pushed the Type tables wider. */
+.mtbl-stick .tpill{max-width:calc(var(--tbl-col-name) - 25px)}
 /* Mode columns are equal and fixed: past roughly five modes the total exceeds the pane and the
    container scrolls, rather than the columns compressing until the steppers stop fitting. */
 .mtbl-mode{width:var(--tbl-col-mode);min-width:var(--tbl-col-mode)}
