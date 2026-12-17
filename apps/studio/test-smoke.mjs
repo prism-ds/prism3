@@ -4735,7 +4735,7 @@ const COMPONENT_CHIPS = [
   { key: 'buttonIcons', group: '[data-p3="lever-button-icons"]' },
   { key: 'buttonContentSize', group: '[data-p3="lever-button-content-size"]' },
   { key: 'buttonLabelWeight', group: '[data-p3="lever-button-label-weight"]' },
-  { key: 'buttonTextHover', group: '[data-p3="lever-button-text-hover"]' },   // #2324, "Text button hover"
+  // #5480: Text button hover moved to Color › Interactive's settings card (test:chrome section 5480 drives it there).
   { key: 'buttonBorderWeight', group: '[data-p3="lever-button-border-weight"]' },   // #576, "Outline button border" (DRAFT)
 ];
 /** The radius size a button binds under each Control shape (the engine's `CONTROL_SHAPE_RUNG` over `radius.md`). Literal. */
@@ -4904,8 +4904,8 @@ await hooks.arm('smoke arm 21 of 42', async () => {
     const gs = [...document.querySelectorAll('[data-p3="components-levers"] [data-p3="button-options-section"] [role="radiogroup"]')];
     return { tier: document.querySelector('[data-p3="frame"]')?.dataset.w, groups: gs.length, over: gs.map((g) => g.scrollWidth - g.clientWidth).filter((x) => x > 1).length };
   });
-  // #576: Outline button border is the fifth chip group.
-  ok(tier === 'narrow' && groups === 5 && over === 0, `at 380px every Button option chip group fits the levers panel (${groups} groups, ${over} overflow, frame tier ${tier})`);
+  // #576: Outline button border is the fifth chip group; four since #5480 moved Text button hover to Color › Interactive.
+  ok(tier === 'narrow' && groups === 4 && over === 0, `at 380px every Button option chip group fits the levers panel (${groups} groups, ${over} overflow, frame tier ${tier})`);
   await ctx.close();
 }
 });

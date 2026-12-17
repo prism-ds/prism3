@@ -254,6 +254,9 @@ export const DOMAINS = [
               { ctl: 'enum', keys: ['outlineInteraction'], drive: 'action' },
               // #3335 (Q3335.3 A, Q3335.4 A): the wash's opacity, under every method that draws a wash.
               { ctl: 'outlineWash', keys: ['outlineWash.hover', 'outlineWash.pressed'], drive: 'action' },
+              // #5480 (owner decision, option 1): Text button hover, moved here from Components › Button, so the card that
+              // draws outline and text hover owns both and its title, lines and preview agree with the one control.
+              { ctl: 'enum', keys: ['buttonTextHover'], drive: 'action' },
               // #4804: Strict interactive contrast moved to Color › Contrast.
             ],
           },
@@ -446,8 +449,8 @@ export const DOMAINS = [
           { ctl: 'enum', keys: ['buttonLabelWeight'], drive: 'button' },
           // #2909 Q2909.4 A: the weights' read-only line (their home Theme › Type), under Control label weight.
           { ctl: 'weightsLink' },
-          { ctl: 'enum', keys: ['buttonTextHover'], drive: 'button' },
-          // #2909 Q2909.4 A: Outline hover's read-only line (its home Theme › Color › Interactive).
+          // #2909 Q2909.4 A: Outline hover's read-only line (its home Theme › Color › Interactive). Since #5480 (owner,
+          // option 1) Text button hover lives there too, beside the hover fill it decides on, so the line names both.
           { ctl: 'outlineLink' },
           // #576 (owner decision 2026-11-18, A): one outline border weight for every button set. Placement DRAFT.
           { ctl: 'enum', keys: ['buttonBorderWeight'], drive: 'button' },
