@@ -22,7 +22,8 @@
 import { spawn, spawnSync, ChildProcessWithoutNullStreams } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, realpathSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, realpathSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { HANDSHAKE_PROBES, MCP_SERVERS } from './mcp-handshake-probes';
 import { refLegacyTheme } from './ref-legacy-fixture';
@@ -1124,6 +1125,81 @@ await new Promise((r) => setTimeout(r, 3000));
   const named = (r: any, tool: string) => r.isError === true && r.payload?.error === `${tool} requires \`brand\`: a BrandInput object or "ref-legacy"`;
   ok(named(other, 'score_consumption') && named(otherGet, 'get_component'),
     `#4637: a brand id other than the reference brand's is refused, and the refusal names the one id a string may be (${JSON.stringify([other.payload?.error, otherGet.payload?.error])})`);
+}
+
+// ---------------------------------------------------------------- 4. SKILLS OVER MCP (#5293)
+// The shipped skills, served so a connector user never uploads one. INDEPENDENCE (docs/34): the expected side is read
+// here, on its own, and never through `mcp.ts`. SHIPPED is every folder under `skills/` that holds a SKILL.md, read
+// from disk, not `ENGINE_SKILLS`, so a skill added to `skills/` and left out of the server fails by its name. Each
+// served file is compared byte for byte with its committed file, and each digest is recomputed here with node:crypto.
+// The entry's shape is checked against the MCP SDK's own `skillEntry` (the reference SEP-2640 implementation the
+// figma-bridge serves through), built from the committed files, so the engine's hand-written frontmatter reader and
+// digests are held to a second, independent derivation.
+{
+  const repo = resolve(HERE, '../..');
+  const skillsDir = join(repo, 'skills');
+  const SHIPPED = readdirSync(skillsDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(skillsDir, d.name, 'SKILL.md'))).map((d) => d.name).sort();
+  const committedFiles = (name: string): string[] => (readdirSync(join(skillsDir, name), { recursive: true }) as string[])
+    .map((r) => r.split('\\').join('/')).filter((r) => statSync(join(skillsDir, name, r)).isFile()).sort();
+  const EXT = 'io.modelcontextprotocol/skills';
+
+  const disco = (await server.reply(server.send('server/discover'))).result;
+  const init = (await server.reply(server.send('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'skills-probe', version: '1' } }))).result;
+  ok(!!disco?.capabilities?.extensions?.[EXT] && !!init?.capabilities?.extensions?.[EXT] && !!disco?.capabilities?.resources,
+    `skills: server/discover and initialize both declare the ${EXT} extension and resources`);
+
+  const listed = (await server.reply(server.send('skills/list'))).result;
+  ok(listed?.resultType === 'complete' && listed.ttlMs > 0 && (listed.cacheScope === 'public' || listed.cacheScope === 'private'),
+    'skills: skills/list is a complete result with ttlMs + cacheScope');
+  const entries: any[] = listed?.skills ?? [];
+  const servedNames = entries.map((e) => e.frontmatter?.name);
+  ok(SHIPPED.length >= 7, `skills: skills/ holds the shipped skills (${SHIPPED.length} found, ${SHIPPED.join(', ')})`);
+  for (const name of SHIPPED) ok(servedNames.includes(name), `skills: shipped skill ${name} is served by skills/list`);
+  for (const name of servedNames) ok(SHIPPED.includes(name), `skills: served skill ${name} is a shipped skill under skills/`);
+
+  let sdkSkillEntry: ((n: string, f: Record<string, string>, o: { baseUri: string }) => Promise<any>) | undefined;
+  try { sdkSkillEntry = (await import('@modelcontextprotocol/server/ext/skills')).skillEntry; }
+  catch (e) { fails.push(`skills: cannot load the MCP SDK's skillEntry to check the entries against (run npm ci): ${(e as Error).message}`); }
+
+  for (const name of SHIPPED) {
+    const entry = entries.find((e) => e.frontmatter?.name === name);
+    if (!entry) continue;   // already failed by name above
+    const files = committedFiles(name);
+    const servedUris = (entry.resources ?? []).map((r: any) => r.uri).sort();
+    ok(JSON.stringify(servedUris) === JSON.stringify(files.map((f) => `skill://${name}/${f}`).sort()),
+      `skills: ${name}'s entry lists every committed file of skills/${name}/ and nothing else (served ${servedUris.join(', ')})`);
+    const committed: Record<string, string> = {};
+    for (const f of files) {
+      const uri = `skill://${name}/${f}`;
+      const bytes = readFileSync(join(skillsDir, name, f));
+      committed[f] = bytes.toString('utf8');
+      const read = await server.reply(server.send('resources/read', { uri }));
+      const text = read.result?.contents?.[0]?.text;
+      ok(text === committed[f], `skills: served ${uri} is byte for byte its committed file skills/${name}/${f}`);
+      const res = (entry.resources ?? []).find((r: any) => r.uri === uri);
+      ok(res?.digest === `sha256:${createHash('sha256').update(bytes).digest('hex')}` && res?.size === bytes.length,
+        `skills: ${uri}'s digest and size are those of its committed bytes`);
+    }
+    const got = (await server.reply(server.send('skills/get', { uri: `skill://${name}/SKILL.md` }))).result;
+    ok(JSON.stringify(got?.skill) === JSON.stringify(entry), `skills: skills/get ${name} answers the entry skills/list carries`);
+    if (sdkSkillEntry) {
+      try {
+        const ref = await sdkSkillEntry(name, committed, { baseUri: 'skill://' });
+        const want = JSON.stringify({ uri: ref.uri, frontmatter: ref.frontmatter, resources: ref.resources });
+        ok(JSON.stringify({ uri: entry.uri, frontmatter: entry.frontmatter, resources: entry.resources }) === want,
+          `skills: ${name}'s served entry equals the MCP SDK's skillEntry for the committed files (frontmatter, digests, order)`);
+      } catch (e) { fails.push(`skills: the MCP SDK refuses skills/${name} as a skill: ${(e as Error).message}`); }
+    }
+  }
+
+  const ghost = await server.reply(server.send('skills/get', { uri: 'skill://no-such-skill/SKILL.md' }));
+  ok(ghost.error?.code === -32602, 'skills: skills/get of an unserved uri → -32602');
+  const ghostRead = await server.reply(server.send('resources/read', { uri: 'skill://prism3-theme/NOPE.md' }));
+  ok(ghostRead.error?.code === -32602 && (ghostRead.error?.data as any)?.uri === 'skill://prism3-theme/NOPE.md',
+    'skills: resources/read of a file no skill holds → -32602 naming the uri');
+  const escape = await server.reply(server.send('resources/read', { uri: 'skill://prism3-theme/../../package.json' }));
+  ok(!!escape.error, 'skills: resources/read cannot climb out of a skill folder');
 }
 
 server.stop();

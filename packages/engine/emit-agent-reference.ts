@@ -45,7 +45,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { toolDefs, PROTOCOL_VERSIONS, SERVER_INFO } from './mcp';
+import { toolDefs, PROTOCOL_VERSIONS, SERVER_INFO, CAPABILITIES as ENGINE_CAPABILITIES, ENGINE_SKILLS, SKILL_BASE as ENGINE_SKILL_BASE } from './mcp';
 import { TOOLS as BRIDGE_TOOLS, SERVER_INFO as BRIDGE_INFO, BRIDGE_PROTOCOL_VERSIONS, CAPABILITIES as BRIDGE_CAPABILITIES, TASKS_SINCE as BRIDGE_TASKS_SINCE, ELICITATION_SINCE as BRIDGE_ELICITATION_SINCE, BRIDGE_SKILLS, SKILL_BASE } from '../../tools/figma-bridge/server';
 import { AGENT_COMMANDS, AGENT_PROTOCOL_VERSION, MAILBOX, SCAN_FACTS } from '../../apps/plugin/src/agent-protocol';
 import { RUN_CODE } from '../../apps/plugin/src/dev-commands';
@@ -108,6 +108,9 @@ const mcp = () => [
     run: 'npx tsx packages/engine/mcp.ts',
     transport: 'stdio, newline-delimited JSON-RPC 2.0',
     protocolVersions: [...PROTOCOL_VERSIONS],
+    capabilities: ENGINE_CAPABILITIES,
+    // #5293: the skills served over MCP, each with the committed file it is read from.
+    skills: ENGINE_SKILLS.map((name) => ({ uri: `${ENGINE_SKILL_BASE}${name}/SKILL.md`, source: `skills/${name}/SKILL.md` })),
     source: at('packages/engine/mcp.ts', /^const isMain/, 'isMain'),
     tools: (toolDefs(BRAND_SCHEMA_REF) as Tool[]).map((t) => mcpTool('packages/engine/mcp.ts', t)),
   },
