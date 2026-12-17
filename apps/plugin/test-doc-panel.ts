@@ -264,7 +264,7 @@ import { componentDefs, docSections, MAINTAINER_REGISTER, NAMES_A_TOOL, type Com
 import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
 import { fixHostMethods, makeShim, type Node } from './component-shim';
-import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, firstLineKey, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, rerecordDocPanels, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
+import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, firstLineKey, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
 import { dueOf, entryFor, readLedger, recordSets, type LedgerEntry } from './src/as-built-ledger';
 import { RELEASES } from './src/library-about';
 import { EXECUTOR_REVISION } from './src/executor-revision';

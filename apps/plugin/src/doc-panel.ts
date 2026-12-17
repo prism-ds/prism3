@@ -943,10 +943,14 @@ export const rerecordPrint = async (n: PNode, ns: string, key: string): Promise<
   n.setSharedPluginData?.(ns, key, await panelPrint(n));
   return true;
 };
-/** `set`'s live usage panels on its parent, recorded again where unedited (`rerecordPrint`): how many were written. */
-export const rerecordDocPanels = async (api: Pick<PanelApi, 'root'>, set: PNode): Promise<number> => {
+/** `set`'s live usage panels on its parent, recorded again where unedited (`rerecordPrint`): how many were written. Read off
+ *  the set's parent, never a search of the file: Update's apply searches no whole file (`apply/no-walk`). */
+export const rerecordDocPanels = async (set: PNode): Promise<number> => {
   let n = 0;
-  for (const { node, tag } of allPanels(api)) if (tag.state === 'live' && tag.set === String(set.id ?? '') && node.parent === set.parent && (await rerecordPrint(node, DOC_PANEL_NS, DOC_PANEL_PRINT))) n++;
+  for (const node of (set.parent as PanelParent | null | undefined)?.children as readonly PNode[] ?? []) {
+    const tag = node.removed ? null : readPanelTag(node);
+    if (tag?.state === 'live' && tag.set === String(set.id ?? '') && (await rerecordPrint(node, DOC_PANEL_NS, DOC_PANEL_PRINT))) n++;
+  }
   return n;
 };
 /**

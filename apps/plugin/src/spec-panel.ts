@@ -306,10 +306,14 @@ export const specPanelUnedited = async (n: PNode): Promise<boolean> => {
   return printMatches(n, print);
 };
 
-/** `set`'s live spec panels on its parent, recorded again in the current form where unedited (#4097, `rerecordPrint`): how many were written. */
-export const rerecordSpecPanels = async (api: Pick<PanelApi, 'root'>, set: PNode): Promise<number> => {
+/** `set`'s live spec panels on its parent, recorded again in the current form where unedited (#4097, `rerecordPrint`): how
+ *  many were written. Read off the set's parent, never a search of the file (`apply/no-walk`). */
+export const rerecordSpecPanels = async (set: PNode): Promise<number> => {
   let n = 0;
-  for (const { node, tag } of allSpecPanels(api)) if (tag.state === 'live' && tag.set === String(set.id ?? '') && node.parent === set.parent && (await rerecordPrint(node, SPEC_PANEL_NS, SPEC_PANEL_PRINT))) n++;
+  for (const node of (set.parent as PanelParent | null | undefined)?.children as readonly PNode[] ?? []) {
+    const tag = node.removed ? null : readSpecTag(node);
+    if (tag?.state === 'live' && tag.set === String(set.id ?? '') && (await rerecordPrint(node, SPEC_PANEL_NS, SPEC_PANEL_PRINT))) n++;
+  }
   return n;
 };
 /** The set's live usage panel on its parent, if drawn. */

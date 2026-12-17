@@ -1320,7 +1320,7 @@ export const applyUpdate = async (
     }
     // #4097 (Q4097 A): a usage or spec panel of the set that reads unedited is recorded again in the current print form,
     // so an older print stops reading "(edited)" at the next change. The same pass, the same place: before any set is written.
-    const again = (await rerecordDocPanels(host as unknown as Pick<PanelApi, 'root'>, live as unknown as PNode)) + (await rerecordSpecPanels(host as unknown as Pick<PanelApi, 'root'>, live as unknown as PNode));
+    const again = (await rerecordDocPanels(live as unknown as PNode)) + (await rerecordSpecPanels(live as unknown as PNode));
     if (again) res.rerecorded = (res.rerecorded ?? 0) + again;
   }
   for (const [i, { t, p, live, stampOnly, carryOnly, descOnly }] of ready.entries()) {

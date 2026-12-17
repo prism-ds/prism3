@@ -18,6 +18,9 @@ current form, so existing files converge without an Overwrite, and the receipt n
   holds; `rerecordDocPanels` and `rerecordSpecPanels` do it for a set's live panels. `applyUpdate` calls both in the same
   pre-pass as the member upgrade, before the first set is written, on the sets it would write (not those off or refused).
 
+The panels are read off the set's parent, not by a search of the file: Update's apply searches no whole file
+(`apply/no-walk`, `test-run-read.ts`), which the first version of this change broke and CI's plugin job caught.
+
 ### The receipt rule
 
 Recording again is bookkeeping, not a change to the file: it is counted in `ApplyResult.rerecorded` (beside `upgraded`) and
