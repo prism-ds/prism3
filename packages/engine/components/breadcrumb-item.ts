@@ -196,8 +196,9 @@ export const breadcrumbItem: ComponentDef = {
     variantAxes: ['kind', 'separator', 'size'],
     // The current page has no separator, so it has no slash member.
     excludeCoordinates: [{ kind: ['current'], separator: ['slash'] }],
-    // The current page's own text. An ancestor's text is the nested Link's `label`, set on the exposed Link.
-    texts: { label: { part: 'label', default: 'Current page' } },
+    // The current page's own text. An ancestor's text is the nested Link's `label`, set on the exposed Link. The panel
+    // name says which kind it labels (#3054, owner 2026-11-20): Figma can't bind it to the nested Link's text. DRAFT (#3054)
+    texts: { label: { part: 'label', default: 'Current page', figmaName: 'current page label' } },
     booleans: {},
   },
 
@@ -230,7 +231,7 @@ export const breadcrumbItem: ComponentDef = {
   },
 
   docs: {
-    usage: 'Items make up a Breadcrumbs trail and are set inside it: ancestors first, the current page last, and an overflow item where a long trail collapses. Change an item\'s kind in the trail; never place an item on its own.',
+    usage: 'Items make up a Breadcrumbs trail and are set inside it: ancestors first, the current page last, and an overflow item where a long trail collapses. Change an item\'s kind in the trail; never place an item on its own. In Figma, the current page label property sets the current page\'s text; an ancestor\'s text is set on its nested Link, in the Link\'s own label property.',   // the last sentence DRAFT (#3054)
     do: [
       'Make the last item the current page',
       'Use the page\'s own title as each label',
