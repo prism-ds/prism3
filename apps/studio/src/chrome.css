@@ -868,7 +868,7 @@ html[data-strip="true"] body > :not(.p3-strip, .p3-sr) { display: none; }
    (Brand's name and namespace, v5 answer 4) keeps a usable width. */
 .p3-levers[data-fit="snug"] .p3-levers-body { padding-inline: var(--p3-space-200); }
 .p3-levers[data-fit="snug"] .p3-lsec { padding: var(--p3-space-200); }
-.p3-levers[data-fit="snug"] .p3-fillrow { grid-template-columns: auto minmax(0, 1fr); }
+.p3-levers[data-fit="snug"] .p3-fillrow, .p3-levers[data-fit="snug"] .p3-fillrow:has(> .p3-btn.p3-pick) { grid-template-columns: auto minmax(0, 1fr); }
 .p3-levers[data-fit="snug"] .p3-fillrow > :nth-child(n + 3) { grid-column: 1 / -1; justify-self: stretch; }
 .p3-levers[data-fit="snug"] .p3-bprow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
 .p3-levers[data-fit="snug"] .p3-bprow > :nth-child(n + 4) { grid-column: 2 / -1; }
@@ -1297,6 +1297,9 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-fillrow-wrap { display: grid; gap: var(--p3-space-100); }
 .p3-fillrow-wrap[data-refused="true"] { outline: var(--p3-bw-thick) solid var(--p3-bad-icon); outline-offset: var(--p3-space-075); border-radius: var(--p3-radius-lg); }
 .p3-fillrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--p3-space-200); align-items: center; }
+/* #4187.1 A: a row with a step picker gives the picker one fixed share, so every picker in a group starts at one x and the
+   name column keeps the rest. A long label cuts inside the picker. Snug panes stack the picker under the name instead. */
+.p3-fillrow:has(> .p3-btn.p3-pick) { grid-template-columns: auto minmax(0, 1fr) calc(var(--p3-l-col) * 3.25); }
 /* QA-B11: the swatch is as tall as the label and its token (40), and the row's spacing is one step up (150 → 200). */
 .p3-fill-sw {
   display: block; flex: none; width: var(--p3-swatch-h); height: var(--p3-swatch-h); border-radius: var(--p3-radius-md);
@@ -1309,6 +1312,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-fill-tok { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-10); }
 /* #3553 M3 A: a token that wraps at its dots (`tokenLabel`'s `wrap`, a `<wbr>` after each), so the part that tells
    rows apart is never the part cut: the easing roles all ellipsized to "motion.easing-ro…" at the plugin's 380. */
+.p3-fill-name > .p3-fill-tok:not(.p3-fill-tok-wrap) { direction: rtl; text-align: left; }
 .p3-fill-tok.p3-fill-tok-wrap { overflow: visible; white-space: normal; }
 /* #2217 (heading pass 2): a label stacked over its control, with nothing on its right, puts its token flush right on the
    label's own line, and the token wraps under the label when the two do not fit; at the narrow tier it always does. */
