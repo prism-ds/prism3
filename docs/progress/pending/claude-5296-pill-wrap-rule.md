@@ -8,7 +8,8 @@
 
 ### How it is held
 
-- `test:chrome` section `4186`, a new arm on every place with a text color table (Brand and Color › Fills), in both hosts and themes, at 380 and 1280: `#5296 every Token pill in a text color table computes white-space: normal, so it wraps at its dots in every engine, not only through Chromium's <wbr>`. It reads each pill's computed `white-space` against `normal`, typed in the test. Dropping the rule fails all 16 by name (each pill computes `nowrap`).
+- `test:chrome` section `4186`, a new arm on every place with a text color table (Brand and Color › Fills), in both hosts and themes, at 380 and 1280: `#5296 every Token pill in a text color table computes white-space, overflow, direction and word-break of normal visible ltr normal, so it wraps at its dots in every engine, not only through Chromium's <wbr>`. It reads each pill's computed values for all four of the rule's declarations against the values typed in the test. Dropping the rule fails all 16 by name (each pill computes `nowrap`).
+- **The arm can't go quiet.** On Brand and Color › Fills a second assertion requires the pills to be found (`#5296 the Token pills of a text color table are found …`). Renaming the Token cell's `sg-t` class (`text-color.ts:39`) takes the rule and the arm's selector away together; that assertion now fails by name, where the first alone passed with no pills. On the other four places the guard stays, since they have no such table.
 
 ### Traps for whoever re-verifies
 
