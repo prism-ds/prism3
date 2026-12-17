@@ -285,7 +285,9 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
       fontGroups.set(k, g);
     }
     const brandFonts = [...fontGroups.values()];
-    const capData = { ...common('capacity'), modes: pf.modes ?? [], planned: [...byCol].map(([collection, set]) => ({ collection, hashes: [...set] })), ...(brandFonts.length ? { brandFonts } : {}) };
+    // It reads no record (`runCapacity` reads the live file, never the ledger), so it carries none, as a write step
+    // carries only the records it reads (#4749): with the whole ledger baked in, a ledger run went under the margin.
+    const capData = { ...writeCommon('capacity'), modes: pf.modes ?? [], planned: [...byCol].map(([collection, set]) => ({ collection, hashes: [...set] })), ...(brandFonts.length ? { brandFonts } : {}) };
     add({ phase: 'preflight', kind: 'preflight', label: 'capacity', purpose: 'Checks the file can hold what this apply adds: Figma\'s 5,000 variables per collection, then the plan\'s modes per collection (a scratch collection is made and removed to read that cap). With more than one brand, also lists each brand\'s fonts this Figma doesn\'t have.',
       expect: '{ ok: true } — `variableLimit` or `limit` means: stop, write nothing, report it. `brandFonts` names a brand\'s missing fonts: report it, and go on.' }, 'runCapacity', capData);
   }

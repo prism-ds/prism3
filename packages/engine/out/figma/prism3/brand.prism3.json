@@ -8532,6 +8532,24 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/core/font/style/display/default",
+      "resolvedType": "STRING",
+      "scopes": [],
+      "description": "Each brand's value for core/font/style/display/default",
+      "value": "Regular",
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/core/font/style/title/default",
+      "resolvedType": "STRING",
+      "scopes": [],
+      "description": "Each brand's value for core/font/style/title/default",
+      "value": "Regular",
+      "alias": null,
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/light/shadow/xs/1/color",
       "resolvedType": "COLOR",
       "scopes": [],

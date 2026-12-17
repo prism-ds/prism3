@@ -29,7 +29,7 @@
  * All pairs is showing repaints that view in place, its numbers moved, and `revealEdit` finds no section and returns
  * false. Chosen, Sections reveals as it always did.
  */
-import { currentMode, rp, setCurrentMode, setPage, subscribe, theme } from '../state/store';
+import { brandState, currentMode, rp, setCurrentMode, setPage, subscribe, theme } from '../state/store';
 import { resolvedModes, verdictOf } from '../state/verdict';
 import { h, hook } from '../shell/dom';
 import { FOREGROUND_FILLS_DESC, pageOf, placeOfPage } from '../shell/pages';
@@ -97,7 +97,7 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
     const columns = previewColumns().filter(([, col]) => !!c.role(cur, `interactive.${col}.fill.rest`));
     const out = [
       fg,
-      ground(c, interactiveSection(c, { method: theme.outlineInteraction, underline: theme.typography.underline, surface: page.key, columns }), page),
+      ground(c, interactiveSection(c, { method: theme.outlineInteraction, underline: theme.typography.underline, textHover: brandState.buttonTextHover ?? 'text', surface: page.key, columns }), page),
       ground(c, disabledSection(c), page),
     ];
     // Q24: each section container on the levers panel's gray.

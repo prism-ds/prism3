@@ -1270,6 +1270,18 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'member built before the axis. Figma only: in code the two props are the API.',
   },
   {
+    axis: 'header',
+    values: ['both', 'label', 'value', 'none'],
+    defs: ['slider'],
+    relation: 'sole',
+    reason:
+      'What a slider draws above its track (#5441, owner decision of 2026-12-16): the label and the value text on one '
+      + 'line, the label alone, the value alone at the end edge, or no row. One Figma property in place of two '
+      + 'switches, because on the host a frame whose switched children are all hidden keeps its size and left an '
+      + 'empty band above the track. `both` LEADS: the code default (`hideLabel` off, `showValue` on) and where an '
+      + 'update lands every member built before the axis. Figma only: in code the two props are the API.',
+  },
+  {
     axis: 'layout',
     values: ['inline', 'stacked', 'fill'],
     defs: ['button-group'],

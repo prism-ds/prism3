@@ -633,7 +633,7 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
   // ORACLE: the Type mode fields are literals here, and every member of the engine's `ModeLevers` type must be
   // classified one way or the other, so a new per-mode field fails until someone decides which it is.
   {
-    const TYPE_MODE_FIELDS = new Set(['families', 'weights', 'typeSizes', 'lineHeights', 'letterSpacings']);
+    const TYPE_MODE_FIELDS = new Set(['families', 'italicDefault', 'weights', 'typeSizes', 'lineHeights', 'letterSpacings']);
     const OTHER_MODE_FIELDS = new Set(['radius', 'tempo', 'easings', 'shadow', 'density']);
     const themeSf = ts.createSourceFile('theme-types.ts', readFileSync(join(SRC, '../../../packages/engine/theme-types.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
     let modeLeverFields: string[] = [];
