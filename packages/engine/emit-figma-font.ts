@@ -137,7 +137,9 @@ const collectComposites = (typeNode: any, prefix: string, out: Array<{ path: str
 type CutSlot = { slug: string; category: string; weightRole: string; italic: boolean; slanted: boolean; facePin?: { family: string; style: string };
   /** The slot's `fontWeight` as its first composite writes it, base and per mode (#5224: every composite in a slot
    *  resolves its weight the same way, since a move depends only on the category's face and the role's number). */
-  fontWeight: unknown; fontWeightByMode: Record<string, unknown> };
+  fontWeight: unknown; fontWeightByMode: Record<string, unknown>;
+  /** #5204: the modes whose composites render otherwise than `slanted` (`modeLevers.<mode>.italicDefault`), and how. */
+  slantedByMode: Record<string, boolean> };
 const collectCutSlots = (composites: Array<{ leaf: any }>): CutSlot[] => {
   const bySlug = new Map<string, CutSlot>();
   for (const { leaf } of composites) {
@@ -157,7 +159,9 @@ const collectCutSlots = (composites: Array<{ leaf: any }>): CutSlot[] => {
     const slug = cutSlug(category, weightRole, italic);
     const fontWeightByMode = Object.fromEntries(Object.entries((ext.modes ?? {}) as Record<string, any>)
       .filter(([, mv]) => mv?.$value?.fontWeight !== undefined).map(([m, mv]) => [m, mv.$value.fontWeight]));
-    if (!bySlug.has(slug)) bySlug.set(slug, { slug, category, weightRole, italic, slanted, facePin, fontWeight: v.fontWeight, fontWeightByMode });
+    const slantedByMode = Object.fromEntries(Object.entries((ext.modes ?? {}) as Record<string, any>)
+      .map(([m, mv]) => [m, italic || mv?.$value?.fontStyle === 'italic'] as const).filter(([, on]) => on !== slanted));
+    if (!bySlug.has(slug)) bySlug.set(slug, { slug, category, weightRole, italic, slanted, facePin, fontWeight: v.fontWeight, fontWeightByMode, slantedByMode });
   }
   return [...bySlug.values()];
 };
@@ -176,10 +180,11 @@ export const buildFigmaFont = (theme: Theme): FigmaCollectionFile[] => {
   const font = tree[root].core.font;
   const familiesByMode = theme.typography.familiesByMode ?? {};
   const weightRolesByMode = theme.typography.weightRolesByMode ?? {};
-  const fontModes = [...new Set([...Object.keys(familiesByMode), ...Object.keys(weightRolesByMode)])];
   // #1485 — the distinct STRING cut slots the Text Styles bind. Descriptor is mode-invariant; the
   // per-mode value (a derived cut follows a mode's re-pointed weight) is resolved inside varsFor.
   const cutSlots = collectCutSlots(collectComposites(tree[root].type, ''));
+  // #5204 — a mode that only sets a category italic (or upright) moves its cuts and nothing else, so it needs a mode too.
+  const fontModes = [...new Set([...Object.keys(familiesByMode), ...Object.keys(weightRolesByMode), ...cutSlots.flatMap((s) => Object.keys(s.slantedByMode))])];
 
   /** Every name in this collection is assembled from keys rather than walked, so the namespace and the
    *  primitive tier go on explicitly (#1097 + #1102) — `<root>/core/font/size/16` for the DTCG path
@@ -290,7 +295,7 @@ export const buildFigmaFont = (theme: Theme): FigmaCollectionFile[] => {
         resolvedType: 'STRING',
         scopes: PRIMITIVE_SCOPES,
         description: figmaFontCutDescription(slot.category, slot.weightRole, slot.italic),
-        value: cutName(isMonoCategory(font, slot.category), numeric, slot.slanted, slot.facePin),
+        value: cutName(isMonoCategory(font, slot.category), numeric, mode !== 'Default' && mode in slot.slantedByMode ? slot.slantedByMode[mode]! : slot.slanted, slot.facePin),
         alias: null,
         hiddenFromPublishing: true,
       });

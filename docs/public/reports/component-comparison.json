@@ -4889,6 +4889,12 @@
         "type": [
           "single",
           "range"
+        ],
+        "header": [
+          "both",
+          "label",
+          "value",
+          "none"
         ]
       },
       "props": [
@@ -6867,6 +6873,19 @@
         ],
         "components": [
           "dialog"
+        ]
+      }
+    ],
+    "header": [
+      {
+        "values": [
+          "both",
+          "label",
+          "none",
+          "value"
+        ],
+        "components": [
+          "slider"
         ]
       }
     ],
@@ -12898,6 +12917,14 @@
         "select"
       ],
       "detail": "select has the variant axes style and status and no props of those names"
+    },
+    {
+      "kind": "axis without prop",
+      "subject": "slider",
+      "components": [
+        "slider"
+      ],
+      "detail": "slider has the variant axis header and no prop of that name"
     },
     {
       "kind": "axis without prop",

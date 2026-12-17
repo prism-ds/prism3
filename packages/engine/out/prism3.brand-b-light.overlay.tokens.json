@@ -424,6 +424,216 @@
         }
       }
     },
+    "type": {
+      "display": {
+        "sm": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.display}",
+              "fontSize": "{pds3.core.font.size.48}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "lineHeight": "{pds3.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.96,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            },
+            "$description": "display sm default — 36→48px fluid Instrument Serif, snug line-height, default weight, tight tracking"
+          }
+        },
+        "md": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.display}",
+              "fontSize": "{pds3.core.font.size.64}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "lineHeight": "{pds3.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -1.28,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            },
+            "$description": "display md default — 40→64px fluid Instrument Serif, tight line-height, default weight, tight tracking"
+          }
+        },
+        "lg": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.display}",
+              "fontSize": "{pds3.core.font.size.80}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "lineHeight": "{pds3.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -1.6,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            },
+            "$description": "display lg default — 40→80px fluid Instrument Serif, tight line-height, default weight, tight tracking"
+          }
+        },
+        "xl": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.display}",
+              "fontSize": "{pds3.core.font.size.96}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "lineHeight": "{pds3.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -2.88,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            },
+            "$description": "display xl default — 48→96px fluid Instrument Serif, tight line-height, default weight, tighter tracking"
+          }
+        },
+        "2xl": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.display}",
+              "fontSize": "{pds3.core.font.size.128}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "lineHeight": "{pds3.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -3.84,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            },
+            "$description": "display 2xl default — 48→128px fluid Instrument Serif, tight line-height, default weight, tighter tracking"
+          }
+        },
+        "3xl": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.display}",
+              "fontSize": "{pds3.core.font.size.160}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "lineHeight": "{pds3.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -4.8,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            },
+            "$description": "display 3xl default — 48→160px fluid Instrument Serif, tight line-height, default weight, tighter tracking"
+          }
+        }
+      },
+      "title": {
+        "xs": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.title}",
+              "fontSize": "{pds3.core.font.size.18}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "lineHeight": "{pds3.core.font.line-height-role.compact}",
+              "letterSpacing": {
+                "value": -0.18,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            },
+            "$description": "title xs default — 18px Instrument Serif, compact line-height, default weight, snug tracking"
+          }
+        },
+        "sm": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.title}",
+              "fontSize": "{pds3.core.font.size.20}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "lineHeight": "{pds3.core.font.line-height-role.compact}",
+              "letterSpacing": {
+                "value": -0.2,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            },
+            "$description": "title sm default — 20px Instrument Serif, compact line-height, default weight, snug tracking"
+          }
+        },
+        "md": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.title}",
+              "fontSize": "{pds3.core.font.size.24}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "lineHeight": "{pds3.core.font.line-height-role.compact}",
+              "letterSpacing": {
+                "value": -0.24,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            },
+            "$description": "title md default — 20→24px fluid Instrument Serif, compact line-height, default weight, snug tracking"
+          }
+        },
+        "lg": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.title}",
+              "fontSize": "{pds3.core.font.size.28}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "lineHeight": "{pds3.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.28,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            },
+            "$description": "title lg default — 24→28px fluid Instrument Serif, snug line-height, default weight, snug tracking"
+          }
+        },
+        "xl": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.title}",
+              "fontSize": "{pds3.core.font.size.32}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "lineHeight": "{pds3.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.32,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            },
+            "$description": "title xl default — 28→32px fluid Instrument Serif, snug line-height, default weight, snug tracking"
+          }
+        },
+        "2xl": {
+          "default": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{pds3.core.font.family.title}",
+              "fontSize": "{pds3.core.font.size.40}",
+              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "lineHeight": "{pds3.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.4,
+                "unit": "px"
+              },
+              "fontStyle": "italic"
+            },
+            "$description": "title 2xl default — 36→40px fluid Instrument Serif, snug line-height, default weight, snug tracking"
+          }
+        }
+      }
+    },
     "gradient": {
       "brand": {
         "$type": "gradient",
