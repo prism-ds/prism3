@@ -721,11 +721,11 @@ Keyed by `type`, `header`, `state`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `value text` | text | `50` |
-| `min label` | text | `0` |
-| `milestone` | text | `50` |
-| `max label` | text | `100` |
 | `range text` | text | `30 – 70` |
 | `milestones` | boolean | `false` |
+| `↳ min label` | text | `0` |
+| `↳ milestone` | text | `50` |
+| `↳ max label` | text | `100` |
 | `inputs` | boolean | `false` |
 | `message` | boolean | `false` |
 

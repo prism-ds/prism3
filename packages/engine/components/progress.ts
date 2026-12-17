@@ -390,11 +390,11 @@ export const progress: ComponentDef = {
     // The message row comes and goes with the status.
     footprintVaries: ['status'],
     texts: {
-      label: { part: 'label', default: 'Label', figmaName: 'label text' },
-      valueText: { part: 'value', default: '50%', figmaName: 'value text', also: ['ringValue'] },
+      label: { part: 'label', default: 'Label', figmaName: '↳ label text' },
+      valueText: { part: 'value', default: '50%', figmaName: '↳ value text', also: ['ringValue'] },
       // "100%" at complete: its own parts and property, because one TEXT property shows one default on every member
       // (#1567). Figma-only: code renders both from `valueText`.
-      completeValueText: { part: 'valueComplete', default: '100%', figmaName: 'complete value text', also: ['ringValueComplete'], figmaOnly: true },
+      completeValueText: { part: 'valueComplete', default: '100%', figmaName: '↳ complete value text', also: ['ringValueComplete'], figmaOnly: true },
     },
     swaps: {},
     booleans: {

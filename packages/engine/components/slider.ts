@@ -681,11 +681,11 @@ export const slider: ComponentDef = {
       // members need different placeholders ("50", "30 – 70"). The first and last milestones read `min` and `max`.
       value: { part: 'valueSingle', default: '50', figmaName: 'value text' },
       defaultValue: { part: 'valueRange', default: '30 – 70', figmaName: 'range text' },
-      min: { part: 'minLabel', default: '0', figmaName: 'min label' },
+      min: { part: 'minLabel', default: '0', figmaName: '↳ min label' },
       // The milestone between the ends: one Figma placeholder for the `milestones` list, which code draws one label
       // per value.
-      milestones: { part: 'milestone', default: '50', figmaName: 'milestone' },
-      max: { part: 'maxLabel', default: '100', figmaName: 'max label' },
+      milestones: { part: 'milestone', default: '50', figmaName: '↳ milestone' },
+      max: { part: 'maxLabel', default: '100', figmaName: '↳ max label' },
     },
     booleans: {
       // The label and the value are no switches since #5441: the `header` axis draws them.

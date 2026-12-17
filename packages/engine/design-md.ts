@@ -64,7 +64,7 @@ const typeScalar = (raw: string): unknown => {
 
 /** #5321: a front-matter refusal that names a line carries the line as data, so a reader (the Studio's import, which
  *  points at the file's own line) takes it from here and never parses it out of the words. `frontmatterLine` counts
- *  from the first line INSIDE the front matter, as the message does; `unlocated` is the same message with its line
+ *  from the file's first line (#5358; the opening `---` is line 1), as the message does; `unlocated` is the same message with its line
  *  left out, for a reader that shows the line its own way. */
 export class DesignMdError extends Error {
   readonly frontmatterLine: number | undefined;
@@ -259,15 +259,17 @@ const parseBlock = (lines: Line[]): Record<string, unknown> => {
   return result;
 };
 
-/** Parse YAML-frontmatter source (no fences) into a plain object. */
-export const parseYamlSubset = (src: string): Record<string, unknown> => {
+/** Parse YAML-frontmatter source (no fences) into a plain object. A refusal counts lines from the source's first line
+ *  plus `lineOffset`: `parseDesignMd` and `parseStandardDesignMd` pass 1, the opening fence, so the number is the line
+ *  a reader opens in the file (#5358). */
+export const parseYamlSubset = (src: string, lineOffset = 0): Record<string, unknown> => {
   const lines: Line[] = [];
   const rawLines = src.split('\n');
   for (const [i, raw] of rawLines.entries()) {
     const stripped = stripComment(raw);
     if (stripped.trim() === '') continue;                  // blank / comment-only
     const indent = stripped.length - stripped.trimStart().length;
-    lines.push({ indent, content: stripped.slice(indent).trimEnd(), src: i + 1 });
+    lines.push({ indent, content: stripped.slice(indent).trimEnd(), src: i + 1 + lineOffset });
   }
   return lines.length ? parseBlock(lines) : {};
 };
@@ -297,7 +299,7 @@ export const parseDesignMd = (text: string): DesignMd => {
   if (closeIdx < 0) throw new Error("design.md frontmatter is not closed with a '---' line");
   const fm = restLines.slice(0, closeIdx).join('\n');
   const prose = restLines.slice(closeIdx + 1).join('\n').trim();
-  return { input: copyBaseSurfaces(parseYamlSubset(fm) as unknown as BrandInput), prose };
+  return { input: copyBaseSurfaces(parseYamlSubset(fm, 1) as unknown as BrandInput), prose };
 };
 
 // --- serialize: BrandInput → design.md (the inverse of parseDesignMd) ----------

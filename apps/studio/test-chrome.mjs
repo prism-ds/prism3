@@ -25464,6 +25464,16 @@ if (runs('1909')) {
     await hooks.need(page, '[data-p3="collisions-dialog"]', WAIT);
     const picks2 = await page.evaluate(() => [...document.querySelectorAll('[data-p3="collisions-choice"]')].map((n) => n.value));
     ok(picks2.every((v) => v === ''), `#1909 ${where}: the next refusal starts with no choices (nothing is remembered) (${JSON.stringify(picks2)})`);
+    step = 'Tab stays';
+    // #5248: the window's Tab trap (`trapTab` over `focusables`, shared by every modal window), walked both ways past its
+    // last stop. Expected only that focus stays in the window, never read from the list. MUTATION: `trapTab`'s wrap at the
+    // last end dropped → this arm, by name.
+    const walk5248 = [];
+    for (const k of [...Array(10).fill('Tab'), ...Array(10).fill('Shift+Tab')]) {
+      await page.keyboard.press(k);
+      walk5248.push(await page.evaluate(() => !!document.activeElement?.closest('[data-p3="collisions-dialog"]')));
+    }
+    ok(walk5248.every(Boolean), `#5248 ${where}: Tab and Shift+Tab stay in the collisions list, 10 presses each (${walk5248.map(Number).join('')})`);
     step = 'escape';
     await page.keyboard.press('Escape');
     await settle(page);
@@ -25556,6 +25566,16 @@ if (runs('2069')) {
     const t1 = await page.evaluate(() => document.querySelector('[data-p3="report-text"]')?.value ?? '');
     ok(t1.includes('### Brand settings (included by the reporter)') && t1.includes('pds3/color/background/primary'), `#2069 ${where}: ticked, the brand's settings join the report as they are`);
     await (SHOTS ? page.screenshot({ path: join(SHOTS, 's2069-plugin-light-1280-report.png') }) : null);
+    step = 'Tab stays';
+    // #5248: the window's Tab trap (`trapTab` over `focusables`, shared by every modal window), walked both ways past its
+    // last stop. Expected only that focus stays in the window, never read from the list. MUTATION: `trapTab`'s wrap at the
+    // last end dropped → this arm, by name.
+    const walk5248 = [];
+    for (const k of [...Array(10).fill('Tab'), ...Array(10).fill('Shift+Tab')]) {
+      await page.keyboard.press(k);
+      walk5248.push(await page.evaluate(() => !!document.activeElement?.closest('[data-p3="report-dialog"]')));
+    }
+    ok(walk5248.every(Boolean), `#5248 ${where}: Tab and Shift+Tab stay in the report dialog, 10 presses each (${walk5248.map(Number).join('')})`);
     step = 'open issue';
     // The owner (2026-11-17): the issue opens with the title and a body that only asks for the report, which the panel
     // puts on the clipboard (stubbed here to read it). MUTATION: the report given back to `issueUrl` as its body →
@@ -28729,7 +28749,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: #5210 the start window closed over the open drawer: the drawer is live and modal, the page under it still inert, focus in the drawer (${JSON.stringify(s2)})`);
     // #5210 (from #5200's review): the open drawer's own focus guard, `trapTab`, reached by a test arm, once the check
     // has answered and the Queue holds its rows. (While it reads "Checking the file…", Tab leaves the drawer, a separate
-    // defect: `focusables` counts the roving tabs' tabindex -1 stops, so the guard misses its last end. Filed as #5248.)
+    // defect, #5248, now fixed and held by its own arm below: `focusables` counted the roving tabs' tabindex -1 stops.)
     await postMsg(page, U_FILE);
     await postMsg(page, U_CHECK);
     await hooks.need(page, '[data-p3="update-drawer"] .p3-upd-pick', WAIT);
@@ -28743,6 +28763,48 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const s4 = await both();
     ok(!s4.drawer && s4.pageInert === false && s4.focus === 'page',
       `${where}: #5210 Escape then closes the drawer and the page is live again, no hold left behind (${JSON.stringify(s4)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #5248: the drawer's Tab trap while it reads "Checking the file…". Its last controls are then the tab row, a roving
+// tabindex: the Queue tab is a stop, Clean up and History are tabindex -1 and Tab never lands on them. Before #5248
+// `focusables` (`dom.ts`) counted those two, so `trapTab` took History for the last end, never wrapped at the Queue tab,
+// and Tab left the drawer for the body, where Escape no longer reached it. The stops are typed here from the drawer's
+// head and tab row as drawn while it checks (the collapse button, then the Queue tab), never read from `focusables`
+// (docs/34). MUTATION (#5248, after a `wip:` commit): `focusables`' `n.tabIndex >= 0` filter dropped → `#5248 Tab …`
+// and `#5248 Shift+Tab …`, each by name.
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `5248 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  let step = 'open, checking';
+  try {
+    // No file read is answered, so the drawer stays on "Checking the file…".
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await hooks.need(page, '[data-p3="update-drawer"] [data-p3="update-checking"]', WAIT);
+    await settle(page);
+    const stop = () => page.evaluate(() => {
+      const d = document.querySelector('[data-p3="update-drawer"]'), a = document.activeElement;
+      return !a || a === document.body ? 'body' : d?.contains(a) ? (a.dataset.key ?? a.getAttribute('data-p3') ?? a.tagName) : 'page';
+    });
+    const walk = async (key) => { const out = []; for (let i = 0; i < 6; i++) { await page.keyboard.press(key); out.push(await stop()); } return out; };
+    const want = ['collapse', 'tab=queue', 'collapse', 'tab=queue', 'collapse', 'tab=queue'];
+    step = 'Tab';
+    await page.locator('[data-p3="update-tab-queue"]').focus();
+    const fwd = await walk('Tab');
+    ok(JSON.stringify(fwd) === JSON.stringify(want),
+      `${where}: #5248 Tab stays in the drawer while it reads "Checking the file…": from the Queue tab it wraps to the collapse button, 6 presses alternate collapse, Queue tab (${JSON.stringify(fwd)})`);
+    step = 'Shift+Tab';
+    await page.locator('[data-p3="update-tab-queue"]').focus();
+    const back = await walk('Shift+Tab');
+    ok(JSON.stringify(back) === JSON.stringify(want),
+      `${where}: #5248 Shift+Tab stays in the drawer while it reads "Checking the file…": from the collapse button it wraps to the Queue tab, 6 presses alternate (${JSON.stringify(back)})`);
+    step = 'Escape';
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const gone = await page.evaluate(() => !document.querySelector('[data-p3="update-drawer"]'));
+    ok(gone, `${where}: #5248 Escape still closes the checking drawer after the Tab presses (${gone})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -29428,6 +29490,70 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 5381
+// =============================================================================================
+// #5479 — A SWATCH WITH NO FILL DRAWS ON THE CHECKERBOARD (owner, 2026-12-16)
+// =============================================================================================
+// The expected set comes from the emitted tokens, not from the Studio's own state: a row whose role resolves, at
+// Light, to a value with no fill (alpha 0: `field.fill` aliases `core.palette.transparent`) must draw on the
+// checkerboard the glass rows use, so it never reads as white; an opaque one must not. The Outline Rest swatch ("no
+// fill at rest") must too. A translucent wash may draw on the checkerboard or as a layer over its ground (#1210b,
+// held by test:smoke 2a-ii), but never as its opaque base.
+if (runs('5479')) {
+console.log(`\n#5479 — a transparent swatch draws on the checkerboard\n${'='.repeat(78)}`);
+const tokAt = (p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), OUT);
+const alphaOf = (role) => {
+  let p = `pds3.color.${role}`;
+  for (let i = 0; i < 12; i++) {
+    const t = tokAt(p);
+    if (!t || typeof t !== 'object') return null;
+    const v = t.$value;
+    if (typeof v === 'string' && v.startsWith('{')) { p = v.slice(1, -1); continue; }
+    if (typeof t.$extensions?.prism3?.alpha === 'number') return t.$extensions.prism3.alpha;
+    if (typeof v === 'string' && /^#[0-9a-f]{8}$/i.test(v)) return parseInt(v.slice(7, 9), 16) / 255;
+    if (typeof v === 'string' && /^rgba\(/.test(v)) return Number(v.slice(5, -1).split(',')[3]);
+    return 1;
+  }
+  return null;
+};
+/** Whether a row's swatch draws its value truthfully: no fill on the checkerboard, opaque as itself, translucent as a
+ *  wash (on the checkerboard or as a layer over its ground). */
+const drawsTrue = (r) => (r.alpha === 0 ? r.checker : r.alpha >= 1 ? !r.checker && !r.layer : r.checker || r.layer);
+const how = (r) => (r.checker ? 'checkered' : r.layer ? 'a wash layer' : 'solid');
+const swatches = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].map((row) => {
+  const sw = row.querySelector('.p3-fill-sw');
+  const img = getComputedStyle(sw).backgroundImage;
+  return sw && { role: row.dataset.role ?? null, checker: img.includes('conic-gradient'), layer: img.includes('linear-gradient') };
+}).filter(Boolean), sel);
+for (const theme of ['light', 'dark']) {
+  for (const host of ['web', 'figma']) {
+    const where = `${host} ${theme} / #5479`;
+    const { ctx, page, errors } = await open({ host, theme, w: host === 'web' ? 1600 : 1280, h: 900 });
+    let step = 'Surfaces & fills';
+    try {
+      await goPlace(page, 'color-fills');
+      await showLevers(page, host === 'web' ? 1600 : 1280);
+      const rows = (await swatches(page, '[data-p3="levers-pane"] .p3-fillrow[data-role]')).map((r) => ({ ...r, alpha: alphaOf(r.role) })).filter((r) => r.alpha !== null);
+      const clear = rows.filter((r) => r.alpha === 0);
+      ok(clear.some((r) => r.role === 'field.fill'), `${where}: #5479 Surfaces & fills shows a row whose value has no fill (field.fill), the case under test (${clear.map((r) => r.role).join(', ') || 'none'})`);
+      const wrong = rows.filter((r) => !drawsTrue(r));
+      ok(rows.length > 0 && wrong.length === 0,
+        `${where}: #5479 Surfaces & fills: every swatch whose value has no fill draws on the checkerboard, a translucent one as a wash, an opaque one as itself (${wrong.map((r) => `${r.role} α${r.alpha.toFixed(2)} ${how(r)}`).join(', ') || `${rows.length} rows`})`);
+      step = 'Interactive';
+      await goPlace(page, 'color-interactive');
+      await showLevers(page, host === 'web' ? 1600 : 1280);
+      const rest = await swatches(page, '[data-p3="levers-pane"] [data-p3="outline-hover-rest"]');
+      ok(rest.length > 0 && rest.every((r) => r.checker), `${where}: #5479 Interactive: the Outline Rest swatch ("no fill at rest") draws on the checkerboard (${JSON.stringify(rest)})`);
+      const irows = (await swatches(page, '[data-p3="levers-pane"] .p3-fillrow[data-role]')).map((r) => ({ ...r, alpha: alphaOf(r.role) })).filter((r) => r.alpha !== null);
+      const iwrong = irows.filter((r) => !drawsTrue(r));
+      ok(irows.length > 0 && iwrong.length === 0,
+        `${where}: #5479 Interactive: every swatch with no fill draws on the checkerboard, a translucent one as a wash, an opaque one as itself (${iwrong.map((r) => `${r.role} α${r.alpha.toFixed(2)} ${how(r)}`).join(', ') || `${irows.length} rows`})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+}
+} // 5479
 // =============================================================================================
 // #4992 S2 — THE RUN, INLINE ON EACH ROW (board B2, owner-approved 2026-12-05); since #5207, THE Q4-RUNNING BOARD
 // =============================================================================================

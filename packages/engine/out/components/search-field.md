@@ -665,11 +665,11 @@ Keyed by `status`, `state`.
 | --- | --- | --- |
 | `placeholder` | text | `Placeholder` |
 | `value` | text | `Entered text` |
-| `label` | boolean | `true` |
 | `leading icon` | boolean | `true` |
 | `↳ swap leading icon` | instance swap | — |
 | `trailing icon` | boolean | `false` |
 | `↳ swap trailing icon` | instance swap | — |
+| `label` | boolean | `true` |
 | `message` | boolean | `false` |
 
 ---

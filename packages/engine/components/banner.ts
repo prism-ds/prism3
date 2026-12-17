@@ -397,10 +397,10 @@ export const banner: ComponentDef = {
   figmaProperties: {
     variantAxes: ['tone', 'edge'],
     texts: {
-      title: { part: 'title', default: 'Title', figmaName: 'title text' },
+      title: { part: 'title', default: 'Title', figmaName: '↳ title text' },
       // #3225 (Q-BN2.1 A, Q-BN2.3 A): keyed by `children`, the code prop it maps to; the default is the old slot
       // placeholder, so a banner never edited looks the same after Update.
-      children: { part: 'bodyText', default: 'Body text. Say what happened and what to do next.', figmaName: 'body text' },
+      children: { part: 'bodyText', default: 'Body text. Say what happened and what to do next.', figmaName: '↳ body text' },
     },
     booleans: {
       title: { part: 'titleBox', default: true },
@@ -410,7 +410,7 @@ export const banner: ComponentDef = {
       richBody: { part: 'richBody', default: false, figmaName: 'rich body', figmaOnly: true },
       icon: { part: ['infoGlyph', 'successGlyph', 'warningGlyph', 'dangerGlyph'], default: true },
       actions: { part: 'actions', default: false },
-      link: { part: 'link', default: false },
+      link: { part: 'link', default: false, figmaName: '↳ link' },
       dismissible: { part: 'close', default: false, figmaName: 'close' },
     },
   },

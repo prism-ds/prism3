@@ -77,7 +77,7 @@ const asRecord = (v: unknown): Record<string, any> =>
  *  `StandardDesignMd`. Values are read verbatim — no coercion, no classification. */
 export const parseStandardDesignMd = (text: string): StandardDesignMd => {
   const { fm, prose } = splitFrontmatter(text);
-  const raw = parseYamlSubset(fm);
+  const raw = parseYamlSubset(fm, 1);
   const colorsRaw = asRecord(raw.colors);
   const colors: Record<string, string> = {};
   for (const [k, v] of Object.entries(colorsRaw)) {
