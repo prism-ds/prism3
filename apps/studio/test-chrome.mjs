@@ -31921,6 +31921,11 @@ const read4186 = () => {
     past: past.map((p) => `${say(p.n)} +${p.by}px`), past5286: past5286.map((p) => `${say(p.n)} +${p.by}px`), broken, cut, lines,
     durations: table(pane.querySelector('table.mo-ramp')), families: table(fam?.closest('table')),
     specCut: specs.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
+    // #5296: the text color tables' Token pills, each with the white-space it computes.
+    tokenWs: [...pane.querySelectorAll('.sg-tcg .sg-tc.sg-t [data-p3="token-pill"]')].filter((p) => p.checkVisibility()).map((p) => {
+      const c = getComputedStyle(p);
+      return [p.title, [c.whiteSpace, c.overflowX, c.direction, c.wordBreak].join(' ')];
+    }),
   };
 };
 for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for (const w of [380, 1280]) {
@@ -31954,6 +31959,17 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
         ok(wrong.length === 0, `${at}: #4186 each type sample line is drawn at its own size or smaller, and a line drawn smaller says both sizes under it (${JSON.stringify(g.lines.map((l) => [l.token, l.drawn, l.own, l.size]))})`);
         if (w === 1280) ok(g.lines.every((l) => l.drawn === l.own), `${at}: #4186 at 1280 every type sample line is drawn at its own size (${JSON.stringify(g.lines.map((l) => [l.token, l.drawn, l.own]))})`);
       }
+      // #5296: a text color table's Token pill wraps at its dots because CSS lets it (white-space normal), in every engine.
+      // Chromium also breaks at a <wbr> under `nowrap` (preview/sections/kit.ts says so), so in this suite the table looks the
+      // same with the rule dropped; Safari and Firefox keep a `nowrap` line whole, and the pill would elide. So this reads
+      // what the pill computes, all four of the rule's declarations, against the values typed here. Brand and Color › Fills are
+      // the places with a text color table, so there the pills must exist: a refactor of the Token cell's class would otherwise
+      // take the rule and this arm's selector away together. MUTATIONS: the `.sg-tc.sg-t .tpill` rule (styles.css) dropped, or
+      // `sg-t` renamed at text-color.ts:39 → this arm, by name.
+      if (place === 'brand' || place === 'color-fills') ok(g.tokenWs.length > 0,
+        `${at}: #5296 the Token pills of a text color table are found (selector .sg-tcg .sg-tc.sg-t [data-p3="token-pill"]), so the arm below is not skipped`);
+      if (g.tokenWs.length) ok(g.tokenWs.every(([, v]) => v === 'normal visible ltr normal'),
+        `${at}: #5296 every Token pill in a text color table computes white-space, overflow, direction and word-break of normal visible ltr normal, so it wraps at its dots in every engine, not only through Chromium's <wbr> (${JSON.stringify(g.tokenWs.filter(([, v]) => v !== 'normal visible ltr normal').slice(0, 3))})`);
       if (place === 'motion') {
         // MUTATION: the Durations table taken out of its `scrollBox` (duration-ramp.ts, #4186) → this arm, by name.
         const d = g.durations;

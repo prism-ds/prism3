@@ -620,7 +620,8 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .sg-tc{padding:10px 15px;display:flex;align-items:center;min-height:44px}
 /* #4186: the Token column's floor is its own content, not 150px: its pills wrap at their dots (`sgPill`'s <wbr>), so with a
    wider face (CI's Linux fonts measure about 20px wider here) the column gives way instead of pushing the table past its
-   ground. Where it has room, nothing wraps. */
+   ground. Where it has room, nothing wraps. #5296: Chromium breaks at a <wbr> even under `nowrap`, so in Chromium this rule
+   changes no pixel; Safari and Firefox keep a `nowrap` line whole, and without it they would elide the path instead. */
 .sg-tc.sg-t .tpill{white-space:normal;overflow:visible;direction:ltr;word-break:normal}
 .sg-tc.sg-l{background:var(--lbg)}.sg-tc.sg-r{background:var(--dbg)}.sg-tc.sg-t{background:var(--panel);border-left:1px solid var(--line)}
 .sg-tchd{font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;min-height:0;padding-top:8px;padding-bottom:8px}
