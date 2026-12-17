@@ -1452,6 +1452,15 @@ async function modeLook(page, mode, ms = STEP_MS) {
     place: document.querySelector('[data-p3="frame"]')?.dataset.place ?? null })), ms);
   ok(!s.pending, `#3700: choosing ${mode} on ${s.place}, the mode control is read only once the preview header's fit has run${s.pending ? ' — data-fit-pending was still set' : ''}`);
 }
+/** #5291: in a file with an added brand the segments are the chosen brand's appearances; choose the brand that has `mode`
+ *  first, so its segment is drawn. A no-op where the segment is there, or the control is a one-brand file's. */
+async function brandFor(page, mode) {
+  const sel = page.locator('[data-p3="mode-brand"]');
+  if (!(await sel.isVisible()) || await page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`).count()) return;
+  const brand = await page.evaluate((m) => [...document.querySelectorAll('[data-p3="mode-brand"] option')].find((o) => o.dataset.modes.split(' ').includes(m))?.value, mode);
+  await sel.selectOption(brand);
+  await page.waitForSelector(`[data-p3="mode-option"][data-mode="${mode}"]`);
+}
 /** Choose a mode in the preview header by whichever control represents it: its radio, or, where the modes do not all
  *  fit, the select of the same modes (both are the mode choice, PREVIEW_HEAD_ALL). #2909: the plugin's preview header is
  *  narrower by the rail and holds Contrast, so at 1280 it can show the select where the web shows radios. */
@@ -6696,6 +6705,7 @@ const showMode = async (page, mode) => {
   // `settleModes`, not two frames, which can both land before a resize's fit.
   await settleModes(page);
   await modeLook(page, mode);
+  await brandFor(page, mode);
   const radio = page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`);
   if (await radio.count() && await radio.first().isVisible()) await hooks.click(radio.first());
   else await page.locator('[data-p3="mode-select"]').selectOption(mode);
@@ -8119,6 +8129,7 @@ const chooseAnyMode = async (page, mode) => {
   // hid it for the select, so the click waited for a radio that never came back (section 26, Components to Brand).
   await settleModes(page);
   await modeLook(page, mode);
+  await brandFor(page, mode);
   const radio = page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`);
   if (await radio.count() && await radio.isVisible()) await hooks.click(radio);
   else await page.locator('[data-p3="mode-select"]').selectOption(mode);
@@ -18278,7 +18289,8 @@ const roShowMode = async (page, mode) => {
   // #3700: by `settleModes`, not two frames, which can both land before a resize's fit.
   await settleModes(page);
   await modeLook(page, mode);
-  const radios = await page.evaluate(() => document.querySelector('[data-p3="mode-control"]')?.parentElement?.dataset.fit === 'radios');
+  const radios = await page.evaluate(() => ['radios', 'split'].includes(document.querySelector('[data-p3="mode-control"]')?.parentElement?.dataset.fit));
+  if (radios) await brandFor(page, mode);
   if (radios) await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`).first());
   else await page.locator('[data-p3="mode-select"]').selectOption(mode);
   await page.waitForFunction((m) => [...document.querySelectorAll('[data-p3="mode-option"]')].some((b) => b.dataset.mode === m && b.getAttribute('aria-checked') === 'true'), mode, { timeout: 5000 }).catch(() => {});
