@@ -9051,14 +9051,14 @@ arm: {
       if (!d) { stray.push(`${id}: missing`); continue; }
       for (const text of strings([d.accessibility, { ...d.docs, dont: undefined }, d.props.map((p) => p.description)])) {
         for (const sentence of text.split(/(?<=[.;])\s+/)) {
-          if (/aria-checked/.test(sentence) && !/role="(checkbox|radio|switch)"/.test(sentence)) stray.push(`${id}: ${sentence.slice(0, 90)}`);
+          if (/aria-checked/.test(sentence) && !(/role="(checkbox|radio)"/.test(sentence) && !/<input/.test(sentence))) stray.push(`${id}: ${sentence.slice(0, 90)}`);
         }
       }
     }
-    ok(stray.length === 0, `#4002 native checkbox, radio and switch: no line tells the developer to set aria-checked on the native input outside a role= fallback sentence (accessibility, docs except dont, prop descriptions) (${stray.join(' | ') || 'none'})`);
+    ok(stray.length === 0, `#4002 native checkbox, radio and switch: no line tells the developer to set aria-checked on the native input outside a non-native role= fallback sentence (accessibility, docs except dont, prop descriptions) (${stray.join(' | ') || 'none'})`);
     const btnAria = componentDefs.find((x) => x.id === 'button')?.accessibility.aria ?? '';
-    ok(!/aria-checked only for the switch role/.test(btnAria) && /aria-checked belongs to the checkbox, radio and switch roles/.test(btnAria),
-      '#4002 button aria: aria-checked belongs to the checkbox, radio and switch roles, not to the switch role alone');
+    ok(!/aria-checked only for the switch role/.test(btnAria) && /aria-checked is never set on a button/.test(btnAria),
+      '#4002 button aria: aria-checked is never set on a button, not "only for the switch role" (checkable menu items take it too)');
   }
 
   // TAG.GROUP (#1739, owner 2026-11-18: A, A, A), each decision held against a literal from the decision, never read off
