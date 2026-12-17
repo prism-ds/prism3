@@ -2186,7 +2186,7 @@
         {
           "class": "static-placeholder",
           "disposition": "LOWERED",
-          "description": "The label's RICH CONTENT. `label` is typed `node` and its commonest real value is a consent line with a link in it; a Figma text node holds characters, so the projected placeholder is flat text and the link exists only in code."
+          "description": "The label's RICH CONTENT. `label` is typed `node` and its commonest real value is a consent line with a link in it; a Figma text node holds characters, so the projected placeholder is flat text and the link exists only in code. In Figma the link style can be applied to part of the label as a text-style override, which may reset if the label text is replaced."
         },
         {
           "class": "motion",

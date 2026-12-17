@@ -473,7 +473,7 @@
     },
     "checkbox-row": {
       "members": 6,
-      "sha256": "720126e41db3d490f223faa02519f5e9966a0aa8df92ad6c093a22e934e00188",
+      "sha256": "e2241a2cc4d54a12a92167cd04861a866b4de3bdc1169104ad7c46da1cbcde00",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",

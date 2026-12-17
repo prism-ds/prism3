@@ -9097,6 +9097,19 @@ arm: {
   ok(gapPx.length === 7 && narrow.length === 0,
     `tag group spacing is at least 8px in all ${gapPx.length} builds${narrow.length ? ` — ${narrow.map(([b, px]) => `${b} ${px ?? 'unresolved'}`).join('; ')}` : ''}`);
 
+  // CONSENT LABEL WITH INLINE LINKS (#3057, owner decision 2026-12-17, option 1): a documented pattern and no schema change.
+  // The label stays `node`; the usage panel and the code guidance carry the pattern, and the Figma caveat is stated.
+  {
+    const cr = componentDefs.find((d) => d.id === 'checkbox-row');
+    const label = cr?.props.find((p) => p.name === 'label');
+    const usage = cr?.docs?.usage ?? '';
+    const impl = (cr?.docs?.implementation ?? []).join('\n');
+    ok(!!cr && label?.type === 'node' && !cr.props.some((p) => /slot|trailing/i.test(p.name)),
+      `#3057 checkbox row: the label stays a node and no rich-label or trailing slot is added (label ${label?.type})`);
+    ok(/text-style override on the link words/.test(usage) && /reset/.test(usage) && /real links/.test(usage) && /real `<a href>`/.test(impl),
+      `#3057 checkbox row: the usage text names the design-file text-style override and its reset caveat, and the code guidance names a real <a href> (usage ${/text-style override/.test(usage) ? 'ok' : 'missing'}; code ${/<a href>/.test(impl) ? 'ok' : 'missing'})`);
+  }
+
   // TAG.GROUP (#1739, owner 2026-11-18: A, A, A), each decision held against a literal from the decision, never read off
   // the def. (1) Multiple selection as pressed toggle buttons; (2) overflow wraps, no "+N more"; (3) a set holding a row
   // of three nested tags, the gap bound to `space.100` across and down, the same step as Tag's `group-gap`.
@@ -45618,7 +45631,7 @@ arm: {
   // description, 100 characters at most) sends running text to a native text list.
   const TEST = 'if a writer could edit it as normal copy, use the native list; if a designer controls its spacing, markers or icons, use the component';
   ok(ls.ai.avoidWhen.includes(TEST) && ls.docs.usage.includes(TEST) && /running text/.test(ls.summary) && /native text list/.test(ls.summary),
-    `#2319 list: the native-list test in the decision's words in avoidWhen and the docs usage, and the summary names native text lists for running text (Q273.9)`);
+    `#2319 list: the native-list test in the decision's words in avoidWhen and the docs.usage, and the summary names native text lists for running text (Q273.9)`);
 
   // `swapDefault` IS VALIDATED ON ITS OWN TERMS: refused off a slot, and a name outside the icon set throws at projection.
   const withDefault = (part: string, glyph: string): ComponentDef => ({ ...li, anatomy: { ...li.anatomy!, parts: { ...li.anatomy!.parts, [part]: { ...li.anatomy!.parts[part], swapDefault: glyph } } } });
