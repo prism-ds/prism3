@@ -6276,7 +6276,14 @@ await hooks.arm('smoke arm 38 of 42', async () => {
     const tree = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
     const typeNode = tree[Object.keys(tree)[0]].type ?? {};
     const leavesOf = (n, out = []) => { for (const [k, v] of Object.entries(n)) { if (k.startsWith('$')) continue; if (v && v.$type === 'typography') out.push([k, v]); else if (v && typeof v === 'object') leavesOf(v, out); } return out; };
-    const italicCats = Object.entries(typeNode).filter(([, n]) => { const l = leavesOf(n); return l.length > 0 && l.every(([k, v]) => v.$value?.fontStyle === 'italic' && !/-italic/.test(k)); }).map(([c]) => c);
+    // #5204: or italic in one mode (`modeLevers.<mode>.italicDefault`), which the engine refuses a pin on too. Read off
+    // each composite's per-mode value, as the emission carries it.
+    const styleIn = (v, m) => (m ? v.$extensions?.prism3?.modes?.[m]?.$value ?? v.$value : v.$value)?.fontStyle;
+    const italicCats = Object.entries(typeNode).filter(([, n]) => {
+      const l = leavesOf(n).filter(([k]) => !/-italic/.test(k));
+      const modes = [null, ...new Set(l.flatMap(([, v]) => Object.keys(v.$extensions?.prism3?.modes ?? {})))];
+      return l.length > 0 && modes.some((m) => l.every(([, v]) => styleIn(v, m) === 'italic'));
+    }).map(([c]) => c);
     const offered = await page.locator('[data-p3="pin-cut-row"]').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-cat')));
     const wrong = offered.filter((c) => italicCats.includes(c));
     ok(wrong.length === 0, `${brand}: Pin a cut offers no slot in an italic-default category [${italicCats.join(', ') || 'none'}] (offered ${wrong.length ? wrong.join(', ') : 'none of them'})`);

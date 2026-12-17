@@ -66,7 +66,7 @@ import { buildContract, corpus as contractCorpus, pathsOf, MINIMAL_BRAND, MINIMA
 import { scoreConsumption, scoreContractCompliance, tokenPaths, normalizeRef, isPrimitiveRef, PRIMITIVE_TIER, PRIMITIVE_GROUPS } from './eval';
 import { runEval, buildPrompt, extractRefs, extractPairs, SAMPLE_TASKS } from './eval-run';
 import { aliasRows, colorAliasesJs, colorAliasesChunks, verifyJs, floatCollections, fontCollections, motionCollections, passJs, passOrder, passPayloads, colorCreateChunks, colorIndivisibleUnit, pruneReport, registerFigmaTree } from './materialise-to-figma';
-import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, gradientTransformFor, buildFontVarPlan, buildMotionVarPlan, buildTextStylePlan, fontVarPlanFrom, stylesPlanFromFiles, textStylePlanFromFiles } from './write-plan';
+import { figmaLayered, buildWritePlan, buildFloatWritePlan, buildStylesPlan, gradientTransformFor, buildFontVarPlan, buildMotionVarPlan, buildTextStylePlan, fontVarPlanFrom, stylesPlanFromFiles, textStylePlanFromFiles } from './write-plan';
 import { verifyReadback, verifyFloatReadback, verifyTypographyReadback, ReadbackSnapshot } from './read-back';
 import { tailOf } from './figma-names';
 import { serializeBrandInput, deserializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError } from './persist-input';
@@ -875,6 +875,64 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
   ok(threw({ families: { display: 'ITC Garamond Std' }, weights: { display: ['subtle'] }, faces: { display: { subtle: { family: 'ITC Garamond Std', style: 'Light Condensed' } } } }) === ''
     && threw({ families: { display: 'Helvetica' }, weights: { display: ['strong'] }, faces: { display: { strong: { family: 'Helvetica', style: 'Bold Oblique' } } } }) === '',
     "#1296(e): an upright width pin ('Light Condensed') and an oblique pin still bind — the refusal is italic-only");
+}
+
+// ── #5204 — A PER-MODE ITALIC DEFAULT (`modeLevers.<mode>.italicDefault`) ────────────────────────────────────────────
+// Brand B, the prism3 template's second brand, sets its headings italic while prism3's stay upright (owner, 2026-12-08).
+// Read three ways, each an output of its own: the DTCG composite's per-mode value and the conforming overlay (which the
+// shippable CSS is built from), and the Figma cut variable, which in a two-brand file varies through its `brand` twin.
+// Expected values are literals typed from the input: 'italic', 'Regular' and 'Italic' (Instrument Serif and Clash
+// Display at 400), and the refusal wording (docs/34 shape 1).
+{
+  const p3 = readExampleBrand('./examples/prism3.design.md');
+  const theme = brandTheme(p3);
+  const tree = buildTree(theme).tree as any;
+  const T = tree.pds3.type;
+  const styleIn = (leaf: any, mode: string | null): unknown => (mode ? leaf?.$extensions?.prism3?.modes?.[mode]?.$value : leaf?.$value)?.fontStyle;
+  // (a) THE COMPOSITE, per mode.
+  ok(['brand-b-light', 'brand-b-dark'].every((m) => styleIn(T.display?.['3xl']?.default, m) === 'italic' && styleIn(T.title?.lg?.default, m) === 'italic'),
+    `#5204(a) Brand B italic: display and title composites are italic in brand-b-light and brand-b-dark (display.3xl.default ${JSON.stringify(styleIn(T.display?.['3xl']?.default, 'brand-b-light'))}, title.lg.default ${JSON.stringify(styleIn(T.title?.lg?.default, 'brand-b-dark'))})`);
+  ok(styleIn(T.display?.['3xl']?.default, null) === undefined && styleIn(T.title?.lg?.default, null) === undefined && styleIn(T.title?.lg?.default, 'dark') === undefined,
+    `#5204(a) prism3 upright: prism3's display and title carry no fontStyle, in the base or in dark (${JSON.stringify([styleIn(T.display?.['3xl']?.default, null), styleIn(T.title?.lg?.default, 'dark')])})`);
+  ok(styleIn(T.body?.md?.default, 'brand-b-light') === undefined && styleIn(T.body?.md?.['default-italic'], null) === 'italic',
+    `#5204(a): a category Brand B leaves out stays as the brand sets it: body upright, its -italic twin italic (${JSON.stringify([styleIn(T.body?.md?.default, 'brand-b-light'), styleIn(T.body?.md?.['default-italic'], null)])})`);
+  // (b) THE CONFORMING OVERLAY, which `sd.ship.mjs` builds each mode's CSS from.
+  const ov = buildOverlay(tree, 'brand-b-light') as any;
+  ok(ov?.pds3?.type?.display?.['3xl']?.default?.$value?.fontStyle === 'italic' && ov?.pds3?.type?.body === undefined,
+    `#5204(b): brand-b-light's overlay carries display.3xl.default with fontStyle italic, and no body style (${JSON.stringify(ov?.pds3?.type?.display?.['3xl']?.default?.$value?.fontStyle)})`);
+  // (c) FIGMA — one `core` cut variable, aliasing its `brand` twin, which holds each brand's cut.
+  const layered = figmaLayered(theme);
+  const fontDefault = layered.font.find((f) => f.$mode === 'Default')?.variables.find((v) => v.name === 'pds3/core/font/style/display/default');
+  const twin = (mode: string) => layered.brand.find((f) => f.$mode === mode)?.variables.find((v) => v.name === 'pds3/brand/core/font/style/display/default')?.value;
+  ok(fontDefault?.alias?.name === 'pds3/brand/core/font/style/display/default' && twin('prism3') === 'Regular' && twin('brand-b') === 'Italic',
+    `#5204(c) the cut varies through the brand layer: core/font/style/display/default aliases its brand twin, Regular in prism3 and Italic in brand-b (${JSON.stringify({ alias: fontDefault?.alias?.name ?? null, prism3: twin('prism3'), brandB: twin('brand-b') })})`);
+  ok(layered.font.every((f) => !/^brand-b/.test(f.$mode)),
+    `#5204(c): no Brand B mode reaches the font collection; the brand layer holds it (${layered.font.map((f) => f.$mode).join(', ')})`);
+  // (d) REPLACES, NOT ADDS — a mode's list is its whole italic set, so `[]` turns the brand's italic headings upright.
+  const two: BrandInput = {
+    id: 'modeitalic', primary: { l: 0.47, c: 0.3, h: 266.7 }, neutral: { hue: 266.7, chroma: 0.005 }, modes: ['light', 'dark'],
+    typography: { families: { display: 'Playfair Display', title: 'Playfair Display', body: 'Inter' }, weights: { display: ['emphasis'] }, weightRoles: { emphasis: 500 }, italics: ['body'] },
+  };
+  const D = (Object.values(buildTree(brandTheme({ ...two, typography: { ...two.typography, italicDefault: ['display'] }, modeLevers: { dark: { italicDefault: [] } } })).tree)[0] as any)?.type;
+  ok(styleIn(D?.display?.lg?.emphasis, null) === 'italic' && D?.display?.lg?.emphasis?.$extensions?.prism3?.modes?.dark?.$value !== undefined && styleIn(D?.display?.lg?.emphasis, 'dark') === undefined,
+    `#5204(d): a mode's empty list turns an italic-default category upright in that mode (base ${JSON.stringify(styleIn(D?.display?.lg?.emphasis, null))}, dark ${JSON.stringify(styleIn(D?.display?.lg?.emphasis, 'dark'))})`);
+  // The Figma cut follows the same mode, upright included: Playfair Display at 500 is 'Medium Italic' in the base and
+  // 'Medium' in dark (typed from the input, docs/34 shape 1), so a mode that drops the italic can't keep its italic cut.
+  const fontD = buildFigmaFont(brandTheme({ ...two, typography: { ...two.typography, italicDefault: ['display'] }, modeLevers: { dark: { italicDefault: [] } } }));
+  const cutD = (mode: string) => fontD.find((f) => f.$mode === mode)?.variables.find((v) => v.name === 'prism/core/font/style/display/emphasis')?.value;
+  ok(cutD('Default') === 'Medium Italic' && cutD('dark') === 'Medium',
+    `#5204(d) the Figma cut is upright in that mode too: core/font/style/display/emphasis is Medium Italic in Default and Medium in dark (${JSON.stringify({ Default: cutD('Default'), dark: cutD('dark') })})`);
+  // (e) REFUSALS, by the brand-wide lever's rules.
+  const threw = (lev: Record<string, unknown>, typo: Partial<NonNullable<BrandInput['typography']>> = {}): string => {
+    try { brandTheme({ ...two, typography: { ...two.typography, ...typo }, modeLevers: { dark: lev } } as BrandInput); return ''; } catch (e) { return (e as Error).message; }
+  };
+  ok(/modeLevers\.dark\.italicDefault: 'body' is also in typography\.italics/.test(threw({ italicDefault: ['body'] })),
+    '#5204(e) both lists refused: a category in modeLevers.dark.italicDefault and typography.italics is REFUSED');
+  ok(/modeLevers\.dark\.italicDefault: 'headline' is not a type category/.test(threw({ italicDefault: ['headline'] })),
+    '#5204(e): an unknown category in modeLevers.dark.italicDefault is REFUSED');
+  ok(/typography\.faces\.display\.emphasis: 'display' is italic by default in dark \(modeLevers\.dark\.italicDefault\)/.test(threw({ italicDefault: ['display'] }, { faces: { display: { emphasis: { family: 'Playfair Display', style: 'Medium' } } } })),
+    '#5204(e): an upright face pin on a category a mode sets italic is REFUSED');
+  ok(threw({ italicDefault: ['display', 'title'] }) === '', '#5204(e): a valid per-mode list builds');
 }
 
 // ── #2227 / #2239 — A CONTRAST FLOOR IS A STEP A PAGE GROUND SITS ON (owner Q57 A) ──────────────────────

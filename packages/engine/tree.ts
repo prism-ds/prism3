@@ -373,7 +373,7 @@ const underlineLeaf = (key: keyof typeof UNDERLINE_FIELD, pct: number): Token =>
     : `Link underline offset, below the baseline: ${pct}% of the font size (${pct / 100}em in CSS). Every underlined text style draws it.`,
   $extensions: { prism3: { generated: true, unitless: true, figma: { kind: 'style-part', field: UNDERLINE_FIELD[key], unit: 'PERCENT', percent: pct } } },
 });
-const typographyLeaf = (root: string, c: { group: string; variant: string; sizePx: number; sizeMinPx: number; weightRole: string; lineHeight: string; tracking: string; textCase: string; link: boolean; italic: boolean; italicDefault?: true; facePin?: FacePin; lineHeightByMode?: Record<string, string>; trackingByMode?: Record<string, string>; sizeByMode?: Record<string, number>; sizeMinByMode?: Record<string, number>; weightTarget?: WeightTarget; weightTargetByMode?: Record<string, WeightTarget> }, face: string, minVW: number, maxVW: number, underline: ResolvedUnderline): Token => {
+const typographyLeaf = (root: string, c: { group: string; variant: string; sizePx: number; sizeMinPx: number; weightRole: string; lineHeight: string; tracking: string; textCase: string; link: boolean; italic: boolean; italicDefault?: true; facePin?: FacePin; lineHeightByMode?: Record<string, string>; trackingByMode?: Record<string, string>; sizeByMode?: Record<string, number>; sizeMinByMode?: Record<string, number>; weightTarget?: WeightTarget; weightTargetByMode?: Record<string, WeightTarget>; italicDefaultByMode?: Record<string, boolean> }, face: string, minVW: number, maxVW: number, underline: ResolvedUnderline): Token => {
   const a = (seg: string) => `{${root}.${CORE_TIER}.font.${seg}}`;
   // #5224 — a derived weight the face lacks points at the weight role carrying the nearest weight it has, or is that
   // number, when no role carries it (`theme-brand.ts`). Every other composite aliases its own weight role.
@@ -418,13 +418,20 @@ const typographyLeaf = (root: string, c: { group: string; variant: string; sizeP
   for (const [m, px] of Object.entries(c.sizeByMode ?? {})) (rungModes[m] ??= {}).fontSize = a(`size.${px}`);
   // #5224 — a mode whose faces or weights move a derived weight differently from the base re-points it the same way.
   for (const [m, t] of Object.entries(c.weightTargetByMode ?? {})) (rungModes[m] ??= {}).fontWeight = weightValue(t);
+  // #5204 — a mode whose `modeLevers.<mode>.italicDefault` sets this category otherwise than the base: italic there, or
+  // upright, which drops the key, as the base omits it for an upright composite. A `-italic` modifier stays italic.
+  const uprightIn = new Set<string>();
+  if (!c.italic) for (const [m, on] of Object.entries(c.italicDefaultByMode ?? {})) {
+    rungModes[m] ??= {};
+    if (on) rungModes[m].fontStyle = 'italic'; else uprightIn.add(m);
+  }
   // #415 — no per-mode FAMILY re-point here. `modeLevers.<m>.families.<category>` re-points the
   // `font.family.<category>` semantic instead, and every composite in the category inherits it — the
   // seam #377 established for leading and tracking. The #390 per-composite variant existed only
   // because two categories shared one role and had no other way to diverge.
   const modeVariants = Object.keys(rungModes).length
     ? { modes: Object.fromEntries(Object.entries(rungModes).map(([m, parts]) => [m, {
-        $value: { ...value, ...parts },
+        $value: uprightIn.has(m) ? (({ fontStyle: _upright, ...rest }) => rest)({ ...value, ...parts }) : { ...value, ...parts },
         // A re-sized rung carries its OWN fluid pair — the brand-level one was derived from the size
         // this mode replaced, so reusing it would pair a smaller desktop value with a larger mobile
         // floor. Absent when the mode only re-points leading/tracking, which don't affect size.

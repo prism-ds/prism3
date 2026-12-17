@@ -207,6 +207,38 @@ const spelled = (v: unknown): unknown => {
   return v;
 };
 
+/**
+ * A type style's tracking as the overlay must carry it (#4128): the canonical composite aliases a
+ * `letter-spacing-role` multiplier, and the projection writes the multiplier times the style's font
+ * size, in px at 0.01. Resolved HERE, by this gate's own walk of the canonical tree in the mode (a
+ * leaf's modes entry first, then its `$value`), never by `emit-dtcg-overlay.ts`. A font size reads
+ * its px from `<n>px`, or `<n>rem` at 16px. Anything that doesn't resolve is left as written, so a
+ * moved alias still differs. Needed since a mode first carried a type style of its own (#5204).
+ */
+const bakedTracking = (tree: unknown, mode: string, v: unknown): unknown => {
+  if (!v || typeof v !== 'object' || Array.isArray(v) || !('letterSpacing' in (v as Node))) return v;
+  const leafAt = (ref: string): Node | undefined => {
+    let cur: unknown = tree;
+    for (const k of ref.split('.')) cur = cur && typeof cur === 'object' ? (cur as Node)[k] : undefined;
+    return isLeaf(cur) ? cur : undefined;
+  };
+  const follow = (x: unknown, depth = 0): unknown => {
+    const ref = typeof x === 'string' ? /^\{([^}]+)\}$/.exec(x)?.[1] : undefined;
+    if (!ref) return x;
+    const leaf = leafAt(ref);
+    if (!leaf || depth > 20) return undefined;
+    const entry = ((leaf.$extensions as Node | undefined)?.prism3 as Node | undefined)?.modes as Node | undefined;
+    const m = entry?.[mode] as Node | undefined;
+    return follow(m && typeof m === 'object' && '$value' in m ? m.$value : leaf.$value, depth + 1);
+  };
+  const o = v as Node;
+  const mult = follow(o.letterSpacing);
+  const size = /^(-?\d+(?:\.\d+)?)(px|rem)$/.exec(String(follow(o.fontSize)));
+  if (typeof mult !== 'number' || !size) return v;
+  const r = Math.round(mult * Number(size[1]) * (size[2] === 'rem' ? 16 : 1) * 100) / 100;
+  return { ...o, letterSpacing: { value: r === 0 ? 0 : r, unit: 'px' } };
+};
+
 const failures: string[] = [];
 let modesChecked = 0;
 let leavesAsserted = 0;
@@ -268,7 +300,7 @@ for (const brand of brands) {
     for (const [path, want] of expected) {
       if (!actual.has(path)) continue;
       const got = actual.get(path);
-      if (JSON.stringify(spelled(got)) !== JSON.stringify(spelled(want))) {
+      if (JSON.stringify(spelled(got)) !== JSON.stringify(spelled(bakedTracking(canonical, mode, want)))) {
         failures.push(`${brand}/${mode}: WRONG VALUE for '${path}' — ${divergence(got, want)}`);
       }
     }

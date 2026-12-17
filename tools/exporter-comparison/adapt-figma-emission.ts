@@ -386,7 +386,7 @@ export const adaptBrand = (brand: string, figmaDir: string): Adapted => {
   }
 
   // W3 + W4 — the style channels.
-  const { textStyles, effectStyles, paintStyles } = adaptStyles(styleFiles, variables, notes);
+  const { textStyles, effectStyles, paintStyles } = adaptStyles(styleFiles, variables, notes, new Map(collections.map((c) => [c.id, c.defaultModeId])));
 
   return { collections, variables, textStyles, effectStyles, paintStyles, notes };
 };
@@ -412,12 +412,17 @@ type EmissionGradientStyle = {
  *  style is applied to; a STYLE has no node, so there is no single right answer. Taking the first
  *  mode is a decision, and it is reported (see `textStyleBindingsSplit`) rather than hidden: for
  *  `type-sets` that means DESKTOP wins and mobile's values never reach the typography file at all. */
-const firstModeValue = (v: AdaptedVariable, byId: Map<string, AdaptedVariable>): unknown => {
+/** A style's resolved value, as Figma shows it outside any frame: each hop in its collection's DEFAULT mode. Since
+ *  #5204 a `brand` twin can hold a different cut per brand, and the files are read in name order (`brand.brand-b`
+ *  before `brand.prism3`), so the first key of `valuesByMode` is not the default: reading it resolved the house brand's
+ *  styles to the added brand's cut. */
+const firstModeValue = (v: AdaptedVariable, byId: Map<string, AdaptedVariable>, defaultOf: Map<string, string>): unknown => {
   let cur: AdaptedVariable | undefined = v;
   for (let hop = 0; hop < 10 && cur; hop++) {
     const keys = Object.keys(cur.valuesByMode);
     if (!keys.length) return undefined;
-    const val = cur.valuesByMode[keys[0]];
+    const own = defaultOf.get(cur.variableCollectionId);
+    const val = cur.valuesByMode[own !== undefined && own in cur.valuesByMode ? own : keys[0]];
     if (val && typeof val === 'object' && (val as FigmaAlias).type === 'VARIABLE_ALIAS') {
       cur = byId.get((val as FigmaAlias).id);
       continue;
@@ -430,7 +435,8 @@ const firstModeValue = (v: AdaptedVariable, byId: Map<string, AdaptedVariable>):
 const adaptStyles = (
   styleFiles: EmissionFile[],
   variables: AdaptedVariable[],
-  notes: AdaptationNotes
+  notes: AdaptationNotes,
+  defaultOf: Map<string, string>
 ): {
   textStyles: AdaptedTextStyle[];
   effectStyles: AdaptedEffectStyle[];
@@ -452,7 +458,7 @@ const adaptStyles = (
         count: styles.length,
       });
       for (const s of styles as unknown as EmissionTextStyle[]) {
-        textStyles.push(adaptTextStyle(s, byName, byId, notes));
+        textStyles.push(adaptTextStyle(s, byName, byId, notes, defaultOf));
       }
       continue;
     }
@@ -556,7 +562,8 @@ const adaptTextStyle = (
   s: EmissionTextStyle,
   byName: Map<string, AdaptedVariable>,
   byId: Map<string, AdaptedVariable>,
-  notes: AdaptationNotes
+  notes: AdaptationNotes,
+  defaultOf: Map<string, string>
 ): AdaptedTextStyle => {
   const boundVariables: Record<string, FigmaAlias> = {};
   const resolved: Record<string, unknown> = {};
@@ -570,7 +577,7 @@ const adaptTextStyle = (
         continue;
       }
       boundVariables[prop] = { type: 'VARIABLE_ALIAS', id: target.id };
-      resolved[prop] = firstModeValue(target, byId);
+      resolved[prop] = firstModeValue(target, byId, defaultOf);
       notes.textStyleBindingsSplit++;
     } else {
       resolved[prop] = spec.value;
