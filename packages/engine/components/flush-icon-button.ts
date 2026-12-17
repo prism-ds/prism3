@@ -129,7 +129,7 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
     // Owner decision Q-CC22 A (#3554): a code-only `isInactive`, as IconButton carries, so a host that blocks the
     // button at a limit has a prop for it instead of advice on `disabled`. Pending stays out.
     { name: 'isInactive', type: 'boolean', default: false, required: false, description: 'Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, carries aria-disabled rather than the native attribute, and surfaces the reason on focus.' },
-    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled, reserved for a button irrelevant to the view; it leaves the tab order and the accessibility tree.' },
+    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled, reserved for a button irrelevant to the view; it leaves the tab order.' },
   ],
 
   states: ['rest', 'hover', 'pressed', 'focus-visible', 'disabled', 'inactive'],

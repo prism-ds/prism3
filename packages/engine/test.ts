@@ -9039,6 +9039,24 @@ arm: {
   ok(gapPx.length === 7 && narrow.length === 0,
     `tag group spacing is at least 8px in all ${gapPx.length} builds${narrow.length ? ` — ${narrow.map(([b, px]) => `${b} ${px ?? 'unresolved'}`).join('; ')}` : ''}`);
 
+  // NATIVE DISABLED STAYS IN THE ACCESSIBILITY TREE (#4372). A natively disabled button leaves the tab order but is still
+  // in the accessibility tree, exposed as disabled, so no def's `disabled` prop, and no shipped line, may say it leaves the tree.
+  {
+    const strings = (v: unknown): string[] => typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
+    const stray: string[] = [];
+    let disabledProps = 0;
+    for (const d of componentDefs) {
+      const p = d.props.find((x) => x.name === 'disabled');
+      if (p) { disabledProps++; if (/accessibility tree/.test(p.description)) stray.push(`${d.id} disabled prop`); }
+      for (const text of strings(d)) {
+        for (const sentence of text.split(/(?<=[.;])\s+/)) {
+          if (/(leaves?|removes? it from|out of) the tab order and the accessibility tree/.test(sentence)) stray.push(`${d.id}: ${sentence.slice(0, 80)}`);
+        }
+      }
+    }
+    ok(disabledProps >= 4 && stray.length === 0, `#4372 native disabled: no def says it removes a control from the accessibility tree (${disabledProps} disabled props read; ${stray.join(' | ') || 'none'})`);
+  }
+
   // TAG.GROUP (#1739, owner 2026-11-18: A, A, A), each decision held against a literal from the decision, never read off
   // the def. (1) Multiple selection as pressed toggle buttons; (2) overflow wraps, no "+N more"; (3) a set holding a row
   // of three nested tags, the gap bound to `space.100` across and down, the same step as Tag's `group-gap`.

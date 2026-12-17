@@ -769,7 +769,7 @@
         {
           "class": "not-projected",
           "disposition": "REFUSED",
-          "description": "disabled — not projected: the design file's states are rest, hover, pressed and focus-visible (Q-S6 A), and disabled is code-only (Q-CC23 A). In code it is the native attribute, and the button leaves the tab order and the accessibility tree."
+          "description": "disabled — not projected: the design file's states are rest, hover, pressed and focus-visible (Q-S6 A), and disabled is code-only (Q-CC23 A). In code it is the native attribute, and the button leaves the tab order."
         },
         {
           "class": "platform-owned",
