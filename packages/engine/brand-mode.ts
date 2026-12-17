@@ -8,8 +8,8 @@
  *   · `brandColors`  — the second brand's primary, and each of its colors that shares a name with one of the host's,
  *                      as new palettes (`brandPaletteName`);
  *   · `modePalettes` — each new mode swaps the host's primary, and each same-named host color, for the new palette;
- *   · `modeLevers`   — radius, density, tempo, easing roles, shadow, font families, weight roles and heading sizes,
- *                      each only where the second brand's value differs from the host's;
+ *   · `modeLevers`   — radius, density, tempo, easing roles, shadow, font families, weight roles, heading sizes and
+ *                      the italic default, each only where the second brand's value differs from the host's;
  *   · `surfaces`     — each new mode takes the second brand's surfaces for its appearance;
  *   · `overrides`, `modeAnchors` — each new mode takes the second brand's own for its appearance, with each palette
  *                      the override names swapped as `modePalettes` swaps it (a custom mode reads only its own, #1946);
@@ -99,7 +99,7 @@ const FIELD_FATE = {
 const TYPOGRAPHY_FATE = {
   families: 'mode', weightRoles: 'mode', sizes: 'mode', typefaceLibrary: 'dropped', typeScale: 'dropped',
   displayCeiling: 'dropped', titleFloor: 'dropped', captionFloor: 'dropped', sizeFloor: 'dropped', sizeOverrides: 'dropped',
-  weights: 'dropped', faces: 'dropped', links: 'dropped', underline: 'dropped', italics: 'dropped', italicDefault: 'dropped',
+  weights: 'dropped', faces: 'dropped', links: 'dropped', underline: 'dropped', italics: 'dropped', italicDefault: 'mode',
   responsive: 'dropped', lineHeights: 'dropped', letterSpacings: 'dropped', leadingShift: 'dropped', trackingShift: 'dropped',
   tracking: 'dropped', leading: 'dropped',
 } as const satisfies Record<keyof TypographyInput, Exclude<Fate, 'identity'>>;
@@ -326,6 +326,22 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
       if ((PER_MODE_SIZE_GROUPS as string[]).includes(group) && (yI.sizes as Record<string, Record<string, number>> | undefined)?.[group]?.[rung] === undefined)
         drop(`typography.sizes.${group}.${rung}`, "the file's size: the mode can only set a size, not return one to the default");
   if (Object.keys(typeSizes).length) levers.typeSizes = typeSizes;
+  // The italic default (#5348, owner A): the second brand's list becomes its modes' `modeLevers.<mode>.italicDefault`,
+  // which REPLACES the file's list there (#5204), so `[]` sets upright a category the file sets italic. A mode keeps the
+  // file's `italics` and `faces`, and the engine refuses a mode's italic category that either names (or one the file
+  // ships no face for): each such category stays upright in the mode, and is named. The two new reasons are DRAFT (#5348).
+  const italicOf = (y: TypographyInput): TypeGroup[] => TYPE_GROUPS.filter((g) => Array.isArray(y.italicDefault) && y.italicDefault.includes(g));
+  const italicH = italicOf(yH);
+  if (!same(italicOf(yI), italicH)) {
+    const italicHeld = italicOf(yI).filter((g) => {
+      const why = yH.families?.[g] === null ? 'the file ships no face for this category'
+        : (yH.italics ?? []).includes(g) ? "upright: the file pairs this category with -italic variants (typography.italics)"
+        : Object.values(yH.faces?.[g] ?? {}).some(Boolean) ? "upright: the file pins this category's faces (typography.faces)" : '';
+      if (why) drop(`typography.italicDefault.${g}`, why);
+      return !why;
+    });
+    if (!same(italicHeld, italicH)) levers.italicDefault = italicHeld;
+  }
   for (const k of keysOf(yI, yH))
     if (TYPOGRAPHY_FATE[k] === 'dropped' && !same(yI[k] ?? TYPOGRAPHY_UNSET_AS[k], yH[k] ?? TYPOGRAPHY_UNSET_AS[k])) drop(`typography.${k}`, keptOf(yH[k]));
 

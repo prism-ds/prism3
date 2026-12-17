@@ -935,6 +935,36 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
   ok(threw({ italicDefault: ['display', 'title'] }) === '', '#5204(e): a valid per-mode list builds');
 }
 
+// ── #5348 — ADD BRAND CARRIES THE ITALIC DEFAULT (owner A, 2026-12-14) ─────────────────────────────────────────────
+// `addBrandAsModes` writes an added brand's `typography.italicDefault` into each of its modes' `modeLevers`, which
+// replaces the file's list there (#5204). Read two ways: the lever the translator writes, and the composite the file
+// then compiles, against literals typed from the inputs (docs/34 shape 1). harbor sets no italic default; prism3 pairs
+// `body` with -italic variants (`typography.italics`), which a mode's italic default can't list.
+{
+  const ex = exampleBrands();
+  const prism3 = ex['prism3'] as BrandInput, harbor = ex['harbor'] as BrandInput;
+  const italicHarbor = { ...harbor, typography: { ...harbor.typography, italicDefault: ['title', 'display'] } } as BrandInput;
+  const r = addBrandAsModes(prism3, italicHarbor);
+  const lev = (m: string) => r.input.modeLevers?.[m]?.italicDefault;
+  ok(JSON.stringify([lev('harbor-light'), lev('harbor-dark')]) === '[["display","title"],["display","title"]]' && !r.dropped.some((d) => d.field.startsWith('typography.italicDefault')),
+    `#5348(a): an added brand's italic default becomes its modes' modeLevers.<mode>.italicDefault, and is not named as dropped (${JSON.stringify({ light: lev('harbor-light'), dark: lev('harbor-dark'), dropped: r.dropped.filter((d) => d.field.startsWith('typography.italicDefault')) })})`);
+  const T = (buildTree(brandTheme(r.input)).tree as any).pds3?.type;
+  const styleIn = (leaf: any, mode: string | null): unknown => (mode ? leaf?.$extensions?.prism3?.modes?.[mode]?.$value : leaf?.$value)?.fontStyle;
+  ok(styleIn(T?.display?.['3xl']?.default, 'harbor-light') === 'italic' && styleIn(T?.title?.lg?.default, 'harbor-dark') === 'italic' && styleIn(T?.title?.lg?.default, null) === undefined,
+    `#5348(a) the file compiles it: display and title are italic in harbor's modes and upright in the file's own (${JSON.stringify([styleIn(T?.display?.['3xl']?.default, 'harbor-light'), styleIn(T?.title?.lg?.default, 'harbor-dark'), styleIn(T?.title?.lg?.default, null)])})`);
+  // (b) A category the file pairs with -italic variants stays upright in the mode, and is named.
+  const rb = addBrandAsModes(prism3, { ...harbor, typography: { ...harbor.typography, italicDefault: ['display', 'body'] } } as BrandInput);
+  ok(JSON.stringify(rb.input.modeLevers?.['harbor-light']?.italicDefault) === '["display"]' && rb.dropped.some((d) => d.field === 'typography.italicDefault.body'),
+    `#5348(b): a category in the file's typography.italics is left out of the mode's list and named (${JSON.stringify({ lever: rb.input.modeLevers?.['harbor-light']?.italicDefault, dropped: rb.dropped.filter((d) => d.field.startsWith('typography.italicDefault')) })})`);
+  // (c) The other way: a file whose headings are italic, adding a brand that sets none, writes an empty list.
+  const rc = addBrandAsModes({ ...harbor, typography: { ...harbor.typography, italicDefault: ['display'] } } as BrandInput, prism3);
+  ok(JSON.stringify(rc.input.modeLevers?.['prism3-light']?.italicDefault) === '[]',
+    `#5348(c): an added brand with no italic default sets the file's italic category upright in its modes (${JSON.stringify(rc.input.modeLevers?.['prism3-light']?.italicDefault)})`);
+  // (d) Equal lists write nothing.
+  ok(addBrandAsModes({ ...prism3, typography: { ...prism3.typography, italicDefault: ['display', 'title'] } } as BrandInput, italicHarbor).input.modeLevers?.['harbor-light']?.italicDefault === undefined,
+    '#5348(d): the same italic default as the file\'s writes no lever');
+}
+
 // ── #2227 / #2239 — A CONTRAST FLOOR IS A STEP A PAGE GROUND SITS ON (owner Q57 A) ──────────────────────
 // Every floor-gated fill says, in its description, which ground it clears its bar on. A `floorStep` no page
 // ground sits on made that a claim about a surface the page does not have: the Figma color emission threw
@@ -7168,7 +7198,8 @@ arm: {
     surfaces: { light: { base: 'white' }, dark: { base: 'black' }, 'hc-light': {} } });
   probe.motionPersonality = { ...probe.motionPersonality, tempo: 'snappy', easingRoles: { emphasized: 'calm' } };
   probe.typography = { ...probe.typography, sizes: { display: { '3xl': 96 }, caption: { sm: 12 } },
-    families: { ...probe.typography.families, body: 'Source Serif 4', caption: 'Source Serif 4', label: 'IBM Plex Sans', code: 'IBM Plex Mono' } };
+    families: { ...probe.typography.families, body: 'Source Serif 4', caption: 'Source Serif 4', label: 'IBM Plex Sans', code: 'IBM Plex Mono' },
+    italicDefault: ['display'] };   // #5348: held, so a real list (neither host sets one, or pairs or pins display)
   for (const k of Object.keys(schema.properties)) if (k !== 'personality' && probe[k] === undefined) probe[k] = sentinel(k);
   for (const parent of ['typography', 'motionPersonality'])
     for (const k of Object.keys(schema.properties[parent]!.properties ?? {})) if (probe[parent][k] === undefined) probe[parent][k] = sentinel(`${parent}.${k}`);
