@@ -50,7 +50,7 @@ import { paletteRefOptions } from '../levers/controls';
 import { DISABLED_COLORS_COPY, DOMAINS, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { addRowButton, choice, jumpLabel, leverBlock, leverOf, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused } from '../ui/lever-kit';
+import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused } from '../ui/lever-kit';
 import { scrollToStart } from '../preview/follow-edit';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
 import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
@@ -253,6 +253,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const rest = hook(h('div', 'p3-fillrow'), 'outline-hover-rest');
     const sw = h('span', 'p3-fill-sw');
     sw.dataset.content = '';
+    paintSwatch(sw, null);
     // No mono line under the label: that line is always a token path (QA-B2), and Rest has no token.
     const nm = h('div', 'p3-fill-name');
     nm.append(h('b', 'p3-fill-label', REST_LABEL));
@@ -388,7 +389,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       return { el: wrap, said, key: `row:${r.role}` };
     }
 
-    sw.style.background = res.hex;
+    paintSwatch(sw, res);
     const at = stepOfPath(res.path);
     // A Solid fill row's pick, as `palette.step`, and whether its Pressed still follows its Hover (#3116).
     const hfOwn = hf ? readOutlineHoverFill()[mode]?.sets?.[hf.col] : undefined;

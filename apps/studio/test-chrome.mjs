@@ -29429,6 +29429,70 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
 }
 } // 5381
 // =============================================================================================
+// #5479 — A SWATCH WITH NO FILL DRAWS ON THE CHECKERBOARD (owner, 2026-12-16)
+// =============================================================================================
+// The expected set comes from the emitted tokens, not from the Studio's own state: a row whose role resolves, at
+// Light, to a value with no fill (alpha 0: `field.fill` aliases `core.palette.transparent`) must draw on the
+// checkerboard the glass rows use, so it never reads as white; an opaque one must not. The Outline Rest swatch ("no
+// fill at rest") must too. A translucent wash may draw on the checkerboard or as a layer over its ground (#1210b,
+// held by test:smoke 2a-ii), but never as its opaque base.
+if (runs('5479')) {
+console.log(`\n#5479 — a transparent swatch draws on the checkerboard\n${'='.repeat(78)}`);
+const tokAt = (p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), OUT);
+const alphaOf = (role) => {
+  let p = `pds3.color.${role}`;
+  for (let i = 0; i < 12; i++) {
+    const t = tokAt(p);
+    if (!t || typeof t !== 'object') return null;
+    const v = t.$value;
+    if (typeof v === 'string' && v.startsWith('{')) { p = v.slice(1, -1); continue; }
+    if (typeof t.$extensions?.prism3?.alpha === 'number') return t.$extensions.prism3.alpha;
+    if (typeof v === 'string' && /^#[0-9a-f]{8}$/i.test(v)) return parseInt(v.slice(7, 9), 16) / 255;
+    if (typeof v === 'string' && /^rgba\(/.test(v)) return Number(v.slice(5, -1).split(',')[3]);
+    return 1;
+  }
+  return null;
+};
+/** Whether a row's swatch draws its value truthfully: no fill on the checkerboard, opaque as itself, translucent as a
+ *  wash (on the checkerboard or as a layer over its ground). */
+const drawsTrue = (r) => (r.alpha === 0 ? r.checker : r.alpha >= 1 ? !r.checker && !r.layer : r.checker || r.layer);
+const how = (r) => (r.checker ? 'checkered' : r.layer ? 'a wash layer' : 'solid');
+const swatches = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].map((row) => {
+  const sw = row.querySelector('.p3-fill-sw');
+  const img = getComputedStyle(sw).backgroundImage;
+  return sw && { role: row.dataset.role ?? null, checker: img.includes('conic-gradient'), layer: img.includes('linear-gradient') };
+}).filter(Boolean), sel);
+for (const theme of ['light', 'dark']) {
+  for (const host of ['web', 'figma']) {
+    const where = `${host} ${theme} / #5479`;
+    const { ctx, page, errors } = await open({ host, theme, w: host === 'web' ? 1600 : 1280, h: 900 });
+    let step = 'Surfaces & fills';
+    try {
+      await goPlace(page, 'color-fills');
+      await showLevers(page, host === 'web' ? 1600 : 1280);
+      const rows = (await swatches(page, '[data-p3="levers-pane"] .p3-fillrow[data-role]')).map((r) => ({ ...r, alpha: alphaOf(r.role) })).filter((r) => r.alpha !== null);
+      const clear = rows.filter((r) => r.alpha === 0);
+      ok(clear.some((r) => r.role === 'field.fill'), `${where}: #5479 Surfaces & fills shows a row whose value has no fill (field.fill), the case under test (${clear.map((r) => r.role).join(', ') || 'none'})`);
+      const wrong = rows.filter((r) => !drawsTrue(r));
+      ok(rows.length > 0 && wrong.length === 0,
+        `${where}: #5479 Surfaces & fills: every swatch whose value has no fill draws on the checkerboard, a translucent one as a wash, an opaque one as itself (${wrong.map((r) => `${r.role} α${r.alpha.toFixed(2)} ${how(r)}`).join(', ') || `${rows.length} rows`})`);
+      step = 'Interactive';
+      await goPlace(page, 'color-interactive');
+      await showLevers(page, host === 'web' ? 1600 : 1280);
+      const rest = await swatches(page, '[data-p3="levers-pane"] [data-p3="outline-hover-rest"]');
+      ok(rest.length > 0 && rest.every((r) => r.checker), `${where}: #5479 Interactive: the Outline Rest swatch ("no fill at rest") draws on the checkerboard (${JSON.stringify(rest)})`);
+      const irows = (await swatches(page, '[data-p3="levers-pane"] .p3-fillrow[data-role]')).map((r) => ({ ...r, alpha: alphaOf(r.role) })).filter((r) => r.alpha !== null);
+      const iwrong = irows.filter((r) => !drawsTrue(r));
+      ok(irows.length > 0 && iwrong.length === 0,
+        `${where}: #5479 Interactive: every swatch with no fill draws on the checkerboard, a translucent one as a wash, an opaque one as itself (${iwrong.map((r) => `${r.role} α${r.alpha.toFixed(2)} ${how(r)}`).join(', ') || `${irows.length} rows`})`);
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
+}
+} // 5479
+// =============================================================================================
 // #4992 S2 — THE RUN, INLINE ON EACH ROW (board B2, owner-approved 2026-12-05); since #5207, THE Q4-RUNNING BOARD
 // =============================================================================================
 // #5207 (the q4-running board, its words approved as drawn, owner, 2026-12-09, #5198): the run draws on the Queue's own
