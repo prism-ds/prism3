@@ -44,7 +44,7 @@ export const BUTTON_OPTIONS_COPY = {
   /** #2909 Q2909.4 A: the two other lines' names and links. DRAFT placeholders (Q2909.10 A). */
   weightsLabel: 'Weights',
   weightsLink: 'Set it in Theme › Type › Weights and styles',
-  /** #5480 (owner, option 1): Text button hover moved to Theme › Color › Interactive, so the line names both. DRAFT (#5480). */
+  /** #5480 (owner, option 1): Text button hover moved to Theme › Color › Interactive, so the line names both. Approved by the owner (Q5480.5 A, 2026-12-17). */
   outlineLabel: 'Outline and text hover',
   outlineLink: 'Set it in Theme › Color › Interactive',
   /** What the chosen Button label & icon gives a medium button, in the brand's sizes (#2918). DRAFT, option A. */

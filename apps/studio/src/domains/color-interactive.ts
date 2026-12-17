@@ -63,7 +63,7 @@ export const PRIMARY_ACTION_PALETTE = 'Primary action palette';
 export const HOVER_FILL_GROUP = 'Outline & text hover';
 /** #5480 (owner decision, option 1): the group's title follows Text button hover, the control now on this page, so it
  *  names text buttons only when they take the fill: under Fill they share the outline wash, under Text & icon only they
- *  only change color. DRAFT (#5480), for the owner. */
+ *  only change color. Approved by the owner (Q5480.3 A, 2026-12-17). */
 export const HOVER_GROUP_TITLE = { fill: 'Outline & text hover', text: 'Outline hover' } as const;
 /** Which of the two the brand's Text button hover picks (its default, Text & icon only, unless it says Fill). */
 const textHoverOf = (): 'fill' | 'text' => (brandState.buttonTextHover === 'fill' ? 'fill' : 'text');
@@ -106,7 +106,7 @@ export const HOVER_COPY = {
   },
   /** Under No hover fill. It names text buttons only when they take the outline wash, Text button hover set to Fill
    *  (`buttonTextHover`, #5480): under Text & icon only, the default, a text button never fills on hover. The `text`
-   *  line is DRAFT (#5480), for the owner. */
+   *  line is approved by the owner (Q5480.4 A, 2026-12-17). */
   none: {
     fill: 'Outline and text buttons keep the same fill on hover. Change it in Interactive settings.',
     text: 'Outline buttons keep the same fill on hover. Change it in Interactive settings.',

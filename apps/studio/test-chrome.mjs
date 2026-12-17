@@ -16436,7 +16436,7 @@ const EXPECT_HEADINGS = {
     // and every card's "Outline & text hover" group sits under Fill in place of "Overlay wash".
     // Under the default theme's Hover fill None (#4604) there is no wash, so no Wash opacity and no Wash color.
     // #5480 (owner decision, option 1): Text button hover, the settings card's third lever, and the group's title follows it:
-    // "Outline hover" under the default, Text & icon only (DRAFT, #5480).
+    // "Outline hover" under the default, Text & icon only (approved, Q5480.3 A).
     L2: ['Hover fill', ...(DEFAULT_WASH ? ['Wash opacity'] : []), 'Text button hover', 'Primary action palette', 'Neutral emphasis', 'Link palette', 'Link states',
       'Fill', DEFAULT_TEXT_WASH ? 'Outline & text hover' : 'Outline hover', 'Fill · inverse', 'Text', 'Text · inverse', 'Border', 'Border · inverse', 'On-fill text', 'On-fill text · inverse'],
     L3: [...(DEFAULT_WASH ? ['Wash color', 'Hover', 'Pressed'] : []), 'Hover', 'Pressed', 'Visited'],
@@ -31952,7 +31952,7 @@ for (const theme of ['light', 'dark']) {
 // row's own for that state, so neither expectation is read from the Text row.
 // Since the owner's option 1 (#5480) the control lives in Color › Interactive's settings card, not on Components ›
 // Button, and the hover group's title and its No hover fill line name text buttons only under Fill. The copy is typed
-// here as the DRAFT the PR carries (Reviewer B's should-fix: the line under the wrong setting failed nothing).
+// here as the owner approved it, Q5480.3 A and Q5480.4 A (Reviewer B's should-fix: the line under the wrong setting failed nothing).
 if (runs('5480')) {
 console.log(`\n#5480 — the preview's Text rows follow the brand's Text button hover\n${'='.repeat(78)}`);
 const READ_TEXT_ROWS = () => [...document.querySelectorAll('.sg-pblock')].flatMap((b) => {
@@ -31962,7 +31962,7 @@ const READ_TEXT_ROWS = () => [...document.querySelectorAll('.sg-pblock')].flatMa
     .map(([t, o]) => ({ row: t, text: binds(t), outline: binds(o) })).filter((r) => r.text.length === 3 && r.outline.length === 3);
 });
 const STATES_5480 = ['rest', 'hover', 'pressed'];
-/** The DRAFT copy (#5480), by setting. Literal. */
+/** The copy the owner approved (#5480, Q5480.3 A and Q5480.4 A), by setting. Literal. */
 const COPY_5480 = {
   title: { text: 'Outline hover', fill: 'Outline & text hover' },
   none: { text: 'Outline buttons keep the same fill on hover. Change it in Interactive settings.', fill: 'Outline and text buttons keep the same fill on hover. Change it in Interactive settings.' },
