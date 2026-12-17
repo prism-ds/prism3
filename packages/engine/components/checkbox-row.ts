@@ -167,7 +167,7 @@ export const checkboxRow: ComponentDef = {
   props: [
     { name: 'checked', type: 'boolean', required: false, description: 'The controlled binary. Pair with onChange; use defaultChecked for the uncontrolled form. Named for the DOM attribute rather than the framework idiom — checked, not isChecked/isSelected. Inside a Checkbox.Group this is derived from the group\'s value array and a consumer should not also wire it here.' },
     { name: 'defaultChecked', type: 'boolean', default: false, required: false, description: 'Uncontrolled initial value. Never true for a consent checkbox — pre-checked consent is a dark pattern and, for marketing consent, often unlawful.' },
-    { name: 'indeterminate', type: 'boolean', default: false, required: false, description: 'The mixed visual state — dash glyph, aria-checked="mixed". Presentational: the underlying value is still true/false, and this is for parent/child select-all hierarchy only, never a third state a user can click to. There is no indeterminate HTML attribute — it is a DOM property (node.indeterminate = true), which is the single most common checkbox bug; in React apply it through a synchronous ref callback rather than a JSX prop.' },
+    { name: 'indeterminate', type: 'boolean', default: false, required: false, description: 'The mixed visual state — dash glyph, exposed as mixed through the input\'s indeterminate property. Presentational: the underlying value is still true/false, and this is for parent/child select-all hierarchy only, never a third state a user can click to. There is no indeterminate HTML attribute — it is a DOM property (node.indeterminate = true), which is the single most common checkbox bug; in React apply it through a synchronous ref callback rather than a JSX prop.' },
     { name: 'label', type: 'node', required: false, description: 'Rich content: a node, not a string. The substrate\'s label is a string above the field; this one sits inline-end, doubles as the hit target, and must be able to hold a link, because the single most common real checkbox label is a consent line with one in it ("I agree to the Terms of Service"). A standalone control with no label is checkbox-control, which then requires an external aria-label/aria-labelledby.' },
     { name: 'description', type: 'node', required: false, description: 'Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that qualifies the choice without lengthening the label.' },
     { name: 'onChange', type: '(checked: boolean, event) => void', required: false, description: 'Restated rather than inherited: the substrate\'s change yields a string, this one yields the resulting boolean alongside the event.' },
@@ -552,10 +552,10 @@ export const checkboxRow: ComponentDef = {
   },
 
   accessibility: {
-    role: 'checkbox (native `<input type="checkbox">`), with `aria-checked` `true` / `false` / `mixed`',
+    role: 'checkbox (native `<input type="checkbox">`), which exposes its own checked state; the mixed state is its indeterminate property, set through a ref',
     wcag: [
       '2.5.8 Target Size — the intent: the whole row is the target, because the 12–24px box fails in isolation. The row\'s minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density.',
-      '4.1.2 Name Role Value (role, checked and mixed — aria-checked="mixed" must be set explicitly)',
+      '4.1.2 Name Role Value (role, checked and mixed — the native input exposes checked, and its indeterminate property exposes mixed)',
       '1.3.1 Info and Relationships (group structure)',
       '3.3.2 Labels or Instructions (the visible row label)',
       '3.3.1 Error Identification / 3.3.3 Error Suggestion — in a set, the group sets status=error on every row and shows its message under them, announced once. A standalone row draws the danger border at status=error but nests no message part, so the text that names the error is its host\'s.',
@@ -580,7 +580,7 @@ export const checkboxRow: ComponentDef = {
     ],
     implementation: [
       'Make the whole row the hit target with padding on the wrapper — the visual box stays tight while the interactive footprint aims for 24x24 and beyond',
-      'Set `aria-checked="mixed"` explicitly for indeterminate — the dash glyph alone conveys nothing to assistive tech',
+      'Set the indeterminate property for the mixed state — the dash glyph alone conveys nothing to assistive tech',
       'Let the group own required, validation and the value array; a row inside a group never manages its own error',
     ],
     dont: [

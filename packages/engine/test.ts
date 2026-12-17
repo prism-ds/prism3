@@ -9039,6 +9039,28 @@ arm: {
   ok(gapPx.length === 7 && narrow.length === 0,
     `tag group spacing is at least 8px in all ${gapPx.length} builds${narrow.length ? ` — ${narrow.map(([b, px]) => `${b} ${px ?? 'unresolved'}`).join('; ')}` : ''}`);
 
+  // NATIVE CHECKED STATE (#4002). A native checkbox or radio exposes its own checked state and ignores aria-checked
+  // (ARIA in HTML), so no shipped line may tell the developer to set it on the native input. The only place the attribute
+  // stays is a sentence about a `role=` fallback element. The literal here is the rule, not a read of the def.
+  {
+    const strings = (v: unknown): string[] => typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
+    const ids = ['checkbox-control', 'checkbox-row', 'radio-control', 'radio-row', 'switch-control', 'switch-row'];
+    const stray: string[] = [];
+    for (const id of ids) {
+      const d = componentDefs.find((x) => x.id === id);
+      if (!d) { stray.push(`${id}: missing`); continue; }
+      for (const text of strings([d.accessibility, { ...d.docs, dont: undefined }, d.props.map((p) => p.description)])) {
+        for (const sentence of text.split(/(?<=[.;])\s+/)) {
+          if (/aria-checked/.test(sentence) && !/role="(checkbox|radio|switch)"/.test(sentence)) stray.push(`${id}: ${sentence.slice(0, 90)}`);
+        }
+      }
+    }
+    ok(stray.length === 0, `#4002 native checkbox, radio and switch: no line tells the developer to set aria-checked on the native input outside a role= fallback sentence (accessibility, docs except dont, prop descriptions) (${stray.join(' | ') || 'none'})`);
+    const btnAria = componentDefs.find((x) => x.id === 'button')?.accessibility.aria ?? '';
+    ok(!/aria-checked only for the switch role/.test(btnAria) && /aria-checked belongs to the checkbox, radio and switch roles/.test(btnAria),
+      '#4002 button aria: aria-checked belongs to the checkbox, radio and switch roles, not to the switch role alone');
+  }
+
   // TAG.GROUP (#1739, owner 2026-11-18: A, A, A), each decision held against a literal from the decision, never read off
   // the def. (1) Multiple selection as pressed toggle buttons; (2) overflow wraps, no "+N more"; (3) a set holding a row
   // of three nested tags, the gap bound to `space.100` across and down, the same step as Tag's `group-gap`.

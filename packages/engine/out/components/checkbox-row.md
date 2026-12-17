@@ -61,14 +61,14 @@ Use a single Checkbox.Row for one independent opt-in (a consent line, "Remember 
 
 - **Keyboard:** Each checkbox is its own Tab stop and Space toggles — the key cross-control difference from Radio.Group, which is one Tab stop for the group with arrows moving within it. Never override Enter: Enter submits the enclosing form, and hijacking it breaks universal web behavior.
 - **Focus:** `:focus-visible` ring on the control, offset, at least 3:1 — keyboard traversal only, not mouse or touch. The visual box stays tight while the interactive footprint is generous: the hit target is expanded by padding on the row wrapper (the icon-button parallel), so clicking the label or the surrounding space toggles. The target aims for at least 24x24, scaling to 44 or 48 on touch. The label sits inline-end of the control, not above it.
-- **Screen readers:** checkbox (native `<input type="checkbox">`), with `aria-checked` `true` / `false` / `mixed`
+- **Screen readers:** checkbox (native `<input type="checkbox">`), which exposes its own checked state; the mixed state is its indeterminate property, set through a ref
 
   Prefer the styled native input — appearance: none plus a pseudo-element or SVG keeps role, checked state and Space-to-toggle for free; a role="checkbox" div is a last resort and must reproduce aria-checked (true/false/mixed) exactly. Relying on the visual dash glyph alone to convey indeterminate is an accessibility failure. For a set, role="group" plus aria-labelledby is the default over fieldset/legend — both are valid, but fieldset has flexbox and grid quirks that make it hard to style predictably, and role=group on a div keeps the layout freedom while preserving the shared-label announcement. Group error and required associate to the group and announce once; a row inside a group never owns its own required or error — the group sets its status. A standalone row (a consent line) is the one that sets its own: status=error with aria-invalid on the input and the host's message in its aria-describedby. When the control is nested in a host row, the host provides the accessible name through aria-labelledby — never double-label.
 
 ### WCAG
 
 - 2.5.8 Target Size — the intent: the whole row is the target, because the 12–24px box fails in isolation. The row's minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density.
-- 4.1.2 Name Role Value (role, checked and mixed — aria-checked="mixed" must be set explicitly)
+- 4.1.2 Name Role Value (role, checked and mixed — the native input exposes checked, and its indeterminate property exposes mixed)
 - 1.3.1 Info and Relationships (group structure)
 - 3.3.2 Labels or Instructions (the visible row label)
 - 3.3.1 Error Identification / 3.3.3 Error Suggestion — in a set, the group sets status=error on every row and shows its message under them, announced once. A standalone row draws the danger border at status=error but nests no message part, so the text that names the error is its host's.
@@ -100,7 +100,7 @@ The label states what becomes true when checked. Group errors read "Select at le
 ## Building it in code
 
 - Make the whole row the hit target with padding on the wrapper — the visual box stays tight while the interactive footprint aims for 24x24 and beyond
-- Set `aria-checked="mixed"` explicitly for indeterminate — the dash glyph alone conveys nothing to assistive tech
+- Set the indeterminate property for the mixed state — the dash glyph alone conveys nothing to assistive tech
 - Let the group own required, validation and the value array; a row inside a group never manages its own error
 
 ### Props
@@ -109,7 +109,7 @@ The label states what becomes true when checked. Group errors read "Select at le
 | --- | --- | --- | --- | --- |
 | `checked` | boolean | — | no | The controlled binary. Pair with onChange; use defaultChecked for the uncontrolled form. Named for the DOM attribute rather than the framework idiom — checked, not isChecked/isSelected. Inside a Checkbox.Group this is derived from the group's value array and a consumer should not also wire it here. |
 | `defaultChecked` | boolean | `false` | no | Uncontrolled initial value. Never true for a consent checkbox — pre-checked consent is a dark pattern and, for marketing consent, often unlawful. |
-| `indeterminate` | boolean | `false` | no | The mixed visual state — dash glyph, aria-checked="mixed". Presentational: the underlying value is still true/false, and this is for parent/child select-all hierarchy only, never a third state a user can click to. There is no indeterminate HTML attribute — it is a DOM property (node.indeterminate = true), which is the single most common checkbox bug; in React apply it through a synchronous ref callback rather than a JSX prop. |
+| `indeterminate` | boolean | `false` | no | The mixed visual state — dash glyph, exposed as mixed through the input's indeterminate property. Presentational: the underlying value is still true/false, and this is for parent/child select-all hierarchy only, never a third state a user can click to. There is no indeterminate HTML attribute — it is a DOM property (node.indeterminate = true), which is the single most common checkbox bug; in React apply it through a synchronous ref callback rather than a JSX prop. |
 | `label` | node | — | no | Rich content: a node, not a string. The substrate's label is a string above the field; this one sits inline-end, doubles as the hit target, and must be able to hold a link, because the single most common real checkbox label is a consent line with one in it ("I agree to the Terms of Service"). A standalone control with no label is checkbox-control, which then requires an external aria-label/aria-labelledby. |
 | `description` | node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that qualifies the choice without lengthening the label. |
 | `onChange` | (checked: boolean, event) => void | — | no | Restated rather than inherited: the substrate's change yields a string, this one yields the resulting boolean alongside the event. |
