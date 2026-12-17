@@ -310,6 +310,7 @@
           "switch-row",
           "select",
           "veil",
+          "scrim",
           "image",
           "spinner",
           "badge",

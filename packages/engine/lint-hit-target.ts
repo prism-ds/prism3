@@ -348,6 +348,7 @@ const EXCLUDED: Record<string, string> = {
   'field-label': 'a field label, not an interactive control',
   'field-message': 'a helper/validation message, not an interactive control',
   'veil': 'a media wash overlay, not an interactive control',
+  'scrim': 'the backdrop behind a modal layer, not an interactive control: a click on it is the dialog\'s dismissal, measured on the dialog\'s own controls (#5436)',
   'segmented-control': 'a segmented control\'s track and label — its tap targets are the nested options, which are gated as segmented-control-segment',
   'divider': 'a 1px rule between groups of content, never interactive and never focusable',
   'banner': 'a message in the page flow, never itself a pointer target: its one text action is a Button (Button.Neutral when the file has it) and its dismiss a FlushIconButton.Neutral, each measured under its own name (#2579, Q533.1)',
