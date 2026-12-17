@@ -57,7 +57,8 @@
  * both | description | none`, and each value is drawn exactly: `none` builds no title box, `title` and
  * `description` build it with that one line, `both` with the two. `title` LEADS: it is the code default (the title
  * shown, no description), and where an update lands every member built before the axis. The title's text property
- * is named `title text` in the panel, beside `description text`, so the panel holds one property named `title`. In
+ * is named `↳ title text` in the panel, beside `↳ description text` (the `header` switch's children, #5476), so the
+ * panel holds one property named `title`. In
  * code there is no `title` axis: `hideTitle` and `description` are the API, and the axis is their authoring
  * projection, as Textarea's `footer` projects `showMessage` and `showCount` (#5424).
  *
@@ -459,10 +460,10 @@ export const dialog: ComponentDef = {
     variantAxes: ['placement', 'footer', 'title'],
     gridAxis: 'footer',
     texts: {
-      // `title text` in the panel since #5475, beside `description text`, so the `title` axis is the one property named
+      // `↳ title text` in the panel since #5475, beside `↳ description text`, so the `title` axis is the one property named
       // `title` (a reading for the owner, Q5475.3).
-      title: { part: 'title', default: 'Dialog title', figmaName: 'title text' },
-      description: { part: 'description', default: 'Supporting text', figmaName: 'description text' },
+      title: { part: 'title', default: 'Dialog title', figmaName: '↳ title text' },
+      description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
     },
     booleans: {
       // The title and the description are no switches since #5475 (owner decision Q5475.2 A): the `title` axis draws
@@ -470,7 +471,7 @@ export const dialog: ComponentDef = {
       // #4974 (owner decision A, 2026-12-05): the whole header row, on by default. Figma-only: in code an empty header
       // is not rendered (the codeOnly note), so no prop stands for it.
       header: { part: 'header', default: true, figmaName: 'header', figmaOnly: true },
-      close: { part: 'close', default: true, figmaName: 'close', figmaOnly: true },
+      close: { part: 'close', default: true, figmaName: '↳ close', figmaOnly: true },
       dividers: { part: ['headerDivider', 'footerDivider'], default: false, figmaName: 'dividers', figmaOnly: true, together: true },
     },
     // The title changes the header's height: each value draws what it shows, in the flow (#5475).

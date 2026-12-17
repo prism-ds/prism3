@@ -338,11 +338,13 @@ export const holdInert = (nodes: readonly HTMLElement[]): (() => void) => {
   };
 };
 
-/** The controls Tab can reach inside `root`, in order: drawn, not inert. Shared by every modal window (S12's start
- *  window and its guard, S13.1's export and prune dialogs). */
+/** The controls Tab can reach inside `root`, in order: drawn, not inert, and a Tab stop (`tabIndex >= 0`). Shared by
+ *  every modal window (S12's start window and its guard, S13.1's export and prune dialogs, the Updates drawer). A
+ *  roving-tabindex item off its stop (tabindex -1) is left out (#5248): counted, it became the list's end, which Tab
+ *  never lands on, so `trapTab` missed the real last stop and Tab left the window. */
 const FOCUSABLE = 'button:not([disabled]), input:not([type="hidden"]):not([disabled]), textarea, select, [tabindex]:not([tabindex="-1"])';
 export const focusables = (root: HTMLElement): HTMLElement[] =>
-  [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((n) => n.getClientRects().length > 0 && !n.closest('[inert]'));
+  [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((n) => n.tabIndex >= 0 && n.getClientRects().length > 0 && !n.closest('[inert]'));
 
 /** Keep Tab inside `dlg`, wrapping at both ends: a modal (`aria-modal`) window's keyboard trap. It takes over Tab only at
  *  the two ends of the list (and from the window itself, its fallback focus); anywhere else the browser moves focus in

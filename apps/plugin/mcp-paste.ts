@@ -47,7 +47,7 @@ import { recordOf, recordParts } from './src/theme-record';
 import { preflightPlanOf, bindingCollectionsOf, nameHash } from './src/preflight';
 import type { PreflightPlan } from './src/preflight';
 import { pack, packNames } from './src/mcp-steps';
-import { cutPairsOf, brandFacesByBrand } from './src/preload-fonts';
+import { cutPairsOf, brandFacesByBrand, brandFamilyFaces, modeFamilyFaces } from './src/preload-fonts';
 import { reactionMap } from './src/reactions';
 import type { Ledger, StepReport } from './src/mcp-steps';
 import { orphansOf, strandedCollections } from './src/write-figma';
@@ -208,6 +208,14 @@ export const preflightOf = (p: ThemePlans): PreflightPlan =>
 export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] => {
   const p = themePlans(input);
   const fonts = fontsOf(p.textPlan);
+  // #5378: the faces Apply Theme preloads beside the text plan's (`apply-theme.ts`), each carried by the one step that
+  // writes the family it names: the brand twins' step gets each `brand` twin's family crossed with its styles' cuts
+  // (#4472), the font step each mode's own family of a bound family row, with that mode's own cut (#5376, #5385). A write
+  // that re-resolves the bound text styles is refused on an unloaded face (#680). Carried only when there are any, and
+  // only by those steps, so the other scripts keep their size and a one-brand file with no custom mode pastes as before.
+  const facesOf = (faces: { family: string; style: string }[]) => (faces.length ? { faces } : {});
+  const brandFaces = facesOf(brandFamilyFaces(p.brandPlan, p.textPlan));
+  const fontFaces = facesOf(modeFamilyFaces(p.fontPlan, p.textPlan));
   const ledger = opts.ledger ? { ledger: opts.ledger } : {};
   const out: Script[] = [];
   const add = (s: Omit<Script, 'js'>, exportName: string, data: Record<string, unknown>, jsOf?: (d: Record<string, unknown>) => string) =>
@@ -287,7 +295,7 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   type BItem = { row: VarCollectionPlan['rows'][number] };
   const bPlan = p.brandPlan[0] as VarCollectionPlan | undefined;
   const bItems: BItem[] = bPlan ? bPlan.rows.map((row) => ({ row })) : [];
-  const brandData = (label: string, rows: BItem[], extra: Record<string, unknown>) => ({ ...writeCommon(label, bPlan ? [bPlan.name] : []), fonts, plans: bPlan ? [{ ...bPlan, rows: rows.map((i) => i.row) }] : [], bindIn, ...extra });
+  const brandData = (label: string, rows: BItem[], extra: Record<string, unknown>) => ({ ...writeCommon(label, bPlan ? [bPlan.name] : []), fonts, ...brandFaces, plans: bPlan ? [{ ...bPlan, rows: rows.map((i) => i.row) }] : [], bindIn, ...extra });
   if (bItems.length) {
     const bts = slice(bItems, (s) => assemble('runBrand', brandData('brand twins', s, { literal: true })), 'brand twins');
     bts.forEach((s, i) => {
@@ -354,7 +362,7 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
 
   // FONT — one script, by construction (see the header).
   // #3861: the text plan's cut → family pairing rides along, so the step writes each cut in its family's own spelling.
-  const fontData = { ...writeCommon('font variables', p.fontPlan.map((c) => c.name)), fonts, plans: p.fontPlan, cutPairs: cutPairsOf(p.textPlan) };
+  const fontData = { ...writeCommon('font variables', p.fontPlan.map((c) => c.name)), fonts, ...fontFaces, plans: p.fontPlan, cutPairs: cutPairsOf(p.textPlan) };
   const fontJs = assemble('runFont', fontData);
   if (fontJs.length + NUMBER_SLACK > SCRIPT_CEILING) throw new Error(`font variables: the one font script is ${fontJs.length} characters, over the ${SCRIPT_CEILING} ceiling, and it cannot be split (its aliases cross its two collections)`);
   out.push({ phase: 'theme', kind: 'font', label: 'font variables', purpose: 'Writes the font family/size/weight variables (`core` font group) and the fluid type sets.', expect: '{ ok: true, misses: [], refused: [] }', js: fontJs });

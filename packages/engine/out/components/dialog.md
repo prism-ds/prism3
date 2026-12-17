@@ -750,10 +750,10 @@ Keyed by `placement`, `footer`, `title`.
 
 | Property | Type | Default |
 | --- | --- | --- |
-| `title text` | text | `Dialog title` |
-| `description text` | text | `Supporting text` |
 | `header` | boolean | `true` |
-| `close` | boolean | `true` |
+| `↳ title text` | text | `Dialog title` |
+| `↳ description text` | text | `Supporting text` |
+| `↳ close` | boolean | `true` |
 | `dividers` | boolean | `false` |
 | `body` | slot | — |
 

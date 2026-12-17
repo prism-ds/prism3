@@ -25464,6 +25464,16 @@ if (runs('1909')) {
     await hooks.need(page, '[data-p3="collisions-dialog"]', WAIT);
     const picks2 = await page.evaluate(() => [...document.querySelectorAll('[data-p3="collisions-choice"]')].map((n) => n.value));
     ok(picks2.every((v) => v === ''), `#1909 ${where}: the next refusal starts with no choices (nothing is remembered) (${JSON.stringify(picks2)})`);
+    step = 'Tab stays';
+    // #5248: the window's Tab trap (`trapTab` over `focusables`, shared by every modal window), walked both ways past its
+    // last stop. Expected only that focus stays in the window, never read from the list. MUTATION: `trapTab`'s wrap at the
+    // last end dropped → this arm, by name.
+    const walk5248 = [];
+    for (const k of [...Array(10).fill('Tab'), ...Array(10).fill('Shift+Tab')]) {
+      await page.keyboard.press(k);
+      walk5248.push(await page.evaluate(() => !!document.activeElement?.closest('[data-p3="collisions-dialog"]')));
+    }
+    ok(walk5248.every(Boolean), `#5248 ${where}: Tab and Shift+Tab stay in the collisions list, 10 presses each (${walk5248.map(Number).join('')})`);
     step = 'escape';
     await page.keyboard.press('Escape');
     await settle(page);
@@ -25556,6 +25566,16 @@ if (runs('2069')) {
     const t1 = await page.evaluate(() => document.querySelector('[data-p3="report-text"]')?.value ?? '');
     ok(t1.includes('### Brand settings (included by the reporter)') && t1.includes('pds3/color/background/primary'), `#2069 ${where}: ticked, the brand's settings join the report as they are`);
     await (SHOTS ? page.screenshot({ path: join(SHOTS, 's2069-plugin-light-1280-report.png') }) : null);
+    step = 'Tab stays';
+    // #5248: the window's Tab trap (`trapTab` over `focusables`, shared by every modal window), walked both ways past its
+    // last stop. Expected only that focus stays in the window, never read from the list. MUTATION: `trapTab`'s wrap at the
+    // last end dropped → this arm, by name.
+    const walk5248 = [];
+    for (const k of [...Array(10).fill('Tab'), ...Array(10).fill('Shift+Tab')]) {
+      await page.keyboard.press(k);
+      walk5248.push(await page.evaluate(() => !!document.activeElement?.closest('[data-p3="report-dialog"]')));
+    }
+    ok(walk5248.every(Boolean), `#5248 ${where}: Tab and Shift+Tab stay in the report dialog, 10 presses each (${walk5248.map(Number).join('')})`);
     step = 'open issue';
     // The owner (2026-11-17): the issue opens with the title and a body that only asks for the report, which the panel
     // puts on the clipboard (stubbed here to read it). MUTATION: the report given back to `issueUrl` as its body →
@@ -28729,7 +28749,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: #5210 the start window closed over the open drawer: the drawer is live and modal, the page under it still inert, focus in the drawer (${JSON.stringify(s2)})`);
     // #5210 (from #5200's review): the open drawer's own focus guard, `trapTab`, reached by a test arm, once the check
     // has answered and the Queue holds its rows. (While it reads "Checking the file…", Tab leaves the drawer, a separate
-    // defect: `focusables` counts the roving tabs' tabindex -1 stops, so the guard misses its last end. Filed as #5248.)
+    // defect, #5248, now fixed and held by its own arm below: `focusables` counted the roving tabs' tabindex -1 stops.)
     await postMsg(page, U_FILE);
     await postMsg(page, U_CHECK);
     await hooks.need(page, '[data-p3="update-drawer"] .p3-upd-pick', WAIT);
@@ -28743,6 +28763,48 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const s4 = await both();
     ok(!s4.drawer && s4.pageInert === false && s4.focus === 'page',
       `${where}: #5210 Escape then closes the drawer and the page is live again, no hold left behind (${JSON.stringify(s4)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #5248: the drawer's Tab trap while it reads "Checking the file…". Its last controls are then the tab row, a roving
+// tabindex: the Queue tab is a stop, Clean up and History are tabindex -1 and Tab never lands on them. Before #5248
+// `focusables` (`dom.ts`) counted those two, so `trapTab` took History for the last end, never wrapped at the Queue tab,
+// and Tab left the drawer for the body, where Escape no longer reached it. The stops are typed here from the drawer's
+// head and tab row as drawn while it checks (the collapse button, then the Queue tab), never read from `focusables`
+// (docs/34). MUTATION (#5248, after a `wip:` commit): `focusables`' `n.tabIndex >= 0` filter dropped → `#5248 Tab …`
+// and `#5248 Shift+Tab …`, each by name.
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `5248 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  let step = 'open, checking';
+  try {
+    // No file read is answered, so the drawer stays on "Checking the file…".
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await hooks.need(page, '[data-p3="update-drawer"] [data-p3="update-checking"]', WAIT);
+    await settle(page);
+    const stop = () => page.evaluate(() => {
+      const d = document.querySelector('[data-p3="update-drawer"]'), a = document.activeElement;
+      return !a || a === document.body ? 'body' : d?.contains(a) ? (a.dataset.key ?? a.getAttribute('data-p3') ?? a.tagName) : 'page';
+    });
+    const walk = async (key) => { const out = []; for (let i = 0; i < 6; i++) { await page.keyboard.press(key); out.push(await stop()); } return out; };
+    const want = ['collapse', 'tab=queue', 'collapse', 'tab=queue', 'collapse', 'tab=queue'];
+    step = 'Tab';
+    await page.locator('[data-p3="update-tab-queue"]').focus();
+    const fwd = await walk('Tab');
+    ok(JSON.stringify(fwd) === JSON.stringify(want),
+      `${where}: #5248 Tab stays in the drawer while it reads "Checking the file…": from the Queue tab it wraps to the collapse button, 6 presses alternate collapse, Queue tab (${JSON.stringify(fwd)})`);
+    step = 'Shift+Tab';
+    await page.locator('[data-p3="update-tab-queue"]').focus();
+    const back = await walk('Shift+Tab');
+    ok(JSON.stringify(back) === JSON.stringify(want),
+      `${where}: #5248 Shift+Tab stays in the drawer while it reads "Checking the file…": from the collapse button it wraps to the Queue tab, 6 presses alternate (${JSON.stringify(back)})`);
+    step = 'Escape';
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const gone = await page.evaluate(() => !document.querySelector('[data-p3="update-drawer"]'));
+    ok(gone, `${where}: #5248 Escape still closes the checking drawer after the Tab presses (${gone})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -31776,26 +31838,33 @@ const read4186 = () => {
   const scrolls = (a) => ['auto', 'scroll'].includes(getComputedStyle(a).overflowX);
   const say = (n) => `${String(n.className).trim().split(/\s+/)[0] || n.tagName.toLowerCase()} "${(n.textContent ?? '').trim().slice(0, 24)}"`;
   // The elements #4186 names, and only those: the text color tables, the Base and Inverse tiles, the button and link rows,
-  // the Interactive blocks' header rows, the type sample's lines and the Durations table. Motion's own specimens at 380 and the Brand page's shape row run past
-  // their ground too; they are not this issue's, and are filed as their own (see the PR).
+  // the Interactive blocks' header rows, the type sample's lines and the Durations table. Motion's own specimens at 380 and
+  // the Brand page's shape row are #5286's, read below over their own scope.
   const SCOPE = '.sg-tcg, .sg-grid.sg-g3, .sg-trow, .sg-phd, .tsm-row, table.mo-ramp';
   // 1. What runs past its ground: every drawn element in scope inside a specimen ground, outside a scroll box, whose right
   //    edge is past the ground's content box. The outermost one is named; what it holds runs past with it.
-  const past = [];
-  for (const g of pane.querySelectorAll('.sg-ground')) {
-    if (!g.checkVisibility()) continue;
-    const gr = g.getBoundingClientRect();
-    const edge = gr.right - parseFloat(getComputedStyle(g).paddingRight) - parseFloat(getComputedStyle(g).borderRightWidth);
-    for (const n of g.querySelectorAll('*')) {
-      if (!n.checkVisibility() || n.closest('svg') || !n.closest(SCOPE)) continue;
-      let inScroll = false;
-      for (let a = n.parentElement; a && a !== g; a = a.parentElement) if (scrolls(a)) { inScroll = true; break; }
-      if (inScroll) continue;
-      const r = n.getBoundingClientRect();
-      if (r.width === 0 || r.right <= edge + 1 || past.some((p) => p.n.contains(n))) continue;
-      past.push({ n, by: Math.round(r.right - edge) });
+  //    #5286 runs the same read over its own scope: Motion's speed and preset controls, its ramp foot (the stagger note),
+  //    the spin line and the spring cards, and the Brand page's shape row.
+  const pastIn = (scope) => {
+    const past = [];
+    for (const g of pane.querySelectorAll('.sg-ground')) {
+      if (!g.checkVisibility()) continue;
+      const gr = g.getBoundingClientRect();
+      const edge = gr.right - parseFloat(getComputedStyle(g).paddingRight) - parseFloat(getComputedStyle(g).borderRightWidth);
+      for (const n of g.querySelectorAll('*')) {
+        if (!n.checkVisibility() || n.closest('svg') || !n.closest(scope)) continue;
+        let inScroll = false;
+        for (let a = n.parentElement; a && a !== g; a = a.parentElement) if (scrolls(a)) { inScroll = true; break; }
+        if (inScroll) continue;
+        const r = n.getBoundingClientRect();
+        if (r.width === 0 || r.right <= edge + 1 || past.some((p) => p.n.contains(n))) continue;
+        past.push({ n, by: Math.round(r.right - edge) });
+      }
     }
-  }
+    return past;
+  };
+  const past = pastIn(SCOPE);
+  const past5286 = pastIn('.mo-slowmo, .mo-ramp-foot, .mo-spin, .mo-spring-grid, .shp-items');
   // 2. Words broken mid-letter: a word's characters on more than one line. A sample line's words are its spaces' runs; a
   //    token path's are its segments, between dots and hyphens, where it may wrap.
   const broken = [];
@@ -31837,7 +31906,7 @@ const read4186 = () => {
   const fam = [...pane.querySelectorAll('[data-p3="faces-type-row"]')].find((r) => r.checkVisibility());
   const specs = fam ? [...pane.querySelectorAll('[data-p3="faces-type-row"] .mtbl-spec-t')].filter((x) => x.checkVisibility()) : [];
   return {
-    past: past.map((p) => `${say(p.n)} +${p.by}px`), broken, cut, lines,
+    past: past.map((p) => `${say(p.n)} +${p.by}px`), past5286: past5286.map((p) => `${say(p.n)} +${p.by}px`), broken, cut, lines,
     durations: table(pane.querySelector('table.mo-ramp')), families: table(fam?.closest('table')),
     specCut: specs.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
   };
@@ -31860,6 +31929,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       // 4186.2 (and the tiles' and rows' pills, which broke one segment to a line because their column was narrower than a
       // segment). MUTATION: the container query that stacks `.sg-tcg` (styles.css, #4186) dropped → this arm, by name, at 380.
       ok(g.past.length === 0, `${at}: #4186 nothing in a specimen ground runs past it, outside a scroll box (${g.past.length ? g.past.slice(0, 4).join('; ') : 'none'})`);
+      // #5286 (its items 1 and 3). MUTATIONS, each → this arm, by name, at 380: the spring grid's `min(190px,100%)` back to
+      // 190px (Motion); `.shp-field`'s `max-width:100%` dropped (Brand).
+      ok(g.past5286.length === 0, `${at}: #5286 Motion's speed and preset controls, stagger note, spin line and spring cards, and the Brand shape row, stay inside their ground (${g.past5286.length ? g.past5286.slice(0, 4).join('; ') : 'none'})`);
       ok(g.broken.length === 0, `${at}: #4186 no word in a type sample line, and no token-path segment in a specimen ground, breaks mid-letter (${g.broken.length ? g.broken.slice(0, 4).join('; ') : 'none'})`);
       // MUTATION: the header row's wrap (styles.css `.sg-phd`, #4186) dropped → this arm, by name, at 380 on Interactive.
       ok(g.cut.length === 0, `${at}: #4186 no token pill in an Interactive block's header row or a text color table is cut to fit (${g.cut.length ? g.cut.slice(0, 4).join('; ') : 'none'})`);

@@ -6184,7 +6184,7 @@ for (const [ROW, MEMBERS, STACKED] of [['checkbox-row', 6, true], ['radio-row', 
   if (STACKED) {
     const defs = w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>;
     const bool = Object.entries(defs).find(([k, d]) => d.type === 'BOOLEAN' && /^description/.test(k));
-    const text = Object.entries(defs).find(([k, d]) => d.type === 'TEXT' && /^description text/.test(k));
+    const text = Object.entries(defs).find(([k, d]) => d.type === 'TEXT' && /^↳ description text/.test(k));
     ok(!!bool && bool[1].defaultValue === false && !!text, `${ROW} rows3153/description: the set gains a description boolean, off by default, and its text property (${JSON.stringify(Object.keys(defs))})`);
   }
   const post = (await previewUpdate(w.host, [{ def: ROW, plans: newPlans }])).sets[0];
@@ -6305,7 +6305,7 @@ section('switch row — a set built before #5435 (owner decision A) takes the sp
   ok(shape.length === 0, `switch5435/structure: every member's row holds [textStack, controlCell], centered and space-between, the text column [label, description], the description hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: ${String(m.primaryAxisAlignItems)} [${kids(m).join(', ')}]`).join('; ') || `all ${MEMBERS}`})`);
   const defs = w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>;
   const bool = Object.entries(defs).find(([k, d]) => d.type === 'BOOLEAN' && /^description/.test(k));
-  const text = Object.entries(defs).find(([k, d]) => d.type === 'TEXT' && /^description text/.test(k));
+  const text = Object.entries(defs).find(([k, d]) => d.type === 'TEXT' && /^↳ description text/.test(k));
   ok(!!bool && bool[1].defaultValue === false && !!text, `switch5435/description: the set gains a description boolean, off by default, and its text property (${JSON.stringify(Object.keys(defs))})`);
   const post = (await previewUpdate(w.host, [{ def: ROW, plans: newPlans }])).sets[0];
   ok(post.counts.current === MEMBERS && post.handEdits.length === 0, `switch5435/current: the next dry run reads all ${MEMBERS} current (${JSON.stringify(post.counts)})`);
@@ -8150,8 +8150,8 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
     figmaProperties: {
       ...fpRest,
       variantAxes: ['placement', 'footer'],
-      texts: { ...tfp.texts, title: { part: 'title', default: 'Dialog title' } },
-      booleans: { header: tb.header, showTitle: { part: 'title', default: true, figmaName: 'show title', figmaOnly: true }, description: { part: 'description', default: false }, close: tb.close, dividers: tb.dividers },
+      texts: { title: { part: 'title', default: 'Dialog title', figmaName: '↳ title' }, description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' } },
+      booleans: { header: tb.header, showTitle: { part: 'title', default: true, figmaName: '↳ show title', figmaOnly: true }, description: { part: 'description', default: false, figmaName: '↳ description' }, close: tb.close, dividers: tb.dividers },
     },
   } as ComponentDef;
   const nowPlans = figmaAnatomySet(now, { swapTarget: SWAP_TARGET });
@@ -8169,10 +8169,10 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
   const SMALL = 'placement=center, footer=inline, size=small', LARGE = 'placement=center, footer=stacked, size=large';
   const MED = 'placement=center, footer=inline, size=medium', MED2 = 'placement=center, footer=stacked, size=medium';
   // The rebuilt def projects exactly the set main shipped: origin/main's `component-surface.json` records dialog at
-  // 24 members, sha256 529ad20a… over its sorted `name|stamp` rows (typed here, from that baseline; it was 5a835955… until #4057 moved main's Dialog projection, 17ff3a9b… until #4084, 529ad20a… until #2857 phase 2 rewrote its motion notes, 4891dd31… until #4974 added the header switch, and b34711e0… until #5475 reworded the alertdialog note, the only byte this pre-axis rebuild moves).
+  // 24 members, sha256 529ad20a… over its sorted `name|stamp` rows (typed here, from that baseline; it was 5a835955… until #4057 moved main's Dialog projection, 17ff3a9b… until #4084, 529ad20a… until #2857 phase 2 rewrote its motion notes, and 4891dd31… until #4974 added the header switch, b34711e0… until #5476 named its children with ↳, and a5e5542c… until #5475 reworded the alertdialog note, the only planned byte this pre-axis rebuild moves).
   const oldPlans = figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET });
   const oldSha = createHash('sha256').update(figmaAnatomySet(oldDef).map((x) => `${planComponentName(x)}|${planStamp(x)}`).sort().join('\n')).digest('hex');
-  ok(oldPlans.length === 24 && oldSha === 'af1dc41bde83d726ae99fb6247791cf9405ae32e4f1267ac91124226514d374f',
+  ok(oldPlans.length === 24 && oldSha === '9dd643893f61fec02a226f9e4bc2d1695d327c58dadc6e2165a2119f43464c49',
     `premise: the old def rebuilt here projects main's 24-member Dialog set exactly (${oldPlans.length}, ${oldSha.slice(0, 12)}…)`);
   ok(names.length === 24 && names.includes(SMALL) && names.includes(LARGE) && names.filter((n) => n.includes('size=')).length === 24,
     `premise: dialog holds the 24 members of the old set, ${SMALL} among them (${names.length})`);

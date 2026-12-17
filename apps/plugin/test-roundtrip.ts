@@ -1226,8 +1226,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     // #2317: the Password field drops TextField's trailing slot, so its panel is TextField's without the trailing
     // icon pair. The nested Button's `label` surfaces through the exposed instance, not as a property of this set.
     'password-field': { componentProps: ['placeholder', 'value', 'leading icon', '↳ swap leading icon', 'message'], switches: [] },
-    // #2888: the Search field adds the Figma-only label switch ahead of TextField's panel (Q?4 A).
-    'search-field': { componentProps: ['placeholder', 'value', 'label', 'leading icon', '↳ swap leading icon', 'trailing icon', '↳ swap trailing icon', 'message'], switches: [] },
+    // #2888 added the Figma-only label switch; since #5476 (Q5476.3 A) it follows the icon groups, as a switch with no children.
+    'search-field': { componentProps: ['placeholder', 'value', 'leading icon', '↳ swap leading icon', 'trailing icon', '↳ swap trailing icon', 'label', 'message'], switches: [] },
     'icon-button': { componentProps: ['swap icon'], switches: [] },
   };
   for (const [id, want] of Object.entries(CANON)) {
@@ -3568,11 +3568,11 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const read = (id: string, bare: string): unknown => { const i = insts.find((x) => x.id === id) as unknown as { componentProperties: Record<string, { value: unknown }> }; const k = Object.keys(i.componentProperties).find((x) => x.split('#')[0] === bare); return k ? i.componentProperties[k].value : undefined; };
   const edited = insts.find((x) => x.id === 'edited')!;
   ok(out.misses.length === 0 && out.instances === 3 && out.moved === 1 && out.rich === 1 && out.emptied === 1
-    && read('edited', 'body text') === 'Faster checkout by becoming a member.' && read('edited', 'body') === true && ((edited.children[0] as Node).children as Node[]).length === 0
-    && read('rich', 'rich body') === true && read('rich', 'body') === false && read('rich', 'body text') === OLD_COPY
+    && read('edited', '↳ body text') === 'Faster checkout by becoming a member.' && read('edited', 'body') === true && ((edited.children[0] as Node).children as Node[]).length === 0
+    && read('rich', 'rich body') === true && read('rich', 'body') === false && read('rich', '↳ body text') === OLD_COPY
     && read('emptied', 'body') === false && read('emptied', 'rich body') === false
-    && read('untouched', 'body text') === OLD_COPY && read('untouched', 'body') === true,
-    `#3225 fill: the edited text lands in body text and its old slot copy is cleared, the rich instance shows rich body and hides body, the emptied one hides body, and the untouched one keeps the defaults (${out.instances} carried, ${out.misses.length} misses${out.misses.length ? `: ${out.misses.join('; ')}` : ''})`);
+    && read('untouched', '↳ body text') === OLD_COPY && read('untouched', 'body') === true,
+    `#3225 fill: the edited text lands in ↳ body text and its old slot copy is cleared, the rich instance shows rich body and hides body, the emptied one hides body, and the untouched one keeps the defaults (${out.instances} carried, ${out.misses.length} misses${out.misses.length ? `: ${out.misses.join('; ')}` : ''})`);
 }
 
 // ── #3347 — PASSWORD FIELD'S LABEL ROW IS THE LABEL'S LINE, BUILT AND MEASURED ────────────────────────────────────

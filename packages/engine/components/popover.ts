@@ -272,14 +272,14 @@ export const popover: ComponentDef = {
   figmaProperties: {
     variantAxes: ['placement'],
     texts: {
-      title: { part: 'title', default: 'Popover title', figmaName: 'title text' },
+      title: { part: 'title', default: 'Popover title', figmaName: '↳ title text' },
     },
     booleans: {
       // #4974 (owner decision A, 2026-12-05): the whole header row, on by default. Figma-only: in code an empty header
       // is not rendered (the codeOnly note), so no prop stands for it.
       header: { part: 'header', default: true, figmaName: 'header', figmaOnly: true },
-      title: { part: 'title', default: true },
-      showClose: { part: 'close', default: true, figmaName: 'close' },
+      title: { part: 'title', default: true, figmaName: '↳ title' },
+      showClose: { part: 'close', default: true, figmaName: '↳ close' },
       footer: { part: 'footer', default: false },
     },
   },

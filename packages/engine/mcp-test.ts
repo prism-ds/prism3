@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { HANDSHAKE_PROBES, MCP_SERVERS } from './mcp-handshake-probes';
+import { refLegacyTheme } from './ref-legacy-fixture';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const V = 'io.modelcontextprotocol/protocolVersion';
@@ -1052,6 +1053,77 @@ await new Promise((r) => setTimeout(r, 3000));
     `#4467: with a brand, every component's values match the brand's own tokens: ${allColors} colors in ${brandModes.length} modes and ${allOthers} other tokens (wrong: ${allWrong.slice(0, 6).join(', ') || 'none'}${allWrong.length > 6 ? ` and ${allWrong.length - 6} more` : ''})`);
   ok(ceiling === 25_000 && over.length === 0,
     `#4467: every component's get_component result, brand-neutral and for a brand, is at most the 25,000 characters its description states (stated ${Number.isNaN(ceiling) ? 'nothing' : ceiling.toLocaleString('en-US')}; largest ${largest.toLocaleString('en-US')}; over: ${over.join(', ') || 'none'})`);
+}
+
+// ── #4637 (owner decision B, 2026-12-16): THE REFERENCE BRAND, SCORED AND RESOLVED WITH NO BRIEF ───────────────────
+// The reference brand has no design.md and no BrandInput, so `score_consumption` and `get_component` take its id,
+// "ref-legacy", where a BrandInput goes. THE ORACLE IS THE COMMITTED EMISSION (docs/34): `out/ref-legacy.tokens.json`
+// read off disk and walked by this block's own alias resolution, never the theme the server builds. A color leaf is its
+// `hex` (or its `rgba()` written as #rrggbbaa); the first mode is `$value`, every other mode its `modes.<mode>.$value`.
+// Typed here: the four modes, the root and the brand id.
+{
+  const REF_MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
+  const committed = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'out/ref-legacy.tokens.json'), 'utf8'));
+  const node = (path: string): any => path.split('.').reduce((n: any, k) => n?.[k], committed);
+  const hex8 = (v: unknown): unknown => {
+    const m = typeof v === 'string' ? v.match(/^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/) : null;
+    return m ? '#' + [m[1], m[2], m[3]].map((x) => (+x).toString(16).padStart(2, '0')).join('') + Math.round(+m[4] * 255).toString(16).padStart(2, '0') : v;
+  };
+  const resolveIn = (path: string, mode: string, hops = 0): unknown => {
+    const n = node(path);
+    if (!n || hops > 20) return undefined;
+    const v = mode === REF_MODES[0] ? n.$value : (n.$extensions?.prism3?.modes?.[mode]?.$value ?? n.$value);
+    const ref = typeof v === 'string' ? v.match(/^\{(.+)\}$/) : null;
+    return ref ? resolveIn(ref[1], mode, hops + 1) : n.$type === 'color' ? hex8(n.$extensions?.prism3?.hex ?? v) : v;
+  };
+
+  const sc = await server.call('score_consumption', { brand: 'ref-legacy', refs: ['color.text.primary', 'color.text.not-a-role'], pairs: [{ fg: 'text.primary', bg: 'background.primary' }] });
+  const con = sc.structuredContent?.consumption, ctr = sc.structuredContent?.contracts;
+  ok(!sc.isError && node('refds.color.text.primary') !== undefined && con?.valid === 1 && JSON.stringify(con?.invented) === '["color.text.not-a-role"]',
+    `#4637: score_consumption scores the reference brand by its id, "ref-legacy", with no BrandInput: a name its committed tokens hold is valid and an invented one is named (${sc.isError ? `refused: ${sc.content?.[0]?.text?.slice(0, 160)}` : JSON.stringify({ valid: con?.valid, invented: con?.invented })})`);
+  ok(!sc.isError && ctr?.checked === REF_MODES.length && (ctr?.unresolved ?? []).length === 0 && ctr?.vacuous !== true,
+    `#4637: score_consumption checks the reference brand's pairs in each of its ${REF_MODES.length} modes (${JSON.stringify({ checked: ctr?.checked, unresolved: ctr?.unresolved, vacuous: ctr?.vacuous })})`);
+
+  const gc = await server.call('get_component', { id: 'button', brand: 'ref-legacy' });
+  const view = gc.structuredContent ?? {};
+  const values: Record<string, unknown> = view.values ?? {};
+  const colorRefs = Object.keys(values).filter((k) => k.startsWith('color.')), otherRefs = Object.keys(values).filter((k) => !k.startsWith('color.'));
+  const wrong: string[] = [];
+  for (const ref of colorRefs) for (const m of REF_MODES) {
+    const want = String(resolveIn(`refds.${ref}`, m) ?? '').toLowerCase(), got = String((values[ref] as Record<string, string>)?.[m] ?? '').toLowerCase();
+    if (!want || got !== want) wrong.push(`${ref} ${m}: ${got || 'none'}, the committed tokens say ${want || 'nothing'}`);
+  }
+  for (const ref of otherRefs) {
+    const want = JSON.stringify(resolveIn(`refds.${ref}`, REF_MODES[0])), got = JSON.stringify(values[ref]);
+    if (want === undefined || got !== want) wrong.push(`${ref}: ${got}, the committed tokens say ${want}`);
+  }
+  ok(!gc.isError && view.brand?.id === 'ref-legacy' && view.brand?.root === 'refds' && JSON.stringify(view.brand?.modes) === JSON.stringify(REF_MODES)
+    && colorRefs.length >= 10 && otherRefs.length >= 5 && wrong.length === 0,
+    `#4637: get_component resolves the button for the reference brand by its id, and every value matches its committed tokens: ${colorRefs.length} colors in ${REF_MODES.length} modes and ${otherRefs.length} other tokens (brand ${JSON.stringify(view.brand ?? null)}; wrong: ${wrong.slice(0, 4).join('; ') || 'none'}${wrong.length > 4 ? ` and ${wrong.length - 4} more` : ''})`);
+
+  // #4637 (review of #5478, should-fix 1): the view is resolved with the reference brand's own settings, not only its
+  // values. The values arm above cannot see it, because the brand-neutral overlay roles exist in the reference tree too.
+  // The oracle is the reference THEME's outline interaction, and a map typed here from what each setting binds on a
+  // button's hover and press, never read off the export. BY-NAME MUTATION: in `mcp-components.ts`, resolve the reference
+  // brand with `{}` in place of `{ theme: brand.theme }` → this arm fails (it binds `overlay.*`).
+  {
+    const OUTLINE_REFS: Record<string, { want: RegExp; not: RegExp }> = {
+      'opaque-fill': { want: /^color\.interactive\.[a-z-]+\.hover-fill\.(hover|pressed)$/, not: /^color\.interactive\.[a-z-]+\.overlay\./ },
+      'overlay-neutral': { want: /^color\.interactive\.[a-z-]+\.overlay\.(hover|pressed)$/, not: /^color\.interactive\.[a-z-]+\.hover-fill\./ },
+    };
+    const setting = refLegacyTheme().outlineInteraction;
+    const rule = OUTLINE_REFS[setting];
+    const refs = Object.keys(values);
+    const want = rule ? refs.filter((r) => rule.want.test(r)) : [], stray = rule ? refs.filter((r) => rule.not.test(r)) : [];
+    ok(!gc.isError && setting === 'opaque-fill' && want.length >= 2 && stray.length === 0,
+      `#4637: get_component resolves the reference brand's button with its own outline interaction (${setting}): the hover and press bind ${want.join(', ') || 'nothing of it'}, and no ${setting === 'opaque-fill' ? 'overlay' : 'hover-fill'} role (stray: ${stray.join(', ') || 'none'})`);
+  }
+
+  const other = await server.callJson('score_consumption', { brand: 'aurora', refs: [] });
+  const otherGet = await server.callJson('get_component', { id: 'button', brand: 'not-a-brand' });
+  const named = (r: any, tool: string) => r.isError === true && r.payload?.error === `${tool} requires \`brand\`: a BrandInput object or "ref-legacy"`;
+  ok(named(other, 'score_consumption') && named(otherGet, 'get_component'),
+    `#4637: a brand id other than the reference brand's is refused, and the refusal names the one id a string may be (${JSON.stringify([other.payload?.error, otherGet.payload?.error])})`);
 }
 
 server.stop();

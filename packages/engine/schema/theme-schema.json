@@ -32,7 +32,7 @@
     },
     "customModes": {
       "type": "array",
-      "description": "OPTIONAL (Phase C1). User-added appearance modes. Each `{ name, base }` is a snapshot: when it is created, the per-mode input of the mode it starts from (`overrides`, `modeLevers`, `modeAnchors`, `surfaces`, `outlineHoverFill`) is copied under its own name, and from then on it stands alone. Later changes to that mode never reach it, and that mode may be turned off. `base` records which mode it started from (light or dark only, not hc/wireframe) and sets the appearance it derives with (same kind/family/mins). `name` must be a slug, unique, and not a reserved built-in mode. Custom modes are themselves customizable. Omit for none (byte-identical).",
+      "description": "User-added appearance modes. Each `{ name, base }` is a snapshot: when it is created, the per-mode input of the mode it starts from (`overrides`, `modeLevers`, `modeAnchors`, `surfaces`, `outlineHoverFill`) is copied under its own name, and from then on it stands alone. Later changes to that mode never reach it, and that mode may be turned off. `base` records which mode it started from (light or dark only, not hc/wireframe) and sets the appearance it derives with (same kind/family/mins). `name` must be a slug, unique, and not a reserved built-in mode. Custom modes are themselves customizable. Omit for none (byte-identical).",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -46,12 +46,12 @@
     },
     "overrides": {
       "type": "object",
-      "description": "OPTIONAL (Phase A1). Per-mode color overrides, keyed by mode name (a customizable mode — light/dark or a `customModes` name). Each mode maps a resolved role path (e.g. `text.primary`) to an EXISTING primitive step `{ palette, step }` (no raw colors). Applied AFTER generation; a tuned pick that misses the role's contrast min still applies but is WARNED (never blocked). Deep-validated by brandTheme() at resolve time (mode is customizable + generated; palette/step exist); the schema enforces the object shape. Omit for none (byte-identical).",
+      "description": "Per-mode color overrides, keyed by mode name (a customizable mode — light/dark or a `customModes` name). Each mode maps a resolved role path (e.g. `text.primary`) to an EXISTING primitive step `{ palette, step }` (no raw colors). Applied AFTER generation; a tuned pick that misses the role's contrast min still applies but is WARNED (never blocked). Deep-validated by brandTheme() at resolve time (mode is customizable + generated; palette/step exist); the schema enforces the object shape. Omit for none (byte-identical).",
       "additionalProperties": true
     },
     "modeAnchors": {
       "type": "object",
-      "description": "OPTIONAL (Phase A2b). Per-mode interactive anchor overrides, keyed by mode name (a customizable mode). Each mode maps an interactive column ('primary' / 'destructive' / an accent name) to a palette step number that re-anchors that column's whole fill (rest/hover/pressed/on-fill all re-derive, still floor-gated). Deep-validated by brandTheme() at resolve time; the schema enforces the object shape. Omit for none (byte-identical).",
+      "description": "Per-mode interactive anchor overrides, keyed by mode name (a customizable mode). Each mode maps an interactive column ('primary' / 'destructive' / an accent name) to a palette step number that re-anchors that column's whole fill (rest/hover/pressed/on-fill all re-derive, still floor-gated). Deep-validated by brandTheme() at resolve time; the schema enforces the object shape. Omit for none (byte-identical).",
       "additionalProperties": true
     },
     "modePalettes": {
@@ -65,7 +65,7 @@
     },
     "modeLevers": {
       "type": "object",
-      "description": "OPTIONAL (Phase D). Per-mode NON-COLOR lever overrides, keyed by a customizable mode name (light/dark or a `customModes` name). Each mode may override a lever the engine RE-DERIVES for it: `radius` (scale 0=sharp…1=default…2=soft), `tempo`, `density`, `families`, `weights`, `lineHeights`, `letterSpacings`, `easings`, `shadow`, `typeSizes`. NOT `typeScale` — it shifts heading rungs and stays brand-wide. Distinct from the GLOBAL `radiusScale` (the baseline every mode inherits). Deep-validated by brandTheme() at resolve time (mode customizable + generated; radius in [0,2]). Omit for none (byte-identical).",
+      "description": "Per-mode NON-COLOR lever overrides, keyed by a customizable mode name (light/dark or a `customModes` name). Each mode may override a lever the engine RE-DERIVES for it: `radius` (scale 0=sharp…1=default…2=soft), `tempo`, `density`, `families`, `weights`, `lineHeights`, `letterSpacings`, `easings`, `shadow`, `typeSizes`. NOT `typeScale` — it shifts heading rungs and stays brand-wide. Distinct from the GLOBAL `radiusScale` (the baseline every mode inherits). Deep-validated by brandTheme() at resolve time (mode customizable + generated; radius in [0,2]). Omit for none (byte-identical).",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
@@ -343,12 +343,12 @@
     "strictInteractiveContrast": {
       "type": "boolean",
       "default": false,
-      "description": "OPTIONAL, OPT-IN (off by default). Off keeps primary's vivid brand ink on the inverse filled button (AA at rest; transient hover/pressed an accepted exemption). `true` swaps it to the neutral high-contrast extreme so every state clears AA. Inverse primary on-fill only. Full note in the lever manifest."
+      "description": "Off keeps primary's vivid brand ink on the inverse filled button (AA at rest; transient hover/pressed an accepted exemption). `true` swaps it to the neutral high-contrast extreme so every state clears AA. Inverse primary on-fill only. Full note in the lever manifest."
     },
     "statusSubtleInks": {
       "type": "boolean",
       "default": false,
-      "description": "OPTIONAL, OPT-IN (off by default). On emits the muted status and brand inks, `text.<status>-subtle` and `icon.<status>-subtle` and their `inverse.` forms, at 3:1 on the page. Off emits none of them: no component reads them. The `foreground.<status>-subtle` tints are emitted either way. An override aimed at a subtle ink while off is refused. Full note in the lever manifest."
+      "description": "On emits the muted status and brand inks, `text.<status>-subtle` and `icon.<status>-subtle` and their `inverse.` forms, at 3:1 on the page. Off emits none of them: no component reads them. The `foreground.<status>-subtle` tints are emitted either way. An override aimed at a subtle ink while off is refused. Full note in the lever manifest."
     },
     "accentPalette": {
       "type": "string",
@@ -389,7 +389,7 @@
     "motionPersonality": {
       "type": "object",
       "additionalProperties": false,
-      "description": "OPTIONAL — the disciplined 6th input. Brand motion character. `tempo` scales the generated duration ramp; each reduce-motion twin is always derived, a short fade of min(full, 100ms).",
+      "description": "Brand motion character. `tempo` scales the generated duration ramp; each reduce-motion twin is always derived, a short fade of min(full, 100ms).",
       "properties": {
         "tempo": {
           "type": "string",
@@ -676,7 +676,7 @@
         { "type": "boolean" },
         { "type": "array", "items": { "$ref": "#/$defs/gradient" } }
       ],
-      "description": "OPTIONAL, OPT-IN (off by default — most systems abstain). `true` ships one default brand gradient (primary.600→primary.350, linear); an array ships exactly the listed gradients. Stop colors alias the color ramp; OKLCH interpolation by default; materializes as a Figma Paint Style (only stop colors bind)."
+      "description": "`true` ships one default brand gradient (primary.600→primary.350, linear); an array ships exactly the listed gradients. Stop colors alias the color ramp; OKLCH interpolation by default; materializes as a Figma Paint Style (only stop colors bind)."
     },
     "density": {
       "type": "string",

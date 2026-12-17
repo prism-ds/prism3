@@ -577,7 +577,7 @@ section('kept/edges — a kept instance gone from the file, and a row component 
 
 section('stopped/text — a Banner set that stops part-way still fills each body whose properties exist, and names the rest (#3697 H1)');
 {
-  // The slot-text half of H1. The new properties (`body text`, `rich body`, `body`) are the SET's, added after the member
+  // The slot-text half of H1. The new properties (`↳ body text`, `rich body`, `body`) are the SET's, added after the member
   // pass, and the `body` slot is renamed `richBody` in every member BEFORE that pass. So a stop either comes after the
   // properties exist, and every captured instance is filled (one skipped is content lost: the capture is in memory
   // only), or comes inside the pass, and none can be: each is then a named miss, never silent. Carrying the second
@@ -602,7 +602,7 @@ section('stopped/text — a Banner set that stops part-way still fills each body
   };
   // The shim declares no property on the base's nested Button and FlushIconButton, so their overrides report themselves.
   const harness = (m: string): boolean => /^(close|action)\.nestOverrides -> (swap icon|label) \(no (INSTANCE_SWAP|TEXT) property/.test(m);
-  /** One run: every member holds one placed instance whose body text was edited, and the host throws on the third write
+  /** One run: every member holds one placed instance whose ↳ body text was edited, and the host throws on the third write
    *  of `key` (the in-progress mark: inside the pass; the stamp: after the properties). */
   const run = async (key: string, opts: { hangAt?: number } = {}) => {
     const target: UpdateTarget = { def: 'banner', plans: figmaAnatomySet(banner, { swapTarget: SWAP_TARGET }) };
@@ -638,8 +638,8 @@ section('stopped/text — a Banner set that stops part-way still fills each body
       };
     }
     const pre = await previewUpdate(w.host, [target]);
-    const bodyText = (inst: (typeof placed)[number]): Val | undefined => Object.entries(inst._vals).find(([k]) => k.split('#')[0] === 'body text')?.[1];
-    const hasProp = (): boolean => Object.keys(defs()).some((k) => k.split('#')[0] === 'body text');
+    const bodyText = (inst: (typeof placed)[number]): Val | undefined => Object.entries(inst._vals).find(([k]) => k.split('#')[0] === '↳ body text')?.[1];
+    const hasProp = (): boolean => Object.keys(defs()).some((k) => k.split('#')[0] === '↳ body text');
     // A close (#3762): the member yield never resolves, so the run goes no further and nothing after the pass runs.
     if (opts.hangAt) {
       let yields = 0;
@@ -655,18 +655,18 @@ section('stopped/text — a Banner set that stops part-way still fills each body
   // After the pass: the stop lands on the third member's stamp, which is written after the set's properties.
   const after = await run(STAMP_KEY);
   ok(after.pre.sets[0].slotTextMigration?.instances.length === after.placed.length && !!after.o?.stopped && after.hasProp,
-    `premise: the dry run captured every edited body, and the set stopped after its properties were added (${after.pre.sets[0].slotTextMigration?.instances.length} captured of ${after.placed.length}; ${after.o?.stopped}; body text ${after.hasProp ? 'present' : 'absent'})`);
+    `premise: the dry run captured every edited body, and the set stopped after its properties were added (${after.pre.sets[0].slotTextMigration?.instances.length} captured of ${after.placed.length}; ${after.o?.stopped}; ↳ body text ${after.hasProp ? 'present' : 'absent'})`);
   const wrong = after.placed.filter((p, i) => after.bodyText(p) !== `Edited ${i + 1}` || p._own.length !== 0).map((p) => p.name);
   ok(wrong.length === 0 && after.o?.carriedText?.moved === after.placed.length && after.o.carriedText.misses.length === 0,
-    `stopped/text after the pass filled: every instance's edited text is in "body text" and its old slot copy cleared (${JSON.stringify(after.o?.carriedText)}; wrong: ${wrong.join(', ') || 'none'})`);
+    `stopped/text after the pass filled: every instance's edited text is in "↳ body text" and its old slot copy cleared (${JSON.stringify(after.o?.carriedText)}; wrong: ${wrong.join(', ') || 'none'})`);
 
   const rawText = (after.w.set().getSharedPluginData as (ns: string, k: string) => string)('prism3', 'slotTextCarry');
   ok(rawText === '', `stopped/text after the pass keeps nothing: every body filled, so no capture is left on the set (${rawText.length} chars)`);
 
   // Inside the pass: the stop lands on the third member's in-progress mark, before the set has any of the new properties.
   const inside = await run(UPDATING_KEY);
-  ok(!!inside.o?.stopped && !inside.hasProp, `premise: the set stopped inside its member pass, before "body text" was added (${inside.o?.stopped})`);
-  const named = inside.placed.filter((p) => (inside.o?.content ?? []).some((l) => l.startsWith(`banner instance "${p.name}": has no "body text" property`))).length;
+  ok(!!inside.o?.stopped && !inside.hasProp, `premise: the set stopped inside its member pass, before "↳ body text" was added (${inside.o?.stopped})`);
+  const named = inside.placed.filter((p) => (inside.o?.content ?? []).some((l) => l.startsWith(`banner instance "${p.name}": has no "↳ body text" property`))).length;
   ok(named === inside.placed.length && inside.o?.carriedText?.moved === 0,
     `stopped/text inside the pass named: each instance whose body could not be carried is a miss naming it, not skipped silently (${named} of ${inside.placed.length} named; ${JSON.stringify(inside.o?.carriedText?.misses.slice(0, 2))})`);
   // #3761: the next run carries those bodies. Every member's slot is already renamed, so only a capture kept on the set
@@ -678,16 +678,16 @@ section('stopped/text — a Banner set that stops part-way still fills each body
   };
   const next = await rerun(inside);
   ok(!next.o?.stopped && next.wrong.length === 0 && (next.o?.carriedText?.moved ?? 0) === inside.placed.length,
-    `stopped/text inside the pass carried next run: the next run puts each instance's edited text into "body text" (${next.o?.stopped ?? 'finished'}; ${JSON.stringify(next.o?.carriedText)}; wrong: ${next.wrong.join(', ') || 'none'})`);
+    `stopped/text inside the pass carried next run: the next run puts each instance's edited text into "↳ body text" (${next.o?.stopped ?? 'finished'}; ${JSON.stringify(next.o?.carriedText)}; wrong: ${next.wrong.join(', ') || 'none'})`);
   const settled = await previewUpdate(inside.w.host, [inside.target]);
   ok(!settled.sets[0].slotTextMigration, `stopped/text converge: once carried, the next dry run has nothing left to carry (${settled.sets[0].slotTextMigration?.instances.length ?? 0})`);
 
   // #3762, the text half: the plugin closed inside the member pass. Mutation: as above → `closed/text carried next run`.
   const closed = await run(UPDATING_KEY + ':never', { hangAt: 3 });
-  ok(closed.yields >= 3 && !closed.hasProp, `premise: the run was closed inside its member pass, before "body text" was added (${closed.yields} yields)`);
+  ok(closed.yields >= 3 && !closed.hasProp, `premise: the run was closed inside its member pass, before "↳ body text" was added (${closed.yields} yields)`);
   const after2 = await rerun(closed);
   ok(!after2.o?.stopped && after2.wrong.length === 0,
-    `closed/text carried next run: after a close, the next run puts each instance's edited text into "body text" (${after2.o?.stopped ?? 'finished'}; ${JSON.stringify(after2.o?.carriedText)}; wrong: ${after2.wrong.join(', ') || 'none'})`);
+    `closed/text carried next run: after a close, the next run puts each instance's edited text into "↳ body text" (${after2.o?.stopped ?? 'finished'}; ${JSON.stringify(after2.o?.carriedText)}; wrong: ${after2.wrong.join(', ') || 'none'})`);
 }
 
 // ---- kept: the size bound and a malformed entry (#3796 review B1, B2) -------------------------------------------------

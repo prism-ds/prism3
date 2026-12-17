@@ -338,22 +338,22 @@ Keyed by `type`, `intent`, `state`.
 ### Nesting and properties
 
 - `row/leadCell/indicatorCell/checkGlyph` nests `icon/check`
-- `row/leadCell/leadingVisual` is a swap slot, property `↳ swap leading icon`, shown by `leading icon`
+- `row/leadCell/leadingVisual` is a swap slot, property `↳ swap leading icon`, shown by `↳ leading icon`
 - `row/focusRing` nests `focus-ring` at `surface=default`
 - `row/trailCell/chevronGlyph` nests `icon/chevron-right`
 
 | Property | Type | Default |
 | --- | --- | --- |
 | `label` | text | `Menu item` |
-| `description text` | text | `Supporting text` |
-| `shortcut text` | text | `⌘K` |
 | `leading` | boolean | `false` |
-| `indicator` | boolean | `false` |
-| `checked` | boolean | `false` |
-| `leading icon` | boolean | `true` |
+| `↳ indicator` | boolean | `false` |
+| `↳ checked` | boolean | `false` |
+| `↳ leading icon` | boolean | `true` |
 | `↳ swap leading icon` | instance swap | — |
 | `description` | boolean | `false` |
+| `↳ description text` | text | `Supporting text` |
 | `shortcut` | boolean | `false` |
+| `↳ shortcut text` | text | `⌘K` |
 
 ---
 

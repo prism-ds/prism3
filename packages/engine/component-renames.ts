@@ -162,11 +162,17 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'textarea', kind: 'property', property: 'character count', issue: 5424 },
   // #5475 (owner decision Q5475.2 A, 2026-12-16): Dialog's `show title` and `description` switches are replaced by its
   // `title` variant axis. Its members gain `title=title`, the first value, as any added axis does. The title's text
-  // property is renamed `title text` in place, so a placed dialog keeps the title typed into it and the panel holds one
+  // property is renamed `↳ title text` (a child of the `header` switch, #5476) in place, so a placed dialog keeps the title typed into it and the panel holds one
   // property named `title`.
   { def: 'dialog', kind: 'property', property: 'show title', issue: 5475 },
   { def: 'dialog', kind: 'property', property: 'description', issue: 5475 },
-  { def: 'dialog', kind: 'property-rename', from: 'title', to: 'title text', issue: 5475 },
+  { def: 'dialog', kind: 'property-rename', from: 'title', to: '↳ title text', issue: 5475 },
+  // #5476 named the two switches with a leading `↳ `, as the header's children, and the title text `↳ title`. A file
+  // updated with those names drops the switches and renames the title text in place, as above. The texts stay the
+  // `header` switch's children, so they keep the `↳ ` (`↳ description text` keeps its #5476 name).
+  { def: 'dialog', kind: 'property', property: '↳ show title', issue: 5475 },
+  { def: 'dialog', kind: 'property', property: '↳ description', issue: 5475 },
+  { def: 'dialog', kind: 'property-rename', from: '↳ title', to: '↳ title text', issue: 5475 },
   // #2343 PR 3 — the provider logos' kinds renamed, `card/` → `payment/` (Q780 A) and `wallet/` → `logo/` (Q783 A), as the
   // owner's artwork replaced the placeholders. Each mark is a single component, `provider-logo/<kind>/<name>`, so an update
   // renames the component in place and every instance keeps it. A wallet lockup was the logo in one ink; its black
@@ -190,7 +196,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // instance keeps what it holds in the slot. The update then carries each instance's body across (`slot-text`).
   { def: 'banner', kind: 'part', from: 'body', to: 'richBody', issue: 3225 },
   { def: 'banner', kind: 'property-rename', from: 'body', to: 'richBody', issue: 3225 },
-  { def: 'banner', kind: 'slot-text', slot: 'body', text: 'placeholder', property: 'body text', show: 'rich body', hide: 'body', issue: 3225 },
+  { def: 'banner', kind: 'slot-text', slot: 'body', text: 'placeholder', property: '↳ body text', show: 'rich body', hide: 'body', issue: 3225 },
   // #3392 (owner decision 2026-11-04) — Banner's `width` axis is named for what it changes, the corners and which sides
   // are edged: `edge`, with `full` spelled `full-bleed`. The value entry names the NEW axis, since an axis rename applies
   // first, so a member built at `width=full` lands on `edge=full-bleed` and keeps its id and every placed instance.
@@ -261,6 +267,23 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // carries each placed item's label into NavItem's own `label`. Anything else set on the nested link (its trailing
   // icon, used as a has-children chevron) has no place on a horizontal Nav item and is listed by name.
   { def: 'nav-item', kind: 'nest-text', nest: 'link', from: 'label', to: 'label', issue: 5094 },
+  // #5476 (owner decisions Q5476.1–.5 A, 2026-12-16) — a property that a switch shows or hides is named with a leading
+  // `↳ `, so the panel reads it as that switch's child. Renamed in place, so every placed instance keeps its values. An
+  // update renames and never reorders: Figma has no reorder call, so an existing set keeps its panel order (the owner
+  // reorders those by hand) and only a set built fresh takes the grouped order.
+  ...([
+    ['field-label', 'required marker'],
+    ['checkbox-row', 'description text'],
+    ['radio-row', 'description text'],
+    ['switch-row', 'description text'],
+    ['dialog', 'description text'], ['dialog', 'close'],
+    ['progress', 'label text'], ['progress', 'value text'], ['progress', 'complete value text'],
+    ['banner', 'title text'], ['banner', 'body text'], ['banner', 'link'],
+    ['slider', 'value text'], ['slider', 'range text'], ['slider', 'min label'], ['slider', 'milestone'], ['slider', 'max label'],
+    ['popover', 'title'], ['popover', 'title text'], ['popover', 'close'],
+    ['menu-item', 'indicator'], ['menu-item', 'checked'], ['menu-item', 'leading icon'], ['menu-item', 'description text'], ['menu-item', 'shortcut text'],
+    ['menu-group', 'heading text'],
+  ] as const).map(([def, from]) => ({ def, kind: 'property-rename', from, to: `↳ ${from}`, issue: 5476 }) as const),
 ];
 
 /** The ledger's slot entry for `def`, if its rows moved into a native slot (#2649). */
@@ -475,6 +498,8 @@ export const slotTextUnclaimed = (before: AxesBaseline, after: AxesBaseline, sib
     if (!Object.values(b.properties).includes('SLOT')) continue;
     for (const t of texts) {
       if (b.properties[t] === 'TEXT' || after[def].properties![t] !== 'TEXT') continue;
+      // A TEXT property renamed in place (#5476) is the base's own property under a new name, not copy moved out of a slot.
+      if (ledger.some((r) => r.def === def && r.kind === 'property-rename' && r.to === t && b.properties![r.from] === 'TEXT')) continue;
       if (!ledger.some((r) => r.def === def && r.kind === 'slot-text' && r.property === t))
         bad.push(`${def}: the TEXT property '${t}' is new beside a native slot that placed instances already fill — needs { def: '${def}', kind: 'slot-text', slot, text, property: '${t}', show, hide, issue } so an update carries each edited slot's text into it`);
     }

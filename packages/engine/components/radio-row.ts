@@ -483,7 +483,7 @@ export const radioRow: ComponentDef = {
       // option (voice-standard §1 recessive).
       label: { part: 'label', default: 'Radio option' },
       // DRAFT copy (#3153): the description's placeholder, Dialog's.
-      description: { part: 'description', default: 'Supporting text', figmaName: 'description text' },
+      description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
     },
     // No `swaps` — the Row nests `radio-control` and exposes its selection/state (the def picks the
     // control, the consumer drives it), and the dot gated by `presentWhen` lives in that atom now. No

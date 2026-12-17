@@ -49,6 +49,8 @@
  *   · size/one member (#3418): a set member that will not fit in a chunk alone is a thrown error naming it
  *   · size/pages (#3414): no chunk script carries the file taxonomy, so a new component page costs a chunk nothing;
  *     each set is placed once, by its own script, before its first chunk
+ *   · font preload/<custom mode's own family|brand twins> (#5378): a paste over bound styles loads the faces Apply Theme
+ *     preloads beside the text plan's, so the host refuses no family write
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { figmaAnatomySet, componentDefs } from '@prism3/engine/components';
@@ -945,6 +947,54 @@ await section('font cut spelling', async () => {
   const planned = themePlans(brand).fontPlan.flatMap((c) => c.rows.filter((r) => pairs.has(r.name)).flatMap((r) => r.valuesByMode)).filter((v) => typeof v === 'string' && / /.test(v)).length;
   ok(read.length > 0 && planned > 0, `font cut spelling: premise — the engine plans ${planned} multi-word cut values, which this host spells without the space (${read.length} cut values read)`);
   ok(read.length > 0 && wrong.length === 0, `font cut spelling/after the font step: every cut variable names a style its family has (${wrong.length} not: ${JSON.stringify(wrong.slice(0, 3))})`);
+});
+
+/* ── font preload (#5378): the paste's write steps load a custom mode's own family and the brand twins' faces ── */
+await section('font preload', async () => {
+  // The old layout (Brand B a custom mode in `core`) with Brand B's display and title on a face no other brand in the file
+  // uses (Urbanist, typed here so the arm doesn't lean on the example's faces, docs/34). The house brand alone is pasted
+  // first, so text styles bind the family; then the old layout's paste writes Urbanist into Brand B's mode of that row,
+  // which re-resolves the bound styles. The shim refuses a write over a style whose font this script never loaded, and
+  // `runScript` empties the loaded set per script, as a fresh plugin run does. THE ORACLE is the host's refusal, not
+  // `modeFamilyFaces`. Mutation: `faces` dropped from the write steps' data in `mcp-paste.ts`, or `d.faces` from
+  // `writeStep`'s preload → `font preload/custom mode's own family`.
+  const { customModes: _c, modePalettes: _p, modeLevers: _l, ...rest } = structuredClone((exampleBrands as Record<string, BrandInput>).prism3) as BrandInput & Record<string, any>;
+  const drop = (o: Record<string, unknown> | undefined) => o && Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('brand-b')));
+  const alone = { ...rest, overrides: drop(rest.overrides), surfaces: drop(rest.surfaces) } as BrandInput;
+  const base = structuredClone((exampleBrands as Record<string, BrandInput>).prism3) as BrandInput & Record<string, any>;
+  const rename = (o: Record<string, unknown> | undefined) => {
+    if (!o) return o;
+    const { 'brand-b-light': light, 'brand-b-dark': _dark, ...others } = o;
+    return light === undefined ? others : { ...others, 'brand-b': light };
+  };
+  const levers = rename(base.modeLevers) as Record<string, any> | undefined;
+  const old = {
+    ...base, customModes: [{ name: 'brand-b', base: 'light' }], modePalettes: rename(base.modePalettes), overrides: rename(base.overrides), surfaces: rename(base.surfaces),
+    modeLevers: { ...levers, 'brand-b': { ...levers?.['brand-b'], families: { display: 'Urbanist', title: 'Urbanist' } } },
+  } as BrandInput;
+  const tp = themePlans(old).textPlan;
+  const cuts = [...new Set(tp.filter((r) => r.fontFamilyVar === 'pds3/core/font/family/display').map((r) => r.fontStyle))];
+  const f = fresh();
+  f.faces = [...allFaces([alone, old]), ...cuts.map((style) => ({ family: 'Urbanist', style }))];
+  const r0 = await runAll(writes(alone), f);
+  const r1 = await runAll(writes(old), f);
+  const bad = [...r0, ...r1].filter((r) => !r.ok).map((r) => `${r.kind}: ${J(r.refused?.slice(0, 2) ?? r.threw ?? r.misses?.slice(0, 2))}`);
+  ok(cuts.length > 0, `font preload: premise — the display family's styles set ${J(cuts)}, so Brand B's Urbanist re-resolves bound styles`);
+  ok(r0.length > 0 && r1.length > 0 && bad.length === 0,
+    `font preload/custom mode's own family (#5378): the old layout's paste over bound styles loads Brand B's own family first, and Figma refuses no write (${bad.length} step(s) not ok: ${J(bad.slice(0, 2))})`);
+
+  // The brand layer (Q-BL5 A): Brand B a brand of its own, its display and title on Urbanist in both of its modes, so the
+  // brand twins' step writes Urbanist into the `brand` family twin the bound styles resolve through (the shim follows the
+  // alias, `file-shim.ts`). Mutation: `faces` dropped from the brand twins' data → `font preload/brand twins`.
+  const two = structuredClone((exampleBrands as Record<string, BrandInput>).prism3) as BrandInput & Record<string, any>;
+  for (const m of ['brand-b-light', 'brand-b-dark']) two.modeLevers = { ...two.modeLevers, [m]: { ...two.modeLevers?.[m], families: { display: 'Urbanist', title: 'Urbanist' } } };
+  const g = fresh();
+  g.faces = [...allFaces([alone, two]), ...cuts.map((style) => ({ family: 'Urbanist', style }))];
+  const s0 = await runAll(writes(alone), g);
+  const s1 = await runAll(writes(two), g);
+  const badB = [...s0, ...s1].filter((r) => !r.ok).map((r) => `${r.kind}: ${J(r.refused?.slice(0, 2) ?? r.threw ?? r.misses?.slice(0, 2))}`);
+  ok(s0.length > 0 && s1.length > 0 && badB.length === 0,
+    `font preload/brand twins (#5378): a second brand's own family pasted over bound styles is loaded by the brand twins' step, and Figma refuses no write (${badB.length} step(s) not ok: ${J(badB.slice(0, 2))})`);
 });
 
 console.log(`${failed ? `\n${failed} FAILED` : '\nmcp-paste: all assertions pass'} — ${executed} assertions executed`);

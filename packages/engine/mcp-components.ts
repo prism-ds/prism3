@@ -88,10 +88,11 @@ export type ComponentView = Record<string, unknown>;
  * may bind, what its props hold and how to write them, when to use it and when not, its partners, and its motion. `brand` adds the brand's names and values.
  * `undefined` when no registered def has the id.
  */
-export const getComponent = (defs: readonly ComponentDef[], id: string, brand?: { input: BrandInput; theme: Theme; tree: unknown }): ComponentView | undefined => {
+export const getComponent = (defs: readonly ComponentDef[], id: string, brand?: { input: BrandInput | null; theme: Theme; tree: unknown }): ComponentView | undefined => {
   const d = defs.find((x) => x.id === id);
   if (!d) return undefined;
-  const entry = exportComponentDefs([d], brand ? { brand: brand.input } : {}).components[d.id];
+  // #4637: a null `input` is the reference brand, which has no BrandInput: its specs resolve against its theme alone.
+  const entry = exportComponentDefs([d], brand ? (brand.input ? { brand: brand.input } : { theme: brand.theme }) : {}).components[d.id];
   const def = entry.def as Record<string, any>;
   const spec = entry.spec;
   const parts = spec ? partsOf(spec) : Object.entries(d.anatomy?.parts ?? {}).map(([part, p]) => ({ part, kind: p.kind, tokens: {} }));

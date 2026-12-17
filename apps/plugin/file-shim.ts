@@ -145,10 +145,23 @@ export class FileShim {
         // #680: writing a family a text style is bound to makes the host re-resolve that style, and a face
         // not loaded IN THIS RUN throws. This is why every paste step preloads fonts: a `use_figma` call is
         // a fresh run (`runScript` clears `loaded`), so a face loaded by an earlier script does not count.
+        //   #5378: and through an alias. A style bound to a row that aliases this variable in any mode (a `brand` twin,
+        //   #4472) resolves through it, so the write re-resolves that style too. Through an alias, only a face the host
+        //   HAS is refused unloaded: one it lacks no preload can load, and Apply Theme reports it as a font gap and writes
+        //   the theme anyway (`brandFontGaps`), which `test-prune-hold.ts` and `test-agent-bridge.ts` hold.
         if (!alias && t === 'STRING') {
+          const reaches = (id: string | undefined, seen = new Set<string>()): boolean => {
+            if (!id || seen.has(id)) return false;
+            if (id === this.id) return true;
+            seen.add(id);
+            const from = shim.vars.find((x) => x.id === id);
+            return Object.values(from?.valuesByMode ?? {}).some((x: any) => x?.type === 'VARIABLE_ALIAS' && reaches(x.id, seen));
+          };
           for (const st of shim.styles.text) {
-            if (st.boundVariables.fontFamily?.id !== this.id) continue;
+            const direct = st.boundVariables.fontFamily?.id === this.id;
+            if (!direct && !reaches(st.boundVariables.fontFamily?.id)) continue;
             const face = `${value}|${st.fontName.style}`;
+            if (!direct && !shim.faces.some((x) => x.family === value && x.style === st.fontName.style)) continue;
             if (!shim.loaded.has(face)) throw new Error(`in setValueForMode: Cannot write to node with unloaded font "${value} ${st.fontName.style}"`);
           }
         }

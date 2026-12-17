@@ -64,6 +64,7 @@
     "82": [],
     "83": ["button", "button-destructive", "button-neutral", "toggle-button"],
     "84": [],
-    "85": ["switch-row"]
+    "85": ["switch-row"],
+    "86": ["banner", "checkbox-row", "dialog", "field-label", "menu-group", "menu-item", "popover", "progress", "radio-row", "search-field", "slider", "switch-row"]
   }
 }

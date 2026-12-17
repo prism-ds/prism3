@@ -4690,13 +4690,13 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const named = (name: string) => Object.keys(pdefs).filter((k) => k.split('#')[0] === name);
   const tkey = named('title');
   const perValue = TITLES.map((v) => members.filter((m) => titleOf(m) === v).length);
-  const switches = ['show title', 'description'].filter((n) => named(n).some((k) => pdefs[k].type === 'BOOLEAN'));
-  const text = named('title text');
+  const switches = ['show title', 'description', '↳ show title', '↳ description'].filter((n) => named(n).some((k) => pdefs[k].type === 'BOOLEAN'));
+  const text = named('↳ title text');
   ok(r.misses.length === 0 && tkey.length === 1 && pdefs[tkey[0]].type === 'VARIANT'
     && JSON.stringify([...(pdefs[tkey[0]].variantOptions ?? [])].sort()) === JSON.stringify([...TITLES].sort())
     && perValue.every((n) => n === 4) && switches.length === 0
     && text.length === 1 && pdefs[text[0]].type === 'TEXT' && pdefs[text[0]].defaultValue === 'Dialog title',
-    `dialog title property (#5475): the set has one property named 'title', a VARIANT valued ${TITLES.join(', ')}, 4 centered members at each; no 'show title' or 'description' switch; the title's text is the TEXT property 'title text' (${JSON.stringify(tkey.map((k) => pdefs[k]))}; ${perValue.join('/')}; switches [${switches.join(', ')}]; text [${text.join(', ')}]; misses ${r.misses[0] ?? 'none'})`);
+    `dialog title property (#5475): the set has one property named 'title', a VARIANT valued ${TITLES.join(', ')}, 4 centered members at each; no 'show title' or 'description' switch; the title's text is the TEXT property '↳ title text', a child of the header switch (#5476) (${JSON.stringify(tkey.map((k) => pdefs[k]))}; ${perValue.join('/')}; switches [${switches.join(', ')}]; text [${text.join(', ')}]; misses ${r.misses[0] ?? 'none'})`);
 
   // What each value draws, and nothing more: no layer in the title box is hidden, at any value.
   const DRAWS: Record<string, string[]> = { title: ['title'], both: ['title', 'description'], description: ['description'], none: [] };
