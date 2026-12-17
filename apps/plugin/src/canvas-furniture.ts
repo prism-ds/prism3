@@ -485,12 +485,14 @@ const templatePicker = (api: Pick<FurnitureApi, 'root'>): ((type: string, name: 
  *  named exactly `scrim` and carrying its member stamp. Not `templatePicker`'s any-case rule: a designer's own `Scrim`
  *  is common in product files, and drawing it behind Dialog's examples would hide the missing-Scrim line. A file with no
  *  Prism3 Scrim counts it as missing. */
-const prism3Scrim = (api: Pick<FurnitureApi, 'root'>): XNode | undefined =>
-  (api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly XNode[]).find((n) => {
-    if (n.type !== 'COMPONENT' || n.name !== SCRIM_DEF) return false;
-    const m = { id: n.id, stamp: n.getSharedPluginData?.(NS, STAMP_KEY) ?? '', recordId: readBaseline(n)?.id };
-    return builtByPrism3([m])(m);
-  });
+const prism3Scrim = (api: Pick<FurnitureApi, 'root'>): XNode | undefined => {
+  // Read over every exact-name candidate, so `builtByPrism3`'s duplicate rule can fire: a Figma Duplicate of Prism3's
+  // Scrim copies its stamp and its as-built record, which names the original's id, not its own.
+  const named = (api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly XNode[]).filter((n) => n.type === 'COMPONENT' && n.name === SCRIM_DEF);
+  const reads = named.map((n) => ({ id: n.id, stamp: n.getSharedPluginData?.(NS, STAMP_KEY) ?? '', recordId: readBaseline(n)?.id }));
+  const ours = builtByPrism3(reads);
+  return named.find((_, i) => ours(reads[i]));
+};
 
 /** What a set's furniture lacks, as the dry run lists it (#2803). Each count is a part the draw would place and the page
  *  does not hold where the draw would place it; `clear` counts the def's furniture on the set's parent that no wanted

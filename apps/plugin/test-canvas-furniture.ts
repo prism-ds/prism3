@@ -97,7 +97,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { makeShim, type Node } from './component-shim';
 import { captureBaselines, previewUpdate, previewLine, previewVerdict, type UpdateHost } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf } from './src/update-apply';
-import { BASELINE_KEY } from './src/member-baseline';
+import { BASELINE_KEY, BASELINE_V } from './src/member-baseline';
 import { NS } from './src/persist-figma';
 import { planFurniture, drawFurniture, seatNewSet, furnishUpdate, furnitureDue, furnitureLayout, furnitureItems, docBlockLine, withFurnitureItems, withTemplateWarning, sentenceCase, pruneFurniture, furniturePruneText, clearFurniture, hasFurniture, SCRIM_BACKDROPS, type GridMember, type FurnitureApi, type XNode } from './src/canvas-furniture';
 import { ensureFurnitureTemplates } from './src/furniture-templates';
@@ -1041,6 +1041,25 @@ section('scrim — Dialog: the backdrop is furniture behind each center, bottom 
   ok(theirs.scrims === 0 && JSON.stringify(theirs.missing) === JSON.stringify(['scrim'])
     && furnitureItems([theirs], 'build')[0] === 'No scrims drawn: this file has no Scrim component. Build Scrim, then build again',
     `scrim/foreign: a designer's Scrim and an unstamped scrim draw no scrim, and the run asks for Scrim (${theirs.scrims}, ${JSON.stringify(theirs.missing)})`);
+  // THE DRY RUN READS THE SAME SCRIM (#5489 second review): on the same foreign-only file, Update file's dry run counts no
+  // scrim as due, or every Update file would offer scrims the draw never places. The stamped Scrim on the same set
+  // counts all 12, so the arm is not met by a dry run that counts no scrims at all.
+  const dueForeign = furnitureDue(withForeign, s4, furnitureLayout(p4), 'dialog');
+  const dueOurs = furnitureDue(fakeTemplates(), s4, furnitureLayout(p4), 'dialog');
+  ok(dueForeign.backdrops === 0 && dueOurs.backdrops === 12,
+    `scrim/foreign due: with only a designer's Scrim the dry run counts no scrim due; with Prism3's, all 12 (${dueForeign.backdrops}, ${dueOurs.backdrops})`);
+  // A DUPLICATE OF PRISM3'S SCRIM (#5489 second review): a Figma Duplicate copies the stamp and the as-built record, which
+  // names the original. Listed first, it is still not the one drawn from.
+  const record = (id: string) => JSON.stringify({ v: BASELINE_V, id, nodes: {} });
+  let dupDrawn = 0;
+  const original = { type: 'COMPONENT', id: 'C:ours', name: 'scrim', fills: [], createInstance: backdropInstance,
+    getSharedPluginData: (_ns: string, key: string) => (key === STAMP_KEY ? 'scrim|0123456789abcdef|87' : key === BASELINE_KEY ? record('C:ours') : '') };
+  const dup = { ...original, id: 'C:copy', createInstance: () => { dupDrawn++; return backdropInstance(); } };
+  const withDup: FurnitureApi = { ...legacy, root: { findAllWithCriteria: (c: unknown) => [...legacyRoot.findAllWithCriteria(c), dup, original] } };
+  const { plans: p5, set: s5 } = await buildOnPage('dialog');
+  const drawnDup = await drawFurniture(withDup, s5, furnitureLayout(p5), 'dialog');
+  ok(drawnDup.scrims === 12 && dupDrawn === 0,
+    `scrim/duplicate: a duplicate of Prism3's Scrim listed first is not drawn from; the original is (${drawnDup.scrims} drawn, ${dupDrawn} from the copy)`);
 }
 
 /* ── rollout: furniture on every def that builds a set (#2502, owner decision Q212 A) ──────────────────────── */
