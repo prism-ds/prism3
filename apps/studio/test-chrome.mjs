@@ -31838,26 +31838,33 @@ const read4186 = () => {
   const scrolls = (a) => ['auto', 'scroll'].includes(getComputedStyle(a).overflowX);
   const say = (n) => `${String(n.className).trim().split(/\s+/)[0] || n.tagName.toLowerCase()} "${(n.textContent ?? '').trim().slice(0, 24)}"`;
   // The elements #4186 names, and only those: the text color tables, the Base and Inverse tiles, the button and link rows,
-  // the Interactive blocks' header rows, the type sample's lines and the Durations table. Motion's own specimens at 380 and the Brand page's shape row run past
-  // their ground too; they are not this issue's, and are filed as their own (see the PR).
+  // the Interactive blocks' header rows, the type sample's lines and the Durations table. Motion's own specimens at 380 and
+  // the Brand page's shape row are #5286's, read below over their own scope.
   const SCOPE = '.sg-tcg, .sg-grid.sg-g3, .sg-trow, .sg-phd, .tsm-row, table.mo-ramp';
   // 1. What runs past its ground: every drawn element in scope inside a specimen ground, outside a scroll box, whose right
   //    edge is past the ground's content box. The outermost one is named; what it holds runs past with it.
-  const past = [];
-  for (const g of pane.querySelectorAll('.sg-ground')) {
-    if (!g.checkVisibility()) continue;
-    const gr = g.getBoundingClientRect();
-    const edge = gr.right - parseFloat(getComputedStyle(g).paddingRight) - parseFloat(getComputedStyle(g).borderRightWidth);
-    for (const n of g.querySelectorAll('*')) {
-      if (!n.checkVisibility() || n.closest('svg') || !n.closest(SCOPE)) continue;
-      let inScroll = false;
-      for (let a = n.parentElement; a && a !== g; a = a.parentElement) if (scrolls(a)) { inScroll = true; break; }
-      if (inScroll) continue;
-      const r = n.getBoundingClientRect();
-      if (r.width === 0 || r.right <= edge + 1 || past.some((p) => p.n.contains(n))) continue;
-      past.push({ n, by: Math.round(r.right - edge) });
+  //    #5286 runs the same read over its own scope: Motion's speed and preset controls, its ramp foot (the stagger note),
+  //    the spin line and the spring cards, and the Brand page's shape row.
+  const pastIn = (scope) => {
+    const past = [];
+    for (const g of pane.querySelectorAll('.sg-ground')) {
+      if (!g.checkVisibility()) continue;
+      const gr = g.getBoundingClientRect();
+      const edge = gr.right - parseFloat(getComputedStyle(g).paddingRight) - parseFloat(getComputedStyle(g).borderRightWidth);
+      for (const n of g.querySelectorAll('*')) {
+        if (!n.checkVisibility() || n.closest('svg') || !n.closest(scope)) continue;
+        let inScroll = false;
+        for (let a = n.parentElement; a && a !== g; a = a.parentElement) if (scrolls(a)) { inScroll = true; break; }
+        if (inScroll) continue;
+        const r = n.getBoundingClientRect();
+        if (r.width === 0 || r.right <= edge + 1 || past.some((p) => p.n.contains(n))) continue;
+        past.push({ n, by: Math.round(r.right - edge) });
+      }
     }
-  }
+    return past;
+  };
+  const past = pastIn(SCOPE);
+  const past5286 = pastIn('.mo-slowmo, .mo-ramp-foot, .mo-spin, .mo-spring-grid, .shp-items');
   // 2. Words broken mid-letter: a word's characters on more than one line. A sample line's words are its spaces' runs; a
   //    token path's are its segments, between dots and hyphens, where it may wrap.
   const broken = [];
@@ -31899,7 +31906,7 @@ const read4186 = () => {
   const fam = [...pane.querySelectorAll('[data-p3="faces-type-row"]')].find((r) => r.checkVisibility());
   const specs = fam ? [...pane.querySelectorAll('[data-p3="faces-type-row"] .mtbl-spec-t')].filter((x) => x.checkVisibility()) : [];
   return {
-    past: past.map((p) => `${say(p.n)} +${p.by}px`), broken, cut, lines,
+    past: past.map((p) => `${say(p.n)} +${p.by}px`), past5286: past5286.map((p) => `${say(p.n)} +${p.by}px`), broken, cut, lines,
     durations: table(pane.querySelector('table.mo-ramp')), families: table(fam?.closest('table')),
     specCut: specs.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
   };
@@ -31922,6 +31929,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       // 4186.2 (and the tiles' and rows' pills, which broke one segment to a line because their column was narrower than a
       // segment). MUTATION: the container query that stacks `.sg-tcg` (styles.css, #4186) dropped → this arm, by name, at 380.
       ok(g.past.length === 0, `${at}: #4186 nothing in a specimen ground runs past it, outside a scroll box (${g.past.length ? g.past.slice(0, 4).join('; ') : 'none'})`);
+      // #5286 (its items 1 and 3). MUTATIONS, each → this arm, by name, at 380: the spring grid's `min(190px,100%)` back to
+      // 190px (Motion); `.shp-field`'s `max-width:100%` dropped (Brand).
+      ok(g.past5286.length === 0, `${at}: #5286 Motion's speed and preset controls, stagger note, spin line and spring cards, and the Brand shape row, stay inside their ground (${g.past5286.length ? g.past5286.slice(0, 4).join('; ') : 'none'})`);
       ok(g.broken.length === 0, `${at}: #4186 no word in a type sample line, and no token-path segment in a specimen ground, breaks mid-letter (${g.broken.length ? g.broken.slice(0, 4).join('; ') : 'none'})`);
       // MUTATION: the header row's wrap (styles.css `.sg-phd`, #4186) dropped → this arm, by name, at 380 on Interactive.
       ok(g.cut.length === 0, `${at}: #4186 no token pill in an Interactive block's header row or a text color table is cut to fit (${g.cut.length ? g.cut.slice(0, 4).join('; ') : 'none'})`);
