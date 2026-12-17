@@ -1141,7 +1141,7 @@ await new Promise((r) => setTimeout(r, 3000));
   const SHIPPED = readdirSync(skillsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && existsSync(join(skillsDir, d.name, 'SKILL.md'))).map((d) => d.name).sort();
   const committedFiles = (name: string): string[] => (readdirSync(join(skillsDir, name), { recursive: true }) as string[])
-    .map((r) => r.split('\\').join('/')).filter((r) => statSync(join(skillsDir, name, r)).isFile()).sort();
+    .map((r) => r.split('\\').join('/')).filter((r) => !r.split('/').some((seg) => seg.startsWith('.')) && statSync(join(skillsDir, name, r)).isFile()).sort();
   const EXT = 'io.modelcontextprotocol/skills';
 
   const disco = (await server.reply(server.send('server/discover'))).result;
@@ -1200,6 +1200,11 @@ await new Promise((r) => setTimeout(r, 3000));
     'skills: resources/read of a file no skill holds → -32602 naming the uri');
   const escape = await server.reply(server.send('resources/read', { uri: 'skill://prism3-theme/../../package.json' }));
   ok(!!escape.error, 'skills: resources/read cannot climb out of a skill folder');
+  // An inherited key of the files map is not a file (#5503 review): each must be -32602, not a success with no text.
+  for (const key of ['constructor', 'toString', '__proto__']) {
+    const r = await server.reply(server.send('resources/read', { uri: `skill://prism3-theme/${key}` }));
+    ok(r.error?.code === -32602, `skills: resources/read of skill://prism3-theme/${key} → -32602`);
+  }
 }
 
 server.stop();

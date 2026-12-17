@@ -1223,7 +1223,9 @@ export const handleRpc = (req: RpcRequest, brandSchema: unknown, io?: ExportIo, 
       if (typeof uri !== 'string' || !uri.startsWith(SKILL_BASE)) return err(-32602, `Resource not found: ${String(uri)}. This server serves skill files only, at ${SKILL_BASE}<skill>/<path>.`, { uri });
       const [name, ...rest] = uri.slice(SKILL_BASE.length).split('/');
       const path = rest.join('/');
-      const text = skills.find((s) => s.entry.uri === `${SKILL_BASE}${name}/SKILL.md`)?.files[path];
+      const files = skills.find((s) => s.entry.uri === `${SKILL_BASE}${name}/SKILL.md`)?.files;
+      // Own keys only: `constructor`, `toString` or `__proto__` must not read as a file (#5503 review).
+      const text = files && Object.hasOwn(files, path) ? files[path] : undefined;
       if (text === undefined) return err(-32602, `Resource not found: ${uri}. skills/list names each skill file's uri.`, { uri });
       return ok({ contents: [{ uri, mimeType: skillMimeType(path), text }] });
     }
@@ -1243,6 +1245,8 @@ export const loadEngineSkills = (root: string): { skills: ServedSkill[]; problem
     try {
       const files: Record<string, string> = {};
       for (const rel of (readdirSync(dir, { recursive: true }) as string[]).map((r) => r.split('\\').join('/')).sort()) {
+        // A dotfile (`.DS_Store`, an editor's swap file) is local noise, never part of a skill.
+        if (rel.split('/').some((seg) => seg.startsWith('.'))) continue;
         if (statSync(join(dir, rel)).isFile()) files[rel] = readFileSync(join(dir, rel), 'utf8');
       }
       skills.push({ entry: skillEntry(name, files, sha256), files });
