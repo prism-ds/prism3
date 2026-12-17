@@ -371,6 +371,7 @@ for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
     await hooks.click(page.locator('.p3-export-set').filter({ has: page.locator('.p3-export-lab', { hasText: /^Files$/ }) })
       .locator('[data-p3="export-setting"]').filter({ hasText: /^One per group$/ }));
     const listed = (await page.locator('.p3-export-files').first().getAttribute('title')).split('\n');
+    ok(new Set(listed).size === listed.length, '#4508: the per-group file names are all distinct, so counting names counts files');
     ok(listed.length > 10, `#4508: the per-group file list is longer than Chromium's burst cap of 10 (${listed.length} files)`);
     const got = new Set();
     page.on('download', (dl) => got.add(dl.suggestedFilename()));

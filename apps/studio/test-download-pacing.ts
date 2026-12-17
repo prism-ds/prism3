@@ -6,7 +6,7 @@
  * INDEPENDENT OF WHAT IT CHECKS (docs/34). The cap (10 downloads per burst, a 1 s window) is Chromium's, measured in
  * #4508 and typed here as numbers, not read from the module; the real-browser count is `test-export-parity.mjs`.
  */
-import { createPacer } from './src/download-pacing';
+import { createPacer, WINDOW_MS } from './src/download-pacing';
 
 let executed = 0, failed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -35,6 +35,9 @@ console.log('\n1. A burst larger than the cap is spread out (#4508)');
   ok(busiest(r.times, 1000) <= 10, `no 1 s window holds more than 10 starts (busiest ${busiest(r.times, 1000)})`);
   ok(r.times.slice(0, 10).every((x) => x === 0), 'the first 10 start at once, so a normal export is not slowed');
 }
+
+console.log('\n1b. The window carries a margin over Chromium\'s 1 s');
+ok(WINDOW_MS >= 1100, `the window is at least 1100 ms, 100 ms over the cap's 1 s (${WINDOW_MS})`);
 
 console.log('\n2. Clicks add up through one queue');
 {
