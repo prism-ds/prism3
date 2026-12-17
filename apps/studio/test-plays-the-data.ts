@@ -344,6 +344,13 @@ const choosePreset = async (page: Page, preset: string): Promise<void> => {
   await page.waitForFunction((p) => (document.querySelector('[data-p3="motion-stage-preset"]') as HTMLSelectElement | null)?.value === p, preset, { timeout: 5000 });
 };
 const chooseMode = async (page: Page, mode: string): Promise<void> => {
+  // #5291: in a multi-brand file a mode of another brand is reached by picking its brand first.
+  const brand = await page.evaluate((m) => {
+    const b = document.querySelector('[data-p3="mode-brand"]');
+    const r = document.querySelector<HTMLElement>(`[data-p3="mode-option"][data-mode="${m}"]`);
+    return b && r && b.getClientRects().length > 0 && r.hidden ? r.dataset.brand ?? null : null;
+  }, mode);
+  if (brand !== null) await hooks.selectOption(page.locator('[data-p3="mode-brand"]'), brand);
   const sel = page.locator('[data-p3="mode-select"]');
   if (await sel.isVisible()) await hooks.selectOption(sel, mode);
   else await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
