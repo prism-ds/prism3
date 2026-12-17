@@ -548,7 +548,10 @@
       "scopes": [],
       "description": "Font style for display default text styles",
       "value": "Regular",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/core/font/style/display/default"
+      },
       "hiddenFromPublishing": true
     },
     {
@@ -557,7 +560,10 @@
       "scopes": [],
       "description": "Font style for title default text styles",
       "value": "Regular",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/core/font/style/title/default"
+      },
       "hiddenFromPublishing": true
     },
     {

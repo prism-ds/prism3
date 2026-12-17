@@ -17,14 +17,14 @@ A slider picks an approximate value, or a range between two values, by moving a 
 
 ## Anatomy
 
-Shown on the default member: size `medium`, type `single`.
+Shown on the default member: size `medium`, type `single`, header `both`.
 
 1. **Container** — The slider: the field (label, value, track and milestones), then the optional inputs and message. It fills its column.
 2. **Field** — The header, the track and the milestones, with no space between them.
 3. **Header** — The label at the start and the value text at the end.
-4. **Label** (optional) — The visible label, naming the dimension being set; it fills the room the value leaves. Its label text, required marker, emphasis and weight surface on the slider. Starts primary and regular, and follows the slider's size.
-5. **Value single** (optional) — The current value, formatted as the thumb announces it.
-6. **Value range** (optional) — The current range, the minimum and the maximum, formatted as the thumbs announce them.
+4. **Label** — The visible label, naming the dimension being set; it fills the room the value leaves. Its label text, required marker, emphasis and weight surface on the slider. Starts primary and regular, and follows the slider's size.
+5. **Value single** — The current value, formatted as the thumb announces it.
+6. **Value range** — The current range, the minimum and the maximum, formatted as the thumbs announce them.
 7. **Control** — The hit area around the track, as tall as the hit target. A click anywhere on it moves the nearer thumb there.
 8. **Track** — The track: one thickness (2, 4 or 6px by size), the full range, across the control. The selected bar runs along it and the thumbs sit on it.
 9. **Space start** — The track before the minimum thumb of a range, outside the selected range. Paints nothing: the track shows through.
@@ -48,6 +48,7 @@ Shown on the default member: size `medium`, type `single`.
 | --- | --- | --- | --- |
 | `size` | `medium`, `small`, `large` | once, when authored | The thumb and the track: a 22px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size. |
 | `type` | `single`, `range` | once, when authored | Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name. |
+| `header` | `both`, `label`, `value`, `none` | once, when authored | — |
 
 ### States
 
@@ -151,7 +152,7 @@ The label names the dimension. The value text shows the value with its unit; a r
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 30 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 120 members. Values are token names; a px value appears only where the build writes a number.
 
 ### Anatomy
 
@@ -159,9 +160,9 @@ Generated from the plan that builds the design-file component: 30 members. Value
 | --- | --- | --- |
 | `container` | frame | every member |
 | `container/field` | frame | every member |
-| `container/field/header` | frame | every member |
-| `container/field/header/label` | instance | every member |
-| `container/field/header/valueSingle` | text | type=single |
+| `container/field/header` | frame | header=both or label or value |
+| `container/field/header/label` | instance | header=both or label |
+| `container/field/header/valueSingle` | text | 30 of 120 members |
 | `container/field/control` | frame | every member |
 | `container/field/control/track` | frame | every member |
 | `container/field/control/track/bar` | frame | every member |
@@ -174,7 +175,7 @@ Generated from the plan that builds the design-file component: 30 members. Value
 | `container/inputs` | frame | every member |
 | `container/inputs/inputSingle` | instance | type=single |
 | `container/message` | instance | every member |
-| `container/field/header/valueRange` | text | type=range |
+| `container/field/header/valueRange` | text | 30 of 120 members |
 | `container/field/control/track/spaceStart` | frame | type=range |
 | `container/field/control/track/thumbMin` | instance | type=range |
 | `container/inputs/inputMin` | instance | type=range |
@@ -285,20 +286,9 @@ Keyed by `size`.
 
 ### Color
 
-Keyed by `type`, `state`.
+Keyed by `type`, `header`, `state`.
 
-**type=single, state=rest**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
-| `container/field/control/track` | `color.field.border.rest` | — | — | — |
-| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
-| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
-| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
-
-**type=single, state=hover**
+**type=single, header=both, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -309,7 +299,7 @@ Keyed by `type`, `state`.
 | `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
 
-**type=single, state=pressed**
+**type=single, header=both, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -320,7 +310,7 @@ Keyed by `type`, `state`.
 | `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
 
-**type=single, state=focus-visible**
+**type=single, header=both, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -331,7 +321,18 @@ Keyed by `type`, `state`.
 | `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
 
-**type=single, state=disabled**
+**type=single, header=both, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=both, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -342,7 +343,162 @@ Keyed by `type`, `state`.
 | `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
 
-**type=range, state=rest**
+**type=single, header=label, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=label, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=label, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=label, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=label, state=disabled**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.disabled.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
+
+**type=single, header=value, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=value, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=value, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=value, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueSingle` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=value, state=disabled**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueSingle` | — | — | `color.disabled.text` | — |
+| `container/field/control/track` | `color.disabled.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
+
+**type=single, header=none, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=none, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=none, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=none, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=single, header=none, state=disabled**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.disabled.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
+
+**type=range, header=both, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -353,7 +509,7 @@ Keyed by `type`, `state`.
 | `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
 
-**type=range, state=hover**
+**type=range, header=both, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -364,7 +520,7 @@ Keyed by `type`, `state`.
 | `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
 
-**type=range, state=pressed**
+**type=range, header=both, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -375,7 +531,7 @@ Keyed by `type`, `state`.
 | `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
 
-**type=range, state=focus-visible**
+**type=range, header=both, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -386,11 +542,166 @@ Keyed by `type`, `state`.
 | `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
 
-**type=range, state=disabled**
+**type=range, header=both, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/field/header/valueRange` | — | — | `color.disabled.text` | — |
+| `container/field/control/track` | `color.disabled.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
+
+**type=range, header=label, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=label, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=label, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=label, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=label, state=disabled**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.disabled.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
+
+**type=range, header=value, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueRange` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=value, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueRange` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=value, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueRange` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=value, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueRange` | — | — | `color.text.primary` | — |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=value, state=disabled**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/header/valueRange` | — | — | `color.disabled.text` | — |
+| `container/field/control/track` | `color.disabled.fill` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
+
+**type=range, header=none, state=rest**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=none, state=hover**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=none, state=pressed**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=none, state=focus-visible**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/field/control/track` | `color.field.border.rest` | — | — | — |
+| `container/field/control/track/bar` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `container/field/milestones/minLabel` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/milestone` | — | — | `color.text.secondary` | — |
+| `container/field/milestones/maxLabel` | — | — | `color.text.secondary` | — |
+
+**type=range, header=none, state=disabled**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
 | `container/field/control/track` | `color.disabled.fill` | — | — | — |
 | `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
 | `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
@@ -409,14 +720,12 @@ Keyed by `type`, `state`.
 
 | Property | Type | Default |
 | --- | --- | --- |
-| `value` | boolean | `true` |
-| `↳ value text` | text | `50` |
-| `↳ range text` | text | `30 – 70` |
+| `value text` | text | `50` |
+| `range text` | text | `30 – 70` |
 | `milestones` | boolean | `false` |
 | `↳ min label` | text | `0` |
 | `↳ milestone` | text | `50` |
 | `↳ max label` | text | `100` |
-| `label` | boolean | `true` |
 | `inputs` | boolean | `false` |
 | `message` | boolean | `false` |
 

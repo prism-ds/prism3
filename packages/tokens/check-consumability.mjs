@@ -478,6 +478,13 @@ for (const brand of brands) {
   const styleNamed = Object.entries(p3.byName).filter(([, v]) => /semi\s?bold|medium italic|bold italic/i.test(v)).map(([k]) => k);
   ok(styleNamed.length === 0,
     `prism3: [#1296] no CSS value carries a Figma style name, so nothing downstream keys on its spelling (${styleNamed.length ? styleNamed.slice(0, 3).join(', ') : 'none'})`);
+  // #5204: the italic witness returns with Brand B, whose headings are italic by default in its own modes
+  // (`modeLevers.<mode>.italicDefault`, owner 2026-12-08). Its mode's stock CSS sets the title's shorthand italic, on the
+  // same weight role, and its body stays upright.
+  const bb = readEmitted(await buildProjected('prism3', 'brand-b-light'));
+  const bbTitle = bb.byName['--pds3-type-title-lg-default'] ?? '';
+  ok(bbTitle.startsWith('italic var(--pds3-core-font-weight-role-default) ') && !(bb.byName['--pds3-type-body-md-default'] ?? '').startsWith('italic'),
+    `prism3: [#1296, #5204] Brand B's italic-default title opens with italic in its mode's CSS, and its body stays upright — --pds3-type-title-lg-default in brand-b-light: ${bbTitle || 'ABSENT'}`);
 }
 
 if (fail.length) {

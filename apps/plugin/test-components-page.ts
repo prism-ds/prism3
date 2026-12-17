@@ -181,7 +181,7 @@ const still = (arm: string, before: Map<string, string>): void => {
 };
 
 /* The page Set up file builds, left to right: the two file components, the furniture templates, the style-guide cells. */
-const SETUP_ROW = ['_Section-header', '_Headings', '_Label', '_inverse-backdrop', '_scrim-backdrop', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells'];
+const SETUP_ROW = ['_Section-header', '_Headings', '_Label', '_inverse-backdrop', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells'];
 const GAP = 160;
 
 console.log('The File Components page is laid out, not stacked (#4917)');
@@ -275,7 +275,7 @@ const STACKED = JSON.stringify(['_Section-header × _Headings']);
   // #4919, owner decision B: the leftover pair is moved apart. Flipped from #4917's pin, which held it as found.
   clear('#4919 existing file');
   const row = [...boxes()].sort((a, b) => a.x - b.x);
-  ok(JSON.stringify(row.map((b) => b.name)) === JSON.stringify(['_Section-header', '_inverse-backdrop', '_scrim-backdrop', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells', '_Headings', '_Label']),
+  ok(JSON.stringify(row.map((b) => b.name)) === JSON.stringify(['_Section-header', '_inverse-backdrop', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells', '_Headings', '_Label']),
     `#4919 existing file: Set up file moves _Headings off _Section-header, to the end of the row, then builds _Label (${row.map((b) => b.name).join(', ')})`);
   const hd = row.find((b) => b.name === '_Headings');
   const ends = Math.max(...row.filter((b) => b.name !== '_Headings' && b.name !== '_Label').map((b) => b.x + b.w));

@@ -4,7 +4,7 @@
  *
  * READ-ONLY LINES (#2909 Q2909.3 A, Q2909.4 A, v2's lever-home table). Three brand-wide levers shape buttons and are
  * edited in Theme, so each shows here as a line whose link opens its home (`ui/home-line.ts`): Density (Theme › Shape),
- * the weights under Control label weight (Theme › Type) and Outline hover (Theme › Color › Interactive).
+ * the weights under Control label weight (Theme › Type) and Outline and text hover (Theme › Color › Interactive, where Text button hover lives since #5480).
  *
  * WHERE THEY ARE DRAWN (#2700, call 9 A; moved by #2815). They used to be the Components levers panel's Button section.
  * Since #2815 a family's options are settings: they sit in the levers pane, in the Components list after the Buttons
@@ -24,10 +24,10 @@
  * HOW IT REPAINTS: by store subscription only (`brand` and `mode`), keeping focus on the element that had it, except
  * while the slider is being dragged, which updates in place.
  */
-import type { ButtonBorderWeight, ButtonContentSize, ButtonIcons, ButtonLabelWeight, ButtonTextHover } from '@prism3/engine';
+import type { ButtonBorderWeight, ButtonContentSize, ButtonIcons, ButtonLabelWeight } from '@prism3/engine';
 import { brandState, currentMode, getPath, lastError, rebuild, setPage, subscribe, theme } from '../state/store';
 import { isDerived } from '../state/verdict';
-import { contentSizeOf, setButtonBorderWeight, setButtonContentSize, setButtonIcons, setButtonLabelWeight, setButtonMinWidth, setButtonTextHover, type ContentSizeView } from '../state/button-input';
+import { contentSizeOf, setButtonBorderWeight, setButtonContentSize, setButtonIcons, setButtonLabelWeight, setButtonMinWidth, type ContentSizeView } from '../state/button-input';
 import { brandDensity } from '../state/shape-input';
 import { pageOfTab } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
@@ -44,7 +44,8 @@ export const BUTTON_OPTIONS_COPY = {
   /** #2909 Q2909.4 A: the two other lines' names and links. DRAFT placeholders (Q2909.10 A). */
   weightsLabel: 'Weights',
   weightsLink: 'Set it in Theme › Type › Weights and styles',
-  outlineLabel: 'Outline hover',
+  /** #5480 (owner, option 1): Text button hover moved to Theme › Color › Interactive, so the line names both. Approved by the owner (Q5480.5 A, 2026-12-17). */
+  outlineLabel: 'Outline and text hover',
   outlineLink: 'Set it in Theme › Color › Interactive',
   /** What the chosen Button label & icon gives a medium button, in the brand's sizes (#2918). DRAFT, option A. */
   contentSize: (c: ContentSizeView): string => c.rung === 'sm'
@@ -59,13 +60,12 @@ const WRITES: Readonly<Record<ButtonOptionKey, (v: string) => void>> = {
   buttonIcons: (v) => setButtonIcons(v as ButtonIcons),
   buttonContentSize: (v) => setButtonContentSize(v as ButtonContentSize),
   buttonLabelWeight: (v) => setButtonLabelWeight(v as ButtonLabelWeight),
-  buttonTextHover: (v) => setButtonTextHover(v as ButtonTextHover),
   buttonBorderWeight: (v) => setButtonBorderWeight(v as ButtonBorderWeight),
 };
 
 /** The chip options, in the order the page has always drawn them. #576's Outline button border comes last, after the
- *  Outline hover line (placement DRAFT, for the owner). */
-export const BUTTON_OPTION_KEYS = ['buttonIcons', 'buttonContentSize', 'buttonLabelWeight', 'buttonTextHover', 'buttonBorderWeight'] as const;
+ *  Outline and text hover line (placement DRAFT, for the owner). */
+export const BUTTON_OPTION_KEYS = ['buttonIcons', 'buttonContentSize', 'buttonLabelWeight', 'buttonBorderWeight'] as const;
 /** One of the option keys: `WRITES` holds one write per key, so `WRITES[key]` is always defined (#1182). */
 type ButtonOptionKey = (typeof BUTTON_OPTION_KEYS)[number];
 
@@ -115,7 +115,7 @@ export const mountButtonOptions = (hostEl: HTMLElement, cleanups: (() => void)[]
     link: BUTTON_OPTIONS_COPY.weightsLink, go: () => setPage(pageOfTab('type')),
   });
   const outlineLine = (): HTMLElement => homeLine({
-    role: 'components-outline-hover', label: BUTTON_OPTIONS_COPY.outlineLabel, value: optionLabel('outlineInteraction'),
+    role: 'components-outline-hover', label: BUTTON_OPTIONS_COPY.outlineLabel, value: `${optionLabel('outlineInteraction')} · ${optionLabel('buttonTextHover')}`,
     link: BUTTON_OPTIONS_COPY.outlineLink, go: () => setPage('interactive'),
   });
   const chips = (key: ButtonOptionKey): HTMLElement => {
@@ -164,8 +164,9 @@ export const mountButtonOptions = (hostEl: HTMLElement, cleanups: (() => void)[]
     const derived = isDerived(currentMode);
     if (derived) parts.push(hook(h('p', 'p3-sg-note p3-sg-warn'), 'button-options-derived'));
     // #2905 Q10 A: the block's description says icon buttons are not affected, so no scope line closes it.
-    // The weights line under Control label weight, Outline hover after Text button hover (v2's table).
-    parts.push(densityLink(), ...BUTTON_OPTION_KEYS.flatMap((k) => [chips(k), ...(k === 'buttonLabelWeight' ? [weightsLine()] : k === 'buttonTextHover' ? [outlineLine()] : [])]), minWidth());
+    // The weights line under Control label weight, then the Outline and text hover line (v2's table; Text button hover
+    // itself moved to Color › Interactive, #5480).
+    parts.push(densityLink(), ...BUTTON_OPTION_KEYS.flatMap((k) => [chips(k), ...(k === 'buttonLabelWeight' ? [weightsLine(), outlineLine()] : [])]), minWidth());
     root.replaceChildren(...parts);
     if (derived) {
       const note = must(parts[0], 'the derived note');

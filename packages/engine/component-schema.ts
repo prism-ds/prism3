@@ -3019,8 +3019,10 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
   });
 
   // ---- variant axes ----
-  if (!Array.isArray(fp.variantAxes) || fp.variantAxes.length === 0) {
-    e.push('figmaProperties.variantAxes must be a non-empty array');
+  // A DEF WITH NO AXES (#5436, owner decision Q5436.6 A) builds ONE standalone component, so an empty list is admitted
+  // only beside `emitAsComponents`: a set has nothing to name its one member by. The emission arm below checks the rest.
+  if (!Array.isArray(fp.variantAxes) || (fp.variantAxes.length === 0 && !fp.emitAsComponents)) {
+    e.push('figmaProperties.variantAxes must be a non-empty array (or empty beside emitAsComponents, for one standalone component)');
   } else {
     const seen = new Set<string>();
     for (const axis of fp.variantAxes) {
@@ -3413,11 +3415,11 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
   // write). `emitAsComponents` says a def materializes as SEPARATE top-level `<id>/<value>` components
   // rather than one COMPONENT_SET, so the properties only a set can hold — a state axis, slot axes,
   // swaps, set-level booleans — have nothing to live on, and the slash name is `<id>/<the single
-  // coordinate value>`, so the mode needs exactly one variant axis. `notStandalone` is its opposite (it
-  // refuses a standalone build) and cannot coexist.
+  // coordinate value>`, so the mode needs at most one variant axis: none builds one component named `<id>` (#5436,
+  // owner decision Q5436.6 A). `notStandalone` is its opposite (it refuses a standalone build) and cannot coexist.
   if (fp.emitAsComponents) {
-    if (fp.variantAxes.length !== 1)
-      e.push(`figmaProperties.emitAsComponents needs exactly one variantAxes entry — each member becomes a standalone '${def.id}/<value>' component named by a single coordinate, and ${fp.variantAxes.length} axes give it no unambiguous name`);
+    if (fp.variantAxes.length > 1)
+      e.push(`figmaProperties.emitAsComponents needs at most one variantAxes entry — each member becomes a standalone '${def.id}/<value>' component named by a single coordinate (or one '${def.id}' component with none), and ${fp.variantAxes.length} axes give it no unambiguous name`);
     if (fp.stateAxis) e.push('figmaProperties.emitAsComponents cannot carry a stateAxis — a state is a variant property on a set, and this mode builds no set');
     if (fp.slotAxes?.length) e.push('figmaProperties.emitAsComponents cannot carry slotAxes — a slot-presence axis is a set variant property, and this mode builds no set');
     if (fp.swaps && Object.keys(fp.swaps).length) e.push('figmaProperties.emitAsComponents cannot carry swaps — an instance-swap property lives on a set member, and this mode builds no set');
@@ -3980,7 +3982,7 @@ export type State = (typeof STATES)[number];
  * WHAT THIS REOPENING COST, once more. #756 closed the list; #1248, #1030 and #1316 reopened it holding
  * the bar. This reopening is unusual in that it also RETIRES a name's overloaded uses rather than only
  * adding: two precise names replace one overloaded one on three defs, `tone` narrows to its one honest
- * use, and the bar is unchanged. `emitAsComponents` still needs exactly one `variantAxes` entry, so a
+ * use, and the bar is unchanged. `emitAsComponents` still takes at most one `variantAxes` entry, so a
  * def cannot smuggle two of these onto one Figma set.
  *
  * ── `shape`: THE EIGHTEENTH NAME, FOR THE ICON BUTTON'S CORNER SILHOUETTE (#1353) ──────────────────
@@ -4226,13 +4228,24 @@ export type State = (typeof STATES)[number];
  * sides carry the stroke; `inset` is whether a control keeps its inline padding; `placement` is where a layer sits
  * over the page it covers. None says "rounded and closed, or square and open at the sides". An AUTHORING axis.
  * `lint-axis-values.ts` carries the two values as a `sole` set.
+ *
+ * ── `header`: THE THIRTY-FIFTH NAME, FOR SLIDER (#5441, owner decision of 2026-12-16; the name is a DRAFT reading) ──
+ *
+ * `header` (`both | label | value | none`) is WHAT A CONTROL DRAWS IN THE ROW ABOVE IT: Slider's label, its value text,
+ * both on one line, or no row. Two switches could not give that on the host: a frame whose children are all hidden
+ * keeps its size, so the slider kept an empty band above the track with both off (#5441, as Textarea's footer did in
+ * #5424). It clears the bar with the nearest defeated: `footer` is what sits UNDER a part (a dialog's actions, a
+ * field's message and count), and a slider's header is above its track; `labeled` is whether a control shows its word
+ * beside its icon, a two-value yes or no, while this also draws a value with no label; `layout` is how a part arranges
+ * children that are all there. None says "label, value, both or neither, above". An AUTHORING axis, Figma only: in
+ * code `hideLabel` and `showValue` are the API. `lint-axis-values.ts` carries the four values as a `sole` set.
  */
 export const VARIANT_AXES = [
   'size', 'intent', 'appearance', 'tone',
   'width', 'style', 'indicator', 'offset', 'selection',
   'name', 'surface', 'weight', 'value', 'intensity', 'ratio',
   'status', 'emphasis', 'shape', 'type', 'direction', 'inset', 'orientation', 'alignment', 'expansion', 'iconPosition',
-  'placement', 'footer', 'layout', 'labeled', 'kind', 'path', 'separator', 'provider', 'edge',
+  'placement', 'footer', 'layout', 'labeled', 'kind', 'path', 'separator', 'provider', 'edge', 'header',
 ] as const;
 
 /** One member of the closed axis-NAME vocabulary. Values are not constrained — see `VARIANT_AXES`. */

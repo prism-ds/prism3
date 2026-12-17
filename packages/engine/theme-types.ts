@@ -97,6 +97,13 @@ export type ModeLevers = {
   // leaves `display` alone, which is what the separate per-mode `familyMap` (#390) was invented to do
   // back when both categories shared one role.
   families?: Partial<Record<TypeGroup, string | string[]>>;
+  // Per-mode ITALIC DEFAULT (#5204) — the categories whose bare composites render in the italic cut in this mode. Same
+  // shape and rules as the brand-wide `typography.italicDefault`, which it REPLACES for this mode rather than adds to:
+  // `[display, title]` makes those two italic here whatever the brand lists, and `[]` sets every category upright. So
+  // a second brand (`customModes[].brand`) can set its headings italic while the file's own brand stays upright. A
+  // category in `typography.italics` can't be listed (no upright weight to pair an `-italic` twin with), and a
+  // `typography.faces` pin on a listed category can't name an upright cut.
+  italicDefault?: TypeGroup[];
   // Per-mode font WEIGHT per weight-role — a different NUMERIC value the role resolves to (e.g. dark's
   // `strong` = 600 not 700). Never changes WHICH roles exist; only their number.
   weights?: Partial<Record<WeightRoleName, number>>;
