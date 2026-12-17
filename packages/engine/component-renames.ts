@@ -164,6 +164,10 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // Its members gain `header=both`, the first value, as any added axis does.
   { def: 'slider', kind: 'property', property: 'label', issue: 5441 },
   { def: 'slider', kind: 'property', property: 'value', issue: 5441 },
+  // #5476 named the two readouts `↳ value text` and `↳ range text`, as children of the `value` switch. With that switch
+  // gone they are root properties again, so they take their plain names back, renamed in place.
+  { def: 'slider', kind: 'property-rename', from: '↳ value text', to: 'value text', issue: 5441 },
+  { def: 'slider', kind: 'property-rename', from: '↳ range text', to: 'range text', issue: 5441 },
   // #2343 PR 3 — the provider logos' kinds renamed, `card/` → `payment/` (Q780 A) and `wallet/` → `logo/` (Q783 A), as the
   // owner's artwork replaced the placeholders. Each mark is a single component, `provider-logo/<kind>/<name>`, so an update
   // renames the component in place and every instance keeps it. A wallet lockup was the logo in one ink; its black
