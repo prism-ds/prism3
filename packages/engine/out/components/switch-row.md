@@ -198,8 +198,8 @@ Keyed by `status`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `label` | text | `Switch label` |
-| `description text` | text | `Supporting text` |
 | `description` | boolean | `false` |
+| `↳ description text` | text | `Supporting text` |
 
 ---
 

@@ -437,8 +437,8 @@ export const dialog: ComponentDef = {
     variantAxes: ['placement', 'footer'],
     gridAxis: 'footer',
     texts: {
-      title: { part: 'title', default: 'Dialog title' },
-      description: { part: 'description', default: 'Supporting text', figmaName: 'description text' },
+      title: { part: 'title', default: 'Dialog title', figmaName: '↳ title' },
+      description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
     },
     booleans: {
       // #2895 (Q1 A): `show title`, on by default, drives the title's visibility at every placement (Q4 A). The `title`
@@ -448,9 +448,9 @@ export const dialog: ComponentDef = {
       // #4974 (owner decision A, 2026-12-05): the whole header row, on by default. Figma-only: in code an empty header
       // is not rendered (the codeOnly note), so no prop stands for it.
       header: { part: 'header', default: true, figmaName: 'header', figmaOnly: true },
-      showTitle: { part: 'title', default: true, figmaName: 'show title', figmaOnly: true },
-      description: { part: 'description', default: false },
-      close: { part: 'close', default: true, figmaName: 'close', figmaOnly: true },
+      showTitle: { part: 'title', default: true, figmaName: '↳ show title', figmaOnly: true },
+      description: { part: 'description', default: false, figmaName: '↳ description' },
+      close: { part: 'close', default: true, figmaName: '↳ close', figmaOnly: true },
       dividers: { part: ['headerDivider', 'footerDivider'], default: false, figmaName: 'dividers', figmaOnly: true, together: true },
     },
   },

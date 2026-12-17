@@ -357,14 +357,14 @@ export const overrideOf = (mode: string, role: string): string | undefined => {
 };
 
 /** One overridable row: the role, its label, and the palette key its steps come from (`roleToPalette`).
- *  `transparent` marks a fill that is transparent until it is overridden (#1341): its swatch shows the
- *  `ground` it sits on, and a step is judged by the value `ink` on it at `floor`, because the engine measures
+ *  `transparent` marks a fill that is transparent until it is overridden (#1341): its swatch draws on the
+ *  checkerboard (#5479), and a step is judged by the value `ink` on it at `floor`, because the engine measures
  *  the fill against itself (no ratio of its own). `sub` starts a group inside the section (the preview's own
  *  sub-heading, "Inverse"), drawn before the first row that carries it. `follows` marks an icon row: the text
  *  role it follows while icons match text (Q50). */
 export type FillRow = {
   readonly role: string; readonly label: string; readonly paletteKey: string;
-  readonly transparent?: { readonly ground: string; readonly ink: string; readonly floor: number };
+  readonly transparent?: { readonly ink: string; readonly floor: number };
   readonly sub?: string;
   readonly follows?: string;
 };
@@ -488,11 +488,11 @@ export const lockedTo = (mode: string, row: FillRow): string | null =>
  *  `field.fill` was a Foreground fills row until Q29 (#1341: transparent by default; a step is judged by the
  *  value ink on it, `text.primary` at 4.5:1). Its inverse twin is judged the same way on the band. */
 export const FIELD_ROWS: readonly FillRow[] = [
-  { role: 'field.fill', label: 'Field fill', paletteKey: 'neutral', transparent: { ground: 'background.primary', ink: 'text.primary', floor: 4.5 } },
+  { role: 'field.fill', label: 'Field fill', paletteKey: 'neutral', transparent: { ink: 'text.primary', floor: 4.5 } },
   { role: 'field.border.rest', label: 'Field border', paletteKey: 'neutral' },
   { role: 'field.border.hover', label: 'Field border, hover', paletteKey: 'neutral' },
   { role: 'field.placeholder', label: 'Placeholder', paletteKey: 'neutral' },
-  { role: 'inverse.field.fill', label: 'Field fill, inverse', paletteKey: 'neutral', transparent: { ground: 'inverse.background.primary', ink: 'inverse.text.primary', floor: 4.5 } },
+  { role: 'inverse.field.fill', label: 'Field fill, inverse', paletteKey: 'neutral', transparent: { ink: 'inverse.text.primary', floor: 4.5 } },
   { role: 'inverse.field.border.rest', label: 'Field border, inverse', paletteKey: 'neutral' },
   { role: 'inverse.field.border.hover', label: 'Field border, inverse hover', paletteKey: 'neutral' },
   { role: 'inverse.field.placeholder', label: 'Placeholder, inverse', paletteKey: 'neutral' },

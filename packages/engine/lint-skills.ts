@@ -1427,6 +1427,17 @@ const OWNER_RULES: OwnerRule[] = [
     must: [/Next to a destructive action, the routine action uses the neutral button/, /`button-neutral`/, /every\s+brand/],
     resolve: [],
   },
+  // #5437 (owner approval, 2026-12-15): in Figma, each overlay state is drawn in a frame the height of the viewport, so
+  // the dialog's placement and its scrim read as an overlay (found in the #4617 Figma run). Held to section 3, beside
+  // the phone-width frame rule.
+  {
+    id: '#5437 overlay states in a viewport-height frame (section 3)',
+    skills: ['prism3-build-screens'],
+    section: '## 3.',
+    roles: [],
+    must: [/Draw each overlay state in a frame the height of\s+the viewport/],
+    resolve: [],
+  },
   // #4615 (owner direction, 2026-11-26): `prism3-motion` gets a choreography section and a plain-words-to-preset
   // table, phrased only in Prism3 presets and tokens (`lint-motion-literals` holds the no-number half). One rule per
   // choreography point, each held to its section, so dropping or moving any one fails by its own id.

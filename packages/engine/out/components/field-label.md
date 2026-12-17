@@ -216,8 +216,8 @@ Keyed by `emphasis`, `weight`, `state`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `label` | text | `Label` |
-| `required marker` | text | `*` |
 | `required` | boolean | `false` |
+| `↳ required marker` | text | `*` |
 
 ---
 

@@ -8667,9 +8667,9 @@ arm: {
       if (row?.layoutWrap !== 'WRAP' || row?.counterAxisAlignItems !== 'BASELINE' || row?.layoutMode !== 'HORIZONTAL' || row?.visible === false || row?.visibleProp !== 'body')
         bodyWrong.push(`${name} body row ${row?.layoutMode}/${row?.layoutWrap}/${row?.counterAxisAlignItems}/${row?.visibleProp}/${row?.visible}`);
       if (JSON.stringify((row?.children ?? []).map((c: any) => c.name)) !== JSON.stringify(['bodyText', 'link'])) bodyWrong.push(`${name} body row holds ${(row?.children ?? []).map((c: any) => c.name).join('+')}`);
-      if (text?.maxWidth !== MAX[width] || text?.layoutGrow !== undefined || text?.textAutoResize !== undefined || text?.propertyRef?.prop !== 'body text')
+      if (text?.maxWidth !== MAX[width] || text?.layoutGrow !== undefined || text?.textAutoResize !== undefined || text?.propertyRef?.prop !== '↳ body text')
         bodyWrong.push(`${name} body text maxWidth ${text?.maxWidth} (want ${MAX[width]}) grow ${text?.layoutGrow} resize ${text?.textAutoResize} prop ${text?.propertyRef?.prop}`);
-      if (link?.nestTarget !== 'link' || link?.nestVariant?.style !== 'inline' || link?.nestVariant?.weight !== 'default' || link?.nestVariant?.size !== 'medium' || link?.visible !== false || link?.visibleProp !== 'link')
+      if (link?.nestTarget !== 'link' || link?.nestVariant?.style !== 'inline' || link?.nestVariant?.weight !== 'default' || link?.nestVariant?.size !== 'medium' || link?.visible !== false || link?.visibleProp !== '↳ link')
         bodyWrong.push(`${name} link ${link?.nestTarget}/${link?.nestVariant?.style}/${link?.nestVariant?.weight}/${link?.nestVariant?.size}/${link?.visible}`);
       if (rich?.type !== 'CONTENT_SLOT' || rich?.visible !== false || (rich?.children ?? []).length !== 0 || rich?.visibleProp !== 'rich body')
         bodyWrong.push(`${name} rich body ${rich?.type}/${rich?.visible}/${(rich?.children ?? []).length} children`);
@@ -8686,7 +8686,7 @@ arm: {
       `banner #3225 Q-BN4.3 A: on all 10 members the inline link's text is "Link text", an override on the nested Link's label${linkTextWrong.length ? ` — ${linkTextWrong.join('; ')}` : ''}`);
     // Q-BN2.3 A: the body text's default is the old placeholder, as a literal, on the def and on the set's property.
     const BODY_DEFAULT = 'Body text. Say what happened and what to do next.';
-    const bodyProp = planSetProperties(set).find((x: any) => x.name === 'body text') as any;
+    const bodyProp = planSetProperties(set).find((x: any) => x.name === '↳ body text') as any;
     ok(bannerDef.figmaProperties?.texts?.children?.default === BODY_DEFAULT && bodyProp?.type === 'TEXT' && bodyProp?.default === BODY_DEFAULT && bannerDef.figmaProperties?.texts?.children?.part === 'bodyText',
       `banner #3225 Q-BN2.3 A: body text (code children) defaults to "${BODY_DEFAULT}" on the def and on the set (got ${JSON.stringify(bodyProp)})`);
     // Q-BN4.2 A: the link and the action are never both on: not in any member, and the two props say so in their types
@@ -8716,8 +8716,8 @@ arm: {
       ...Object.entries(fp.texts ?? {}).map(([k, t]: [string, any]) => t.figmaName ?? k),
       ...Object.entries(fp.booleans ?? {}).map(([k, b]: [string, any]) => (typeof b === 'object' && b.figmaName) || k),
     ];
-    ok(JSON.stringify(propNames) === JSON.stringify(['title text', 'body text', 'title', 'body', 'rich body', 'icon', 'actions', 'link', 'close']),
-      `banner Figma properties: title text, body text, title, body, rich body, icon, actions, link, close, all lowercase (Q345, #3225), the close named as Toast's and Dialog's (#3554 Q-CC26 A), and no second action (Q533.1) (got ${propNames.join(', ')})`);
+    ok(JSON.stringify(propNames) === JSON.stringify(['↳ title text', '↳ body text', 'title', 'body', 'rich body', 'icon', 'actions', '↳ link', 'close']),
+      `banner Figma properties: ↳ title text, ↳ body text, title, body, rich body, icon, actions, ↳ link, close (#5476), all lowercase (Q345, #3225), the close named as Toast's and Dialog's (#3554 Q-CC26 A), and no second action (Q533.1) (got ${propNames.join(', ')})`);
     // Q533.1 from the other side: the banner's one action is not grouped, so Button group neither pairs with Banner nor
     // says in its prose that it holds a banner's actions (review on #2786).
     const bg = componentDefs.find((d) => d.id === 'button-group')!;
@@ -18623,12 +18623,10 @@ arm: {
     ok(notPrefix.length === 0, `MCP: every inline schema description is a non-empty prefix of the file's full text (not: ${notPrefix.slice(0, 5).join(', ') || 'none'})`);
     ok(midSentence.length === 0, `MCP: every inline schema summary is the full text or ends at a "." the full text follows with whitespace — never cut mid-word (cut: ${midSentence.slice(0, 5).join(', ') || 'none'})`);
     ok(tooLong.length === 0, `MCP: every inline schema description summary is at most 200 chars — split a longer first sentence (over: ${tooLong.join(', ') || 'none'})`);
-    // Literal summaries: a status tag carries on to the first real sentence, and `e.g.` / `mobile?` are
-    // not sentence ends.
-    // The exemplar was radiusHairline until #2053 retired it; its description no longer opens with a tag-only
-    // sentence, so the tag-carry case moved to strictInteractiveContrast, which still does.
-    ok(inline?.properties?.strictInteractiveContrast?.description === "OPTIONAL, OPT-IN (off by default). Off keeps primary's vivid brand ink on the inverse filled button (AA at rest; transient hover/pressed an accepted exemption).",
-      `MCP: strictInteractiveContrast's inline summary is its tag plus first sentence (got: ${inline?.properties?.strictInteractiveContrast?.description})`);
+    // Literal summaries: a summary is the first sentence, and `e.g.` / `mobile?` are not sentence ends.
+    // strictInteractiveContrast opened with a tag-only sentence until #5340 removed the last status tags.
+    ok(inline?.properties?.strictInteractiveContrast?.description === "Off keeps primary's vivid brand ink on the inverse filled button (AA at rest; transient hover/pressed an accepted exemption).",
+      `MCP: strictInteractiveContrast's inline summary is its first sentence (got: ${inline?.properties?.strictInteractiveContrast?.description})`);
     ok(inline?.properties?.id?.description === "Brand identifier (e.g. 'aurora').",
       `MCP: an \`e.g.\` does not end a summary (got: ${inline?.properties?.id?.description})`);
     // sizeOverrides sits under optional `typography`, so since 2026-11-21 its description is no longer inline;
@@ -18657,6 +18655,20 @@ arm: {
     walk5324(JSON.parse(schemaRaw5323), '');
     ok(optionalPrefixed5324.length === 0,
       `#5324 no description in schema/theme-schema.json opens with "OPTIONAL." (found ${optionalPrefixed5324.length}: ${optionalPrefixed5324.slice(0, 5).join(', ') || 'none'})`);
+    // #5340: nor with any other status tag (`OPTIONAL (Phase …).`, `OPTIONAL, OPT-IN (…).`, `OPTIONAL — …`). The summarizer
+    // no longer skips a tag, so one would be served as a field's whole inline summary.
+    const statusTagged5340: string[] = [];
+    const walk5340 = (node: any, path: string): void => {
+      if (Array.isArray(node)) { node.forEach((v, i) => walk5340(v, `${path}/${i}`)); return; }
+      if (node === null || typeof node !== 'object') return;
+      for (const [k, v] of Object.entries(node)) {
+        if (k === 'description' && typeof v === 'string' && /^(?:OPTIONAL|OPT-IN)\b/.test(v)) statusTagged5340.push(path);
+        else walk5340(v, `${path}/${k}`);
+      }
+    };
+    walk5340(JSON.parse(schemaRaw5323), '');
+    ok(statusTagged5340.length === 0,
+      `#5340 no description in schema/theme-schema.json opens with a status tag, OPTIONAL or OPT-IN (found ${statusTagged5340.length}: ${statusTagged5340.slice(0, 5).join(', ') || 'none'})`);
     const fromBriefDesc5324 = tools.find((t) => t.name === 'theme_from_brief')?.description ?? '';
     ok(fromBriefDesc5324.length > 0 && !/plus prose/i.test(fromBriefDesc5324),
       `#5324 theme_from_brief's description does not claim to read prose (the engine reads the frontmatter only; got: ${JSON.stringify(fromBriefDesc5324.slice(0, 90))})`);
@@ -21254,14 +21266,14 @@ arm: {
         ok(!!h && h.visibleProp === 'header' && h.visible !== false
           && JSON.stringify((h.children ?? []).map((c: any) => c.name)) === JSON.stringify(['titleBox', 'close'])
           && (popPlans[0].root as any).children?.[0]?.name === 'header'
-          && pfind(popPlans[0].root, 'title')?.visibleProp === 'title' && pfind(popPlans[0].root, 'close')?.visibleProp === 'close',
-          `#4974 popover header: the one member's header row, the panel's first child, is shown by default and driven by the header switch, holding the titleBox and the close, whose own switches stay title and close (got ${JSON.stringify(h && { visibleProp: h.visibleProp, visible: h.visible, children: (h.children ?? []).map((c: any) => c.name) })})`);
+          && pfind(popPlans[0].root, 'title')?.visibleProp === '↳ title' && pfind(popPlans[0].root, 'close')?.visibleProp === '↳ close',
+          `#4974 popover header: the one member's header row, the panel's first child, is shown by default and driven by the header switch, holding the titleBox and the close, whose own switches stay ↳ title and ↳ close (got ${JSON.stringify(h && { visibleProp: h.visibleProp, visible: h.visible, children: (h.children ?? []).map((c: any) => c.name) })})`);
         ok(JSON.stringify(planSetProperties(popPlans).filter((x) => x.type !== 'SLOT')) === JSON.stringify([
-          { name: 'title text', type: 'TEXT', default: 'Popover title' },
-          { name: 'header', type: 'BOOLEAN', default: true }, { name: 'title', type: 'BOOLEAN', default: true },
-          { name: 'close', type: 'BOOLEAN', default: true }, { name: 'footer', type: 'BOOLEAN', default: false },
+          { name: 'header', type: 'BOOLEAN', default: true }, { name: '↳ title', type: 'BOOLEAN', default: true },
+          { name: '↳ title text', type: 'TEXT', default: 'Popover title' },
+          { name: '↳ close', type: 'BOOLEAN', default: true }, { name: 'footer', type: 'BOOLEAN', default: false },
         ]) && !pop.props.some((x) => x.name === 'header'),
-          `#4974 popover properties: title text, then header on, title on, close on, footer off; header is Figma-only, with no code prop (got ${JSON.stringify(planSetProperties(popPlans).filter((x) => x.type !== 'SLOT'))})`);
+          `#4974 popover properties: header on, then its children ↳ title on, ↳ title text and ↳ close on (#5476), then footer off; header is Figma-only, with no code prop (got ${JSON.stringify(planSetProperties(popPlans).filter((x) => x.type !== 'SLOT'))})`);
         ok(popCode.some((e) => /^empty header — with no `title` and `showClose` false, the header is not rendered, so the body starts at the panel's top padding with no gap above it/.test(e.description)),
           '#4974 popover header: a code note says an empty header is not rendered, so the body starts at the top padding');
         ok((pop.docs.do ?? []).includes('Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.'),
@@ -22086,7 +22098,7 @@ arm: {
       // it would map the readout to the starting value. One `notes.projection` entry must say the keying is not a prop mapping. The
       // phrases are literals here, never read off the def.
       const keyNote = (sliderDef.notes?.projection ?? []).filter((e) => /range text/.test(e) && /defaultValue/.test(e) && /not a prop mapping/.test(e) && /Code Connect/.test(e));
-      ok(sliderDef.figmaProperties?.texts?.defaultValue?.figmaName === 'range text' && keyNote.length === 1,
+      ok(sliderDef.figmaProperties?.texts?.defaultValue?.figmaName === '↳ range text' && keyNote.length === 1,
         `#2967 slider: range text is keyed to defaultValue, and one notes.projection entry says the keying is mechanical, not a prop mapping, for a Code Connect projection (${keyNote.length} entries)`);
       const msOff = sMembers.flatMap((m) => {
         const ms = findIn(m.root, 'milestones');
@@ -24930,8 +24942,8 @@ arm: {
     const req = props.find((p) => p.name === 'required');
     ok(!!req && req.type === 'BOOLEAN' && req.default === false,
       `#1338 planSetProperties declares 'required' as a BOOLEAN defaulting false (the built visibility, #1699) — got ${JSON.stringify(req)}`);
-    ok(props.some((p) => p.name === 'required marker' && p.type === 'TEXT' && p.default === '*'),
-      '#1338 the marker TEXT projects as `required marker` defaulting `*` (Prism 2\'s `_Form label` required content)');
+    ok(props.some((p) => p.name === '↳ required marker' && p.type === 'TEXT' && p.default === '*'),
+      '#1338 the marker TEXT projects as `↳ required marker` (#5476) defaulting `*` (Prism 2\'s `_Form label` required content)');
 
     // (5) BEHAVIOR MUTATION (docs/34) — the boolean is what keeps the marker present. Drop it and the
     //     (optional) marker is DROPPED at every member (present() returns !optional), flipping (2) BY NAME.
@@ -35430,6 +35442,34 @@ arm: {
   ok(stamped.$extensions?.generator?.version === ENGINE_VERSION,
     'version: every emitted tree carries the engine version, so a suspect value can be traced to the code that produced it');
 }
+// #4637 (owner decision B): `cli.ts ref-legacy --component-specs` writes the reference brand's component specs with no
+// brief, resolved against its own tree and the settings its theme carries; every other output is refused, because its
+// tokens are committed. The expected settings are the theme's own, each checked to differ from the brand-neutral default,
+// so a run that fell back to the neutral export cannot pass. BY-NAME MUTATION: make `exportComponentDefs` ignore
+// `opts.theme`, or build the reference settings from `leversOf(null)` → this arm fails.
+{
+  const refTheme = refLegacyTheme();
+  const refOut = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-cli-ref-'));
+  try {
+    const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), 'ref-legacy', '--out', refOut, '--component-specs'], { cwd: HERE, encoding: 'utf8' });
+    const file = join(refOut, 'ref-legacy.component-contracts.json');
+    const ex = readdirSync(refOut).includes('ref-legacy.component-contracts.json') ? JSON.parse(readFileSync(file, 'utf8')) : {};
+    const s = ex.brand?.settings ?? {};
+    // Only settings where the reference brand differs from the brand-neutral export: its density equals the neutral
+    // default, so a density row could not tell the two apart (review of #5478).
+    const want: Array<[string, unknown, unknown]> = [
+      ['outlineInteraction', refTheme.outlineInteraction, 'overlay-neutral'],
+      ['radioDot', refTheme.radioDot, 50],
+      ['raisedSurface', refTheme.raisedSurface, 'card'],
+    ];
+    const wrong = want.filter(([k, v, neutral]) => s[k] !== v || v === neutral).map(([k, v]) => `${k} ${JSON.stringify(s[k])} (want ${JSON.stringify(v)})`);
+    ok(r.status === 0 && ex.brand?.id === 'ref-legacy' && ex.brand?.root === refTheme.root && wrong.length === 0 && Object.keys(ex.components ?? {}).length > 0,
+      `#4637 cli.ts ref-legacy --component-specs: writes the reference brand's specs with no brief, under its id and root, with the settings its theme carries — got exit ${r.status}, brand ${ex.brand?.id}/${ex.brand?.root}, ${Object.keys(ex.components ?? {}).length} components${wrong.length ? `; wrong: ${wrong.join(', ')}` : ''}${r.status ? ` (${(r.stderr || '').trim().slice(-200)})` : ''}`);
+    const css = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), 'ref-legacy', '--out', join(refOut, 'css'), '--component-specs', '--css'], { cwd: HERE, encoding: 'utf8' });
+    ok(css.status !== 0 && /reference brand, which has no brief/.test(css.stderr ?? '') && !readdirSync(refOut).includes('css'),
+      `#4637 cli.ts ref-legacy: an output other than --component-specs is refused, and nothing is written — got exit ${css.status}: ${(css.stderr || '').trim().slice(0, 200)}`);
+  } finally { rmSync(refOut, { recursive: true, force: true }); }
+}
 // THE WEB THEMES ON EVERY SURFACE BUT A BROWSER'S (the lane after #2997). The expected side is the committed
 // `out/shadcn/**` and `out/tailwind/**`: regen's, written from the handoff on disk and held by `regen --check`. Held to it
 // byte for byte:
@@ -43616,9 +43656,9 @@ arm: {
     '#3225 renames lint: a slot-text entry must write a TEXT property and toggle two BOOLEANs the set declares');
   // Banner's own entries, typed from the decision.
   const bnText = slotTextMigrationOf('banner');
-  ok(!!bnText && bnText.slot === 'body' && bnText.text === 'placeholder' && bnText.property === 'body text' && bnText.show === 'rich body' && bnText.hide === 'body' && bnText.issue === 3225
+  ok(!!bnText && bnText.slot === 'body' && bnText.text === 'placeholder' && bnText.property === '↳ body text' && bnText.show === 'rich body' && bnText.hide === 'body' && bnText.issue === 3225
     && partRenames('banner').get('body') === 'richBody' && renameProperty('banner', 'body') === 'richBody',
-    `#3225 COMPONENT_RENAMES: Banner's slot text moves into body text (rich body shows the slot, body hides the sentence), and the slot layer and its SLOT property are renamed body to richBody in place (${JSON.stringify(bnText)})`);
+    `#3225 COMPONENT_RENAMES: Banner's slot text moves into ↳ body text (#5476) (rich body shows the slot, body hides the sentence), and the slot layer and its SLOT property are renamed body to richBody in place (${JSON.stringify(bnText)})`);
 }
 
 // #3225 — THE SCHEMA'S NEW LAYOUT FIELDS, refused where they mean nothing (owner Q-BN4.1 A). A wrapping row, and a text
@@ -44131,11 +44171,11 @@ arm: {
   // what each property's ONE caption says. Typed here per member: the value captions shown, in order, each with the
   // property behind it; then the host's rule over the whole set, so no property is behind two captions.
   type RNode = PNode & { propertyRef?: { field: string; prop: string } };
-  const shown = (name: string) => (member(name) as RNode[]).filter((n) => n.propertyRef?.field === 'characters' && n.propertyRef.prop !== 'label text').map((n) => `${n.characters}<${n.propertyRef!.prop}>`);
+  const shown = (name: string) => (member(name) as RNode[]).filter((n) => n.propertyRef?.field === 'characters' && n.propertyRef.prop !== '↳ label text').map((n) => `${n.characters}<${n.propertyRef!.prop}>`);
   const VALUE: Record<string, string[]> = {
-    [MEMBERS[0]]: ['50%<value text>'], [MEMBERS[1]]: ['100%<complete value text>'], [MEMBERS[2]]: ['50%<value text>'], [MEMBERS[3]]: [],
-    [MEMBERS[4]]: ['50%<value text>'], [MEMBERS[5]]: ['50%<value text>'], [MEMBERS[6]]: ['100%<complete value text>'], [MEMBERS[7]]: ['100%<complete value text>'],
-    [MEMBERS[8]]: ['50%<value text>'], [MEMBERS[9]]: ['50%<value text>'], [MEMBERS[10]]: [], [MEMBERS[11]]: [],
+    [MEMBERS[0]]: ['50%<↳ value text>'], [MEMBERS[1]]: ['100%<↳ complete value text>'], [MEMBERS[2]]: ['50%<↳ value text>'], [MEMBERS[3]]: [],
+    [MEMBERS[4]]: ['50%<↳ value text>'], [MEMBERS[5]]: ['50%<↳ value text>'], [MEMBERS[6]]: ['100%<↳ complete value text>'], [MEMBERS[7]]: ['100%<↳ complete value text>'],
+    [MEMBERS[8]]: ['50%<↳ value text>'], [MEMBERS[9]]: ['50%<↳ value text>'], [MEMBERS[10]]: [], [MEMBERS[11]]: [],
   };
   const valueOff = MEMBERS.filter((m) => JSON.stringify(shown(m)) !== JSON.stringify(VALUE[m])).map((m) => `${m}: ${JSON.stringify(shown(m))}`);
   const spread = new Map<string, Set<string>>();
@@ -45638,7 +45678,7 @@ arm: {
   const hdrBad = plans.filter((p) => {
     const r = p.root as DN, close = find(r, 'close'), desc = find(r, 'description'), title = find(r, 'title');
     return !(close?.nestTarget === 'flush-icon-button-neutral' && JSON.stringify(close.nestVariant) === JSON.stringify({ shape: 'flush', size: 'medium', surface: 'default', state: 'rest' })
-      && close.visibleProp === 'close' && close.visible !== false && desc?.visible === false && desc.paints?.fills === 'color/text/secondary' && title?.paints?.fills === 'color/text/primary');
+      && close.visibleProp === '↳ close' && close.visible !== false && desc?.visible === false && desc.paints?.fills === 'color/text/secondary' && title?.paints?.fills === 'color/text/primary');
   });
   ok(hdrBad.length === 0, `#2609 dialog header: the close is FlushIconButton.Neutral flush medium and shown (owner QA 2026-10-19: never round), the description hidden in secondary text, the title in primary text (${hdrBad.length ? `WRONG: ${hdrBad.map(planComponentName).slice(0, 2).join('; ')}` : 'all 24'})`);
 
@@ -45664,11 +45704,11 @@ arm: {
 
   // THE PROPERTIES: two texts and three toggles, `dividers` driving both rules together, off.
   ok(JSON.stringify(planSetProperties(plans).filter((x) => x.type !== 'SLOT')) === JSON.stringify([
-    { name: 'title', type: 'TEXT', default: 'Dialog title' }, { name: 'description text', type: 'TEXT', default: 'Supporting text' },
-    { name: 'header', type: 'BOOLEAN', default: true }, { name: 'show title', type: 'BOOLEAN', default: true },
-    { name: 'description', type: 'BOOLEAN', default: false }, { name: 'close', type: 'BOOLEAN', default: true }, { name: 'dividers', type: 'BOOLEAN', default: false },
+    { name: 'header', type: 'BOOLEAN', default: true }, { name: '↳ show title', type: 'BOOLEAN', default: true }, { name: '↳ title', type: 'TEXT', default: 'Dialog title' },
+    { name: '↳ description', type: 'BOOLEAN', default: false }, { name: '↳ description text', type: 'TEXT', default: 'Supporting text' },
+    { name: '↳ close', type: 'BOOLEAN', default: true }, { name: 'dividers', type: 'BOOLEAN', default: false },
   ]) && plans.every((p) => find(p.root as DN, 'headerDivider')?.visibleProp === 'dividers'),
-    `#2609 dialog properties: title "Dialog title", description text "Supporting text", header on (#4974), show title on, description off, close on, dividers off over both rules (got ${JSON.stringify(planSetProperties(plans))})`);
+    `#2609 dialog properties: header on (#4974), then its children (#5476) ↳ show title on, ↳ title "Dialog title", ↳ description off, ↳ description text "Supporting text", ↳ close on; then dividers off over both rules (got ${JSON.stringify(planSetProperties(plans))})`);
 
   // ── #2895 SHOW TITLE (owner Q692 A; the wireframe's Q1–Q7 all A, approved 2026-11-18). EXPECTED is typed here from the
   // wireframe; ACTUAL is the projected plans and the def's code contract. Q1 A: Figma `show title`, default on; the code
@@ -45679,15 +45719,15 @@ arm: {
     const st = dg.props.find((x) => x.name === 'hideTitle');
     const fb = (dg.figmaProperties?.booleans as Record<string, unknown> | undefined)?.showTitle as { figmaName?: string; figmaOnly?: boolean } | undefined;
     ok(st?.type === 'boolean' && st.default === false && st.required === false && !dg.props.some((x) => x.name === 'showTitle')
-      && fb?.figmaName === 'show title' && fb.figmaOnly === true && dg.props.find((x) => x.name === 'title')?.required === true,
+      && fb?.figmaName === '↳ show title' && fb.figmaOnly === true && dg.props.find((x) => x.name === 'title')?.required === true,
       `#2895 dialog hideTitle: the code prop is hideTitle, an optional boolean, default false, with no showTitle prop (owner decision B, Q-CC7 A's hideLabel convention); the Figma "show title" switch is figma-only; title stays required as the accessible name (got ${JSON.stringify({ st, fb })})`);
     const titleBad = plans.filter((p) => {
       const t = find(p.root as DN, 'title') as (DN & { visibleProp?: string; visible?: boolean; textStyle?: string; propertyRef?: { prop: string } }) | undefined;
-      return !(t && t.visibleProp === 'show title' && t.visible !== false && t.propertyRef?.prop === 'title' && /^label\/(lg|md|sm)\/emphasis$/.test(t.textStyle ?? ''));
+      return !(t && t.visibleProp === '↳ show title' && t.visible !== false && t.propertyRef?.prop === '↳ title' && /^label\/(lg|md|sm)\/emphasis$/.test(t.textStyle ?? ''));
     });
     ok(plans.length === 16 && titleBad.length === 0,
       `#2895 dialog show title: every one of the 16 members (24 until #3392 A) binds the title's visibility to "show title", shown by default, keeping its title text property and its label emphasis style (${titleBad.length ? `WRONG: ${titleBad.map(planComponentName).slice(0, 3).join('; ')}` : 'all 16'})`);
-    const desc = plans.every((p) => (find(p.root as DN, 'description') as { visibleProp?: string } | undefined)?.visibleProp === 'description');
+    const desc = plans.every((p) => (find(p.root as DN, 'description') as { visibleProp?: string } | undefined)?.visibleProp === '↳ description');
     ok(desc, '#2895 dialog show title Q2 A: the description keeps its own toggle, independent of the title');
     // Q3 A: the header collapses to its content, so a hidden title takes its gap with it. That holds only while the header
     // (a row: its height is the counter axis) and the titleBox (a column: its height is the primary axis) both hug on y,
@@ -45724,10 +45764,10 @@ arm: {
       return !(h && h.visibleProp === 'header' && h.visible !== false
         && JSON.stringify((h.children ?? []).map((c) => c.name)) === JSON.stringify(['titleBox', 'close'])
         && (p.root as DN).children?.[0]?.name === 'header'
-        && find(p.root as DN, 'title')?.visibleProp === 'show title' && find(p.root as DN, 'close')?.visibleProp === 'close');
+        && find(p.root as DN, 'title')?.visibleProp === '↳ show title' && find(p.root as DN, 'close')?.visibleProp === '↳ close');
     }).map((p) => planComponentName(p));
     ok(plans.length === 16 && hdrBad.length === 0,
-      `#4974 dialog header: on all 16 members the header row, the panel's first child, is shown by default and driven by the header switch, holding the titleBox and the close, whose own switches stay show title and close${hdrBad.length ? ` — wrong on ${hdrBad.join('; ')}` : ''}`);
+      `#4974 dialog header: on all 16 members the header row, the panel's first child, is shown by default and driven by the header switch, holding the titleBox and the close, whose own switches stay ↳ show title and ↳ close${hdrBad.length ? ` — wrong on ${hdrBad.join('; ')}` : ''}`);
     const co = codeOnlyText(dg.anatomy!.codeOnly);
     ok(co.some((e) => /^empty header — with `hideTitle`, no description and no close button, the header is not rendered/.test(e)
       && /the body starts at the panel's top padding with no gap above it/.test(e) && /visually hidden `<h2>` stays in the DOM, outside the header, and still names the dialog/.test(e)),
@@ -47393,8 +47433,9 @@ arm: {
 
   // THE PANEL (Q?3 A, Q?4 A): the properties in panel order, each default typed here.
   const props = planSetProperties(sfPlans).map((p: any) => `${p.name}:${p.type}:${p.default ?? p.swapTarget}`);
-  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'value:TEXT:Entered text', 'label:BOOLEAN:true', 'leading icon:BOOLEAN:true',
-    '↳ swap leading icon:INSTANCE_SWAP:icon/search', 'trailing icon:BOOLEAN:false', '↳ swap trailing icon:INSTANCE_SWAP:icon/clear', 'message:BOOLEAN:false'];
+  // Since #5476 (Q5476.3 A) the label switch, which has no children, follows the two icon groups.
+  const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'value:TEXT:Entered text', 'leading icon:BOOLEAN:true',
+    '↳ swap leading icon:INSTANCE_SWAP:icon/search', 'trailing icon:BOOLEAN:false', '↳ swap trailing icon:INSTANCE_SWAP:icon/clear', 'label:BOOLEAN:true', 'message:BOOLEAN:false'];
   ok(JSON.stringify(props) === JSON.stringify(WANT_PROPS),
     `#2888 search-field panel: the label switch on, the search glyph shown, the clear glyph clear and hidden, the message off (#2926) (got ${JSON.stringify(props)})`);
   const showLabel = sf.figmaProperties?.booleans?.showLabel;
@@ -51028,7 +51069,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   for (const [tool, a] of [['export_theme', { id: 'acme', outDir: './unw' }], ['score_consumption', { refs: ['color.text.primary'] }]] as const) {
     const r = mcpCallTool(tool, a, undefined, io4120);
     const msg = JSON.parse(r.content[0].text).error as string;
-    ok(r.isError === true && msg === `${tool} requires \`brand\`: a BrandInput object`,
+    // #4637: score_consumption also takes the reference brand's id, and its refusal names both shapes.
+    ok(r.isError === true && msg === `${tool} requires \`brand\`: a BrandInput object${tool === 'score_consumption' ? ' or "ref-legacy"' : ''}`,
       `#4120 ${tool} with no \`brand\` names the missing argument (got ${JSON.stringify(msg)})`);
   }
 }

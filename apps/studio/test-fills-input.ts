@@ -122,11 +122,11 @@ for (const e of emittedFields) {
   ok(fromNeutral(e.light) && fromNeutral(e.dark) && !!row && F.paletteOf(row) === nPal,
     `${e.role}: the engine derives it from ${nPal} (light ${e.light}, dark ${e.dark}), and its row picks ${nPal} steps (${row ? F.paletteOf(row) : 'no row'})`);
 }
-// A transparent fill is marked so: its swatch shows the ground it sits on, and a step is judged by its ink.
+// A transparent fill is marked so: its swatch draws on the checkerboard (#5479), and a step is judged by its ink.
 ok(JSON.stringify(F.FIELD_ROWS.filter((r) => r.transparent).map((r) => [r.role, r.transparent])) === JSON.stringify([
-  ['field.fill', { ground: 'background.primary', ink: 'text.primary', floor: 4.5 }],
-  ['inverse.field.fill', { ground: 'inverse.background.primary', ink: 'inverse.text.primary', floor: 4.5 }],
-]), 'the two field fills are the transparent rows: on the page, judged by text.primary; on the band, by inverse.text.primary; each at 4.5:1');
+  ['field.fill', { ink: 'text.primary', floor: 4.5 }],
+  ['inverse.field.fill', { ink: 'inverse.text.primary', floor: 4.5 }],
+]), 'the two field fills are the transparent rows: judged by text.primary on the page, and by inverse.text.primary on the band, each at 4.5:1');
 
 // The writes: each row, in light and in dark, to neutral 300 and back to Auto.
 const STEP = '300';

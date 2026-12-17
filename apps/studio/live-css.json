@@ -2,10 +2,10 @@
  "file": "apps/studio/src/styles.css",
  "note": "Written only by `node apps/studio/lint-live-css.mjs --accept` (#2201). Never by regen, never by the gate.",
  "coverage": {
-  "web|light": 453,
+  "web|light": 461,
   "web|dark": 154,
-  "figma|light": 400,
-  "figma|dark": 173
+  "figma|light": 415,
+  "figma|dark": 178
  },
  "live": {
   ":root #1": {
@@ -870,6 +870,7 @@
     "align-items",
     "column-gap",
     "display",
+    "flex-wrap",
     "font-size",
     "margin-top",
     "row-gap"
@@ -1737,6 +1738,26 @@
    "sel": ".mo-toolbar .p3-mo-preset",
    "conds": [],
    "props": [
+    "min-width"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@container sg-ground (max-width: 319px) » .mo-slowmo #1": {
+   "sel": ".mo-slowmo",
+   "conds": [
+    [
+     "container",
+     "sg-ground (max-width: 319px)"
+    ]
+   ],
+   "props": [
+    "flex-wrap",
+    "max-width",
     "min-width"
    ],
    "seen": {
@@ -3098,6 +3119,22 @@
     "margin-top",
     "padding-top",
     "row-gap"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mo-spin-txt #1": {
+   "sel": ".mo-spin-txt",
+   "conds": [],
+   "props": [
+    "flex-basis",
+    "flex-grow",
+    "flex-shrink",
+    "min-width"
    ],
    "seen": {
     "suite": "test:chrome",
@@ -7320,6 +7357,8 @@
     "column-gap",
     "display",
     "flex-wrap",
+    "max-width",
+    "min-width",
     "row-gap"
    ],
    "seen": {
@@ -7337,6 +7376,8 @@
     "column-gap",
     "display",
     "flex-direction",
+    "max-width",
+    "min-width",
     "row-gap"
    ],
    "seen": {
@@ -7367,6 +7408,7 @@
     "border-top-color",
     "border-top-style",
     "border-top-width",
+    "max-width",
     "width"
    ],
    "seen": {
@@ -9176,6 +9218,7 @@
   "@container (max-width: 512px) » .lab #1",
   ".chips #1",
   ".mo-ramp td:nth-child(4) #1",
+  "@container sg-ground (max-width: 319px) » .mo-slowmo > select.p3-select #1",
   ".mo-usedby-none #1",
   ".mo-panel-bottom #1",
   ".mo-panel-end #1",
