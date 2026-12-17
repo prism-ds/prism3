@@ -15192,6 +15192,15 @@
             "range"
           ],
           "kind": "authoring"
+        },
+        "header": {
+          "values": [
+            "both",
+            "label",
+            "value",
+            "none"
+          ],
+          "kind": "authoring"
         }
       },
       "accessibility": {

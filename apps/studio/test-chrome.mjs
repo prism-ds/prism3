@@ -7504,7 +7504,8 @@ const EXPECT_INTERACTIVE_SPECIMENS = ['Interactive', 'Links', 'Disabled'];   // 
  *  left in S5.3 (QA-I10); `strictInteractiveContrast`, `disabledStrategy` and `disabledMin` for Color › Contrast in #4804. */
 // #3335 (Q3335.2 A): the button sets lever draws no block of its own (its heading and ⓘ went); it is the set cards and Add
 // button set, so its hook is the add row's. `outlineWash` (Q3335.3 A) is one block, under its hover key.
-const INTERACTIVE_LEVERS = [...['actionPalette', 'outlineInteraction', 'outlineWash.hover', 'neutralEmphasis',
+// #5480 (owner decision, option 1): Text button hover moved here from Components › Button, into the settings card.
+const INTERACTIVE_LEVERS = [...['actionPalette', 'outlineInteraction', 'outlineWash.hover', 'buttonTextHover', 'neutralEmphasis',
   'linkPalette', 'linkStateRungs'].map((k) => [k, `[data-p3="${kebabHook(k)}"]`]), ['interactivePalettes', '[data-p3="column-add"]']];
 /** Whether the default theme draws an outline wash: false since #4604 entry 2 (the owner's Hover fill → None), typed
  *  from that entry and never read off the brand. Under None the overlay rows, the Wash opacity lever and the band
@@ -7516,6 +7517,10 @@ const DEFAULT_WASH = false;
  *  read off the brand. It draws each column's `subtle-fill` hover and pressed rows and the Wash opacity lever, and the
  *  text buttons hover and press on it; it has no overlay rows. */
 const DEFAULT_SUBTLE_FILL = true;
+/** Whether the default theme's text button takes the outline wash at hover and pressed: false, since its Text button
+ *  hover is Text & icon only (`buttonTextHover: text`, the engine's default, #2324; #5480 made the preview follow it).
+ *  Typed from that default, never read off the brand; section 5480 holds both values against the persisted setting. */
+const DEFAULT_TEXT_WASH = false;
 /** The columns the default theme ships, in the owner's order (Q33): Primary, Neutral, Destructive. */
 const INTERACTIVE_COLUMNS = [['primary', 'Primary'], ['neutral', 'Neutral'], ['destructive', 'Destructive']];
 /** Every row a column draws under the default theme's outline hover (overlay-neutral: the overlay wash, no
@@ -7727,14 +7732,15 @@ for (const host of ['web', 'figma']) {
         // painting the wrong ink hides behind a sibling that paints it right, and a wash is held only for roles on the two
         // lists. So each state of each new row is held on its own: the roles it binds are literal keys, typed out here and
         // not read from `outlineStateRoles` (the band's text and border twins; under the default theme's overlay-neutral
-        // method, the band's overlay twin at hover and pressed and no wash at rest), and its computed ink, edge and fill are
+        // method, the band's overlay twin at hover and pressed and no wash at rest; on Inverse text, no wash at all under the
+        // default Text button hover, #5480), and its computed ink, edge and fill are
         // the emission's hex for those keys. The page's wash on the band (#1629) or the page's ink in a band row fails here.
         for (const row of ['Inverse outline', 'Inverse text']) {
           for (const s of ['rest', 'hover', 'pressed']) {
             const x = specs.find((y) => y.row === row && y.st === s);
             const b = Object.fromEntries(x?.binds ?? []);
             const want = { ink: `inverse.interactive.${col}.text.${s}`, edge: row === 'Inverse outline' ? `inverse.interactive.${col}.border.${s}` : undefined,
-              fill: s === 'rest' || !(DEFAULT_WASH || DEFAULT_SUBTLE_FILL) ? undefined : `inverse.interactive.${col}.${DEFAULT_SUBTLE_FILL ? 'subtle-fill' : 'overlay'}.${s}` };
+              fill: s === 'rest' || !(DEFAULT_WASH || DEFAULT_SUBTLE_FILL) || (row === 'Inverse text' && !DEFAULT_TEXT_WASH) ? undefined : `inverse.interactive.${col}.${DEFAULT_SUBTLE_FILL ? 'subtle-fill' : 'overlay'}.${s}` };
             const exp = (k) => (want[k] ? sixHex(EMIT(mode, want[k])?.hex ?? null) : null);
             const got = { ink: sixHex(cssHex(x?.ink)), edge: sixHex(cssHex(x?.edge)), fill: sixHex(cssHex(x?.fill)) };
             const clear = (h) => h === null || /^#[0-9a-f]{6}00$/.test(h);
@@ -7757,7 +7763,8 @@ for (const host of ['web', 'figma']) {
 }
 }
 // The Text row (Q32), on Interactive and on Brand's Style guide, against the emission: per column and state the
-// ink is `interactive.‹c›.text.‹s›`, there is no edge, and the ground is the outline hover wash (none at rest).
+// ink is `interactive.‹c›.text.‹s›`, there is no edge, and the ground is the page: the default theme's text button takes
+// no wash (`DEFAULT_TEXT_WASH`, #5480), and none at rest under either setting.
 // Then every ratio badge on the page against the engine's own measured contrast.
 const readTextRows = (page, hostHook) => page.evaluate((hk) => [...document.querySelectorAll(`[data-p3="${hk}"] [data-p3="style-guide-palette"]`)].map((b) => {
   const row = b.querySelector('[data-p3="style-guide-text"]');
@@ -7785,7 +7792,7 @@ for (const host of ['web', 'figma']) {
             ok(parseFloat(b.bw) === 0 || (edge?.length === 9 && edge.endsWith('00')), `text button ${label} ${col}/${st} (${host}, ${mode}): draws no edge${parseFloat(b.bw) === 0 || edge?.endsWith('00') ? '' : ` — text button ${col}/${st} draws an edge (${b.bw} ${edge})`}`);
             // The wash is the overlay, or under the default theme's solid-tint (#5185 slice E) the `subtle-fill`.
             const washRole = DEFAULT_SUBTLE_FILL ? 'subtle-fill' : 'overlay';
-            const wash = st === 'rest' ? null : EMIT(mode, `interactive.${col}.${washRole}.${st}`)?.hex;
+            const wash = st === 'rest' || !DEFAULT_TEXT_WASH ? null : EMIT(mode, `interactive.${col}.${washRole}.${st}`)?.hex;
             const got = cssHex(b.bg);
             const drawn = got ? overHex(got.length === 7 ? `${got}ff` : got, page0) : null;
             const want = wash ? overHex(wash, page0) : page0;
@@ -8393,7 +8400,8 @@ const ratioHex = (a, b) => { const [x, y] = [lumHex(a), lumHex(b)].sort((p, q) =
     }, kebabHook('iconContrast'));
     // #3335 (Q3335.1 A): the page-wide settings are the Interactive Settings card; the action palette opens Primary's card.
     // #4804: the strict switch left the card for Color › Contrast.
-    ok(JSON.stringify(lay.top) === JSON.stringify(['lever-outline-interaction', 'lever-outline-wash-hover']),
+    // #5480 (owner decision, option 1): Text button hover joins them, under the wash.
+    ok(JSON.stringify(lay.top) === JSON.stringify(['lever-outline-interaction', 'lever-outline-wash-hover', 'lever-button-text-hover']),
       `QA-I5, Q3335.1 A, #4804: Interactive Settings holds the page-wide hover settings above the button sets, and no strict switch — it draws ${JSON.stringify(lay.top)}`);
     ok(lay.neutralFirst === 1 && lay.neutralRows > lay.neutralFirst, `QA-I6: the neutral emphasis opens the Neutral button set, under its heading and above its rows (at ${lay.neutralFirst}, rows at ${lay.neutralRows})`);
     hooks.absent(ok, { seen: lay.top.length > 0, state: "Interactive's levers" }, lay.icons === 0 && !lay.iconsTitle,
@@ -13252,7 +13260,8 @@ for (const { w, h } of WIDTHS) {
 if (runs('26')) {
 console.log(`\nComponents (S8.2)\n${'='.repeat(78)}`);
 /** The lever keys pages.ts places on Components (G6 A), by hook. Literal. */
-const COMPONENTS_LEVERS = ['lever-button-icons', 'lever-button-content-size', 'lever-button-label-weight', 'lever-button-text-hover', 'lever-button-min-width-multiplier',
+// #5480 (owner decision, option 1): Text button hover moved to Color › Interactive's settings card.
+const COMPONENTS_LEVERS = ['lever-button-icons', 'lever-button-content-size', 'lever-button-label-weight', 'lever-button-min-width-multiplier',
   // #576: Outline button border, the Button block's sixth option.
   'lever-button-border-weight',
   // #2905 (Q3 B, Q578 B): Field options draws Field style, its one control; its home is Components › Field. Tag options
@@ -13694,9 +13703,9 @@ for (const host of ['web', 'figma']) {
       const r2 = await read();
       ok(r2.expanded === 'true' && r2.controls && r2.n === 1 && r2.shown,
         `#2844: ${host} ${w}: the line is a disclosure: aria-expanded flips and aria-controls names the block (${JSON.stringify(r2)})`);
-      // Six since #576 added Outline button border.
-      ok(r2.lineBelowSets && r2.blockBelowLine && r2.levers === 6,
-        `#2844: ${host} ${w}: open, the settings sit below the line and the line below the sets, six Button options (${JSON.stringify(r2)})`);
+      // Six since #576 added Outline button border; five since #5480 moved Text button hover to Color › Interactive.
+      ok(r2.lineBelowSets && r2.blockBelowLine && r2.levers === 5,
+        `#2844: ${host} ${w}: open, the settings sit below the line and the line below the sets, five Button options (${JSON.stringify(r2)})`);
       ok(r2.active === 'cp-opts-toggle' && r2.title === 'Buttons', `#2844: ${host} ${w}: opening keeps the focus on the line and the preview shows Buttons (${r2.active}, ${r2.title})`);
       // Keyboard: Tab goes from the line to the first option, Shift+Tab back; Enter and Space close and open.
       await page.keyboard.press('Tab');
@@ -16426,8 +16435,10 @@ const EXPECT_HEADINGS = {
     // #3116 (Q3116.2 A, Q3116.3 A): the method is "Hover fill", with "Wash color" under it while a wash is on (the default),
     // and every card's "Outline & text hover" group sits under Fill in place of "Overlay wash".
     // Under the default theme's Hover fill None (#4604) there is no wash, so no Wash opacity and no Wash color.
-    L2: ['Hover fill', ...(DEFAULT_WASH ? ['Wash opacity'] : []), 'Primary action palette', 'Neutral emphasis', 'Link palette', 'Link states',
-      'Fill', 'Outline & text hover', 'Fill · inverse', 'Text', 'Text · inverse', 'Border', 'Border · inverse', 'On-fill text', 'On-fill text · inverse'],
+    // #5480 (owner decision, option 1): Text button hover, the settings card's third lever, and the group's title follows it:
+    // "Outline hover" under the default, Text & icon only (approved, Q5480.3 A).
+    L2: ['Hover fill', ...(DEFAULT_WASH ? ['Wash opacity'] : []), 'Text button hover', 'Primary action palette', 'Neutral emphasis', 'Link palette', 'Link states',
+      'Fill', DEFAULT_TEXT_WASH ? 'Outline & text hover' : 'Outline hover', 'Fill · inverse', 'Text', 'Text · inverse', 'Border', 'Border · inverse', 'On-fill text', 'On-fill text · inverse'],
     L3: [...(DEFAULT_WASH ? ['Wash color', 'Hover', 'Pressed'] : []), 'Hover', 'Pressed', 'Visited'],
   },
   // #4804: the contrast floor, Strict interactive contrast (its lever named once, by the section) and Disabled, with
@@ -16480,7 +16491,8 @@ const EXPECT_HEADINGS = {
     L1: ['Buttons', 'Fields', 'Tag', 'Dialog', 'Banner', 'Link', 'Radio', 'Page navigation', 'Other components', 'Subcomponents'],
     // #2952: Fields' second block, Search options (L2), below Field options, with Search field style (L3).
     L2: ['Button options', 'Field options', 'Search options', 'Tag options', 'Dialog options', 'Banner options', 'Link options', 'Radio options', 'Page navigation options'],
-    L3: ['Button icons', 'Medium button label & icon', 'Control label weight', 'Text button hover', 'Button minimum width', 'Field style', 'Search field style', 'Tag style', 'Dialog title size', 'Banner style', 'Radio dot size', 'Current page indicator'],
+    // #5480: Text button hover moved to Color › Interactive's settings card.
+    L3: ['Button icons', 'Medium button label & icon', 'Control label weight', 'Button minimum width', 'Field style', 'Search field style', 'Tag style', 'Dialog title size', 'Banner style', 'Radio dot size', 'Current page indicator'],
   },
   // #2215: the plugin's Build style guides page, with SG_RING_CATALOG posted (every kind selected, so every option group
   // draws). Its page title is not a level (HEADING_EXEMPT).
@@ -31909,6 +31921,11 @@ const read4186 = () => {
     past: past.map((p) => `${say(p.n)} +${p.by}px`), past5286: past5286.map((p) => `${say(p.n)} +${p.by}px`), broken, cut, lines,
     durations: table(pane.querySelector('table.mo-ramp')), families: table(fam?.closest('table')),
     specCut: specs.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
+    // #5296: the text color tables' Token pills, each with the white-space it computes.
+    tokenWs: [...pane.querySelectorAll('.sg-tcg .sg-tc.sg-t [data-p3="token-pill"]')].filter((p) => p.checkVisibility()).map((p) => {
+      const c = getComputedStyle(p);
+      return [p.title, [c.whiteSpace, c.overflowX, c.direction, c.wordBreak].join(' ')];
+    }),
   };
 };
 for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for (const w of [380, 1280]) {
@@ -31942,6 +31959,17 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
         ok(wrong.length === 0, `${at}: #4186 each type sample line is drawn at its own size or smaller, and a line drawn smaller says both sizes under it (${JSON.stringify(g.lines.map((l) => [l.token, l.drawn, l.own, l.size]))})`);
         if (w === 1280) ok(g.lines.every((l) => l.drawn === l.own), `${at}: #4186 at 1280 every type sample line is drawn at its own size (${JSON.stringify(g.lines.map((l) => [l.token, l.drawn, l.own]))})`);
       }
+      // #5296: a text color table's Token pill wraps at its dots because CSS lets it (white-space normal), in every engine.
+      // Chromium also breaks at a <wbr> under `nowrap` (preview/sections/kit.ts says so), so in this suite the table looks the
+      // same with the rule dropped; Safari and Firefox keep a `nowrap` line whole, and the pill would elide. So this reads
+      // what the pill computes, all four of the rule's declarations, against the values typed here. Brand and Color › Fills are
+      // the places with a text color table, so there the pills must exist: a refactor of the Token cell's class would otherwise
+      // take the rule and this arm's selector away together. MUTATIONS: the `.sg-tc.sg-t .tpill` rule (styles.css) dropped, or
+      // `sg-t` renamed at text-color.ts:39 → this arm, by name.
+      if (place === 'brand' || place === 'color-fills') ok(g.tokenWs.length > 0,
+        `${at}: #5296 the Token pills of a text color table are found (selector .sg-tcg .sg-tc.sg-t [data-p3="token-pill"]), so the arm below is not skipped`);
+      if (g.tokenWs.length) ok(g.tokenWs.every(([, v]) => v === 'normal visible ltr normal'),
+        `${at}: #5296 every Token pill in a text color table computes white-space, overflow, direction and word-break of normal visible ltr normal, so it wraps at its dots in every engine, not only through Chromium's <wbr> (${JSON.stringify(g.tokenWs.filter(([, v]) => v !== 'normal visible ltr normal').slice(0, 3))})`);
       if (place === 'motion') {
         // MUTATION: the Durations table taken out of its `scrollBox` (duration-ramp.ts, #4186) → this arm, by name.
         const d = g.durations;
@@ -32117,6 +32145,97 @@ for (const theme of ['light', 'dark']) {
   } finally { await ctx.close(); }
 }
 } // 3757
+// =============================================================================================
+// #5480 — THE PREVIEW'S TEXT ROWS FOLLOW THE BRAND'S TEXT BUTTON HOVER (owner, 2026-12-16)
+// =============================================================================================
+// `buttonTextHover` (Text button hover, #2324): under `text`, the default, a text button's hover and pressed change only
+// its ink, and the engine keys its text appearance no wash; under `fill` it takes the outline appearance's wash, never a
+// fill at rest. The setting is read from what the Studio persisted, and the wash a Text row must carry is the Outline
+// row's own for that state, so neither expectation is read from the Text row.
+// Since the owner's option 1 (#5480) the control lives in Color › Interactive's settings card, not on Components ›
+// Button, and the hover group's title and its No hover fill line name text buttons only under Fill. The copy is typed
+// here as the owner approved it, Q5480.3 A and Q5480.4 A (Reviewer B's should-fix: the line under the wrong setting failed nothing).
+if (runs('5480')) {
+console.log(`\n#5480 — the preview's Text rows follow the brand's Text button hover\n${'='.repeat(78)}`);
+const READ_TEXT_ROWS = () => [...document.querySelectorAll('.sg-pblock')].flatMap((b) => {
+  const binds = (sel) => [...b.querySelectorAll(`[data-p3="${sel}"] [data-p3="style-guide-button"]`)].map((n) => ({
+    fill: /(?:^| )fill=(\S+)/.exec(n.dataset.sgBinds ?? '')?.[1] ?? null, bg: getComputedStyle(n).backgroundColor }));
+  return [['style-guide-text', 'style-guide-outline'], ['style-guide-inverse-text', 'style-guide-inverse-outline']]
+    .map(([t, o]) => ({ row: t, text: binds(t), outline: binds(o) })).filter((r) => r.text.length === 3 && r.outline.length === 3);
+});
+const STATES_5480 = ['rest', 'hover', 'pressed'];
+/** The copy the owner approved (#5480, Q5480.3 A and Q5480.4 A), by setting. Literal. */
+const COPY_5480 = {
+  title: { text: 'Outline hover', fill: 'Outline & text hover' },
+  none: { text: 'Outline buttons keep the same fill on hover. Change it in Interactive settings.', fill: 'Outline and text buttons keep the same fill on hover. Change it in Interactive settings.' },
+};
+const READ_HOVER_COPY = () => {
+  const groups = [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="interactive-column"] [data-p3="int-group"][data-group="Outline & text hover"]')];
+  return { titles: groups.map((g) => g.querySelector('.p3-icol-title')?.textContent ?? null),
+    none: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="outline-hover-none"]')].map((n) => n.textContent) };
+};
+const pickTextHover = async (page, v) => {
+  await hooks.click(page.locator(v === 'fill' ? '[data-p3="levers-pane"] [data-p3="button-text-hover-chips-fill"]' : '[data-p3="levers-pane"] [data-p3="button-text-hover-chips-text"]'));
+  await page.waitForFunction((x) => JSON.parse(localStorage.getItem('prism3:brandInput') ?? '{}')?.input?.buttonTextHover === x, v, { timeout: 5000 }).catch(() => {});
+  await settle(page);
+};
+const judge = (rows, setting) => rows.flatMap((r) => r.text.map((t, i) => {
+  const st = STATES_5480[i];
+  const want = setting === 'fill' && st !== 'rest' ? r.outline[i].fill : null;
+  const clear = /rgba\(0, 0, 0, 0\)|transparent/.test(t.bg);
+  return t.fill === want && (want !== null || clear) ? null : `${r.row} ${st}: fill ${t.fill ?? 'none'} (${t.bg}), want ${want ?? 'none'}`;
+}).filter(Boolean));
+{
+  const where = 'web light 1600 / #5480';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1600, h: 900 });
+  let step = 'Components';
+  try {
+    await goPlace(page, 'components');
+    await openButtonOptions(page);
+    const onComponents = await page.evaluate(() => document.querySelectorAll('[data-p3="lever-button-text-hover"]').length);
+    ok(onComponents === 0, `${where}: #5480 Components › Button no longer offers Text button hover (${onComponents} controls)`);
+    step = 'Interactive at boot';
+    await goPlace(page, 'color-interactive');
+    const boot = (await persisted(page))?.buttonTextHover ?? 'text';
+    ok(boot === 'text', `${where}: the brand boots on Text & icon only, the case under test (${boot})`);
+    const home = await page.evaluate(() => !!document.querySelector('[data-p3="levers-pane"] [data-p3="lever-button-text-hover"]')
+      && document.querySelector('[data-p3="lever-button-text-hover"]')?.closest('section')?.querySelector('h2, h3')?.textContent);
+    ok(home === 'Interactive settings', `${where}: #5480 Text button hover sits in Color › Interactive's settings card (${home})`);
+    const r0 = await page.evaluate(READ_TEXT_ROWS);
+    const w0 = judge(r0, boot);
+    ok(r0.length >= 6 && w0.length === 0, `${where}: #5480 under Text button hover "${boot}", the preview's Text rows draw no fill at rest, hover or pressed (${w0.join('; ') || `${r0.length} rows`})`);
+    const c0 = await page.evaluate(READ_HOVER_COPY);
+    ok(c0.titles.length >= 3 && c0.titles.every((t) => t === COPY_5480.title.text), `${where}: #5480 under "text", every set's hover group is titled "${COPY_5480.title.text}" (${JSON.stringify(c0.titles)})`);
+    step = 'Text hover: Fill';
+    await pickTextHover(page, 'fill');
+    const set = (await persisted(page))?.buttonTextHover;
+    ok(set === 'fill', `${where}: the Fill chip on Interactive writes buttonTextHover: fill (${set})`);
+    const r1 = await page.evaluate(READ_TEXT_ROWS);
+    const w1 = judge(r1, 'fill');
+    ok(r1.length >= 6 && w1.length === 0 && r1.some((r) => r.text.some((t) => t.fill)),
+      `${where}: #5480 under Text button hover "fill", the preview's Text rows take the Outline row's wash at hover and pressed, and no fill at rest (${w1.join('; ') || `${r1.length} rows`})`);
+    const c1 = await page.evaluate(READ_HOVER_COPY);
+    ok(c1.titles.length >= 3 && c1.titles.every((t) => t === COPY_5480.title.fill), `${where}: #5480 under "fill", every set's hover group is titled "${COPY_5480.title.fill}" (${JSON.stringify(c1.titles)})`);
+    step = 'Hover fill: None';
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="outline-method-chips-none"]'));
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="outline-hover-none"]'), null, { timeout: 5000 }).catch(() => {});
+    for (const v of ['fill', 'text']) {
+      if (v === 'text') await pickTextHover(page, 'text');
+      const c = await page.evaluate(READ_HOVER_COPY);
+      ok(c.none.length >= 3 && c.none.every((t) => t === COPY_5480.none[v]),
+        `${where}: #5480 under Hover fill None and Text button hover "${v}", every set's line reads "${COPY_5480.none[v]}" (${JSON.stringify(c.none)})`);
+    }
+    step = 'Components line';
+    await goPlace(page, 'components');
+    await openButtonOptions(page);
+    const line = await page.evaluate(() => document.querySelector('[data-p3="components-outline-hover"]')?.textContent ?? null);
+    ok(/Outline and text hover/.test(line ?? '') && /Text & icon only/.test(line ?? ''), `${where}: #5480 Components' read-only line names outline and text hover, with the text setting ("${line}")`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5480
 
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest

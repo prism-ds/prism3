@@ -59,7 +59,14 @@ import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutline
  *  the Solid fill group's title, and the Wash opacity lever. */
 export const SET_CARD_TITLE = (name: string): string => `${name} interactive colors`;   // #4190 V1 A: sentence case
 export const PRIMARY_ACTION_PALETTE = 'Primary action palette';
+/** The hover group's key (`data-group`), stable whatever its title says. */
 export const HOVER_FILL_GROUP = 'Outline & text hover';
+/** #5480 (owner decision, option 1): the group's title follows Text button hover, the control now on this page, so it
+ *  names text buttons only when they take the fill: under Fill they share the outline wash, under Text & icon only they
+ *  only change color. Approved by the owner (Q5480.3 A, 2026-12-17). */
+export const HOVER_GROUP_TITLE = { fill: 'Outline & text hover', text: 'Outline hover' } as const;
+/** Which of the two the brand's Text button hover picks (its default, Text & icon only, unless it says Fill). */
+const textHoverOf = (): 'fill' | 'text' => (brandState.buttonTextHover === 'fill' ? 'fill' : 'text');
 export const WASH_COPY = {
   label: 'Wash opacity',
   info: 'How strong the hover and pressed wash is. Selected matches pressed.',
@@ -97,7 +104,13 @@ export const HOVER_COPY = {
     'overlay-neutral': 'Neutral wash. Change it, and its opacity, in Interactive settings.',
     'solid-tint': 'Tinted wash. Change it, and its opacity, in Interactive settings.',
   },
-  none: 'Outline and text buttons keep the same fill on hover. Change it in Interactive settings.',
+  /** Under No hover fill. It names text buttons only when they take the outline wash, Text button hover set to Fill
+   *  (`buttonTextHover`, #5480): under Text & icon only, the default, a text button never fills on hover. The `text`
+   *  line is approved by the owner (Q5480.4 A, 2026-12-17). */
+  none: {
+    fill: 'Outline and text buttons keep the same fill on hover. Change it in Interactive settings.',
+    text: 'Outline buttons keep the same fill on hover. Change it in Interactive settings.',
+  },
   locked: 'Follows Hover until Hover is picked',
 } as const;
 /** The button sets lever's info text (owner-approved, 2026-10-02). Since #3335 (Q3335.2 A) a visible line above Add
@@ -242,8 +255,8 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const items: Item[] = [];
     const list = h('div', 'p3-fillrows');
     if (method === 'none') {
-      list.append(hook(subLine(HOVER_COPY.none), 'outline-hover-none'));
-      return { el: stateGroup(HOVER_FILL_GROUP, list), items };
+      list.append(hook(subLine(HOVER_COPY.none[textHoverOf()]), 'outline-hover-none'));
+      return { el: stateGroup(HOVER_GROUP_TITLE[textHoverOf()], list, HOVER_FILL_GROUP), items };
     }
     const g = hook(h('div', 'p3-irow-group'), 'int-row-group');
     g.dataset.group = HOVER_FILL_GROUP;
@@ -260,7 +273,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     rest.append(sw, nm, hook(h('span', 'p3-pick-read', HOVER_COPY.rest), 'int-readout'));
     restWrap.append(rest);
     g.append(restWrap);
-    items.push({ el: restWrap, said: `${HOVER_FILL_GROUP} ${REST_LABEL} ${HOVER_COPY.rest} outline hover fill`.toLowerCase(), key: `row:${col}.hover-rest` });
+    items.push({ el: restWrap, said: `${HOVER_GROUP_TITLE[textHoverOf()]} ${REST_LABEL} ${HOVER_COPY.rest} outline hover fill`.toLowerCase(), key: `row:${col}.hover-rest` });
     const states = hook(h('div', 'p3-irow-states'), 'int-row-states');
     g.append(states);
     const solid = method === 'opaque-fill';
@@ -286,7 +299,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     } else {
       list.append(hook(subLine(HOVER_COPY.wash[method as keyof typeof HOVER_COPY.wash] ?? HOVER_COPY.wash['overlay-neutral']), 'outline-hover-wash-line'));
     }
-    return { el: stateGroup(HOVER_FILL_GROUP, list), items };
+    return { el: stateGroup(HOVER_GROUP_TITLE[textHoverOf()], list, HOVER_FILL_GROUP), items };
   };
 
   // ── Actions ────────────────────────────────────────────────────────────────────────────────────
@@ -499,9 +512,9 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
   /** One state group of a set's card (#3335, the owner's Q3335.7 A and amendment): a small title, then its rows. A group
    *  with a rest row draws Rest, then its Hover and Pressed nested under it (Q33); since #3116 the Outline & text hover
    *  group is one, under every method. A group with no rest row (On-fill text) draws its rows at the group's own level. */
-  const stateGroup = (title: string, body: HTMLElement): HTMLElement => {
+  const stateGroup = (title: string, body: HTMLElement, key = title): HTMLElement => {
     const g = hook(h('section', 'p3-icol p3-igroup'), 'int-group');
-    g.dataset.group = title;
+    g.dataset.group = key;
     const head = h('div', 'p3-icol-head');
     head.append(h('h3', 'p3-icol-title', title));
     g.append(head, body);
