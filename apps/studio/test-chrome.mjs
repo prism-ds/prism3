@@ -32065,26 +32065,28 @@ for (const theme of ['light', 'dark']) {
       `${where}: #3757 premise: Button left out of the queue and Select blocked, Update file is disabled (${JSON.stringify(c)})`);
     ok(c.why === 'Nothing to write: the queue is empty.',
       `${where}: #3757 queue empty: a runnable set taken out makes the foot "Nothing to write: the queue is empty.", not the blocked set's fault (${JSON.stringify(c.why)})`);
-    // 4. #3713 (4 of 4): Theme toggled on a file with nothing due. The scope is empty, so `waiting` is false and only the
-    // re-read holds Update file back, until the new reading is posted.
+    // 4. #3713 (4 of 4): Theme ticked on a file with nothing due. The scope is empty, so `waiting` is false, and the Theme
+    // step is the only one; only the re-read holds Update file back, until the new reading is posted.
     const NONE_3757 = { type: 'file-sets', present: ['button', 'select'], setUp: true, due: {} };
     const sent = () => page.evaluate(() => window.__m3757.map((m) => ({ type: m.type, defs: m.defs ?? null })));
     const goNow = () => page.evaluate(() => document.querySelector('[data-p3="update-go"]')?.disabled ?? null);
     await updatesClosed(page);
-    await postMsg(page, { type: 'file-due', seq: 0, present: NONE_3757.present, theme: true, due: {} });
+    await postMsg(page, { type: 'file-due', seq: 0, present: NONE_3757.present, theme: false, due: {} });
     await updatesOpen(page);
     await postMsg(page, NONE_3757);
-    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-theme"] [data-key="remove-item=theme"]'), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => !!document.querySelector('[data-key="add-item=theme"]'), null, { timeout: 5000 }).catch(() => {});
     const d0 = await goNow();
-    ok(d0 === false, `${where}: #3757 premise: nothing due and Theme ticked, Update file is enabled before the toggle (${JSON.stringify(d0)})`);
+    ok(d0 === true, `${where}: #3757 premise: nothing due and Theme unticked, Update file is disabled before the toggle (${JSON.stringify(d0)})`);
     await page.evaluate(() => { window.__m3757.length = 0; });
-    await hooks.click(page.locator('[data-key="remove-item=theme"]'));
+    await hooks.click(page.locator('[data-key="add-item=theme"]'));
     await page.waitForFunction(() => window.__m3757.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(150);
     const d1 = await goNow();
-    ok(d1 === true, `${where}: #3757 reread disables: during a Theme toggle's re-read, Update file is disabled, though nothing is due (${JSON.stringify(d1)})`);
+    ok(d1 === true, `${where}: #3757 reread disables: during a Theme toggle's re-read, Update file stays disabled, though Theme is ticked and nothing is due (${JSON.stringify(d1)})`);
     await postMsg(page, NONE_3757);
-    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false || !document.querySelector('[data-p3="update-go"]'), null, { timeout: 2000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    const d2 = await goNow();
+    ok(d2 === false, `${where}: #3757 reread ends: once the file reading is posted, Update file is enabled for the Theme step (${JSON.stringify(d2)})`);
     // 5. The scoped check waits for the new reading: none asked in the window, then asked for the new reading's scope.
     await updatesClosed(page);
     await postMsg(page, FILE_3757);
