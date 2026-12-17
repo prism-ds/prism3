@@ -19,6 +19,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brandTheme, type BrandInput, resolvePreview, hexToRgb, rgbToOklch } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
+import { previewSpec } from '@prism3/engine/preview';
 import * as S from './src/state/start-input';
 import * as P from './src/state/palette-input';
 import { editCount, isDirty, provenanceOf } from './src/provenance';
@@ -230,6 +231,23 @@ for (const hx of ['#808080', '#333333']) {
   const imp = S.validateDesignMd(brief) as { input?: BrandInput; error?: unknown };
   ok(imp.input?.icons?.map?.plus === 'add' && imp.input?.icons?.glyphs?.add?.path === 'M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z',
     `#3076 a design.md with an icon map imports with the map and its art (got ${JSON.stringify(imp.input?.icons ?? imp.error)})`);
+}
+
+
+/** #4548/#4549: no brand input reaches the one refusal only `resolvePreview` makes (an engine bug, by design), so the
+ *  engine's own exported `previewSpec` is made unreadable to it: `resolveAllModes` never reads it, the store's rebuild
+ *  does. Restored after `fn`. */
+const whileOnlyPreviewRefuses = <T>(fn: () => T): T => {
+  const v = previewSpec.components[0].variants[0] as { weights?: Record<string, string> };
+  const saved = v.weights;
+  v.weights = { bogus: 'regular' };
+  try { return fn(); } finally { v.weights = saved; }
+};
+{
+  const brief = '---\nid: prev4549\nprimary: { l: 0.55, c: 0.15, h: 260 }\nneutral: { hue: 260, chroma: 0.01 }\n---\n';
+  ok('input' in S.validateDesignMd(brief), '#4549 the brief imports with the engine as it ships');
+  const r = whileOnlyPreviewRefuses(() => S.validateDesignMd(brief)) as { input?: BrandInput; error?: unknown };
+  ok(!r.input && !!r.error, `#4549 a brief only the preview resolution refuses is refused at import, as the store would (${JSON.stringify(r.error ?? 'accepted')})`);
 }
 
 console.log(`\n${executed - failed}/${executed} passed.`);
