@@ -3210,7 +3210,7 @@ section('code/… — a code span is written without its backticks and drawn in 
     // Button's buttonIcons left the panel with the build rules (the panel does not draw "Building it in code").
     ['icon-button', 'isInactive'], ['button', 'surface=inverse'],
     ['button', '<button>'], ['icon-button', 'div[role=button]'], ['text-field', 'type="number"'],
-    ['checkbox-row', '<input type="checkbox">'], ['checkbox-row', 'aria-checked'], ['switch-row', 'aria-pressed'],
+    ['checkbox-row', '<input type="checkbox">'], ['checkbox-row', 'aria-label'], ['switch-row', 'aria-pressed'],
   ];
   for (const [id, code] of MARKED) {
     const lines = written(componentDefs.find((d) => d.id === id)!);
