@@ -105,6 +105,14 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
     if (shown.contains(document.activeElement)) return;
     (wrap.dataset.fit === 'select' ? select : radios.find((b) => b.tabIndex === 0) ?? radios[0])?.focus();
   };
+  /** The segments' width on one line, from their own widths: what the fit reads must not depend on the row the control
+   *  is on or whether its segments have wrapped, or the fit and the wrap would answer each other forever. */
+  const segmentsWidth = (): number => {
+    const cs = getComputedStyle(group);
+    const n = radios.length;
+    return radios.reduce((a, b) => a + b.getBoundingClientRect().width, 0) + (parseFloat(cs.columnGap) || 0) * Math.max(0, n - 1)
+      + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+  };
   const place = (): void => {
     if (split) {
       // The split has no select to fall back to; its segments wrap (chrome.css). It takes its own row where title and
@@ -116,7 +124,7 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
       const cs = getComputedStyle(head);
       const room = head.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const items = [...head.children].filter((n) => n.getClientRects().length > 0);
-      const need = items.reduce((a, n) => a + (n === wrap ? Math.max(brandWrap.getBoundingClientRect().width, group.scrollWidth) : n.getBoundingClientRect().width), 0)
+      const need = items.reduce((a, n) => a + (n === wrap ? segmentsWidth() : n.getBoundingClientRect().width), 0)
         + (parseFloat(cs.columnGap) || 0) * Math.max(0, items.length - 1);
       if (need > room + 1) wrap.dataset.row = 'own';
       return;

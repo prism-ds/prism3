@@ -1459,7 +1459,15 @@ async function pickMode(page, mode) {
   await settleModes(page);
   await modeLook(page, mode);
   if (await page.locator('[data-p3="mode-select"]').isVisible()) await page.locator('[data-p3="mode-select"]').selectOption(mode);
-  else await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
+  else {
+    // #5291: in a file with an added brand the radios are the chosen brand's appearances; choose the brand that has the mode first.
+    if (await page.locator('[data-p3="mode-brand"]').isVisible() && !(await page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`).count())) {
+      const brand = await page.evaluate((m) => [...document.querySelectorAll('[data-p3="mode-brand"] option')].find((o) => o.dataset.modes.split(' ').includes(m))?.value, mode);
+      await page.locator('[data-p3="mode-brand"]').selectOption(brand);
+      await page.waitForSelector(`[data-p3="mode-option"][data-mode="${mode}"]`);
+    }
+    await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
+  }
   await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true'
     || document.querySelector('[data-p3="mode-select"]')?.value === m, mode);
 }
@@ -11405,7 +11413,15 @@ const chooseModeAny = async (page, mode) => {
   await settleModes(page);
   await modeLook(page, mode);
   if (await page.locator('[data-p3="mode-select"]').isVisible()) await page.locator('[data-p3="mode-select"]').selectOption(mode);
-  else await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
+  else {
+    // #5291: in a file with an added brand the radios are the chosen brand's appearances; choose the brand that has the mode first.
+    if (await page.locator('[data-p3="mode-brand"]').isVisible() && !(await page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`).count())) {
+      const brand = await page.evaluate((m) => [...document.querySelectorAll('[data-p3="mode-brand"] option')].find((o) => o.dataset.modes.split(' ').includes(m))?.value, mode);
+      await page.locator('[data-p3="mode-brand"]').selectOption(brand);
+      await page.waitForSelector(`[data-p3="mode-option"][data-mode="${mode}"]`);
+    }
+    await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
+  }
   await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true'
     || document.querySelector('[data-p3="mode-select"]')?.value === m, mode, { timeout: 5000 }).catch(() => {});
 };
