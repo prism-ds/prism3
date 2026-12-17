@@ -91,6 +91,11 @@
               "code": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack code draws from in this mode (single face or full fallback array)." }
             }
           },
+          "italicDefault": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["display", "title", "body", "label", "caption", "eyebrow", "code"] },
+            "description": "Categories whose bare styles are italic in this mode (fontStyle italic; 500 → Medium Italic). Replaces typography.italicDefault for this mode, so [] sets every category upright. Not with typography.italics, and not on a category with a typography.faces pin."
+          },
           "weights": {
             "type": "object",
             "additionalProperties": false,

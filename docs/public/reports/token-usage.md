@@ -77,10 +77,10 @@ Type: dimension. Bound by 3 component(s).
 | _slider-thumb | `halo-width` | hoverHalo | every member (15 of 15) |
 | progress | `stop-size`, `track-height` | dotGlyph | shape: linear · size: medium · type: determinate (3 of 12) |
 |  |  | track | shape: linear · size: medium (4 of 12) |
-| slider | `size.medium.thickness` | bar | size: medium (10 of 30) |
-|  |  | spaceEnd | size: medium (10 of 30) |
-|  |  | spaceStart | size: medium · type: range (5 of 30) |
-|  |  | track | size: medium (10 of 30) |
+| slider | `size.medium.thickness` | bar | size: medium (40 of 120) |
+|  |  | spaceEnd | size: medium (40 of 120) |
+|  |  | spaceStart | size: medium · type: range (20 of 120) |
+|  |  | track | size: medium (40 of 120) |
 
 ### `border-width.none`
 
@@ -103,10 +103,10 @@ Type: dimension. Bound by 10 component(s).
 | pagination-item | `underline-height` | balance | labeled: false · selection: selected · state: focus-visible, rest · style: underline · type: page (6 of 87) |
 |  |  | underline | labeled: false · selection: selected · state: focus-visible, rest · style: underline · type: page (6 of 87) |
 | radio-control | `border-width` | control | every member (60 of 60) |
-| slider | `size.small.thickness` | bar | size: small (10 of 30) |
-|  |  | spaceEnd | size: small (10 of 30) |
-|  |  | spaceStart | size: small · type: range (5 of 30) |
-|  |  | track | size: small (10 of 30) |
+| slider | `size.small.thickness` | bar | size: small (40 of 120) |
+|  |  | spaceEnd | size: small (40 of 120) |
+|  |  | spaceStart | size: small · type: range (20 of 120) |
+|  |  | track | size: small (40 of 120) |
 | switch-control | `border-width` | track | every member (40 of 40) |
 | tab-item | `indicator-height` | container | every member (30 of 30) |
 |  |  | indicator | every member (30 of 30) |
@@ -120,10 +120,10 @@ Type: dimension. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| slider | `size.large.thickness` | bar | size: large (10 of 30) |
-|  |  | spaceEnd | size: large (10 of 30) |
-|  |  | spaceStart | size: large · type: range (5 of 30) |
-|  |  | track | size: large (10 of 30) |
+| slider | `size.large.thickness` | bar | size: large (40 of 120) |
+|  |  | spaceEnd | size: large (40 of 120) |
+|  |  | spaceStart | size: large · type: range (20 of 120) |
+|  |  | track | size: large (40 of 120) |
 
 ### `color.background.primary`
 
@@ -323,7 +323,7 @@ Type: color. Bound by 18 component(s).
 | radio-control | `disabled.indicator` | dot | selection: checked · state: disabled (6 of 60) |
 | search-field | `disabled.fill` | control | state: disabled (12 of 84) |
 | select | `disabled.fill` | control | state: disabled (12 of 84) |
-| slider | `disabled.fill` | track | state: disabled (6 of 30) |
+| slider | `disabled.fill` | track | state: disabled (24 of 120) |
 | switch-control | `disabled.fill`, `disabled.icon.on-fill` | offGlyph | selection: off · state: disabled (4 of 40) |
 |  |  | onGlyph | selection: on · state: disabled (4 of 40) |
 |  |  | track | state: disabled (8 of 40) |
@@ -355,7 +355,7 @@ Type: color. Bound by 18 component(s).
 | pagination-item | `disabled.icon` | nextGlyph | selection: unselected · state: disabled · style: border · type: next (6 of 87) |
 |  |  | previousGlyph | selection: unselected · state: disabled · style: border · type: previous (6 of 87) |
 | segmented-control-segment | `disabled.icon` | leadingVisual | state: disabled (6 of 30) |
-| slider | `disabled.indicator` | bar | state: disabled (6 of 30) |
+| slider | `disabled.indicator` | bar | state: disabled (24 of 120) |
 | tab-item | `disabled.icon` | leadingVisual | state: disabled (6 of 30) |
 | tag | `disabled.icon` | checkGlyph | selection: selected · state: disabled · type: select (3 of 45) |
 |  |  | closeGlyph | selection: unselected · state: disabled · type: dismissible (3 of 45) |
@@ -423,11 +423,11 @@ Type: color. Bound by 16 component(s).
 | radio-row | `disabled.indicator`, `disabled.label` | (not drawn) | — |
 | segmented-control-segment | `disabled.label` | label | state: disabled (6 of 30) |
 |  |  | labelReserve | state: disabled (6 of 30) |
-| slider | `disabled.body`, `disabled.label` | maxLabel | state: disabled (6 of 30) |
-|  |  | milestone | state: disabled (6 of 30) |
-|  |  | minLabel | state: disabled (6 of 30) |
-|  |  | valueRange | state: disabled · type: range (3 of 30) |
-|  |  | valueSingle | state: disabled · type: single (3 of 30) |
+| slider | `disabled.body`, `disabled.label` | maxLabel | state: disabled (24 of 120) |
+|  |  | milestone | state: disabled (24 of 120) |
+|  |  | minLabel | state: disabled (24 of 120) |
+|  |  | valueRange | header: both, value · state: disabled · type: range (6 of 120) |
+|  |  | valueSingle | header: both, value · state: disabled · type: single (6 of 120) |
 | switch-row | `disabled.indicator`, `disabled.label` | (not drawn) | — |
 | tab-item | `disabled.label` | label | state: disabled (6 of 30) |
 |  |  | labelReserve | state: disabled (6 of 30) |
@@ -465,7 +465,7 @@ Type: color. Bound by 11 component(s).
 | radio-control | `unchecked.border` | control | selection: unchecked · state: focus-visible, pressed, rest · status: default (9 of 60) |
 | search-field | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
 | select | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
-| slider | `fill` | track | state: focus-visible, hover, pressed, rest (24 of 30) |
+| slider | `fill` | track | state: focus-visible, hover, pressed, rest (96 of 120) |
 | text-field | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
 | textarea | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (36 of 336) |
 
@@ -1085,7 +1085,7 @@ Type: color. Bound by 4 component(s).
 |---|---|---|---|
 | _slider-thumb | `indicator` | disc | state: focus-visible, rest (6 of 15) |
 | pagination-item | `selected.underline.page.fill.focus-visible`, `selected.underline.page.fill.rest` | underline | labeled: false · selection: selected · state: focus-visible, rest · style: underline · type: page (6 of 87) |
-| slider | `indicator` | bar | state: focus-visible, hover, pressed, rest (24 of 30) |
+| slider | `indicator` | bar | state: focus-visible, hover, pressed, rest (96 of 120) |
 | switch-control | `off.indicator` | thumb | selection: off · state: focus-visible, hover, pressed, rest (16 of 40) |
 
 ### `color.interactive.neutral.on-fill`
@@ -2194,8 +2194,8 @@ Type: color. Bound by 24 component(s).
 |  |  | caretEnd | state: focus-visible-filled (12 of 84) |
 |  |  | value | state: filled, focus-visible-filled, read-only (36 of 84) |
 | select | `label` | value | state: filled, focus-visible-filled, read-only (36 of 84) |
-| slider | `label` | valueRange | state: focus-visible, hover, pressed, rest · type: range (12 of 30) |
-|  |  | valueSingle | state: focus-visible, hover, pressed, rest · type: single (12 of 30) |
+| slider | `label` | valueRange | header: both, value · state: focus-visible, hover, pressed, rest · type: range (24 of 120) |
+|  |  | valueSingle | header: both, value · state: focus-visible, hover, pressed, rest · type: single (24 of 120) |
 | step-item | `current.label`, `error.label` | label | status: current, error (8 of 16) |
 | switch-row | `label` | label | every member (4 of 4) |
 | text-field | `caret`, `caret-end`, `label` | caret | state: focus-visible (12 of 84) |
@@ -2228,9 +2228,9 @@ Type: color. Bound by 18 component(s).
 | radio-row | `indicator` | description | every member (6 of 6) |
 | search-field | `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
 | select | `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
-| slider | `body` | maxLabel | state: focus-visible, hover, pressed, rest (24 of 30) |
-|  |  | milestone | state: focus-visible, hover, pressed, rest (24 of 30) |
-|  |  | minLabel | state: focus-visible, hover, pressed, rest (24 of 30) |
+| slider | `body` | maxLabel | state: focus-visible, hover, pressed, rest (96 of 120) |
+|  |  | milestone | state: focus-visible, hover, pressed, rest (96 of 120) |
+|  |  | minLabel | state: focus-visible, hover, pressed, rest (96 of 120) |
 | step-item | `upcoming.body`, `upcoming.label` | label | status: upcoming (4 of 16) |
 |  |  | number | status: upcoming (4 of 16) |
 | switch-row | `indicator` | description | every member (4 of 4) |
@@ -3136,7 +3136,7 @@ Type: dimension. Bound by 8 component(s).
 | flush-icon-button-destructive | `radius.flush` | container | shape: flush (30 of 60) |
 | flush-icon-button-neutral | `radius.flush` | container | shape: flush (30 of 60) |
 | image | `frame-radius` | frame | every member (28 of 28) |
-| slider | `bar-end`, `range.bar-start` | bar | every member (30 of 30) |
+| slider | `bar-end`, `range.bar-start` | bar | every member (120 of 120) |
 
 ### `radius.round`
 
@@ -3162,8 +3162,8 @@ Type: dimension. Bound by 16 component(s).
 | radio-control | `radius` | control | every member (60 of 60) |
 |  |  | dot | selection: checked (30 of 60) |
 | skeleton | `circle.radius` | block | shape: circle · size: medium (1 of 4) |
-| slider | `radius`, `single.bar-start` | bar | type: single (15 of 30) |
-|  |  | track | every member (30 of 30) |
+| slider | `radius`, `single.bar-start` | bar | type: single (60 of 120) |
+|  |  | track | every member (120 of 120) |
 | step-item | `radius` | marker | every member (16 of 16) |
 | switch-control | `radius` | thumb | every member (40 of 40) |
 |  |  | track | every member (40 of 40) |
@@ -3298,7 +3298,7 @@ Type: dimension. Bound by 9 component(s).
 | password-field | `size.medium.height`, `size.small.height` | control | size: medium, small (56 of 84) |
 | search-field | `size.medium.height`, `size.small.height` | control | size: medium, small (56 of 84) |
 | select | `size.medium.min-height`, `size.small.min-height` | control | size: medium, small (56 of 84) |
-| slider | `control-height` | control | every member (30 of 30) |
+| slider | `control-height` | control | every member (120 of 120) |
 | text-field | `size.medium.height`, `size.small.height` | control | size: medium, small (56 of 84) |
 
 ### `size.sm.height`
@@ -3382,7 +3382,7 @@ Type: dimension. Bound by 29 component(s).
 | skeleton | `bar-inline` | firstLine | shape: text (2 of 4) |
 |  |  | lastLine | shape: text (2 of 4) |
 |  |  | middleLine | shape: text (2 of 4) |
-| slider | `header-gap` | field | every member (30 of 30) |
+| slider | `header-gap` | field | every member (120 of 120) |
 | switch-row | `pad-x` | row | every member (4 of 4) |
 | tab-item | `pad-y`, `reserve-height` | container | every member (30 of 30) |
 |  |  | content | every member (30 of 30) |
@@ -3528,7 +3528,7 @@ Type: dimension. Bound by 42 component(s).
 |  |  | content | every member (84 of 84) |
 |  |  | control | every member (84 of 84) |
 | sign-in-button | `size.large.apple.padding-y`, `size.large.facebook.padding-y`, `size.large.google.gap`, `size.large.google.padding-y`, `size.medium.apple.gap`, `size.medium.apple.padding-y`, `size.medium.facebook.gap`, `size.medium.facebook.padding-y`, `size.medium.google.gap`, `size.medium.google.padding-y`, `size.small.apple.gap`, `size.small.facebook.gap`, `size.small.google.gap` | container | every member (96 of 96) |
-| slider | `gap` | container | every member (30 of 30) |
+| slider | `gap` | container | every member (120 of 120) |
 | step-item | `size.medium.gap` | container | size: medium (8 of 16) |
 | steps | `size.medium.gap` | items | size: medium (2 of 4) |
 | switch-row | `size.medium.pad-y`, `size.small.gap` | row | every member (4 of 4) |
@@ -3577,7 +3577,7 @@ Type: dimension. Bound by 24 component(s).
 |  |  | row | size: large (2 of 6) |
 | segmented-control-segment | `size.small.padding-x` | content | size: small (10 of 30) |
 | sign-in-button | `size.large.apple.gap`, `size.large.facebook.gap`, `size.large.google.padding-x`, `size.large.google.padding-x-visual`, `size.medium.apple.padding-x-visual`, `size.medium.facebook.padding-x-visual`, `size.medium.google.padding-x`, `size.medium.google.padding-x-visual`, `size.small.apple.padding-x-visual`, `size.small.facebook.padding-x-visual`, `size.small.google.padding-x`, `size.small.google.padding-x-visual` | container | every member (96 of 96) |
-| slider | `inputs-gap` | inputs | every member (30 of 30) |
+| slider | `inputs-gap` | inputs | every member (120 of 120) |
 | switch-row | `size.medium.gap` | row | size: medium (2 of 4) |
 | tab-item | `size.small.padding-x` | content | size: small (10 of 30) |
 | tag | `size.large.select.gap`, `size.medium.padding-x`, `size.medium.select.padding-end` | content | size: large, medium (25 of 45) |
@@ -3848,8 +3848,8 @@ Type: typography. Bound by 22 component(s).
 |  |  | value | size: small · state: filled, focus-visible-filled, read-only (12 of 84) |
 | select | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: small · state: filled, focus-visible-filled, read-only (12 of 84) |
-| slider | `value-type` | valueRange | type: range (15 of 30) |
-|  |  | valueSingle | type: single (15 of 30) |
+| slider | `value-type` | valueRange | header: both, value · type: range (30 of 120) |
+|  |  | valueSingle | header: both, value · type: single (30 of 120) |
 | step-item | `size.small.type` | label | size: small · status: current, error, upcoming (6 of 16) |
 | switch-row | `size.medium.text` | label | size: medium (2 of 4) |
 | text-field | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (16 of 84) |
@@ -3914,9 +3914,9 @@ Type: typography. Bound by 7 component(s).
 |  |  | number | size: x-small · type: ordered (1 of 12) |
 | radio-row | `description.medium.text`, `description.small.text`, `size.small.text` | description | size: medium, small (4 of 6) |
 |  |  | label | size: small (2 of 6) |
-| slider | `milestone-type` | maxLabel | every member (30 of 30) |
-|  |  | milestone | every member (30 of 30) |
-|  |  | minLabel | every member (30 of 30) |
+| slider | `milestone-type` | maxLabel | every member (120 of 120) |
+|  |  | milestone | every member (120 of 120) |
+|  |  | minLabel | every member (120 of 120) |
 | switch-row | `description.medium.text`, `description.small.text`, `size.small.text` | description | every member (4 of 4) |
 |  |  | label | size: small (2 of 4) |
 
@@ -4580,7 +4580,7 @@ Declared, not drawn: `motion.duration-reduced.fast`, `motion.duration.fast`, `mo
 
 ### slider
 
-18 token(s); 30 design-file member(s).
+18 token(s); 120 design-file member(s).
 
 `border-width.heavy`, `border-width.thick`, `border-width.x-heavy`, `color.disabled.fill`, `color.disabled.icon`, `color.disabled.text`, `color.field.border.rest`, `color.interactive.neutral.indicator.rest`, `color.text.primary`, `color.text.secondary`, `radius.none`, `radius.round`, `size.md.min-height`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.xs.default`
 

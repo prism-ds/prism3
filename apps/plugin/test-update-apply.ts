@@ -261,17 +261,21 @@
  *                  props taken back out) read current under today's plans, and the apply writes nothing: the props are
  *                  code API and move no Figma member (owner Q351 A). Mutation: `figmaAnatomySet` projecting a
  *                  `disabled` prop as a Figma boolean on the label → `<row>/dry run`, `<row>/nothing written`.
- *   rows3153/…     Checkbox.Row, Radio.Row and Switch.Row built as main built them before #3153 (owner Q852, Q853 A)
- *                  take one Update in place: the option rows gain the text column (the label MOVED into it) and the
- *                  hidden description with its two properties, off by default; every key and id kept; a designer's gap
- *                  on one member's row reported as a hand edit, before and after. On the option rows that member is
- *                  skipped whole (#2956 point 2), on Switch.Row kept around the edit. Mutations: the description
- *                  boolean defaulting on → `rows3153/structure`, `rows3153/description`.
- *   rows3173/…     Checkbox.Row, Radio.Row and Switch.Row built before #3173 (owner Q3173 A), the medium control-to-label
+ *   rows3153/…     Checkbox.Row and Radio.Row built as main built them before #3153 (owner Q852, Q853 A) take one
+ *                  Update in place: each gains the text column (the label MOVED into it) and the hidden description
+ *                  with its two properties, off by default; every key and id kept; a designer's gap on one member's
+ *                  row reported as a hand edit, before and after, and that member skipped whole (#2956 point 2).
+ *                  Mutations: the description boolean defaulting on → `rows3153/structure`, `rows3153/description`.
+ *   rows3173/…     Checkbox.Row and Radio.Row built before #3173 (owner Q3173 A), the medium control-to-label
  *                  gap on `space/100`, take one Update in place: only the medium members read update, and each one's
  *                  `content` gap rebinds to `space/150` (12px) while small and large keep theirs; every key and id kept,
  *                  the text column still beside the cell. Mutation: the executor skipping an in-place rebind of a node's
  *                  existing `itemSpacing` binding → `rows3173/verdict`, `rows3173/gap`.
+ *   switch5435/…   Switch.Row built before #5435 (owner decision A), its row centering one `content` box of [label,
+ *                  controlCell], takes one Update: the space-between row of [textStack, controlCell], the text column
+ *                  with the hidden description and its two properties; every member and every node outside `content`
+ *                  keeps its key and id, and `content`'s subtree is rebuilt (the reflow the owner accepted). Switch.Row
+ *                  left `rows3153` and `rows3173` then. Mutation: the row's justify back to start → `switch5435/structure`.
  *   noop/…         a set already current: no version, no write.
  *   order/…        nested sets are updated first.
  *   views/…        the hand-edit pass's reads the Update check reuses (#3313) are all dropped on a style change, and on
@@ -6123,12 +6127,12 @@ for (const [ROW, MEMBERS, FLOW] of [['radio-row', 6, ['controlCell', 'label']], 
 section('option rows — a set built before #3153 (owner Q852, Q853 A) takes the text column, the description and the line-box cell in place, every member and node kept, a hand edit reported');
 // THE FILE: each row as main built it before #3153 (`before3153`). THE UPDATE: today's plans, through one Update file.
 // EXPECTED, typed here: each row's member count; on the two option rows, `content` holding [controlCell, textStack] and
-// the text column holding [label, description] with the description hidden; Switch.Row's flow unchanged. Every node
+// the text column holding [label, description] with the description hidden. Every node
 // that was in the member before keeps its id (the label MOVES into the text column), the set gains the description's
 // two properties (off by default), and a designer's binding on one member's label is kept and reported as a hand edit.
 // Mutation: the description boolean defaulting on → `rows3153/structure`, `rows3153/description`.
 // Switch.Row left this loop at #5435 (see the #5435 section): its description arrived then, on a different structure.
-for (const [ROW, MEMBERS, STACKED] of [['checkbox-row', 6, true], ['radio-row', 6, true]] as [string, number, boolean][]) {
+for (const [ROW, MEMBERS] of [['checkbox-row', 6], ['radio-row', 6]] as const) {
   const def = componentDefs.find((x) => x.id === ROW)!;
   const old = before3153(def);
   const newPlans = plansOf(ROW);
@@ -6152,14 +6156,11 @@ for (const [ROW, MEMBERS, STACKED] of [['checkbox-row', 6, true], ['radio-row', 
   ok(p.handEdits.length === 1 && p.handEdits[0].member === edited.name && p.handEdits[0].path === 'content',
     `${ROW} rows3153/hand edit reported: the dry run reports the designer's edit on ${String(edited.name)}'s content, and nothing else (${JSON.stringify(p.handEdits).slice(0, 240)})`);
   // #2956 point 2 (owner decision 2026-10-23): on the option rows the update changes the edited member's structure (the
-  // text column), so Keep skips that member whole and names it, its gap and its old layers as they were. Switch.Row's
-  // structure does not move, so its member is updated around the kept gap.
+  // text column), so Keep skips that member whole and names it, its gap and its old layers as they were.
   const gapKept = (childNamed(edited, 'content').boundVariables as Record<string, { id: string }>).itemSpacing?.id === editVar;
-  if (STACKED) ok(res.outcomes[0].kept.length === 0 && JSON.stringify(res.outcomes[0].skipped) === JSON.stringify([{ member: edited.name, reason: 'hand-edited, and the update changes its structure' }]) && gapKept
+  ok(res.outcomes[0].kept.length === 0 && JSON.stringify(res.outcomes[0].skipped) === JSON.stringify([{ member: edited.name, reason: 'hand-edited, and the update changes its structure' }]) && gapKept
       && JSON.stringify(kids(childNamed(edited, 'content'))) === '["controlCell","label"]',
     `${ROW} rows3153/hand edit skipped: the edited member is skipped and named, its gap and its layers as the designer left them (${JSON.stringify(res.outcomes[0].skipped)}; [${kids(childNamed(edited, 'content')).join(', ')}])`);
-  else ok(res.outcomes[0].kept.length === 1 && res.outcomes[0].kept[0].path === 'content' && gapKept,
-    `${ROW} rows3153/hand edit kept: the apply keeps the designer's gap and lists it (${JSON.stringify(res.outcomes[0].kept)})`);
   ok(applyVerdict(res).ok, `${ROW} rows3153/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
   const after = identityOf(w.set());
   const movedMembers = [...before.members].filter(([name, b]) => after.members.get(name)?.key !== b.key || after.members.get(name)?.id !== b.id).map(([n]) => n);
@@ -6174,14 +6175,13 @@ for (const [ROW, MEMBERS, STACKED] of [['checkbox-row', 6, true], ['radio-row', 
   }
   ok(lost.length === 0, `${ROW} rows3153/kept: every node keeps its id, the label moved rather than rebuilt (${lost.slice(0, 2).join('; ') || `all ${MEMBERS}`})`);
   // THE NEW STRUCTURE, read off the shim's nodes.
-  const shape = membersOf(w.set()).filter((m) => !(STACKED && m.name === edited.name)).filter((m) => {
+  const shape = membersOf(w.set()).filter((m) => m.name !== edited.name).filter((m) => {
     const c = childNamed(m, 'content');
-    if (!STACKED) return JSON.stringify(kids(c)) !== JSON.stringify(['label', 'controlCell']);
     const t = childNamed(c, 'textStack');
     return !(JSON.stringify(kids(c)) === JSON.stringify(['controlCell', 'textStack']) && JSON.stringify(kids(t)) === JSON.stringify(['label', 'description']) && childNamed(t, 'description').visible === false);
   });
-  ok(shape.length === 0, `${ROW} rows3153/structure: ${STACKED ? 'every member but the skipped one: content holds [controlCell, textStack], the text column [label, description], the description hidden' : 'content still holds [label, controlCell]'} (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(childNamed(m, 'content')).join(', ')}]`).join('; ') || `all ${MEMBERS}`})`);
-  if (STACKED) {
+  ok(shape.length === 0, `${ROW} rows3153/structure: every member but the skipped one: content holds [controlCell, textStack], the text column [label, description], the description hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(childNamed(m, 'content')).join(', ')}]`).join('; ') || `all ${MEMBERS}`})`);
+  {
     const defs = w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>;
     const bool = Object.entries(defs).find(([k, d]) => d.type === 'BOOLEAN' && /^description/.test(k));
     const text = Object.entries(defs).find(([k, d]) => d.type === 'TEXT' && /^↳ description text/.test(k));
@@ -6241,14 +6241,14 @@ for (const [ROW, MEMBERS] of [['checkbox-row', 6], ['radio-row', 6]] as const) {
 }
 
 /* ── switch row's trailing switch and description (#5435) ─────────────────────────────────────────────── */
-section('switch row — a set built before #5435 (owner decision A) takes the space-between root, the text column and the description in place, every member and node kept');
+section('switch row — a set built before #5435 (owner decision A) takes the space-between root, the text column and the description, every member kept and only content rebuilt');
 // THE FILE: Switch.Row as main built it before #5435: the row centers one `content` box, which holds [label, controlCell]
 // top-aligned with the gap on itself; no text column, no description, no description properties. Reconstructed from
 // today's def by putting those facts back, so the subject is the real def's projection on both sides. THE UPDATE: today's
 // plans, through one Update file. EXPECTED, typed here: 4 members; the row holding [textStack, controlCell], centered and
 // space-between; the text column [label, description] with the description hidden; the set gaining the description's two
-// properties, off by default; every node that was in a member keeps its id (the label and the control cell MOVE out of
-// `content`, which is the one node the update may remove); the next dry run current.
+// properties, off by default; every member and every node outside `content` keeps its id, and `content`'s subtree (the
+// label, the control cell and the nested switch) is rebuilt, the reflow the owner accepted (#5435); the next dry run current.
 // Mutation: the row's justify back to start in the def → `switch5435/structure`.
 {
   const ROW = 'switch-row', MEMBERS = 4;

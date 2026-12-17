@@ -851,12 +851,15 @@ export const CONTRACT_VERSION = '18.0.0';
  * 5.2.0 (the contract, MINOR): Textarea's `footer` variant axis added (#5424, owner decision of 2026-12-15), `none |
  *   message | count | both`, in place of its `message` and `character count` switches in Figma. No prop moves: the
  *   switches were Figma properties, not contract facts, and `showMessage` and `showCount` stay the code API.
- * 5.3.0 (the contract, MINOR): Dialog's `title` variant axis added (#5475, owner decision Q5475.2 A of 2026-12-16),
+ * 5.3.0 (the contract, MINOR): Slider's `header` variant axis added (#5441, owner decision of 2026-12-16), `both |
+ *   label | value | none`, in place of its `label` and `value` switches in Figma. No prop moves: `hideLabel` and
+ *   `showValue` stay the code API.
+ * 5.4.0 (the contract, MINOR): Dialog's `title` variant axis added (#5475, owner decision Q5475.2 A of 2026-12-16),
  *   `title | both | description | none`, in place of its `show title` and `description` switches in Figma. No prop
  *   moves: `hideTitle` and `description` stay the code API.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.9.0';
-export const COMPONENT_CONTRACT_VERSION = '5.3.0';
+export const COMPONENT_CONTRACT_VERSION = '5.4.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

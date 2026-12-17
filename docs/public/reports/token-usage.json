@@ -717,7 +717,7 @@
           ],
           "parts": {
             "bar": {
-              "members": 10,
+              "members": 40,
               "where": {
                 "size": [
                   "medium"
@@ -725,7 +725,7 @@
               }
             },
             "spaceEnd": {
-              "members": 10,
+              "members": 40,
               "where": {
                 "size": [
                   "medium"
@@ -733,7 +733,7 @@
               }
             },
             "spaceStart": {
-              "members": 5,
+              "members": 20,
               "where": {
                 "size": [
                   "medium"
@@ -744,7 +744,7 @@
               }
             },
             "track": {
-              "members": 10,
+              "members": 40,
               "where": {
                 "size": [
                   "medium"
@@ -902,7 +902,7 @@
           ],
           "parts": {
             "bar": {
-              "members": 10,
+              "members": 40,
               "where": {
                 "size": [
                   "small"
@@ -910,7 +910,7 @@
               }
             },
             "spaceEnd": {
-              "members": 10,
+              "members": 40,
               "where": {
                 "size": [
                   "small"
@@ -918,7 +918,7 @@
               }
             },
             "spaceStart": {
-              "members": 5,
+              "members": 20,
               "where": {
                 "size": [
                   "small"
@@ -929,7 +929,7 @@
               }
             },
             "track": {
-              "members": 10,
+              "members": 40,
               "where": {
                 "size": [
                   "small"
@@ -1023,7 +1023,7 @@
           ],
           "parts": {
             "bar": {
-              "members": 10,
+              "members": 40,
               "where": {
                 "size": [
                   "large"
@@ -1031,7 +1031,7 @@
               }
             },
             "spaceEnd": {
-              "members": 10,
+              "members": 40,
               "where": {
                 "size": [
                   "large"
@@ -1039,7 +1039,7 @@
               }
             },
             "spaceStart": {
-              "members": 5,
+              "members": 20,
               "where": {
                 "size": [
                   "large"
@@ -1050,7 +1050,7 @@
               }
             },
             "track": {
-              "members": 10,
+              "members": 40,
               "where": {
                 "size": [
                   "large"
@@ -3318,7 +3318,7 @@
           ],
           "parts": {
             "track": {
-              "members": 6,
+              "members": 24,
               "where": {
                 "state": [
                   "disabled"
@@ -3763,7 +3763,7 @@
           ],
           "parts": {
             "bar": {
-              "members": 6,
+              "members": 24,
               "where": {
                 "state": [
                   "disabled"
@@ -4605,7 +4605,7 @@
           ],
           "parts": {
             "maxLabel": {
-              "members": 6,
+              "members": 24,
               "where": {
                 "state": [
                   "disabled"
@@ -4613,7 +4613,7 @@
               }
             },
             "milestone": {
-              "members": 6,
+              "members": 24,
               "where": {
                 "state": [
                   "disabled"
@@ -4621,7 +4621,7 @@
               }
             },
             "minLabel": {
-              "members": 6,
+              "members": 24,
               "where": {
                 "state": [
                   "disabled"
@@ -4629,8 +4629,12 @@
               }
             },
             "valueRange": {
-              "members": 3,
+              "members": 6,
               "where": {
+                "header": [
+                  "both",
+                  "value"
+                ],
                 "state": [
                   "disabled"
                 ],
@@ -4640,8 +4644,12 @@
               }
             },
             "valueSingle": {
-              "members": 3,
+              "members": 6,
               "where": {
+                "header": [
+                  "both",
+                  "value"
+                ],
                 "state": [
                   "disabled"
                 ],
@@ -5082,7 +5090,7 @@
           ],
           "parts": {
             "track": {
-              "members": 24,
+              "members": 96,
               "where": {
                 "state": [
                   "focus-visible",
@@ -9815,7 +9823,7 @@
           ],
           "parts": {
             "bar": {
-              "members": 24,
+              "members": 96,
               "where": {
                 "state": [
                   "focus-visible",
@@ -18086,8 +18094,12 @@
           ],
           "parts": {
             "valueRange": {
-              "members": 12,
+              "members": 24,
               "where": {
+                "header": [
+                  "both",
+                  "value"
+                ],
                 "state": [
                   "focus-visible",
                   "hover",
@@ -18100,8 +18112,12 @@
               }
             },
             "valueSingle": {
-              "members": 12,
+              "members": 24,
               "where": {
+                "header": [
+                  "both",
+                  "value"
+                ],
                 "state": [
                   "focus-visible",
                   "hover",
@@ -18519,7 +18535,7 @@
           ],
           "parts": {
             "maxLabel": {
-              "members": 24,
+              "members": 96,
               "where": {
                 "state": [
                   "focus-visible",
@@ -18530,7 +18546,7 @@
               }
             },
             "milestone": {
-              "members": 24,
+              "members": 96,
               "where": {
                 "state": [
                   "focus-visible",
@@ -18541,7 +18557,7 @@
               }
             },
             "minLabel": {
-              "members": 24,
+              "members": 96,
               "where": {
                 "state": [
                   "focus-visible",
@@ -24836,7 +24852,7 @@
           ],
           "parts": {
             "bar": {
-              "members": 30,
+              "members": 120,
               "where": {}
             }
           }
@@ -25083,7 +25099,7 @@
           ],
           "parts": {
             "bar": {
-              "members": 15,
+              "members": 60,
               "where": {
                 "type": [
                   "single"
@@ -25091,7 +25107,7 @@
               }
             },
             "track": {
-              "members": 30,
+              "members": 120,
               "where": {}
             }
           }
@@ -26403,7 +26419,7 @@
           ],
           "parts": {
             "control": {
-              "members": 30,
+              "members": 120,
               "where": {}
             }
           }
@@ -27303,7 +27319,7 @@
           ],
           "parts": {
             "field": {
-              "members": 30,
+              "members": 120,
               "where": {}
             }
           }
@@ -28820,7 +28836,7 @@
           ],
           "parts": {
             "container": {
-              "members": 30,
+              "members": 120,
               "where": {}
             }
           }
@@ -29380,7 +29396,7 @@
           ],
           "parts": {
             "inputs": {
-              "members": 30,
+              "members": 120,
               "where": {}
             }
           }
@@ -31895,16 +31911,24 @@
           ],
           "parts": {
             "valueRange": {
-              "members": 15,
+              "members": 30,
               "where": {
+                "header": [
+                  "both",
+                  "value"
+                ],
                 "type": [
                   "range"
                 ]
               }
             },
             "valueSingle": {
-              "members": 15,
+              "members": 30,
               "where": {
+                "header": [
+                  "both",
+                  "value"
+                ],
                 "type": [
                   "single"
                 ]
@@ -32400,15 +32424,15 @@
           ],
           "parts": {
             "maxLabel": {
-              "members": 30,
+              "members": 120,
               "where": {}
             },
             "milestone": {
-              "members": 30,
+              "members": 120,
               "where": {}
             },
             "minLabel": {
-              "members": 30,
+              "members": 120,
               "where": {}
             }
           }
@@ -37443,8 +37467,14 @@
       "drawnNotDeclared": []
     },
     "slider": {
-      "members": 30,
+      "members": 120,
       "axes": {
+        "header": [
+          "both",
+          "label",
+          "none",
+          "value"
+        ],
         "size": [
           "large",
           "medium",

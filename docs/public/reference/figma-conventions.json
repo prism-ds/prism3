@@ -3535,13 +3535,22 @@
         "kind": "component set",
         "page": "↳ Slider",
         "section": "Components",
-        "members": 30,
+        "members": 120,
         "variantProperties": [
           {
             "name": "type",
             "values": [
               "single",
               "range"
+            ]
+          },
+          {
+            "name": "header",
+            "values": [
+              "both",
+              "label",
+              "value",
+              "none"
             ]
           },
           {
@@ -3565,15 +3574,11 @@
         ],
         "properties": [
           {
-            "name": "value",
-            "type": "BOOLEAN"
-          },
-          {
-            "name": "↳ value text",
+            "name": "value text",
             "type": "TEXT"
           },
           {
-            "name": "↳ range text",
+            "name": "range text",
             "type": "TEXT"
           },
           {
@@ -3591,10 +3596,6 @@
           {
             "name": "↳ max label",
             "type": "TEXT"
-          },
-          {
-            "name": "label",
-            "type": "BOOLEAN"
           },
           {
             "name": "inputs",

@@ -160,6 +160,14 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // variant axis. Its members gain `footer=none`, the first value, as any added axis does.
   { def: 'textarea', kind: 'property', property: 'message', issue: 5424 },
   { def: 'textarea', kind: 'property', property: 'character count', issue: 5424 },
+  // #5441 (owner decision, 2026-12-16): Slider's `label` and `value` switches are replaced by its `header` variant axis.
+  // Its members gain `header=both`, the first value, as any added axis does.
+  { def: 'slider', kind: 'property', property: 'label', issue: 5441 },
+  { def: 'slider', kind: 'property', property: 'value', issue: 5441 },
+  // #5476 named the two readouts `↳ value text` and `↳ range text`, as children of the `value` switch. With that switch
+  // gone they are root properties again, so they take their plain names back, renamed in place.
+  { def: 'slider', kind: 'property-rename', from: '↳ value text', to: 'value text', issue: 5441 },
+  { def: 'slider', kind: 'property-rename', from: '↳ range text', to: 'range text', issue: 5441 },
   // #5475 (owner decision Q5475.2 A, 2026-12-16): Dialog's `show title` and `description` switches are replaced by its
   // `title` variant axis. Its members gain `title=title`, the first value, as any added axis does. The title's text
   // property is renamed `↳ title text` (a child of the `header` switch, #5476) in place, so a placed dialog keeps the title typed into it and the panel holds one
@@ -279,7 +287,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     ['dialog', 'description text'], ['dialog', 'close'],
     ['progress', 'label text'], ['progress', 'value text'], ['progress', 'complete value text'],
     ['banner', 'title text'], ['banner', 'body text'], ['banner', 'link'],
-    ['slider', 'value text'], ['slider', 'range text'], ['slider', 'min label'], ['slider', 'milestone'], ['slider', 'max label'],
+    ['slider', 'min label'], ['slider', 'milestone'], ['slider', 'max label'],
     ['popover', 'title'], ['popover', 'title text'], ['popover', 'close'],
     ['menu-item', 'indicator'], ['menu-item', 'checked'], ['menu-item', 'leading icon'], ['menu-item', 'description text'], ['menu-item', 'shortcut text'],
     ['menu-group', 'heading text'],
