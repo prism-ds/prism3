@@ -19,7 +19,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brandTheme, type BrandInput, resolvePreview, hexToRgb, rgbToOklch } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
-import { previewSpec } from '@prism3/engine/preview';
 import * as S from './src/state/start-input';
 import * as P from './src/state/palette-input';
 import { editCount, isDirty, provenanceOf } from './src/provenance';
@@ -234,11 +233,15 @@ for (const hx of ['#808080', '#333333']) {
 }
 
 
+/** The first variant of the engine's authored `previewSpec`, reached without a deep import: `resolvePreview(...).spec`
+ *  hands a variant that has no `weights` back by reference, so this is the shared object itself. */
+const sharedPreviewVariant = (): { weights?: Record<string, string> } =>
+  resolvePreview(brandTheme(structuredClone((exampleBrands as Record<string, BrandInput>).prism3))).spec.components[0].variants[0] as { weights?: Record<string, string> };
 /** #4548/#4549: no brand input reaches the one refusal only `resolvePreview` makes (an engine bug, by design), so the
  *  engine's own exported `previewSpec` is made unreadable to it: `resolveAllModes` never reads it, the store's rebuild
  *  does. Restored after `fn`. */
 const whileOnlyPreviewRefuses = <T>(fn: () => T): T => {
-  const v = previewSpec.components[0].variants[0] as { weights?: Record<string, string> };
+  const v = sharedPreviewVariant();
   const saved = v.weights;
   v.weights = { bogus: 'regular' };
   try { return fn(); } finally { v.weights = saved; }

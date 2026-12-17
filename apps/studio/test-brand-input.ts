@@ -11,11 +11,10 @@
  * reserved names are the decision's (T2: `prism`, `pds3`); the mode sets are the owner's Q3, typed here; and
  * "the engine takes it" is the engine's own `brandTheme`, never the module's opinion of itself.
  */
-import { brandTheme, resolveAllModes, type BrandInput } from '@prism3/engine';
+import { brandTheme, resolveAllModes, resolvePreview, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as B from './src/state/brand-input';
-import { previewSpec } from '@prism3/engine/preview';
 import { MODE_REFS, paletteRemovalEffects } from './src/state/name-refs';
 
 let executed = 0, failed = 0;
@@ -90,12 +89,16 @@ ok(withDrop.drops.includes('Setting: density = compact'), `turning dark off list
 ok(B.setModeOff('dark') === null && store.brandState.modeLevers === undefined && takes(), 'and drops it, so the engine takes the result');
 
 
+/** The first variant of the engine's authored `previewSpec`, reached without a deep import: `resolvePreview(...).spec`
+ *  hands a variant that has no `weights` back by reference, so this is the shared object itself. */
+const sharedPreviewVariant = (): { weights?: Record<string, string> } =>
+  resolvePreview(brandTheme(structuredClone(prism3))).spec.components[0].variants[0] as { weights?: Record<string, string> };
 /** #4548: no brand input reaches the one refusal only `resolvePreview` makes (an engine bug, by design), so the engine's
  *  own exported `previewSpec` is made unreadable to it: `resolveAllModes` never reads it, the store's rebuild does. It
  *  refuses only the first resolve (the candidate's: `commitAtomic` asks it first), so the brand being changed still
  *  resolves, as a brand the store holds does. Restored after `fn`. */
 const whileOnlyPreviewRefusesTheCandidate = <T>(fn: () => T): T => {
-  const v = previewSpec.components[0].variants[0] as { weights?: Record<string, string> };
+  const v = sharedPreviewVariant();
   const saved = v.weights;
   let reads = 0;
   Object.defineProperty(v, 'weights', { configurable: true, enumerable: true, get: () => (reads++ < 2 ? { bogus: 'regular' } : saved) });
