@@ -43,10 +43,11 @@ export type AppearanceSegment = { readonly slot: string; readonly label: string;
 /** One brand's appearance segments (#5291). The four appearances always draw, in order; a high-contrast one the brand
  *  lacks has `mode: null` (the control holds it, but only for a brand with no high-contrast mode at all). A mode that fits none of the four (an unbranded custom mode, or one
  *  whose base is none of them) follows as a segment of its own, so no mode is unreachable (Q5291.3b A, DRAFT until the
- *  owner answers). A mode fills the slot of its own name first (the file's `light`), then the slot of its `base`
- *  (an added brand's `brand-b-light` is based on `light`), the first mode to claim a slot keeping it. */
-export const appearanceSegments = (group: ModeGroup, customModes: readonly { name: string; base: string }[] | undefined): AppearanceSegment[] => {
-  const baseOf = new Map((customModes ?? []).map((c) => [c.name, c.base] as const));
+ *  owner answers). A mode fills the slot of its own name first (the file's `light`), then, for an added brand's mode,
+ *  the slot of its `base` (`brand-b-light` is based on `light`), the first mode to claim a slot keeping it. */
+export const appearanceSegments = (group: ModeGroup, customModes: readonly { name: string; base: string; brand?: string }[] | undefined): AppearanceSegment[] => {
+  // Only an added brand's mode stands in an appearance by its base; an unbranded custom mode keeps its own name and segment.
+  const baseOf = new Map((customModes ?? []).filter((c) => c.brand !== undefined).map((c) => [c.name, c.base] as const));
   const taken = new Map<string, string>();
   const claim = (slot: string | undefined, m: string): boolean => {
     if (slot === undefined || !(APPEARANCES as readonly string[]).includes(slot) || taken.has(slot)) return false;
