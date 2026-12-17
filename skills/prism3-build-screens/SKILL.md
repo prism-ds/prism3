@@ -106,7 +106,8 @@ it stands in for. Never use a stack component where Prism3's own exists on that 
   section 1). A piece no component covers is a frame you build by hand and name `GAP / `, then
   what it stands for, as that section says. That includes a component Prism3 only plans: a card
   is a hand-built frame named "GAP / Card", counted in the ledger. Build the phone-width frame
-  from the same components as the desktop frame.
+  from the same components as the desktop frame. Draw each overlay state in a frame the height of
+  the viewport, so the dialog's placement and the scrim behind it read as an overlay.
 - **Code:** Prism3's components don't ship as code yet; coded components are planned (#3408). So
   in code, each Prism3 component you place is the stack's equivalent, restyled to that
   component's spec, and each one is a stand-in. As each Prism3 code component ships, its stand-ins
