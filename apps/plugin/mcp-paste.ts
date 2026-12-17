@@ -55,7 +55,7 @@ import { emitCoordValue } from './src/write-components';
 import { materializeForBrand } from './src/brand-def';
 import { missingDependencies, SWAP_TARGET } from './src/build-deps';
 import { leafForDef, leafPageName } from './src/file-taxonomy';
-import { componentDescription, figmaAnatomySet, figmaVarName, planComponentName, planSetLayout, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
+import { componentDescription, figmaAnatomySet, figmaVarName, planComponentName, planSetLayout, standaloneComponentName, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { planSetChunks, planToPluginJs } from '@prism3/engine/paste';
 import { type BrandInput, ENGINE_VERSION, parseDesignMd, parseStandardDesignMd, isStandardDesignMd, standardToBrandInput, brandTheme, buildTree, pxOf, subNode } from '@prism3/engine';
 import type { WritePlan, FloatCollectionPlan, VarCollectionPlan, StylesPlan, GridStylePlan, TextStylePlan } from '@prism3/engine/figma';
@@ -487,7 +487,7 @@ export const pageFor = (defId: string): string | null => {
 /** The top-level names a def leaves in the file: its set, or (emitAsComponents) one component per member. */
 export const namesFor = (input: BrandInput, def: ComponentDef): string[] => {
   const plans = projectFor(input, def);
-  if (def.figmaProperties?.emitAsComponents) return plans.map((p) => `${def.id}/${emitCoordValue(planComponentName(p))}`);
+  if (def.figmaProperties?.emitAsComponents) return plans.map((p) => standaloneComponentName(def.id, emitCoordValue(planComponentName(p))));
   return [planSetLayout(plans, 'mcp-paste').component];
 };
 

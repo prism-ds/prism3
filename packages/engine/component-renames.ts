@@ -363,8 +363,10 @@ export const renameProperty = (def: string, name: string, ledger: readonly Compo
 
 /** A coordinate as its canonical key: the `axis=value` segments, sorted by axis, joined with `, `. Two
  *  names that differ only in segment order share one key (Figma rewrites the order when an axis is renamed
- *  in its UI). `null` for a name that is not a coordinate: any segment without `=`, or an axis named twice. */
+ *  in its UI). `null` for a name that is not a coordinate: any segment without `=`, or an axis named twice.
+ *  The empty name is the empty coordinate, the one member of a def with no axes (#5436, Scrim): its key is `''`. */
 export const coordKey = (name: string): string | null => {
+  if (name === '') return '';
   const segs = name.split(', ');
   const pairs: [string, string][] = [];
   for (const s of segs) {
@@ -379,7 +381,7 @@ export const coordKey = (name: string): string | null => {
 
 /** The `axis → value` pairs of a canonical key, in its order. */
 export const coordPairs = (key: string): [string, string][] =>
-  key.split(', ').map((s) => [s.slice(0, s.indexOf('=')), s.slice(s.indexOf('=') + 1)]);
+  key === '' ? [] : key.split(', ').map((s) => [s.slice(0, s.indexOf('=')), s.slice(s.indexOf('=') + 1)]);
 
 /** The canonical key of a set of pairs. */
 const keyOf = (pairs: readonly (readonly [string, string])[]): string =>

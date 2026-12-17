@@ -2513,12 +2513,6 @@
           "center",
           "end",
           "full"
-        ],
-        "title": [
-          "both",
-          "description",
-          "none",
-          "title"
         ]
       },
       "slots": []
@@ -5067,6 +5061,17 @@
         ]
       },
       "slots": []
+    },
+    "scrim": {
+      "name": "Scrim",
+      "status": "draft",
+      "props": {},
+      "states": [],
+      "variants": {},
+      "slots": [],
+      "components": [
+        "scrim"
+      ]
     },
     "search-field": {
       "name": "SearchField",

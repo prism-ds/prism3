@@ -3022,6 +3022,113 @@
         }
       ]
     },
+    "scrim": {
+      "codeOnly": [
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "full-screen — a scrim covers the viewport behind its modal layer, which is a LAYOUT fact a standalone Figma component cannot hold: a fill-sized root acquires no extent. So the component binds a nominal square side (`container.narrow`, 720px) and a designer resizes it. In code it is the `::backdrop` of a modal `<dialog>`, or a fixed element at `inset: 0` behind the layer, painted `var(--color-scrim-default)`."
+        },
+        {
+          "class": "live-geometry",
+          "disposition": "LOWERED",
+          "description": "dismissal — a click on the backdrop closes a dialog, and never an alertdialog. That is the dialog's behavior, not the scrim's: the scrim has no states and takes no focus, and the dialog owns the click."
+        }
+      ],
+      "notes": {
+        "contested": [
+          "NO AXES, AND THE FIRST DEF WITHOUT ONE (#5436). Every other def projects at least one variant axis. The owner's decision settles the shape as one box with no axes and no states: the scrim's only paint is mode-varying, so the mode picks it, and a designer has nothing to choose. The set is one member.",
+          "IT REPLACES THE PLUGIN'S PRIVATE `_scrim-backdrop` (owner decision 1 on the wireframe, #5436). The 320×320 furniture template Set up file built is retired: Dialog's examples draw Scrim instances, found by name like any other component in the file. A file built before this keeps its `_scrim-backdrop` until a designer deletes it; Dialog's next build draws Scrim behind its examples and clears the old instances, because both are tagged as Dialog's furniture."
+        ],
+        "unverified": [
+          "THE NOMINAL SIZE IS A PLACEHOLDER, NOT A MEASUREMENT (Veil's idiom, owner decision 2 on the wireframe). 720px makes the standalone build read as a backdrop; in use the scrim fills the screen, which no standalone Figma component can express."
+        ],
+        "evolution": [],
+        "projection": []
+      },
+      "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants",
+          "reason": "empty"
+        },
+        {
+          "section": "styles",
+          "field": "states",
+          "reason": "empty"
+        },
+        {
+          "section": "accessibility",
+          "field": "accessibility.keyboard",
+          "reason": "empty"
+        },
+        {
+          "section": "accessibility",
+          "field": "motion.enter",
+          "reason": "empty"
+        },
+        {
+          "section": "accessibility",
+          "field": "motion.exit",
+          "reason": "empty"
+        },
+        {
+          "section": "accessibility",
+          "field": "motion.reduceMotion",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.errorPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.emptyPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.dialogPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.composesWith",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.alternativeTo",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersedes",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersededBy",
+          "reason": "empty"
+        },
+        {
+          "section": "code",
+          "field": "props",
+          "reason": "empty"
+        }
+      ]
+    },
     "image": {
       "codeOnly": [
         {

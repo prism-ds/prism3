@@ -48,7 +48,7 @@
  * were kept as a hand edit. Either failing makes the verdict a failure.
  */
 import { failureDetail } from './apply-summary';
-import { diffAnatomy, type HostNode, planComponentName, planSetProperties, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
+import { diffAnatomy, type HostNode, planComponentName, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
 import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
@@ -336,12 +336,15 @@ const kidsOf = (n: unknown): LiveNode[] => { try { return [...((n as LiveNode).c
  */
 const namesFor = (t: UpdateTarget): { coordOf: (host: string) => string; hostOf: (coord: string) => string } => {
   if (!t.single) return { coordOf: (h) => h, hostOf: (c) => c };
-  const prefix = `${t.plans[0]?.component ?? t.def}/`;
+  const component = t.plans[0]?.component ?? t.def;
+  // A DEF WITH NO AXIS (#5436): its one component is named `<component>`, and its coordinate is empty.
+  if (t.plans[0] && planComponentName(t.plans[0]) === '') return { coordOf: (h) => (h === component ? '' : h), hostOf: (c) => (c === '' ? component : c) };
+  const prefix = `${component}/`;
   const first = t.plans[0] ? planComponentName(t.plans[0]) : 'name=';
   const axis = first.slice(0, first.indexOf('='));
   return {
     coordOf: (h) => (h.startsWith(prefix) ? `${axis}=${h.slice(prefix.length)}` : h),
-    hostOf: (c) => `${prefix}${emitCoordValue(c)}`,
+    hostOf: (c) => standaloneComponentName(component, emitCoordValue(c)),
   };
 };
 /** The file's live "set" for a target: the set node, or for a single-component def (#2296) a stand-in whose

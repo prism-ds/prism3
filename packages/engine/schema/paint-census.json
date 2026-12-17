@@ -361,6 +361,18 @@
         "sha256": "ca36249b9cdf74284288a083e8d480205763fcccd10eea83655af66c4a25af52"
       }
     },
+    "scrim": {
+      "set": {
+        "members": 1,
+        "assignments": 1,
+        "sha256": "f2185f24f6c18a8e9c7abfc416f574a27db1d50d3b21c0609f35f64f4052ff14"
+      },
+      "grid": {
+        "members": 1,
+        "assignments": 1,
+        "sha256": "98721b2447f55ede3bee15dd78978db9d19c06e69255eb7440fbce3b960948aa"
+      }
+    },
     "image": {
       "set": {
         "members": 28,

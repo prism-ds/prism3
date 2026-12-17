@@ -1006,15 +1006,21 @@ const providerLogoGlyph = (defId: string, part: string, mark: string | undefined
  * `provider-logo/payment/visa`, `spinner/small`). The executors write the same shape. Since #5123 the component contract
  * records every such name (`standaloneComponentNames`), so a change here that renames them all fails that gate as MAJOR.
  */
-export const standaloneComponentName = (defId: string, value: string): string => `${defId}/${value}`;
+export const standaloneComponentName = (defId: string, value: string): string => (value === '' ? defId : `${defId}/${value}`);
+
+/** Is `name` one of the standalone components `defId` builds: `<id>/<value>`, or `<id>` itself for a def with no axis
+ *  (#5436)? The one test every reader of a file's standalone components asks, so the two name shapes cannot drift. */
+export const isStandaloneComponentOf = (name: string, defId: string): boolean => name === defId || name.startsWith(`${defId}/`);
 
 /** Every standalone component a def builds, in its axis order, or none for a def built as a set. A def built this way
- *  projects ONE variant axis (each name has room for one value); more is refused by throwing, not guessed at. */
+ *  projects at most ONE variant axis (each name has room for one value); with none it builds one component named by
+ *  its id (#5436, owner decision Q5436.6 A). More is refused by throwing, not guessed at. */
 export const standaloneComponentNames = (def: ComponentDef): string[] => {
   const fp = def.figmaProperties;
   if (!fp?.emitAsComponents) return [];
   const [axis, ...more] = fp.variantAxes;
-  if (axis === undefined || more.length) throw new Error(`${def.id}: builds standalone components (emitAsComponents) but projects ${fp.variantAxes.length} variant axes; a standalone name carries one value`);
+  if (more.length) throw new Error(`${def.id}: builds standalone components (emitAsComponents) but projects ${fp.variantAxes.length} variant axes; a standalone name carries one value`);
+  if (axis === undefined) return [standaloneComponentName(def.id, '')];
   const values: readonly (string | number)[] = (def.variants as Readonly<Record<string, readonly (string | number)[] | undefined>> | undefined)?.[axis] ?? [];
   return values.map((v) => standaloneComponentName(def.id, String(v)));
 };
@@ -3758,7 +3764,11 @@ export const checkAnatomySet = (def: ComponentDef, plans: AnatomyPlan[]): Anatom
   // because it is the wire format — an axis on the coord that never reaches the name is invisible to
   // `nestVariantMatch` and `planSetLayout` alike, so the name is the thing whose emptiness matters.
   const unnamed = plans.filter((p) => planComponentName(p) === '');
-  if (unnamed.length)
+  // THE ONE ADMITTED UNNAMED MEMBER (#5436, owner decision Q5436.6 A): a def that declares NO axis and builds one
+  // standalone component, named by its id, projects exactly one member with an empty coordinate. Any other unnamed
+  // member is still the failure above.
+  const lone = declared.length === 0 && !!def.figmaProperties?.emitAsComponents && plans.length === 1;
+  if (unnamed.length && !lone)
     throw new Error(`${def.id}: figmaAnatomySet projected ${unnamed.length} member(s) with NO variant coordinate at all — the def declares variantAxes [${declared.join(', ')}], so an unnamed member means an axis has no values in \`variants\` (or the list is empty). A member with no coordinate is not a projection; declare the values, or admit the axis in anatomy.codeOnly`);
   return plans;
 };
@@ -4098,7 +4108,9 @@ export const variantNameErrors = (def: ComponentDef, memberNames: string[]): str
     seen.add(name);
     // A pair with no `=` has no value: it reads as `undefined`, outside every domain, as it always has.
     const coord: Record<string, string | undefined> = {};
-    for (const kv of name.split(', ')) {
+    // A def with no declared axes at all (#5436, Scrim) projects one member with an empty coordinate: no pair to
+    // read. An empty name on a def that declares axes still splits to one pair with no key, and fails below.
+    for (const kv of name === '' && declared.size === 0 ? [] : name.split(', ')) {
       const [k = '', v] = kv.split('=');
       coord[k] = v;
       const dom = domain[k];

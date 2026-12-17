@@ -3019,8 +3019,10 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
   });
 
   // ---- variant axes ----
-  if (!Array.isArray(fp.variantAxes) || fp.variantAxes.length === 0) {
-    e.push('figmaProperties.variantAxes must be a non-empty array');
+  // A DEF WITH NO AXES (#5436, owner decision Q5436.6 A) builds ONE standalone component, so an empty list is admitted
+  // only beside `emitAsComponents`: a set has nothing to name its one member by. The emission arm below checks the rest.
+  if (!Array.isArray(fp.variantAxes) || (fp.variantAxes.length === 0 && !fp.emitAsComponents)) {
+    e.push('figmaProperties.variantAxes must be a non-empty array (or empty beside emitAsComponents, for one standalone component)');
   } else {
     const seen = new Set<string>();
     for (const axis of fp.variantAxes) {
@@ -3413,11 +3415,11 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
   // write). `emitAsComponents` says a def materializes as SEPARATE top-level `<id>/<value>` components
   // rather than one COMPONENT_SET, so the properties only a set can hold — a state axis, slot axes,
   // swaps, set-level booleans — have nothing to live on, and the slash name is `<id>/<the single
-  // coordinate value>`, so the mode needs exactly one variant axis. `notStandalone` is its opposite (it
-  // refuses a standalone build) and cannot coexist.
+  // coordinate value>`, so the mode needs at most one variant axis: none builds one component named `<id>` (#5436,
+  // owner decision Q5436.6 A). `notStandalone` is its opposite (it refuses a standalone build) and cannot coexist.
   if (fp.emitAsComponents) {
-    if (fp.variantAxes.length !== 1)
-      e.push(`figmaProperties.emitAsComponents needs exactly one variantAxes entry — each member becomes a standalone '${def.id}/<value>' component named by a single coordinate, and ${fp.variantAxes.length} axes give it no unambiguous name`);
+    if (fp.variantAxes.length > 1)
+      e.push(`figmaProperties.emitAsComponents needs at most one variantAxes entry — each member becomes a standalone '${def.id}/<value>' component named by a single coordinate (or one '${def.id}' component with none), and ${fp.variantAxes.length} axes give it no unambiguous name`);
     if (fp.stateAxis) e.push('figmaProperties.emitAsComponents cannot carry a stateAxis — a state is a variant property on a set, and this mode builds no set');
     if (fp.slotAxes?.length) e.push('figmaProperties.emitAsComponents cannot carry slotAxes — a slot-presence axis is a set variant property, and this mode builds no set');
     if (fp.swaps && Object.keys(fp.swaps).length) e.push('figmaProperties.emitAsComponents cannot carry swaps — an instance-swap property lives on a set member, and this mode builds no set');
@@ -3980,7 +3982,7 @@ export type State = (typeof STATES)[number];
  * WHAT THIS REOPENING COST, once more. #756 closed the list; #1248, #1030 and #1316 reopened it holding
  * the bar. This reopening is unusual in that it also RETIRES a name's overloaded uses rather than only
  * adding: two precise names replace one overloaded one on three defs, `tone` narrows to its one honest
- * use, and the bar is unchanged. `emitAsComponents` still needs exactly one `variantAxes` entry, so a
+ * use, and the bar is unchanged. `emitAsComponents` still takes at most one `variantAxes` entry, so a
  * def cannot smuggle two of these onto one Figma set.
  *
  * ── `shape`: THE EIGHTEENTH NAME, FOR THE ICON BUTTON'S CORNER SILHOUETTE (#1353) ──────────────────

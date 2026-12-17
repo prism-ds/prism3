@@ -7518,9 +7518,7 @@
         "alternativeTo": [],
         "supersedes": [],
         "supersededBy": [],
-        "planned": [
-          "scrim"
-        ],
+        "planned": [],
         "replacesPatterns": [
           "a hand-tuned semi-transparent rectangle over an image with an ad-hoc opacity"
         ]
@@ -7533,6 +7531,90 @@
         {
           "class": "visual-treatment",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "live-geometry",
+          "disposition": "LOWERED"
+        }
+      ]
+    },
+    "scrim": {
+      "id": "scrim",
+      "name": "Scrim",
+      "aliases": [
+        "backdrop",
+        "modal-backdrop",
+        "overlay-backdrop",
+        "dim-layer"
+      ],
+      "category": "overlay",
+      "status": "draft",
+      "summary": "The dim backdrop behind a dialog or sheet, filling the screen beneath it.",
+      "description": "The backdrop behind a modal layer: a dialog, a bottom sheet or a side panel. It fills the screen beneath the layer, dims the page and marks it as out of reach until the layer closes. Its color follows the mode, darker in dark mode, so there is nothing to choose. Not the wash over a photograph, which is a veil.",
+      "props": [],
+      "states": [],
+      "variants": {},
+      "accessibility": {
+        "role": "none — a presentational layer. The scrim conveys no information of its own; the modal layer above it carries the accessible content and the modal semantics.",
+        "wcag": [
+          "1.4.11 Non-text Contrast — the scrim separates the modal layer from the page, but the layer's own edge and controls carry their contrast",
+          "2.4.3 Focus Order — focus moves into the modal layer and stays there; the page beneath the scrim is inert"
+        ],
+        "focus": "None — the scrim is not focusable. Focus moves into the modal layer above it, and the page beneath is inert until the layer closes.",
+        "aria": "Mark the scrim aria-hidden, or use the native ::backdrop of a modal dialog, which needs no markup. The modal semantics belong to the dialog (aria-modal, or showModal()), not to the scrim."
+      },
+      "content": {
+        "labelPattern": "A scrim carries no text."
+      },
+      "docs": {
+        "usage": "Place a scrim behind a modal layer, a dialog, a bottom sheet or a side panel, so the page beneath is dimmed and out of reach until the layer closes. It fills the screen beneath the layer. Its color follows the mode, so a dark-mode scrim is darker. In code, a modal dialog's native backdrop is the scrim. Use a veil, not a scrim, for a wash over a photograph.",
+        "do": [
+          "Fill the whole screen beneath the modal layer",
+          "Use one scrim behind the topmost modal layer"
+        ],
+        "dont": [
+          "Use a scrim as a wash over a photograph — that is a veil",
+          "Put content inside the scrim — the modal layer sits above it",
+          "Stack a second scrim behind a nested layer"
+        ],
+        "implementation": [
+          "Use the native ::backdrop of a modal dialog, or mark a scrim element aria-hidden",
+          "Make the page beneath inert while the scrim is shown"
+        ],
+        "contentGuidelines": "The scrim holds no copy."
+      },
+      "ai": {
+        "primaryPurpose": "Dim the page behind a modal layer, a dialog, bottom sheet or side panel, so the layer reads as above it.",
+        "whenToUse": "A dialog, bottom sheet or side panel opens over the page and the page beneath must read as out of reach until it closes.",
+        "avoidWhen": "The overlay is a wash over a photograph so text on it stays legible (use a veil), or the floating layer is not modal, such as a popover, menu or tooltip, which sits over the page with no backdrop.",
+        "commonPartners": [
+          "dialog"
+        ],
+        "triggerKeywords": [
+          "scrim",
+          "backdrop",
+          "modal backdrop",
+          "dim the page",
+          "overlay backdrop",
+          "behind the dialog",
+          "modal overlay"
+        ],
+        "generationPriority": 3
+      },
+      "composition": {
+        "composesWith": [],
+        "alternativeTo": [],
+        "supersedes": [],
+        "supersededBy": [],
+        "planned": [],
+        "replacesPatterns": [
+          "a hand-tuned semi-transparent black rectangle behind a modal"
+        ]
+      },
+      "syncBoundary": [
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
         },
         {
           "class": "live-geometry",

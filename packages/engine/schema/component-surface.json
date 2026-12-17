@@ -539,6 +539,11 @@
       "sha256": "9ec72c8b779ffd29fb811acea3af4005675f3e00a98835125a2061afef57ea5b",
       "properties": []
     },
+    "scrim": {
+      "members": 1,
+      "sha256": "909da8037c4306a46bad562446a0392c2b890619a1b04d9e2a50111970a85f4b",
+      "properties": []
+    },
     "image": {
       "members": 28,
       "sha256": "8c2ed9fccc250dd2585991fd65e9058741d830a0de961022f1ed32189c73ed65",
