@@ -31968,7 +31968,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     // The overwrite confirm (review of #5521): edit the brand, pick another example on Start.
     step = 'the confirm';
     const startFocus = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName);
-    const rename = async (n) => { await hooks.click(page.locator('[data-p3="rail-theme"]')); await hooks.need(page, '[data-p3="brand-name"]'); await page.fill('[data-p3="brand-name"]', n); };
+    const rename = async (n) => { await hooks.click(page.locator('[data-p3="rail-theme"]')); if (await page.locator('[data-p3="tab-brand"]').isVisible()) await hooks.click(page.locator('[data-p3="tab-brand"]')); else await page.selectOption('[data-p3="tab-select"]', { label: 'Brand' }); await hooks.need(page, '[data-p3="brand-name"]'); await page.fill('[data-p3="brand-name"]', n); };
     const toStart = async () => { await hooks.click(page.locator('[data-p3="rail-start"]')); await hooks.need(page, '[data-p3="start-source-examples"]'); };
     await rename('aurora-edited');
     await toStart();
@@ -31993,6 +31993,16 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await page.waitForFunction(() => /harbor/i.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, WAIT).catch(() => {});
     const c4 = await page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim());
     ok(/harbor/i.test(c4 ?? ''), `#5345 ${where}: Discard loads the example (${JSON.stringify(c4)})`);
+    // The dialog over Start: no id or hook is in the DOM twice (review of #5521, finding 3).
+    await toStart();
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
+    await hooks.need(page, '[data-p3="start-screen"]');
+    const dup = await page.evaluate(() => {
+      const ids = [...document.querySelectorAll('[id]')].map((n) => n.id);
+      return { ids: ids.filter((id, i) => ids.indexOf(id) !== i), examples: document.querySelectorAll('[data-p3="start-example"]').length };
+    });
+    ok(dup.ids.length === 0 && dup.examples === 3, `#5345 ${where}: with the dialog over Start, no id repeats and the dialog's example hook is its own (${JSON.stringify(dup)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
