@@ -46791,6 +46791,15 @@ arm: {
   ok(rowOff.length === 0 && staleExcl.length === 0 && rowDefs.length >= 55,
     `#4005 coverage: every def with a row of two or more parts states its right-to-left behavior or is excluded with a reason (${rowDefs.length} defs, ${Object.keys(NO_RTL_ROW).length} excluded)${rowOff.length ? ` — no right-to-left entry: ${rowOff.join(', ')}` : ''}${staleExcl.length ? ` — stale exclusion: ${staleExcl.join(', ')}` : ''}`);
   ok(ownOff.length === 0, `#3986 own parts: each listed def states its right-to-left claims in its own parts (${Object.keys(OWN_PARTS).join(', ')})${ownOff.length ? ` — ${ownOff.join('; ')}` : ''}`);
+  // #4005 review: `ownClaims` adds `hold` for a `per-glyph` slot too, so a def with both an icon slot and a fixed glyph
+  // can lose the fixed glyph's `never` unseen (Select's chevron flipped to `mirrors` with the suite clean). Each fixed
+  // glyph this PR reads as `never` is pinned on its own part, as #4113 pins Image's marker. Typed here, never derived.
+  const FIXED_GLYPHS: Record<string, string[]> = {
+    select: ['chevronGlyph'], 'field-message': ['errorGlyph', 'warningGlyph', 'successGlyph'], 'switch-control': ['onGlyph', 'offGlyph'],
+  };
+  const fixedOff = Object.entries(FIXED_GLYPHS).flatMap(([id, names]) => names
+    .filter((n) => rtlById.get(id)?.anatomy?.parts[n]?.mirror !== 'never').map((n) => `${id}.${n}`));
+  ok(fixedOff.length === 0, `#4005 fixed glyphs: each fixed glyph this PR reads as never states mirror: 'never' on its own part (${Object.values(FIXED_GLYPHS).flat().length})${fixedOff.length ? ` — not never: ${fixedOff.join(', ')}` : ''}`);
   ok(disagreements(breadcrumbSep).length === 0 && disagreements(toRow).some((b) => /states row/.test(b))
     && disagreements(unbacked).some((b) => /prose states flip/.test(b)) && disagreements(flipped).some((b) => /prose states hold/.test(b)),
     '#3986: the arm names a part stating what the prose does not (row) and prose no part states (flip; hold)');
