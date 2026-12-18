@@ -34,7 +34,7 @@ With **One per mode** <!-- src: apps/studio/src/export-settings.ts@"{ value: 'si
 A build reads the base and then the overlay for the mode it wants. Style Dictionary does this with its stock setup, and Prism3's automated tests check on every change that it still does. <!-- src: packages/engine/emit-dtcg-overlay.ts@"* A consumer sources".."* we ship is an adapter"#827e558d --> <!-- src: packages/tokens/check-consumability.mjs@"const baseSrc = readSource".."const ov = readSource"#306a7f75 -->
 The modes here are the appearance modes (such as dark and the high-contrast pair). Breakpoint values travel inside the layout tokens themselves; the per-breakpoint detail the engine keeps for its own use is left out of these files. <!-- src: packages/engine/emit-dtcg-overlay.ts@"* SCOPE — read this ".."* implementation covers"#daf3ffcf -->
 
-Several files arrive as several downloads, not as one ZIP. <!-- src: apps/studio/src/main.ts@"*  The set, and a split".."download(file.name, "#12963735 -->
+Several files arrive as several downloads, not as one ZIP. <!-- src: apps/studio/src/main.ts@"*  The set, and a split".."download(file.name, "#a2b371c6 -->
 
 The same brand exports the same files from the web Studio and from the plugin; Prism3's automated tests compare the two byte for byte on every change. <!-- src: apps/studio/test-export-parity.mjs@"/**\n * `test:export-parity` — the web studio's token export and the plugin's token export of the same brand are the".."* same bytes, and those"#2bb0d110 --> <!-- src: apps/studio/test-export-parity.mjs@"ok(a === b, `${id}: "#21ecd0a3 -->
 
