@@ -48604,6 +48604,8 @@ arm: {
     ['reference master (migrated)', masterMigrated],
     ['reference master (migrated, 4 modes)', { ...masterMigrated, modes: ['light', 'dark', 'hc-light', 'hc-dark'] } as BrandInput],
     ['prism3 (interactiveGround page)', { ...(exampleBrands()['prism3'] as BrandInput), interactiveGround: 'page' } as BrandInput],
+    // An extension column (`interactivePalettes`), so the arms reach every column `iBorder` serves, not only the built-ins.
+    ['prism3 (accent column)', { ...(exampleBrands()['prism3'] as BrandInput), interactivePalettes: [{ name: 'accent', palette: 'accent', anchorStep: 500 }] } as BrandInput],
   ];
   const resolved = (input: BrandInput, v?: 'bold' | 'subtle') => resolveAllModes(brandTheme(v ? { ...withoutKey(input), interactiveBorder: v } as BrandInput : withoutKey(input)));
   const isHc = (mode: string) => mode.startsWith('hc-');
@@ -48637,7 +48639,11 @@ arm: {
       for (const k of Object.keys(br)) if (ur[k]?.hex !== br[k]!.hex) defaultOff.push(`${id} ${bm.mode} ${k}: unset ${ur[k]?.hex}, bold ${br[k]!.hex}`);
       for (const k of Object.keys(br)) if (sr[k]?.hex !== br[k]!.hex && (isHc(bm.mode) || !EDGE_REST.test(k))) strayOff.push(`${id} ${bm.mode} ${k}: bold ${br[k]!.hex}, subtle ${sr[k]?.hex}`);
       if (isHc(bm.mode)) return;
-      for (const c of FAM) {
+      // Every column the mode emits, read off the emitted keys, so an extension column is held like the built-ins.
+      const cols = Object.keys(sr).map((k) => /^interactive\.([^.]+)\.text\.rest$/.exec(k)?.[1]).filter((c): c is string => !!c);
+      if (!FAM.every((c) => cols.includes(c))) stepOff.push(`${id} ${bm.mode}: a built-in column is missing (${cols.join(', ')})`);
+      if (id.includes('accent column') && !cols.includes('accent')) stepOff.push(`${id} ${bm.mode}: the accent column is missing`);
+      for (const c of cols) {
         const edge = sr[`interactive.${c}.border.rest`], label = sr[`interactive.${c}.text.rest`];
         if (!edge || !label) continue;
         stepCells++;

@@ -2,7 +2,7 @@
 engine: minor
 ---
 A brand can now choose how strongly an outline control's edge shows at rest, with the new `interactiveBorder` input
-(`bold` or `subtle`, a working name). `bold`, the default, keeps today's edge: it matches its label, label overrides
+(`bold` or `subtle`). `bold`, the default, keeps today's edge: it matches its label, label overrides
 included, so a brand that doesn't set it gets the same tokens as before. `subtle` moves the page's resting outline edge,
 `interactive.<c>.border.rest`, to the lightest step of the label's own color that still clears 3:1 on the page, the
 card, the dialog and `background.secondary` (the destructive edge on its own darker ground). That is the field border's

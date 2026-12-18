@@ -1,7 +1,7 @@
 ## (2026-12-18) — The outline-edge setting, `interactiveBorder: bold | subtle` (#3346 PR 2a)
 
 ### What changed
-A new optional brand input, `interactiveBorder` (working name, DRAFT), governs the page band's resting outline edge,
+A new optional brand input, `interactiveBorder` (the key is owner Q3346.P1 A), governs the page band's resting outline edge,
 `interactive.<c>.border.rest`, in light and dark. `bold` (default, E4 A) is the label's ink as resolved, overrides
 included (E3 A), so every brand that doesn't set it is byte-identical. `subtle` (E2 A) is the lightest step on the
 label's own ramp that clears 3:1 on the page, `foreground.primary` (card), `foreground.raised` (dialog) and
@@ -17,12 +17,15 @@ label's own ramp that clears 3:1 on the page, `foreground.primary` (card), `fore
 - Validation, `Theme`, `BrandInput`, `brand-mode.ts` (`dropped`, unset as `bold`), `schema/theme-schema.json`, a row in
   `prism3-theme`'s settings table, and `apps/studio/test-name-refs.ts`'s field table.
 
-### Readings (A built)
+### Readings (owner Q3346.P2–P4 A, 2026-12-18)
 - Under `interactiveGround: 'page'` (#3339) the subtle edge is measured on the page alone, as the field border is.
 - The subtle step walks the DERIVED label's palette. A label override onto another palette keeps hover and pressed
   on the override but rests on the derived palette's step. No corpus brand does this.
 - The subtle edge never lands past its label's own step; it would only bind for a label lighter than 3:1 on a surface.
 - An explicit override of `interactive.<c>.border.rest` still wins under either setting.
+- Review follow-up: the arms now read every emitted column (an `interactivePalettes` accent brand joins), so dropping
+  the extension column's palette from `iBorder` fails `#3346-E2` by name. The never-heavier clamp is reached by no
+  fixture; `modes.ts` says so at the clamp.
 
 ### Measured (light / dark, rest, against the page)
 - prism3: primary 550 → 400 (3.74) / 400 → 550 (3.49); neutral 950 → 450 (3.86) / 025 → 550 (3.52); destructive 600 → 500 (3.30) / 400 → 500 (3.49).

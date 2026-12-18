@@ -1737,6 +1737,9 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const inkNum = (ink as RatedNum).num;
     if (!Number.isFinite(inkNum)) return ink;
     const pick = lowestClearing(palette, inkNum, ground, cfg.nonTextMin, dir, edgeSurfaces());
+    // The clamp: no example or corpus brand reaches it today (every label clears 3:1 on all four surfaces, so the pick
+    // lands at or before the label's step). It holds the "never heavier than the label" promise for a brand whose label
+    // clears its text bar on the page and ink surfaces but not 3:1 on `background.secondary`.
     return dir * (pick.num - inkNum) > 0 ? ink : pick;
   };
   const iBorder = (name: string, inkByState: Record<string, Cand>, ground: RGB, keyPrefix: string, against: string, where = '', palette?: string): void => {

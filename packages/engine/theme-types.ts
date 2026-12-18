@@ -267,7 +267,7 @@ export type SecondaryTextGround = typeof SECONDARY_TEXT_GROUND_VALUES[number];
  *  secondary or tertiary background, or on a card on that step. */
 export const INTERACTIVE_GROUND_VALUES = ['floor', 'page'] as const;
 export type InteractiveGround = typeof INTERACTIVE_GROUND_VALUES[number];
-/** The `interactiveBorder` setting's values (#3346, owner E2 A, E4 A, E5 A; the key is a DRAFT for the owner): how
+/** The `interactiveBorder` setting's values (#3346, owner E2 A, E4 A, E5 A; the key is owner P1 A): how
  *  strongly an outline control's edge, `interactive.<c>.border.rest`, shows at rest. 'bold' (default) is the label's
  *  ink as resolved, overrides included (E3 A). 'subtle' is the lightest step on the label's own ramp that clears 3:1
  *  on every surface a control sits on (the field border's contract). Hover and pressed follow the label under both. */
