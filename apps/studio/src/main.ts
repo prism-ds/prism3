@@ -1047,7 +1047,7 @@ let chromeHost: HTMLElement;      // the sticky header, measured into --chrome-h
  *     They are bar CONTENT, and promoting content to a surface would put a plugin-only pill into the
  *     floor every web view has to carry.
  *
- *   • The START WINDOW's import validation stays a field message on its own control (`shell/start.ts`): a
+ *   • The START WINDOW's import validation stays a field message on its own control (`shell/start-area.ts`): a
  *     rejected input the app never adopted, unlike the engine error this list carries.
  */
 /** The one root view since UI redesign S12: the start is a window over it, not a view of its own. */
@@ -1698,7 +1698,7 @@ const barActions: BarActions = {
   example: (name) => stageLoad(BRANDS[name], { kind: 'example', id: name }),
   // BOTH HOSTS reopen the start (#1197), now a window over the studio (UI redesign S12). The working brand and its
   // origin stay exactly as they are while it is open: nothing is replaced until a path is chosen, and every path asks
-  // first when it would discard edits (owner decision G15 A, the guard in `shell/start.ts`). So Close returns to the
+  // first when it would discard edits (owner decision G15 A, the guard in `shell/start-area.ts`). So Close returns to the
   // brand unchanged with nothing to put back. Until S12 this cleared the origin, which made `needsOverwriteConfirm`
   // false and let every start path drop unsaved edits without asking (the S12 scoping report, headline 8).
   newBrand: () => { brandMenuOpen = false; setPage('start'); barChanged(); },
