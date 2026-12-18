@@ -7117,6 +7117,20 @@ arm: {
     ok((lv?.max ?? 700) === 700 && built === 'built',
       `#5518 a file whose headings ship 'max' takes Aurora's heading weight, 700, on 'max' in aurora-light, and builds (max ${lv?.max ?? 'inherited 700'}; ${built})`);
   }
+  // #5518: the places are WEIGHT_ROLE_ORDER's, not the authored order. Two brands that ship the same roles see no change
+  // whichever order each writes its list in: aurora's `[strong, default]` is `[default, strong]`. Unsorted, the zip swapped them
+  // and aurora's regular text drew bold. Typed here (docs/34): the lever and the empty `dropped`, as the same order gives.
+  {
+    const cats = ['display', 'title', 'body', 'caption', 'eyebrow'] as const;
+    const wOf = (roles: readonly string[]) => Object.fromEntries(cats.map((g) => [g, [...roles]]));
+    const withWeights = (b: BrandInput, roles: readonly string[]) => ({ ...b, typography: { ...b.typography, weights: { ...b.typography?.weights, ...wOf(roles) } } }) as BrandInput;
+    const hostW = withWeights(ex.harbor as BrandInput, ['default', 'strong']);
+    const same = addBrandAsModes(hostW, withWeights(ex.aurora as BrandInput, ['default', 'strong']));
+    const flipped = addBrandAsModes(hostW, withWeights(ex.aurora as BrandInput, ['strong', 'default']));
+    const wFlip = (flipped.input.modeLevers as any)?.['aurora-light']?.weights;
+    ok(JSON.stringify(wFlip) === JSON.stringify((same.input.modeLevers as any)?.['aurora-light']?.weights) && !flipped.dropped.some((d) => d.field.startsWith('typography.weights.')),
+      `#5518 the same roles in a different authored order carry as the same order does, with nothing named (${JSON.stringify(wFlip)}; ${JSON.stringify(flipped.dropped.map((d) => d.field).filter((f) => f.startsWith('typography.weights.')))})`);
+  }
   // Q5 A over both brands' fields: prism3 sets `outlineInteraction: none` and harbor leaves it at the default, so the
   // new modes take the file's value, and that is named (it deletes a role harbor has on its own).
   ok(hb.dropped.some((d) => d.field === 'outlineInteraction' && d.kept === "the file's value"),
@@ -9123,6 +9137,22 @@ arm: {
   const narrow = gapPx.filter(([, px]) => px === undefined || px < 8);
   ok(gapPx.length === 7 && narrow.length === 0,
     `tag group spacing is at least 8px in all ${gapPx.length} builds${narrow.length ? ` — ${narrow.map(([b, px]) => `${b} ${px ?? 'unresolved'}`).join('; ')}` : ''}`);
+
+  // FIELD MESSAGE STATUS PREFIX (#4003, owner decision Q-4003 A, 2026-12-17). The status icon is aria-hidden, so the def owes
+  // a visually hidden prefix per non-default status, each a translatable prop default. The words are the owner's, typed here.
+  {
+    const fm = componentDefs.find((d) => d.id === 'field-message');
+    const WANT: [string, string][] = [['errorPrefix', 'Error:'], ['warningPrefix', 'Warning:'], ['successPrefix', 'Success:']];
+    const got = WANT.map(([name, word]) => {
+      const p = fm?.props.find((x) => x.name === name);
+      return { name, ok: !!p && p.type === 'string' && p.default === word && p.required === false };
+    });
+    ok(!!fm && got.every((g) => g.ok), `#4003 field message: a translatable string prop per non-default status, defaulting to "Error:", "Warning:", "Success:" (${got.map((g) => `${g.name} ${g.ok ? 'ok' : 'wrong'}`).join(', ')})`);
+    const aria = fm?.accessibility.aria ?? '';
+    const prefixEntry = (fm?.anatomy?.codeOnly ?? []).some((e) => e.class === 'semantics' && /status prefix/.test(e.description) && /visually hidden/.test(e.description));
+    ok(/visually hidden prefix/.test(aria) && /errorPrefix/.test(aria) && /warningPrefix/.test(aria) && /successPrefix/.test(aria) && prefixEntry,
+      `#4003 field message: the aria line names the three prefix props, and a semantics code-only entry holds the hidden prefix (aria ${/errorPrefix/.test(aria) ? 'names them' : 'does not name them'}; entry ${prefixEntry ? 'present' : 'missing'})`);
+  }
 
   // SEGMENTED CONTROL SELECTED STATE (#4004, owner decision Q-4004 A, 2026-12-17). The view behavior marks the selected
   // button aria-pressed="true" and the others "false", as Tag.Group does, because aria-current is for the current item in a
@@ -25552,6 +25582,13 @@ arm: {
           && !all(p.root).some((n) => n.nestTarget === 'link'));
       });
       ok(curOff.length === 0, `#2666 breadcrumbs/current (calls 2 A, 4 A, 5 A): the current page is "Current page" text in color/text/primary at body/<rung>/default, with no link in its member${curOff.length ? ` — OFF: ${curOff.map((p) => `${p.kind}/${p.size}`).join(', ')}` : ''}`);
+      // #3054 (owner decision 2026-11-20): the item's TEXT property labels only the current page (an ancestor's text is
+      // the nested Link's own `label`), so its panel name says so. Read from each member's text binding, against the
+      // literal name, and the rename is in the ledger so an update renames it in place.
+      const labelRefs = itemPlans.flatMap((p) => all(p.root).map((n) => (n as { propertyRef?: { field: string; prop: string } }).propertyRef).filter((r) => r?.field === 'characters').map((r) => `${p.kind}:${r!.prop}`));
+      ok(JSON.stringify([...new Set(labelRefs)]) === '["current:current page label"]'
+        && COMPONENT_RENAMES.some((r) => r.def === 'breadcrumb-item' && r.kind === 'property-rename' && r.from === 'label' && r.to === 'current page label'),
+        `#3054 breadcrumb-item: the current page's text is the panel property 'current page label', on the current kind only, renamed in place from 'label' (${JSON.stringify([...new Set(labelRefs)])})`);
 
       // THE SEPARATOR (call 6 A, Q382 A): after every step but the current one, the last child of its row, ONE nested
       // `_breadcrumb-separator` in the member's own separator look; the current page nests none.
@@ -47886,6 +47923,17 @@ arm: {
   const ROW_PROPS: [string, string][] = [['checkbox-row', 'disabled'], ['radio-row', 'disabled'], ['radio-row', 'readOnly'], ['switch-row', 'disabled']];
   const rowBad = ROW_PROPS.filter(([id, n]) => shapeOf(id, n) !== BOOL_OFF).map(([id, n]) => `${id}.${n}: ${shapeOf(id, n)}`);
   ok(rowBad.length === 0, `Q351 A row props: Checkbox.Row, Radio.Row and Switch.Row each carry disabled, and Radio.Row readOnly, as a real boolean defaulting false (${rowBad.join('; ') || 'all 4'})`);
+  // #4016 (owner decision Q-CR1 A): a standalone consent line needs name, id and required, restated in Text field's shapes.
+  const CR_FORM: Record<string, string> = {
+    name: JSON.stringify({ type: 'string', required: false }),
+    id: JSON.stringify({ type: 'string', required: false }),
+    required: BOOL_OFF,
+  };
+  const crBad = Object.entries(CR_FORM).filter(([n, want]) => shapeOf('checkbox-row', n) !== want).map(([n]) => `${n}: ${shapeOf('checkbox-row', n)}`);
+  ok(crBad.length === 0, `#4016 checkbox row form props: Checkbox.Row restates name, id and required in Text field's shapes (${crBad.join('; ') || 'all 3'})`);
+  const cgRequired = propsOf('checkbox-group').find((p) => p.name === 'required')?.description ?? '';
+  ok(/a row inside a group never sets its own required/.test(cgRequired) && !/never owns its own required/.test(cgRequired),
+    '#4016 checkbox group required: the line agrees with the Row now declaring required (a row inside a group never sets its own)');
 }
 
 // ---- #3506 (owner Q142 A on #3408): THE EMISSION CARRIES EVERY CORNER, STROKE, FOCUS-RING AND MOTION BINDING ----
@@ -52305,6 +52353,23 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const round = parseDesignMd(toDesignMd(withTy({ links: ['body', 'caption', 'title.xs'] }) as never)).input as any;
   ok(JSON.stringify(round.typography?.links) === JSON.stringify(['body', 'caption', 'title.xs']),
     `#112 design.md round-trips typography.links [body, caption, title.xs] (got ${JSON.stringify(round.typography?.links)})`);
+}
+
+// ---- #3967 (owner Q3967.1 A): PASSWORD FIELD'S TAB ORDER IS ITS BUILT ORDER ----
+// The Show/Hide button sits on the label row (Q301.2 B), above the box, so it comes before the input in the page and
+// in Tab order. The oracle is the built anatomy, not the prose: the keyboard line must name the button and the input
+// in the order the plan's tree holds `toggle` and `entry`. The line said "input, then button" until #3967.
+{
+  const pf = componentDefs.find((d) => d.id === 'password-field')!;
+  const tree = figmaAnatomySet(pf, { swapTarget: 'placeholder' })[0] as unknown as { name?: string; children?: unknown[] };
+  const order: string[] = [];
+  const walk = (n: { name?: string; children?: unknown[] }) => { if (n.name) order.push(n.name); for (const c of n.children ?? []) walk(c as typeof n); };
+  walk(((tree as any).root ?? tree) as typeof tree);
+  const toggleFirst = order.indexOf('toggle') >= 0 && order.indexOf('entry') >= 0 && order.indexOf('toggle') < order.indexOf('entry');
+  const kb = String(pf.accessibility?.keyboard ?? '');
+  const btn = kb.indexOf('Show/Hide button'), input = kb.indexOf('the input');
+  ok(toggleFirst && btn >= 0 && input >= 0 && btn < input,
+    `#3967 password-field: the keyboard line names the Show/Hide button before the input, the order the built anatomy holds them (toggle before entry: ${toggleFirst}; "${kb.slice(0, 80)}")`);
 }
 
 // ------------------------------------------------------------------- report
