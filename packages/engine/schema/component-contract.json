@@ -2653,6 +2653,10 @@
       "name": "FieldMessage",
       "status": "draft",
       "props": {
+        "errorPrefix": {
+          "type": "string",
+          "default": "Error:"
+        },
         "icon": {
           "type": "slot"
         },
@@ -2672,6 +2676,14 @@
             "success",
             "warning"
           ]
+        },
+        "successPrefix": {
+          "type": "string",
+          "default": "Success:"
+        },
+        "warningPrefix": {
+          "type": "string",
+          "default": "Warning:"
         }
       },
       "states": [],

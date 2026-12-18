@@ -855,7 +855,9 @@ export const CONTRACT_VERSION = '18.0.0';
  *   label | value | none`, in place of its `label` and `value` switches in Figma. No prop moves: `hideLabel` and
  *   `showValue` stay the code API.
  * 5.4.0 (the contract, MINOR): Scrim added (#5436, owner decisions of comment 7777647450 and Q5436.6 A): one
- *   standalone component named `scrim`, with no props, states or variant axes. Nothing is renamed or removed.
+ *   standalone component named `scrim`, with no props, states or variant axes. Nothing is renamed or removed. * 5.5.0 (the contract, MINOR): Field message gains three optional string props, `errorPrefix`, `warningPrefix` and
+ *   `successPrefix` (#4003, owner decision Q-4003 A), the hidden status prefix each non-default status starts with, so it
+ *   translates. Nothing is renamed or removed.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.9.0';
 export const COMPONENT_CONTRACT_VERSION = '5.5.0';

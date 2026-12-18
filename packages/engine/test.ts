@@ -9097,6 +9097,22 @@ arm: {
   ok(gapPx.length === 7 && narrow.length === 0,
     `tag group spacing is at least 8px in all ${gapPx.length} builds${narrow.length ? ` — ${narrow.map(([b, px]) => `${b} ${px ?? 'unresolved'}`).join('; ')}` : ''}`);
 
+  // FIELD MESSAGE STATUS PREFIX (#4003, owner decision Q-4003 A, 2026-12-17). The status icon is aria-hidden, so the def owes
+  // a visually hidden prefix per non-default status, each a translatable prop default. The words are the owner's, typed here.
+  {
+    const fm = componentDefs.find((d) => d.id === 'field-message');
+    const WANT: [string, string][] = [['errorPrefix', 'Error:'], ['warningPrefix', 'Warning:'], ['successPrefix', 'Success:']];
+    const got = WANT.map(([name, word]) => {
+      const p = fm?.props.find((x) => x.name === name);
+      return { name, ok: !!p && p.type === 'string' && p.default === word && p.required === false };
+    });
+    ok(!!fm && got.every((g) => g.ok), `#4003 field message: a translatable string prop per non-default status, defaulting to "Error:", "Warning:", "Success:" (${got.map((g) => `${g.name} ${g.ok ? 'ok' : 'wrong'}`).join(', ')})`);
+    const aria = fm?.accessibility.aria ?? '';
+    const prefixEntry = (fm?.anatomy?.codeOnly ?? []).some((e) => e.class === 'semantics' && /status prefix/.test(e.description) && /visually hidden/.test(e.description));
+    ok(/visually hidden prefix/.test(aria) && /errorPrefix/.test(aria) && /warningPrefix/.test(aria) && /successPrefix/.test(aria) && prefixEntry,
+      `#4003 field message: the aria line names the three prefix props, and a semantics code-only entry holds the hidden prefix (aria ${/errorPrefix/.test(aria) ? 'names them' : 'does not name them'}; entry ${prefixEntry ? 'present' : 'missing'})`);
+  }
+
   // SEGMENTED CONTROL SELECTED STATE (#4004, owner decision Q-4004 A, 2026-12-17). The view behavior marks the selected
   // button aria-pressed="true" and the others "false", as Tag.Group does, because aria-current is for the current item in a
   // set (a page, a step) and some screen readers stay silent on it for a button. The literals below are the decision.
