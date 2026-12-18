@@ -213,7 +213,7 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   // (#4472), the font step each mode's own family of a bound family row, with that mode's own cut (#5376, #5385). A write
   // that re-resolves the bound text styles is refused on an unloaded face (#680). Carried only when there are any, and
   // only by those steps, so the other scripts keep their size and a one-brand file with no custom mode pastes as before.
-  const facesOf = (faces: { family: string; style: string }[]) => (faces.length ? { faces } : {});
+  const facesOf = (faces: { family: string; style: string; transient?: true }[]) => (faces.length ? { faces } : {});
   const brandFaces = facesOf(brandFamilyFaces(p.brandPlan, p.textPlan));
   const fontFaces = facesOf(modeFamilyFaces(p.fontPlan, p.textPlan));
   const ledger = opts.ledger ? { ledger: opts.ledger } : {};

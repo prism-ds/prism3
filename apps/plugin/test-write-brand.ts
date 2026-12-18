@@ -353,6 +353,10 @@ const main = async () => {
     const r5 = await apply(prism3, italicOnly);
     ok(r5.guarded.ok && JSON.stringify(r5.brandFonts) === '[]',
       `#5526 F: with Clash Display in Italic only, the cut Brand B draws, nothing is named (${J(r5.brandFonts)})`);
+    // The preload's own report names it too unless the transient face loads unreported: its failed load must land in
+    // `crossedMisses`, not `unavailable` (the run summary's typeface-unavailable note reads that list). Typed here (docs/34).
+    ok(!r5.pf.unavailable.some((u: { face: string }) => u.face === 'Clash Display|Regular') && r5.pf.crossedMisses > 0,
+      `#5526 F: the preload does not report the transient Clash Display Regular as unavailable (${J(r5.pf.unavailable)}, crossedMisses ${r5.pf.crossedMisses})`);
     const italicOnlyPaste = fileFor([prism3]);
     italicOnlyPaste.faces = [...italicOnlyPaste.faces.filter((x: any) => x.family !== 'Clash Display'), { family: 'Clash Display', style: 'Italic' }];
     const { themeScripts: ts5526, number: n5526 } = await import('./mcp-paste');
@@ -376,7 +380,8 @@ const main = async () => {
     hand.fontName = { family: 'Clash Display', style: 'Bold' };
     const r4 = await apply(prism3, crossed);
     const brandNamed = r4.pf.unavailable.filter((u) => u.origin === 'theme' && u.face.startsWith('Clash Display|')).map((u) => u.face);
-    ok(display.every((st) => brandNamed.includes(`Clash Display|${st}`)),
+    // #5526: the cut Brand B draws, Italic, is named; the base cut, Regular, is transient and so is not. Typed here (docs/34).
+    ok(JSON.stringify(brandNamed) === '["Clash Display|Italic"]',
       `#5355 F: a brand cut the file's own styles also cross is still named by the preload, not counted as a crossed miss (named ${J(brandNamed)}, crossed misses ${r4.pf.crossedMisses})`);
   }
 
