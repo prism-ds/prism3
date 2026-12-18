@@ -1,6 +1,6 @@
 {
-  "componentContractVersion": "5.4.0",
-  "componentSchemaVersion": "1.9.0",
+  "componentContractVersion": "5.5.0",
+  "componentSchemaVersion": "1.10.0",
   "note": "Written by packages/engine/component-contract.ts --accept alone; do not hand-edit, and never regenerate it. `components` is the component-contract surface: per component, its name and status, its props (type, required, default, values), states, variant axes and values, and slots; for a component built as standalone components, each one's name; and any deprecated names that still resolve. `schema.shape` is the component schema: the shape of one published entry, read from the JSON schema named in `schema.source`, with its prose left out. Removing or renaming a name is a MAJOR change, adding one is MINOR, and moving a default is a PATCH; docs/30 has the full table.",
   "schema": {
     "source": "packages/engine/schema/component-defs.schema.json",
@@ -329,6 +329,9 @@
       "#/$defs/prop/properties/name type=\"string\"",
       "#/$defs/prop/properties/required",
       "#/$defs/prop/properties/required type=\"boolean\"",
+      "#/$defs/prop/properties/requiredOneOf",
+      "#/$defs/prop/properties/requiredOneOf pattern=\"^[a-z][a-z0-9-]*$\"",
+      "#/$defs/prop/properties/requiredOneOf type=\"string\"",
       "#/$defs/prop/properties/type",
       "#/$defs/prop/properties/type $ref=\"#/$defs/text\"",
       "#/$defs/prop/properties/values",
@@ -2681,7 +2684,11 @@
       "props": {
         "aria-label": {
           "type": "string",
-          "required": true
+          "requiredOneOf": "name"
+        },
+        "aria-labelledby": {
+          "type": "string",
+          "requiredOneOf": "name"
         },
         "disabled": {
           "type": "boolean",
@@ -2766,7 +2773,11 @@
       "props": {
         "aria-label": {
           "type": "string",
-          "required": true
+          "requiredOneOf": "name"
+        },
+        "aria-labelledby": {
+          "type": "string",
+          "requiredOneOf": "name"
         },
         "disabled": {
           "type": "boolean",
@@ -2851,7 +2862,11 @@
       "props": {
         "aria-label": {
           "type": "string",
-          "required": true
+          "requiredOneOf": "name"
+        },
+        "aria-labelledby": {
+          "type": "string",
+          "requiredOneOf": "name"
         },
         "disabled": {
           "type": "boolean",
@@ -3252,7 +3267,11 @@
         },
         "aria-label": {
           "type": "string",
-          "required": true
+          "requiredOneOf": "name"
+        },
+        "aria-labelledby": {
+          "type": "string",
+          "requiredOneOf": "name"
         },
         "disabled": {
           "type": "boolean",
@@ -3356,7 +3375,11 @@
         },
         "aria-label": {
           "type": "string",
-          "required": true
+          "requiredOneOf": "name"
+        },
+        "aria-labelledby": {
+          "type": "string",
+          "requiredOneOf": "name"
         },
         "disabled": {
           "type": "boolean",
@@ -3460,7 +3483,11 @@
         },
         "aria-label": {
           "type": "string",
-          "required": true
+          "requiredOneOf": "name"
+        },
+        "aria-labelledby": {
+          "type": "string",
+          "requiredOneOf": "name"
         },
         "disabled": {
           "type": "boolean",
@@ -6656,7 +6683,11 @@
         },
         "aria-label": {
           "type": "string",
-          "required": true
+          "requiredOneOf": "name"
+        },
+        "aria-labelledby": {
+          "type": "string",
+          "requiredOneOf": "name"
         },
         "defaultSelected": {
           "type": "boolean",

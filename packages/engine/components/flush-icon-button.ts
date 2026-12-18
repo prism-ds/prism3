@@ -120,7 +120,8 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
 
   props: [
     { name: 'icon', type: 'slot', required: true, description: 'The single icon. Rendered aria-hidden: the button owns the name.' },
-    { name: 'aria-label', type: 'string', required: true, description: 'Required accessible name, a verb naming the action ("Close", "Increase quantity"). Required at the type level, since there is no visible text.' },
+    { name: 'aria-label', type: 'string', requiredOneOf: 'name', description: 'The accessible name when no Tooltip names the button, a verb naming the action ("Close", "Increase quantity"). There is no visible text, so a name is required at the type level: this or aria-labelledby, never both.' },
+    { name: 'aria-labelledby', type: 'string', requiredOneOf: 'name', description: 'The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both.' },
     { name: 'onClick', type: 'function', required: false, description: 'Action handler. Not called while disabled or inactive.' },
     { name: 'type', type: "enum: 'button' | 'submit' | 'reset'", values: ['button', 'submit', 'reset'], default: 'button', required: false, description: "Defaults to 'button', as Button does. The platform default is 'submit', so a flush icon button inside a form would submit it." },
     { name: 'shape', type: "enum: 'flush' | 'round'", values: ['flush', 'round'], default: 'flush', required: false, description: 'flush is the bare glyph, with no padding, fill or border, for a glyph that lines up with the content edge. round is a circle around the glyph with a light edge and a soft fill on hover and press, for a counter whose buttons stand on their own.' },
@@ -235,7 +236,7 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
         class: 'semantics',
         disposition: 'refused',
         description:
-          'aria-label — the required accessible name, held at the type level in code. Figma cannot hold "required", and a text property named for it would read as a name already given.',
+          'aria-label or aria-labelledby — the required accessible name, exactly one of the two, held at the type level in code. Figma cannot hold "required", and a text property named for it would read as a name already given.',
       },
       {
         class: 'composition',
@@ -283,11 +284,11 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
     ],
     keyboard: 'Native `<button>`: Enter on keydown, Space on keyup. A host may take it out of the tab order (`tabindex="-1"`) where its own keys do the same job, as a counter\'s arrow keys do.',
     focus: 'An offset `:focus-visible` ring around the glyph square, or around the circle on the round shape.',
-    aria: 'aria-label is the accessible name (required), a verb naming the action. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled="true", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips.',
+    aria: 'The accessible name is required, a verb naming the action, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled="true", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips.',
   },
 
   content: {
-    labelPattern: 'The accessible name is a verb naming the action ("Close", "Increase quantity"), never the glyph\'s shape ("X", "plus").',
+    labelPattern: 'The accessible name is a verb naming the action ("Close", "Increase quantity"), never the glyph\'s shape ("X", "plus"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`.',
   },
 
   docs: {
@@ -305,7 +306,7 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
       'Add a fill or a wash to the flush shape on hover or press; only the glyph color changes. Use the round shape for a fill',
       'Use it on its own in a toolbar, where the IconButton of the same color gives the action a visible box',
     ],
-    contentGuidelines: 'The accessible name is a verb naming the action ("Close", "Increase quantity"), never the glyph\'s shape.',
+    contentGuidelines: 'The accessible name is a verb naming the action ("Close", "Increase quantity"), never the glyph\'s shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`.',
   },
 
   ai: {

@@ -39,6 +39,10 @@
  *           `minItems` raised or `maxItems` lowered or added; a status moved BACK to `draft`.
  *   MINOR — any of those added; a prop made optional; `deprecated` set or cleared; a status moved forward
  *           (`draft` → `stable`, anything → `deprecated`); a slot's bounds loosened.
+ *   A REQUIRED CHOICE (`requiredOneOf`, #4250) is classed as a group: a new group is MINOR when one of its props was
+ *           required alone before (the requirement loosens to a choice), and MAJOR otherwise (a new requirement); a
+ *           prop joining a group is MINOR (one more way to meet it); a prop leaving a group it stays beside is MAJOR
+ *           (a consumer who set it no longer meets it); a group removed is MINOR.
  *   PATCH — a prop's `default` added, changed or removed. Docs/30's release-notes table already classes "a prop's
  *           default moves" as a fix: the name holds, the value under it moves. It is still recorded, so the gate
  *           fails by name and the bump is not forgotten.
@@ -93,6 +97,8 @@ export type ContractProp = {
   anyOf?: string[];
   minItems?: number;
   maxItems?: number;
+  /** #4250: the required choice the prop belongs to. A consumer sets exactly one prop of the group. */
+  requiredOneOf?: string;
 };
 
 export type ContractEntry = {
@@ -130,6 +136,7 @@ export const contractEntry = (def: ComponentDef): ContractEntry => {
     if (p.anyOf) e.anyOf = sorted(p.anyOf);
     if (p.minItems !== undefined) e.minItems = p.minItems;
     if (p.maxItems !== undefined) e.maxItems = p.maxItems;
+    if (p.requiredOneOf !== undefined) e.requiredOneOf = p.requiredOneOf;
     props[p.name] = e;
   }
   const variants: Record<string, string[]> = {};
@@ -276,6 +283,25 @@ export const classifyContract = (
         push(tighter ? 'major' : 'minor', `${id}: prop ${p} maxItems ${x.maxItems ?? '(none)'} → ${y.maxItems ?? '(none)'}`);
       }
     }
+    // A required choice (#4250), classed by group: see THE BUMP CLASSES above.
+    const groupsOf = (e: ContractEntry): Map<string, string[]> => {
+      const m = new Map<string, string[]>();
+      for (const [n, q] of Object.entries(e.props)) if (q.requiredOneOf) m.set(q.requiredOneOf, [...(m.get(q.requiredOneOf) ?? []), n]);
+      return m;
+    };
+    const ga = groupsOf(a), gb = groupsOf(b);
+    for (const [g, names] of gb) {
+      const was = ga.get(g);
+      if (!was) {
+        const loosened = names.some((n) => a.props[n]?.required);
+        push(loosened ? 'minor' : 'major', `${id}: required choice ${g} (${sorted(names).join(' | ')}) added${loosened ? ', loosening a required prop' : ''}`);
+        continue;
+      }
+      const d = setDiff(was, names);
+      for (const n of d.added) push('minor', `${id}: prop ${n} joined the required choice ${g}`);
+      for (const n of d.removed) if (n in b.props) push('major', `${id}: prop ${n} left the required choice ${g}`);
+    }
+    for (const g of ga.keys()) if (!gb.has(g)) push('minor', `${id}: required choice ${g} removed`);
     const states = setDiff(a.states, b.states);
     for (const s of states.removed) push('major', `${id}: state ${s} removed`);
     for (const s of states.added) push('minor', `${id}: state ${s} added`);

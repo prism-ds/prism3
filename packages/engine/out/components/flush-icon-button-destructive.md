@@ -60,7 +60,7 @@ Use inside another component where the icon is itself the control: the minus and
 - **Focus:** An offset `:focus-visible` ring around the glyph square, or around the circle on the round shape.
 - **Screen readers:** button (native `<button>`)
 
-  aria-label is the accessible name (required), a verb naming the action. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled="true", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips.
+  The accessible name is required, a verb naming the action, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled="true", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips.
 
 ### WCAG
 
@@ -78,9 +78,9 @@ Use inside another component where the icon is itself the control: the minus and
 
 ## Content guidelines
 
-The accessible name is a verb naming the action ("Close", "Increase quantity"), never the glyph's shape.
+The accessible name is a verb naming the action ("Close", "Increase quantity"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`.
 
-- **Labels:** The accessible name is a verb naming the action ("Close", "Increase quantity"), never the glyph's shape ("X", "plus").
+- **Labels:** The accessible name is a verb naming the action ("Close", "Increase quantity"), never the glyph's shape ("X", "plus"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`.
 
 ## Related components
 
@@ -100,7 +100,8 @@ The accessible name is a verb naming the action ("Close", "Increase quantity"), 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `icon` | slot | — | yes | The single icon. Rendered aria-hidden: the button owns the name. |
-| `aria-label` | string | — | yes | Required accessible name, a verb naming the action ("Close", "Increase quantity"). Required at the type level, since there is no visible text. |
+| `aria-label` | string | — | one of `aria-label` or `aria-labelledby` | The accessible name when no Tooltip names the button, a verb naming the action ("Close", "Increase quantity"). There is no visible text, so a name is required at the type level: this or aria-labelledby, never both. |
+| `aria-labelledby` | string | — | one of `aria-label` or `aria-labelledby` | The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both. |
 | `onClick` | function | — | no | Action handler. Not called while disabled or inactive. |
 | `type` | enum: 'button' \| 'submit' \| 'reset' | `button` | no | Defaults to 'button', as Button does. The platform default is 'submit', so a flush icon button inside a form would submit it. |
 | `shape` | enum: 'flush' \| 'round' | `flush` | no | flush is the bare glyph, with no padding, fill or border, for a glyph that lines up with the content edge. round is a circle around the glyph with a light edge and a soft fill on hover and press, for a counter whose buttons stand on their own. |

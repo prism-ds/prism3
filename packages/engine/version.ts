@@ -856,9 +856,15 @@ export const CONTRACT_VERSION = '18.0.0';
  *   `showValue` stay the code API.
  * 5.4.0 (the contract, MINOR): Scrim added (#5436, owner decisions of comment 7777647450 and Q5436.6 A): one
  *   standalone component named `scrim`, with no props, states or variant axes. Nothing is renamed or removed.
+ * 5.5.0 (the contract, MINOR): an icon-only button's name becomes a required choice (#4250, owner decision Q4250.1
+ *   A): `aria-label` or `aria-labelledby`, never both, on IconButton, FlushIconButton and ToggleIconButton and their
+ *   siblings. `aria-labelledby` is added; `aria-label` is no longer required alone. A consumer who set `aria-label`
+ *   still meets the requirement, so nothing breaks.
+ * 1.10.0 (the schema, MINOR): `prism3-component-defs/1.10`, a prop's optional `requiredOneOf` added (#4250, owner
+ *   decision Q4250.1 A): the required choice it belongs to, of which a consumer sets exactly one prop.
  */
-export const COMPONENT_SCHEMA_VERSION = '1.9.0';
-export const COMPONENT_CONTRACT_VERSION = '5.4.0';
+export const COMPONENT_SCHEMA_VERSION = '1.10.0';
+export const COMPONENT_CONTRACT_VERSION = '5.5.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

@@ -476,6 +476,13 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | switch-control | — | — |
 |  | toggle-button | — | — |
 |  | toggle-icon-button | — | — |
+| aria-labelledby | flush-icon-button | — | — |
+|  | flush-icon-button-destructive | — | — |
+|  | flush-icon-button-neutral | — | — |
+|  | icon-button | — | — |
+|  | icon-button-destructive | — | — |
+|  | icon-button-neutral | — | — |
+|  | toggle-icon-button | — | — |
 | arrow | popover | false | — |
 |  | tooltip | true | — |
 | asChild | link | false | — |

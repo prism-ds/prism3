@@ -200,7 +200,7 @@ const SECTION = (path: Path): Place | undefined => {
       return { kind: 'text', heading: '## Overview' };
     case 'props': {
       const column = b === 'name' ? 'Name' : b === 'type' || b === 'values' || b === 'anyOf' || b === 'minItems' || b === 'maxItems' ? 'Type' : b === 'default' ? 'Default'
-        : b === 'required' ? 'Required' : b === 'description' ? 'Description' : b === 'deprecated' ? 'Name' : undefined;
+        : b === 'required' || b === 'requiredOneOf' ? 'Required' : b === 'description' ? 'Description' : b === 'deprecated' ? 'Name' : undefined;
       if (column === 'Default') return { kind: 'cell', heading: '### Props', row: '', column, tokens: true };
       return column ? { kind: 'cell', heading: '### Props', row: '', column } : undefined; // row filled by the caller
     }
@@ -423,7 +423,7 @@ for (const def of componentDefs) {
     cellChecked++;
     const expected = path[0] === 'contentModel' && path[3] === 'unit' ? UNIT_ON_PAGE[String(v)] ?? want
       : path[0] === 'contentModel' ? (typeof v === 'string' ? `\`${want}\`` : want)
-      : path[2] === 'required' ? (v ? 'yes' : 'no') : path[2] === 'deprecated' ? (v ? '(deprecated)' : '') : want;
+      : path[2] === 'requiredOneOf' ? 'one of' : path[2] === 'required' ? (v ? 'yes' : (entry?.props?.[Number(path[1])] as { requiredOneOf?: string } | undefined)?.requiredOneOf ? 'one of' : 'no') : path[2] === 'deprecated' ? (v ? '(deprecated)' : '') : want;
     const cellHas = place.tokens ? spans(r[col]).includes(String(v)) : r[col].includes(expected);
     if (expected && !cellHas) note(`ROUND-TRIP (page cell): ${where(path)} = ${JSON.stringify(v).slice(0, 80)} is not in the \`${place.column}\` cell of the \`${row}\` row under \`${place.heading}\` in out/components/${def.id}.md (the cell reads ${JSON.stringify(r[col].slice(0, 60))})`);
   };

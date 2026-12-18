@@ -143,7 +143,8 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
   // Neutral IconButton), not a prop on one component.
   props: [
     { name: 'icon', type: 'slot', required: true, description: 'The single icon. Rendered aria-hidden — the IconButton owns the name.' },
-    { name: 'aria-label', type: 'string', required: true, description: 'Required accessible name (there is no visible text). A verb naming the action ("Close", "More actions"). Enforced at the type level — a missing name is a compile error, not a runtime warning; that requirement is the reason IconButton is a separate component.' },
+    { name: 'aria-label', type: 'string', requiredOneOf: 'name', description: 'The accessible name when no Tooltip names the button, a verb naming the action ("Close", "More actions"). There is no visible text, so a name is required: this or aria-labelledby, never both. Enforced at the type level as a union, so a missing name is a compile error, not a runtime warning; that requirement is the reason IconButton is a separate component.' },
+    { name: 'aria-labelledby', type: 'string', requiredOneOf: 'name', description: 'The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both.' },
     // #1697 — RESTATED, not inherited. `inherits` is read by nothing (see the anatomy note), so an API this
     // def depends on and does not state is an API no reader of this def can see. `onClick` is the action;
     // `type` carries Button's submit-trap default, which matters most here — an icon-only control inside a
@@ -453,7 +454,7 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
         class: 'semantics',
         disposition: 'refused',
         description:
-          'aria-label — the REQUIRED accessible name, and the def\'s entire reason for existing (§10). A Figma component property could carry a string, but it would be a string with no relationship to anything Figma reads: no exported frame, no prototype, no handoff surface consumes it, and a TEXT property named `aria-label` sitting empty on every member would read as a name that had been provided. The requirement is a TYPE-LEVEL one in the code projection, which is where it can actually fail a build; Figma cannot hold "required" at all.',
+          'aria-label or aria-labelledby — the REQUIRED accessible name, exactly one of the two, and the def\'s entire reason for existing (§10). A Figma component property could carry a string, but it would be a string with no relationship to anything Figma reads: no exported frame, no prototype, no handoff surface consumes it, and a TEXT property named `aria-label` sitting empty on every member would read as a name that had been provided. The requirement is a TYPE-LEVEL one in the code projection, which is where it can actually fail a build; Figma cannot hold "required" at all.',
       },
       // The `modifiers` admission is GONE, with the axis it admitted (#845). Keeping it would have left
       // an entry admitting an axis this def no longer declares — an exemption with nothing to exempt,
@@ -578,7 +579,7 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     // scoped to a tooltip as the brief scopes it, and 2.5.5 stated as intent (see `button.ts`).
     wcag: [
       '4.1.2 Name/Role/Value (the mandatory accessible name)',
-      '2.5.3 Label in Name (a visible tooltip and the aria-label carry the same words)',
+      '2.5.3 Label in Name (a visible tooltip and the accessible name carry the same words)',
       '1.4.11 Non-text Contrast (focus ring at 3:1, and the icon glyph itself at 3:1 against its background)',
       '2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed, kept through pending and inactive)',
       '2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge, so a sliver of background separates it from the fill)',
@@ -588,11 +589,11 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     ],
     keyboard: 'Native `<button>` — Enter on keydown, Space on keyup. Identical to Button.',
     focus: 'Same offset `:focus-visible` ring as Button; retained through pending/inactive.',
-    aria: 'aria-label is the accessible name (required). If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region ("Saving…"), and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron).',
+    aria: 'The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region ("Saving…"), and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron).',
   },
 
   content: {
-    labelPattern: 'The accessible name is a verb naming the action ("Close", "Edit", "More actions") — never the icon\'s shape ("X", "three dots"). If a tooltip is shown, its text should match the accessible name.',
+    labelPattern: 'The accessible name is a verb naming the action ("Close", "Edit", "More actions") — never the icon\'s shape ("X", "three dots"). A tooltip shows the accessible name: in label mode it is the name, through `aria-labelledby`, and the button carries no `aria-label`.',
   },
 
   docs: {
@@ -611,7 +612,7 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
       "Tooltip a natively-disabled icon button (the tooltip can't be reached) — use `isInactive`",
     ],
     // #1697 — carried from `content.labelPattern`, which has no reader (see `ComponentDef.content`).
-    contentGuidelines: 'The accessible name is a verb naming the action ("Close", "More actions"), never the glyph\'s shape ("X", "three dots"). A tooltip, where one is attached, shows the same words as the accessible name.',
+    contentGuidelines: 'The accessible name is a verb naming the action ("Close", "More actions"), never the glyph\'s shape ("X", "three dots"). A tooltip, where one is attached, shows the accessible name: in label mode it is the name, and the button carries no `aria-label`.',
   },
 
   ai: {
