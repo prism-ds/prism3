@@ -1282,6 +1282,19 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'update lands every member built before the axis. Figma only: in code the two props are the API.',
   },
   {
+    axis: 'title',
+    values: ['title', 'both', 'description', 'none'],
+    defs: ['dialog'],
+    relation: 'sole',
+    reason:
+      'What a dialog header\'s title box draws (#5475, owner decision Q5475.2 A, 2026-12-16): the title, the title '
+      + 'with the description under it, the description alone, or no title box. One Figma property in place of the '
+      + '`show title` and `description` switches, because on the host a frame whose switched children are all hidden '
+      + 'keeps its size and left a band beside the close. `title` LEADS: the code default (the title shown, no '
+      + 'description) and where an update lands every member built before the axis. One def carries it. Figma only: '
+      + 'in code `hideTitle` and `description` are the API.',
+  },
+  {
     axis: 'layout',
     values: ['inline', 'stacked', 'fill'],
     defs: ['button-group'],

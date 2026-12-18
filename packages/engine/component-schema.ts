@@ -4239,13 +4239,26 @@ export type State = (typeof STATES)[number];
  * beside its icon, a two-value yes or no, while this also draws a value with no label; `layout` is how a part arranges
  * children that are all there. None says "label, value, both or neither, above". An AUTHORING axis, Figma only: in
  * code `hideLabel` and `showValue` are the API. `lint-axis-values.ts` carries the four values as a `sole` set.
+ *
+ * ── `title`: THE THIRTY-SIXTH NAME, FOR DIALOG (#5475, owner decision Q5475.2 A, 2026-12-16) ──
+ *
+ * `title` (`title | both | description | none`) is WHAT A HEADER'S TITLE BOX DRAWS: the title, the title with the
+ * description under it, the description alone, or no box. It replaced Dialog's `show title` and `description`
+ * switches, because on the host a layer's visibility binds to one boolean and a frame whose children are all hidden
+ * keeps its size, so two switches left a band beside the close with both off (Textarea's `footer` is the same fix,
+ * #5424). It clears the bar with the nearest defeated: `footer` is what sits BELOW a part (Dialog's own `footer` lays
+ * out its actions); `header` is the row above a control (Slider's label and value), and a title box sits beside the
+ * close in a header of its own; `labeled` is whether a control carries a text label at all, a yes or no; `layout` arranges parts
+ * that are all present. None names "which of a heading's two lines are drawn". The owner named it. An AUTHORING axis,
+ * Figma only: in code `hideTitle` and `description` are the API. `lint-axis-values.ts` carries the four values as a
+ * `sole` set.
  */
 export const VARIANT_AXES = [
   'size', 'intent', 'appearance', 'tone',
   'width', 'style', 'indicator', 'offset', 'selection',
   'name', 'surface', 'weight', 'value', 'intensity', 'ratio',
   'status', 'emphasis', 'shape', 'type', 'direction', 'inset', 'orientation', 'alignment', 'expansion', 'iconPosition',
-  'placement', 'footer', 'layout', 'labeled', 'kind', 'path', 'separator', 'provider', 'edge', 'header',
+  'placement', 'footer', 'layout', 'labeled', 'kind', 'path', 'separator', 'provider', 'edge', 'header', 'title',
 ] as const;
 
 /** One member of the closed axis-NAME vocabulary. Values are not constrained — see `VARIANT_AXES`. */

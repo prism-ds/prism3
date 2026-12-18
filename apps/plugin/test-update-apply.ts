@@ -7402,11 +7402,11 @@ section('published — on a set in a team library, what breaks consumer files is
     const w = await world('dialog', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], componentProps: { 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
     (w.api.publish as (n: Node, s: string) => void)(w.set(), 'CURRENT');
     const p = (await previewUpdate(w.host, [{ def: 'dialog', plans: next }])).sets[0];
-    // #3392 A: no size axis, so 12 members before the end placement and 16 with it.
-    const END = ['placement=end, footer=inline', 'placement=end, footer=stacked', 'placement=end, footer=fill', 'placement=end, footer=none'];
-    ok(before.length === 12 && next.length === 16, `premise: Dialog was 12 members and is 16 with the end placement (${before.length} → ${next.length})`);
+    // #3392 A: no size axis; #5475: four title values per footer. So 48 members before the end placement and 64 with it.
+    const END = ['inline', 'stacked', 'fill', 'none'].flatMap((ft) => ['title', 'both', 'description', 'none'].map((tt) => `placement=end, footer=${ft}, title=${tt}`));
+    ok(before.length === 48 && next.length === 64, `premise: Dialog was 48 members and is 64 with the end placement (${before.length} → ${next.length})`);
     ok(p?.publish === 'CURRENT' && JSON.stringify([...p.adds].sort()) === JSON.stringify([...END].sort()) && p.drops.length === 0 && (p.breaking ?? []).length === 0,
-      `published/dialog end additive: the four end members are added and nothing breaks library consumers (adds ${JSON.stringify(p?.adds)}, drops ${p?.drops.length}, breaking ${JSON.stringify((p?.breaking ?? []).slice(0, 3))})`);
+      `published/dialog end additive: the 16 end members are added and nothing breaks library consumers (adds ${JSON.stringify(p?.adds)}, drops ${p?.drops.length}, breaking ${JSON.stringify((p?.breaking ?? []).slice(0, 3))})`);
   }
 
   // DIALOG GAINS ITS FILL FOOTER (#2880, Q492 B): a published Dialog built before the fill footer, its 12 members (18 before #3392 A) (with
@@ -7423,11 +7423,11 @@ section('published — on a set in a team library, what breaks consumer files is
     const w = await world('dialog', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], componentProps: { 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
     (w.api.publish as (n: Node, s: string) => void)(w.set(), 'CURRENT');
     const p = (await previewUpdate(w.host, [{ def: 'dialog', plans: next }])).sets[0];
-    // #3392 A: no size axis, so 12 members before the fill footer and 16 with it, one fill member per placement.
-    const FILL = ['placement=center, footer=fill', 'placement=bottom, footer=fill', 'placement=full, footer=fill', 'placement=end, footer=fill'];
-    ok(before.length === 12 && next.length === 16, `premise: Dialog was 12 members and is 16 with the fill footer (${before.length} → ${next.length})`);
+    // #3392 A: no size axis; #5475: four title values per placement. So 48 members before the fill footer and 64 with it.
+    const FILL = ['center', 'bottom', 'full', 'end'].flatMap((pl) => ['title', 'both', 'description', 'none'].map((tt) => `placement=${pl}, footer=fill, title=${tt}`));
+    ok(before.length === 48 && next.length === 64, `premise: Dialog was 48 members and is 64 with the fill footer (${before.length} → ${next.length})`);
     ok(p?.publish === 'CURRENT' && JSON.stringify([...p.adds].sort()) === JSON.stringify([...FILL].sort()) && p.drops.length === 0 && (p.breaking ?? []).length === 0,
-      `published/dialog fill additive: the four fill members are added and nothing breaks library consumers (adds ${JSON.stringify(p?.adds)}, drops ${p?.drops.length}, breaking ${JSON.stringify((p?.breaking ?? []).slice(0, 3))})`);
+      `published/dialog fill additive: the 16 fill members are added and nothing breaks library consumers (adds ${JSON.stringify(p?.adds)}, drops ${p?.drops.length}, breaking ${JSON.stringify((p?.breaking ?? []).slice(0, 3))})`);
   }
 
   // LINK GAINS ITS TONE (#4981, owner decision D3): a published Link built before the axis existed, at its interactive
@@ -8183,7 +8183,29 @@ section('behind — a set whose run skipped a member still behind its plan is no
 // small and large members collapse). The apply's resize dropped → `dialog size/placed small`, `/placed large`.
 section('dialog size — a set built with the width-only size axis leaves 16 members, the small and large ones merged into medium with their placed instances (#3392)');
 {
-  const now = componentDefs.find((d) => d.id === 'dialog')!;
+  // #5475: this section's subject is the size merge, so it runs on Dialog as it stood before the `title` axis: today's def
+  // with the axis taken out and the `show title` and `description` switches and the `title` text put back, as the def held
+  // them. The title axis's own update is held by test-write-components.ts's `dialog title` arms.
+  const today = componentDefs.find((d) => d.id === 'dialog')!;
+  const tparts = today.anatomy!.parts as Record<string, Record<string, unknown>>;
+  const unGated = (part: Record<string, unknown>, optional?: true): Record<string, unknown> => { const { presentWhen: _p, ...rest } = part; return optional ? { ...rest, optional } : rest; };
+  const tfp = today.figmaProperties!;
+  const tb = tfp.booleans as Record<string, unknown>;
+  const { footprintVaries: _fv, ...fpRest } = tfp;
+  const { title: _t, ...akRest } = today.axisKinds as Record<string, string>;
+  const now = {
+    ...today,
+    variants: { placement: today.variants.placement, footer: today.variants.footer },
+    axisKinds: akRest,
+    anatomy: { ...today.anatomy!, parts: { ...tparts, titleBox: unGated(tparts.titleBox), title: unGated(tparts.title, true), description: unGated(tparts.description, true) } },
+    figmaProperties: {
+      ...fpRest,
+      variantAxes: ['placement', 'footer'],
+      texts: { title: { part: 'title', default: 'Dialog title', figmaName: '↳ title' }, description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' } },
+      booleans: { header: tb.header, showTitle: { part: 'title', default: true, figmaName: '↳ show title', figmaOnly: true }, description: { part: 'description', default: false, figmaName: '↳ description' }, close: tb.close, dividers: tb.dividers },
+    },
+  } as ComponentDef;
+  const nowPlans = figmaAnatomySet(now, { swapTarget: SWAP_TARGET });
   const panel = now.anatomy!.parts.panel as { builtSize: { widths: Record<string, unknown> } };
   const oldDef = {
     ...now,
@@ -8198,10 +8220,10 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
   const SMALL = 'placement=center, footer=inline, size=small', LARGE = 'placement=center, footer=stacked, size=large';
   const MED = 'placement=center, footer=inline, size=medium', MED2 = 'placement=center, footer=stacked, size=medium';
   // The rebuilt def projects exactly the set main shipped: origin/main's `component-surface.json` records dialog at
-  // 24 members, sha256 529ad20a… over its sorted `name|stamp` rows (typed here, from that baseline; it was 5a835955… until #4057 moved main's Dialog projection, 17ff3a9b… until #4084, 529ad20a… until #2857 phase 2 rewrote its motion notes, and 4891dd31… until #4974 added the header switch, and b34711e0… until #5476 named its children with ↳).
+  // 24 members, sha256 529ad20a… over its sorted `name|stamp` rows (typed here, from that baseline; it was 5a835955… until #4057 moved main's Dialog projection, 17ff3a9b… until #4084, 529ad20a… until #2857 phase 2 rewrote its motion notes, and 4891dd31… until #4974 added the header switch, b34711e0… until #5476 named its children with ↳, and a5e5542c… until #5475 reworded the alertdialog note, the only planned byte this pre-axis rebuild moves).
   const oldPlans = figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET });
   const oldSha = createHash('sha256').update(figmaAnatomySet(oldDef).map((x) => `${planComponentName(x)}|${planStamp(x)}`).sort().join('\n')).digest('hex');
-  ok(oldPlans.length === 24 && oldSha === 'a5e5542c3a9b002ad923eb55ac171bd355a322a4df0104c8edc72a2afd7298b9',
+  ok(oldPlans.length === 24 && oldSha === '9dd643893f61fec02a226f9e4bc2d1695d327c58dadc6e2165a2119f43464c49',
     `premise: the old def rebuilt here projects main's 24-member Dialog set exactly (${oldPlans.length}, ${oldSha.slice(0, 12)}…)`);
   ok(names.length === 24 && names.includes(SMALL) && names.includes(LARGE) && names.filter((n) => n.includes('size=')).length === 24,
     `premise: dialog holds the 24 members of the old set, ${SMALL} among them (${names.length})`);
@@ -8224,7 +8246,7 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
   ok(Number(s1.width) === 400 && Number(l1.width) === 720 && Number(m1.width) === 560, `premise: the placed instances are 400, 720 and 560 wide (${s1.width}, ${l1.width}, ${m1.width})`);
   const medNode = member(MED), medId = String(medNode.id), medKey = String(medNode.key);
   const med2Node = member(MED2);
-  const { pre, res } = await confirm(w, [{ def: 'dialog', plans: plansOf('dialog') }]);
+  const { pre, res } = await confirm(w, [{ def: 'dialog', plans: nowPlans }]);
   const p = pre.sets[0];
   ok(!!p && !p.blockers.length && p.counts.drop === 0 && p.counts.add === 0 && p.counts.rename === 16 && (p.merges?.length ?? 0) === 8
     && p.merges!.some((x) => x.member === SMALL && x.into === MED) && p.merges!.some((x) => x.member === LARGE && x.into === MED2),
@@ -8264,7 +8286,7 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
   ok(mainId(m1) === medId && Number(m1.width) === 560 && !(m1 as { _swaps?: number })._swaps, `dialog size/placed medium: the medium instance was not swapped and is 560 wide (${m1.width})`);
   const props = w.set().componentPropertyDefinitions as Record<string, { type: string }>;
   ok(!props.size && !!props.placement && !!props.footer, `dialog size/properties: the set offers placement and footer and no size (${Object.keys(props).filter((k) => props[k].type === 'VARIANT').join(', ')})`);
-  const post = (await previewUpdate(w.host, [{ def: 'dialog', plans: plansOf('dialog') }])).sets[0];
+  const post = (await previewUpdate(w.host, [{ def: 'dialog', plans: nowPlans }])).sets[0];
   ok(post?.counts.current === 16 && !post.merges, `dialog size/current: every member reads current after, nothing left to merge (${JSON.stringify(post?.counts)})`);
 }
 
