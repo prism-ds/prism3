@@ -10,7 +10,7 @@ Building needs the Figma plugin. On the web, the Components area lists the same 
 
 ## Choose the sets to add
 
-1. Open **Components** in the rail. The list reads "Tick a set or a family to add it to this file; sets it needs come with it. Update file adds them." <!-- src: apps/studio/src/state/component-groups.ts@"introPlugin: (n: number" -->
+1. Open **Components** in the rail. The list reads "Tick a set or a family to add it to this file; sets it needs come with it. Update file adds them." <!-- src: apps/studio/src/state/component-groups.ts@"introPlugin: 'Every component set, by family. Tick" -->
 2. Tick each family or set you want. A tier's caption has **Select all**, or **Deselect all** once anything in it is ticked. <!-- src: apps/studio/src/state/component-groups.ts@"/** #3129 R1: a tier's two text".."selectAll: 'Select all" -->
 3. Choose **Updates** in the top bar. The ticked sets are listed under **Components · added**. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupAdded: 'Components" -->
 4. Choose **Update file** at the drawer's foot to build them. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->

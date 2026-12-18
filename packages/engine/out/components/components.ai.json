@@ -906,7 +906,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order and the accessibility tree. Prefer isInactive for anything relevant-but-blocked."
+          "description": "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order. Prefer isInactive for anything relevant-but-blocked."
         },
         {
           "name": "leadingVisual",
@@ -1253,7 +1253,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order and the accessibility tree. Prefer isInactive for anything relevant-but-blocked."
+          "description": "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order. Prefer isInactive for anything relevant-but-blocked."
         },
         {
           "name": "leadingVisual",
@@ -1599,7 +1599,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order and the accessibility tree. Prefer isInactive for anything relevant-but-blocked."
+          "description": "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order. Prefer isInactive for anything relevant-but-blocked."
         },
         {
           "name": "leadingVisual",
@@ -2126,7 +2126,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled, reserved for a sign-in the view does not offer right now; it leaves the tab order and the accessibility tree."
+          "description": "Native disabled, reserved for a sign-in the view does not offer right now; it leaves the tab order."
         }
       ],
       "states": [
@@ -2406,7 +2406,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled, reserved for controls irrelevant to the view; removes it from the tab order and the accessibility tree."
+          "description": "Native disabled, reserved for controls irrelevant to the view; removes it from the tab order."
         }
       ],
       "states": [
@@ -2674,7 +2674,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled, reserved for controls irrelevant to the view; removes it from the tab order and the accessibility tree."
+          "description": "Native disabled, reserved for controls irrelevant to the view; removes it from the tab order."
         }
       ],
       "states": [
@@ -2943,7 +2943,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled, reserved for controls irrelevant to the view; removes it from the tab order and the accessibility tree."
+          "description": "Native disabled, reserved for controls irrelevant to the view; removes it from the tab order."
         }
       ],
       "states": [
@@ -3193,7 +3193,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled, reserved for a button irrelevant to the view; it leaves the tab order and the accessibility tree."
+          "description": "Native disabled, reserved for a button irrelevant to the view; it leaves the tab order."
         }
       ],
       "states": [
@@ -3428,7 +3428,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled, reserved for a button irrelevant to the view; it leaves the tab order and the accessibility tree."
+          "description": "Native disabled, reserved for a button irrelevant to the view; it leaves the tab order."
         }
       ],
       "states": [
@@ -3664,7 +3664,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled, reserved for a button irrelevant to the view; it leaves the tab order and the accessibility tree."
+          "description": "Native disabled, reserved for a button irrelevant to the view; it leaves the tab order."
         }
       ],
       "states": [

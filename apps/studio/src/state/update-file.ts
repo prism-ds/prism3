@@ -319,14 +319,15 @@ export const goWhyOf = (o: { readonly off: string | null; readonly waiting: bool
 
 /** #5198 slice 1: the plain status word on a Queue row's right (owner, 2026-12-09): a setting it follows, a Prism3 update
  *  to how it is drawn, its description, hand edits on it, or a set the check blocks. */
-export type StatusWord = 'settings' | 'engine' | 'description' | 'hand' | 'blocked';
+/** #5012 (Q5012.2 A): `moved`, a set moved away from its labels, backdrop or usage panel. */
+export type StatusWord = 'settings' | 'engine' | 'description' | 'moved' | 'hand' | 'blocked';
 /** #5198 slice 1: a due set's status word. Hand edits name it first (the update keeps them, by default); else why it is
  *  due: an engine, executor or usage-panel change is a Prism3 update, a description its own word, every other reason the
  *  brand's settings. */
 export const statusWordOf = (d: SetDueView | undefined, handEdited: number): StatusWord | null => {
   if (handEdited > 0) return 'hand';
   if (d?.state !== 'due') return null;
-  return d.reason === 'engine' || d.reason === 'executor' || d.reason === 'panel' ? 'engine' : d.reason === 'description' ? 'description' : 'settings';
+  return d.reason === 'engine' || d.reason === 'executor' || d.reason === 'panel' ? 'engine' : d.reason === 'description' ? 'description' : d.reason === 'moved' ? 'moved' : 'settings';
 };
 /** #5198 slice 1: the master checkbox's state over the rows that carry changes: on when every one is in this update,
  *  off when none is, mixed between. No row: off. */
@@ -414,7 +415,10 @@ export const UPDATE_COPY = {
   dueWhy: (d: Extract<SetDueView, { state: 'due' }>): string => (d.reason === 'engine' ? (d.moved ? engineWhy(d.moved) : UPDATE_COPY.engineUnprinted)
     : d.reason === 'executor' ? 'Engine update: Prism3 draws components differently' : d.reason === 'panel' ? 'Engine update: Prism3 draws usage panels differently'
     // #4895 (approved by the owner, 2026-12-04): only the description Prism3 writes on the set moved.
-    : d.reason === 'description' ? 'Due · its description changed' : 'Due · its settings changed'),
+    : d.reason === 'description' ? 'Due · its description changed'
+    // #5012 (Q5012.2 A, DRAFT wording approved by the owner, 2026-12-17): the set was moved away from its labels,
+    // backdrop or usage panel, which the update redraws beside it.
+    : d.reason === 'moved' ? 'Due · the set moved' : 'Due · its settings changed'),
   /** #3090 finding 1: an engine update over a set recorded before Prism3 kept a print of its drawing, so nothing can be
    *  named; the next update records the print. DRAFT (Q2909.10 A). */
   engineUnprinted: 'Engine update: built by an earlier Prism3, so the changes can’t be listed',
@@ -551,7 +555,7 @@ export const UPDATE_COPY = {
   groupCount: (label: string, n: number): string => `${label} (${n})`,
   cantUpdate: 'Can’t update',
   unchanged: 'Unchanged',
-  word: { settings: 'Brand settings', engine: 'Prism3 update', description: 'Description', hand: 'Hand-edited', blocked: 'Can’t update' } as Record<StatusWord, string>,
+  word: { settings: 'Brand settings', engine: 'Prism3 update', description: 'Description', moved: 'Moved', hand: 'Hand-edited', blocked: 'Can’t update' } as Record<StatusWord, string>,
   /** #5198 slice 2 (the Theme slide-over; the strings drawn on the q4-theme-slide board, approved as drawn, 2026-12-09, and
    *  the words the owner's answers of 2026-12-10 name). Every string marked DRAFT is not on the board, and is the owner's. */
   themeNote: 'Theme is in or out as a whole. Hold it on the list with its checkbox.',

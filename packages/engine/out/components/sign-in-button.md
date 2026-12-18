@@ -104,7 +104,7 @@ Pick one wording from the provider's list and use it on every button in the stac
 | `fullWidth` | boolean | `false` | no | Fill the column instead of hugging the label. The button never drops under 140px wide. |
 | `onClick` | (event: MouseEvent) => void | — | no | Called before the provider's sign-in starts, for analytics or to set isPending. The sign-in itself is the provider's. Not called while isPending or disabled. |
 | `isPending` | boolean | `false` | no | While the provider's sign-in is in flight: keeps focus (aria-disabled, not native disabled), sets aria-busy, ignores a second click, and announces busy through a polite live region. The provider's mark and words stay as drawn. |
-| `disabled` | boolean | `false` | no | Native disabled, reserved for a sign-in the view does not offer right now; it leaves the tab order and the accessibility tree. |
+| `disabled` | boolean | `false` | no | Native disabled, reserved for a sign-in the view does not offer right now; it leaves the tab order. |
 
 ## Specs
 
