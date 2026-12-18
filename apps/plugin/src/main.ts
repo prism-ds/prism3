@@ -24,7 +24,7 @@ import { ENGINE_VERSION, formerDefIds, serializeBrandInput, resolveAllModes, bra
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
 // #4994 PR A: Update file's own scope rules (`update-scope.ts`, re-exported by the panel's `state/update-file.ts`), for `update-file`.
-import { blockedDueOf, checkScopeOf, defaultTicks, dueSetsOf, keptSetsOf, offSetsOf, panelSetsOf, recheckFirst, unrecordedOf, updateDefsOf } from '../../studio/src/state/update-scope';
+import { blockedDueOf, checkScopeOf, defaultTicks, dueSetsOf, keptSetsOf, offSetsOf, panelSetsOf, panelsWaitOf, recheckFirst, unrecordedOf, updateDefsOf } from '../../studio/src/state/update-scope';
 // #4994 PR B: Docs › Style guides' own record rules, for the agent's `style-guide-select`.
 import { addedWith, readSaved, savedOf, selectionOf } from '../../studio/src/state/style-guides';
 import { onUiMessage, postToUi } from './bridge-main';
@@ -343,6 +343,16 @@ const watchPage = (): void => {
 const withBuildLine = (lines: string[]): string[] => {
   const note = buildNote(PRISM3_BUILD);
   return note === null ? lines : [...lines, note];
+};
+/** #5006: `line` added to a verdict `postVerdict` has finished, as the last line of its summary (what an agent reads)
+ *  and of its lines (the Activity drawer's), ahead of the build clause, which stays last in each (#2177). */
+const withNoteAhead = <M extends { summary: string; lines: string[] }>(m: M, line: string): M => {
+  const note = buildNote(PRISM3_BUILD);
+  const built = note !== null && m.summary.endsWith(note);
+  const body = built ? m.summary.slice(0, -note.length).trimEnd() : m.summary;
+  const at = note !== null && m.lines[m.lines.length - 1] === note ? m.lines.length - 1 : m.lines.length;
+  const summary = body === '' ? line : `${body}\n${line}`;
+  return { ...m, summary: built ? appendBuildNote(summary, PRISM3_BUILD) : summary, lines: [...m.lines.slice(0, at), line, ...m.lines.slice(at)] };
 };
 
 /**
@@ -2116,22 +2126,33 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     const agent = agentReadings(sink, 'update');
     const { r, check } = await checkScoped(scope, undefined, (p) => agent({ phase: 'check', item: p.next, done: p.done, total: p.total }));
     const blocked = blockedDueOf(due, check, false);
-    const updates = updateDefsOf(ticks, check, panels, kept);
+    const planned = updateDefsOf(ticks, check, panels, kept);
+    // #5006 (owner decision, 2026-12-17): when the update's Usage panels wait on the template (`panelsWaitOf`), the panel
+    // builds its sets first (`panelsFirstOf`). This runs no sets step, so it leaves the Usage panels group out of the
+    // update, as with its tick off, and says so by name: the sets, what `_Doc-block` lacks, and `build-components`. The
+    // group is still listed (`groups.panels`). `panels` is listed only while usage panels are added (`panelSetsOf`).
+    const waits = panelsWaitOf(f, panels.length > 0, planned.filter((id) => panels.includes(id)));
+    const updates = waits ? updateDefsOf({ ...ticks, panels: false }, check, panels, kept) : planned;
+    const leftOut = waits ? { sets: planned.filter((id) => !updates.includes(id)), lacks: [...(f.docBlockLacks ?? [])], run: 'build-components' as const } : null;
+    // DRAFT (#5006): the line's wording is held for the owner on the PR.
+    const note = leftOut ? `Usage panels left out: ${leftOut.sets.join(', ')}. This file has no _Doc-block. Run build-components first (it builds ${leftOut.lacks.join(', ')} and _Doc-block), then update-file again.` : null;
+    const noted: ActionSink = note ? { ...sink, post: (m) => sink.post(m.type === 'component-update-result' ? withNoteAhead(m, note) : m) } : sink;
     if (previewHash === null) {
       sink.data({ updateFile: {
         mode: 'check', previewHash: check.previewHash, updates,
         groups: { toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, kept, off: offSetsOf(componentDefs, f), notChecked: unrecordedOf(componentDefs, f), panels },
         due: Object.fromEntries([...due, ...kept, ...offSetsOf(componentDefs, f)].map((id) => [id, f.due[id]])),
         sets: check.sets, missing: check.missing, refused: check.refused,
+        ...(leftOut ? { panelsLeftOut: leftOut } : {}),
       } });
-      postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, sink);
+      postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, noted);
       return;
     }
     if (previewHash !== check.previewHash) return postVerdict({ type: 'component-update-result', ...applyVerdict({ outcomes: [], missing: [], refused: [], refusedAll: CHANGED_SINCE_CHECK }) }, sink);
     // Nothing the update step would act on: the panel runs no Update step then, so this writes nothing and answers the check.
-    if (!updates.length) return postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, sink);
+    if (!updates.length) return postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, noted);
     const hash = recheckFirst(updates, scope, check) ? (await checkScoped(updates, undefined)).check.previewHash : check.previewHash;
-    await updateComponents(updates, hash, choices, undefined, sink);
+    await updateComponents(updates, hash, choices, undefined, noted);
   } catch (e) {
     const why = failureDetail(e);
     const headline = previewHash === null ? '✗ check failed' : '✗ update failed';

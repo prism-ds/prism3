@@ -44,10 +44,10 @@ import { displayNameOf, inListOrder, isPrivate, neededOf } from './component-gro
 import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
-import { dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf } from './update-scope';
+import { dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf } from './update-scope';
 
 /** #4994 PR A: the update step's scope rules live in `update-scope.ts`, shared with the plugin's main thread. */
-export { dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf };
+export { dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf };
 export type { CatalogOrder } from './update-scope';
 
 /** `update` is the in-place update of the due sets (Q2909.8 A); `sets` builds the add queue (#3129); `cover` draws the
@@ -117,9 +117,10 @@ export const runOrderOf = (f: Pick<FileSets, 'docBlockLacks'> | null, queued: re
  *  the queue in `runOrderOf`'s order or, with nothing queued, the lacking sets in catalog order; its first build asks for
  *  `_Doc-block` first (#3308's `docBlock`) and makes every lacking set and the template. Null otherwise: the run is as it
  *  was, the update before the queue. #3308's prerequisite rode only a queued build, so a run whose only work was the
- *  panels never built the template, and drew no panel. */
+ *  panels never built the template, and drew no panel. When: `panelsWaitOf` (#5006), the rule the agent's `update-file`
+ *  reads too. */
 export const panelsFirstOf = (catalog: Catalog, f: Pick<FileSets, 'docBlockLacks'> | null, queued: readonly string[], panels: boolean, panelDefs: readonly string[]): string[] | null => {
-  if (!panels || !panelDefs.length || !f?.docBlockLacks?.length) return null;
+  if (!f || !panelsWaitOf(f, panels, panelDefs)) return null;
   return queued.length ? runOrderOf(f, queued, panels) : catalog.filter((e) => f.docBlockLacks!.includes(e.id) && e.buildable).map((e) => e.id);
 };
 /** #4809 (owner decision A, 2026-12-03): a PANELS-ONLY run whose sets step builds the template's sets first
