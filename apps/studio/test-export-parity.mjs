@@ -357,6 +357,32 @@ for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
   }
 }
 
+// ── a per-group export delivers every file (#4508) ─────────────────────────────────────────────────
+// Chromium drops downloads past 10 in a burst, with no error and no event. "One per group" writes more than 10 files
+// for a brand with many groups, so the download is counted against the file list the page itself shows (its `title`
+// carries the whole list, `exportFileNames`), never against what the download function returned.
+{
+  const { ctx, page } = await openStart('web');
+  try {
+    await hooks.click(page.locator('[data-p3="start-example"]').first());
+    await hooks.need(page, '[data-p3="frame"]');
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-page"]');
+    await hooks.click(page.locator('.p3-export-set').filter({ has: page.locator('.p3-export-lab', { hasText: /^Files$/ }) })
+      .locator('[data-p3="export-setting"]').filter({ hasText: /^One per group$/ }));
+    const listed = (await page.locator('.p3-export-files').first().getAttribute('title')).split('\n');
+    ok(new Set(listed).size === listed.length, '#4508: the per-group file names are all distinct, so counting names counts files');
+    ok(listed.length > 10, `#4508: the per-group file list is longer than Chromium's burst cap of 10 (${listed.length} files)`);
+    const got = new Set();
+    page.on('download', (dl) => got.add(dl.suggestedFilename()));
+    await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
+    const until = Date.now() + 30000;
+    while (got.size < listed.length && Date.now() < until) await new Promise((r) => setTimeout(r, 200));
+    ok(got.size === listed.length && listed.every((f) => got.has(f)),
+      `#4508: "One per group" delivers every file the page lists (${got.size} of ${listed.length}${got.size < listed.length ? `; missing ${listed.filter((f) => !got.has(f)).slice(0, 3).join(', ')}…` : ''})`);
+  } finally { await ctx.close(); }
+}
+
 await browser.close();
 server.close();
 hooks.report(ok);
