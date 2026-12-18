@@ -26,7 +26,14 @@ import {
   DENSITY_STEPS, FAMILY_LABEL, PALETTE_LABEL, PICK_LABEL, RADIUS_STEPS, START_COPY, checkLines, coverageLine, draftInput, fileFonts, leftToConfirm,
   nameOfScanFile, paletteSwatches, pressUse, previewOf, reviewOfReport, saveScanName, scopeLine, scopeOfReport,
 } from '../state/start-review';
-import { h, hook } from './dom';
+import { EXAMPLE_DESCRIPTIONS } from '@prism3/engine';
+import type { Origin } from '../provenance';
+import { BRANDS, brandState } from '../state/store';
+import {
+  BLANK_BRAND, HEX_ERROR, IMPORT_ACCEPT, importErrorText, readDesignMdFile, readHex, seedFromColor, validateDesignMd, validatePaste,
+  type GuardText,
+} from '../state/start-input';
+import { glyph, h, hook } from './dom';
 
 /** What the Start area needs from the app around it. */
 export type StartLend = {
@@ -40,7 +47,14 @@ export type StartLend = {
   /** Make the confirmed draft the working brand (and open Theme). */
   readonly use: (input: BrandInput) => void;
   readonly download: (name: string, text: string, mime: string) => void;
+  /** #5345: the guard's words when loading `choice` would discard edits, or null to load at once. */
+  readonly guardFor: (choice: StartChoice) => GuardText | null;
+  /** #5345: load the choice as the working brand, a new project. */
+  readonly load: (choice: StartChoice) => void;
 };
+
+/** A source's choice: the brand it loads and where it came from (the start dialog's `StartChoice`, #5345). */
+export type StartChoice = { readonly input: BrandInput; readonly origin: Origin };
 
 type Reading = { from: 'selection' | 'current-page'; frames: number; layers: number };
 type StartState =
@@ -52,6 +66,11 @@ type StartState =
 // The review lives for the session, across area changes: leaving Start and coming back keeps it.
 let state: StartState = { phase: 'pick' };
 const listeners = new Set<() => void>();
+/** A choice waiting on the overwrite confirm (#5345): the guard's words and what Discard loads. */
+let waiting: { readonly choice: StartChoice; readonly back: Back; focused: boolean } | null = null;
+/** The control a choice came from, found again after Start redraws (Cancel returns focus to it). */
+type Back = { readonly role: string; readonly example?: string };
+const redraw = (): void => { for (const f of listeners) f(); };
 const set = (next: StartState): void => { state = next; for (const f of listeners) f(); };
 
 /** File names for what Start saves. DRAFT. The scan's is named for the scanned file (`saveScanName`). */
@@ -99,7 +118,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
   into.append(page);
   const draw = (): void => page.replaceChildren(...render(lend));
   listeners.add(draw);
-  cl.push(() => listeners.delete(draw));
+  cl.push(() => { listeners.delete(draw); waiting = null; });
   draw();
 };
 
@@ -134,8 +153,148 @@ const row = (cls: `p3-${string}`, kids: (Node | null)[]): HTMLElement => {
   return r;
 };
 
-/** The sources (Q-SR1 A, Q-SR2 A). */
-const sources = (lend: StartLend): Node[] => {
+/** The sources (Q-SR1 A, Q-SR2 A), then the ones the start dialog held: a color, an example, a design.md (#5345). */
+const sources = (lend: StartLend): Node[] => [...hostSources(lend), ...choiceSources(lend)];
+
+/** A choice: straight in, or through the overwrite confirm when it would discard edits (G15 A). */
+const pick = (lend: StartLend, choice: StartChoice, back: Back): void => {
+  if (!lend.guardFor(choice)) { lend.load(choice); return; }
+  waiting = { choice, back, focused: false };
+  redraw();
+};
+const backTo = (b: Back): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`[data-p3="${b.role}"]${b.example ? `[data-example="${b.example}"]` : ''}`);
+
+/** The overwrite confirm, drawn above the sources while a choice waits. Cancel is the first control and takes focus. */
+const confirmCard = (lend: StartLend, w: NonNullable<typeof waiting>, guard: GuardText): HTMLElement => {
+  const box = hook(h('div', 'p3-docs-card'), 'start-confirm');
+  box.setAttribute('role', 'alertdialog');
+  box.setAttribute('aria-label', guard.title);
+  const cancel = btn('start-confirm-cancel', 'Cancel');
+  cancel.onclick = () => { waiting = null; redraw(); backTo(w.back)?.focus(); };
+  const discard = btn('start-confirm-discard', guard.discard);
+  discard.onclick = () => { const c = w.choice; waiting = null; lend.load(c); };
+  box.append(h('h2', 'p3-review-sectitle', guard.title), h('p', 'p3-review-line', guard.body), row('p3-review-actions', [cancel, discard]));
+  // Focus moves once, as the card appears: a later redraw of Start leaves it where the designer put it.
+  if (!w.focused) { w.focused = true; queueMicrotask(() => cancel.focus()); }
+  return box;
+};
+
+const choiceSources = (lend: StartLend): Node[] => {
+  const out: Node[] = [];
+  // The words are worked out again as the card is drawn, never kept from the click: an edit made since then changes
+  // what a replace would discard, and with none left the choice loads at once.
+  if (waiting) {
+    const w = waiting;
+    const guard = lend.guardFor(w.choice);
+    if (guard) out.push(confirmCard(lend, w, guard));
+    else { waiting = null; queueMicrotask(() => lend.load(w.choice)); }
+  }
+  // ── a color (with Start blank) ─────────────────────────────────────────────────────────────────
+  const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color');
+  c1.append(h('h2', 'p3-review-sectitle', START_COPY.fromColor));
+  const row1 = h('div', 'p3-start-row');
+  const field = h('div', 'p3-colorfield');
+  const start = hex(oklchToRgb(brandState.primary));
+  const swatch = hook(h('input', 'p3-color-input'), 'start-area-color');
+  swatch.type = 'color'; swatch.value = start;
+  swatch.setAttribute('aria-label', 'Brand color');
+  swatch.setAttribute('data-content', '');
+  const hexIn = hook(h('input', 'p3-hex-input'), 'start-area-hex');
+  hexIn.type = 'text'; hexIn.value = start; hexIn.spellcheck = false; hexIn.autocomplete = 'off';
+  hexIn.setAttribute('aria-label', 'Brand color hex');
+  field.append(swatch, hexIn);
+  const go = btn('start-area-go', 'Start from this color', 'p3-btn p3-btn-primary');
+  const blank = btn('start-area-blank', 'Start blank');
+  blank.onclick = () => pick(lend, { input: BLANK_BRAND(), origin: { kind: 'new' } }, { role: 'start-area-blank' });
+  row1.append(field, go, blank);
+  const err1 = hook(h('p', 'p3-start-err'), 'start-area-color-error');
+  err1.id = 'p3-startarea-color-error';
+  err1.setAttribute('role', 'alert');
+  const refuse = (on: boolean): void => {
+    err1.textContent = on ? HEX_ERROR : '';
+    if (on) { hexIn.setAttribute('aria-invalid', 'true'); hexIn.setAttribute('aria-describedby', err1.id); }
+    else { hexIn.removeAttribute('aria-invalid'); hexIn.removeAttribute('aria-describedby'); }
+  };
+  swatch.oninput = () => { hexIn.value = swatch.value; refuse(false); };
+  hexIn.oninput = () => { const v = readHex(hexIn.value); if (v) { swatch.value = v.toLowerCase(); refuse(false); } };
+  go.onclick = () => {
+    const v = readHex(hexIn.value);
+    if (!v) { refuse(true); hexIn.focus(); return; }
+    pick(lend, { input: seedFromColor(v), origin: { kind: 'new' } }, { role: 'start-area-go' });
+  };
+  c1.append(row1, err1);
+  out.push(c1);
+
+  // ── an example: it opens as a new project (Q5345.2 A) ──────────────────────────────────────────
+  const c2 = hook(h('div', 'p3-docs-card'), 'start-source-examples');
+  c2.append(h('h2', 'p3-review-sectitle', START_COPY.examples), h('p', 'p3-review-hint', START_COPY.examplesHint));
+  const chips = h('div', 'p3-start-chips');
+  for (const name of Object.keys(BRANDS)) {
+    const chip = btn('start-area-example', '');
+    chip.classList.add('p3-start-chip');
+    chip.dataset.example = name;
+    const dot = h('span', 'p3-start-dot');
+    dot.setAttribute('data-content', '');
+    dot.style.background = hex(oklchToRgb(BRANDS[name].primary));
+    chip.append(dot, h('span', undefined, BRANDS[name].name ?? name));
+    chip.onclick = () => pick(lend, { input: BRANDS[name], origin: { kind: 'example', id: name } }, { role: 'start-area-example', example: name });
+    const desc = hook(h('span', 'p3-review-hint', EXAMPLE_DESCRIPTIONS[name] ?? ''), 'start-area-example-desc');
+    desc.id = `p3-startarea-ex-${name}`;
+    chip.setAttribute('aria-describedby', desc.id);
+    const ex = h('div', 'p3-start-ex');
+    ex.append(chip, desc);
+    chips.append(ex);
+  }
+  c2.append(chips);
+  out.push(c2);
+
+  // ── a design.md: paste it, or upload it ────────────────────────────────────────────────────────
+  const c3 = hook(h('div', 'p3-docs-card'), 'start-source-import');
+  const head = h('div', 'p3-start-headrow');
+  head.append(h('h2', 'p3-review-sectitle', START_COPY.importMd));
+  const upload = hook(h('button', 'p3-btn'), 'start-area-upload');
+  upload.type = 'button';
+  upload.append(glyph('upload'), h('span', 'p3-btn-label', 'Upload…'));
+  const file = hook(h('input', 'p3-start-file'), 'start-area-file');
+  file.type = 'file'; file.accept = IMPORT_ACCEPT; file.tabIndex = -1;
+  file.setAttribute('aria-hidden', 'true');
+  upload.onclick = () => file.click();
+  head.append(upload, file);
+  const paste = hook(h('textarea', 'p3-start-paste'), 'start-area-paste');
+  paste.placeholder = 'Paste a design.md brief';
+  paste.setAttribute('aria-label', 'Paste a design.md brief');
+  paste.spellcheck = false;
+  const imp = btn('start-area-import', 'Import');
+  imp.classList.add('p3-start-go');
+  imp.disabled = true;
+  paste.addEventListener('input', () => { imp.disabled = !paste.value.trim(); });
+  const err3 = hook(h('p', 'p3-start-err'), 'start-area-import-error');
+  err3.setAttribute('role', 'alert');
+  const showErr = (t: string): void => { err3.textContent = t; };
+  imp.onclick = () => {
+    const r = validatePaste(paste.value);
+    if ('error' in r) { showErr(importErrorText(r.error)); return; }
+    showErr('');
+    pick(lend, { input: r.input, origin: { kind: 'import', label: String(r.input.id ?? 'design.md') } }, { role: 'start-area-import' });
+  };
+  file.onchange = async () => {
+    showErr('');
+    const f = file.files?.[0];
+    if (!f) return;
+    const read = await readDesignMdFile(f);
+    file.value = '';
+    if ('error' in read) { showErr(read.error); return; }
+    const res = validateDesignMd(read.text);
+    if ('error' in res) { showErr(importErrorText(res.error)); return; }
+    pick(lend, { input: res.input, origin: { kind: 'import', label: String(res.input.id ?? f.name) } }, { role: 'start-area-upload' });
+  };
+  c3.append(head, paste, row('p3-start-row', [imp]), err3);
+  out.push(c3);
+  return out;
+};
+
+const hostSources = (lend: StartLend): Node[] => {
   if (lend.host === 'figma') {
     const themed = lend.themed();
     if (themed === null) return [hook(h('p', 'p3-review-line', START_COPY.reading), 'review-reading')];

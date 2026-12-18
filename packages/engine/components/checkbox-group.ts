@@ -167,7 +167,7 @@ export const checkboxGroup: ComponentDef = {
       // the owner-cited Prism 2 value, not a semantic `field.width` role — so no emitted token NAME moves and
       // `CONTRACT_VERSION` stands (the same posture `select.control`'s `minWidth` takes).
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'target',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
         gap: 'gap',

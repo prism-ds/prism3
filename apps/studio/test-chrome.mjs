@@ -9070,6 +9070,13 @@ if (runs('20')) ok(TYPE_FACE_OF('body') === 'Inter' && TYPE_FACE_OF('display') =
  *  their section into the two below, each titled by its lever's own name; both reveal the preview's Font families. */
 const FACES_COPY = ['Font families', 'The brand’s font families, and which text type uses each.'];
 const TY1_TITLES = ['Typeface library', 'Font family for each text type'];
+/** #4805, approved by the owner 2026-12-18 (comment 7839582586), typed here from the decision: N1, the note under Apply
+ *  to all, and U1 and U2, the Usage panels card's description and its not-added line. */
+const TYPE_ALL_NOTE = 'Code is not changed.';
+const PANELS_COPY = {
+  desc: 'Usage notes beside each component set, drawn by Update file once you add them.',
+  notAddedDrawn: (n) => `Update file draws no new panels until you add them. The ${n} already drawn stay.`,
+};
 const sectionGrounds = (page, hk) => page.evaluate((hostHook) => {
   const parse = (x) => { const m = /^rgba?\(([^)]+)\)$/.exec((x ?? '').trim()); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const over = (fg, bg) => ({ r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 });
@@ -9164,8 +9171,10 @@ for (const host of ['web', 'figma']) {
       const secs = ['#p3-lsec-type-0', '#p3-lsec-type-1'].map((id) => document.querySelector(id));
       const all = document.querySelector('[data-p3="family-all-apply"]');
       return { titles: secs.map((x) => x?.querySelector('.p3-lsec-title')?.textContent ?? null), folds: secs.reduce((a, x) => a + (x ? x.querySelectorAll('.p3-advrow, [aria-controls^="p3-advb"]').length : 99), 0),
-        all: !!all && !!secs[1]?.contains(all), inFold: !!all?.closest('.p3-advbody') };
+        all: !!all && !!secs[1]?.contains(all), inFold: !!all?.closest('.p3-advbody'),
+        note: all?.closest('.p3-faceadd-row')?.nextElementSibling?.textContent ?? null };
     });
+    ok(fam.note === TYPE_ALL_NOTE, `${host}: #4805 N1: under Apply to all, the note reads "${TYPE_ALL_NOTE}", naming no code family (${JSON.stringify(fam.note)})`);
     ok(JSON.stringify(fam.titles) === JSON.stringify(TY1_TITLES) && fam.folds === 0 && fam.all && !fam.inFold,
       `owner (2026-10-03): ${host}: the font family sections sit outside Show advanced: Apply to all is drawn in the second, in no fold (${JSON.stringify(fam)})`);
     // S6.3: the other two folds, so the scans below read every lever on the page.
@@ -23440,10 +23449,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     else await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
     await hooks.need(page, '[data-p3="docs-panels-drawn"]');
     const off = await page.evaluate(() => ({ off: document.querySelector('[data-p3="docs-panels-drawn"]')?.textContent ?? null, missing: !!document.querySelector('[data-p3="docs-panels-missing-line"]')?.checkVisibility(),
-      add: document.querySelector('[data-p3="docs-panels-add"]')?.textContent ?? null }));
-    hooks.absent(ok, { seen: on.shown, state: 'the missing line drawn with panels added' }, !off.missing && off.off === 'Update file draws no new panels until you add them. The 2 already drawn stay. Update file › Clean up can remove them.'
+      add: document.querySelector('[data-p3="docs-panels-add"]')?.textContent ?? null,
+      desc: document.querySelector('[data-p3="docs-panels"] > .p3-docs-cardtitle + .p3-sub')?.textContent ?? null }));
+    hooks.absent(ok, { seen: on.shown, state: 'the missing line drawn with panels added' }, !off.missing && off.off === PANELS_COPY.notAddedDrawn(2)
       && off.add === 'Add 8 panels to file',
-      `${where}: Q3137.7 A, #4809: with panels not added, the line names how many stay and points to Clean up (DRAFT), beside the add, and the missing line is gone (${JSON.stringify(off)})`);
+      `${where}: Q3137.7 A, #4809, #4805 U2: with panels not added, the line names how many stay, beside the add, and the missing line is gone (${JSON.stringify(off)})`);
+    ok(off.desc === PANELS_COPY.desc, `${where}: #4805 U1: the Usage panels card reads "${PANELS_COPY.desc}" (${JSON.stringify(off.desc)})`);
     // An area is measured at the wide tier, as Documentation › Specs is (S1.4).
     if (w > 560) {
       const md = await measure(page, `${where} / Docs, panels to add`, 'figma', w);
@@ -31972,6 +31983,57 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       await hooks.need(page, '[data-p3="review-error"]', WAIT);
       ok((await readStart(page)).error === 'The scan stopped: the page could not be loaded', `#2075 ${where}: a failed scan says so in the plugin's words`);
     }
+    // #5345 (1a): Start holds the sources the start dialog held. An example opens as a new project, here with no edit to lose.
+    step = 'the sources';
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-page"]');
+    if (await page.locator('[data-p3="review-over"]').count()) await hooks.click(page.locator('[data-p3="review-over"]'));
+    const src = await page.evaluate(() => ['start-source-color', 'start-source-examples', 'start-source-import'].map((k) => !!document.querySelector(`[data-p3="${k}"]`)));
+    ok(src.every(Boolean), `#5345 ${where}: Start offers a color, the examples and a design.md (${JSON.stringify(src)})`);
+    // MUTATION: `shell/start-area.ts` dropping the example chip's `pick` call → this arm, by name.
+    const before = (await readStart(page)).brand;
+    await hooks.click(page.locator('[data-p3="start-area-example"][data-example="aurora"]'));
+    await page.waitForFunction((b) => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() !== b, before, WAIT).catch(() => {});
+    const after = (await readStart(page)).brand;
+    ok(after !== before && /aurora/i.test(after ?? ''), `#5345 ${where}: an example chosen on Start loads as the working brand (${JSON.stringify([before, after])})`);
+    // The overwrite confirm (review of #5521): edit the brand, pick another example on Start.
+    step = 'the confirm';
+    const startFocus = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName);
+    const rename = async (n) => { await hooks.click(page.locator('[data-p3="rail-theme"]')); if (await page.locator('[data-p3="tab-brand"]').isVisible()) await hooks.click(page.locator('[data-p3="tab-brand"]')); else await page.selectOption('[data-p3="tab-select"]', { label: 'Brand' }); await hooks.need(page, '[data-p3="brand-name"]'); await page.fill('[data-p3="brand-name"]', n); };
+    const toStart = async () => { await hooks.click(page.locator('[data-p3="rail-start"]')); await hooks.need(page, '[data-p3="start-source-examples"]'); };
+    await rename('aurora-edited');
+    await toStart();
+    await hooks.click(page.locator('[data-p3="start-area-example"][data-example="harbor"]'));
+    await hooks.need(page, '[data-p3="start-confirm"]');
+    const c1 = await page.evaluate(() => ({ text: document.querySelector('[data-p3="start-confirm"]')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() }));
+    ok(/aurora-edited/.test(c1.text) && /1 edit/.test(c1.text) && c1.brand === 'aurora-edited', `#5345 ${where}: a pick over an edit asks first, naming the brand and the edit, and loads nothing yet (${JSON.stringify(c1)})`);
+    ok((await startFocus()) === 'start-confirm-cancel', `#5345 ${where}: the confirm takes focus on Cancel`);
+    await hooks.click(page.locator('[data-p3="start-confirm-cancel"]'));
+    const c2 = await page.evaluate(() => ({ gone: !document.querySelector('[data-p3="start-confirm"]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() }));
+    ok(c2.gone && c2.brand === 'aurora-edited' && (await startFocus()) === 'start-area-example', `#5345 ${where}: Cancel keeps the brand and returns focus to the chip that asked (${JSON.stringify([c2, await startFocus()])})`);
+    // A confirm left open and then left behind is not stale when Start comes back: it names the edits there are now.
+    await hooks.click(page.locator('[data-p3="start-area-example"][data-example="harbor"]'));
+    await hooks.need(page, '[data-p3="start-confirm"]');
+    await rename('aurora-edited-twice');
+    await toStart();
+    const c3 = await page.evaluate(() => document.querySelector('[data-p3="start-confirm"]')?.textContent ?? null);
+    ok(c3 === null, `#5345 ${where}: leaving Start drops a waiting choice, so no stale confirm comes back (${JSON.stringify(c3)})`);
+    await hooks.click(page.locator('[data-p3="start-area-example"][data-example="harbor"]'));
+    await hooks.need(page, '[data-p3="start-confirm"]');
+    await hooks.click(page.locator('[data-p3="start-confirm-discard"]'));
+    await page.waitForFunction(() => /harbor/i.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    const c4 = await page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim());
+    ok(/harbor/i.test(c4 ?? ''), `#5345 ${where}: Discard loads the example (${JSON.stringify(c4)})`);
+    // The dialog over Start: no id or hook is in the DOM twice (review of #5521, finding 3).
+    await toStart();
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
+    await hooks.need(page, '[data-p3="start-screen"]');
+    const dup = await page.evaluate(() => {
+      const ids = [...document.querySelectorAll('[id]')].map((n) => n.id);
+      return { ids: ids.filter((id, i) => ids.indexOf(id) !== i), examples: document.querySelectorAll('[data-p3="start-example"]').length };
+    });
+    ok(dup.ids.length === 0 && dup.examples === 3, `#5345 ${where}: with the dialog over Start, no id repeats and the dialog's example hook is its own (${JSON.stringify(dup)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

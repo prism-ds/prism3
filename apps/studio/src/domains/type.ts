@@ -100,7 +100,9 @@ export const TYPE_COPY = {
   allLabel: 'Set every text type to',
   allChoose: 'Choose a font family…',
   allApply: 'Apply to all',
-  allNote: 'Code keeps its own font family.',
+  /** #4805, approved by the owner 2026-12-18 (N1, comment 7839582586): Apply to all leaves code alone, and since #4851
+   *  most brands ship no code family, so the note names no family. */
+  allNote: 'Code is not changed.',
   allLightOnly: 'Apply to all sets the Light font families. Preview Light to use it.',
   usedBy: (types: readonly string[]): string => `Used by ${types.join(', ')}`,
   unused: 'Not used',

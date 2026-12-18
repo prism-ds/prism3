@@ -393,6 +393,11 @@ const startLend = (): StartLend => ({
   // "Use these" (Q-SR11 A): the confirmed draft as the working brand, with Undo load, as any load is; it opens Theme.
   use: (input) => loadReplacing(input, { kind: 'import', label: input.id }),
   download,
+  // #5345: the start dialog's sources, now Start's. The same guard and load the dialog ran.
+  guardFor: (c) => (needsOverwriteConfirm(brandState, provenance)
+    ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline))
+    : null),
+  load: (c) => { home = null; homeStart = false; loadReplacing(c.input, c.origin); },
 });
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
   // #4206 (owner A): a brand stored before a validation tightened is migrated to the shape the engine takes now, before

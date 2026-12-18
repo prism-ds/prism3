@@ -616,7 +616,7 @@ export const menu: ComponentDef = {
     root: 'panel',
     parts: {
       panel: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'target',
         paintSlots: ['fill', 'border'],
         strokeWidth: 'border-width',

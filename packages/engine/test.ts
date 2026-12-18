@@ -935,6 +935,49 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
   ok(threw({ italicDefault: ['display', 'title'] }) === '', '#5204(e): a valid per-mode list builds');
 }
 
+// ── #5348 — ADD BRAND CARRIES THE ITALIC DEFAULT (owner A, 2026-12-14) ─────────────────────────────────────────────
+// `addBrandAsModes` writes an added brand's `typography.italicDefault` into each of its modes' `modeLevers`, which
+// replaces the file's list there (#5204). Read two ways: the lever the translator writes, and the composite the file
+// then compiles, against literals typed from the inputs (docs/34 shape 1). harbor sets no italic default; prism3 pairs
+// `body` with -italic variants (`typography.italics`), which a mode's italic default can't list.
+{
+  const ex = exampleBrands();
+  const prism3 = ex['prism3'] as BrandInput, harbor = ex['harbor'] as BrandInput;
+  const italicHarbor = { ...harbor, typography: { ...harbor.typography, italicDefault: ['title', 'display'] } } as BrandInput;
+  const r = addBrandAsModes(prism3, italicHarbor);
+  const lev = (m: string) => r.input.modeLevers?.[m]?.italicDefault;
+  ok(JSON.stringify([lev('harbor-light'), lev('harbor-dark')]) === '[["display","title"],["display","title"]]' && !r.dropped.some((d) => d.field.startsWith('typography.italicDefault')),
+    `#5348(a): an added brand's italic default becomes its modes' modeLevers.<mode>.italicDefault, and is not named as dropped (${JSON.stringify({ light: lev('harbor-light'), dark: lev('harbor-dark'), dropped: r.dropped.filter((d) => d.field.startsWith('typography.italicDefault')) })})`);
+  const T = (buildTree(brandTheme(r.input)).tree as any).pds3?.type;
+  const styleIn = (leaf: any, mode: string | null): unknown => (mode ? leaf?.$extensions?.prism3?.modes?.[mode]?.$value : leaf?.$value)?.fontStyle;
+  ok(styleIn(T?.display?.['3xl']?.default, 'harbor-light') === 'italic' && styleIn(T?.title?.lg?.default, 'harbor-dark') === 'italic' && styleIn(T?.title?.lg?.default, null) === undefined,
+    `#5348(a) the file compiles it: display and title are italic in harbor's modes and upright in the file's own (${JSON.stringify([styleIn(T?.display?.['3xl']?.default, 'harbor-light'), styleIn(T?.title?.lg?.default, 'harbor-dark'), styleIn(T?.title?.lg?.default, null)])})`);
+  // (b) A category the file pairs with -italic variants stays upright in the mode, and is named.
+  const rb = addBrandAsModes(prism3, { ...harbor, typography: { ...harbor.typography, italicDefault: ['display', 'body'] } } as BrandInput);
+  ok(JSON.stringify(rb.input.modeLevers?.['harbor-light']?.italicDefault) === '["display"]' && rb.dropped.some((d) => d.field === 'typography.italicDefault.body'),
+    `#5348(b): a category in the file's typography.italics is left out of the mode's list and named (${JSON.stringify({ lever: rb.input.modeLevers?.['harbor-light']?.italicDefault, dropped: rb.dropped.filter((d) => d.field.startsWith('typography.italicDefault')) })})`);
+  // (c) The other way: a file whose headings are italic, adding a brand that sets none, writes an empty list.
+  const rc = addBrandAsModes({ ...harbor, typography: { ...harbor.typography, italicDefault: ['display'] } } as BrandInput, prism3);
+  ok(JSON.stringify(rc.input.modeLevers?.['prism3-light']?.italicDefault) === '[]',
+    `#5348(c): an added brand with no italic default sets the file's italic category upright in its modes (${JSON.stringify(rc.input.modeLevers?.['prism3-light']?.italicDefault)})`);
+  // (d) Equal lists write nothing.
+  ok(addBrandAsModes({ ...prism3, typography: { ...prism3.typography, italicDefault: ['display', 'title'] } } as BrandInput, italicHarbor).input.modeLevers?.['harbor-light']?.italicDefault === undefined,
+    '#5348(d): the same italic default as the file\'s writes no lever');
+  // (e) A category the file binds no face for stays upright and is named, an OMITTED `code` included: since #4806 `code`
+  // is bound only when named, and harbor names none (review of #5513). The merged file must build.
+  const re = addBrandAsModes(harbor, { ...prism3, typography: { ...prism3.typography, italicDefault: ['code'] } } as BrandInput);
+  const buildErr = (x: BrandInput): string => { try { brandTheme(x); return ''; } catch (e) { return (e as Error).message; } };
+  ok(re.input.modeLevers?.['prism3-light']?.italicDefault === undefined && re.dropped.some((d) => d.field === 'typography.italicDefault.code') && buildErr(re.input) === '',
+    `#5348(e): a category the file binds no face for (an omitted code family) is left out of the mode's list and named, and the file builds (${JSON.stringify({ lever: re.input.modeLevers?.['prism3-light']?.italicDefault, dropped: re.dropped.filter((d) => d.field.startsWith('typography.italicDefault')), threw: buildErr(re.input) })})`);
+  // (f) A category the file pins a face on stays upright and is named, and the merged file builds. The file is harbor
+  // with its display face pinned (Inter, the default display face, at harbor's one display role, strong): prism3 can't
+  // be the file here, since its own Brand B modes set display italic and the engine refuses that pin on it already.
+  const pinned = { ...harbor, typography: { ...harbor.typography, faces: { display: { strong: { family: 'Inter', style: 'Bold' } } } } } as BrandInput;
+  const rf = addBrandAsModes(pinned, { ...prism3, typography: { ...prism3.typography, italicDefault: ['title', 'display'] } } as BrandInput);
+  ok(JSON.stringify(rf.input.modeLevers?.['prism3-light']?.italicDefault) === '["title"]' && rf.dropped.some((d) => d.field === 'typography.italicDefault.display') && buildErr(rf.input) === '',
+    `#5348(f): a category the file pins a face on is left out of the mode's list and named, and the file builds (${JSON.stringify({ lever: rf.input.modeLevers?.['prism3-light']?.italicDefault, dropped: rf.dropped.filter((d) => d.field.startsWith('typography.italicDefault')), threw: buildErr(rf.input) })})`);
+}
+
 // ── #2227 / #2239 — A CONTRAST FLOOR IS A STEP A PAGE GROUND SITS ON (owner Q57 A) ──────────────────────
 // Every floor-gated fill says, in its description, which ground it clears its bar on. A `floorStep` no page
 // ground sits on made that a claim about a surface the page does not have: the Figma color emission threw
@@ -7279,7 +7322,8 @@ arm: {
     surfaces: { light: { base: 'white' }, dark: { base: 'black' }, 'hc-light': {} } });
   probe.motionPersonality = { ...probe.motionPersonality, tempo: 'snappy', easingRoles: { emphasized: 'calm' } };
   probe.typography = { ...probe.typography, sizes: { display: { '3xl': 96 }, caption: { sm: 12 } },
-    families: { ...probe.typography.families, body: 'Source Serif 4', caption: 'Source Serif 4', label: 'IBM Plex Sans', code: 'IBM Plex Mono' } };
+    families: { ...probe.typography.families, body: 'Source Serif 4', caption: 'Source Serif 4', label: 'IBM Plex Sans', code: 'IBM Plex Mono' },
+    italicDefault: ['display'] };   // #5348: held, so a real list (neither host sets one, or pairs or pins display)
   for (const k of Object.keys(schema.properties)) if (k !== 'personality' && probe[k] === undefined) probe[k] = sentinel(k);
   for (const parent of ['typography', 'motionPersonality'])
     for (const k of Object.keys(schema.properties[parent]!.properties ?? {})) if (probe[parent][k] === undefined) probe[parent][k] = sentinel(`${parent}.${k}`);
@@ -9210,6 +9254,24 @@ arm: {
   const narrow = gapPx.filter(([, px]) => px === undefined || px < 8);
   ok(gapPx.length === 7 && narrow.length === 0,
     `tag group spacing is at least 8px in all ${gapPx.length} builds${narrow.length ? ` — ${narrow.map(([b, px]) => `${b} ${px ?? 'unresolved'}`).join('; ')}` : ''}`);
+
+  // CONSENT LABEL WITH INLINE LINKS (#3057, owner decision 2026-12-17, option 1): a documented pattern and no schema change.
+  // The label stays `node`; the usage panel and the code guidance carry the pattern, and the Figma caveat is stated.
+  {
+    const cr = componentDefs.find((d) => d.id === 'checkbox-row');
+    const label = cr?.props.find((p) => p.name === 'label');
+    const usage = cr?.docs?.usage ?? '';
+    const impl = (cr?.docs?.implementation ?? []).join('\n');
+    ok(!!cr && label?.type === 'node' && !cr.props.some((p) => /slot|trailing/i.test(p.name)),
+      `#3057 checkbox row: the label stays a node and no rich-label or trailing slot is added (label ${label?.type})`);
+    ok(/text-style override on the link words/.test(usage) && /reset/.test(usage) && /real links/.test(usage) && /real `<a href>`/.test(impl),
+      `#3057 checkbox row: the usage text names the design-file text-style override and its reset caveat, and the code guidance names a real <a href> (usage ${/text-style override/.test(usage) ? 'ok' : 'missing'}; code ${/<a href>/.test(impl) ? 'ok' : 'missing'})`);
+    // A link inside a <label> is its own target: a click on it follows the link and doesn't toggle the box, so the
+    // sentence is one accessible name but not one hit target (review of #5524). Both lines are held to that.
+    const doLines = (cr?.docs?.do ?? []).join('\n');
+    ok(/A click on a link follows the link and does not toggle the box/.test(impl) && /words outside the links still toggle the box/.test(doLines) && !/one hit target/.test(doLines),
+      `#3057 checkbox row: a click on a consent link follows it and does not toggle the box, in the code guidance and the Do line (code ${/does not toggle the box/.test(impl) ? 'ok' : 'missing'}; do ${/one hit target/.test(doLines) ? 'claims one hit target' : /still toggle the box/.test(doLines) ? 'ok' : 'missing'})`);
+  }
 
   // NATIVE DISABLED STAYS IN THE ACCESSIBILITY TREE (#4372). A natively disabled button leaves the tab order but is still
   // in the accessibility tree, exposed as disabled, so no def's `disabled` prop, and no shipped line, may say it leaves the tree.
@@ -46871,14 +46933,53 @@ arm: {
   // hides a missing one: Image's "Image does not mirror" passed on Skeleton's `mirror: 'never'` while Image's own glyphs
   // stated nothing, so its docs carried no "In RTL" note. Each def named here must state each claim in its own parts.
   // Typed here, never derived (docs/34).
-  const OWN_PARTS: Record<string, Claim[]> = { image: ['hold'] };
+  // #4005: the twelve defs the RTL spike (#5511) found with an RTL set to build and no `mirror` field of their own. Each
+  // claim is what the def's own prose says and its own parts must state; the list is authored from the spike's report and
+  // each def's layout, never read off a def's fields (docs/34 shape 1), so deleting a def's fields or its prose fails here
+  // by the def's name. `row`: a box reverses; `flip`: an icon slot flips by glyph; `hold`: a glyph that never mirrors.
+  const OWN_PARTS: Record<string, Claim[]> = {
+    image: ['hold'],
+    'field-label': ['row'], 'field-message': ['row', 'hold'], 'text-field': ['row', 'flip', 'hold'], textarea: ['row'],
+    'checkbox-group': ['row'], 'radio-group': ['row'], 'switch-control': ['row', 'hold'], select: ['row', 'flip', 'hold'],
+    badge: ['row'], 'tag-group': ['row'], list: ['row'], menu: ['row'],
+  };
   const ownOff = Object.entries(OWN_PARTS).flatMap(([id, claims]) => {
     const d = rtlById.get(id);
     if (!d) return [`${id}: not a def`];
     const oc = ownClaims(d);
     return claims.filter((c) => !oc.has(c)).map((c) => `${id}: the prose states ${c}, and no part of its own does (own: [${[...oc].join(', ')}]; what it nests does not count)`);
   });
+  // #4005: a def named in OWN_PARTS states the same claims in its prose, so the field cannot stand alone (the arm above only
+  // reads a def's prose and fields against each other; this one holds the prose to the list).
+  const proseOff = Object.entries(OWN_PARTS).flatMap(([id, claims]) => {
+    const d = rtlById.get(id);
+    if (!d) return [];
+    const pc = proseClaims(rtlProse(d));
+    return claims.filter((c) => !pc.has(c)).map((c) => `${id}: its own parts state ${c} and its right-to-left prose does not (prose: [${[...pc].join(', ')}])`);
+  });
+  ok(proseOff.length === 0, `#4005 prose: each listed def's right-to-left prose states what its own parts state${proseOff.length ? ` — ${proseOff.join('; ')}` : ''}`);
+  // #4005: the coverage walk. Every def with a row of two or more parts (read off `layout.direction`, not off any mirror
+  // field) states its right-to-left behavior or is on this reasoned list. A row nobody states is the gap the spike found.
+  const NO_RTL_ROW: Record<string, string> = {
+    '_slider-thumb': 'the row is concentric and centered (halo, halo, disc, ring): nothing sits at an edge',
+    'code-input-cell': 'the row is a centered caret and one digit; a code reads left to right in every script, and the code input states that',
+  };
+  const rowDefs = componentDefs.filter((d) => Object.values(d.anatomy?.parts ?? {}).some((p) =>
+    p.kind === 'box' && p.layout?.direction === 'row' && (p.children ?? []).filter((c) => d.anatomy?.parts[c]).length >= 2));
+  const rowOff = rowDefs.filter((d) => !rtlProse(d) && !(d.id in NO_RTL_ROW)).map((d) => d.id);
+  const staleExcl = Object.keys(NO_RTL_ROW).filter((id) => !rowDefs.some((d) => d.id === id) || rtlProse(rtlById.get(id)!));
+  ok(rowOff.length === 0 && staleExcl.length === 0 && rowDefs.length >= 55,
+    `#4005 coverage: every def with a row of two or more parts states its right-to-left behavior or is excluded with a reason (${rowDefs.length} defs, ${Object.keys(NO_RTL_ROW).length} excluded)${rowOff.length ? ` — no right-to-left entry: ${rowOff.join(', ')}` : ''}${staleExcl.length ? ` — stale exclusion: ${staleExcl.join(', ')}` : ''}`);
   ok(ownOff.length === 0, `#3986 own parts: each listed def states its right-to-left claims in its own parts (${Object.keys(OWN_PARTS).join(', ')})${ownOff.length ? ` — ${ownOff.join('; ')}` : ''}`);
+  // #4005 review: `ownClaims` adds `hold` for a `per-glyph` slot too, so a def with both an icon slot and a fixed glyph
+  // can lose the fixed glyph's `never` unseen (Select's chevron flipped to `mirrors` with the suite clean). Each fixed
+  // glyph this PR reads as `never` is pinned on its own part, as #4113 pins Image's marker. Typed here, never derived.
+  const FIXED_GLYPHS: Record<string, string[]> = {
+    select: ['chevronGlyph'], 'field-message': ['errorGlyph', 'warningGlyph', 'successGlyph'], 'switch-control': ['onGlyph', 'offGlyph'],
+  };
+  const fixedOff = Object.entries(FIXED_GLYPHS).flatMap(([id, names]) => names
+    .filter((n) => rtlById.get(id)?.anatomy?.parts[n]?.mirror !== 'never').map((n) => `${id}.${n}`));
+  ok(fixedOff.length === 0, `#4005 fixed glyphs: each fixed glyph this PR reads as never states mirror: 'never' on its own part (${Object.values(FIXED_GLYPHS).flat().length})${fixedOff.length ? ` — not never: ${fixedOff.join(', ')}` : ''}`);
   ok(disagreements(breadcrumbSep).length === 0 && disagreements(toRow).some((b) => /states row/.test(b))
     && disagreements(unbacked).some((b) => /prose states flip/.test(b)) && disagreements(flipped).some((b) => /prose states hold/.test(b)),
     '#3986: the arm names a part stating what the prose does not (row) and prose no part states (flip; hold)');

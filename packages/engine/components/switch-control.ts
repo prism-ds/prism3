@@ -300,7 +300,7 @@ export const switchControl: ComponentDef = {
       // is the FALLBACK the thumb overrides per coordinate (`positionWhen`): `start` here, projected
       // `MAX` at `selection=on`. Uniform `inset` padding clears the thumb at both ends (#997).
       track: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'target',
         paintSlots: ['fill', 'border'],
         height: 'size.{size}.control',
@@ -344,7 +344,7 @@ export const switchControl: ComponentDef = {
       // rule `checkbox-control`\'s `mark` follows). Its ink is `on.icon` (a dark check on the light on
       // thumb), `disabled.icon.on-fill` when disabled. `optional` because the `state icon` boolean hides it.
       onGlyph: {
-        kind: 'vector',
+        kind: 'vector', mirror: 'never',
         glyph: 'check',
         size: 'size.{size}.dot',
         optional: true,
@@ -358,7 +358,7 @@ export const switchControl: ComponentDef = {
       // the outline differs. Its ink is `off.icon` (a light X on the dark off thumb). Rides the same
       // `state icon` boolean as the check — one toggle, two parts that never coexist.
       offGlyph: {
-        kind: 'vector',
+        kind: 'vector', mirror: 'never',
         glyph: 'close',
         size: 'size.{size}.dot',
         optional: true,
@@ -385,6 +385,12 @@ export const switchControl: ComponentDef = {
       },
     },
     codeOnly: [
+      {
+        class: 'right-to-left',
+        disposition: 'unsupported',
+        description:
+          'RTL — logical properties reverse the track\'s row, so the thumb\'s `on` position is the inline end (the left) and its travel reverses with it. The check and close glyphs do not mirror. Figma members are drawn left to right.',
+      },
       // MUST LEAD with the term — `figmaPropertyErrors` matches an admission by its first word (#563).
       {
         class: 'not-projected',
