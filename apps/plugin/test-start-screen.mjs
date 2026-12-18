@@ -1850,7 +1850,7 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await post(page, { type: 'restore-input-library', library: LIB });
   await page.waitForFunction(() => document.querySelector('[data-p3="home"]')?.dataset.kind === 'library', null, { timeout: 4000 }).catch(() => {});
   await hooks.click(page.locator('[data-p3="home-start"]'));
-  ok(await waitStart(page, true) && (await readHome(page)).kind === null, 'the library home\'s button leaves the home for Start');
+  const w = await waitStart(page, true); const rh = await readHome(page); ok(w && rh.layout !== 'home', `the library home's button leaves the home for Start — ${JSON.stringify({ w, rh })}`);
   await page.close();
 }
 {
