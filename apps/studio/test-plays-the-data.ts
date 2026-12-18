@@ -346,7 +346,17 @@ const choosePreset = async (page: Page, preset: string): Promise<void> => {
 const chooseMode = async (page: Page, mode: string): Promise<void> => {
   const sel = page.locator('[data-p3="mode-select"]');
   if (await sel.isVisible()) await hooks.selectOption(sel, mode);
-  else await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
+  else {
+    // #5291: with an added brand the segments are the chosen brand's appearances; choose the brand that has the mode first.
+    const seg = page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`);
+    const brandSel = page.locator('[data-p3="mode-brand"]');
+    if (!(await seg.count()) && await brandSel.isVisible()) {
+      const brand = await page.evaluate((m) => [...document.querySelectorAll<HTMLOptionElement>('[data-p3="mode-brand"] option')].find((o) => (o.dataset.modes ?? '').split(' ').includes(m))?.value ?? '', mode);
+      await hooks.selectOption(brandSel, brand);
+      await seg.waitFor({ timeout: 5000 });
+    }
+    await hooks.click(seg);
+  }
   await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true'
     || (document.querySelector('[data-p3="mode-select"]') as HTMLSelectElement | null)?.value === m, mode, { timeout: 5000 });
 };
@@ -558,7 +568,8 @@ try {
         const sel = document.querySelector<HTMLSelectElement>('[data-p3="mode-select"]');
         const fromSel = sel ? [...sel.options].map((o) => o.value) : [];
         const fromRadios = [...document.querySelectorAll<HTMLElement>('[data-p3="mode-option"]')].map((r) => r.dataset.mode ?? '');
-        return [...new Set([...fromSel, ...fromRadios])].filter(Boolean);
+        const fromBrands = [...document.querySelectorAll<HTMLOptionElement>('[data-p3="mode-brand"] option')].flatMap((o) => (o.dataset.modes ?? '').split(' '));
+        return [...new Set([...fromSel, ...fromBrands, ...fromRadios])].filter(Boolean);
       });
       ok(modes.length >= 2, `${b.label}: the preview offers ${modes.length} modes (${modes.join(', ')})`);
       const pressed = new Set<string>();

@@ -51,11 +51,11 @@ Place directly below a field to carry persistent helper guidance (default status
 
 - **Screen readers:** none (rendered text; the host associates it via `aria-describedby`)
 
-  The status icon is aria-hidden — the caption text carries the meaning, so a non-default status starts with a visually hidden prefix that names it ("Error:"), announced even where the glyph is not. The prefix is translatable, like the message after it — a hard-coded English prefix before a localized message is a broken reading. The message does not announce itself and is never a live region. On error the host field sets aria-invalid="true" and references the message's id in aria-describedby, and focus moves to the invalid field or to the form's error summary, so the message is read once, with the field. The form's error summary is the only region that announces — a live region on the field fires while focus moves to it and reads the error twice.
+  The status icon is aria-hidden — the caption text carries the meaning, so a non-default status starts with a visually hidden prefix that names it (errorPrefix, warningPrefix or successPrefix: "Error:", "Warning:", "Success:" by default), announced even where the glyph is not. The default status has no prefix. The prefix is translatable, like the message after it — a hard-coded English prefix before a localized message is a broken reading. The message does not announce itself and is never a live region. On error the host field sets aria-invalid="true" and references the message's id in aria-describedby, and focus moves to the invalid field or to the form's error summary, so the message is read once, with the field. The form's error summary is the only region that announces — a live region on the field fires while focus moves to it and reads the error twice.
 
 ### WCAG
 
-- 1.4.1 Use of Color (status is carried by icon + text, never color alone)
+- 1.4.1 Use of Color (status is carried by icon + text, never color alone; a non-default status also starts with a visually hidden prefix, so it is named without the glyph)
 - 3.3.1 Error Identification / 3.3.3 Error Suggestion (the error status names the problem and the fix — wired by the host)
 - 3.3.2 Labels or Instructions (the default status states the format or constraint before the user can fail)
 - 1.4.3 Contrast (caption ink clears 4.5:1; the engine gates text.\<role> per mode)
@@ -85,6 +85,7 @@ Say what is wrong and how to fix it, with the constraint stated: "Enter a valid 
 ## Building it in code
 
 - Let the host own `aria-describedby` + `aria-invalid`; keep this node presentational
+- Render the status prefix as visually hidden text before the message at the error, warning and success statuses, from the errorPrefix, warningPrefix and successPrefix props; render none at the default status
 
 ### Props
 
@@ -92,6 +93,9 @@ Say what is wrong and how to fix it, with the constraint stated: "Enter a valid 
 | --- | --- | --- | --- | --- |
 | `status` | enum: 'default' \| 'error' \| 'warning' \| 'success' | `default` | no | default = helper guidance (neutral); error / warning / success = a validation result. The status re-points both the caption ink and the icon at the matching semantic role. |
 | `message` | string \| node | — | yes | The message text. For error status, say what is wrong and how to fix it (SC 3.3.3) — "Enter a valid email, e.g. name@example.com", not "Invalid input". |
+| `errorPrefix` | string | `Error:` | no | The visually hidden word that starts the message at the error status, so a screen reader names the status where the glyph is silent. "Error:" by default. Pass the translated word. |
+| `warningPrefix` | string | `Warning:` | no | The visually hidden word that starts the message at the warning status. "Warning:" by default. Pass the translated word. |
+| `successPrefix` | string | `Success:` | no | The visually hidden word that starts the message at the success status. "Success:" by default. Pass the translated word. |
 | `icon` | slot | — | no | Overrides the leading status glyph, aria-hidden (the text carries the meaning). Rarely needed: each validation status already picks its own mark — an exclamation in a circle for error, in a triangle for warning, a circled check for success — so this is for a host with a domain-specific status mark, not for supplying the one the status implies. On the default status there is no glyph unless one is supplied here, which is what makes it the only status where this prop adds a node rather than replacing one. |
 | `id` | string | — | no | Set by the host so it can reference this node from the field's aria-describedby chain. Auto-generated with useId when composed inside TextField. |
 
