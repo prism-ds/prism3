@@ -858,7 +858,7 @@ export const CONTRACT_VERSION = '18.0.0';
  *   standalone component named `scrim`, with no props, states or variant axes. Nothing is renamed or removed.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.9.0';
-export const COMPONENT_CONTRACT_VERSION = '5.4.0';
+export const COMPONENT_CONTRACT_VERSION = '5.5.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

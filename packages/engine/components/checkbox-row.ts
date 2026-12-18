@@ -156,8 +156,10 @@ export const checkboxRow: ComponentDef = {
     'A control for an independent binary choice that is staged into a form and submitted — on/off, included/excluded, agreed/not — optionally one of many in a set. The labeled row: control and rich-content label, with the whole row as the hit target. Carries the indeterminate (mixed) visual state for select-all hierarchy, which no sibling control has. Not an immediate-effect toggle (Switch.Row), not a mutually-exclusive one-of-many (Radio.Group), not an action with a pressed state (ToggleButton).',
 
   // THE DELTA ONLY (brief §3, §15). The form-field substrate — `description`/helper, `error`, the
-  // aria-describedby wiring, `name`, `id`, `required`, `disabled`, `readOnly`, `onFocus`/`onBlur` — is
-  // `text-field`'s and is not restated. Six exceptions, each because the substrate's version is
+  // aria-describedby wiring, `disabled`, `readOnly`, `onFocus`/`onBlur` — is `text-field`'s and is not restated,
+  // except `name`, `id` and `required`, which a standalone consent line needs and which `inherits` does not resolve
+  // (#2708: a prop left to it is a prop the catalog and the docs page do not have). Owner decision Q-CR1 A on #4016
+  // restated them in Text field's shapes, code only: no Figma property, no member change. Six more exceptions, each because the substrate's version is
   // genuinely a different prop here: `label` (three differences, see the header), `description` (the
   // brief restates it for the row, and `radio-row` carries it — #1698 made the family agree), `onChange`
   // (yields a boolean, not a string), `size` (the gate reads the ladder — see below), and `readOnly`,
@@ -172,11 +174,16 @@ export const checkboxRow: ComponentDef = {
     { name: 'description', type: 'node', required: false, description: 'Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that qualifies the choice without lengthening the label.' },
     { name: 'onChange', type: '(checked: boolean, event) => void', required: false, description: 'Restated rather than inherited: the substrate\'s change yields a string, this one yields the resulting boolean alongside the event.' },
     { name: 'value', type: 'string', required: false, description: 'The string submitted when checked (the platform default is "on"), and the element this row contributes to a Checkbox.Group\'s array. An unchecked box submits nothing at all rather than a false value — the missing-key trap.' },
+    // RESTATED from the substrate (owner decision Q-CR1 A, #4016), in Text field's shapes: code only, so a standalone
+    // consent line can be submitted, marked required and pointed at. `id` and `name` read as TextField's do.
+    { name: 'name', type: 'string', required: false, description: 'A real <input name>, so a standalone checkbox submits its value in a native form. Inside a Checkbox.Group, the group\'s name applies; do not set it on a row.' },
+    { name: 'id', type: 'string', required: false, description: 'Ties the label and the error message to the box; auto-generated with useId if omitted. The same prop as TextField\'s.' },
+    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required on the input, so the platform announces it and constraint validation blocks an unchecked submit. For a standalone consent line only. Inside a Checkbox.Group, the group\'s required applies.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled: removed from the tab order, not submitted, contrast-exempt. Disables the whole row: the nested control takes its disabled skin and the label dims. Reserve for an option that does not apply in the current state.' },
     { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Restated only for the caveat: <input type="checkbox"> has no working readonly — only disabled — so a genuinely read-only checkbox needs aria-readonly plus a prevented toggle, or is better rendered as static text. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not.' },
     // RESTATED from the substrate (owner Q354, #2751): a checkbox takes the fields' `validation` prop over its
     // first two values only — it has no warning or success look — so the inherited four-value prop is narrowed.
-    { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'The validation status of a standalone checkbox — a consent line that must be checked. error draws the danger border on the box and sets aria-invalid; pair it with an error message the host shows. Inside a Checkbox.Group the group sets this on every row; never set it on one row of a group.' },
+    { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'The validation status of a standalone checkbox. error draws the danger border on the box and sets aria-invalid; pair it with an error message the host shows. Inside a Checkbox.Group the group sets this on every row; never set it on one row of a group.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Scales the control square, the label\'s type ramp, the box↔label gap and the row\'s minimum height. The square reads control.size.<rung>.height on both axes — square by construction rather than by two tokens agreeing — and not icon.size.*, which is 16/20/24 in every brand the engine ships and so would hold a control rigid that should move with brand density.' },
   ],
 
