@@ -369,7 +369,7 @@ export const badge: ComponentDef = {
     root: 'surface',
     parts: {
       surface: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'target',
         paintSlots: ['fill', 'border'],
         // TOP-aligned on the cross axis (#3199): an inline label that wraps keeps its dot on the first line. A contained
@@ -427,6 +427,12 @@ export const badge: ComponentDef = {
       },
     },
     codeOnly: [
+      {
+        class: 'right-to-left',
+        disposition: 'unsupported',
+        description:
+          'RTL — logical properties mirror the row: the status dot leads the label at the inline start, so in a right-to-left layout the dot sits to the right of the label, and an overlay count or dot sits at its host\'s inline-end corner (the left). Figma members are drawn left to right.',
+      },
       {
         class: 'runtime-behavior',
         disposition: 'refused',

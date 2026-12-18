@@ -36,6 +36,8 @@ Shown on the default member: status `default`.
 
 Place directly below a field to carry persistent helper guidance (default status) or a validation result (error / warning / success). Reuse the same component under every field control so the icon-plus-text, gated-contrast contract holds everywhere. The field wires it into `aria-describedby`.
 
+**In RTL.** The layout mirrors: the start edge is on the right. The error, warning and success glyphs do not mirror.
+
 ### Do
 
 - Show the format/constraint in the default status before the user can fail

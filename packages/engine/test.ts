@@ -46753,13 +46753,43 @@ arm: {
   // hides a missing one: Image's "Image does not mirror" passed on Skeleton's `mirror: 'never'` while Image's own glyphs
   // stated nothing, so its docs carried no "In RTL" note. Each def named here must state each claim in its own parts.
   // Typed here, never derived (docs/34).
-  const OWN_PARTS: Record<string, Claim[]> = { image: ['hold'] };
+  // #4005: the twelve defs the RTL spike (#5511) found with an RTL set to build and no `mirror` field of their own. Each
+  // claim is what the def's own prose says and its own parts must state; the list is authored from the spike's report and
+  // each def's layout, never read off a def's fields (docs/34 shape 1), so deleting a def's fields or its prose fails here
+  // by the def's name. `row`: a box reverses; `flip`: an icon slot flips by glyph; `hold`: a glyph that never mirrors.
+  const OWN_PARTS: Record<string, Claim[]> = {
+    image: ['hold'],
+    'field-label': ['row'], 'field-message': ['row', 'hold'], 'text-field': ['row', 'flip', 'hold'], textarea: ['row'],
+    'checkbox-group': ['row'], 'radio-group': ['row'], 'switch-control': ['row', 'hold'], select: ['row', 'flip', 'hold'],
+    badge: ['row'], 'tag-group': ['row'], list: ['row'], menu: ['row'],
+  };
   const ownOff = Object.entries(OWN_PARTS).flatMap(([id, claims]) => {
     const d = rtlById.get(id);
     if (!d) return [`${id}: not a def`];
     const oc = ownClaims(d);
     return claims.filter((c) => !oc.has(c)).map((c) => `${id}: the prose states ${c}, and no part of its own does (own: [${[...oc].join(', ')}]; what it nests does not count)`);
   });
+  // #4005: a def named in OWN_PARTS states the same claims in its prose, so the field cannot stand alone (the arm above only
+  // reads a def's prose and fields against each other; this one holds the prose to the list).
+  const proseOff = Object.entries(OWN_PARTS).flatMap(([id, claims]) => {
+    const d = rtlById.get(id);
+    if (!d) return [];
+    const pc = proseClaims(rtlProse(d));
+    return claims.filter((c) => !pc.has(c)).map((c) => `${id}: its own parts state ${c} and its right-to-left prose does not (prose: [${[...pc].join(', ')}])`);
+  });
+  ok(proseOff.length === 0, `#4005 prose: each listed def's right-to-left prose states what its own parts state${proseOff.length ? ` — ${proseOff.join('; ')}` : ''}`);
+  // #4005: the coverage walk. Every def with a row of two or more parts (read off `layout.direction`, not off any mirror
+  // field) states its right-to-left behavior or is on this reasoned list. A row nobody states is the gap the spike found.
+  const NO_RTL_ROW: Record<string, string> = {
+    '_slider-thumb': 'the row is concentric and centered (halo, halo, disc, ring): nothing sits at an edge',
+    'code-input-cell': 'the row is a centered caret and one digit; a code reads left to right in every script, and the code input states that',
+  };
+  const rowDefs = componentDefs.filter((d) => Object.values(d.anatomy?.parts ?? {}).some((p) =>
+    p.kind === 'box' && p.layout?.direction === 'row' && (p.children ?? []).filter((c) => d.anatomy?.parts[c]).length >= 2));
+  const rowOff = rowDefs.filter((d) => !rtlProse(d) && !(d.id in NO_RTL_ROW)).map((d) => d.id);
+  const staleExcl = Object.keys(NO_RTL_ROW).filter((id) => !rowDefs.some((d) => d.id === id) || rtlProse(rtlById.get(id)!));
+  ok(rowOff.length === 0 && staleExcl.length === 0 && rowDefs.length >= 55,
+    `#4005 coverage: every def with a row of two or more parts states its right-to-left behavior or is excluded with a reason (${rowDefs.length} defs, ${Object.keys(NO_RTL_ROW).length} excluded)${rowOff.length ? ` — no right-to-left entry: ${rowOff.join(', ')}` : ''}${staleExcl.length ? ` — stale exclusion: ${staleExcl.join(', ')}` : ''}`);
   ok(ownOff.length === 0, `#3986 own parts: each listed def states its right-to-left claims in its own parts (${Object.keys(OWN_PARTS).join(', ')})${ownOff.length ? ` — ${ownOff.join('; ')}` : ''}`);
   ok(disagreements(breadcrumbSep).length === 0 && disagreements(toRow).some((b) => /states row/.test(b))
     && disagreements(unbacked).some((b) => /prose states flip/.test(b)) && disagreements(flipped).some((b) => /prose states hold/.test(b)),

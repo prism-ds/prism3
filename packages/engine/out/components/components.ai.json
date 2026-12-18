@@ -4394,6 +4394,10 @@
       },
       "syncBoundary": [
         {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
+        {
           "class": "runtime-behavior",
           "disposition": "REFUSED"
         },
@@ -4573,6 +4577,10 @@
         "replacesPatterns": []
       },
       "syncBoundary": [
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
         {
           "class": "live-geometry",
           "disposition": "LOWERED"
@@ -4931,6 +4939,10 @@
       },
       "syncBoundary": [
         {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
+        {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED"
         },
@@ -5287,6 +5299,10 @@
         ]
       },
       "syncBoundary": [
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED"
@@ -6844,6 +6860,10 @@
       },
       "syncBoundary": [
         {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
+        {
           "class": "not-projected",
           "disposition": "REFUSED"
         },
@@ -7385,6 +7405,10 @@
         ]
       },
       "syncBoundary": [
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED"
@@ -8364,6 +8388,10 @@
         ]
       },
       "syncBoundary": [
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
         {
           "class": "runtime-behavior",
           "disposition": "REFUSED"
@@ -10505,6 +10533,10 @@
         ]
       },
       "syncBoundary": [
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED"
+        },
         {
           "class": "semantics",
           "disposition": "REFUSED"

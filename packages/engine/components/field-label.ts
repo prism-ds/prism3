@@ -257,7 +257,7 @@ export const fieldLabel: ComponentDef = {
     root: 'container',
     parts: {
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         // `target` in the schema's sense — the node that owns this component's paint and geometry — and
         // NOT the interaction sense, on `icon`'s terms: a label takes no focus. What it DOES own that a
         // glyph does not is a real a11y relationship, the native `<label for>`, and that is a DOM fact
@@ -344,6 +344,12 @@ export const fieldLabel: ComponentDef = {
       },
     },
     codeOnly: [
+      {
+        class: 'right-to-left',
+        disposition: 'unsupported',
+        description:
+          'RTL — logical properties mirror the row: the required indicator follows the label at the inline end, so in a right-to-left layout the label starts at the right and the indicator sits to its left. Figma members are drawn left to right.',
+      },
       // The old `indicator — the required/optional axis …` entry is GONE (#1338). It admitted an
       // UNPROJECTED variant axis whose most important value was absence; that axis has been reconciled
       // into the `required` boolean (a node-visibility toggle, #1412), which projects its presence

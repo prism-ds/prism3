@@ -359,7 +359,7 @@ export const textarea: ComponentDef = {
       // the box. Its own floor is text-field's small 120 minimum (#2266, owner decision Q99 B, DRAFT), not the
       // 320 it was, so a textarea in a narrower column shrinks with it.
       control: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'target',
         paintSlots: ['fill', 'border'],
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
@@ -433,7 +433,7 @@ export const textarea: ComponentDef = {
       // counter at the end, the stack gap between them and above. Built only at a `footer` value that draws
       // something, and holding only the cells that value draws, so no value leaves an empty band.
       footer: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         layout: { direction: 'row', align: 'start', justify: 'end', sizing: { x: 'fill', y: 'hug' } },
         paddingTop: 'root-gap',
         gap: 'root-gap',
@@ -481,6 +481,12 @@ export const textarea: ComponentDef = {
       },
     },
     codeOnly: [
+      {
+        class: 'right-to-left',
+        disposition: 'unsupported',
+        description:
+          'RTL — logical properties mirror the layout: the text starts at the inline start, the message sits at the inline start of the footer and the character counter at its inline end (the left), and the browser\'s resize handle moves to the bottom-left corner. Figma members are drawn left to right.',
+      },
       {
         class: 'responsive-layout',
         disposition: 'unsupported',

@@ -38,6 +38,8 @@ Shown on the default member: size `small`, emphasis `primary`, weight `regular`.
 
 Place above every field as its accessible name. Wire `htmlFor` to the field id. Set required per field (on shows the marker, off hides it), consistently across a form. Reuse the same component above every field control so the label-is-always-present contract holds family-wide. The label reads in full-strength ink by default, so it leads and the placeholder in the field reads as the quieter hint; secondary steps it back where a label should not lead. In code the marker flows inline after the name, and the name wraps at the field's width.
 
+**In RTL.** The layout mirrors: the start edge is on the right.
+
 ### Do
 
 - Always render a label, even for search (visually-hidden, still in the DOM)

@@ -1171,6 +1171,7 @@
     "field-message.errorGlyph": {
       "component": "field-message",
       "part": "errorGlyph",
+      "mirror": "never",
       "when": {
         "status": [
           "error"
@@ -1182,6 +1183,7 @@
     "field-message.successGlyph": {
       "component": "field-message",
       "part": "successGlyph",
+      "mirror": "never",
       "when": {
         "status": [
           "success"
@@ -1193,6 +1195,7 @@
     "field-message.warningGlyph": {
       "component": "field-message",
       "part": "warningGlyph",
+      "mirror": "never",
       "when": {
         "status": [
           "warning"
@@ -1390,12 +1393,14 @@
     "select.chevronGlyph": {
       "component": "select",
       "part": "chevronGlyph",
+      "mirror": "never",
       "kind": "drawn",
       "glyph": "chevron-down"
     },
     "select.leadingVisual": {
       "component": "select",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
@@ -1426,6 +1431,7 @@
     "switch-control.offGlyph": {
       "component": "switch-control",
       "part": "offGlyph",
+      "mirror": "never",
       "when": {
         "selection": [
           "off"
@@ -1437,6 +1443,7 @@
     "switch-control.onGlyph": {
       "component": "switch-control",
       "part": "onGlyph",
+      "mirror": "never",
       "when": {
         "selection": [
           "on"
@@ -1482,12 +1489,14 @@
     "text-field.leadingVisual": {
       "component": "text-field",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
     "text-field.trailingVisual": {
       "component": "text-field",
       "part": "trailingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },

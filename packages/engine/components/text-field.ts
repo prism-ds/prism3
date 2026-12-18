@@ -50,6 +50,7 @@
  */
 import { CodeOnlyEntry, ComponentDef, PartDef, PropDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { withMirrors } from '../rtl-mirror';
 
 /**
  * THE FOCUS EDGE (#3399, owner decisions Q22 A and Q22.1 A; replaces #3328's ring inside the border). A focused field
@@ -721,7 +722,8 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
   };
 };
 
-export const textField: ComponentDef = makeTextField({
+// #4005: what the def's right-to-left entry says, as `mirror` fields (the same route as `passwordField`).
+export const textField: ComponentDef = withMirrors(makeTextField({
   id: 'text-field',
   tileGlyph: TILE_GLYPHS['text-field'],
   levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
@@ -786,6 +788,12 @@ export const textField: ComponentDef = makeTextField({
   edge: 'trailing-glyph',
   valueDefault: 'Entered text',
   codeOnly: [
+    {
+      class: 'right-to-left',
+      disposition: 'unsupported',
+      description:
+        'RTL — logical properties mirror the row: the leading icon sits at the inline start (the right) and the trailing icon at the inline end (the left), and the pending spinner takes the inline end. An icon in either slot flips only if it points a direction, such as an arrow. The entered text follows `dir="auto"`, which the field does not mirror. Figma members are drawn left to right.',
+    },
     {
       class: 'responsive-layout',
       disposition: 'unsupported',
@@ -943,4 +951,4 @@ export const textField: ComponentDef = makeTextField({
       'VALIDATION TIMING CONVERGED on validate-on-blur, re-validate after the first error, focus-first-invalid and an error summary for long forms; autocomplete hardened into an SC 1.3.5 obligation, and WCAG 2.2 raised the bar on login and checkout fields (3.3.7, 3.3.8).',
     ],
   },
-});
+}), { control: 'reverses', content: 'reverses', leadingVisual: 'per-glyph', trailingVisual: 'per-glyph' });

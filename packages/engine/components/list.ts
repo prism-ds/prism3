@@ -76,7 +76,7 @@ export const list: ComponentDef = {
     root: 'container',
     parts: {
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         // `target` because the schema requires exactly one — not an interaction claim.
         role: 'target',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
@@ -105,6 +105,12 @@ export const list: ComponentDef = {
       item3: item(3, 'The third item.'),
     },
     codeOnly: [
+      {
+        class: 'right-to-left',
+        disposition: 'unsupported',
+        description:
+          'RTL — logical properties throughout: the markers and the item indent sit at the inline start (the right), and a nested list indents from the right. Each item states its own marker rule. Figma members are drawn left to right.',
+      },
       {
         class: 'semantics',
         disposition: 'refused',
