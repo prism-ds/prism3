@@ -53,6 +53,12 @@
  * stretch never growing (`stretch = PACE_MS` in `pace.ts`), or capped at 150 ms → `throttle/build`, `throttle/update`;
  * a host held between the build and the update (2 s, then 30 ms in every timer callback) → still green, where it failed
  * `throttle/update` before (210 s for 5.7 s of work, the CI failure to the second).
+ * #4918, EACH WAIT BOUNDED: the update reads as throttled only at its last hand-back, so no wait took the throttled
+ * path and an extra 2 minutes on a hand-back taken while already throttled went unnoticed. `throttled` now records
+ * every wait's length and `throttle/update-wait` bounds each to a whole minute (60 s, hand-typed); `throttle/hand-back`
+ * drives `handBack` over its own clock (`HandBackClock`) to the throttled state and bounds the next hand-back, taken
+ * while already throttled, to the same whole minute. Mutation (#4918): `pace.ts` adding 2 minutes to `clock.wait`
+ * while `now` is true → `throttle/hand-back` fails by name.
  *
  * INDEPENDENCE (docs/34): the sets, the stage order, the 32 and the 50 ms are literals typed here; the written state is
  * read off the shims' own nodes and variables, never off the run's report.
@@ -77,6 +83,7 @@ import type { Node } from './component-shim';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import type { BrandInput } from '@prism3/engine';
 import { runApplyTheme, themePlans } from './src/apply-theme';
+import { handBack } from './src/pace';
 import { FileShim } from './file-shim';
 import { envelope, sendSnippet } from './agent-snippets';
 
@@ -544,25 +551,25 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
 // probe runs after it, on the same timer, and is not the run's). Before #4476 the build handed back at every chunk and
 // the update at every set and page, each a minute.
 {
-  const throttled = async (msg: unknown, kind: string): Promise<{ v: any; work: number; waited: number; waits: number; readings: any[] }> => {
+  const throttled = async (msg: unknown, kind: string): Promise<{ v: any; work: number; waited: number; waits: number; longest: number; readings: any[] }> => {
     // A fixed phase, half a minute past a whole minute (#4506): the first hand-back waits out the rest of the minute the
     // run started in, so a clock read off the real time made that first wait anything from 0 to 60 s, and the build's
     // wait (that partial minute, a minute to read throttling, and its settle probe's minute) brushed its bound on CI.
     // #4874: and no earlier build's settle probe is still ticking: its timers would land in this window as this run's.
     await settled();
     let t = Math.floor(realNow() / 60_000) * 60_000 + 30_000;
-    const s = { work: 0, waited: 0, waits: 0, frozen: false };
+    const s = { work: 0, waited: 0, waits: 0, longest: 0, frozen: false };
     Date.now = () => { t += STEP_MS; if (!s.frozen) s.work += STEP_MS; return t; };
     g.setTimeout = ((fn: () => void, ms?: number) => {
       const from = t;
       t = Math.floor((t + (ms ?? 0)) / 60_000) * 60_000 + 60_000;
-      if (!s.frozen) { s.waited += t - from; s.waits++; }
+      if (!s.frozen) { const wait = t - from; s.waited += wait; s.longest = Math.max(s.longest, wait); s.waits++; }
       return realTimeout(fn, 0);
     }) as unknown as typeof setTimeout;
     onPost = (m) => { if (m?.type === kind) s.frozen = true; };
     try {
       const v = await send(msg, [kind]);
-      return { v, work: s.work, waited: s.waited, waits: s.waits, readings: [...posted] };
+      return { v, work: s.work, waited: s.waited, waits: s.waits, longest: s.longest, readings: [...posted] };
     } finally { Date.now = realNow; g.setTimeout = realTimeout; onPost = null; }
   };
   const b = await throttled({ type: 'build-components', def: 'tag' }, 'component-result');
@@ -577,6 +584,11 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   ok(wroteAll(u.v) && u.waited <= 4 * u.work + 3 * 60_000,
     `throttle/update: the update waits within four times its work plus three minutes (waited ${Math.round(u.waited / 1000)} s in ${u.waits} waits for ${(u.work / 1000).toFixed(1)} s of work; ${u.v?.headline})`);
   ok(uLast?.throttled === true, `throttle/update-note: the update's last reading says throttled (${J(uLast)})`);
+  // #4918: every wait of the throttled update is bounded on its own, not only by the total. A whole-minute-aligned
+  // clock gives one 0 ms hand-back at most one whole minute (60 s, hand-typed), so an extra 2 minutes on any wait
+  // fails here by name.
+  ok(u.longest <= 60_000,
+    `#4918 throttle/update-wait: every wait of the throttled update is at most one whole minute (longest ${Math.round(u.longest / 1000)} s of ${u.waits} waits for ${(u.work / 1000).toFixed(1)} s of work; ${u.v?.headline})`);
   outOfDate();
   const h = await hashFor();
   clockOn(STEP_MS);
@@ -584,6 +596,31 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   clockOff();
   const fr = readings(posted);
   ok(wroteAll(f) && fr.length > 0 && !fr.some((m) => 'throttled' in m), `throttle/update-foreground: on a prompt host no update reading says throttled (${fr.filter((m) => 'throttled' in m).length} of ${fr.length})`);
+}
+// ── #4918: a hand-back taken while the run is already throttled stays within one whole minute ────────────────────────
+// The two windows above reach the throttled state only at their last hand-back, so no wait takes the throttled path.
+// This arm reads `handBack`'s own clock (`HandBackClock`) with the same minute-aligned timer model: two late hand-backs
+// (about 30 s, then 60 s) make it read as throttled, then 15 s of work (the throttled stretch's cap, hand-typed) lets a
+// hand-back through. Every wait is a whole minute or less; the waits here are literals typed in the test.
+{
+  let t = 30_000;
+  const waits: number[] = [];
+  const hand = handBack({
+    now: () => (t += STEP_MS),
+    wait: (ms: number) => {
+      const from = t;
+      t = Math.floor((t + ms) / 60_000) * 60_000 + 60_000;
+      waits.push(t - from);
+      return Promise.resolve();
+    },
+  });
+  t += 1_000; await hand();
+  t += 1_000; await hand();
+  const reached = hand.throttled;
+  t += 15_000; await hand();
+  const throttledWait = waits[2] ?? Infinity;
+  ok(reached && throttledWait <= 60_000,
+    `#4918 throttle/hand-back: a hand-back taken while already throttled waits at most one whole minute (waited ${Math.round(throttledWait / 1000)} s of ${waits.length} waits; throttled ${reached})`);
 }
 
 ok(await settled().then(() => telemetry === verdicts, () => false), `premise: every build's settle probe ended (${telemetry} of ${verdicts})`);
