@@ -593,8 +593,10 @@ ok(!specPanels().length, `specs/never on update: the Update that redrew the usag
 // the labels' anchor holds and only the panel, left behind, can say the set moved. With panels not added in Docs the
 // Update never draws a panel, so the read must not list the set for one (else it stays "moved" for good); with panels
 // added it lists it, and the run redraws the panel beside the set, after which it reads current. Positions typed here.
-// MUTATIONS: `drawDocPanel` writes no panel mark → `moved/panel marked`, `moved/panel due`; the panel half read whatever
-// the Docs switch says (`movedNow`'s `panels`) → `moved/panel off`.
+// MUTATIONS: `drawDocPanel` writes no panel mark → `moved/panel marked`; the panel half read whatever the Docs switch
+// says (`movedNow` passes `true`) → `moved/panel off`, `moved/census off`; the anchor half ungated → `moved/panel off`;
+// the census half ungated (`panelsAdded &&` removed in `movedSetsOf`) → `moved/census off`; the census read removed →
+// `moved/census due`.
 {
   const markOf = (): any => { try { return JSON.parse(String((set as any)?.getSharedPluginData?.('prism3', 'furniture-at') || 'null')); } catch { return null; } };
   // Every frame made from here on carries an id, as Figma's nodes do (this suite's shim runs without `identities`, which
@@ -618,6 +620,19 @@ ok(!specPanels().length, `specs/never on update: the Update that redrew the usag
   ok(labels.length > 0 && !(off?.state === 'due' && off?.reason === 'moved'),
     `moved/panel off: with panels not added, a set dragged from its panel alone is not read moved (${JSON.stringify(off)})`);
   ok(on?.state === 'due' && on?.reason === 'moved', `moved/panel due: with panels added, the same drag reads Badge due, moved (${JSON.stringify(on)})`);
+  // THE CENSUS HALF (#5012 re-review should-fix @ 6c88db58), the path for a file drawn before #5012: the set's mark is
+  // cleared of its panel, so only the census (the live panel against where its set puts it) can say the set moved. The
+  // same switch gates it: not added, current; added, moved.
+  const { panel: _drawn, ...noPanel } = markOf() ?? {};
+  (set as any).setSharedPluginData('prism3', 'furniture-at', noPanel.furniture ? JSON.stringify(noPanel) : '');
+  panelsOff();
+  const censusOff = await badgeDue();
+  panelsOn();
+  const censusOn = await badgeDue();
+  ok(!markOf()?.panel && !(censusOff?.state === 'due' && censusOff?.reason === 'moved'),
+    `moved/census off: with no panel mark and panels not added, the census does not read Badge moved (${JSON.stringify(censusOff)})`);
+  ok(censusOn?.state === 'due' && censusOn?.reason === 'moved',
+    `moved/census due: with no panel mark and panels added, the census reads Badge due, moved (${JSON.stringify(censusOn)})`);
   const check5 = await runAction((sink) => ACTIONS.updateComponents('badge', null, undefined, undefined, sink as never));
   const pre5 = check5.data.find((d) => (d.update as { mode?: string })?.mode === 'preview')?.update as { previewHash?: string } | undefined;
   await runAction((sink) => ACTIONS.updateComponents('badge', pre5?.previewHash ?? null, undefined, undefined, sink as never));
