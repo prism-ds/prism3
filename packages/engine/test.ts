@@ -949,9 +949,10 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
   ok(JSON.stringify([lev('harbor-light'), lev('harbor-dark')]) === '[["display","title"],["display","title"]]' && !r.dropped.some((d) => d.field.startsWith('typography.italicDefault')),
     `#5348(a): an added brand's italic default becomes its modes' modeLevers.<mode>.italicDefault, and is not named as dropped (${JSON.stringify({ light: lev('harbor-light'), dark: lev('harbor-dark'), dropped: r.dropped.filter((d) => d.field.startsWith('typography.italicDefault')) })})`);
   const T = (buildTree(brandTheme(r.input)).tree as any).pds3?.type;
+  // Since #5384 prism3's headings ship `max` alone, so their leaves are `…/max`.
   const styleIn = (leaf: any, mode: string | null): unknown => (mode ? leaf?.$extensions?.prism3?.modes?.[mode]?.$value : leaf?.$value)?.fontStyle;
-  ok(styleIn(T?.display?.['3xl']?.default, 'harbor-light') === 'italic' && styleIn(T?.title?.lg?.default, 'harbor-dark') === 'italic' && styleIn(T?.title?.lg?.default, null) === undefined,
-    `#5348(a) the file compiles it: display and title are italic in harbor's modes and upright in the file's own (${JSON.stringify([styleIn(T?.display?.['3xl']?.default, 'harbor-light'), styleIn(T?.title?.lg?.default, 'harbor-dark'), styleIn(T?.title?.lg?.default, null)])})`);
+  ok(styleIn(T?.display?.['3xl']?.max, 'harbor-light') === 'italic' && styleIn(T?.title?.lg?.max, 'harbor-dark') === 'italic' && styleIn(T?.title?.lg?.max, null) === undefined,
+    `#5348(a) the file compiles it: display and title are italic in harbor's modes and upright in the file's own (${JSON.stringify([styleIn(T?.display?.['3xl']?.max, 'harbor-light'), styleIn(T?.title?.lg?.max, 'harbor-dark'), styleIn(T?.title?.lg?.max, null)])})`);
   // (b) A category the file pairs with -italic variants stays upright in the mode, and is named.
   const rb = addBrandAsModes(prism3, { ...harbor, typography: { ...harbor.typography, italicDefault: ['display', 'body'] } } as BrandInput);
   ok(JSON.stringify(rb.input.modeLevers?.['harbor-light']?.italicDefault) === '["display"]' && rb.dropped.some((d) => d.field === 'typography.italicDefault.body'),
