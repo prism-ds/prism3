@@ -34,7 +34,7 @@
 import type { BrandInput, BrandInputAuthored, ModeLevers, Role, SurfaceMode } from './theme-types';
 import { ALL_MODES } from './theme-types';
 import type { TypeGroup, TypographyInput, WeightRoleName } from './theme-type';
-import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, WEIGHT_ROLE_DEFAULT, PER_MODE_SIZE_GROUPS } from './theme-type';
+import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, WEIGHT_ROLE_DEFAULT, PER_MODE_SIZE_GROUPS, deriveFamilies } from './theme-type';
 import { BUILTIN_CURVES, EASING_ROLE_DEFAULTS, buildMotion, fileDurationSteps, snapToStep, type MotionPersonality } from './theme-motion';
 import { resolveHexAnchors } from './hex-anchors';
 import { resolveVocabulary } from './vocabulary';
@@ -333,8 +333,11 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const italicOf = (y: TypographyInput): TypeGroup[] => TYPE_GROUPS.filter((g) => Array.isArray(y.italicDefault) && y.italicDefault.includes(g));
   const italicH = italicOf(yH);
   if (!same(italicOf(yI), italicH)) {
+    // The engine's own test of "the file binds a face for it" (`theme-brand.ts`), so an omitted `code` (bound only
+    // when named, #4806) is held as a `null` one is (review of #5513).
+    const boundH = new Set(deriveFamilies(yH.families).map((b) => b.group));
     const italicHeld = italicOf(yI).filter((g) => {
-      const why = yH.families?.[g] === null ? 'the file ships no face for this category'
+      const why = !boundH.has(g) ? 'the file ships no face for this category'
         : (yH.italics ?? []).includes(g) ? "upright: the file pairs this category with -italic variants (typography.italics)"
         : Object.values(yH.faces?.[g] ?? {}).some(Boolean) ? "upright: the file pins this category's faces (typography.faces)" : '';
       if (why) drop(`typography.italicDefault.${g}`, why);

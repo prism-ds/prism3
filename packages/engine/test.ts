@@ -963,6 +963,19 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
   // (d) Equal lists write nothing.
   ok(addBrandAsModes({ ...prism3, typography: { ...prism3.typography, italicDefault: ['display', 'title'] } } as BrandInput, italicHarbor).input.modeLevers?.['harbor-light']?.italicDefault === undefined,
     '#5348(d): the same italic default as the file\'s writes no lever');
+  // (e) A category the file binds no face for stays upright and is named, an OMITTED `code` included: since #4806 `code`
+  // is bound only when named, and harbor names none (review of #5513). The merged file must build.
+  const re = addBrandAsModes(harbor, { ...prism3, typography: { ...prism3.typography, italicDefault: ['code'] } } as BrandInput);
+  const buildErr = (x: BrandInput): string => { try { brandTheme(x); return ''; } catch (e) { return (e as Error).message; } };
+  ok(re.input.modeLevers?.['prism3-light']?.italicDefault === undefined && re.dropped.some((d) => d.field === 'typography.italicDefault.code') && buildErr(re.input) === '',
+    `#5348(e): a category the file binds no face for (an omitted code family) is left out of the mode's list and named, and the file builds (${JSON.stringify({ lever: re.input.modeLevers?.['prism3-light']?.italicDefault, dropped: re.dropped.filter((d) => d.field.startsWith('typography.italicDefault')), threw: buildErr(re.input) })})`);
+  // (f) A category the file pins a face on stays upright and is named, and the merged file builds. The file is harbor
+  // with its display face pinned (Inter, the default display face, at harbor's one display role, strong): prism3 can't
+  // be the file here, since its own Brand B modes set display italic and the engine refuses that pin on it already.
+  const pinned = { ...harbor, typography: { ...harbor.typography, faces: { display: { strong: { family: 'Inter', style: 'Bold' } } } } } as BrandInput;
+  const rf = addBrandAsModes(pinned, { ...prism3, typography: { ...prism3.typography, italicDefault: ['title', 'display'] } } as BrandInput);
+  ok(JSON.stringify(rf.input.modeLevers?.['prism3-light']?.italicDefault) === '["title"]' && rf.dropped.some((d) => d.field === 'typography.italicDefault.display') && buildErr(rf.input) === '',
+    `#5348(f): a category the file pins a face on is left out of the mode's list and named, and the file builds (${JSON.stringify({ lever: rf.input.modeLevers?.['prism3-light']?.italicDefault, dropped: rf.dropped.filter((d) => d.field.startsWith('typography.italicDefault')), threw: buildErr(rf.input) })})`);
 }
 
 // ── #2227 / #2239 — A CONTRAST FLOOR IS A STEP A PAGE GROUND SITS ON (owner Q57 A) ──────────────────────
