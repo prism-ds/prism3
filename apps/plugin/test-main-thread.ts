@@ -24,7 +24,7 @@
  *   · `searchComponents` dropped from `run-read.ts`'s page search → `#4160 a component search runs with hidden instance
  *     children skipped`; `onlyComponents` admitting any type → `#4160 an instance search runs with them read`; the
  *     `finally` dropped → `#4160 a search that throws puts the flag back`;
- *   · `materializeForBrand` put back in `updateTargets`' loop, or its `await tick()` dropped (`main.ts`) → `#4237 …`.
+ *   · `materializeForBrand` put back in `updateTargets`' loop, or either `await tick()` dropped (`main.ts`) → `#4237 …`.
  */
 import { EXAMPLE_BRANDS_JSON as exampleBrands, brandTheme, buildTree, type BrandInput } from '@prism3/engine';
 import {
@@ -138,7 +138,10 @@ console.log('\n#4237 updateTargets');
   const loop = body.slice(body.indexOf('for (const d of defs)'));
   ok(at >= 0 && /const materialize = materializerFor\(brandInput\);/.test(body) && !/materializeForBrand\(/.test(body),
     `#4237 updateTargets works out the brand's levers once, before its loop (${at < 0 ? 'not found' : /materializeForBrand\(/.test(body) ? 'materializeForBrand in the body' : 'ok'})`);
-  ok(/^for \(const d of defs\) \{\s*await tick\(\);/.test(loop) && /const tick = pacer\(breathe\);/.test(body),
+  // #3354: the tick is the run's throttle-aware hand-back (`handBack`, #4476), a parameter defaulting to a fresh one, and
+  // it is taken after each member projected as well as at each set (the pacing itself: `check/target-paced`).
+  ok(/^for \(const d of defs\) \{\s*await tick\(\);/.test(loop) && /tick: \(\) => Promise<void> = handBack\(\)\)/.test(body)
+    && /figmaAnatomyMembers\([^)]*\)\) \{ plans\.push\(p\); await tick\(\); \}/.test(loop),
     '#4237 updateTargets hands the thread back once PACE_MS of projection has run');
   const callers = [...mn.matchAll(/(\bawait )?updateTargets\(/g)].filter((m) => mn.slice(m.index - 30, m.index).includes('= '));
   ok(callers.length === 4 && callers.every((m) => !!m[1]), `#4237 every caller awaits updateTargets (${callers.length} callers)`);
