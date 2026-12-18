@@ -360,6 +360,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 |  | contained, inline | badge |
 |  | inline, standalone | link |
 | surface | default, inverse | button, button-destructive, button-neutral, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, focus-ring, icon-button, icon-button-destructive, icon-button-neutral, link |
+| title | both, description, none, title | dialog |
 | tone | danger, info, neutral, success, warning | badge, banner |
 |  | brand, danger, info, inherit, primary, secondary, success, tertiary, warning | icon |
 |  | interactive, neutral | link |

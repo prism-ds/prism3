@@ -4739,6 +4739,81 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     `slider header band (#5441): at none the field is exactly as tall as the control, with no band above the track, on all 10 members (${bandOff.length} off — ${bandOff[0] ?? 'none'})`);
 }
 
+// ---- THE DIALOG'S TITLE (owner decision Q5475.2 A, 2026-12-16, #5475) ----------------------------------------
+// One `title` variant property, `title | both | description | none`, in place of the `show title` and `description`
+// switches, as the slider's header (#5441) and Textarea's footer (#5424) replaced theirs. The defect held here: with
+// both switches off the title box kept a band beside the close (on the host a frame whose children are all hidden keeps
+// its size, which the shim models under `layoutModel`).
+//
+// Driven through the REAL executor, dependency-first into one live file, with `layoutModel` on. ORACLES AUTHORED
+// HERE (docs/34): the four values and the panel names are typed from the owner's decision and its readings; the band
+// is worked from the measured nodes (the close's own height), never read off the def or the plan.
+//
+// The mutations each arm exists to catch, by name: the title box built at `none` too (its `presentWhen` dropped) fails
+// `dialog title layers`; the description drawn at `title` (its `presentWhen` widened) fails `dialog title layers`; the
+// two switches put back fails `dialog title property`; the text property left as `title` fails `dialog title property`.
+{
+  const dialog = componentDefs.find((d) => d.id === 'dialog')!;
+  const TITLES = ['title', 'both', 'description', 'none'];
+  const find = (n: Node | undefined, name: string): Node | undefined => {
+    if (!n) return undefined;
+    if (n.name === name) return n;
+    for (const c of (n.children as Node[] | undefined) ?? []) { const f = find(c, name); if (f) return f; }
+    return undefined;
+  };
+  // The centered column: the four footers by the four titles — 16 members.
+  const defs = componentDefs;
+  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP }).filter((p) => d.id !== 'dialog' || (p.coord as Record<string, string> | undefined)?.placement === 'center');
+  const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
+  const f = fullFor(all);
+  const page: Page = { children: [] };
+  const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true });
+  const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
+  await prebuildDependencies(dialog, { defs, project, host: shim as any, build });
+  const r = await build(dialog);
+  const set = page.children.find((c) => c.name === 'dialog' && c.type === 'COMPONENT_SET') as Node | undefined;
+  const members = ((set?.children as Node[] | undefined) ?? []);
+  const titleOf = (m: Node) => /(?:^|, )title=([a-z]+)/.exec(m.name as string)?.[1];
+
+  const pdefs = ((set as any)?.componentPropertyDefinitions ?? {}) as Record<string, { type: string; variantOptions?: string[]; defaultValue?: unknown }>;
+  const named = (name: string) => Object.keys(pdefs).filter((k) => k.split('#')[0] === name);
+  const tkey = named('title');
+  const perValue = TITLES.map((v) => members.filter((m) => titleOf(m) === v).length);
+  const switches = ['show title', 'description', '↳ show title', '↳ description'].filter((n) => named(n).some((k) => pdefs[k].type === 'BOOLEAN'));
+  const text = named('↳ title text');
+  ok(r.misses.length === 0 && tkey.length === 1 && pdefs[tkey[0]].type === 'VARIANT'
+    && JSON.stringify([...(pdefs[tkey[0]].variantOptions ?? [])].sort()) === JSON.stringify([...TITLES].sort())
+    && perValue.every((n) => n === 4) && switches.length === 0
+    && text.length === 1 && pdefs[text[0]].type === 'TEXT' && pdefs[text[0]].defaultValue === 'Dialog title',
+    `dialog title property (#5475): the set has one property named 'title', a VARIANT valued ${TITLES.join(', ')}, 4 centered members at each; no 'show title' or 'description' switch; the title's text is the TEXT property '↳ title text', a child of the header switch (${JSON.stringify(tkey.map((k) => pdefs[k]))}; ${perValue.join('/')}; switches [${switches.join(', ')}]; text [${text.join(', ')}]; misses ${r.misses[0] ?? 'none'})`);
+
+  // What each value draws, and nothing more: no layer in the title box is hidden, at any value.
+  const DRAWS: Record<string, string[]> = { title: ['title'], both: ['title', 'description'], description: ['description'], none: [] };
+  const hidden = (n: Node): string[] => [...(n.visible === false ? [String(n.name)] : []), ...((n.children as Node[] | undefined) ?? []).flatMap(hidden)];
+  const layersOff: string[] = [];
+  for (const m of members) {
+    const v = titleOf(m)!;
+    const box = find(find(m, 'header'), 'titleBox');
+    const drawn = ['title', 'description'].filter((n) => find(box, n));
+    const hid = box ? hidden(box) : [];
+    if (JSON.stringify(drawn) !== JSON.stringify(DRAWS[v]) || (v === 'none') !== !box || hid.length)
+      layersOff.push(`${m.name}: draws [${drawn.join(', ')}], title box ${box ? 'built' : 'absent'}, hidden [${hid.join(', ')}]`);
+  }
+  ok(members.length === 16 && layersOff.length === 0,
+    `dialog title layers (#5475): none builds no title box; title draws the title, description the description, both the two; no layer in the title box is hidden, on all 16 members (${layersOff.length} off — ${layersOff[0] ?? 'none'})`);
+
+  // No band: at none, the header holds the close alone and is exactly as tall as it.
+  const near = (a: number, c: number) => Math.abs(a - c) < 1e-6;
+  const bandOff: string[] = [];
+  for (const m of members.filter((x) => titleOf(x) === 'none')) {
+    const head = find(m, 'header'), close = find(head, 'close');
+    if (!head || !close) { bandOff.push(`${m.name}: incomplete`); continue; }
+    if (!near(head.height as number, close.height as number)) bandOff.push(`${m.name}: header ${head.height}, close ${close.height}`);
+  }
+  ok(perValue[3] === 4 && bandOff.length === 0,
+    `dialog title band (#5475): at none the header is exactly as tall as the close, with no band beside it, on all 4 members (${bandOff.length} off — ${bandOff[0] ?? 'none'})`);
+}
+
 // ---- THE FIELD FAMILY'S TEXT LAYERS AND INK BY STATE (owner decisions, 2026-09-25 and 2026-09-26) ------
 // Option C: two text layers, each driven by its own TEXT property. The `placeholder` layer shows at rest,
 // hover, focus-visible and disabled, in `text.secondary` (the disabled ink at disabled); the `value` layer
@@ -5846,16 +5921,19 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     const set = page.children.find((c) => c.type === 'COMPONENT_SET' && c.name === project(def)[0].component) as Node | undefined;
     const members = (set?.children ?? []) as Node[];
     const titleOf = (m: Node): Node | undefined => ((m.findAll as ((p: (n: Node) => boolean) => Node[]) | undefined)?.((n) => n.type === 'TEXT' && n.name === 'title') ?? [])[0];
+    // The members at title=description and none draw no title (#5475), so only the titled ones are read.
+    const titled = members.filter((m) => titleOf(m));
     return {
       read: members.length,
-      styles: [...new Set(members.map((m) => String(titleOf(m)?._textStyleId ?? '').replace(/^S:/, '')))],
+      titled: titled.length,
+      styles: [...new Set(titled.map((m) => String(titleOf(m)?._textStyleId ?? '').replace(/^S:/, '')))],
       misses: run.misses.filter((m) => /textStyle/.test(m)),
     };
   };
   for (const [size, want] of [[undefined, 'label/lg/emphasis'], ['medium', 'label/md/emphasis'], ['small', 'label/sm/emphasis']] as const) {
     const got = await titles(size ? { ...aurora, dialogTitleSize: size } as BrandInput : aurora);
-    ok(got.read === 16 && JSON.stringify(got.styles) === JSON.stringify([want]) && got.misses.length === 0,
-      `#2958 dialog title reads back: at ${size ?? 'unset (Large)'}, all ${got.read} of 16 members (#3392 A) bind the title to ${want}, a style the brand emits (${got.styles.join(', ')}; misses: ${got.misses.slice(0, 2).join('; ') || 'none'})`);
+    ok(got.read === 64 && got.titled === 32 && JSON.stringify(got.styles) === JSON.stringify([want]) && got.misses.length === 0,
+      `#2958 dialog title reads back: at ${size ?? 'unset (Large)'}, all ${got.titled} of the 32 titled members of 64 (#3392 A, #5475) bind the title to ${want}, a style the brand emits (${got.styles.join(', ')}; misses: ${got.misses.slice(0, 2).join('; ') || 'none'})`);
   }
 }
 

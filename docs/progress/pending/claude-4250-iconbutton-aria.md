@@ -7,7 +7,7 @@
 - The group reaches `components.ai.json`, the defs export (`prism3-component-defs/1.10`), the component docs (`prism3-component-docs/1.5`, where the Required column reads "one of `aria-label` or `aria-labelledby`"), the Specs extension and the component contract.
 
 **The contract classes a choice as a group.**
-- A required prop loosened into a choice is MINOR, so this change is 5.5.0 → 5.6.0.
+- A required prop loosened into a choice is MINOR, so this change is 5.6.0 → 5.7.0.
 - A new choice over props that were free is MAJOR: a new requirement.
 - A prop joining a choice is MINOR; a prop leaving one is MAJOR; a choice removed is MINOR.
 - `CONTRACT_VERSION` doesn't move.

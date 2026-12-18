@@ -1758,6 +1758,12 @@
           "stacked",
           "fill",
           "none"
+        ],
+        "title": [
+          "title",
+          "both",
+          "description",
+          "none"
         ]
       },
       "props": [
@@ -7538,6 +7544,19 @@
           "icon-button-destructive",
           "icon-button-neutral",
           "link"
+        ]
+      }
+    ],
+    "title": [
+      {
+        "values": [
+          "both",
+          "description",
+          "none",
+          "title"
+        ],
+        "components": [
+          "dialog"
         ]
       }
     ],

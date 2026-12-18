@@ -11579,6 +11579,15 @@
             "none"
           ],
           "kind": "authoring"
+        },
+        "title": {
+          "values": [
+            "title",
+            "both",
+            "description",
+            "none"
+          ],
+          "kind": "authoring"
         }
       },
       "accessibility": {

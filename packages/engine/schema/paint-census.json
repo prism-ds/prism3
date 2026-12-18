@@ -579,14 +579,14 @@
     },
     "dialog": {
       "set": {
-        "members": 16,
-        "assignments": 64,
-        "sha256": "0180e1f5ec7c8b763421f3c1a576ac7fa4a2aa3e390d4b4319c2dba83a03e2ce"
+        "members": 64,
+        "assignments": 192,
+        "sha256": "df0a00c01afd8b8087ec1160a01a0c053426cbc9c945e132800b67c575c06d06"
       },
       "grid": {
-        "members": 16,
-        "assignments": 64,
-        "sha256": "45ae2ae9d9e1064488bc7aedc7694bc9f41094d540330f7254240966aa958235"
+        "members": 64,
+        "assignments": 192,
+        "sha256": "9b7fe46492e331538158555fc75915463f76730689545af00aeb92b54029cf2c"
       }
     },
     "password-field": {
