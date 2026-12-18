@@ -20,6 +20,7 @@
  * combination is caught and surfaced with the last-good render preserved.
  */
 import { EXAMPLE_DESCRIPTIONS, brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, deref, subNode, numOf, remPxOf, familyOf, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
+import { paced } from './download-pacing';
 import { componentSpecsFileNames, loadComponentSpecsExporter } from './state/component-specs-export';
 import { hostCommit, type CheckedSetView, type HostCommit } from './write-adapter';
 import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type HostSession, type OpKey } from './state/host-session';
@@ -1418,13 +1419,16 @@ subscribe('origin', syncLeaving);
  *  file's ids, and the name stays free of a file's or a client's name wherever the copy goes. */
 const MANIFEST_FILE = 'component-manifest.json';
 
-/** Trigger a client-side file download (Blob → object URL → anchor click). */
+/** Trigger a client-side file download (Blob → object URL → anchor click). Paced (`download-pacing.ts`, #4508): Chromium
+ *  drops downloads past 10 in a burst without an error, so a larger set starts over a few seconds instead. */
 const download = (filename: string, text: string, mime: string): void => {
-  const url = URL.createObjectURL(new Blob([text], { type: mime }));
-  const a = document.createElement('a');
-  a.href = url; a.download = filename;
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+  void paced(() => {
+    const url = URL.createObjectURL(new Blob([text], { type: mime }));
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  });
 };
 
 // L-11: a design.md pasted with a bare numeric `id:` (e.g. `id: 2026`) parses `id` as a
@@ -1455,8 +1459,8 @@ const exportDesignMd = (): void => { const b = briefInput(); if (b) download(`${
  *  committed base + overlay files, which `test:export-parity` holds in both hosts. The single-file tree is never
  *  written: it keeps every mode but the default inside `$extensions`, so it is internal (`export-settings.ts`).
  *
- *  The set, and a split, write several files, which browsers deliver as several downloads. Not zipped: a zip needs
- *  a dependency (the engine is dependency-free, and jszip lives in TokenPress for reasons of its own),
+ *  The set, and a split, write several files, which browsers deliver as several downloads, paced under Chromium's
+ *  burst cap (#4508). Not zipped yet: owner decision #2425 A asks for a zip once there is more than one file (#4303),
  *  and the file list in the dialog is what makes the count expected rather than surprising. */
 const exportTokens = (): void => {
   ensureThemeFresh();                   // #1196 — re-resolve if the namespace drifted since the last rebuild, so the tree's root and its refs agree

@@ -8034,6 +8034,9 @@ arm: {
   const wrDark = pmTree.core.font['weight-role'].strong.$extensions.prism3.modes?.dark;
   ok(!!wrDark && wrDark.$value === `{${root}.core.font.weight.500}` && wrDark.weight === 500,
     `D-typo(b): dark weight override → weight-role.strong modes.dark aliases font.weight.500 (got ${wrDark?.$value})`);
+  // #5530: the mode entry carries its provenance, as the base leaf and the family overrides do. Typed here: the path.
+  ok(wrDark?.aliasOf === `${root}.core.font.weight.500`,
+    `#5530 D-typo(b): the weight-role mode override records aliasOf font.weight.500, so the overlay has provenance to copy (got ${wrDark?.aliasOf})`);
   ok(pmTree.core.font['weight-role'].strong.$value === baseTree.core.font['weight-role'].strong.$value,
     `D-typo(b): light canonical weight-role.strong $value is unchanged (${pmTree.core.font['weight-role'].strong.$value})`);
   ok(!!pmTree.core.font.weight['500'], 'D-typo(b): the font.weight.500 primitive EXISTS (weightsRef union) so the per-mode alias resolves — 500 is role-owned by nothing, so this fails if the union is dropped');
@@ -9129,6 +9132,36 @@ arm: {
   const narrow = gapPx.filter(([, px]) => px === undefined || px < 8);
   ok(gapPx.length === 7 && narrow.length === 0,
     `tag group spacing is at least 8px in all ${gapPx.length} builds${narrow.length ? ` — ${narrow.map(([b, px]) => `${b} ${px ?? 'unresolved'}`).join('; ')}` : ''}`);
+
+  // FIELD MESSAGE STATUS PREFIX (#4003, owner decision Q-4003 A, 2026-12-17). The status icon is aria-hidden, so the def owes
+  // a visually hidden prefix per non-default status, each a translatable prop default. The words are the owner's, typed here.
+  {
+    const fm = componentDefs.find((d) => d.id === 'field-message');
+    const WANT: [string, string][] = [['errorPrefix', 'Error:'], ['warningPrefix', 'Warning:'], ['successPrefix', 'Success:']];
+    const got = WANT.map(([name, word]) => {
+      const p = fm?.props.find((x) => x.name === name);
+      return { name, ok: !!p && p.type === 'string' && p.default === word && p.required === false };
+    });
+    ok(!!fm && got.every((g) => g.ok), `#4003 field message: a translatable string prop per non-default status, defaulting to "Error:", "Warning:", "Success:" (${got.map((g) => `${g.name} ${g.ok ? 'ok' : 'wrong'}`).join(', ')})`);
+    const aria = fm?.accessibility.aria ?? '';
+    const prefixEntry = (fm?.anatomy?.codeOnly ?? []).some((e) => e.class === 'semantics' && /status prefix/.test(e.description) && /visually hidden/.test(e.description));
+    ok(/visually hidden prefix/.test(aria) && /errorPrefix/.test(aria) && /warningPrefix/.test(aria) && /successPrefix/.test(aria) && prefixEntry,
+      `#4003 field message: the aria line names the three prefix props, and a semantics code-only entry holds the hidden prefix (aria ${/errorPrefix/.test(aria) ? 'names them' : 'does not name them'}; entry ${prefixEntry ? 'present' : 'missing'})`);
+  }
+
+  // SEGMENTED CONTROL SELECTED STATE (#4004, owner decision Q-4004 A, 2026-12-17). The view behavior marks the selected
+  // button aria-pressed="true" and the others "false", as Tag.Group does, because aria-current is for the current item in a
+  // set (a page, a step) and some screen readers stay silent on it for a button. The literals below are the decision.
+  {
+    const strings = (v: unknown): string[] => typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
+    const sc = componentDefs.find((d) => d.id === 'segmented-control');
+    const seg = componentDefs.find((d) => d.id === 'segmented-control-segment');
+    const shipped = strings([sc, seg]).join('\n');
+    ok(!!sc && !!seg && !/aria-current/.test(shipped) && !/do not announce/.test(shipped),
+      `#4004 segmented control: no shipped line marks the selected option with aria-current or says screen readers may not announce it (${/aria-current/.test(shipped) ? 'aria-current present' : 'none'})`);
+    ok(/aria-pressed="true"/.test(sc?.accessibility.role ?? '') && /aria-pressed="false"/.test(sc?.accessibility.role ?? '') && /aria-pressed/.test(seg?.accessibility.role ?? ''),
+      `#4004 segmented control: the view behavior's role line has the selected button aria-pressed="true" and the others "false" (${(sc?.accessibility.role ?? '').slice(0, 110)})`);
+  }
 
   // TAG.GROUP (#1739, owner 2026-11-18: A, A, A), each decision held against a literal from the decision, never read off
   // the def. (1) Multiple selection as pressed toggle buttons; (2) overflow wraps, no "+N more"; (3) a set holding a row
@@ -25543,6 +25576,13 @@ arm: {
           && !all(p.root).some((n) => n.nestTarget === 'link'));
       });
       ok(curOff.length === 0, `#2666 breadcrumbs/current (calls 2 A, 4 A, 5 A): the current page is "Current page" text in color/text/primary at body/<rung>/default, with no link in its member${curOff.length ? ` — OFF: ${curOff.map((p) => `${p.kind}/${p.size}`).join(', ')}` : ''}`);
+      // #3054 (owner decision 2026-11-20): the item's TEXT property labels only the current page (an ancestor's text is
+      // the nested Link's own `label`), so its panel name says so. Read from each member's text binding, against the
+      // literal name, and the rename is in the ledger so an update renames it in place.
+      const labelRefs = itemPlans.flatMap((p) => all(p.root).map((n) => (n as { propertyRef?: { field: string; prop: string } }).propertyRef).filter((r) => r?.field === 'characters').map((r) => `${p.kind}:${r!.prop}`));
+      ok(JSON.stringify([...new Set(labelRefs)]) === '["current:current page label"]'
+        && COMPONENT_RENAMES.some((r) => r.def === 'breadcrumb-item' && r.kind === 'property-rename' && r.from === 'label' && r.to === 'current page label'),
+        `#3054 breadcrumb-item: the current page's text is the panel property 'current page label', on the current kind only, renamed in place from 'label' (${JSON.stringify([...new Set(labelRefs)])})`);
 
       // THE SEPARATOR (call 6 A, Q382 A): after every step but the current one, the last child of its row, ONE nested
       // `_breadcrumb-separator` in the member's own separator look; the current page nests none.
@@ -47877,6 +47917,17 @@ arm: {
   const ROW_PROPS: [string, string][] = [['checkbox-row', 'disabled'], ['radio-row', 'disabled'], ['radio-row', 'readOnly'], ['switch-row', 'disabled']];
   const rowBad = ROW_PROPS.filter(([id, n]) => shapeOf(id, n) !== BOOL_OFF).map(([id, n]) => `${id}.${n}: ${shapeOf(id, n)}`);
   ok(rowBad.length === 0, `Q351 A row props: Checkbox.Row, Radio.Row and Switch.Row each carry disabled, and Radio.Row readOnly, as a real boolean defaulting false (${rowBad.join('; ') || 'all 4'})`);
+  // #4016 (owner decision Q-CR1 A): a standalone consent line needs name, id and required, restated in Text field's shapes.
+  const CR_FORM: Record<string, string> = {
+    name: JSON.stringify({ type: 'string', required: false }),
+    id: JSON.stringify({ type: 'string', required: false }),
+    required: BOOL_OFF,
+  };
+  const crBad = Object.entries(CR_FORM).filter(([n, want]) => shapeOf('checkbox-row', n) !== want).map(([n]) => `${n}: ${shapeOf('checkbox-row', n)}`);
+  ok(crBad.length === 0, `#4016 checkbox row form props: Checkbox.Row restates name, id and required in Text field's shapes (${crBad.join('; ') || 'all 3'})`);
+  const cgRequired = propsOf('checkbox-group').find((p) => p.name === 'required')?.description ?? '';
+  ok(/a row inside a group never sets its own required/.test(cgRequired) && !/never owns its own required/.test(cgRequired),
+    '#4016 checkbox group required: the line agrees with the Row now declaring required (a row inside a group never sets its own)');
 }
 
 // ---- #3506 (owner Q142 A on #3408): THE EMISSION CARRIES EVERY CORNER, STROKE, FOCUS-RING AND MOTION BINDING ----
