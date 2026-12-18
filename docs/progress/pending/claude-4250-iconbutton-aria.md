@@ -7,9 +7,11 @@
 - The group reaches `components.ai.json`, the defs export (`prism3-component-defs/1.10`), the component docs (`prism3-component-docs/1.5`, where the Required column reads "one of `aria-label` or `aria-labelledby`"), the Specs extension and the component contract.
 
 **The contract classes a choice as a group.**
-- A required prop loosened into a choice is MINOR, so this change is 5.6.0 → 5.7.0.
-- A new choice over props that were free is MAJOR: a new requirement.
-- A prop joining a choice is MINOR; a prop leaving one is MAJOR; a choice removed is MINOR.
+- A choice means exactly one prop, so an existing prop that lands in one can break a consumer who set two.
+- A required prop loosened into a choice whose other props are all new is MINOR, so this change is 5.6.0 → 5.7.0.
+- A new choice over existing props is MAJOR: a new requirement, or props a consumer may set together.
+- A new prop joining a choice is MINOR. An existing prop joining one is MAJOR, and so is a prop leaving one.
+- A choice renamed with the same props is MINOR, and so is a choice removed.
 - `CONTRACT_VERSION` doesn't move.
 
 **The arms.** In `packages/engine/test.ts`, all labeled `#4250`:
