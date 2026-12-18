@@ -278,7 +278,7 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
     // added brands: the file's own brand's faces are what every write step's font preload already loads and names.
     const fontGroups = new Map<string, string[]>();
     const own = p.brandPlan[0]?.modes[0];
-    for (const f of brandFacesByBrand(p.brandPlan, p.textPlan).filter((x) => x.brand !== own)) {
+    for (const f of brandFacesByBrand(p.brandPlan, p.textPlan).filter((x) => x.brand !== own && !x.transient)) {
       const k = JSON.stringify([f.brand, f.family]);
       const g = fontGroups.get(k) ?? [f.brand, f.family];
       if (!g.slice(2).includes(f.style)) g.push(f.style);
