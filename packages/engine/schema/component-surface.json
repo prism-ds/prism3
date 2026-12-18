@@ -440,7 +440,7 @@
     },
     "field-message": {
       "members": 4,
-      "sha256": "56070259232e4489c60885b72ec06d416b9d23b61d4add588728d848dc6b0d52",
+      "sha256": "feb3a3150806e3ffcf3673983a04c546ab988981e8c7f49e30e73bb8266a731f",
       "properties": [
         "message:TEXT"
       ]
@@ -796,9 +796,9 @@
     },
     "breadcrumb-item": {
       "members": 10,
-      "sha256": "3601663b1ef77d9dcccf0398203e3d747b09b2053ed11ad32f41976ffe31922d",
+      "sha256": "c5e801fe702f3532c4829ce9b062123966ad496a170347aba0bd571e07633ee0",
       "properties": [
-        "label:TEXT"
+        "current page label:TEXT"
       ]
     },
     "breadcrumbs": {

@@ -1398,6 +1398,16 @@
           "name": "value"
         },
         {
+          "name": "name"
+        },
+        {
+          "name": "id"
+        },
+        {
+          "name": "required",
+          "default": false
+        },
+        {
           "name": "disabled",
           "default": false
         },
@@ -1974,6 +1984,18 @@
         },
         {
           "name": "message"
+        },
+        {
+          "name": "errorPrefix",
+          "default": "Error:"
+        },
+        {
+          "name": "warningPrefix",
+          "default": "Warning:"
+        },
+        {
+          "name": "successPrefix",
+          "default": "Success:"
         },
         {
           "name": "icon"
@@ -8488,6 +8510,12 @@
         ]
       }
     ],
+    "errorPrefix": [
+      {
+        "id": "field-message",
+        "default": "Error:"
+      }
+    ],
     "expanded": [
       {
         "id": "nav-item"
@@ -8747,6 +8775,9 @@
     "id": [
       {
         "id": "card-number-field"
+      },
+      {
+        "id": "checkbox-row"
       },
       {
         "id": "code-input"
@@ -9420,6 +9451,9 @@
         "id": "checkbox-group"
       },
       {
+        "id": "checkbox-row"
+      },
+      {
         "id": "code-input"
       },
       {
@@ -10059,6 +10093,10 @@
       },
       {
         "id": "checkbox-group",
+        "default": false
+      },
+      {
+        "id": "checkbox-row",
         "default": false
       },
       {
@@ -11030,6 +11068,12 @@
         "default": false
       }
     ],
+    "successPrefix": [
+      {
+        "id": "field-message",
+        "default": "Success:"
+      }
+    ],
     "suffix": [
       {
         "id": "text-field"
@@ -11665,6 +11709,12 @@
     "valueText": [
       {
         "id": "progress"
+      }
+    ],
+    "warningPrefix": [
+      {
+        "id": "field-message",
+        "default": "Warning:"
       }
     ],
     "weight": [
