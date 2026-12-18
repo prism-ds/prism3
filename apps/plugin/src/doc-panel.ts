@@ -930,6 +930,30 @@ export const panelPrint = async (n: PNode): Promise<string> => `${PRINT_V5}${awa
 export const printMatches = async (n: PNode, print: string): Promise<boolean> =>
   !!print && (print.startsWith(PRINT_V5) ? (await panelPrint(n)) === print : print.startsWith(PRINT_V4) ? (await printV4(n)) === print : print.startsWith(PRINT_V3) ? (await printV3(n)) === print : print.startsWith(PRINT_V2) ? (await printV2(n)) === print : false);
 /**
+ * A PANEL THAT READS UNEDITED, RECORDED AGAIN IN THE CURRENT FORM (#4097, owner decision Q4097 A). A print written in
+ * the second, third or fourth form is compared in that form (`printMatches`), so a panel drawn before #4470 reads as
+ * "(edited)" at the next change its older form cannot tell from a hand edit, and nothing ever redrew a panel whose plan
+ * is current. When the panel still matches its recorded print, its print is rewritten as `panelPrint` reads it now; one
+ * that does not match, one in the fifth form already and one with no print or a legacy one are left exactly as they
+ * are, so a real edit stays one. Returns whether it wrote. Only a write path calls it (Update's pre-pass).
+ */
+export const rerecordPrint = async (n: PNode, ns: string, key: string): Promise<boolean> => {
+  const print = n.getSharedPluginData?.(ns, key) ?? '';
+  if (!print || print.startsWith(PRINT_V5) || !(await printMatches(n, print))) return false;
+  n.setSharedPluginData?.(ns, key, await panelPrint(n));
+  return true;
+};
+/** `set`'s live usage panels on its parent, recorded again where unedited (`rerecordPrint`): how many were written. Read off
+ *  the set's parent, never a search of the file: Update's apply searches no whole file (`apply/no-walk`). */
+export const rerecordDocPanels = async (set: PNode): Promise<number> => {
+  let n = 0;
+  for (const node of (set.parent as PanelParent | null | undefined)?.children as readonly PNode[] ?? []) {
+    const tag = node.removed ? null : readPanelTag(node);
+    if (tag?.state === 'live' && tag.set === String(set.id ?? '') && (await rerecordPrint(node, DOC_PANEL_NS, DOC_PANEL_PRINT))) n++;
+  }
+  return n;
+};
+/**
  * THE TEXT PRISM3 WRITES INTO `defId`'s PANEL (#2968), today or before one panel per family (#2927): every string of its
  * plan; the wording #2927 changed (each part's own anatomy line, the def's own Do and Don't items and their count); a
  * chip row's "+n more"; the family line; and every text the file's `_Doc-block` template holds. Null for a def the
