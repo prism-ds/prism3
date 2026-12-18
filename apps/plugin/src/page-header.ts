@@ -50,7 +50,7 @@ import { SECTION_HEADER_SET, isTemplateSet } from './file-components';
 import type { PageLike } from './file-setup';
 import { pageMovesDue, stayingOn } from './page-moves';
 import { NS } from './persist-figma';
-import { componentDefs } from '@prism3/engine/components';
+import { componentDefs, isStandaloneComponentOf } from '@prism3/engine/components';
 import { formerDefIds } from '@prism3/engine';
 
 /** The set `file-components.ts` names. Found by `isTemplateSet`, in any case — the owner's Ref Legacy files carry
@@ -261,7 +261,7 @@ export const isOwnPageHeader = (n: HNode): boolean => isHeaderNode(n) && !tagOf(
 /** A block def's components at the top level of a page, under its id or an earlier one (they are renamed after a move). */
 const blockOf = (top: readonly HNode[], def: string): HNode[] => {
   const ids = [def, ...formerDefIds(def)];
-  return top.filter((n) => n.type === 'COMPONENT' && ids.some((id) => String(n.name ?? '').startsWith(`${id}/`)));
+  return top.filter((n) => n.type === 'COMPONENT' && ids.some((id) => isStandaloneComponentOf(String(n.name ?? ''), id)));
 };
 
 /** The box a header is placed over: left, right and top edges of the nodes. */

@@ -29,7 +29,7 @@ import { TAXONOMY, NEST_PREFIX, assertCoverage, assertPartPages, consumersOf, EX
 import { applyComponentPlan } from './src/write-components';
 import type { CompPageTarget, CompNode } from './src/write-components';
 import { figmaAnatomySet, fieldLabel, componentDefs } from '@prism3/engine/components';
-import { emptiedLine, pageMovesDue, relocateSets } from './src/page-moves';
+import { emptiedLine, pageMovesDue, relocateSets, stayingOn } from './src/page-moves';
 import { makeShim } from './component-shim';
 
 let failures = 0;
@@ -746,6 +746,18 @@ console.log('8. relocateSets: single components move as one, under their earlier
   ok(icons.children.includes(ours) && theirs.every((m) => marksPage.children.includes(m) && !icons.children.includes(m)),
     `logos/theirs: a designer's \`brand-mark/<value>\` and \`brand-mark/<kind>/<x>\` stay on Brand marks; Prism3's mark moves (${JSON.stringify(marksPage.children.map((m) => m.name))})`);
   ok(r.emptied.length === 0, `logos/theirs-page: Brand marks still holds the designer's components, so it is not reported as safe to delete (${JSON.stringify(r.emptied)})`);
+}
+
+{
+  // A DEF WITH NO AXES (#5436): Scrim's one component is named `scrim`, not `scrim/<value>`. The page reader finds it under
+  // its bare id (`isStandaloneComponentOf`, #5489 review), so what stays on its page is the designer's own note and the
+  // unstamped `Scrim` beside it, never Prism3's. Mutation: the bare-id arm dropped → `lone/stays`, by name.
+  type N = { id: string; name: string; type: string; getSharedPluginData(ns: string, k: string): string };
+  const node = (id: string, name: string, type: string, stamp = ''): N => ({ id, name, type, getSharedPluginData: (ns, k) => (ns === 'prism3' && k === 'memberStamp' ? stamp : '') });
+  const ours = node('s1', 'scrim', 'COMPONENT', '9.9.9|0123456789abcdef|1');
+  const kids = [ours, node('n1', 'note', 'TEXT'), node('s2', 'Scrim', 'COMPONENT')];
+  const rest = stayingOn({ name: `${NEST_PREFIX}Scrim`, children: kids } as never, 'scrim') as unknown as N[];
+  ok(rest.length === 2 && !rest.includes(ours), `lone/stays: of the Scrim page, only Prism3's scrim is read as the def's; the note and a designer's Scrim stay (${JSON.stringify(rest.map((n) => n.name))})`);
 }
 
 // ── 9. The flush icon button sits on Icon button's page (#5391, owner decision 2026-12-14) ──────────────────────────

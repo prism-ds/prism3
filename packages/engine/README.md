@@ -97,7 +97,7 @@ Other stdio clients take the same command. For example, in a `mcpServers` config
 ```
 
 To check it by hand, run `npx --yes tsx@4 packages/engine/mcp.ts` from the repo root. It prints a
-ready line on stderr naming the six tools, then waits for JSON-RPC on stdin.
+ready line on stderr naming its tools and skills, then waits for JSON-RPC on stdin.
 
 | Tool | What it does |
 |---|---|
@@ -113,6 +113,11 @@ that is the directory you launched `claude` from. Some desktop clients start ser
 the write fails; set the server's working directory in the client's config if it offers one. It
 refuses absolute paths and `..`. Use it instead of `theme_brand` with `include: ["tokens"]` when you
 want the files: a four-mode token tree is roughly 440,000 characters in a tool result.
+
+It also serves the shipped skills (`skills/`) over MCP, so an agent connected to it doesn't need them uploaded
+(#5293). A client that supports Skills over MCP finds them with `skills/list` and reads each file at
+`skill://<skill>/<path>`. Each is read from its committed `SKILL.md` when the server starts, so restart the server
+after you pull.
 
 What it doesn't do:
 - It doesn't write to Figma. That goes through the Figma plugin's agent link (`apps/plugin/README.md`).

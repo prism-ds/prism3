@@ -980,6 +980,28 @@ const recordOf = (m: Node) => JSON.parse(pdOfMember(m, BASELINE_KEY)) as { nodes
     `#5389/overwritten: the overwritten member's record is rewritten, and the next check is clean (${JSON.stringify(post.counts)}, ${JSON.stringify(post.handEdits)})`);
 }
 {
+  // #4097 (Q4097 A): MEMBERS WRITTEN BEFORE #4070'S FIX CONVERGE ON AN UPDATE. Records from before `inst` (and the field
+  // digest) read a nested set's property change as a hand edit on every member (`#4070 nested/written before`). An Update
+  // that reads the members current stores their records in the new form, so the NEXT change to the nested set's
+  // properties reads clean, with no Overwrite. Mutation: the pre-pass's `writeUpgrade` dropped (`update-apply.ts`) →
+  // `#4097/members converge`.
+  const stale = await nestedWorld();
+  for (const m of membersOf(stale.lists)) earlierRecord(m);
+  (stale.items.editComponentProperty as (k: string, v: { name: string }) => string)(textProp(stale.items), { name: 'caption' });
+  const read = (await previewUpdate(stale.file, [{ def: 'list', plans: stale.list }])).sets[0];
+  ok(read.counts.handEdited === 12, `#4097 premise: with no Update between, a rename on List.Item reads as a hand edit on all 12 List members of an earlier record (${JSON.stringify(read.counts)})`);
+  const w = await nestedWorld();
+  for (const m of membersOf(w.lists)) earlierRecord(m);
+  const items = plansOf('list-item').map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root.bound as Record<string, string>).itemSpacing = 'space/999'; return q; });
+  const targets = [{ def: 'list-item', plans: items }, { def: 'list', plans: w.list }];
+  const pre = await previewUpdate(w.file, targets);
+  await applyUpdate(w.file, w.api as any, targets, previewHashOf(pre));
+  (w.items.editComponentProperty as (k: string, v: { name: string }) => string)(textProp(w.items), { name: 'caption' });
+  const after = (await previewUpdate(w.file, [{ def: 'list', plans: w.list }])).sets[0];
+  ok(after.counts.handEdited === 0 && after.counts.current === 12 && membersOf(w.lists).every((m) => !!recordOf(m).inst?.['items/item1']),
+    `#4097/members converge: after an Update, the next rename on List.Item leaves all 12 List members current, their records holding \`inst\` (${JSON.stringify(after.counts)})`);
+}
+{
   // KEPT, ON A CURRENT RECORD: the edit kept by an update that rewrote its member keeps its field digest, so the next
   // check still names the field (#5266), never "no recorded field differs".
   const w = await world(TAG);
@@ -2789,6 +2811,35 @@ section('single, marks — the provider logos, read and updated in place as sing
   ok(after.size === square.length && [...before].every(([n, b]) => after.get(n)?.key === b.key && after.get(n)?.id === b.id), 'marks/keys: every mark keeps its key and id');
   const post = (await previewUpdate(w.host, [t])).sets[0];
   ok(post.counts.current === square.length, `marks/settled: a second dry run reads every mark current (${JSON.stringify(post.counts)})`);
+}
+// A DEF WITH NO AXES (#5436, Q5436.6 A): Scrim builds one standalone component named for the def, `scrim`, with no
+// `/<value>` and no set. Update file must read that one component as the def's only member (coordinate ''), and take a
+// plan change in place. Mutation: the lone case dropped from `readSingleView` (`under` matching only `scrim/`) →
+// `lone/read`, by name.
+section('single, lone — Scrim, one component with no axes, read and updated in place (#5436)');
+{
+  const plans = plansOf('scrim');
+  const w = await singleWorld(plans, ['color/background/primary']);
+  ok(plans.length === 1 && w.comps().length === 1 && String(w.comps()[0]!.name) === 'scrim' && !w.page.children.some((n) => n.type === 'COMPONENT_SET'),
+    `lone/built: one component named scrim, and no set (${w.page.children.map((n) => `${n.type}:${n.name}`).join(', ')})`);
+  const t0 = { def: 'scrim', plans, single: true };
+  const pre0 = (await previewUpdate(w.host, [t0])).sets[0];
+  ok(pre0?.counts.members === 1 && pre0.counts.current === 1 && pre0.counts.add === 0,
+    `lone/read: the dry run reads the one scrim as the def's member, current, and adds none (${JSON.stringify(pre0?.counts)})`);
+  const before = { key: String(w.comps()[0]!.key), id: String(w.comps()[0]!.id) };
+  const next = plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root as unknown as { paints: Record<string, string> }).paints.fills = 'color/background/primary'; return q; });
+  const t = { def: 'scrim', plans: next, single: true };
+  const pre = await previewUpdate(w.host, [t]);
+  ok(pre.sets[0]?.counts.update === 1 && pre.sets[0].counts.add === 0, `lone/dry run: the repainted scrim is read out of date, not added (${JSON.stringify(pre.sets[0]?.counts)})`);
+  const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
+  const v = applyVerdict(res);
+  const after = w.comps();
+  ok(v.ok && res.outcomes[0]?.updated.length === 1 && res.outcomes[0].added === 0 && after.length === 1 && String(after[0]!.key) === before.key && String(after[0]!.id) === before.id,
+    `lone/apply: the change is taken in place, keeping the component's key and id (${v.headline}; ${after.map((c) => `${c.name}:${c.id}`).join(', ')})`);
+  const bg = (await w.api.variables.getLocalVariablesAsync()).find((x: { name: string }) => x.name.endsWith('/color/background/primary')).id;
+  ok((after[0]!.fills as { boundVariables?: { color?: { id: string } } }[])[0]?.boundVariables?.color?.id === bg, 'lone/written: the scrim\'s fill is bound to the plan\'s new color');
+  const post = (await previewUpdate(w.host, [t])).sets[0];
+  ok(post?.counts.current === 1, `lone/settled: a second dry run reads the scrim current (${JSON.stringify(post?.counts)})`);
 }
 {
   // A GLYPH THAT KEEPS ITS OWN PAINT, RECOLORED BY THE PLAN (#2343 PR 2): a provider logo whose provider changed a color

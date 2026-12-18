@@ -55,7 +55,7 @@
  * assertion instead, because with no caller the port could have drifted out of satisfaction with the
  * whole suite green; the trigger retired it rather than leaving two mechanisms for one guarantee.
  */
-import { planSetLayout, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, applyNestOverrides, applyNestItemPrefers, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, type AnatomyPlan, type FigmaNodePlan, type SwapFound } from '@prism3/engine/components';
+import { planSetLayout, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, applyNestOverrides, applyNestItemPrefers, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type SwapFound } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
@@ -3250,7 +3250,7 @@ const writeComponentSet = async (
         // `compByName` is a document-wide COMPONENT lookup typed as the lighter `CompRef`, but the objects
         // ARE full component nodes — the skip branch reads `getSharedPluginData` off them exactly as it
         // does a set member, so the cast reflects reality rather than widening it.
-        const existing = compByName.get(`${component}/${emitCoordValue(c.name)}`) as CompNode | undefined;
+        const existing = compByName.get(standaloneComponentName(component, emitCoordValue(c.name))) as CompNode | undefined;
         return existing ? [[c.name, existing] as const] : [];
       }))
     : new Map((set?.children ?? []).flatMap((c) => (c.name ? [[asCell(c.name), c] as const] : [])));
@@ -3346,8 +3346,8 @@ const writeComponentSet = async (
     const spec = cells[i];
     // #3828: AN EMITTED COMPONENT'S NAME HELD BY TWO OR MORE plain components (the #1796 policy). Neither is read as the
     // existing member, and no third is added beside them: named, and left for the designer to resolve.
-    if (opts.emitAsComponents && twice(`${component}/${emitCoordValue(spec.name)}`)) {
-      misses.push(`member ${component}/${emitCoordValue(spec.name)} -> AMBIGUOUS (${nestMissAdvice('AMBIGUOUS')})`);
+    if (opts.emitAsComponents && twice(standaloneComponentName(component, emitCoordValue(spec.name)))) {
+      misses.push(`member ${standaloneComponentName(component, emitCoordValue(spec.name))} -> AMBIGUOUS (${nestMissAdvice('AMBIGUOUS')})`);
       continue;
     }
     const existing = have.get(spec.name);
@@ -3467,7 +3467,7 @@ const writeComponentSet = async (
     // A fixed 48 fit the 24px icons and nothing wider, so a provider logo's 54px logo sat over its neighbor. Every cell is
     // the same size, so a member of any width clears the next one.
     const GAP = 24;
-    const own = [...fresh, ...((dest.children ?? []) as CompNode[]).filter((c) => c.type === 'COMPONENT' && String(c.name ?? '').startsWith(`${component}/`) && !fresh.includes(c))];
+    const own = [...fresh, ...((dest.children ?? []) as CompNode[]).filter((c) => c.type === 'COMPONENT' && isStandaloneComponentOf(String(c.name ?? ''), component) && !fresh.includes(c))];
     const pitchX = Math.max(0, ...own.map((c) => Number(c.width) || 0)) + GAP;
     const pitchY = Math.max(0, ...own.map((c) => Number(c.height) || 0)) + GAP;
     // WHERE THE NEW COMPONENTS GO (#3192). Single defs share pages (since #3148 `icon` and `provider-logo` share Icons &
@@ -3486,7 +3486,7 @@ const writeComponentSet = async (
     // by stamp and record as the page move reads them, before the new ones are placed beside them. Positions only: every
     // node, id and key stays, and a component moved by hand or not built by Prism3 is never moved.
     if (opts.update) {
-      const prior = ((dest.children ?? []) as CompNode[]).filter((c) => c.type === 'COMPONENT' && String(c.name ?? '').startsWith(`${component}/`) && !fresh.includes(c));
+      const prior = ((dest.children ?? []) as CompNode[]).filter((c) => c.type === 'COMPONENT' && isStandaloneComponentOf(String(c.name ?? ''), component) && !fresh.includes(c));
       const reads: OwnershipRead[] = prior.map((m) => ({ id: m.id === undefined ? undefined : String(m.id), stamp: m.getSharedPluginData?.(NS, STAMP_KEY) ?? '', recordId: readBaseline(m as never)?.id }));
       const owned = builtByPrism3(reads);
       const built = prior.filter((_, i) => owned(reads[i]));
@@ -3528,7 +3528,7 @@ const writeComponentSet = async (
       }
     };
     fresh.forEach((c, i) => {
-      const newName = `${component}/${emitCoordValue(String(c.name))}`;
+      const newName = standaloneComponentName(component, emitCoordValue(String(c.name)));
       wr(c).name = newName;
       const text = opts.descriptionFor?.(newName) ?? opts.description;
       if (text) writeDescription(c as unknown as Described, text);

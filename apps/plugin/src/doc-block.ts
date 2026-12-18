@@ -2,7 +2,7 @@
  * THE `_Doc-block` TEMPLATE (#846 phase 2; wireframe approved 2026-10-19, owner decision Q406 follow-up 10 A) — the
  * building blocks the usage panel beside each component set is drawn from (`doc-panel.ts`).
  *
- * ONE MORE PLUGIN-ONLY TEMPLATE beside `_Label`, `_inverse-backdrop` and `_scrim-backdrop` (`furniture-templates.ts`):
+ * ONE MORE PLUGIN-ONLY TEMPLATE beside `_Label` and `_inverse-backdrop` (`furniture-templates.ts`):
  * built by Set up file onto `↳ File Components`, never an engine def, so a client restyles a block in one place and
  * every panel follows.
  *
