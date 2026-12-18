@@ -155,7 +155,7 @@ export const facesToPreload = (
 export const preloadFonts = async (
   plan: TextStylePlan,
   api: FontPreloadApi,
-  brandFaces: readonly FontName[] = [],
+  brandFaces: readonly (FontName & { transient?: true })[] = [],
 ): Promise<FontPreloadResult> => {
   let existing: readonly { fontName: FontName }[] = [];
   try {
@@ -171,12 +171,23 @@ export const preloadFonts = async (
   // is NAMED, not left crossed. Left crossed, its failed load was counted in `crossedMisses` and never reported: the
   // brand's own missing face went unsaid.
   const index = new Map(faces.map((f, i) => [key(f.face), i] as const));
-  const named: { face: FontName; origin: 'theme' }[] = [];
-  for (const face of brandFaces) {
-    if (!face.family || !face.style) continue;
+  // #5526: a `transient` face (a brand's family with a base cut its own cut twin replaces) is loaded but never named: it joins as
+  // a `crossed` pair, a miss counted in `crossedMisses` and not listed, so Apply Theme and the paste never warn about a face the
+  // brand does not draw. A real face with the same key still names it.
+  const named: { face: FontName; origin: 'theme' | 'crossed' }[] = [];
+  const namedAt = new Map<string, number>();
+  for (const { family, style, transient } of brandFaces) {
+    const face = { family, style };
+    if (!family || !style) continue;
     const i = index.get(key(face));
-    if (i === undefined) { index.set(key(face), -1); named.push({ face, origin: 'theme' }); }
-    else if (i >= 0 && faces[i].origin === 'crossed') faces[i] = { face: faces[i].face, origin: 'theme' };
+    if (i === undefined) {
+      index.set(key(face), -1);
+      namedAt.set(key(face), named.length);
+      named.push({ face, origin: transient ? 'crossed' : 'theme' });
+    } else if (i === -1) {
+      const j = namedAt.get(key(face));
+      if (!transient && j !== undefined) named[j] = { face, origin: 'theme' };
+    } else if (!transient && faces[i].origin === 'crossed') faces[i] = { face: faces[i].face, origin: 'theme' };
   }
   const at = faces.findIndex((f) => f.origin !== 'theme');
   return loadPreloadCandidates(at === -1 ? [...faces, ...named] : [...faces.slice(0, at), ...named, ...faces.slice(at)], api);
@@ -195,8 +206,8 @@ export const preloadFonts = async (
  * so each brand's mode also loads the pair it resolves to: its family twin's value with its cut twin's value, in that
  * brand's mode.
  */
-export const brandFamilyFaces = (brand: readonly VarCollectionPlan[], text: TextStylePlan): FontName[] =>
-  brandFacesByBrand(brand, text).map(({ family, style }) => ({ family, style }));
+export const brandFamilyFaces = (brand: readonly VarCollectionPlan[], text: TextStylePlan): (FontName & { transient?: true })[] =>
+  brandFacesByBrand(brand, text).map(({ family, style, transient }) => ({ family, style, ...(transient ? { transient } : {}) }));
 
 /**
  * EVERY MODE'S OWN FAMILY (#5376): a family row a text style binds (`fontFamilyVar`) can hold another family in another
@@ -230,8 +241,13 @@ export const modeFamilyFaces = (font: readonly VarCollectionPlan[], text: TextSt
   return out;
 };
 
-/** A brand's face (#5355): `brandFamilyFaces`' pairs, each with the brand (the `brand` collection's mode) that sets it. */
-export type BrandFace = FontName & { brand: string };
+/**
+ * A brand's face (#5355): `brandFamilyFaces`' pairs, each with the brand (the `brand` collection's mode) that sets it.
+ * `transient` (#5526): a brand's family with a style's base cut where that cut has a `brand` twin. The brand never draws
+ * it, since its own cut twin wins once written, but a switch can resolve to it while the family row lands before the cut
+ * row, so it is loaded. It is not a face the brand uses, so `brandFontGaps` never names it.
+ */
+export type BrandFace = FontName & { brand: string; transient?: true };
 
 /** `brandFamilyFaces`, keeping which brand each face is for (#5355), so a missing one can be named with its brand. */
 export const brandFacesByBrand = (brand: readonly VarCollectionPlan[], text: TextStylePlan): BrandFace[] => {
@@ -243,13 +259,16 @@ export const brandFacesByBrand = (brand: readonly VarCollectionPlan[], text: Tex
       if (!m) continue;
       const fed = `${m[1]}/${m[2]}`;
       const styles = text.filter((r) => r.fontFamilyVar === fed);
-      const cuts = [...new Set(styles.map((r) => r.fontStyle))];
+      const twinOfCut = (cutVar: string | undefined) => cutVar?.startsWith(`${m[1]}/`) ? twinOf.get(`${m[1]}/brand/${cutVar.slice(m[1].length + 1)}`) : undefined;
+      // #5526: a base cut is transient only when every style bound here with that cut has a cut twin.
+      const cuts = new Map<string, boolean>();
+      for (const r of styles) cuts.set(r.fontStyle, (cuts.get(r.fontStyle) ?? true) && !!twinOfCut(r.fontStyleVar));
       row.valuesByMode.forEach((family, i) => {
-        if (typeof family === 'string') for (const style of cuts) out.push({ family, style, brand: p.modes[i] ?? '' });
+        if (typeof family === 'string') for (const [style, transient] of cuts) out.push({ family, style, brand: p.modes[i] ?? '', ...(transient ? { transient: true as const } : {}) });
       });
       // #5204: the cut a brand's mode resolves to, when the style's cut has a twin: its family twin with its cut twin.
       for (const cutVar of new Set(styles.map((r) => r.fontStyleVar))) {
-        const cutTwin = cutVar?.startsWith(`${m[1]}/`) ? twinOf.get(`${m[1]}/brand/${cutVar.slice(m[1].length + 1)}`) : undefined;
+        const cutTwin = twinOfCut(cutVar);
         if (!cutTwin) continue;
         row.valuesByMode.forEach((family, i) => {
           const style = cutTwin.valuesByMode[i];
@@ -286,7 +305,7 @@ export const brandFontGaps = (
   };
   const out: BrandFontGap[] = [];
   for (const f of faces) {
-    if (!f.family || !f.style || !missing(f)) continue;
+    if (!f.family || !f.style || f.transient || !missing(f)) continue;
     let g = out.find((x) => x.brand === f.brand && x.family === f.family);
     if (!g) { g = { brand: f.brand, family: f.family, styles: [] }; out.push(g); }
     if (!g.styles.includes(f.style)) g.styles.push(f.style);
