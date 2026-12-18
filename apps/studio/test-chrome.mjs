@@ -31158,10 +31158,31 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await hooks.click(page.locator('[data-p3="brand-switcher"]'));
     await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
     await hooks.need(page, '[data-p3="start-source-examples"]');
-    ok(!(await page.locator('[data-p3="start-screen"]').count()), `#5345 ${where}: "New brand" opens Start and no start dialog`);
+    ok(!(await page.locator('.p3-start, .p3-scrim-start').count()), `#5345 ${where}: "New brand" opens Start and no start dialog`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #5345 1b: a saved brand the engine refuses boots to Start, with the notice at the top of its page (#1989 held it inside
+// the start dialog until then). EXPECTED: typed here, the notice is on screen, inside the menu page Start draws in.
+for (const w of [1280, 380]) {
+  const where = `#5345 refused brand web light ${w}`;
+  const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: 'light' });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  try {
+    await page.addInitScript((blob) => { if (!localStorage.getItem('prism3:brandInput')) localStorage.setItem('prism3:brandInput', blob); },
+      JSON.stringify({ v: 3, input: { root: 'rf', modes: ['light', 'bogus'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true }, id: 'refused-brand' } }));
+    await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+    await hooks.need(page, '[data-p3="refused-brand"]');
+    const r = await page.evaluate(() => {
+      const n = document.querySelector('[data-p3="refused-brand"]');
+      return { inStart: !!n?.closest('[data-p3="menu-page"]') && !!document.querySelector('[data-p3="review-page"]'), visible: !!n && n.getClientRects().length > 0 };
+    });
+    ok(r.inStart && r.visible, `${where}: the refused-brand notice shows at the top of Start (${JSON.stringify(r)})`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 2075

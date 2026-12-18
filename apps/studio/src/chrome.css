@@ -591,9 +591,9 @@
 /* #2105: the plugin's narrow window is 420 tall, and a refused restore's line ran 270px, leaving the levers pane 0px. At
    the narrow tier the line stops at two bar heights and scrolls inside itself, so the page under it keeps its room. */
 .p3-frame[data-w="narrow"] .p3-errstrip { max-height: calc(2 * var(--p3-bar-h)); overflow-y: auto; }
-/* #1999 (owner decision Q1999.1 A): the one exception, the refused-saved-brand notice inside the start window. There the
-   strip is the window's own content, in a body that scrolls, so the cap would only scroll its two buttons out of sight. */
-.p3-frame[data-w="narrow"] .p3-start .p3-errstrip { max-height: none; overflow-y: visible; }
+/* #1999 (owner decision Q1999.1 A): the one exception, the refused-saved-brand notice at the top of Start (#5345 1b: it sat in the
+   start window). There the strip is the page's own content, in a body that scrolls, so the cap would only scroll its two buttons out of sight. */
+.p3-frame[data-w="narrow"] .p3-sgpage .p3-errstrip { max-height: none; overflow-y: visible; }
 .p3-frame[data-w="narrow"] .p3-bardlg-scrim { padding: var(--p3-space-150); }
 .p3-frame[data-w="narrow"] :is(.p3-bardlg-head, .p3-bardlg-col, .p3-bardlg-foot) { padding-left: var(--p3-space-150); padding-right: var(--p3-space-150); }
 .p3-frame[data-w="narrow"] .p3-bardlg-body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
@@ -1634,18 +1634,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 }
 .p3-dialog-body p { margin: 0; }
 .p3-guard-text { color: var(--p3-text); }
-.p3-frame[data-w="narrow"] .p3-scrim-start { padding: 0; }
-.p3-frame[data-w="narrow"] .p3-start { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
 .p3-frame[data-w="narrow"] :is(.p3-dialog-head, .p3-dialog-body, .p3-dialog-foot) { padding-left: var(--p3-space-200); padding-right: var(--p3-space-200); }
-/* Today's four cards, restyled (G11 B): containers take radius-xl and a hairline; the every card takes the same edge (the owner's review of #2142). */
-.p3-start-lede { color: var(--p3-text-2); }
-.p3-start-card {
-  display: grid; gap: var(--p3-space-050); min-width: 0; padding: var(--p3-space-250);
-  border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page);
-}
-.p3-start-text { display: grid; gap: var(--p3-space-050); min-width: 0; }
-.p3-start-title { margin: 0; color: var(--p3-text); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-snugger); line-height: var(--p3-lh-compact); }
-.p3-start-desc { color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
 .p3-start-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); margin-top: var(--p3-space-150); }
 .p3-start-row > .p3-start-go { margin-left: auto; }
 .p3-start-row > .p3-colorfield { flex: 0 1 auto; }
@@ -1654,7 +1643,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 /* Owner decision 2026-11-20: a wider column gap than row gap, so the examples' lines, side by side on one row, read as
    three lines and not one sentence (they ran together at 8px). */
 .p3-start-chips { display: flex; flex-wrap: wrap; gap: var(--p3-space-100) var(--p3-space-300); margin-top: var(--p3-space-150); }
-/* #3977: each example is its chip with its few muted words beneath (`.p3-start-desc`, the cards' own secondary text). */
+/* #3977: each example is its chip with its few muted words beneath (`.p3-review-hint`, Start's own secondary text). */
 .p3-start-ex { display: grid; justify-items: start; align-content: start; gap: var(--p3-space-050); min-width: 0; }
 .p3-btn.p3-start-chip { border-radius: var(--p3-radius-pill); padding: 0 var(--p3-space-150) 0 var(--p3-space-100); font-weight: var(--p3-fw-default); }
 .p3-start-dot { flex: none; width: var(--p3-space-150); height: var(--p3-space-150); border-radius: var(--p3-radius-pill); }
@@ -1673,11 +1662,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 /* Discard (owner decision S5): Prism3's destructive button, filled, at rest exactly; its edge carries hover. */
 .p3-btn.p3-btn-danger { background-color: var(--p3-danger-fill); color: var(--p3-danger-on); border-color: var(--p3-danger-fill); }
 .p3-btn.p3-btn-danger:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-danger-edge-hover); }
-/* The import card (the owner's review of #2142): its heading row holds the title and Upload, and the paste box sits a
-   step further below it (space-200, one up from the cards' space-150), so pasting reads as the alternative. */
+/* The import card (the owner's review of #2142): its heading row holds the title and Upload. */
 .p3-start-headrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--p3-space-200); }
-.p3-start-import > .p3-start-paste { margin-top: var(--p3-space-200); }
-.p3-start-pasterow { justify-content: flex-end; margin-top: var(--p3-space-100); }
 /* ── the Build style guides page (S11.2, plugin only): a page no tab shows, full width ─────── */
 /* Its own layout (`data-layout="page"`): the head, the page scrolling under it, the drawer at the foot. */
 .p3-sgpage { display: none; }
