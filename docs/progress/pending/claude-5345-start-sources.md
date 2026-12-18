@@ -4,6 +4,8 @@
 
 **Words.** Every string is the dialog's, or the owner's DRAFT list on #5345 ("Start from a color", "Opens in a new project. This file is not changed."), which the owner kept (Q5345.5). No new copy.
 
+**The confirm (review of #5521).** The waiting choice is worked out again each time the card is drawn (a choice that no longer needs asking loads at once) and is dropped when Start unmounts, so a card never names edits it was not drawn for; Cancel returns focus to the control that asked; the card takes focus once, not on every redraw. Start's cards have their own hooks (`start-area-*`) and ids (`p3-startarea-*`), so the dialog over Start repeats none. Arms in section 2075 drive the confirm (edit, pick, Cancel, leave and return, Discard) and the duplicate ids; mutating `guardFor` to null, the unmount clear and Cancel's focus each fail one by name.
+
 **The gate.** `test-chrome.mjs` section 2075 gains an arm on both hosts at 1280 and 380: the three cards are on Start, and choosing the Aurora example loads it as the working brand. Mutation: `start-area.ts`'s example chip with an empty `onclick` fails "an example chosen on Start loads as the working brand" in all four runs.
 
 **Left to CI.** The overwrite confirm is the dialog's body moved, and no arm edits a brand first, so no arm drives it here. The dialog's arms still cover the same wording.
