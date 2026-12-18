@@ -82,7 +82,7 @@ const strip = (p: string) => p.replace(/^color\./, '');
  * intent: its role tail is repointed to `resolveWeightIntent(intent, the roles the brand ships for that category)`,
  * the rule `code-input`'s `typeWeight` uses (`applyTypeWeight`). `bold` is the brand's heaviest role at or above
  * `default`: `strong` for a brand that ships it, `emphasis` where that is the heaviest, and `default` for a category
- * that ships one weight (Prism3's Instrument Serif display and title, decision 3). Identity for a variant without
+ * that ships one weight (Prism3's display and title, decision 3, on `max` since #5384: `bold` resolves to it). Identity for a variant without
  * `weights`, and for a brand whose resolution is the authored role. A category the brand ships no roles for keeps the
  * authored name, so `unresolvedType` still names it.
  */

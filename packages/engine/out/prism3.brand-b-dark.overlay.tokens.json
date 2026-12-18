@@ -5,13 +5,20 @@
         "family": {
           "display": {
             "$type": "fontFamily",
-            "$value": "{pds3.core.font.typeface.clash-display}",
-            "$description": "font family — display → Clash Display"
+            "$value": "{pds3.core.font.typeface.instrument-serif}",
+            "$description": "font family — display → Instrument Serif"
           },
           "title": {
             "$type": "fontFamily",
-            "$value": "{pds3.core.font.typeface.clash-display}",
-            "$description": "font family — title → Clash Display"
+            "$value": "{pds3.core.font.typeface.instrument-serif}",
+            "$description": "font family — title → Instrument Serif"
+          }
+        },
+        "weight-role": {
+          "max": {
+            "$type": "fontWeight",
+            "$value": "{pds3.core.font.weight.400}",
+            "$description": "weight role 'max' → 700 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)"
           }
         }
       }
@@ -1448,12 +1455,12 @@
     "type": {
       "display": {
         "sm": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.48}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": {
                 "value": -0.96,
@@ -1461,16 +1468,16 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "display sm default — 36→48px fluid Instrument Serif, snug line-height, default weight, tight tracking"
+            "$description": "display sm max — 36→48px fluid DM Sans, snug line-height, max weight, tight tracking"
           }
         },
         "md": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.64}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -1.28,
@@ -1478,16 +1485,16 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "display md default — 40→64px fluid Instrument Serif, tight line-height, default weight, tight tracking"
+            "$description": "display md max — 40→64px fluid DM Sans, tight line-height, max weight, tight tracking"
           }
         },
         "lg": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.80}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -1.6,
@@ -1495,16 +1502,16 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "display lg default — 40→80px fluid Instrument Serif, tight line-height, default weight, tight tracking"
+            "$description": "display lg max — 40→80px fluid DM Sans, tight line-height, max weight, tight tracking"
           }
         },
         "xl": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.96}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -2.88,
@@ -1512,16 +1519,16 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "display xl default — 48→96px fluid Instrument Serif, tight line-height, default weight, tighter tracking"
+            "$description": "display xl max — 48→96px fluid DM Sans, tight line-height, max weight, tighter tracking"
           }
         },
         "2xl": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.128}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -3.84,
@@ -1529,16 +1536,16 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "display 2xl default — 48→128px fluid Instrument Serif, tight line-height, default weight, tighter tracking"
+            "$description": "display 2xl max — 48→128px fluid DM Sans, tight line-height, max weight, tighter tracking"
           }
         },
         "3xl": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.160}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": {
                 "value": -4.8,
@@ -1546,18 +1553,18 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "display 3xl default — 48→160px fluid Instrument Serif, tight line-height, default weight, tighter tracking"
+            "$description": "display 3xl max — 48→160px fluid DM Sans, tight line-height, max weight, tighter tracking"
           }
         }
       },
       "title": {
         "xs": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.18}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": {
                 "value": -0.18,
@@ -1565,16 +1572,16 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "title xs default — 18px Instrument Serif, compact line-height, default weight, snug tracking"
+            "$description": "title xs max — 18px DM Sans, compact line-height, max weight, snug tracking"
           }
         },
         "sm": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.20}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": {
                 "value": -0.2,
@@ -1582,16 +1589,16 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "title sm default — 20px Instrument Serif, compact line-height, default weight, snug tracking"
+            "$description": "title sm max — 20px DM Sans, compact line-height, max weight, snug tracking"
           }
         },
         "md": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.24}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": {
                 "value": -0.24,
@@ -1599,16 +1606,16 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "title md default — 20→24px fluid Instrument Serif, compact line-height, default weight, snug tracking"
+            "$description": "title md max — 20→24px fluid DM Sans, compact line-height, max weight, snug tracking"
           }
         },
         "lg": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.28}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": {
                 "value": -0.28,
@@ -1616,16 +1623,16 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "title lg default — 24→28px fluid Instrument Serif, snug line-height, default weight, snug tracking"
+            "$description": "title lg max — 24→28px fluid DM Sans, snug line-height, max weight, snug tracking"
           }
         },
         "xl": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.32}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": {
                 "value": -0.32,
@@ -1633,16 +1640,16 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "title xl default — 28→32px fluid Instrument Serif, snug line-height, default weight, snug tracking"
+            "$description": "title xl max — 28→32px fluid DM Sans, snug line-height, max weight, snug tracking"
           }
         },
         "2xl": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.40}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": {
                 "value": -0.4,
@@ -1650,7 +1657,7 @@
               },
               "fontStyle": "italic"
             },
-            "$description": "title 2xl default — 36→40px fluid Instrument Serif, snug line-height, default weight, snug tracking"
+            "$description": "title 2xl max — 36→40px fluid DM Sans, snug line-height, max weight, snug tracking"
           }
         }
       }

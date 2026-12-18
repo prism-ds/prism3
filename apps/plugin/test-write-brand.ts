@@ -20,17 +20,17 @@
  *   C  A RE-IMPORT MOVES ROWS OUT — aurora re-imported with prism3's radius makes the radius rows plain again and removes
  *      their twins; a twin some variable still aliases is kept and named, never removed.
  *   D  THE COMPONENT'S FAMILY FOLLOWS THE BRAND (JOB 137's third lesson) — a text style's `fontFamily` binding resolves
- *      through `core/font/family/display` to its twin, which holds Clash Display in `brand-b` and the file's face in
+ *      through `core/font/family/display` to its twin, which holds Instrument Serif in `brand-b` and the file's face in
  *      `prism3`.
  *   E  CAPACITY — a plan allowing one mode refuses the layer before any write, naming the brand collection; a `brand`
  *      collection that would pass Figma's 5,000-variable cap refuses too, before any write.
  *   G  ORDER — the read-only variable cap refuses before the mode probe (which writes a scratch collection) is asked,
  *      and the paste path's capacity step refuses the same file.
  *   F  FONTS (JOB 137's second lesson) — every brand's family is crossed with the cut of each text style bound to it and
- *      preloaded: with Clash Display installed its cuts load, without it the run names it. #5355: Apply Theme checks every
+ *      preloaded: with Instrument Serif installed its cuts load, without it the run names it. #5355: Apply Theme checks every
  *      brand's families and cuts against this Figma (or, with no font list, the preload's loads), names the missing ones
  *      with their brand, and still writes; a brand cut the file's own styles also cross is still named by the preload.
- *      Mutations: the check skipped (`brandFonts` always []) → `#5355 F: without Clash Display…`; a crossed brand face's
+ *      Mutations: the check skipped (`brandFonts` always []) → `#5355 F: without Instrument Serif…`; a crossed brand face's
  *      failed load swallowed (the promotion dropped) → `#5355 F: a brand cut the file's own styles also cross…`.
  */
 import { FileShim } from './file-shim';
@@ -131,8 +131,8 @@ const main = async () => {
       `A: the light twin's prism3 mode lands on the file's own color (${J(at(f, 'pds3/brand/light/color/background/primary', 'prism3'))})`);
     ok(JSON.stringify(['hc-light', 'hc-dark'].map((m) => at(f, ROLE, m))) === JSON.stringify(hcBefore),
       `A: high contrast is untouched (${J(hcBefore)})`);
-    ok(at(f, FAMILY, 'Default') === 'pds3/brand/core/font/family/display' && at(f, 'pds3/brand/core/font/family/display', 'brand-b') === 'Clash Display',
-      `A: the display family aliases its twin, which holds Clash Display for brand-b (${J([at(f, FAMILY, 'Default'), at(f, 'pds3/brand/core/font/family/display', 'brand-b')])})`);
+    ok(at(f, FAMILY, 'Default') === 'pds3/brand/core/font/family/display' && at(f, 'pds3/brand/core/font/family/display', 'brand-b') === 'Instrument Serif',
+      `A: the display family aliases its twin, which holds Instrument Serif for brand-b (${J([at(f, FAMILY, 'Default'), at(f, 'pds3/brand/core/font/family/display', 'brand-b')])})`);
     ok(col(f, 'color')?.modes.some((m: any) => m.name === 'brand-b') && JSON.stringify(at(f, ROLE, 'brand-b')) === JSON.stringify(oldBrandB),
       'A: the old brand-b color mode stays, holding what it held (§2.12: nothing renamed or removed)');
     // #5356 (owner decision A): the old modes are offered, never removed by Apply. Their names and the line are typed here.
@@ -226,7 +226,7 @@ const main = async () => {
     const styles = f2.styles.text.filter((s: any) => nameOf(f2, s.boundVariables.fontFamily) === FAMILY);
     const twin = at(f2, FAMILY, 'Default');
     const faceIn = (m: string) => at(f2, String(twin), m);
-    ok(styles.length >= 2 && twin === 'pds3/brand/core/font/family/display' && faceIn('brand-b') === 'Clash Display' && faceIn('prism3') === 'Instrument Serif',
+    ok(styles.length >= 2 && twin === 'pds3/brand/core/font/family/display' && faceIn('brand-b') === 'Instrument Serif' && faceIn('prism3') === 'DM Sans',
       `D: ${styles.length} text styles bind ${FAMILY}, which aliases its twin: ${J(faceIn('prism3'))} in prism3, ${J(faceIn('brand-b'))} in brand-b`);
   }
 
@@ -299,12 +299,12 @@ const main = async () => {
     // #5355: the same step reports the added brands' fonts this Figma lacks, and only theirs, as a warning that never sets `ok`.
     // The brand, family and cuts are typed here (docs/34); prism3's own faces are installed, so the own brand is left out.
     // #5204: Brand B's italic heading cut (its display/title twin) is the cut it draws. #5526: the display styles' base
-    // cut, Regular, has that twin, so Brand B never draws Clash Display Regular, and it is not named.
-    const noClash = fileFor([prism3]);
-    noClash.faces = noClash.faces.filter((x: any) => x.family !== 'Clash Display');
-    const r3 = cap ? await new AsyncFunction('figma', cap.js)(noClash) : null;
-    ok(r3?.ok === true && JSON.stringify(r3.brandFonts) === JSON.stringify([{ brand: 'brand-b', family: 'Clash Display', styles: ['Italic'] }]),
-      `#5355 G: without Clash Display the paste path's capacity step reports brand-b's missing family and cut, and ok stays true (${J(r3 && { ok: r3.ok, brandFonts: r3.brandFonts, threw: r3.threw })})`);
+    // cut, Bold (Regular before #5384), has that twin, so Brand B never draws Instrument Serif Bold, and it is not named.
+    const noSerif = fileFor([prism3]);
+    noSerif.faces = noSerif.faces.filter((x: any) => x.family !== 'Instrument Serif');
+    const r3 = cap ? await new AsyncFunction('figma', cap.js)(noSerif) : null;
+    ok(r3?.ok === true && JSON.stringify(r3.brandFonts) === JSON.stringify([{ brand: 'brand-b', family: 'Instrument Serif', styles: ['Italic'] }]),
+      `#5355 G: without Instrument Serif the paste path's capacity step reports brand-b's missing family and cut, and ok stays true (${J(r3 && { ok: r3.ok, brandFonts: r3.brandFonts, threw: r3.threw })})`);
   }
 
   // ── F  FONTS ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -313,52 +313,52 @@ const main = async () => {
     const p = themePlans(prism3);
     const faces = brandFamilyFaces(p.brandPlan, p.textPlan);
     const display = [...new Set(p.textPlan.filter((r) => r.fontFamilyVar === FAMILY).map((r) => r.fontStyle))];
-    ok(display.length > 0 && display.every((style) => faces.some((x) => x.family === 'Clash Display' && x.style === style)),
-      `F: Clash Display is crossed with each display text style's cut (${J(display)})`);
+    ok(display.length > 0 && display.every((style) => faces.some((x) => x.family === 'Instrument Serif' && x.style === style)),
+      `F: Instrument Serif is crossed with each display text style's cut (${J(display)})`);
     const with_ = fileFor([prism3]);
     const r1 = await apply(prism3, with_);
-    const loadedClash = [...with_.loaded].filter((k) => k.startsWith('Clash Display|'));
-    ok(r1.guarded.ok && display.every((s) => loadedClash.includes(`Clash Display|${s}`)),
-      `F: with Clash Display installed, each of its cuts is loaded before the write (${J(loadedClash)})`);
+    const loadedSerif = [...with_.loaded].filter((k) => k.startsWith('Instrument Serif|'));
+    ok(r1.guarded.ok && display.every((s) => loadedSerif.includes(`Instrument Serif|${s}`)),
+      `F: with Instrument Serif installed, each of its cuts is loaded before the write (${J(loadedSerif)})`);
     // #5204: Brand B sets display and title italic (`modeLevers.<mode>.italicDefault`), so a brand switch sets their
-    // styles' cut, through its `brand` twin, to Clash Display's italic. Expected is typed here: the cut Brand B's display
+    // styles' cut, through its `brand` twin, to Instrument Serif's italic. Expected is typed here: the cut Brand B's display
     // twin holds, read off the brand plan, is Italic, and that face is planned and loaded before the write.
-    const cutTwin = p.brandPlan.flatMap((b) => b.rows).find((r) => r.name === 'pds3/brand/core/font/style/display/default');
-    ok(JSON.stringify(cutTwin?.valuesByMode) === '["Regular","Italic"]',
-      `F: #5204 premise: display's cut has a brand twin, Regular in prism3 and Italic in Brand B (${J(cutTwin?.valuesByMode)})`);
-    ok(faces.some((x) => x.family === 'Clash Display' && x.style === 'Italic') && loadedClash.includes('Clash Display|Italic'),
-      `F: #5204 Brand B's italic heading cut, Clash Display Italic, is planned and loaded before the write (${J(loadedClash)})`);
+    const cutTwin = p.brandPlan.flatMap((b) => b.rows).find((r) => r.name === 'pds3/brand/core/font/style/display/max');
+    ok(JSON.stringify(cutTwin?.valuesByMode) === '["Bold","Italic"]',
+      `F: #5204 premise: display's cut has a brand twin, Bold in prism3 (#5384) and Italic in Brand B (${J(cutTwin?.valuesByMode)})`);
+    ok(faces.some((x) => x.family === 'Instrument Serif' && x.style === 'Italic') && loadedSerif.includes('Instrument Serif|Italic'),
+      `F: #5204 Brand B's italic heading cut, Instrument Serif Italic, is planned and loaded before the write (${J(loadedSerif)})`);
     const without = new FileShim();
-    without.faces = facesFor([prism3Alone()]).filter((x) => x.family !== 'Clash Display');
+    without.faces = facesFor([prism3Alone()]).filter((x) => x.family !== 'Instrument Serif');
     const r2 = await apply(prism3, without);
-    const named = r2.pf.unavailable.filter((u) => u.face.startsWith('Clash Display|')).map((u) => u.face);
+    const named = r2.pf.unavailable.filter((u) => u.face.startsWith('Instrument Serif|')).map((u) => u.face);
     ok(named.length > 0 && r2.pf.unavailable.every((u) => u.origin === 'theme' || u.origin === 'file' || u.origin === 'crossed'),
-      `F: without it, the run names each Clash Display cut it could not load (${J(named)})`);
+      `F: without it, the run names each Instrument Serif cut it could not load (${J(named)})`);
 
     // #5355: every brand's families and cuts are checked against this Figma before the write, named with the brand, and the
     // theme is still written. The brand, family, cuts and line are typed here (docs/34), the cuts read off the text plan
-    // and, since #5204, Brand B's italic cut twin. #5526: only the cut Brand B draws, Italic; the base cut, Regular, has
+    // and, since #5204, Brand B's italic cut twin. #5526: only the cut Brand B draws, Italic; the base cut, Bold since #5384, has
     // that twin, so it is loaded (arm F above) but not named.
-    const GAP = [{ brand: 'brand-b', family: 'Clash Display', styles: ['Italic'] }];
-    const LINE = "⚠ brand-b uses a font this Figma doesn't have: Clash Display (Italic). Text in brand-b shows Figma's missing-font state until it's installed. The theme was still written";
-    ok(JSON.stringify(display) === '["Regular"]' && r2.guarded.ok && JSON.stringify(r2.brandFonts) === JSON.stringify(GAP) && JSON.stringify(brandFontGapLines(r2.brandFonts)) === JSON.stringify([LINE]),
-      `#5355 F: without Clash Display, Apply Theme names brand-b's missing family and cuts, and still writes (${J(r2.brandFonts)}, ${J(brandFontGapLines(r2.brandFonts))})`);
+    const GAP = [{ brand: 'brand-b', family: 'Instrument Serif', styles: ['Italic'] }];
+    const LINE = "⚠ brand-b uses a font this Figma doesn't have: Instrument Serif (Italic). Text in brand-b shows Figma's missing-font state until it's installed. The theme was still written";
+    ok(JSON.stringify(display) === '["Bold"]' && r2.guarded.ok && JSON.stringify(r2.brandFonts) === JSON.stringify(GAP) && JSON.stringify(brandFontGapLines(r2.brandFonts)) === JSON.stringify([LINE]),
+      `#5355 F: without Instrument Serif, Apply Theme names brand-b's missing family and cuts, and still writes (${J(r2.brandFonts)}, ${J(brandFontGapLines(r2.brandFonts))})`);
     ok(r1.guarded.ok && JSON.stringify(r1.brandFonts) === '[]',
       `#5355 F: with every brand's fonts installed, nothing is named (${J(r1.brandFonts)})`);
-    // #5526: the family is here with only the cut Brand B draws. Clash Display in Italic alone: Brand B's display resolves
+    // #5526: the family is here with only the cut Brand B draws. Instrument Serif in Italic alone: Brand B's display resolves
     // to Italic (its cut twin), so nothing is named. Before #5526 the base cut, Regular, was crossed with Brand B's family
     // and named, a face Brand B never draws. Typed here (docs/34): the faces kept and the empty result.
     const italicOnly = new FileShim();
-    italicOnly.faces = [...without.faces, { family: 'Clash Display', style: 'Italic' }];
+    italicOnly.faces = [...without.faces, { family: 'Instrument Serif', style: 'Italic' }];
     const r5 = await apply(prism3, italicOnly);
     ok(r5.guarded.ok && JSON.stringify(r5.brandFonts) === '[]',
-      `#5526 F: with Clash Display in Italic only, the cut Brand B draws, nothing is named (${J(r5.brandFonts)})`);
+      `#5526 F: with Instrument Serif in Italic only, the cut Brand B draws, nothing is named (${J(r5.brandFonts)})`);
     // The preload's own report names it too unless the transient face loads unreported: its failed load must land in
     // `crossedMisses`, not `unavailable` (the run summary's typeface-unavailable note reads that list). Typed here (docs/34).
-    ok(!r5.pf.unavailable.some((u: { face: string }) => u.face === 'Clash Display|Regular') && r5.pf.crossedMisses > 0,
-      `#5526 F: the preload does not report the transient Clash Display Regular as unavailable (${J(r5.pf.unavailable)}, crossedMisses ${r5.pf.crossedMisses})`);
+    ok(!r5.pf.unavailable.some((u: { face: string }) => u.face === 'Instrument Serif|Bold') && r5.pf.crossedMisses > 0,
+      `#5526 F: the preload does not report the transient Instrument Serif Bold as unavailable (${J(r5.pf.unavailable)}, crossedMisses ${r5.pf.crossedMisses})`);
     const italicOnlyPaste = fileFor([prism3]);
-    italicOnlyPaste.faces = [...italicOnlyPaste.faces.filter((x: any) => x.family !== 'Clash Display'), { family: 'Clash Display', style: 'Italic' }];
+    italicOnlyPaste.faces = [...italicOnlyPaste.faces.filter((x: any) => x.family !== 'Instrument Serif'), { family: 'Instrument Serif', style: 'Italic' }];
     const { themeScripts: ts5526, number: n5526 } = await import('./mcp-paste');
     const cap5526 = n5526(ts5526(prism3)).find((x) => x.label === 'capacity');
     const r6 = cap5526 ? await new (Object.getPrototypeOf(async () => {}).constructor)('figma', cap5526.js)(italicOnlyPaste) : null;
@@ -372,18 +372,18 @@ const main = async () => {
       const rs = await new (Object.getPrototypeOf(async () => {}).constructor)('figma', sc.js)(italicOnlyPaste);
       if (rs?.fonts) { pasteFontReports++; pasteFonts.push(...rs.fonts.unavailable); }
     }
-    ok(pasteFontReports > 0 && !pasteFonts.some((u) => u.face === 'Clash Display|Regular'),
-      `#5526 H: the paste's font preload does not name the transient Clash Display Regular as unavailable (${pasteFontReports} reports, ${J(pasteFonts)})`);
+    ok(pasteFontReports > 0 && !pasteFonts.some((u) => u.face === 'Instrument Serif|Bold'),
+      `#5526 H: the paste's font preload does not name the transient Instrument Serif Bold as unavailable (${pasteFontReports} reports, ${J(pasteFonts)})`);
     // A real face with the same key as a transient one still names it: the transient mark never silences a drawn face. Typed here (docs/34).
     {
       const { preloadFonts } = await import('./src/preload-fonts');
       const { fontPreloadApiOf } = await import('./src/theme-ports');
       const host = new FileShim();
-      host.faces = host.faces.filter((x: any) => x.family !== 'Clash Display');
+      host.faces = host.faces.filter((x: any) => x.family !== 'Instrument Serif');
       const { themePlans } = await import('./src/apply-theme');
       const plan = themePlans(prism3).textPlan;
-      const pf = await preloadFonts(plan, fontPreloadApiOf(host), [{ family: 'Clash Display', style: 'Regular', transient: true }, { family: 'Clash Display', style: 'Regular' }]);
-      ok(pf.unavailable.some((u: any) => u.face === 'Clash Display|Regular' && u.origin === 'theme') && pf.crossedMisses === 0,
+      const pf = await preloadFonts(plan, fontPreloadApiOf(host), [{ family: 'Instrument Serif', style: 'Bold', transient: true }, { family: 'Instrument Serif', style: 'Bold' }]);
+      ok(pf.unavailable.some((u: any) => u.face === 'Instrument Serif|Bold' && u.origin === 'theme') && pf.crossedMisses === 0,
         `#5526 I: a real face after a transient one with the same key is still named unavailable (${J(pf.unavailable)}, crossedMisses ${pf.crossedMisses})`);
     }
     // When the host's font list can't be read, the check reads the preload's own loads, so it still names the family.
@@ -399,11 +399,12 @@ const main = async () => {
     crossed.faces = without.faces;
     const hand = crossed.createTextStyle() as any;
     hand.name = 'hero/hand';
-    hand.fontName = { family: 'Clash Display', style: 'Bold' };
+    // Medium, a cut no theme style sets (#5384: Bold is display's own cut now, so the hand style would hold it as a file face).
+    hand.fontName = { family: 'Instrument Serif', style: 'Medium' };
     const r4 = await apply(prism3, crossed);
-    const brandNamed = r4.pf.unavailable.filter((u) => u.origin === 'theme' && u.face.startsWith('Clash Display|')).map((u) => u.face);
-    // #5526: the cut Brand B draws, Italic, is named; the base cut, Regular, is transient and so is not. Typed here (docs/34).
-    ok(JSON.stringify(brandNamed) === '["Clash Display|Italic"]',
+    const brandNamed = r4.pf.unavailable.filter((u) => u.origin === 'theme' && u.face.startsWith('Instrument Serif|')).map((u) => u.face);
+    // #5526: the cut Brand B draws, Italic, is named; the base cut, Bold since #5384, is transient and so is not. Typed here (docs/34).
+    ok(JSON.stringify(brandNamed) === '["Instrument Serif|Italic"]',
       `#5355 F: a brand cut the file's own styles also cross is still named by the preload, not counted as a crossed miss (named ${J(brandNamed)}, crossed misses ${r4.pf.crossedMisses})`);
   }
 
@@ -458,7 +459,11 @@ const main = async () => {
     // italic, `Regular` → `Italic` and `Medium` → `Medium Italic`; otherwise the cut stays. `modeFamilyFaces` reads the
     // mode's own cut variable since #5385, so the default mode's baked `fontStyle` alone was the wrong oracle here.
     const italicThere = ((OLD.modeLevers?.['brand-b']?.italicDefault ?? []) as string[]).includes('display');
-    const own = (st: string): string => !italicThere ? st : st === 'Regular' ? 'Italic' : `${st} Italic`;
+    // #5384: Brand B also moves the heading weight (`modeLevers['brand-b'].weights.max`, 400 in the example), and display
+    // ships `max` alone, so its cut there is that weight's cut, typed here, before the italic.
+    const CUT: Record<number, string> = { 400: 'Regular', 500: 'Medium', 600: 'Semi Bold', 700: 'Bold' };
+    const maxThere = (OLD.modeLevers?.['brand-b']?.weights as Record<string, number> | undefined)?.max;
+    const own = (base: string): string => { const st = maxThere ? CUT[maxThere] ?? base : base; return !italicThere ? st : st === 'Regular' ? 'Italic' : `${st} Italic`; };
     // Both are loaded: the default mode's cut, which Brand B's new mode still holds when the family row is written (the
     // shim re-resolves in the mode written), and the mode's own cut, which follows with the cut row.
     const cuts = [...new Set(p.textPlan.filter((r) => r.fontFamilyVar === FAM).flatMap((r) => [r.fontStyle, own(r.fontStyle)]))];

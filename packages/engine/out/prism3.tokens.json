@@ -4439,21 +4439,22 @@
       },
       "font": {
         "typeface": {
-          "instrument-serif": {
+          "dm-sans": {
             "$type": "fontFamily",
-            "$value": "Instrument Serif",
-            "$description": "typeface — Instrument Serif",
+            "$value": "DM Sans",
+            "$description": "typeface — DM Sans",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "variable": false,
                 "fallbackStack": [
-                  "ui-serif",
-                  "Georgia",
-                  "Cambria",
-                  "Times New Roman",
-                  "Times",
-                  "serif"
+                  "system-ui",
+                  "-apple-system",
+                  "Segoe UI",
+                  "Roboto",
+                  "Helvetica",
+                  "Arial",
+                  "sans-serif"
                 ],
                 "figma": {
                   "kind": "style-part",
@@ -4512,22 +4513,21 @@
               }
             }
           },
-          "clash-display": {
+          "instrument-serif": {
             "$type": "fontFamily",
-            "$value": "Clash Display",
-            "$description": "typeface — Clash Display",
+            "$value": "Instrument Serif",
+            "$description": "typeface — Instrument Serif",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "variable": false,
                 "fallbackStack": [
-                  "system-ui",
-                  "-apple-system",
-                  "Segoe UI",
-                  "Roboto",
-                  "Helvetica",
-                  "Arial",
-                  "sans-serif"
+                  "ui-serif",
+                  "Georgia",
+                  "Cambria",
+                  "Times New Roman",
+                  "Times",
+                  "serif"
                 ],
                 "figma": {
                   "kind": "style-part",
@@ -4541,14 +4541,14 @@
         "family": {
           "display": {
             "$type": "fontFamily",
-            "$value": "{pds3.core.font.typeface.instrument-serif}",
-            "$description": "font family — display → Instrument Serif",
+            "$value": "{pds3.core.font.typeface.dm-sans}",
+            "$description": "font family — display → DM Sans",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "role": "semantic",
-                "aliasOf": "pds3.core.font.typeface.instrument-serif",
-                "face": "Instrument Serif",
+                "aliasOf": "pds3.core.font.typeface.dm-sans",
+                "face": "DM Sans",
                 "figma": {
                   "kind": "style-part",
                   "field": "fontFamily",
@@ -4556,16 +4556,16 @@
                 },
                 "modes": {
                   "brand-b-light": {
-                    "$value": "{pds3.core.font.typeface.clash-display}",
-                    "aliasOf": "pds3.core.font.typeface.clash-display",
-                    "face": "Clash Display",
-                    "description": "font family — display → Clash Display"
+                    "$value": "{pds3.core.font.typeface.instrument-serif}",
+                    "aliasOf": "pds3.core.font.typeface.instrument-serif",
+                    "face": "Instrument Serif",
+                    "description": "font family — display → Instrument Serif"
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.font.typeface.clash-display}",
-                    "aliasOf": "pds3.core.font.typeface.clash-display",
-                    "face": "Clash Display",
-                    "description": "font family — display → Clash Display"
+                    "$value": "{pds3.core.font.typeface.instrument-serif}",
+                    "aliasOf": "pds3.core.font.typeface.instrument-serif",
+                    "face": "Instrument Serif",
+                    "description": "font family — display → Instrument Serif"
                   }
                 }
               }
@@ -4573,14 +4573,14 @@
           },
           "title": {
             "$type": "fontFamily",
-            "$value": "{pds3.core.font.typeface.instrument-serif}",
-            "$description": "font family — title → Instrument Serif",
+            "$value": "{pds3.core.font.typeface.dm-sans}",
+            "$description": "font family — title → DM Sans",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "role": "semantic",
-                "aliasOf": "pds3.core.font.typeface.instrument-serif",
-                "face": "Instrument Serif",
+                "aliasOf": "pds3.core.font.typeface.dm-sans",
+                "face": "DM Sans",
                 "figma": {
                   "kind": "style-part",
                   "field": "fontFamily",
@@ -4588,16 +4588,16 @@
                 },
                 "modes": {
                   "brand-b-light": {
-                    "$value": "{pds3.core.font.typeface.clash-display}",
-                    "aliasOf": "pds3.core.font.typeface.clash-display",
-                    "face": "Clash Display",
-                    "description": "font family — title → Clash Display"
+                    "$value": "{pds3.core.font.typeface.instrument-serif}",
+                    "aliasOf": "pds3.core.font.typeface.instrument-serif",
+                    "face": "Instrument Serif",
+                    "description": "font family — title → Instrument Serif"
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.font.typeface.clash-display}",
-                    "aliasOf": "pds3.core.font.typeface.clash-display",
-                    "face": "Clash Display",
-                    "description": "font family — title → Clash Display"
+                    "$value": "{pds3.core.font.typeface.instrument-serif}",
+                    "aliasOf": "pds3.core.font.typeface.instrument-serif",
+                    "face": "Instrument Serif",
+                    "description": "font family — title → Instrument Serif"
                   }
                 }
               }
@@ -5229,13 +5229,25 @@
           },
           "max": {
             "$type": "fontWeight",
-            "$value": "{pds3.core.font.weight.900}",
-            "$description": "weight role 'max' → 900 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)",
+            "$value": "{pds3.core.font.weight.700}",
+            "$description": "weight role 'max' → 700 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "pds3.core.font.weight.900",
-                "numeric": 900
+                "aliasOf": "pds3.core.font.weight.700",
+                "numeric": 700,
+                "modes": {
+                  "brand-b-light": {
+                    "$value": "{pds3.core.font.weight.400}",
+                    "aliasOf": "pds3.core.font.weight.400",
+                    "weight": 400
+                  },
+                  "brand-b-dark": {
+                    "$value": "{pds3.core.font.weight.400}",
+                    "aliasOf": "pds3.core.font.weight.400",
+                    "weight": 400
+                  }
+                }
               }
             }
           }
@@ -24385,16 +24397,16 @@
     "type": {
       "display": {
         "sm": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.48}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
             },
-            "$description": "display sm default — 36→48px fluid Instrument Serif, snug line-height, default weight, tight tracking",
+            "$description": "display sm max — 36→48px fluid DM Sans, snug line-height, max weight, tight tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
@@ -24403,7 +24415,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.display}",
                       "fontSize": "{pds3.core.font.size.48}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
@@ -24413,7 +24425,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.display}",
                       "fontSize": "{pds3.core.font.size.48}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
@@ -24422,7 +24434,7 @@
                 },
                 "group": "display",
                 "variant": "sm",
-                "weightRole": "default",
+                "weightRole": "max",
                 "sizePx": 48,
                 "responsive": {
                   "fluid": true,
@@ -24464,16 +24476,16 @@
           }
         },
         "md": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.64}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
             },
-            "$description": "display md default — 40→64px fluid Instrument Serif, tight line-height, default weight, tight tracking",
+            "$description": "display md max — 40→64px fluid DM Sans, tight line-height, max weight, tight tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
@@ -24482,7 +24494,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.display}",
                       "fontSize": "{pds3.core.font.size.64}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
@@ -24492,7 +24504,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.display}",
                       "fontSize": "{pds3.core.font.size.64}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
@@ -24501,7 +24513,7 @@
                 },
                 "group": "display",
                 "variant": "md",
-                "weightRole": "default",
+                "weightRole": "max",
                 "sizePx": 64,
                 "responsive": {
                   "fluid": true,
@@ -24543,16 +24555,16 @@
           }
         },
         "lg": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.80}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}"
             },
-            "$description": "display lg default — 40→80px fluid Instrument Serif, tight line-height, default weight, tight tracking",
+            "$description": "display lg max — 40→80px fluid DM Sans, tight line-height, max weight, tight tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
@@ -24561,7 +24573,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.display}",
                       "fontSize": "{pds3.core.font.size.80}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
@@ -24571,7 +24583,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.display}",
                       "fontSize": "{pds3.core.font.size.80}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
@@ -24580,7 +24592,7 @@
                 },
                 "group": "display",
                 "variant": "lg",
-                "weightRole": "default",
+                "weightRole": "max",
                 "sizePx": 80,
                 "responsive": {
                   "fluid": true,
@@ -24622,16 +24634,16 @@
           }
         },
         "xl": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.96}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
             },
-            "$description": "display xl default — 48→96px fluid Instrument Serif, tight line-height, default weight, tighter tracking",
+            "$description": "display xl max — 48→96px fluid DM Sans, tight line-height, max weight, tighter tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
@@ -24640,7 +24652,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.display}",
                       "fontSize": "{pds3.core.font.size.96}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
@@ -24650,7 +24662,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.display}",
                       "fontSize": "{pds3.core.font.size.96}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
@@ -24659,7 +24671,7 @@
                 },
                 "group": "display",
                 "variant": "xl",
-                "weightRole": "default",
+                "weightRole": "max",
                 "sizePx": 96,
                 "responsive": {
                   "fluid": true,
@@ -24701,16 +24713,16 @@
           }
         },
         "2xl": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.128}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
             },
-            "$description": "display 2xl default — 48→128px fluid Instrument Serif, tight line-height, default weight, tighter tracking",
+            "$description": "display 2xl max — 48→128px fluid DM Sans, tight line-height, max weight, tighter tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
@@ -24719,7 +24731,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.display}",
                       "fontSize": "{pds3.core.font.size.128}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
@@ -24729,7 +24741,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.display}",
                       "fontSize": "{pds3.core.font.size.128}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
@@ -24738,7 +24750,7 @@
                 },
                 "group": "display",
                 "variant": "2xl",
-                "weightRole": "default",
+                "weightRole": "max",
                 "sizePx": 128,
                 "responsive": {
                   "fluid": true,
@@ -24780,16 +24792,16 @@
           }
         },
         "3xl": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.display}",
               "fontSize": "{pds3.core.font.size.160}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.tight}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}"
             },
-            "$description": "display 3xl default — 48→160px fluid Instrument Serif, tight line-height, default weight, tighter tracking",
+            "$description": "display 3xl max — 48→160px fluid DM Sans, tight line-height, max weight, tighter tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
@@ -24798,7 +24810,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.display}",
                       "fontSize": "{pds3.core.font.size.160}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
@@ -24808,7 +24820,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.display}",
                       "fontSize": "{pds3.core.font.size.160}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
@@ -24817,7 +24829,7 @@
                 },
                 "group": "display",
                 "variant": "3xl",
-                "weightRole": "default",
+                "weightRole": "max",
                 "sizePx": 160,
                 "responsive": {
                   "fluid": true,
@@ -24861,16 +24873,16 @@
       },
       "title": {
         "xs": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.18}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
             },
-            "$description": "title xs default — 18px Instrument Serif, compact line-height, default weight, snug tracking",
+            "$description": "title xs max — 18px DM Sans, compact line-height, max weight, snug tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
@@ -24879,7 +24891,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.title}",
                       "fontSize": "{pds3.core.font.size.18}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
@@ -24889,7 +24901,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.title}",
                       "fontSize": "{pds3.core.font.size.18}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
@@ -24898,7 +24910,7 @@
                 },
                 "group": "title",
                 "variant": "xs",
-                "weightRole": "default",
+                "weightRole": "max",
                 "sizePx": 18,
                 "responsive": {
                   "fluid": false,
@@ -24922,16 +24934,16 @@
           }
         },
         "sm": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.20}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
             },
-            "$description": "title sm default — 20px Instrument Serif, compact line-height, default weight, snug tracking",
+            "$description": "title sm max — 20px DM Sans, compact line-height, max weight, snug tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
@@ -24940,7 +24952,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.title}",
                       "fontSize": "{pds3.core.font.size.20}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
@@ -24950,7 +24962,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.title}",
                       "fontSize": "{pds3.core.font.size.20}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
@@ -24959,7 +24971,7 @@
                 },
                 "group": "title",
                 "variant": "sm",
-                "weightRole": "default",
+                "weightRole": "max",
                 "sizePx": 20,
                 "responsive": {
                   "fluid": false,
@@ -24983,16 +24995,16 @@
           }
         },
         "md": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.24}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.compact}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
             },
-            "$description": "title md default — 20→24px fluid Instrument Serif, compact line-height, default weight, snug tracking",
+            "$description": "title md max — 20→24px fluid DM Sans, compact line-height, max weight, snug tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
@@ -25001,7 +25013,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.title}",
                       "fontSize": "{pds3.core.font.size.24}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
@@ -25011,7 +25023,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.title}",
                       "fontSize": "{pds3.core.font.size.24}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
@@ -25020,7 +25032,7 @@
                 },
                 "group": "title",
                 "variant": "md",
-                "weightRole": "default",
+                "weightRole": "max",
                 "sizePx": 24,
                 "responsive": {
                   "fluid": true,
@@ -25062,16 +25074,16 @@
           }
         },
         "lg": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.28}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
             },
-            "$description": "title lg default — 24→28px fluid Instrument Serif, snug line-height, default weight, snug tracking",
+            "$description": "title lg max — 24→28px fluid DM Sans, snug line-height, max weight, snug tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
@@ -25080,7 +25092,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.title}",
                       "fontSize": "{pds3.core.font.size.28}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
@@ -25090,7 +25102,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.title}",
                       "fontSize": "{pds3.core.font.size.28}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
@@ -25099,7 +25111,7 @@
                 },
                 "group": "title",
                 "variant": "lg",
-                "weightRole": "default",
+                "weightRole": "max",
                 "sizePx": 28,
                 "responsive": {
                   "fluid": true,
@@ -25141,16 +25153,16 @@
           }
         },
         "xl": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.32}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
             },
-            "$description": "title xl default — 28→32px fluid Instrument Serif, snug line-height, default weight, snug tracking",
+            "$description": "title xl max — 28→32px fluid DM Sans, snug line-height, max weight, snug tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
@@ -25159,7 +25171,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.title}",
                       "fontSize": "{pds3.core.font.size.32}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
@@ -25169,7 +25181,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.title}",
                       "fontSize": "{pds3.core.font.size.32}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
@@ -25178,7 +25190,7 @@
                 },
                 "group": "title",
                 "variant": "xl",
-                "weightRole": "default",
+                "weightRole": "max",
                 "sizePx": 32,
                 "responsive": {
                   "fluid": true,
@@ -25220,16 +25232,16 @@
           }
         },
         "2xl": {
-          "default": {
+          "max": {
             "$type": "typography",
             "$value": {
               "fontFamily": "{pds3.core.font.family.title}",
               "fontSize": "{pds3.core.font.size.40}",
-              "fontWeight": "{pds3.core.font.weight-role.default}",
+              "fontWeight": "{pds3.core.font.weight-role.max}",
               "lineHeight": "{pds3.core.font.line-height-role.snug}",
               "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}"
             },
-            "$description": "title 2xl default — 36→40px fluid Instrument Serif, snug line-height, default weight, snug tracking",
+            "$description": "title 2xl max — 36→40px fluid DM Sans, snug line-height, max weight, snug tracking",
             "$extensions": {
               "prism3": {
                 "role": "composite",
@@ -25238,7 +25250,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.title}",
                       "fontSize": "{pds3.core.font.size.40}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
@@ -25248,7 +25260,7 @@
                     "$value": {
                       "fontFamily": "{pds3.core.font.family.title}",
                       "fontSize": "{pds3.core.font.size.40}",
-                      "fontWeight": "{pds3.core.font.weight-role.default}",
+                      "fontWeight": "{pds3.core.font.weight-role.max}",
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
@@ -25257,7 +25269,7 @@
                 },
                 "group": "title",
                 "variant": "2xl",
-                "weightRole": "default",
+                "weightRole": "max",
                 "sizePx": 40,
                 "responsive": {
                   "fluid": true,
@@ -29919,7 +29931,7 @@
         "shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 260 at 0.35. Full shadows in light, reduced in dark, where surface lightness carries elevation.",
         "gradient: 2 brand gradient(s) — brand (linear 135°, 2 stops), glow (radial, 2 stops). Stops alias the color ramps and blend in oklch; a tool that blends only in sRGB gets a 5-stop sRGB version. Contrast for text on a gradient is computed at its worst-contrast stop.",
         "layout: 5 breakpoints (sm 0, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12 by breakpoint); gutters 16/16/24/24/32px and margins 16/24/24/32/48px, from the spacing scale; containers max 1440px, narrow 720px.",
-        "typography: 22-step size ladder (10–160px), a fixed set rather than a ratio; weights subtle/default/emphasis/strong/max → 300/400/500/600/900; families display Instrument Serif, title Instrument Serif, body Inter, label Inter, caption Inter, eyebrow Inter, code JetBrains Mono; 'default' type scale. 68 text styles: title and display sizes follow the type scale, display tops out at '3xl' (160px), title.2xs is left out. 11 styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from 375 to 1280px and in desktop and mobile modes.",
+        "typography: 22-step size ladder (10–160px), a fixed set rather than a ratio; weights subtle/default/emphasis/strong/max → 300/400/500/600/700; families display DM Sans, title DM Sans, body Inter, label Inter, caption Inter, eyebrow Inter, code JetBrains Mono; 'default' type scale. 68 text styles: title and display sizes follow the type scale, display tops out at '3xl' (160px), title.2xs is left out. 11 styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from 375 to 1280px and in desktop and mobile modes.",
         "disabled: 'reduced' (default) — disabled text and icons clear 3:1 against the contrast floor: dimmed but legible, never below 3:1, without the WCAG 1.4.3/1.4.11 inactive-component exemption. disabledStrategy 'full' raises them to 4.5:1.",
         "interactive overlays: 'solid-tint' — no translucent overlay tokens; outline and text controls hover with interactive.<color>.subtle-fill.*, the control's own fill at an opacity step.",
         "modePalettes: in brand-b-light, primary → brand-b-primary, accent → brand-b-accent — every role, link, interactive column and gradient stop on a swapped palette uses its replacement there, anchored at the replacement's own shade and held to the same contrast floors.",

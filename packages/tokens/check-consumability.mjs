@@ -461,16 +461,17 @@ for (const brand of brands) {
 // So, read off the CSS a stock Style Dictionary emits (not the JSON): both families' 600 composites key on
 // the SAME weight-role variable, that variable resolves to the number 600, and no CSS value anywhere
 // carries a Figma style name. Literals throughout. Since #5185 slice E Prism3's headings are upright
-// (Instrument Serif, owner 2026-12-08), so the title's shorthand opens with the weight, not `italic`; no
+// (Instrument Serif, owner 2026-12-08; DM Sans since #5384), so the title's shorthand opens with the weight, not `italic`; no
 // committed brand ships an italic-default category now, and the italic arm returns with Brand B (#5204).
-// Since #5205 decision 3 (owner, 2026-12-09) Instrument Serif's title ships `default` only, 400, so the title
-// arm reads `title-lg-default` on the `default` role; the two-spellings-of-600 case is Inter's alone now.
+// Since #5205 decision 3 (owner, 2026-12-09) Instrument Serif's title shipped `default` only, 400; the two-spellings-of-600
+// case is Inter's alone. Since #5384 (owner, 2026-12-14) the title is DM Sans on `max`, its one role, set to 700 so
+// `strong` stays Inter's 600: the arm reads `title-lg-max`, and Brand B's Instrument Serif sets `max` to 400 in its modes.
 {
   const p3 = readEmitted(await buildProjected('prism3', 'base'));
-  const title = p3.byName['--pds3-type-title-lg-default'] ?? '';
+  const title = p3.byName['--pds3-type-title-lg-max'] ?? '';
   const body = p3.byName['--pds3-type-body-md-strong'] ?? '';
-  ok(title.startsWith('var(--pds3-core-font-weight-role-default) ') && !p3.byName['--pds3-type-title-lg-strong'],
-    `prism3: [#1296] the upright title keys on the weight ROLE, with no font-style (#5185 slice E), at default, its one weight (#5205 decision 3) — --pds3-type-title-lg-default: ${title || 'ABSENT'}; title-lg-strong ${p3.byName['--pds3-type-title-lg-strong'] ? 'still emitted' : 'absent'}`);
+  ok(title.startsWith('var(--pds3-core-font-weight-role-max) ') && !p3.byName['--pds3-type-title-lg-strong'] && p3.byName['--pds3-core-font-weight-role-max'] === 'var(--pds3-core-font-weight-700)',
+    `prism3: [#1296] the upright title keys on the weight ROLE, with no font-style (#5185 slice E), at max, its one role, 700 (#5384) — --pds3-type-title-lg-max: ${title || 'ABSENT'}; title-lg-strong ${p3.byName['--pds3-type-title-lg-strong'] ? 'still emitted' : 'absent'}; max → ${p3.byName['--pds3-core-font-weight-role-max']}`);
   ok(!body.startsWith('italic') && body.includes('var(--pds3-core-font-weight-role-strong)'),
     `prism3: [#1296] Inter's body strong keys on the SAME weight role, upright — --pds3-type-body-md-strong: ${body || 'ABSENT'}`);
   ok(p3.byName['--pds3-core-font-weight-role-strong'] === 'var(--pds3-core-font-weight-600)' && p3.byName['--pds3-core-font-weight-600'] === '600',
@@ -482,9 +483,9 @@ for (const brand of brands) {
   // (`modeLevers.<mode>.italicDefault`, owner 2026-12-08). Its mode's stock CSS sets the title's shorthand italic, on the
   // same weight role, and its body stays upright.
   const bb = readEmitted(await buildProjected('prism3', 'brand-b-light'));
-  const bbTitle = bb.byName['--pds3-type-title-lg-default'] ?? '';
-  ok(bbTitle.startsWith('italic var(--pds3-core-font-weight-role-default) ') && !(bb.byName['--pds3-type-body-md-default'] ?? '').startsWith('italic'),
-    `prism3: [#1296, #5204] Brand B's italic-default title opens with italic in its mode's CSS, and its body stays upright — --pds3-type-title-lg-default in brand-b-light: ${bbTitle || 'ABSENT'}`);
+  const bbTitle = bb.byName['--pds3-type-title-lg-max'] ?? '';
+  ok(bbTitle.startsWith('italic var(--pds3-core-font-weight-role-max) ') && !(bb.byName['--pds3-type-body-md-default'] ?? '').startsWith('italic'),
+    `prism3: [#1296, #5204] Brand B's italic-default title opens with italic in its mode's CSS, and its body stays upright — --pds3-type-title-lg-max in brand-b-light: ${bbTitle || 'ABSENT'}`);
 }
 
 if (fail.length) {

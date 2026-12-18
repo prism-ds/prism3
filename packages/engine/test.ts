@@ -881,8 +881,8 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
 // Brand B, the prism3 template's second brand, sets its headings italic while prism3's stay upright (owner, 2026-12-08).
 // Read three ways, each an output of its own: the DTCG composite's per-mode value and the conforming overlay (which the
 // shippable CSS is built from), and the Figma cut variable, which in a two-brand file varies through its `brand` twin.
-// Expected values are literals typed from the input: 'italic', 'Regular' and 'Italic' (Instrument Serif and Clash
-// Display at 400), and the refusal wording (docs/34 shape 1).
+// Expected values are literals typed from the input: 'italic', 'Bold' and 'Italic' (DM Sans at 700 and Instrument
+// Serif at 400, #5384; headings ship `max`), and the refusal wording (docs/34 shape 1).
 {
   const p3 = readExampleBrand('./examples/prism3.design.md');
   const theme = brandTheme(p3);
@@ -890,22 +890,22 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
   const T = tree.pds3.type;
   const styleIn = (leaf: any, mode: string | null): unknown => (mode ? leaf?.$extensions?.prism3?.modes?.[mode]?.$value : leaf?.$value)?.fontStyle;
   // (a) THE COMPOSITE, per mode.
-  ok(['brand-b-light', 'brand-b-dark'].every((m) => styleIn(T.display?.['3xl']?.default, m) === 'italic' && styleIn(T.title?.lg?.default, m) === 'italic'),
-    `#5204(a) Brand B italic: display and title composites are italic in brand-b-light and brand-b-dark (display.3xl.default ${JSON.stringify(styleIn(T.display?.['3xl']?.default, 'brand-b-light'))}, title.lg.default ${JSON.stringify(styleIn(T.title?.lg?.default, 'brand-b-dark'))})`);
-  ok(styleIn(T.display?.['3xl']?.default, null) === undefined && styleIn(T.title?.lg?.default, null) === undefined && styleIn(T.title?.lg?.default, 'dark') === undefined,
-    `#5204(a) prism3 upright: prism3's display and title carry no fontStyle, in the base or in dark (${JSON.stringify([styleIn(T.display?.['3xl']?.default, null), styleIn(T.title?.lg?.default, 'dark')])})`);
+  ok(['brand-b-light', 'brand-b-dark'].every((m) => styleIn(T.display?.['3xl']?.max, m) === 'italic' && styleIn(T.title?.lg?.max, m) === 'italic'),
+    `#5204(a) Brand B italic: display and title composites are italic in brand-b-light and brand-b-dark (display.3xl.max ${JSON.stringify(styleIn(T.display?.['3xl']?.max, 'brand-b-light'))}, title.lg.max ${JSON.stringify(styleIn(T.title?.lg?.max, 'brand-b-dark'))})`);
+  ok(styleIn(T.display?.['3xl']?.max, null) === undefined && styleIn(T.title?.lg?.max, null) === undefined && styleIn(T.title?.lg?.max, 'dark') === undefined,
+    `#5204(a) prism3 upright: prism3's display and title carry no fontStyle, in the base or in dark (${JSON.stringify([styleIn(T.display?.['3xl']?.max, null), styleIn(T.title?.lg?.max, 'dark')])})`);
   ok(styleIn(T.body?.md?.default, 'brand-b-light') === undefined && styleIn(T.body?.md?.['default-italic'], null) === 'italic',
     `#5204(a): a category Brand B leaves out stays as the brand sets it: body upright, its -italic twin italic (${JSON.stringify([styleIn(T.body?.md?.default, 'brand-b-light'), styleIn(T.body?.md?.['default-italic'], null)])})`);
   // (b) THE CONFORMING OVERLAY, which `sd.ship.mjs` builds each mode's CSS from.
   const ov = buildOverlay(tree, 'brand-b-light') as any;
-  ok(ov?.pds3?.type?.display?.['3xl']?.default?.$value?.fontStyle === 'italic' && ov?.pds3?.type?.body === undefined,
-    `#5204(b): brand-b-light's overlay carries display.3xl.default with fontStyle italic, and no body style (${JSON.stringify(ov?.pds3?.type?.display?.['3xl']?.default?.$value?.fontStyle)})`);
+  ok(ov?.pds3?.type?.display?.['3xl']?.max?.$value?.fontStyle === 'italic' && ov?.pds3?.type?.body === undefined,
+    `#5204(b): brand-b-light's overlay carries display.3xl.max with fontStyle italic, and no body style (${JSON.stringify(ov?.pds3?.type?.display?.['3xl']?.max?.$value?.fontStyle)})`);
   // (c) FIGMA — one `core` cut variable, aliasing its `brand` twin, which holds each brand's cut.
   const layered = figmaLayered(theme);
-  const fontDefault = layered.font.find((f) => f.$mode === 'Default')?.variables.find((v) => v.name === 'pds3/core/font/style/display/default');
-  const twin = (mode: string) => layered.brand.find((f) => f.$mode === mode)?.variables.find((v) => v.name === 'pds3/brand/core/font/style/display/default')?.value;
-  ok(fontDefault?.alias?.name === 'pds3/brand/core/font/style/display/default' && twin('prism3') === 'Regular' && twin('brand-b') === 'Italic',
-    `#5204(c) the cut varies through the brand layer: core/font/style/display/default aliases its brand twin, Regular in prism3 and Italic in brand-b (${JSON.stringify({ alias: fontDefault?.alias?.name ?? null, prism3: twin('prism3'), brandB: twin('brand-b') })})`);
+  const fontDefault = layered.font.find((f) => f.$mode === 'Default')?.variables.find((v) => v.name === 'pds3/core/font/style/display/max');
+  const twin = (mode: string) => layered.brand.find((f) => f.$mode === mode)?.variables.find((v) => v.name === 'pds3/brand/core/font/style/display/max')?.value;
+  ok(fontDefault?.alias?.name === 'pds3/brand/core/font/style/display/max' && twin('prism3') === 'Bold' && twin('brand-b') === 'Italic',
+    `#5204(c) the cut varies through the brand layer: core/font/style/display/max aliases its brand twin, Bold in prism3 and Italic in brand-b (${JSON.stringify({ alias: fontDefault?.alias?.name ?? null, prism3: twin('prism3'), brandB: twin('brand-b') })})`);
   ok(layered.font.every((f) => !/^brand-b/.test(f.$mode)),
     `#5204(c): no Brand B mode reaches the font collection; the brand layer holds it (${layered.font.map((f) => f.$mode).join(', ')})`);
   // (d) REPLACES, NOT ADDS — a mode's list is its whole italic set, so `[]` turns the brand's italic headings upright.
@@ -949,9 +949,10 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
   ok(JSON.stringify([lev('harbor-light'), lev('harbor-dark')]) === '[["display","title"],["display","title"]]' && !r.dropped.some((d) => d.field.startsWith('typography.italicDefault')),
     `#5348(a): an added brand's italic default becomes its modes' modeLevers.<mode>.italicDefault, and is not named as dropped (${JSON.stringify({ light: lev('harbor-light'), dark: lev('harbor-dark'), dropped: r.dropped.filter((d) => d.field.startsWith('typography.italicDefault')) })})`);
   const T = (buildTree(brandTheme(r.input)).tree as any).pds3?.type;
+  // Since #5384 prism3's headings ship `max` alone, so their leaves are `…/max`.
   const styleIn = (leaf: any, mode: string | null): unknown => (mode ? leaf?.$extensions?.prism3?.modes?.[mode]?.$value : leaf?.$value)?.fontStyle;
-  ok(styleIn(T?.display?.['3xl']?.default, 'harbor-light') === 'italic' && styleIn(T?.title?.lg?.default, 'harbor-dark') === 'italic' && styleIn(T?.title?.lg?.default, null) === undefined,
-    `#5348(a) the file compiles it: display and title are italic in harbor's modes and upright in the file's own (${JSON.stringify([styleIn(T?.display?.['3xl']?.default, 'harbor-light'), styleIn(T?.title?.lg?.default, 'harbor-dark'), styleIn(T?.title?.lg?.default, null)])})`);
+  ok(styleIn(T?.display?.['3xl']?.max, 'harbor-light') === 'italic' && styleIn(T?.title?.lg?.max, 'harbor-dark') === 'italic' && styleIn(T?.title?.lg?.max, null) === undefined,
+    `#5348(a) the file compiles it: display and title are italic in harbor's modes and upright in the file's own (${JSON.stringify([styleIn(T?.display?.['3xl']?.max, 'harbor-light'), styleIn(T?.title?.lg?.max, 'harbor-dark'), styleIn(T?.title?.lg?.max, null)])})`);
   // (b) A category the file pairs with -italic variants stays upright in the mode, and is named.
   const rb = addBrandAsModes(prism3, { ...harbor, typography: { ...harbor.typography, italicDefault: ['display', 'body'] } } as BrandInput);
   ok(JSON.stringify(rb.input.modeLevers?.['harbor-light']?.italicDefault) === '["display"]' && rb.dropped.some((d) => d.field === 'typography.italicDefault.body'),
@@ -6933,13 +6934,13 @@ arm: {
   ok(JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {})) === '["brand-b-light","brand-b-dark"]',
     `#1729 only Brand B's two modes carry a gradient mode entry (${JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {}))})`);
 
-  // (e) The display face: display and title on Clash Display in brand-b, with the mode's own description; body
+  // (e) The display face: display and title on Instrument Serif in brand-b (#5384; Clash Display before), with the mode's own description; body
   // and the other categories stay Prism3's.
   const fam = tree.core.font.family;
-  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.clash-display}'
-    && fam.title.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.clash-display}',
-    '#1729 display and title set in Clash Display in brand-b-light');
-  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.description === 'font family — display → Clash Display',
+  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.instrument-serif}'
+    && fam.title.$extensions.prism3.modes?.['brand-b-light']?.$value === '{pds3.core.font.typeface.instrument-serif}',
+    '#1729 display and title set in Instrument Serif in brand-b-light');
+  ok(fam.display.$extensions.prism3.modes?.['brand-b-light']?.description === 'font family — display → Instrument Serif',
     `#1729 the brand-b-light family entry names its own face (${fam.display.$extensions.prism3.modes?.['brand-b-light']?.description})`);
   ok(!fam.body.$extensions.prism3.modes?.['brand-b-light'] && !fam.eyebrow.$extensions.prism3.modes?.['brand-b-light'],
     '#1729 body and eyebrow keep Prism3\'s faces in brand-b-light');
@@ -7014,8 +7015,13 @@ arm: {
   // The drops `held` leaves as the second brand has them: per-mode data the file's own modes hold, palettes, and the
   // gradients (color stops, compared by their roles' palettes). Role choices are set to the file's palette below.
   const NOT_SET_FROM_FILE = new Set(['brandColors', 'surfaces', 'overrides', 'modeAnchors', 'modes', 'customModes', 'modeLevers', 'modePalettes', 'gradients', 'actionPalette', 'linkPalette', 'roleColors']);
-  const asHeld = (inc: BrandInput, host: BrandInput, dropped: { field: string }[]): BrandInput => {
+  // #5518: the weight numbers a mode holds by PLACE, written here by hand, per pair. Prism3's headings ship `max` (700,
+  // #5384); Harbor's and Aurora's ship `strong`, 700 in both. So in Prism3's file their `max` is that 700, not their own
+  // 900. Every other pair's roles are held as the second brand numbers them.
+  const HELD_ROLES: Record<string, Record<string, number>> = { 'prism3 + harbor': { max: 700 }, 'prism3 + aurora': { max: 700 } };
+  const asHeld = (inc: BrandInput, host: BrandInput, dropped: { field: string }[], roles: Record<string, number> = {}): BrandInput => {
     const p = JSON.parse(JSON.stringify(inc)) as any, h = host as any;
+    if (Object.keys(roles).length) p.typography = { ...p.typography, weightRoles: { ...p.typography?.weightRoles, ...roles } };
     for (const { field } of dropped) {
       const seg = field.split('.');
       if (NOT_SET_FROM_FILE.has(seg[0]!)) continue;
@@ -7059,7 +7065,7 @@ arm: {
   for (const [hostId, incId] of pairs) {
     const host = ex[hostId] as BrandInput, inc = ex[incId] as BrandInput;
     const r = addBrandAsModes(host, inc);
-    const t = brandTheme(r.input), solo = brandTheme(inc), heldTheme = brandTheme(asHeld(inc, host, r.dropped));
+    const t = brandTheme(r.input), solo = brandTheme(inc), heldTheme = brandTheme(asHeld(inc, host, r.dropped, HELD_ROLES[`${hostId} + ${incId}`]));
     const got = resolveAllModes(t), want = resolveAllModes(solo), held = resolveAllModes(heldTheme), before = resolveAllModes(brandTheme(host));
     const bare = (path: string) => path.replace(/^[^.]+\./, '').replace(`.palette.${incId}-`, '.palette.');
     for (const m of r.modes) {
@@ -7123,13 +7129,13 @@ arm: {
   //   · aurora + harbor: aurora's action and link on `accent` vs harbor's primary, aurora's `shadow.tint` (harbor has
   //     none), and aurora's `iconContrast`, `layout` and typography fields.
   //   · #5518: a pair whose categories ship their roles in different places names the role the places disagree on.
-  //     prism3's headings ship `default` where harbor's and aurora's ship `strong` (700), and its body ships `default`
-  //     at 400, so prism3 + either names `typography.weights.default`; the other way round, the headings ask the file's
-  //     `strong` for 400 and its body for 600, so either + prism3 names `typography.weights.strong`.
+  //     Since #5384 prism3's headings ship `max` alone, which no other category ships, so prism3 + either names none:
+  //     `max` takes their headings' 700. The other way round, the headings ask the file's `strong` for prism3's 700 and
+  //     its body for 600, so either + prism3 names `typography.weights.strong`.
   const DROPPED_BY_PAIR: Record<string, string[]> = {
-    'prism3 + harbor': ['buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'shadow.tint', 'status', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights', 'typography.weights.default'],
+    'prism3 + harbor': ['buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'shadow.tint', 'status', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
     'harbor + prism3': ['brandColors.accent', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b-light', 'root', 'status', 'surfaces.brand-b-light', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights', 'typography.weights.strong'],
-    'prism3 + aurora': ['actionPalette', 'buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights', 'typography.weights.default'],
+    'prism3 + aurora': ['actionPalette', 'buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
     'aurora + prism3': ['actionPalette', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b-light', 'root', 'surfaces.brand-b-light', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights', 'typography.weights.strong'],
     'harbor + aurora': ['actionPalette', 'brandColors.accent', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
     'aurora + harbor': ['actionPalette', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'shadow.tint', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
@@ -13008,7 +13014,8 @@ arm: {
   const RELS = ['sits_on', 'carries', 'tracks'];
   // Real acronyms the guidance may use. A new all-caps word fails until it is either lower-cased or added
   // here as the term it is.
-  const ACRONYMS = new Set(['UI', 'DOM', 'SC', 'WCAG', 'AA', 'AAA', 'HC', 'CSS']);
+  // `DM`: a face name, not emphasis. Prism3's heading face is DM Sans since #5384, and the generated descriptions name it.
+  const ACRONYMS = new Set(['UI', 'DOM', 'SC', 'WCAG', 'AA', 'AAA', 'HC', 'CSS', 'DM']);
   // The exact names the consume skill hands an agent, read from the SHIPPED skill — the oracle for "every
   // name the skill tells you to use has an entry". Backticked, dotted, lower-case, at most one wildcard
   // segment; file names (`.json`) and the private primitives it names only as the wrong choice are out.
@@ -14677,8 +14684,8 @@ arm: {
   // #5205 (owner decision A, 2026-12-09): THE PREVIEW'S HEADINGS BIND BY WEIGHT INTENT, the rule `code-input` uses:
   // `bold` is the heaviest role the category ships at or above `default`. Three brands, three answers, as literals:
   // harbor with display and title at 400/500/600 (`[default, emphasis, strong]`) binds `strong`; a brand declining
-  // `strong` there (`[default, emphasis]`) binds `emphasis`, its heaviest; prism3 ships Instrument Serif at 400 only
-  // (decision 3) and binds `default`, at 400. Harbor as shipped makes display and title in `strong` alone, so it binds
+  // `strong` there (`[default, emphasis]`) binds `emphasis`, its heaviest; prism3 ships one heading role, `max`, DM Sans at
+  // 700 (decision 3's one weight; #5384), and binds `max`, at 700. Harbor as shipped makes display and title in `strong` alone, so it binds
   // the spec unchanged.
   // Mutations that fail here BY NAME: the spec binding by its old name (`previewSpecFor` leaving `weights` unread)
   // → the prism3 and declined rows; the lightest role picked instead of the heaviest → the harbor and declined rows.
@@ -14696,10 +14703,10 @@ arm: {
     const p3Theme = exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput));
     if (!p3Theme) break weightIntent;
     const p3Rp = resolvePreview(p3Theme);
-    const wantP3 = ['card/default.title=type.title.md.default', 'typography/display.type=type.display.lg.default', 'typography/title.type=type.title.lg.default'];
-    const p3Weights = ['type.display.lg.default', 'type.title.lg.default', 'type.title.md.default'].map((k) => p3Rp.type[k]?.fontWeight ?? null);
-    ok(JSON.stringify(HEADINGS(p3Rp)) === JSON.stringify(wantP3) && p3Rp.unresolvedType.length === 0 && p3Weights.every((w) => w === 400),
-      `#5205 prism3 binds its 400: display and title ship one weight, so the headings bind default (want ${wantP3.join(', ')} at 400; got ${HEADINGS(p3Rp).join(', ')} at ${p3Weights.join('/')}; unresolved ${p3Rp.unresolvedType.join(', ') || 'none'})`);
+    const wantP3 = ['card/default.title=type.title.md.max', 'typography/display.type=type.display.lg.max', 'typography/title.type=type.title.lg.max'];
+    const p3Weights = ['type.display.lg.max', 'type.title.lg.max', 'type.title.md.max'].map((k) => p3Rp.type[k]?.fontWeight ?? null);
+    ok(JSON.stringify(HEADINGS(p3Rp)) === JSON.stringify(wantP3) && p3Rp.unresolvedType.length === 0 && p3Weights.every((w) => w === 700),
+      `#5205 prism3 binds its one heading weight: display and title ship max alone, so the headings bind max, at 700 (#5384) (want ${wantP3.join(', ')} at 700; got ${HEADINGS(p3Rp).join(', ')} at ${p3Weights.join('/')}; unresolved ${p3Rp.unresolvedType.join(', ') || 'none'})`);
     ok(previewSpec.components.flatMap((c) => c.variants).filter((v) => v.weights).length === 3 && JSON.stringify(previewSpecFor(brandTheme(hinput))) === JSON.stringify(previewSpec),
       `#5205 the authored spec is the default brand's resolution: three heading bindings carry an intent, and harbor binds the spec unchanged`);
   }
@@ -41876,7 +41883,7 @@ arm: {
         for (const d of MATERIALIZATION_DELETIONS) if (d.domain(collection, name, root)) revived.push(`[delete:${d.id}] ${brand} ${key}`);
       }
     }
-    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604,code-family-off-by-default-4806,ref-legacy-card-glass-025-5185,subtle-inks-opt-in-5185,prism3-heading-one-weight-5205' && revived.length === 0,
+    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604,code-family-off-by-default-4806,ref-legacy-card-glass-025-5185,subtle-inks-opt-in-5185,prism3-heading-one-weight-5205,prism3-heading-max-5384' && revived.length === 0,
       `materialization deletions check 2: no name a recorded deletion claims is emitted by any of ${brands.length} brands (deletions: ${MATERIALIZATION_DELETIONS.map((d) => d.id).join(', ')})${revived.length ? ` — STILL EMITTED: ${revived.slice(0, 4).join(' · ')}` : ''}`);
   }
   // THE DELETION ARM OF THE ACCOUNTING, driven directly with literal fixtures: honored, contradicted, and
@@ -41936,8 +41943,8 @@ arm: {
     // `STYLE_RENAMES` SHIPS EMPTY, for #1039's reason, and the arm pins it so the first real rule changes this line on
     // purpose. When you add it: pin its id and stamp here, as `EXPECTED_SINCE` does for the variable rules, and add
     // `STYLE_RENAMES` to `rename-stamp-audit.ts`'s tables. The deletions' first entry is #4806's, already in the audit.
-    ok(STYLE_RENAMES.length === 0 && STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(',') === ['code-styles-off-by-default-4806', 'prism3-heading-one-weight-5205'].map((id) => `${id}@{{` + 'ENGINE_VERSION}}').join(',') && STYLE_DELETIONS.every((d) => d.why.length > 120),
-      `#1040/#4806/#5205: the style register holds no rule and exactly #4806's and #5205's deletions, stamped for the fold (rules: ${STYLE_RENAMES.map((r) => r.id).join(', ') || 'none'}; deletions: ${STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(', ') || 'none'})`);
+    ok(STYLE_RENAMES.length === 0 && STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(',') === ['code-styles-off-by-default-4806', 'prism3-heading-one-weight-5205', 'prism3-heading-max-5384'].map((id) => `${id}@{{` + 'ENGINE_VERSION}}').join(',') && STYLE_DELETIONS.every((d) => d.why.length > 120),
+      `#1040/#4806/#5205/#5384: the style register holds no rule and exactly #4806's, #5205's and #5384's deletions, stamped for the fold (rules: ${STYLE_RENAMES.map((r) => r.id).join(', ') || 'none'}; deletions: ${STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(', ') || 'none'})`);
 
     // CHECK 2 for the register: no rule's domain member is still emitted, every image is, and no deletion's name
     // is emitted. Vacuous while the register is empty, which is why the floor above is asserted first.
@@ -44741,9 +44748,9 @@ arm: {
     return m ? Number(m[1]) : undefined;
   };
   // The size is the same at every weight of a size, so it is read off the style the def names or, where the brand does
-  // not ship that weight, off the same size at `default`: prism3's title ships `default` only since the owner's decision
-  // 3 on #5205, and the plugin repoints the def's bold intent to it before projecting.
-  const sizeOf = (style: string): number | undefined => fontPx(style) ?? fontPx(style.replace(/\/[a-z]+$/, '/default'));
+  // not ship that weight, off the same size at its one role: prism3's title ships one weight since the owner's decision
+  // 3 on #5205, `max` since #5384, and the plugin repoints the def's bold intent to it before projecting.
+  const sizeOf = (style: string): number | undefined => fontPx(style) ?? fontPx(style.replace(/\/[a-z]+$/, '/max'));
   const typeOff = SIZES.filter((s) => {
     const d = findIn(cellAt(s, 'filled')!.root, 'digit');
     return d?.textStyle !== STYLE[s] || sizeOf(STYLE[s]) !== PX[s];
@@ -51922,7 +51929,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
       ['accent #47c3fb', !!accent && hex(oklchToRgb(accent.oklch)) === '#47c3fb'],
       ['no status pins', input.status === undefined],
       ['headings upright (no italicDefault)', input.typography?.italicDefault === undefined],
-      ['display and title on Instrument Serif', input.typography?.families?.display === 'Instrument Serif' && input.typography?.families?.title === 'Instrument Serif'],
+      ['display and title on DM Sans (#5384)', input.typography?.families?.display === 'DM Sans' && input.typography?.families?.title === 'DM Sans'],
       ['buttonIcons edges', input.buttonIcons === 'edges'],
       ['buttonMinWidthMultiplier 1.75', input.buttonMinWidthMultiplier === 1.75],
       ['buttonBorderWeight hairline', input.buttonBorderWeight === 'hairline'],

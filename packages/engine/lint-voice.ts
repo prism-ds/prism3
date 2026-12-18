@@ -1111,7 +1111,8 @@ const NOTES_UNREACHABLE = ['typography: empty display tier (the "below the usual
 // #1729 added the palette swap's note (54). #3079 added the line height pin's note (55). #5224 added the moved weight's note (57).
 const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 57, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
 // The rules a NOTE must also pass, beyond §2 and `normative`. Each is a thing an engine note has carried.
-const ALLCAPS_OK = new Set(['AA', 'AAA', 'WCAG', 'OKLCH', 'HC']);
+// `DM`: the first word of a face name, DM Sans, which the type summary note names (Prism3's heading face since #5384).
+const ALLCAPS_OK = new Set(['AA', 'AAA', 'WCAG', 'OKLCH', 'HC', 'DM']);
 const NOTE_RULES: { rule: string; re: RegExp }[] = [
   // `\b` after the digits (#4133): a hex color the hex-anchor note names ("#2f6b4f") runs into letters, an issue number does not.
   { rule: 'issue-number', re: /#\d+\b/g },                               // "(#898)", "issue #101"

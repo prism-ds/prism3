@@ -4157,7 +4157,7 @@ Type: dimension. Bound by 1 component(s).
 |---|---|---|---|
 | badge | `size.medium.dot-cell` | dotCell | emphasis: subtle · size: medium · style: inline · type: status (5 of 50) |
 
-### `type.title.2xl.default`
+### `type.title.2xl.max`
 
 Type: typography. Bound by 1 component(s).
 
@@ -4165,7 +4165,7 @@ Type: typography. Bound by 1 component(s).
 |---|---|---|---|
 | code-input-cell | `size.x-large.type` | digit | size: x-large · state: filled, focus-visible-filled (4 of 48) |
 
-### `type.title.md.default`
+### `type.title.md.max`
 
 Type: typography. Bound by 1 component(s).
 
@@ -4173,7 +4173,7 @@ Type: typography. Bound by 1 component(s).
 |---|---|---|---|
 | code-input-cell | `size.large.type` | digit | size: large · state: filled, focus-visible-filled (4 of 48) |
 
-### `type.title.sm.default`
+### `type.title.sm.max`
 
 Type: typography. Bound by 1 component(s).
 
@@ -4315,7 +4315,7 @@ Declared, not drawn: `color.disabled.text`
 
 21 token(s); 48 design-file member(s).
 
-`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.disabled.border`, `color.disabled.fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.text.primary`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `icon.size.xl`, `icon.size.xs`, `radius.lg`, `radius.sm`, `space.0`, `type.body.md.default`, `type.title.2xl.default`, `type.title.md.default`, `type.title.sm.default`
+`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.disabled.border`, `color.disabled.fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.fill`, `color.text.primary`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `icon.size.xl`, `icon.size.xs`, `radius.lg`, `radius.sm`, `space.0`, `type.body.md.default`, `type.title.2xl.max`, `type.title.md.max`, `type.title.sm.max`
 
 ### counter
 
@@ -4742,7 +4742,7 @@ Declared, not drawn: `color.border.focus`, `motion.preset.press.duration`, `moti
 - **shadow** — `shadow.2xl`, `shadow.inset`, `shadow.md`, `shadow.sm`, `shadow.xs`
 - **size** — `size.xs.height`
 - **space** — `space.1000`, `space.1100`, `space.1200`, `space.700`, `space.800`, `space.900`
-- **type** — `type.body.lg.default-italic`, `type.body.lg.default-italic-link`, `type.body.lg.line-box`, `type.body.lg.strong-italic`, `type.body.lg.strong-italic-link`, `type.body.md.default-italic`, `type.body.md.default-italic-link`, `type.body.md.strong-italic`, `type.body.md.strong-italic-link`, `type.body.sm.default-italic`, `type.body.sm.default-italic-link`, `type.body.sm.strong-italic`, `type.body.sm.strong-italic-link`, `type.body.xs.default-italic`, `type.body.xs.default-italic-link`, `type.body.xs.strong-italic`, `type.body.xs.strong-italic-link`, `type.caption.lg.default`, `type.caption.lg.default-link`, `type.caption.lg.line-box`, `type.caption.lg.strong`, `type.caption.lg.strong-link`, `type.caption.md.default-link`, `type.caption.md.strong-link`, `type.code.inline.default`, `type.display.2xl.default`, `type.display.3xl.default`, `type.display.lg.default`, `type.display.md.default`, `type.display.sm.default`, `type.display.xl.default`, `type.eyebrow.lg.emphasis`, `type.eyebrow.md.emphasis`, `type.eyebrow.sm.emphasis`, `type.label.lg.default-link`, `type.label.lg.line-box`, `type.label.md.default-link`, `type.label.sm.default-link`, `type.title.lg.default`, `type.title.xl.default`, `type.title.xs.default`
+- **type** — `type.body.lg.default-italic`, `type.body.lg.default-italic-link`, `type.body.lg.line-box`, `type.body.lg.strong-italic`, `type.body.lg.strong-italic-link`, `type.body.md.default-italic`, `type.body.md.default-italic-link`, `type.body.md.strong-italic`, `type.body.md.strong-italic-link`, `type.body.sm.default-italic`, `type.body.sm.default-italic-link`, `type.body.sm.strong-italic`, `type.body.sm.strong-italic-link`, `type.body.xs.default-italic`, `type.body.xs.default-italic-link`, `type.body.xs.strong-italic`, `type.body.xs.strong-italic-link`, `type.caption.lg.default`, `type.caption.lg.default-link`, `type.caption.lg.line-box`, `type.caption.lg.strong`, `type.caption.lg.strong-link`, `type.caption.md.default-link`, `type.caption.md.strong-link`, `type.code.inline.default`, `type.display.2xl.max`, `type.display.3xl.max`, `type.display.lg.max`, `type.display.md.max`, `type.display.sm.max`, `type.display.xl.max`, `type.eyebrow.lg.emphasis`, `type.eyebrow.md.emphasis`, `type.eyebrow.sm.emphasis`, `type.label.lg.default-link`, `type.label.lg.line-box`, `type.label.md.default-link`, `type.label.sm.default-link`, `type.title.lg.max`, `type.title.xl.max`, `type.title.xs.max`
 
 ### Primitive
 

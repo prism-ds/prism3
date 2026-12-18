@@ -45,11 +45,12 @@ brandColors:
 #   · colors: `modePalettes` swaps primary and accent for Aurora's pair. Every role on either
 #     palette moves with it, re-anchored and held to the same contrast floors as light and dark.
 #   · display font: `modeLevers.families` sets display and title, Prism3's heading face, on
-#     Aurora's display face (per-mode family by category, #415), and `modeLevers.italicDefault` sets
-#     them italic (owner, 2026-12-08, #5204). Prism3's own headings stay upright.
+#     Instrument Serif (per-mode family by category, #415; owner, 2026-12-14, #5384), and
+#     `modeLevers.italicDefault` sets them italic (owner, 2026-12-08, #5204). Instrument Serif ships
+#     one weight, 400, with a real italic, so `modeLevers.weights` sets the headings' `max` role to 400
+#     in Brand B's modes. Prism3's own headings stay upright DM Sans at 700.
 #   · gradient: the gradients' stops name `primary` and `accent`, so the swap carries them.
-# Identity reused from Aurora, not invented: its colors, display face and gradient, not its shape
-# or motion.
+# Identity reused from Aurora, not invented: its colors and gradient, not its shape or motion.
 #
 # Since #4472 (Q-BL5 A, 2026-12-11) Brand B is a real brand in the file's brand layer, not a custom mode:
 # each mode carries the record `brand: brand-b`, one per appearance, named `<brand>-<appearance>` (docs/47
@@ -64,11 +65,13 @@ modePalettes:
   brand-b-dark: { primary: brand-b-primary, accent: brand-b-accent }
 modeLevers:
   brand-b-light:
-    families: { display: Clash Display, title: Clash Display }
+    families: { display: Instrument Serif, title: Instrument Serif }
     italicDefault: [display, title]
+    weights: { max: 400 }
   brand-b-dark:
-    families: { display: Clash Display, title: Clash Display }
+    families: { display: Instrument Serif, title: Instrument Serif }
     italicDefault: [display, title]
+    weights: { max: 400 }
 
 # Pure white page: the clean product-tool starting point. The secondary and tertiary surfaces are the
 # engine's (owner, 2026-12-08: back to the defaults).
@@ -126,20 +129,21 @@ motionPersonality: { tempo: standard }
 shadow: { tint: { hue: 259.73, amount: 0.35 } }
 
 # ── TYPOGRAPHY ───────────────────────────────────────────────────────────────────────────
-# Display and title on Instrument Serif, upright (owner, 2026-12-08, #5185: `italicDefault` removed),
-# everything else on Inter, code on JetBrains Mono. All three are Google fonts.
+# Display and title on DM Sans 700, upright (owner, 2026-12-14, #5384), everything else on Inter, code on
+# JetBrains Mono. All three are Google fonts.
 #
-# Weights. Display and title ship `default` only, 400, the one weight Instrument Serif has (Regular and
-# Italic): the file asks for nothing the face lacks (owner decision 3, 2026-12-09, #5205). `emphasis` is
-# 500 and `strong` is 600 for Inter: body and caption keep their default `strong`, so Inter sets 600 as
-# Semi Bold, and label and eyebrow ship `emphasis`, so their text sets at 500 (Medium).
+# Weights. Display and title ship `max` only, set to 700 (DM Sans Bold). A weight role's number is the
+# same for every face in a mode, so the headings take `max` rather than `strong`: `strong` stays 600 for
+# Inter. `emphasis` is 500 and `strong` is 600 for Inter: body and caption keep their default `strong`,
+# so Inter sets 600 as Semi Bold, and label and eyebrow ship `emphasis`, so their text sets at 500
+# (Medium). The file asks for nothing a face lacks (owner decision 3, 2026-12-09, #5205).
 #
 # Body uses `italics`: it stays upright and gains paired `-italic` variants (`type.body.md.default-italic`)
 # for emphasis in running copy.
 typography:
-  families: { display: Instrument Serif, title: Instrument Serif, body: Inter, label: Inter, caption: Inter, eyebrow: Inter, code: JetBrains Mono }
-  weights: { display: [default], title: [default] }
-  weightRoles: { emphasis: 500, strong: 600 }
+  families: { display: DM Sans, title: DM Sans, body: Inter, label: Inter, caption: Inter, eyebrow: Inter, code: JetBrains Mono }
+  weights: { display: [max], title: [max] }
+  weightRoles: { emphasis: 500, strong: 600, max: 700 }
   italics: [body]
   responsive: { fluid: true }
 
@@ -166,8 +170,8 @@ gradients:
 Clean, precise, confident. Prism3 is a product tool, so the working UI stays quiet: white pages, cool
 near-neutral grays, comfortable controls, default corners and shadows with a trace of the blue in them.
 Two things carry the identity. A clear blue is the one interactive color: buttons, links,
-selection and focus all run on it. And every heading is set upright in Instrument Serif against an
-Inter UI whose body copy has its own italics for emphasis.
+selection and focus all run on it. And every heading is set upright in DM Sans Bold against an Inter
+UI whose body copy has its own italics for emphasis.
 
 The sky accent is for brand moments, not controls: it meets the blue in the two gradients, a linear
 sweep and a radial glow.

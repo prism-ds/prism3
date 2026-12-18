@@ -405,6 +405,19 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
     domain: (collection, name) => (collection === 'core' && /^pds3\/core\/font\/style\/(?:display|title)\/(?:emphasis|strong)$/.test(name))
       || (collection === 'type-sets' && /^pds3\/font-fluid\/(?:display|title)\/[0-9a-z]+\/(?:emphasis|strong)$/.test(name)),
   },
+  {
+    id: 'prism3-heading-max-5384',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'Prism3\'s display and title move to DM Sans 700 (owner, 2026-12-14, #5384) and ship `max` only, set to 700, '
+      + 'because a weight role\'s number is the same for every face in a mode and Inter\'s `strong` stays 600. Their '
+      + '`default` cut variables, `core/font/style/<display|title>/default` and its brand-layer twin, and the fluid sizes '
+      + 'of those styles, `font-fluid/<display|title>/<size>/default`, leave the emission, and the `max` ones arrive. '
+      + 'Recorded as a deletion, as #5205 recorded its heading move: pairing `default` with `max` is a naming decision, '
+      + 'held for the owner on #5384. Only the Prism3 root drops them, so the domain names `pds3`.',
+    domain: (collection, name) => ((collection === 'core' || collection === 'brand') && /^pds3\/(?:brand\/)?core\/font\/style\/(?:display|title)\/default$/.test(name))
+      || (collection === 'type-sets' && /^pds3\/font-fluid\/(?:display|title)\/[0-9a-z]+\/default$/.test(name)),
+  },
 ];
 
 // ---- the accounting ---------------------------------------------------------------------------
@@ -987,6 +1000,17 @@ export const STYLE_DELETIONS: StyleDeletion[] = [
       + '(owner decision A, 2026-12-09). Only Prism3 drops them, so the domain names that brand.',
     domain: (collection, name, brand) => brand === 'prism3'
       && collection === 'text-styles' && /^(?:display|title)\/[0-9a-z]+\/(?:emphasis|strong)$/.test(name),
+  },
+  {
+    id: 'prism3-heading-max-5384',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'Prism3\'s display and title move to DM Sans 700 (owner, 2026-12-14, #5384) and ship `max` only, set to 700, so '
+      + 'Inter\'s `strong` stays 600. Their `default` text styles, `<display|title>/<size>/default`, leave the emission, '
+      + 'the `max` ones arrive, and Clean up offers the old ones. No style is renamed onto `max`: that is a naming '
+      + 'decision, held for the owner on #5384, as #5205 held its own. Only Prism3 drops them, so the domain names that brand.',
+    domain: (collection, name, brand) => brand === 'prism3'
+      && collection === 'text-styles' && /^(?:display|title)\/[0-9a-z]+\/default$/.test(name),
   },
 ];
 

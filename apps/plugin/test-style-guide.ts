@@ -2461,8 +2461,8 @@ const main = async (): Promise<void> => {
     ok(textIn(cellAt(size, rowOf(size, '16'), 2)) === '16px' && textIn(cellAt(size, rowOf(size, '16'), 3)) === '1rem', '17: its value is "16px", and "1rem" in the REM column');
     const fam = gridOf(tableFrame(p2.prim, 'Font family')!);
     const fDisplay = textOf(cellAt(fam, rowOf(fam, 'display'), 1));
-    ok(bindings(fDisplay) === 'fontFamily' && fDisplay?.boundVariables.fontFamily.id === p2Id('pds3/core/font/family/display') && textIn(cellAt(fam, rowOf(fam, 'display'), 2)) === 'Instrument Serif',
-      `17: font family display binds fontFamily alone and reads "Instrument Serif" (#5185 slice E) (${bindings(fDisplay)})`);
+    ok(bindings(fDisplay) === 'fontFamily' && fDisplay?.boundVariables.fontFamily.id === p2Id('pds3/core/font/family/display') && textIn(cellAt(fam, rowOf(fam, 'display'), 2)) === 'DM Sans',
+      `17: font family display binds fontFamily alone and reads "DM Sans" (#5384; Instrument Serif since #5185 slice E) (${bindings(fDisplay)})`);
     // The raw weights on Primitive tokens and the weight roles on Semantic tokens, each its own table (#2371).
     const wt = gridOf(tableFrame(p2.prim, 'Font weight')!);
     const w600 = textOf(cellAt(wt, rowOf(wt, '600'), 1));
@@ -2496,7 +2496,8 @@ const main = async (): Promise<void> => {
       `18: the text-style table: a specimen, size and REM per type-sets mode, then family, weight, style, letter spacing and its REM (${headerRow(ts).join(' · ')})`);
     const names = tg.children.filter((k) => k.gridCol === 0 && k.gridRow! > 0).sort((a, b) => a.gridRow! - b.gridRow!).map(textIn);
     // 80 since Q226 A (2026-10-10): every brand ships the default label weight and its underlined twin (six styles). 68
-    // since #5205 decision 3: Prism3's display and title ship 400 only, so their emphasis and strong styles are gone.
+    // since #5205 decision 3: Prism3's display and title ship one weight, so their emphasis and strong styles are gone
+    // (on `max`, 700, since #5384).
     ok(names.length === 68 && JSON.stringify(names) === JSON.stringify(p2.styles.map((st) => st.name)), `18: one row per text style, 68, in the file's order (${names.slice(0, 2).join(', ')} …)`);
     const body = rowOf(tg, 'body/lg/default');
     const bodyId = p2.styles.find((st) => st.name === 'body/lg/default')!.id;
@@ -2507,13 +2508,14 @@ const main = async (): Promise<void> => {
     ok(textIn(cellAt(tg, body, 2)) === '18px / 150% | ↗ | pds3/core/font/size/18' && textIn(cellAt(tg, body, 3)) === '1.125rem' && textIn(cellAt(tg, body, 7)) === 'Inter | ↗ | pds3/core/font/family/body'
       && textIn(cellAt(tg, body, 8)) === '400 · Regular' && textIn(cellAt(tg, body, 9)) === 'Regular | ↗ | pds3/core/font/style/body/default' && textIn(cellAt(tg, body, 10)) === '0%' && textIn(cellAt(tg, body, 11)) === '—',
       `18: body/lg/default reads 18px / 150% with 1.125rem in its REM column, Inter, 400 · Regular, style Regular, 0%, and "—" for the REM of a letter spacing stored as a percentage (${[2, 3, 7, 8, 9, 10, 11].map((c) => textIn(cellAt(tg, body, c))).join(' ‖ ')})`);
-    // The hero row: display/3xl/default since #5205 decision 3 (display ships 400 only; it was display/3xl/emphasis at 500).
-    const hero = rowOf(tg, 'display/3xl/default');
-    ok(textIn(cellAt(tg, hero, 2)) === '160px / 105% | ↗ | pds3/font-fluid/display/3xl/default' && textIn(cellAt(tg, hero, 3)) === '10rem'
-      && textIn(cellAt(tg, hero, 5)) === '48px / 105% | ↗ | pds3/font-fluid/display/3xl/default' && textIn(cellAt(tg, hero, 6)) === '3rem'
-      && textIn(cellAt(tg, hero, 7)) === 'Instrument Serif | ↗ | pds3/core/font/family/display' && textIn(cellAt(tg, hero, 8)) === '400 · Regular'
-      && textIn(cellAt(tg, hero, 9)) === 'Regular | ↗ | pds3/core/font/style/display/default' && textIn(cellAt(tg, hero, 10)) === '-3%',
-      `18: display/3xl/default reads 160px (10rem) on desktop and 48px (3rem) on mobile, Instrument Serif, 400 · Regular, style Regular (#5205 decision 3), -3% (${[2, 3, 5, 6, 7, 8, 9, 10].map((c) => textIn(cellAt(tg, hero, c))).join(' ‖ ')})`);
+    // The hero row: display/3xl/max since #5384 (display ships `max`, 700, in DM Sans Bold); display/3xl/default at 400
+    // since #5205 decision 3, and display/3xl/emphasis at 500 before.
+    const hero = rowOf(tg, 'display/3xl/max');
+    ok(textIn(cellAt(tg, hero, 2)) === '160px / 105% | ↗ | pds3/font-fluid/display/3xl/max' && textIn(cellAt(tg, hero, 3)) === '10rem'
+      && textIn(cellAt(tg, hero, 5)) === '48px / 105% | ↗ | pds3/font-fluid/display/3xl/max' && textIn(cellAt(tg, hero, 6)) === '3rem'
+      && textIn(cellAt(tg, hero, 7)) === 'DM Sans | ↗ | pds3/core/font/family/display' && textIn(cellAt(tg, hero, 8)) === '700 · Bold'
+      && textIn(cellAt(tg, hero, 9)) === 'Bold | ↗ | pds3/core/font/style/display/max' && textIn(cellAt(tg, hero, 10)) === '-3%',
+      `18: display/3xl/max reads 160px (10rem) on desktop and 48px (3rem) on mobile, DM Sans, 700 · Bold, style Bold (#5384), -3% (${[2, 3, 5, 6, 7, 8, 9, 10].map((c) => textIn(cellAt(tg, hero, c))).join(' ‖ ')})`);
     // THE TOGGLED COLUMNS: paragraph spacing and text decoration appear only when asked for.
     const tog = await phase2File();
     await draw(tog.api, contract, { types: ['typography'], paragraphSpacing: true, textDecoration: true });
@@ -2635,9 +2637,9 @@ const main = async (): Promise<void> => {
     await draw(t20.api, contract, { titleCell: true });
     const ts20 = tableFrame(t20.sem, 'Text styles')!;
     const space20 = tableFrame(t20.sem, 'Space')!;
-    ok(headerRow(ts20)[0] === 'Name' && nameOf(ts20, 'display/3xl/default') === 'Display 3XL Default' && nameOf(space20, '050') === 'Space 050'
+    ok(headerRow(ts20)[0] === 'Name' && nameOf(ts20, 'display/3xl/max') === 'Display 3XL Max' && nameOf(space20, '050') === 'Space 050'
       && nameOf(tableFrame(t20.sem, 'Size')!, 'xs/height') === 'XS Height' && nameOf(tableFrame(t20.prim, 'Font size')!, '16') === 'Size 16',
-      `20: a text style reads "Display 3XL Default", a dimension "Space 050" and "XS Height", a font size "Size 16" (${nameOf(ts20, 'display/3xl/default')}, ${nameOf(space20, '050')})`);
+      `20: a text style reads "Display 3XL Max", a dimension "Space 050" and "XS Height", a font size "Size 16" (${nameOf(ts20, 'display/3xl/max')}, ${nameOf(space20, '050')})`);
     // A DESIGNER'S EDIT SURVIVES; an unedited title follows a rename.
     const titleText = (w: N, token: string): N => cellAt(gridOf(w), rowBy(gridOf(w), token), 0)!.findOne((k) => k.type === 'TEXT')!;
     titleText(space20, '050').characters = 'Gutter small';
@@ -3533,21 +3535,21 @@ const main = async (): Promise<void> => {
     ok(['Font family', 'Font size', 'Font weight'].every((t) => fontRow.includes(t)), `33: font weight sits in the font row, beside font family and size (${fontRow.join(', ')})`);
 
     // (5) A FAMILY IN A FACE IT HAS: the owner's file has its display and title families in one face only, and the
-    // specimen asked for Regular. Here Instrument Serif (the display face since #5185 slice E, Playfair Display before)
-    // has no Regular; the text styles set display and title in its other cut, Italic, so the specimens take that face and
-    // stay bound to their variables, with no miss. Since #5205 decision 3 the emission sets them in Regular, the face's
-    // one weight, so the file's styles are moved to Italic here (Medium, the emission's `display/emphasis`, before).
+    // specimen asked for the emission's cut. Here DM Sans (the display and title face since #5384; Instrument Serif since
+    // #5185 slice E, Playfair Display before) has no Bold, the emission's `max` cut; the text styles set display and title
+    // in its other cut, Medium, so the specimens take that face and stay bound to their variables, with no miss. (Before
+    // #5384 the face was Instrument Serif without Regular, its styles moved to Italic.)
     const f5 = await phase2File();
-    for (const st of f5.styles) if (st.fontName.family === 'Instrument Serif') st.fontName = { family: 'Instrument Serif', style: 'Italic' };
-    f5.fontFails.add('Instrument Serif Regular');
+    for (const st of f5.styles) if (st.fontName.family === 'DM Sans') st.fontName = { family: 'DM Sans', style: 'Medium' };
+    f5.fontFails.add('DM Sans Bold');
     const r5 = await draw(f5.api, contract, { tables: ['Font family'] });
     const fam5 = gridOf(tableFrame(f5.prim, 'Font family'));
     const spec5 = (token: string): N | null => cellAt(fam5, rowOf(fam5, token), 1)?.findOne((k) => k.type === 'TEXT') ?? null;
     const say5 = (t: N | null): string => `${fontId(t?.fontName)}, bound ${t?.boundVariables.fontFamily?.id ?? 'nothing'}`;
     for (const role of ['display', 'title']) {
       const t = spec5(role);
-      ok(fontId(t?.fontName) === 'Instrument Serif Italic' && t?.boundVariables.fontFamily?.id === f5.vars.find((v) => v.name === `pds3/core/font/family/${role}`)?.id,
-        `33: the ${role} family, which has no Regular here, is set in its role's face and bound (${say5(t)})`);
+      ok(fontId(t?.fontName) === 'DM Sans Medium' && t?.boundVariables.fontFamily?.id === f5.vars.find((v) => v.name === `pds3/core/font/family/${role}`)?.id,
+        `33: the ${role} family, which has no Bold here, is set in its role's face and bound (${say5(t)})`);
     }
     ok(r5.unbound === 0 && !r5.misses.some((m) => /unavailable|not bound/.test(m)) && styleGuideSummary(r5).ok,
       `33: no family specimen unbound and no font named unavailable (${r5.unbound} unbound; ${r5.misses.join(' / ') || 'no misses'})`);
@@ -3687,9 +3689,9 @@ const main = async (): Promise<void> => {
     const ts35 = byTitle('Text styles');
     ok(JSON.stringify(ts35?.columns) === JSON.stringify(['Token', 'desktop', 'Size / line height', 'REM', 'mobile', 'Size / line height', 'REM', 'Family', 'Weight', 'Style', 'Letter spacing', 'REM', 'Description']),
       `35: the Text styles table has a Style column after Weight (${ts35?.columns.join(', ')})`);
-    const d3e = ts35?.rows.find((r) => r.token === 'display/3xl/default');
-    ok(JSON.stringify(d3e?.extra?.slice(1, 3)) === JSON.stringify([{ value: '400 · Regular', alias: null }, { value: 'Regular', alias: 'pds3/core/font/style/display/default' }]),
-      `35: display/3xl/default: Weight "400 · Regular", Style "Regular" (one weight since #5205 decision 3) with its font-style variable (${JSON.stringify(d3e?.extra?.slice(1, 3))})`);
+    const d3e = ts35?.rows.find((r) => r.token === 'display/3xl/max');
+    ok(JSON.stringify(d3e?.extra?.slice(1, 3)) === JSON.stringify([{ value: '700 · Bold', alias: null }, { value: 'Bold', alias: 'pds3/core/font/style/display/max' }]),
+      `35: display/3xl/max: Weight "700 · Bold", Style "Bold" (one weight, on \`max\` since #5384) with its font-style variable (${JSON.stringify(d3e?.extra?.slice(1, 3))})`);
 
     // THE LATER-PHASE NOTE: none of the four groups, and still what is left: the unbound font style. The breakpoints and
     // grid variables are printed in the Grid styles table since #3171.
@@ -3821,9 +3823,9 @@ const main = async (): Promise<void> => {
     const tsW = tableFrame(b1.sem, 'Text styles')!;
     const tsG = gridOf(tsW);
     const styleCol = headerRow(tsW).indexOf('Style');
-    ok(styleCol === 9 && textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/default'), styleCol)) === 'Regular | ↗ | pds3/core/font/style/display/default'
-      && textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/default'), styleCol - 1)) === '400 · Regular',
-      `35: drawn, the Style column reads "Regular" (one weight since #5205 decision 3) with its variable's chip, and Weight "400 · Regular" (column ${styleCol}: "${textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/default'), styleCol))}")`);
+    ok(styleCol === 9 && textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/max'), styleCol)) === 'Bold | ↗ | pds3/core/font/style/display/max'
+      && textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/max'), styleCol - 1)) === '700 · Bold',
+      `35: drawn, the Style column reads "Bold" (one weight, on \`max\` since #5384) with its variable's chip, and Weight "700 · Bold" (column ${styleCol}: "${textIn(cellAt(tsG, rowOf(tsG, 'display/3xl/max'), styleCol))}")`);
   }
 
   console.log("35b. #2505: the focus ring rows read focus's DEFAULT mode when focus names its modes differently");

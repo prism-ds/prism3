@@ -4869,7 +4869,7 @@ const EMITTED_AT = (() => {
 /** Each mode's `color.background.primary`. */
 /** The default theme's per-mode levers as they ship (#1729, #5204): Brand B's display face and italic headings. Typed here, never read from the
  *  input, so an edit that wrote to a per-mode map it should not touch fails by name. */
-const BRAND_B_LEVERS = JSON.stringify({ 'brand-b-light': { families: { display: 'Clash Display', title: 'Clash Display' }, italicDefault: ['display', 'title'] }, 'brand-b-dark': { families: { display: 'Clash Display', title: 'Clash Display' }, italicDefault: ['display', 'title'] } });   // and its italic headings (#5204)
+const BRAND_B_LEVERS = JSON.stringify({ 'brand-b-light': { families: { display: 'Instrument Serif', title: 'Instrument Serif' }, italicDefault: ['display', 'title'], weights: { max: 400 } }, 'brand-b-dark': { families: { display: 'Instrument Serif', title: 'Instrument Serif' }, italicDefault: ['display', 'title'], weights: { max: 400 } } });   // and its italic headings (#5204), in Instrument Serif at 400 since #5384
 const EMITTED = Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'].map((m) => [m, EMITTED_AT(m, 'background.primary')]));   // the default theme's Brand B, light and dark (#1729, #4472)
 /** PM1 B (#2321): Palettes always shows Light, so its opacity scale's ink is Light's `color.text.primary`. */
 const EMITTED_LIGHT_INK = EMITTED_AT('light', 'text.primary');
@@ -9065,7 +9065,7 @@ const TYPE_FACE_OF = (g) => {
   for (let i = 0; typeof v === 'string' && v.startsWith('{') && i < 8; i++) v = v.slice(1, -1).replace(`${OUT_ROOT}.`, '').split('.').reduce((n, k) => n?.[k], OUT[OUT_ROOT])?.$value;
   return v;
 };
-if (runs('20')) ok(TYPE_FACE_OF('body') === 'Inter' && TYPE_FACE_OF('display') === 'Instrument Serif', `the oracle resolves the default theme's faces from the emission (Instrument Serif since #5185 slice E) (body ${TYPE_FACE_OF('body')}, display ${TYPE_FACE_OF('display')})`);
+if (runs('20')) ok(TYPE_FACE_OF('body') === 'Inter' && TYPE_FACE_OF('display') === 'DM Sans', `the oracle resolves the default theme's faces from the emission (DM Sans since #5384, Instrument Serif since #5185 slice E) (body ${TYPE_FACE_OF('body')}, display ${TYPE_FACE_OF('display')})`);
 /** The preview's Faces copy. DRAFT, typed here. The levers drew it too (Q23) until TY1 A and HP2 (#2190, 2026-10-06) split
  *  their section into the two below, each titled by its lever's own name; both reveal the preview's Font families. */
 const FACES_COPY = ['Font families', 'The brand’s font families, and which text type uses each.'];
@@ -9997,23 +9997,24 @@ for (const host of ['web', 'figma']) {
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), 'Q65: clicking a disabled weight writes nothing');
     await close();
     // #5224 (owner decision A, 2026-12-11): a weight name a heading ships draws its samples in the heading face, any other
-    // name in the body face. On Prism3 (the brand file) display ships `default` alone, in Instrument Serif, which has only
-    // 400; `strong` is body's and caption's, in Inter. So default's 600 step draws Instrument Serif at 400, its nearest,
-    // with synthesis off, and strong's 600 step draws Inter at 600. Faces and numbers typed here.
+    // name in the body face. On Prism3 (the brand file) display ships `max` alone since #5384, in DM Sans, which has 400,
+    // 500 and 700 (`default` in Instrument Serif before); `strong` is body's and caption's, in Inter. So max's 800 step
+    // draws DM Sans at 700, its nearest, with synthesis off, and strong's 600 step draws Inter at 600. Faces and numbers
+    // typed here.
     const sampleAt = async (role, v) => {
       await hooks.click(page.locator(`[data-p3="weight-pick"][data-role="${role}"]`));
       const r = await page.evaluate((x) => { const e = document.querySelector(`[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="${x}"] .p3-vpick-sample`); return e ? { group: e.dataset.sampleGroup ?? null, family: e.style.fontFamily, weight: e.style.fontWeight, synth: e.style.getPropertyValue('font-synthesis') } : null; }, v);
       await close();
       return r;
     };
-    const headSample = await sampleAt('default', 600), bodySample = await sampleAt('strong', 600);
-    ok(headSample?.group === 'display' && /^"?Instrument Serif"?/.test(headSample.family) && headSample.weight === '400' && headSample.synth === 'none',
-      `#5224 heading sample: default's 600 step draws in Instrument Serif at 400, synthesis off (${JSON.stringify(headSample)})`);
+    const headSample = await sampleAt('max', 800), bodySample = await sampleAt('strong', 600);
+    ok(headSample?.group === 'display' && /^"?DM Sans"?/.test(headSample.family) && headSample.weight === '700' && headSample.synth === 'none',
+      `#5224 heading sample: max's 800 step draws in DM Sans at 700, synthesis off (${JSON.stringify(headSample)})`);
     ok(bodySample?.group === 'body' && /^"?Inter"?/.test(bodySample.family) && bodySample.weight === '600',
       `#5224 body sample: strong's 600 step draws in Inter at 600 (${JSON.stringify(bodySample)})`);
     // #831: a weight tick repaints the text type's style count at once. Oracle: the emission's type.eyebrow leaves
     // and its eyebrow sizes, so ticking one more weight adds one style per size. Eyebrow, not display, since #5224:
-    // display's face (Instrument Serif) has only 400, so display's other boxes are disabled; eyebrow is Inter, which
+    // display's face (DM Sans since #5384) lacks 300 and 600, so those boxes are disabled; eyebrow is Inter, which
     // has 300, and ships no link styles, so one weight is one style per size.
     const ebLeaves = (() => { const out = []; const w = (n) => { for (const [k, v] of Object.entries(n ?? {})) { if (k.startsWith('$')) continue; if (v?.$type === 'typography') out.push(v); else w(v); } }; w(OUT[OUT_ROOT]?.type?.eyebrow); return out; })();
     const ebSizes = new Set(ebLeaves.map((v) => v.$extensions?.prism3?.variant)).size;
@@ -10031,14 +10032,14 @@ for (const host of ['web', 'figma']) {
     const pAfter = await persisted(page);
     ok(JSON.stringify(pAfter) === JSON.stringify(pEb), `#831: unticking it writes eyebrow's default set, ['emphasis'], and nothing else (${JSON.stringify(pAfter?.typography?.weights)})`);
     // #5224 (owner decision 2026-12-10): a Ships box whose number the text type's face lacks is disabled with the reason.
-    // Prism3's display face, Instrument Serif, has only 400; its subtle is 300 and its strong 600 (the brand file), so
-    // both boxes are off, each naming the face and the number, and a click on one writes nothing.
+    // Prism3's display face, DM Sans since #5384, has 400, 500 and 700; its subtle is 300 and its strong 600 (the brand
+    // file), so both boxes are off, each naming the face and the number, and a click on one writes nothing.
     const dispCell = (r) => page.evaluate((role) => { const c = document.querySelector(`[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="${role}"]`); return { off: c?.getAttribute('aria-disabled') ?? null, checked: c?.getAttribute('aria-checked') ?? null, why: c?.getAttribute('aria-description') ?? null }; }, r);
     const dSubtle = await dispCell('subtle'), dStrong = await dispCell('strong');
-    ok(dSubtle.off === 'true' && dSubtle.checked === 'false' && dSubtle.why === 'Instrument Serif has no 300 weight.',
-      `#5224: display's subtle box is off, "Instrument Serif has no 300 weight." (${JSON.stringify(dSubtle)})`);
-    ok(dStrong.off === 'true' && dStrong.checked === 'false' && dStrong.why === 'Instrument Serif has no 600 weight.',
-      `#5224: display's strong box is off, "Instrument Serif has no 600 weight." (${JSON.stringify(dStrong)})`);
+    ok(dSubtle.off === 'true' && dSubtle.checked === 'false' && dSubtle.why === 'DM Sans has no 300 weight.',
+      `#5224: display's subtle box is off, "DM Sans has no 300 weight." (${JSON.stringify(dSubtle)})`);
+    ok(dStrong.off === 'true' && dStrong.checked === 'false' && dStrong.why === 'DM Sans has no 600 weight.',
+      `#5224: display's strong box is off, "DM Sans has no 600 weight." (${JSON.stringify(dStrong)})`);
     await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="strong"]'), { force: true });
     await page.waitForTimeout(80);
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(pAfter), '#5224: clicking a weight the face lacks writes nothing');
@@ -23638,12 +23639,13 @@ const LOADED_CUT = 'Instrument Serif has no 600 cut — shown at 400, its neares
 const CUT_WITNESS = (() => {
   const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
   const out = src.replace(/^id: prism3$/m, 'id: cut-witness').replace(/^name: Prism3$/m, 'name: Cut witness').replace(/^root: pds3$/m, 'root: cutw')
-    .replace('  weights: { display: [default], title: [default] }', '  weights: { display: [emphasis, strong], title: [emphasis, strong] }')
+    // #5384: Prism3's own headings are DM Sans on `max` now, so the witness puts them back on Instrument Serif.
+    .replace('  weights: { display: [max], title: [max] }', '  weights: { display: [emphasis, strong], title: [emphasis, strong] }')
     // #5224: the engine refuses an explicit weight a KNOWN face lacks, so this witness would no longer load. Declared
     // variable, the heading face is never guarded or moved by the engine, while the Studio's cut notes still read the
     // host's own cuts (Figma's style names, a loaded Google face): the path these arms test, which a face the engine
     // cannot vouch for still reaches.
-    .replace('  families: { display: Instrument Serif, title: Instrument Serif,', '  families: { variable: { display: true, title: true }, display: Instrument Serif, title: Instrument Serif,');
+    .replace('  families: { display: DM Sans, title: DM Sans,', '  families: { variable: { display: true, title: true }, display: Instrument Serif, title: Instrument Serif,');
   if (!out.includes('id: cut-witness') || !out.includes('name: Cut witness') || !out.includes('root: cutw') || !out.includes('display: [emphasis, strong]') || !out.includes('variable: { display: true, title: true }')) throw new Error('§3138: CUT_WITNESS could not be made from prism3.design.md');
   return out;
 })();
@@ -23652,8 +23654,10 @@ const CUT_WITNESS = (() => {
 const MOVED_WITNESS = (() => {
   const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
   const out = src.replace(/^id: prism3$/m, 'id: moved-witness').replace(/^name: Prism3$/m, 'name: Moved witness').replace(/^root: pds3$/m, 'root: movw')
-    .replace('  weights: { display: [default], title: [default] }\n', '');
-  if (!out.includes('id: moved-witness') || !out.includes('name: Moved witness') || !out.includes('root: movw') || out.includes('weights: { display:')) throw new Error('#5224: MOVED_WITNESS could not be made from prism3.design.md');
+    .replace('  weights: { display: [max], title: [max] }\n', '')
+    // #5384: and its headings back on Instrument Serif, the face this witness moves a weight in.
+    .replace('  families: { display: DM Sans, title: DM Sans,', '  families: { display: Instrument Serif, title: Instrument Serif,');
+  if (!out.includes('id: moved-witness') || !out.includes('name: Moved witness') || !out.includes('root: movw') || out.includes('weights: { display:') || !out.includes('  families: { display: Instrument Serif,')) throw new Error('#5224: MOVED_WITNESS could not be made from prism3.design.md');
   return out;
 })();
 /** Load a brief through the brand menu's paste, and wait for its name on the switcher. */
@@ -23697,10 +23701,12 @@ for (const host of ['web', 'figma']) {
   try {
     if (host === 'figma') {
       step = 'plant the font list';
-      // Inter and JetBrains Mono with every weight upright and italic, so only Instrument Serif lacks a cut.
+      // Inter and JetBrains Mono with every weight upright and italic, so only Instrument Serif lacks a cut. DM Sans, Prism3's
+      // heading face since #5384, with the three weights it has (400, 500, 700), upright and italic.
       const all = ['Thin', 'Extra Light', 'Light', 'Regular', 'Medium', 'Semi Bold', 'Bold', 'Extra Bold', 'Black'].flatMap((w) => [w, w === 'Regular' ? 'Italic' : `${w} Italic`]);
-      await page.evaluate((all) => window.postMessage({ pluginMessage: { type: 'font-list', families: ['Inter', 'JetBrains Mono', 'Instrument Serif'], styles: [18, 18, 2],
-        styleNames: [all, all, ['Regular', 'Italic']] } }, '*'), all);
+      const dmSans = ['Regular', 'Italic', 'Medium', 'Medium Italic', 'Bold', 'Bold Italic'];
+      await page.evaluate(([all, dmSans]) => window.postMessage({ pluginMessage: { type: 'font-list', families: ['Inter', 'JetBrains Mono', 'Instrument Serif', 'DM Sans'], styles: [18, 18, 2, 6],
+        styleNames: [all, all, ['Regular', 'Italic'], dmSans] } }, '*'), [all, dmSans]);
     }
     step = 'the Type page, on Prism3';
     await goPlace(page, 'type');
@@ -23708,10 +23714,11 @@ for (const host of ['web', 'figma']) {
     await page.waitForTimeout(300);
     if (host === 'figma') await openTypeAdvanced(page);
     const p3Lines = await sampleLines(page);
-    const p3Display = p3Lines.find((l) => l.token === 'type.display.3xl.default');
+    // #5384: Prism3's display ships `max`, 700, in DM Sans, a weight the face has (Instrument Serif at 400 before).
+    const p3Display = p3Lines.find((l) => l.token === 'type.display.3xl.max');
     const p3Cut = await cutWords(page);
-    ok(!!p3Display && p3Display.asked === 'Instrument Serif' && p3Cut.length === 0 && (host !== 'figma' || await page.locator('[data-p3="weight-cuts-note"]').count() === 0),
-      `${where}: NO CUT on Prism3 (decision 3 on #5205): the display line asks Instrument Serif at its one weight, and no line or weight control says "cut" (display ${JSON.stringify(p3Display)}; cut lines ${JSON.stringify(p3Cut)})`);
+    ok(!!p3Display && p3Display.asked === 'DM Sans' && p3Cut.length === 0 && (host !== 'figma' || await page.locator('[data-p3="weight-cuts-note"]').count() === 0),
+      `${where}: NO CUT on Prism3 (decision 3 on #5205, DM Sans 700 since #5384): the display line asks DM Sans at a weight it has, and no line or weight control says "cut" (display ${JSON.stringify(p3Display)}; cut lines ${JSON.stringify(p3Cut)})`);
     step = 'load the cut witness';
     await loadCutWitness(page);
     step = 'the Type page';
@@ -23767,6 +23774,9 @@ for (const host of ['web', 'figma']) {
     await page.route(/^https:\/\/fonts\.googleapis\.com\//, (r) => {
       const url = r.request().url();
       asked.push(url);
+      // #5384: Prism3's heading face, DM Sans, at the 700 its headings ask.
+      if (/family=DM\+Sans:/.test(url)) return r.fulfill({ status: 200, contentType: 'text/css', headers: { 'access-control-allow-origin': '*' },
+        body: "@font-face{font-family:'DM Sans';font-style:normal;font-weight:700;src:url(https://fonts.gstatic.com/p3-fixture.woff2) format('woff2');}" });
       if (!/family=Instrument\+Serif:/.test(url)) return r.fulfill({ status: 200, contentType: 'text/css', headers: { 'access-control-allow-origin': '*' }, body: '' });
       const face = (style) => `@font-face{font-family:'Instrument Serif';font-style:${style};font-weight:400;src:url(https://fonts.gstatic.com/p3-fixture.woff2) format('woff2');}`;
       return r.fulfill({ status: 200, contentType: 'text/css', headers: { 'access-control-allow-origin': '*' }, body: `${face('normal')}\n${face('italic')}` });
@@ -23778,11 +23788,11 @@ for (const host of ['web', 'figma']) {
   try {
     step = 'the Type page, on Prism3';
     await goPlace(page, 'type');
-    await page.waitForFunction(() => document.querySelector('[data-p3="type-sample-line"][data-token="type.display.3xl.default"]'), null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('[data-p3="type-sample-line"][data-token="type.display.3xl.max"]'), null, { timeout: 15000 });
     await page.waitForTimeout(500);
-    const p3 = (await sampleLines(page)).find((l) => l.token === 'type.display.3xl.default');
-    ok(!!p3?.custom && p3?.weight === '400' && p3?.note === null && (await cutWords(page)).length === 0,
-      `${where}: NO CUT on Prism3 (decision 3 on #5205): the display line draws the loaded face at 400 with no note (${JSON.stringify(p3)})`);
+    const p3 = (await sampleLines(page)).find((l) => l.token === 'type.display.3xl.max');
+    ok(!!p3?.custom && p3?.weight === '700' && p3?.note === null && (await cutWords(page)).length === 0,
+      `${where}: NO CUT on Prism3 (decision 3 on #5205, DM Sans 700 since #5384): the display line draws the loaded face at 700 with no note (${JSON.stringify(p3)})`);
     step = 'load the cut witness';
     await loadCutWitness(page);
     step = 'the Type page';
@@ -32179,7 +32189,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
         // wide now runs on whole, as `.tsm-text` no longer breaks inside one.
         const wrong = g.lines.filter((l) => !(l.drawn <= l.own) || (l.drawn < l.own) !== (l.size !== null) || (l.size !== null && !(l.size.includes(`${l.own}px`) && l.size.includes(`${Math.round(l.drawn)}px`))));
         ok(wrong.length === 0, `${at}: #4186 each type sample line is drawn at its own size or smaller, and a line drawn smaller says both sizes under it (${JSON.stringify(g.lines.map((l) => [l.token, l.drawn, l.own, l.size]))})`);
-        if (w === 1280) ok(g.lines.every((l) => l.drawn === l.own), `${at}: #4186 at 1280 every type sample line is drawn at its own size (${JSON.stringify(g.lines.map((l) => [l.token, l.drawn, l.own]))})`);
+        // #5384 (owner, 2026-12-17, Q5384.3 A): DM Sans Bold's widest word at 160px can be wider than the 1280 column, so
+        // the display line may be fitted there (the arm above holds its note); every other line still draws at its own size.
+        if (w === 1280) ok(g.lines.every((l) => l.drawn === l.own || /^type\.display\./.test(l.token)), `${at}: #4186 at 1280 every type sample line but the display one is drawn at its own size (${JSON.stringify(g.lines.map((l) => [l.token, l.drawn, l.own]))})`);
       }
       // #5296: a text color table's Token pill wraps at its dots because CSS lets it (white-space normal), in every engine.
       // Chromium also breaks at a <wbr> under `nowrap` (preview/sections/kit.ts says so), so in this suite the table looks the
