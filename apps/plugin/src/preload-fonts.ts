@@ -230,8 +230,13 @@ export const modeFamilyFaces = (font: readonly VarCollectionPlan[], text: TextSt
   return out;
 };
 
-/** A brand's face (#5355): `brandFamilyFaces`' pairs, each with the brand (the `brand` collection's mode) that sets it. */
-export type BrandFace = FontName & { brand: string };
+/**
+ * A brand's face (#5355): `brandFamilyFaces`' pairs, each with the brand (the `brand` collection's mode) that sets it.
+ * `transient` (#5526): a brand's family with a style's base cut where that cut has a `brand` twin. The brand never draws
+ * it, since its own cut twin wins once written, but a switch can resolve to it while the family row lands before the cut
+ * row, so it is loaded. It is not a face the brand uses, so `brandFontGaps` never names it.
+ */
+export type BrandFace = FontName & { brand: string; transient?: true };
 
 /** `brandFamilyFaces`, keeping which brand each face is for (#5355), so a missing one can be named with its brand. */
 export const brandFacesByBrand = (brand: readonly VarCollectionPlan[], text: TextStylePlan): BrandFace[] => {
@@ -243,13 +248,16 @@ export const brandFacesByBrand = (brand: readonly VarCollectionPlan[], text: Tex
       if (!m) continue;
       const fed = `${m[1]}/${m[2]}`;
       const styles = text.filter((r) => r.fontFamilyVar === fed);
-      const cuts = [...new Set(styles.map((r) => r.fontStyle))];
+      const twinOfCut = (cutVar: string | undefined) => cutVar?.startsWith(`${m[1]}/`) ? twinOf.get(`${m[1]}/brand/${cutVar.slice(m[1].length + 1)}`) : undefined;
+      // #5526: a base cut is transient only when every style bound here with that cut has a cut twin.
+      const cuts = new Map<string, boolean>();
+      for (const r of styles) cuts.set(r.fontStyle, (cuts.get(r.fontStyle) ?? true) && !!twinOfCut(r.fontStyleVar));
       row.valuesByMode.forEach((family, i) => {
-        if (typeof family === 'string') for (const style of cuts) out.push({ family, style, brand: p.modes[i] ?? '' });
+        if (typeof family === 'string') for (const [style, transient] of cuts) out.push({ family, style, brand: p.modes[i] ?? '', ...(transient ? { transient: true as const } : {}) });
       });
       // #5204: the cut a brand's mode resolves to, when the style's cut has a twin: its family twin with its cut twin.
       for (const cutVar of new Set(styles.map((r) => r.fontStyleVar))) {
-        const cutTwin = cutVar?.startsWith(`${m[1]}/`) ? twinOf.get(`${m[1]}/brand/${cutVar.slice(m[1].length + 1)}`) : undefined;
+        const cutTwin = twinOfCut(cutVar);
         if (!cutTwin) continue;
         row.valuesByMode.forEach((family, i) => {
           const style = cutTwin.valuesByMode[i];
@@ -286,7 +294,7 @@ export const brandFontGaps = (
   };
   const out: BrandFontGap[] = [];
   for (const f of faces) {
-    if (!f.family || !f.style || !missing(f)) continue;
+    if (!f.family || !f.style || f.transient || !missing(f)) continue;
     let g = out.find((x) => x.brand === f.brand && x.family === f.family);
     if (!g) { g = { brand: f.brand, family: f.family, styles: [] }; out.push(g); }
     if (!g.styles.includes(f.style)) g.styles.push(f.style);
