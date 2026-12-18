@@ -74,6 +74,7 @@ import { ABOUT_NAME, aboutIsWork, aboutLine, drawAbout, type AboutApi, type Abou
 import { publishDescription } from './library-about';
 import type { Cause } from './messages';
 import { cause, runCause, mergeCauses, CAUSE_WHAT } from './causes';
+import { andList } from '../../studio/src/state/update-scope';
 import { UPDATES_OFF_COPY, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { COVER_NAME, coverIsWork, coverLine, coverPageOnlyLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 
@@ -1459,12 +1460,27 @@ const keptProps = (o: SetOutcome): string => {
   return said.length ? ` (${said.join(', ')})` : '';
 };
 
-/** #3421 (Q39 A; the owner's Q3421.2 A, 2026-11-05): one set's held changes, every one named. */
+/** #3421 (Q39 A; the owner's Q3421.2 A, 2026-11-05): one set's held changes. #4437 (the owner, 2026-12-17): the list is
+ *  capped by Update file's own `andList`, "A, B and N more", so a set with many kept changes stays one readable line; the
+ *  count before it still says how many. DRAFT (#4437): the capped form. */
 export const heldLine = (set: string, h: { members: readonly string[] | number; changes: readonly string[] }): string => {
   const k = typeof h.members === 'number' ? h.members : h.members.length;
-  // Every change named: the gate's rule is that no change a kept edit holds back goes unsaid (#3421 item 4).
-  const named = h.changes.join(', ');
+  const named = andList(h.changes);
   return `${set}: hand edits kept on ${n(k, 'variant')} keep out ${h.changes.length} of Prism3's values (${named}). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.`;
+};
+
+/** #4437 (the owner, 2026-12-17; DRAFT (#4437), the words drafted on #4162): the as-built record the update wrote was
+ *  refused (`recordSets` threw, past every split), so the sets it acted on read as due at the next check. Said once,
+ *  naming the sets by `andList`. The run turns `⚠`, as a missing template does (`withTemplateWarning`): what it built
+ *  stands, but the file will not read it as current. */
+export const recordRefusedLine = (sets: readonly string[]): string =>
+  `Prism3 couldn't save what this update built, so ${sets.length === 1 ? 'this set' : 'these sets'} will read as out of date until the next update: ${andList(sets)}.`;
+export const withRecordRefused = <V extends { ok: boolean; headline: string; summary: string; lines: string[]; causes?: Cause[] }>(verdict: V, sets: readonly string[]): V => {
+  if (!sets.length) return verdict;
+  const line = recordRefusedLine(sets);
+  return { ...verdict, ok: false, headline: verdict.headline.startsWith('✓') ? `⚠${verdict.headline.slice(1)}` : verdict.headline,
+    summary: verdict.summary ? `${verdict.summary}\n${line}` : line, lines: [...verdict.lines, line],
+    causes: mergeCauses(verdict.causes, [cause('warn', null, CAUSE_WHAT.updated, [line])]) };
 };
 
 const NOT_RECORDED = '.asBuilt -> NOT RECORDED';

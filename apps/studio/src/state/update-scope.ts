@@ -16,6 +16,12 @@
  */
 
 /** A catalog as these rules read it: its entries' ids, in catalog order. A `Catalog` is one. */
+/** #3713 (3 of 4): names as a list: "A", "A and B", "A, B and C", then "A, B and 2 more". Here, not in `update-file.ts`
+ *  where Update file uses it, so the plugin's main thread can import it with no DOM type behind it (#4437: its verdict
+ *  lines cap their lists with it too). */
+export const andList = (names: readonly string[]): string =>
+  names.length <= 3 ? names.join(', ').replace(/, ([^,]*)$/, ' and $1') : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
+
 export type CatalogOrder = readonly { readonly id: string }[];
 /** The file's reading as these rules read it, structurally: `update-file.ts`'s `FileSets` is one, and so is the plugin's
  *  `file-sets` answer. Written here, not imported, so the main thread's typecheck never reaches the panel's DOM files. */
