@@ -25524,6 +25524,13 @@ arm: {
           && !all(p.root).some((n) => n.nestTarget === 'link'));
       });
       ok(curOff.length === 0, `#2666 breadcrumbs/current (calls 2 A, 4 A, 5 A): the current page is "Current page" text in color/text/primary at body/<rung>/default, with no link in its member${curOff.length ? ` — OFF: ${curOff.map((p) => `${p.kind}/${p.size}`).join(', ')}` : ''}`);
+      // #3054 (owner decision 2026-11-20): the item's TEXT property labels only the current page (an ancestor's text is
+      // the nested Link's own `label`), so its panel name says so. Read from each member's text binding, against the
+      // literal name, and the rename is in the ledger so an update renames it in place.
+      const labelRefs = itemPlans.flatMap((p) => all(p.root).map((n) => (n as { propertyRef?: { field: string; prop: string } }).propertyRef).filter((r) => r?.field === 'characters').map((r) => `${p.kind}:${r!.prop}`));
+      ok(JSON.stringify([...new Set(labelRefs)]) === '["current:current page label"]'
+        && COMPONENT_RENAMES.some((r) => r.def === 'breadcrumb-item' && r.kind === 'property-rename' && r.from === 'label' && r.to === 'current page label'),
+        `#3054 breadcrumb-item: the current page's text is the panel property 'current page label', on the current kind only, renamed in place from 'label' (${JSON.stringify([...new Set(labelRefs)])})`);
 
       // THE SEPARATOR (call 6 A, Q382 A): after every step but the current one, the last child of its row, ONE nested
       // `_breadcrumb-separator` in the member's own separator look; the current page nests none.

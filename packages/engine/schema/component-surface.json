@@ -796,9 +796,9 @@
     },
     "breadcrumb-item": {
       "members": 10,
-      "sha256": "3601663b1ef77d9dcccf0398203e3d747b09b2053ed11ad32f41976ffe31922d",
+      "sha256": "c5e801fe702f3532c4829ce9b062123966ad496a170347aba0bd571e07633ee0",
       "properties": [
-        "label:TEXT"
+        "current page label:TEXT"
       ]
     },
     "breadcrumbs": {
