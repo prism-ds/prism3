@@ -277,6 +277,7 @@ import { docBlockNote, ensureDocBlock, TOOL_MONO, type DocBlockApi } from './src
 import { docBlockLine, drawFurniture, furnishUpdate, furnitureItems, furnitureLayout, seatNewSet, templatesLine, withPanel, type FurnitureApi, type XNode } from './src/canvas-furniture';
 import { pageSetMoves, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf } from './src/update-apply';
+import { writeUpdatesOff } from './src/updates-off';
 import { livePanels, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf } from './src/panel-census';
 import { COLOR_COLUMNS, COLOR_GAP, clearOrphanSpecPanels, drawSpecPanel, hexFor, planSpecDef, planSpecPanel, specItems, type SpecApi } from './src/spec-panel';
 
@@ -2742,6 +2743,7 @@ section('#4097/… — Update records an unedited older-form panel again, and ne
   // plan and name untouched. An edited panel's print is left as recorded, so the edit still reads. Mutations
   // (`update-apply.ts`, the pre-pass before the first write): the `rerecordDocPanels` call dropped → `#4097/rerecorded`;
   // (`doc-panel.ts`) `rerecordPrint`'s `printMatches` guard dropped → `#4097/edited kept`.
+  // The spec panel's call and which set's panels are re-recorded are held by the next section (`#4097/spec…`).
   const run = async (label: string, edit?: (old: N) => void) => {
     const p = page(`↳ #4097 ${label}`);
     const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
@@ -2771,6 +2773,60 @@ section('#4097/… — Update records an unedited older-form panel again, and ne
   const b = await run('edited', (old) => { walk(old).find((c) => c.type === 'TEXT' && String(c.characters).length > 20)!.characters = 'Our dialogs always confirm before deleting.'; });
   ok(b.now === b.v4 && !b.res.rerecorded && texts(b.old).includes('Our dialogs always confirm before deleting.'),
     `#4097/edited kept: a panel a designer edited keeps the print it was recorded with, so the edit still reads (${b.now.slice(0, 2)}, rerecorded ${b.res.rerecorded})`);
+}
+
+/* ── #4097 (review of #5512): the spec panel's half, and only the written set's panels ─────────────────────── */
+section('#4097/spec… — Update records a spec panel again, and only the panels of a set it writes');
+{
+  // Both halves of the pre-pass, on one page of two sets (Button, whose updates the designer turned off or not, and Dialog,
+  // which the Update writes): each set holds a usage panel and a spec panel whose prints are aged to the fourth form.
+  // EXPECTED is stated from the claim, not read from the code: after one Update, Dialog's two panels hold the fifth form
+  // on the same nodes and Button's, a set the run does not write, keep the fourth. Mutations: the `rerecordSpecPanels`
+  // call dropped (`update-apply.ts`) → `#4097/spec rerecorded`; the `tag.set === String(set.id ?? '')` check dropped from
+  // `rerecordDocPanels` → `#4097/only written`; the same check dropped from `rerecordSpecPanels` → `#4097/only written` too (Button's spec panel).
+  const specPanelsOn = (pg: N): N[] => pg.children.filter((c) => c.getSharedPluginData!('prism3', 'specPanel'));
+  const specTag = (n: N) => JSON.parse(n.getSharedPluginData!('prism3', 'specPanel')) as { def: string; set: string; state: string };
+  const run = async (edit?: (spec: N) => void) => {
+    const p = page(`↳ #4097 spec${edit ? ' edited' : ''}`);
+    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+    const dialogSet = sets[sets.length - 1], buttonSet = sets[0];
+    p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
+    for (const m of dialogSet.children) members.set(String(m.id), m);
+    const panels = host([p]);
+    const uh = fixHostMethods({ ...api, root: fixHostMethods({ ...(api.root as object), findAllWithCriteria: (c: never) => labelHost(panels).root.findAllWithCriteria(c) }) }) as unknown as UpdateHost & PanelApi & FurnitureApi;
+    const d = componentDefs.find((x) => x.id === 'dialog')!, bd = componentDefs.find((x) => x.id === 'button')!;
+    await drawDocPanel(uh, dialogSet, d, { names });
+    // Button's panel goes right of its set: the sets after it are moved out of the way, as Update file's room-making does.
+    for (const x of sets.slice(1, -1)) x.x = Number(x.x) + 20000;
+    await drawDocPanel(uh, buttonSet, bd, { names });
+    await drawSpecPanel(uh as unknown as SpecApi, dialogSet, d);
+    await drawSpecPanel(uh as unknown as SpecApi, buttonSet, bd);
+    const usageOf = (set: N) => panelsOn(p).find((n) => tagOf(n).set === set.id && tagOf(n).state === 'live')!;
+    const specOf = (set: N) => specPanelsOn(p).find((n) => specTag(n).set === set.id && specTag(n).state === 'live')!;
+    const aged = { du: usageOf(dialogSet), ds: specOf(dialogSet), bu: usageOf(buttonSet), bs: specOf(buttonSet) };
+    const was: Record<string, string> = {};
+    for (const [k, [n, key]] of Object.entries({ du: [aged.du, 'docPanelPrint'], ds: [aged.ds, 'specPanelPrint'], bu: [aged.bu, 'docPanelPrint'], bs: [aged.bs, 'specPanelPrint'] } as Record<string, [N, string]>)) {
+      was[k] = await printV4(n);
+      n.setSharedPluginData!('prism3', key, was[k]);
+    }
+    edit?.(aged.ds);
+    writeUpdatesOff(buttonSet, 'designer');
+    const targets: UpdateTarget[] = [{ def: 'button', plans: plansOf('button'), doc: { def: bd, names } }, { def: 'dialog', plans: plansOf('dialog'), doc: { def: d, names } }];
+    const pre = await previewUpdate(uh, targets);
+    const res = await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), {});
+    const now = (n: N, key: string) => String(n.getSharedPluginData!('prism3', key));
+    return { aged, was, res, du: now(aged.du, 'docPanelPrint'), ds: now(aged.ds, 'specPanelPrint'), bu: now(aged.bu, 'docPanelPrint'), bs: now(aged.bs, 'specPanelPrint'), usage: panelsOn(p).length, spec: specPanelsOn(p).length };
+  };
+  const a = await run();
+  ok(a.was.ds.startsWith('4:') && a.was.bs.startsWith('4:') && a.usage === 2 && a.spec === 2,
+    `#4097 spec premise: both sets hold a usage and a spec panel, their prints in the fourth form (${a.was.ds.slice(0, 2)}, ${a.usage} usage, ${a.spec} spec)`);
+  ok(a.ds.startsWith('5:') && a.ds === await panelPrint(a.aged.ds) && a.aged.ds.removed !== true && a.spec === 2,
+    `#4097/spec rerecorded: an Update that reads the spec panel unedited writes its print in the fifth form, in place, on the same node (${a.ds.slice(0, 2)}, ${a.spec} spec panels)`);
+  ok(a.du.startsWith('5:') && a.bu === a.was.bu && a.bs === a.was.bs,
+    `#4097/only written: with Button's updates off, only Dialog's usage panel is recorded again; Button's usage panel and spec panel keep the fourth form (${a.du.slice(0, 2)}, ${a.bu.slice(0, 2)}, ${a.bs.slice(0, 2)})`);
+  const b = await run((sp) => { walk(sp).find((c) => c.type === 'TEXT' && String(c.characters).length > 20)!.characters = 'Our specs always list the focus ring.'; });
+  ok(b.ds === b.was.ds && b.du.startsWith('5:'),
+    `#4097/spec edited kept: a spec panel a designer edited keeps the print it was recorded with, so the edit still reads (${b.ds.slice(0, 2)})`);
 }
 
 /* ── orphan: a deleted set's panels before its def is built again ─────────────────────────────────────── */

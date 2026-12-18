@@ -38,4 +38,4 @@ changes nothing else reads as it did before. `#4097/no claim` pins that no membe
 
 Each after a `wip:` commit, then `git reset --hard`: the member pre-pass's `writeUpgrade` dropped fails `#4097/members
 converge` (and `#5389/nested`); the `rerecordDocPanels` call dropped fails `#4097/rerecorded`; `rerecordPrint`'s
-`printMatches` guard dropped fails `#4097/edited kept` (and `own draw/v2 rebuilt`, `theme font/v4 themed`).
+`printMatches` guard dropped fails `#4097/edited kept` (and `own draw/v2 rebuilt`, `theme font/v4 themed`). Added after review: the `rerecordSpecPanels` call dropped fails `#4097/spec rerecorded`; the `tag.set` check dropped from `rerecordDocPanels` or `rerecordSpecPanels` fails `#4097/only written` (a set whose updates are off keeps its prints).
