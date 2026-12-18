@@ -32096,7 +32096,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
         // wide now runs on whole, as `.tsm-text` no longer breaks inside one.
         const wrong = g.lines.filter((l) => !(l.drawn <= l.own) || (l.drawn < l.own) !== (l.size !== null) || (l.size !== null && !(l.size.includes(`${l.own}px`) && l.size.includes(`${Math.round(l.drawn)}px`))));
         ok(wrong.length === 0, `${at}: #4186 each type sample line is drawn at its own size or smaller, and a line drawn smaller says both sizes under it (${JSON.stringify(g.lines.map((l) => [l.token, l.drawn, l.own, l.size]))})`);
-        if (w === 1280) ok(g.lines.every((l) => l.drawn === l.own), `${at}: #4186 at 1280 every type sample line is drawn at its own size (${JSON.stringify(g.lines.map((l) => [l.token, l.drawn, l.own]))})`);
+        // #5384 (owner, 2026-12-17, Q5384.3 A): DM Sans Bold's widest word at 160px can be wider than the 1280 column, so
+        // the display line may be fitted there (the arm above holds its note); every other line still draws at its own size.
+        if (w === 1280) ok(g.lines.every((l) => l.drawn === l.own || /^type\.display\./.test(l.token)), `${at}: #4186 at 1280 every type sample line but the display one is drawn at its own size (${JSON.stringify(g.lines.map((l) => [l.token, l.drawn, l.own]))})`);
       }
       // #5296: a text color table's Token pill wraps at its dots because CSS lets it (white-space normal), in every engine.
       // Chromium also breaks at a <wbr> under `nowrap` (preview/sections/kit.ts says so), so in this suite the table looks the
