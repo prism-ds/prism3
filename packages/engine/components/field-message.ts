@@ -80,6 +80,11 @@ export const fieldMessage: ComponentDef = {
     // label — so the sweep off the React-ism lands here on the meaningful name this def's own comment
     // below always wanted (see `figmaProperties.texts`), not on Button's `label`. LOWERCASE per #1333.
     { name: 'message', type: 'string | node', required: true, description: 'The message text. For error status, say what is wrong and how to fix it (SC 3.3.3) — "Enter a valid email, e.g. name@example.com", not "Invalid input".' },
+    // THE STATUS PREFIX (#4003, owner decision Q-4003 A, 2026-12-17): one translatable string per non-default status, each a
+    // prop default like Pagination's previousLabel. The words are the owner's, so none is marked DRAFT.
+    { name: 'errorPrefix', type: 'string', default: 'Error:', required: false, description: 'The visually hidden word that starts the message at the error status, so a screen reader names the status where the glyph is silent. "Error:" by default. Pass the translated word.' },
+    { name: 'warningPrefix', type: 'string', default: 'Warning:', required: false, description: 'The visually hidden word that starts the message at the warning status. "Warning:" by default. Pass the translated word.' },
+    { name: 'successPrefix', type: 'string', default: 'Success:', required: false, description: 'The visually hidden word that starts the message at the success status. "Success:" by default. Pass the translated word.' },
     { name: 'icon', type: 'slot', required: false, description: 'Overrides the leading status glyph, aria-hidden (the text carries the meaning). Rarely needed: each validation status already picks its own mark — an exclamation in a circle for error, in a triangle for warning, a circled check for success — so this is for a host with a domain-specific status mark, not for supplying the one the status implies. On the default status there is no glyph unless one is supplied here, which is what makes it the only status where this prop adds a node rather than replacing one.' },
     { name: 'id', type: 'string', required: false, description: 'Set by the host so it can reference this node from the field\'s aria-describedby chain. Auto-generated with useId when composed inside TextField.' },
   ],
@@ -330,6 +335,12 @@ export const fieldMessage: ComponentDef = {
           'aria-describedby wiring — the message\'s entire relationship to its field is a DOM one the HOST owns (§6): the field references this node\'s id in its describedby chain and sets aria-invalid on error. Figma has no accessibility tree and no node-to-node reference, so the projection is a glyph and a caption that sit below a field and are associated with it by proximity alone. This is the same ceiling `field-label`\'s htmlFor hits, and it is the reason both defs are presentational in Figma and load-bearing in code.',
       },
       {
+        class: 'semantics',
+        disposition: 'refused',
+        description:
+          'the status prefix (#4003) — in code, a visually hidden text run before the caption at the error, warning and success statuses, holding the errorPrefix, warningPrefix or successPrefix string ("Error:", "Warning:", "Success:" by default). It is read through the host\'s aria-describedby, so a screen reader hears the status where the glyph, which is aria-hidden, is silent. The default status has none. Figma has no accessibility tree and no visually hidden text, and the visible caption is the same with or without it, so it is not projected.',
+      },
+      {
         class: 'announcement',
         disposition: 'refused',
         description:
@@ -424,7 +435,7 @@ export const fieldMessage: ComponentDef = {
   accessibility: {
     role: 'none (rendered text; the host associates it via `aria-describedby`)',
     wcag: [
-      '1.4.1 Use of Color (status is carried by icon + text, never color alone)',
+      '1.4.1 Use of Color (status is carried by icon + text, never color alone; a non-default status also starts with a visually hidden prefix, so it is named without the glyph)',
       '3.3.1 Error Identification / 3.3.3 Error Suggestion (the error status names the problem and the fix — wired by the host)',
       '3.3.2 Labels or Instructions (the default status states the format or constraint before the user can fail)',
       '1.4.3 Contrast (caption ink clears 4.5:1; the engine gates text.<role> per mode)',
@@ -432,7 +443,7 @@ export const fieldMessage: ComponentDef = {
       '1.3.1 Info and Relationships / 4.1.2 Name, Role, Value (the host associates the message through aria-describedby and sets aria-invalid on error)',
       '4.1.3 Status Messages (the form\'s error summary announces; the message itself is read through aria-describedby when focus reaches its field)',
     ],
-    aria: 'The status icon is aria-hidden — the caption text carries the meaning, so a non-default status starts with a visually hidden prefix that names it ("Error:"), announced even where the glyph is not. The prefix is translatable, like the message after it — a hard-coded English prefix before a localized message is a broken reading. The message does not announce itself and is never a live region. On error the host field sets aria-invalid="true" and references the message\'s id in aria-describedby, and focus moves to the invalid field or to the form\'s error summary, so the message is read once, with the field. The form\'s error summary is the only region that announces — a live region on the field fires while focus moves to it and reads the error twice.',
+    aria: 'The status icon is aria-hidden — the caption text carries the meaning, so a non-default status starts with a visually hidden prefix that names it (errorPrefix, warningPrefix or successPrefix: "Error:", "Warning:", "Success:" by default), announced even where the glyph is not. The default status has no prefix. The prefix is translatable, like the message after it — a hard-coded English prefix before a localized message is a broken reading. The message does not announce itself and is never a live region. On error the host field sets aria-invalid="true" and references the message\'s id in aria-describedby, and focus moves to the invalid field or to the form\'s error summary, so the message is read once, with the field. The form\'s error summary is the only region that announces — a live region on the field fires while focus moves to it and reads the error twice.',
   },
 
   content: {
@@ -448,6 +459,7 @@ export const fieldMessage: ComponentDef = {
     ],
     implementation: [
       'Let the host own `aria-describedby` + `aria-invalid`; keep this node presentational',
+      'Render the status prefix as visually hidden text before the message at the error, warning and success statuses, from the errorPrefix, warningPrefix and successPrefix props; render none at the default status',
     ],
     dont: [
       'Signal error with color alone (fails SC 1.4.1)',

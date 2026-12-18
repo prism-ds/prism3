@@ -39,6 +39,7 @@
  * imports `main.ts` (`test-shell-imports.ts`).
  */
 import { brandState, currentMode, rebuild, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
+import { contrast, hexToRgb } from '@prism3/engine';
 import { isDerived } from '../state/verdict';
 import {
   BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOCUS_ROLES, FOREGROUND_ROWS, ICON_ROWS, PAIR_ICONS_CONFIRM, TEXT_ROWS, addGradient, addStop, bandOf, bandPalettes, editGradient, gradStopHex,
@@ -517,7 +518,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
 
   // ── fill and text rows, each with the step picker under it (V9, V10) ──────────────────────────────
   /** One overridable row: the swatch, the name and role, and the button that opens the step picker. */
-  const row = (r: FillRow): Item | null => {
+  const row = (r: FillRow, groundHex?: string): Item | null => {
     const mode = currentMode;
     const roles = rolesIn(mode);
     const res = roles[r.role];
@@ -546,6 +547,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
         : null;
     const ratio = !tf && res.against && res.against !== 'self' && typeof res.ratio === 'number'
       ? (against?.also?.length ? worstRatio(res.hex, against) : res.ratio) : null;
+    // #4187.3 A: a row in a group that has a contrast target, but none of its own, reads its ratio on the group's ground, so
+    // the list keeps one rhythm. It has no floor, so it is never below one.
+    const shownRatio = ratio ?? (!tf && res.against === 'self' && groundHex ? contrast(hexToRgb(res.hex), hexToRgb(groundHex)) : null);
     const below = ratio !== null && (res.min ?? 0) > 0 && ratio + 1e-9 < res.min!;
 
     const el = hook(h('div', 'p3-fillrow'), rowHook(r.role));
@@ -563,13 +567,13 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     btn.setAttribute('aria-expanded', String(open));
     const now = follows !== null ? `Follows ${follows}` : transparent ? 'Transparent' : `${ov !== undefined ? 'Override' : 'Auto'} · ${atName}`;
     btn.append(h('span', 'p3-btn-label', now));
-    if (ratio !== null) {
-      const rr = h('small', 'p3-pick-ratio', fmtRatio(ratio));
+    if (shownRatio !== null) {
+      const rr = h('small', 'p3-pick-ratio', fmtRatio(shownRatio));
       if (below) { rr.dataset.below = 'true'; rr.append(glyph('x')); }
       btn.append(rr);
     }
     btn.append(glyph('chev'));
-    btn.setAttribute('aria-label', `${r.label}: ${now}${ratio !== null ? `, ${fmtRatio(ratio)}` : ''}${below ? ', below floor' : ''}${follows !== null ? '' : '. Pick a step'}`);
+    btn.setAttribute('aria-label', `${r.label}: ${now}${shownRatio !== null ? `, ${fmtRatio(shownRatio)}` : ''}${below ? ', below floor' : ''}${follows !== null ? '' : '. Pick a step'}`);
     btn.disabled = locked;
     if (follows !== null) btn.dataset.follows = follows;
     btn.onclick = () => {
@@ -625,21 +629,40 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
 
   /** A section's rows, under the line that says which mode they edit. A row that starts a group (`sub`) is drawn
    *  under that group's sub-heading, the preview section's own ("Inverse"). */
-  const rows = (key: string, list: readonly FillRow[], lead: HTMLElement[] = [], tail: (sub: string | undefined) => Item[] = () => []): Item[] => {
+  /** The ground each group of `list` is measured on (#4187.3 A): the ground of the group's rows that have a contrast target,
+   *  by the group's sub-heading (`''` for the first). A group with no target has none, and a group whose targets disagree has none. */
+  const groundsOf = (list: readonly FillRow[]): Map<string, string> => {
+    const roles = rolesIn(currentMode);
+    const found = new Map<string, Set<string>>();
+    let sub = '';
+    for (const r of list) {
+      if (r.sub) sub = r.sub;
+      const x = roles[r.role];
+      if (x?.against && x.against !== 'self' && (x.min ?? 0) > 0) {
+        const hex = roles[x.against]?.hex;
+        if (hex) found.set(sub, (found.get(sub) ?? new Set()).add(hex));
+      }
+    }
+    const out = new Map<string, string>();
+    for (const [k, v] of found) if (v.size === 1) out.set(k, [...v][0]!);
+    return out;
+  };
+  const rows = (key: string, list: readonly FillRow[], lead: HTMLElement[] = [], tail: (sub: string | undefined) => Item[] = () => [], groupRatio = false): Item[] => {
     const box = hook(h('div', 'p3-fillrows'), `${key === 'fills' ? 'fill' : key === 'fields' ? 'field' : key}-rows`);
     const out: Item[] = [];
     box.append(...lead);
     let sub: string | undefined;
     const close = (): void => { for (const it of tail(sub)) { box.append(it.el); out.push(it); } };
+    const grounds = groupRatio ? groundsOf(list) : new Map<string, string>();
     for (const r of list) {
       if (r.sub) { close(); sub = r.sub; box.append(h('h3', 'p3-rows-sub', r.sub)); }
-      const it = row(r);
+      const it = row(r, grounds.get(sub ?? ''));
       if (it) { box.append(it.el); out.push(it); }
     }
     close();
     return [{ el: box, said: '', key }, ...out];
   };
-  const foreground = (): Item[] => rows('foreground', FOREGROUND_ROWS);
+  const foreground = (): Item[] => rows('foreground', FOREGROUND_ROWS, [], () => [], true);
   const fills = (): Item[] => rows('fills', FILL_ROWS);
   const text = (): Item[] => rows('text', TEXT_ROWS);
   // The focus rings close their group, page and inverse, as the preview's Border section pairs them.
