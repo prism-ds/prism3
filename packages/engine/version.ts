@@ -856,12 +856,15 @@ export const CONTRACT_VERSION = '18.0.0';
  *   `showValue` stay the code API.
  * 5.4.0 (the contract, MINOR): Scrim added (#5436, owner decisions of comment 7777647450 and Q5436.6 A): one
  *   standalone component named `scrim`, with no props, states or variant axes. Nothing is renamed or removed.
- * 5.5.0 (the contract, MINOR): Dialog's `title` variant axis added (#5475, owner decision Q5475.2 A of 2026-12-16),
+ * 5.5.0 (the contract, MINOR): Field message gains three optional string props, `errorPrefix`, `warningPrefix` and
+ *   `successPrefix` (#4003, owner decision Q-4003 A), the hidden status prefix each non-default status starts with, so it
+ *   translates. Nothing is renamed or removed.
+ * 5.6.0 (the contract, MINOR): Dialog's `title` variant axis added (#5475, owner decision Q5475.2 A of 2026-12-16),
  *   `title | both | description | none`, in place of its `show title` and `description` switches in Figma. No prop
  *   moves: `hideTitle` and `description` stay the code API.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.9.0';
-export const COMPONENT_CONTRACT_VERSION = '5.5.0';
+export const COMPONENT_CONTRACT_VERSION = '5.6.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

@@ -1787,6 +1787,11 @@
           "description": "aria-describedby wiring — the message's entire relationship to its field is a DOM one the HOST owns (§6): the field references this node's id in its describedby chain and sets aria-invalid on error. Figma has no accessibility tree and no node-to-node reference, so the projection is a glyph and a caption that sit below a field and are associated with it by proximity alone. This is the same ceiling `field-label`'s htmlFor hits, and it is the reason both defs are presentational in Figma and load-bearing in code."
         },
         {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "the status prefix (#4003) — in code, a visually hidden text run before the caption at the error, warning and success statuses, holding the errorPrefix, warningPrefix or successPrefix string (\"Error:\", \"Warning:\", \"Success:\" by default). It is read through the host's aria-describedby, so a screen reader hears the status where the glyph, which is aria-hidden, is silent. The default status has none. Figma has no accessibility tree and no visually hidden text, and the visible caption is the same with or without it, so it is not projected."
+        },
+        {
           "class": "announcement",
           "disposition": "REFUSED",
           "description": "the announcement — the message is never a live region of its own (§6, §11). On error the host sets aria-invalid=\"true\" on the field and references this message's id in aria-describedby, and focus moves to the invalid field or to the form's error summary, so the message is read once, with the field. The one region that announces is the form's error summary (§12). A live region on the field fires while focus moves to the field and reads the error twice. That is runtime behavior with no visual expression at all: the Figma member for `status=error` looks identical whether the message was there on load or arrived on submit."
@@ -4639,7 +4644,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The option in code — a <button> with aria-current in the view behavior, or a native <input type=\"radio\"> with its <label> in the form behavior. The control decides which, never the option."
+          "description": "The option in code — a <button> with aria-pressed in the view behavior, or a native <input type=\"radio\"> with its <label> in the form behavior. The control decides which, never the option."
         },
         {
           "class": "visual-treatment",
@@ -4744,7 +4749,7 @@
         {
           "class": "runtime-behavior",
           "disposition": "REFUSED",
-          "description": "The view behavior (the default) — role=\"group\" named by the label, holding <button> elements; the selected one carries aria-current=\"true\". Each button is its own Tab stop and Enter or Space selects it, so arrowing never changes the view by accident."
+          "description": "The view behavior (the default) — role=\"group\" named by the label, holding <button> elements; the selected one carries aria-pressed=\"true\" and the others aria-pressed=\"false\". Each button is its own Tab stop and Enter or Space selects it, so arrowing never changes the view by accident."
         },
         {
           "class": "runtime-behavior",
@@ -5630,13 +5635,14 @@
       ],
       "notes": {
         "contested": [
-          "The ancestor's label in Figma: the item's own `label` text property drives the current page's text only. An ancestor's text is the nested Link's `label`, set on the exposed Link, so the slot's default ancestors read \"Link text\" rather than \"Home\" and \"Category\": a host cannot yet override a text two nesting levels down (#2781)."
+          "The ancestor's label in Figma: the item's own text property, `current page label` since #3054, drives the current page's text only. An ancestor's text is the nested Link's `label`, set on the exposed Link, so the slot's default ancestors read \"Link text\" rather than \"Home\" and \"Category\": a host cannot yet override a text two nesting levels down (#2781)."
         ],
         "unverified": [],
         "evolution": [
           "2026-10-16 (#2666): built from the approved wireframe, every numbered call A. Sizes medium-first by the later owner rule Q359 B, which supersedes the proposal's small-first order.",
           "2026-10-16 (Q382 A, after QA): the separator is its own part, `_breadcrumb-separator`, chevron or slash, chosen once on Breadcrumbs through a `separator` axis the item carries.",
-          "2026-11-11 (#3554 Q-CC17 A): the current page's text part is `label`, the main-text name, renamed in place through `COMPONENT_RENAMES`."
+          "2026-11-11 (#3554 Q-CC17 A): the current page's text part is `label`, the main-text name, renamed in place through `COMPONENT_RENAMES`.",
+          "2026-12-17 (#3054, owner 2026-11-20): the item's Figma text property is `current page label` (was `label`; name DRAFT), so the panel says it labels the current page only. Renamed in place through `COMPONENT_RENAMES`; the code prop is still `label`."
         ],
         "projection": []
       },

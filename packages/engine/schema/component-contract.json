@@ -2109,6 +2109,9 @@
           "type": "boolean",
           "default": false
         },
+        "id": {
+          "type": "string"
+        },
         "indeterminate": {
           "type": "boolean",
           "default": false
@@ -2116,10 +2119,17 @@
         "label": {
           "type": "node"
         },
+        "name": {
+          "type": "string"
+        },
         "onChange": {
           "type": "(checked: boolean, event) => void"
         },
         "readOnly": {
+          "type": "boolean",
+          "default": false
+        },
+        "required": {
           "type": "boolean",
           "default": false
         },
@@ -2649,6 +2659,10 @@
       "name": "FieldMessage",
       "status": "draft",
       "props": {
+        "errorPrefix": {
+          "type": "string",
+          "default": "Error:"
+        },
         "icon": {
           "type": "slot"
         },
@@ -2668,6 +2682,14 @@
             "success",
             "warning"
           ]
+        },
+        "successPrefix": {
+          "type": "string",
+          "default": "Success:"
+        },
+        "warningPrefix": {
+          "type": "string",
+          "default": "Warning:"
         }
       },
       "states": [],

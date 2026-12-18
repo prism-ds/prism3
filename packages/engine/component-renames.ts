@@ -292,6 +292,9 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     ['menu-item', 'indicator'], ['menu-item', 'checked'], ['menu-item', 'leading icon'], ['menu-item', 'description text'], ['menu-item', 'shortcut text'],
     ['menu-group', 'heading text'],
   ] as const).map(([def, from]) => ({ def, kind: 'property-rename', from, to: `↳ ${from}`, issue: 5476 }) as const),
+  // #3054 (owner decision 2026-11-20) — Breadcrumb item's `label` sets only the current page's text (an ancestor's is the
+  // nested Link's), so its panel name says so. Renamed in place, so every placed instance keeps its value.
+  { def: 'breadcrumb-item', kind: 'property-rename', from: 'label', to: 'current page label', issue: 3054 },
 ];
 
 /** The ledger's slot entry for `def`, if its rows moved into a native slot (#2649). */
