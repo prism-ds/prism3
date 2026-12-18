@@ -172,7 +172,7 @@ Keyed by `kind`, `separator`.
 
 | Property | Type | Default |
 | --- | --- | --- |
-| `label` | text | `Current page` |
+| `current page label` | text | `Current page` |
 
 ---
 

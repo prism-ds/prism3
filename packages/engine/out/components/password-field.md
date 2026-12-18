@@ -61,7 +61,7 @@ Use for a password, a PIN typed as text, or any other secret a user types. The f
 
 ## Accessibility
 
-- **Keyboard:** Tab reaches the input, then the Show/Hide button. Enter or Space on the button shows or hides the password, and focus stays on the button. Tab order follows the visual order in left-to-right and right-to-left layouts.
+- **Keyboard:** Tab reaches the Show/Hide button on the label row, then the input. Enter or Space on the button shows or hides the password, and focus stays on the button. Tab order follows the visual order in left-to-right and right-to-left layouts.
 - **Focus:** The input takes TextField's 2px focus edge, in place of its border. The button takes Button's own focus ring. Pressing the button never moves focus.
 - **Screen readers:** textbox (native `<input type="password">`, switched to `type="text"` while shown), plus a native `<button type="button">`
 

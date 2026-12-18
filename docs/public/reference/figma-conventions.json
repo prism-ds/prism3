@@ -3012,7 +3012,7 @@
         ],
         "properties": [
           {
-            "name": "label",
+            "name": "current page label",
             "type": "TEXT"
           }
         ],

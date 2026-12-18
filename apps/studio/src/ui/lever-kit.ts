@@ -280,7 +280,11 @@ export const tokenLabel = (token: string, label: string, forId?: string, opts: {
   l.dataset.role = token;
   // `wrap` (#3553 M3 A): the token wraps at its dots rather than ellipsizing, with a `<wbr>` after each dot (the Style
   // guide pills' pattern), which adds nothing to `textContent`.
-  const tok = h('span', opts.wrap ? 'p3-fill-tok p3-fill-tok-wrap' : 'p3-fill-tok', opts.wrap ? undefined : token);
+  const tok = h('span', opts.wrap ? 'p3-fill-tok p3-fill-tok-wrap' : 'p3-fill-tok');
+  // #4187.2 A: a name that must cut loses its start ("…primary.fill.hover"), so the part that tells rows apart survives.
+  // The box runs right to left so its ellipsis sits at the left; the name stays left to right inside it, and the full
+  // name is the `title`.
+  if (!opts.wrap) { const nm = h('span', undefined, token); nm.dir = 'ltr'; tok.append(nm); tok.title = token; }
   if (opts.wrap) token.split('.').forEach((seg, i, all) => { tok.append(i < all.length - 1 ? `${seg}.` : seg); if (i < all.length - 1) tok.append(h('wbr')); });
   l.append(h('b', 'p3-fill-label', label), tok);
   return l;
