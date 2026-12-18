@@ -9,3 +9,5 @@
 **Decisions inside the lane.** The tip is Studio-only on purpose: changing the manifest would have renamed the plugin's lever words, which the owner ruled out. A chrome arm now pins the Studio tip.
 
 **Left for the owner, not reworded.** #4841 also lists two strings that still say "the engine defines" or "ramp": the links callout in `preview/sections/text-color.ts` and the fallback description in `preview/sections/background.ts`. The approval covers only the Components intro, so both stay as they are.
+
+**Trap for whoever re-verifies.** `docs/public/guides/build-components.md` cites `introPlugin` by its old signature as a `lint-guide-claims` marker. The guide's quoted sentence is unchanged, so only the marker moved, to the new string's opening. CI's `engine` job caught it; a local run of the touched gates did not include that lint.
