@@ -6971,8 +6971,13 @@ arm: {
   // The drops `held` leaves as the second brand has them: per-mode data the file's own modes hold, palettes, and the
   // gradients (color stops, compared by their roles' palettes). Role choices are set to the file's palette below.
   const NOT_SET_FROM_FILE = new Set(['brandColors', 'surfaces', 'overrides', 'modeAnchors', 'modes', 'customModes', 'modeLevers', 'modePalettes', 'gradients', 'actionPalette', 'linkPalette', 'roleColors']);
-  const asHeld = (inc: BrandInput, host: BrandInput, dropped: { field: string }[]): BrandInput => {
+  // #5518: the weight numbers a mode holds by PLACE, written here by hand, per pair. Prism3's headings ship `max` (700,
+  // #5384); Harbor's and Aurora's ship `strong`, 700 in both. So in Prism3's file their `max` is that 700, not their own
+  // 900. Every other pair's roles are held as the second brand numbers them.
+  const HELD_ROLES: Record<string, Record<string, number>> = { 'prism3 + harbor': { max: 700 }, 'prism3 + aurora': { max: 700 } };
+  const asHeld = (inc: BrandInput, host: BrandInput, dropped: { field: string }[], roles: Record<string, number> = {}): BrandInput => {
     const p = JSON.parse(JSON.stringify(inc)) as any, h = host as any;
+    if (Object.keys(roles).length) p.typography = { ...p.typography, weightRoles: { ...p.typography?.weightRoles, ...roles } };
     for (const { field } of dropped) {
       const seg = field.split('.');
       if (NOT_SET_FROM_FILE.has(seg[0]!)) continue;
@@ -7016,7 +7021,7 @@ arm: {
   for (const [hostId, incId] of pairs) {
     const host = ex[hostId] as BrandInput, inc = ex[incId] as BrandInput;
     const r = addBrandAsModes(host, inc);
-    const t = brandTheme(r.input), solo = brandTheme(inc), heldTheme = brandTheme(asHeld(inc, host, r.dropped));
+    const t = brandTheme(r.input), solo = brandTheme(inc), heldTheme = brandTheme(asHeld(inc, host, r.dropped, HELD_ROLES[`${hostId} + ${incId}`]));
     const got = resolveAllModes(t), want = resolveAllModes(solo), held = resolveAllModes(heldTheme), before = resolveAllModes(brandTheme(host));
     const bare = (path: string) => path.replace(/^[^.]+\./, '').replace(`.palette.${incId}-`, '.palette.');
     for (const m of r.modes) {
@@ -7080,13 +7085,13 @@ arm: {
   //   · aurora + harbor: aurora's action and link on `accent` vs harbor's primary, aurora's `shadow.tint` (harbor has
   //     none), and aurora's `iconContrast`, `layout` and typography fields.
   //   · #5518: a pair whose categories ship their roles in different places names the role the places disagree on.
-  //     prism3's headings ship `default` where harbor's and aurora's ship `strong` (700), and its body ships `default`
-  //     at 400, so prism3 + either names `typography.weights.default`; the other way round, the headings ask the file's
-  //     `strong` for 400 and its body for 600, so either + prism3 names `typography.weights.strong`.
+  //     Since #5384 prism3's headings ship `max` alone, which no other category ships, so prism3 + either names none:
+  //     `max` takes their headings' 700. The other way round, the headings ask the file's `strong` for prism3's 700 and
+  //     its body for 600, so either + prism3 names `typography.weights.strong`.
   const DROPPED_BY_PAIR: Record<string, string[]> = {
-    'prism3 + harbor': ['buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'shadow.tint', 'status', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights', 'typography.weights.default'],
+    'prism3 + harbor': ['buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'shadow.tint', 'status', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
     'harbor + prism3': ['brandColors.accent', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b-light', 'root', 'status', 'surfaces.brand-b-light', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights', 'typography.weights.strong'],
-    'prism3 + aurora': ['actionPalette', 'buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights', 'typography.weights.default'],
+    'prism3 + aurora': ['actionPalette', 'buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
     'aurora + prism3': ['actionPalette', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b-light', 'root', 'surfaces.brand-b-light', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights', 'typography.weights.strong'],
     'harbor + aurora': ['actionPalette', 'brandColors.accent', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
     'aurora + harbor': ['actionPalette', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'shadow.tint', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
@@ -12878,7 +12883,8 @@ arm: {
   const RELS = ['sits_on', 'carries', 'tracks'];
   // Real acronyms the guidance may use. A new all-caps word fails until it is either lower-cased or added
   // here as the term it is.
-  const ACRONYMS = new Set(['UI', 'DOM', 'SC', 'WCAG', 'AA', 'AAA', 'HC', 'CSS']);
+  // `DM`: a face name, not emphasis. Prism3's heading face is DM Sans since #5384, and the generated descriptions name it.
+  const ACRONYMS = new Set(['UI', 'DOM', 'SC', 'WCAG', 'AA', 'AAA', 'HC', 'CSS', 'DM']);
   // The exact names the consume skill hands an agent, read from the SHIPPED skill — the oracle for "every
   // name the skill tells you to use has an entry". Backticked, dotted, lower-case, at most one wildcard
   // segment; file names (`.json`) and the private primitives it names only as the wrong choice are out.
@@ -44602,9 +44608,9 @@ arm: {
     return m ? Number(m[1]) : undefined;
   };
   // The size is the same at every weight of a size, so it is read off the style the def names or, where the brand does
-  // not ship that weight, off the same size at `default`: prism3's title ships `default` only since the owner's decision
-  // 3 on #5205, and the plugin repoints the def's bold intent to it before projecting.
-  const sizeOf = (style: string): number | undefined => fontPx(style) ?? fontPx(style.replace(/\/[a-z]+$/, '/default'));
+  // not ship that weight, off the same size at its one role: prism3's title ships one weight since the owner's decision
+  // 3 on #5205, `max` since #5384, and the plugin repoints the def's bold intent to it before projecting.
+  const sizeOf = (style: string): number | undefined => fontPx(style) ?? fontPx(style.replace(/\/[a-z]+$/, '/max'));
   const typeOff = SIZES.filter((s) => {
     const d = findIn(cellAt(s, 'filled')!.root, 'digit');
     return d?.textStyle !== STYLE[s] || sizeOf(STYLE[s]) !== PX[s];
