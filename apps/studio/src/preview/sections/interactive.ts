@@ -40,7 +40,7 @@ export type InteractiveSectionOptions = {
 export const BUILT_IN_SECTION_COLUMNS: ReadonlyArray<readonly [string, string]> = [['Primary', 'primary'], ['Neutral', 'neutral'], ['Destructive', 'destructive']];
 /** The last sentence on Color › Interactive (owner decision Q53, APPROVED). */
 export const EVERY_SET = 'Every button set is shown, including ones you added.';
-const DESC_HEAD = 'Each interactive palette in four treatments — filled, outline, text, inverse — with its rest / hover / pressed set laid out in a row. Each button is tagged with its exact fill token; the treatment label carries the supporting token. Disabled is one shared, stateless set.';
+const DESC_HEAD = 'Each interactive set in four treatments, with rest, hover and pressed side by side.';
 
 export const interactiveSection = (ctx: SgCtx, o: InteractiveSectionOptions): HTMLElement => {
   const { cur, paint } = ctx;
