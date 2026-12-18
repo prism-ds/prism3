@@ -32034,7 +32034,8 @@ console.log(`\n#4187 — Color levers at 1280: one picker column, a name that cu
 // page group, which has none, shows none. ACTUAL is the page at 1280 × 800.
 // MUTATION: delete the `.p3-fillrow:has(> .p3-btn.p3-pick)` rule in chrome.css → the picker-column arms fail by list name;
 // `tokenLabel` without `direction: rtl` → the name arm; `rows('foreground', …, true)` without its flag → the ratio arm;
-// the fallback ratio measured on `#ffffff` instead of the group's ground → the ratio-value arm, in Dark.
+// the fallback ratio measured on `#ffffff` instead of the group's ground → the ratio-value arm, in Dark;
+// the picker button's `aria-label` built from `ratio` instead of `shownRatio` → the spoken-ratio arm.
 for (const theme of ['light', 'dark']) {
   const where = `4187 web ${theme} 1280`;
   const { ctx, page, errors } = await open({ host: 'web', theme, w: 1280, h: 800 });
@@ -32086,7 +32087,7 @@ for (const theme of ['light', 'dark']) {
         const ground = pane.querySelector('[data-p3="lever-surfaces"] [data-p3="surface-row"][data-role="background.primary"] .p3-fill-sw');
         const rows = Object.fromEntries(['inverse.foreground.primary', 'inverse.foreground.secondary', 'inverse.foreground.tertiary'].map((r) => {
           const row = pane.querySelector(`[data-p3="foreground-rows"] .p3-fillrow[data-role="${r}"]`);
-          return [r, { sw: row ? rgbOf(row.querySelector('.p3-fill-sw')) : null, shown: row?.querySelector('.p3-pick-ratio')?.textContent ?? null }];
+          return [r, { sw: row ? rgbOf(row.querySelector('.p3-fill-sw')) : null, shown: row?.querySelector('.p3-pick-ratio')?.textContent ?? null, spoken: row?.querySelector('.p3-btn.p3-pick')?.getAttribute('aria-label') ?? null }];
         }));
         return { ground: ground ? rgbOf(ground) : null, rows };
       });
@@ -32096,6 +32097,9 @@ for (const theme of ['light', 'dark']) {
         const got = r.shown ? parseFloat(r.shown) : null;
         ok(want !== null && got !== null && /^\d+\.\d\d:1$/.test(r.shown) && Math.abs(got - want) < 0.011,
           `${where} ${mode}: ${role} reads its ratio on the page ground, ${want?.toFixed(2)}:1 (read ${JSON.stringify(r.shown)})`);
+        // What a screen reader hears: the button's aria-label overrides the visible ratio text, so it has to carry the same value.
+        ok(!!r.shown && !!r.spoken && r.spoken.includes(`, ${r.shown}`),
+          `${where} ${mode}: ${role}'s button says its ratio aloud, ${r.shown} (aria-label ${JSON.stringify(r.spoken)})`);
       }
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
