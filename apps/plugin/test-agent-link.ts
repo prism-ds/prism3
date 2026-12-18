@@ -759,6 +759,42 @@ section('one-run — a style guide asked for from one entry point while the othe
   ok(results_().length === 0 && !posted.some((m) => m.type === 'agent-started' && m.id === a1), 'one-run/agent: the refusal is no verdict over the panel\'s run, and the agent\'s run never started');
   ok(r1.error?.message === 'Style guides is already running. Try again when it finishes.' && ar[0]?.message === 'Style guides is already running. Try again when it finishes.',
     `busy/words: a refusal behind Style guides reads "Style guides is already running. Try again when it finishes." (${r1.error?.message}; ${ar[0]?.message})`);
+
+  // #4541 (owner decision 2026-12-17: refuse): Documentation's save and the add queue write the file root, so while the
+  // panel's style guide holds the file they are refused, from the panel and from an agent, and write nothing. Expected
+  // values are literals: the busy words above, and the two records as they stood before the writes. Mutations
+  // (`main.ts`): `refusedWhileHeld`'s check dropped from `saveDocs` → `held/docs-panel`, `held/docs-agent`; dropped from
+  // `addQueue` → `held/queue-panel`, `held/queue-agent`; the panel's notice dropped → `held/docs-panel`, `held/queue-panel`.
+  {
+    const records = (): string => JSON.stringify([...store.entries()].filter(([key]) => key.includes('docSettings') || key.includes('addQueue.')).sort());
+    const notes: string[] = [];
+    host.notify = (message: string) => { notes.push(message); return { cancel: () => undefined }; };
+    const before = records();
+    posted.length = 0;
+    await toUi({ type: 'doc-settings-save', settings: { panels: true, cover: false, styleGuide: null }, add: 'new' });
+    await tick();
+    const docsAnswer = posted.find((m) => m.type === 'doc-settings') as { ok?: boolean; error?: string } | undefined;
+    ok(records() === before && JSON.stringify(notes) === JSON.stringify([SG_BUSY]) && !!docsAnswer && docsAnswer.ok === undefined && docsAnswer.error === undefined,
+      `held/docs-panel: Documentation's save while the panel's style guide holds the file is refused: nothing is saved, the host says "${SG_BUSY}", and the answer is the file's record with no save error (${JSON.stringify({ notes, docsAnswer, changed: records() !== before })})`);
+    notes.length = 0; posted.length = 0;
+    await toUi({ type: 'add-queue', ids: ['button'], on: true, add: true });
+    await tick();
+    const queueAnswer = posted.find((m) => m.type === 'add-queue') as { ok?: boolean; error?: string; queued?: string[] } | undefined;
+    ok(records() === before && JSON.stringify(notes) === JSON.stringify([SG_BUSY]) && queueAnswer?.ok === false && queueAnswer.error === SG_BUSY && !queueAnswer.queued?.includes('button'),
+      `held/queue-panel: a Components box ticked while the panel's style guide holds the file is refused: the queue is unchanged, the host says "${SG_BUSY}", and the answer is the file's queue (${JSON.stringify({ notes, queueAnswer, changed: records() !== before })})`);
+    notes.length = 0;
+    const { id: q1 } = await send('add-queue', { ids: ['button'], on: true });
+    await tick();
+    const rq = (await read(q1)) as AgentResult;
+    ok(records() === before && rq.ok === false && JSON.stringify(rq).includes(SG_BUSY) && notes.length === 0,
+      `held/queue-agent: an agent's add-queue while the panel's style guide holds the file fails with "${SG_BUSY}", writes nothing and shows no host notice (${JSON.stringify({ ok: rq.ok, error: rq.error, notes })})`);
+    const { id: d1 } = await send('panels-add', {});
+    await tick();
+    const rd = (await read(d1)) as AgentResult;
+    ok(records() === before && rd.ok === false && JSON.stringify(rd).includes(SG_BUSY) && notes.length === 0,
+      `held/docs-agent: an agent's panels-add while the panel's style guide holds the file fails with "${SG_BUSY}", writes nothing and shows no host notice (${JSON.stringify({ ok: rd.ok, error: rd.error, notes })})`);
+    delete host.notify;
+  }
   await release();
   const p1 = results_();
   ok(p1.length === 1, `one-run: the panel's run then finishes and reports once (${p1.map((m) => m.headline).join(', ')})`);
