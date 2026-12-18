@@ -239,12 +239,12 @@ const LEGIBILITY_PROBE = async (rootSel) => {
    *  frames later, the way `test:chrome`'s `holdsOff` reads it. Read in the same task as the click, a control that
    *  changes the page a frame later read as changing nothing, and kept the exemption. After the walk, so an activation
    *  that does change the page cannot move what the walk measures. What an activation could move: the control, what
-   *  the page stores, the place shown, whether the start window is up, and which windows and menus are open. The
+   *  the page stores, the place shown, which windows and menus are open. The
    *  activations run one after another, so a change that lands more than two frames after its click would be read as
    *  the next control's (#5238 review); that is narrower than the same-task read it replaces, and left as it is. */
   const activateOffs = [];
   const activationSnap = (c) => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
-    !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
+    [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
       .filter((d) => d.getClientRects().length).map((d) => d.getAttribute('data-p3') ?? d.getAttribute('role'))]);
   const offControl = (el) => {
     const c = el.closest('button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitemradio"], a[href]');
