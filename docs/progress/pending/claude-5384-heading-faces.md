@@ -17,6 +17,8 @@
 - `packages/tokens/check-consumability.mjs` (the title arm reads `title-lg-max`) and `check-platforms.mjs` (Prism3's face is `dm-sans`).
 - `resolve-preview.ts`: a comment.
 
-**Depends on #5526 and #5530**, two defects this move exposed, each fixed in its own PR (#5527 and #5531) and merged into this branch. #5526: Apply Theme named Instrument Serif Bold as a font Brand B uses, though Brand B draws only Italic. #5530: Brand B's per-mode `max: 400` had no `aliasOf`, which `lint-overlay-provenance` refused.
+**Depends on #5526, #5530 and #5533**, three defects this move exposed, each fixed in its own PR (#5527, #5531 and #5536) and merged into this branch. #5526: Apply Theme named Instrument Serif Bold as a font Brand B uses, though Brand B draws only Italic. #5530: Brand B's per-mode `max: 400` had no `aliasOf`, which `lint-overlay-provenance` refused. #5533: an edit's reveal on Type landed off target once the type sample fitted a line.
+
+**The display line at 1280 (owner, 2026-12-17, Q5384.3 A).** DM Sans Bold's widest sample word at 160px can be wider than the 1280 preview column, so the type sample fits the display line there and says both sizes (#4186.1 A). The #4186 arm now lets only the display line be fitted at 1280.
 
 **Depends on #5518.** Adding Aurora to the Prism3 file asked Clash Display for Aurora's `max` (900) once Prism3's headings shipped `max`. The owner chose to fix that first (2026-12-17). #5518 carries a category's weight by place, and this branch merges it.
