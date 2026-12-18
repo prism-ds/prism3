@@ -235,7 +235,7 @@ export const segmentedControlSegment: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
-          'The option in code — a <button> with aria-current in the view behavior, or a native <input type="radio"> with its <label> in the form behavior. The control decides which, never the option.',
+          'The option in code — a <button> with aria-pressed in the view behavior, or a native <input type="radio"> with its <label> in the form behavior. The control decides which, never the option.',
       },
       {
         class: 'visual-treatment',
@@ -287,7 +287,7 @@ export const segmentedControlSegment: ComponentDef = {
   },
 
   accessibility: {
-    role: 'a <button> with aria-current in the view behavior, or a native radio with its label in the form behavior; the control sets which',
+    role: 'a <button> with aria-pressed in the view behavior, or a native radio with its label in the form behavior; the control sets which',
     wcag: [
       '1.4.1 Use of Color (the bold label marks the selected option, never the pill alone)',
       '1.4.3 Contrast (the label clears 4.5:1 on the pill and on the track at rest, hover and press)',
@@ -466,7 +466,7 @@ export const segmentedControl: ComponentDef = {
         class: 'runtime-behavior',
         disposition: 'refused',
         description:
-          'The view behavior (the default) — role="group" named by the label, holding <button> elements; the selected one carries aria-current="true". Each button is its own Tab stop and Enter or Space selects it, so arrowing never changes the view by accident.',
+          'The view behavior (the default) — role="group" named by the label, holding <button> elements; the selected one carries aria-pressed="true" and the others aria-pressed="false". Each button is its own Tab stop and Enter or Space selects it, so arrowing never changes the view by accident.',
       },
       {
         class: 'runtime-behavior',
@@ -522,7 +522,7 @@ export const segmentedControl: ComponentDef = {
   },
 
   accessibility: {
-    role: 'view behavior: `role="group"` of buttons, the selected one with `aria-current="true"`. form behavior: a radio group (a fieldset with a legend, or `role="radiogroup"`), native radios inside. Never `role="tablist"`.',
+    role: 'view behavior: `role="group"` of buttons, the selected one with `aria-pressed="true"` and the others `aria-pressed="false"`. form behavior: a radio group (a fieldset with a legend, or `role="radiogroup"`), native radios inside. Never `role="tablist"`.',
     wcag: [
       '1.3.1 Info and Relationships (the group and its label are exposed together)',
       '4.1.2 Name, Role, Value',
@@ -536,7 +536,7 @@ export const segmentedControl: ComponentDef = {
     ],
     keyboard: 'view behavior: Tab moves to each option and Enter or Space selects it. form behavior: Tab enters at the selected option, arrow keys move to the next or previous option and select it, wrapping at the ends, and Tab leaves.',
     focus: 'A focus ring around the focused option\'s indicator on `:focus-visible`.',
-    aria: 'The label names the group (aria-labelledby, or a legend in the form behavior); without it a screen reader announces options with no subject. Some screen readers do not announce aria-current on a button, so test the view behavior. Every name is translatable, and the row mirrors right to left.',
+    aria: 'The label names the group (aria-labelledby, or a legend in the form behavior); without it a screen reader announces options with no subject. Every name is translatable, and the row mirrors right to left.',
   },
 
   content: {

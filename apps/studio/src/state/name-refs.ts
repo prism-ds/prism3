@@ -16,7 +16,8 @@
  * The gate is `apps/studio/test-name-refs.ts`, which seeds every naming field from the `BrandInput` type's own text,
  * never from this table (docs/34).
  */
-import { brandTheme, type BrandInput, resolvePreview } from '@prism3/engine';
+import { type BrandInput } from '@prism3/engine';
+import { engineRefusal } from './engine-takes';
 import { brandState } from './store';
 import { modeLabel } from './mode-label';
 
@@ -432,9 +433,7 @@ export const replaceBrand = (next: BrandInput): void => {
 };
 /** Whether the engine takes `b`, asked as the store's own rebuild asks (`store.ts` `resolve`): the theme, then every
  *  mode. `brandTheme` alone takes an override that names an unknown palette; the modes refuse it. */
-const resolves = (b: BrandInput): string | null => {
-  try { resolvePreview(brandTheme(structuredClone(b))); return null; } catch (e) { return (e as Error).message; }
-};
+const resolves = engineRefusal;
 /** Make `write`'s change to a copy of the working brand, ask the engine, and only then replace the brand (#3697 M1, the
  *  shape `setModeOff` has had since #1939). A change the engine refuses returns its message and leaves the brand as it
  *  was, byte for byte, so the brand, the last-good input and storage never part. A brand the engine already refused

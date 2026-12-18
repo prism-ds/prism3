@@ -232,5 +232,26 @@ for (const hx of ['#808080', '#333333']) {
     `#3076 a design.md with an icon map imports with the map and its art (got ${JSON.stringify(imp.input?.icons ?? imp.error)})`);
 }
 
+
+/** The first variant of the engine's authored `previewSpec`, reached without a deep import: `resolvePreview(...).spec`
+ *  hands a variant that has no `weights` back by reference, so this is the shared object itself. */
+const sharedPreviewVariant = (): { weights?: Record<string, string> } =>
+  resolvePreview(brandTheme(structuredClone((exampleBrands as Record<string, BrandInput>).prism3))).spec.components[0].variants[0] as { weights?: Record<string, string> };
+/** #4548/#4549: no brand input reaches the one refusal only `resolvePreview` makes (an engine bug, by design), so the
+ *  engine's own exported `previewSpec` is made unreadable to it: `resolveAllModes` never reads it, the store's rebuild
+ *  does. Restored after `fn`. */
+const whileOnlyPreviewRefuses = <T>(fn: () => T): T => {
+  const v = sharedPreviewVariant();
+  const saved = v.weights;
+  v.weights = { bogus: 'regular' };
+  try { return fn(); } finally { delete v.weights; if (saved) v.weights = saved; }
+};
+{
+  const brief = '---\nid: prev4549\nprimary: { l: 0.55, c: 0.15, h: 260 }\nneutral: { hue: 260, chroma: 0.01 }\n---\n';
+  ok('input' in S.validateDesignMd(brief), '#4549 the brief imports with the engine as it ships');
+  const r = whileOnlyPreviewRefuses(() => S.validateDesignMd(brief)) as { input?: BrandInput; error?: unknown };
+  ok(!r.input && !!r.error, `#4549 a brief only the preview resolution refuses is refused at import, as the store would (${JSON.stringify(r.error ?? 'accepted')})`);
+}
+
 console.log(`\n${executed - failed}/${executed} passed.`);
 if (failed) process.exit(1);

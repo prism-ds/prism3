@@ -4639,7 +4639,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The option in code — a <button> with aria-current in the view behavior, or a native <input type=\"radio\"> with its <label> in the form behavior. The control decides which, never the option."
+          "description": "The option in code — a <button> with aria-pressed in the view behavior, or a native <input type=\"radio\"> with its <label> in the form behavior. The control decides which, never the option."
         },
         {
           "class": "visual-treatment",
@@ -4744,7 +4744,7 @@
         {
           "class": "runtime-behavior",
           "disposition": "REFUSED",
-          "description": "The view behavior (the default) — role=\"group\" named by the label, holding <button> elements; the selected one carries aria-current=\"true\". Each button is its own Tab stop and Enter or Space selects it, so arrowing never changes the view by accident."
+          "description": "The view behavior (the default) — role=\"group\" named by the label, holding <button> elements; the selected one carries aria-pressed=\"true\" and the others aria-pressed=\"false\". Each button is its own Tab stop and Enter or Space selects it, so arrowing never changes the view by accident."
         },
         {
           "class": "runtime-behavior",
