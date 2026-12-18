@@ -52470,8 +52470,22 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const choice = { 'aria-label': { type: 'string', requiredOneOf: 'name' }, 'aria-labelledby': { type: 'string', requiredOneOf: 'name' } };
   const free = { 'aria-label': { type: 'string' }, 'aria-labelledby': { type: 'string' } };
   const three = { ...choice, 'aria-describedby': { type: 'string', requiredOneOf: 'name' } };
-  ok(lv(req, choice) === 'minor' && lv(free, choice) === 'major' && lv(choice, three) === 'minor' && lv(three, { ...three, 'aria-describedby': { type: 'string' } }) === 'major' && lv(choice, free) === 'minor',
-    `#4250 component contract: a required prop loosened to a choice is MINOR, a new choice over free props MAJOR, a prop joining MINOR, leaving MAJOR, a choice removed MINOR (${[lv(req, choice), lv(free, choice), lv(choice, three), lv(three, { ...three, 'aria-describedby': { type: 'string' } }), lv(choice, free)].join(', ')})`);
+  const reqPlusFree = { 'aria-label': { type: 'string', required: true as const }, 'aria-labelledby': { type: 'string' } };
+  const renamed = { 'aria-label': { type: 'string', requiredOneOf: 'label' }, 'aria-labelledby': { type: 'string', requiredOneOf: 'label' } };
+  // [what moves, before, after, the class docs/30 gives it]. The existing-prop rows are Reviewers A and B's (#5541): a
+  // choice means exactly one, so a prop a consumer could already set, landing in one, can break them.
+  const rows: [string, Record<string, ContractProp>, Record<string, ContractProp>, string][] = [
+    ['a required prop loosened to a choice with a new prop', req, choice, 'minor'],
+    ['a required prop and an existing free prop made one choice', reqPlusFree, choice, 'major'],
+    ['a new choice over free props', free, choice, 'major'],
+    ['a new prop joining', choice, three, 'minor'],
+    ['an existing free prop joining', { ...choice, 'aria-describedby': { type: 'string' } }, three, 'major'],
+    ['a prop leaving', three, { ...three, 'aria-describedby': { type: 'string' } }, 'major'],
+    ['a choice renamed, its props unchanged', choice, renamed, 'minor'],
+    ['a choice removed', choice, free, 'minor'],
+  ];
+  const wrong = rows.filter(([, x, y, want]) => lv(x, y) !== want).map(([what, x, y, want]) => `${what}: ${lv(x, y)}, want ${want}`);
+  ok(wrong.length === 0, `#4250 component contract: a choice is classed as a group, ${rows.length} moves (${rows.map(([what, , , want]) => `${what} ${want.toUpperCase()}`).join('; ')})${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
 }
 
 // ---- #3967 (owner Q3967.1 A): PASSWORD FIELD'S TAB ORDER IS ITS BUILT ORDER ----

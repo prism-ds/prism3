@@ -39,10 +39,13 @@
  *           `minItems` raised or `maxItems` lowered or added; a status moved BACK to `draft`.
  *   MINOR — any of those added; a prop made optional; `deprecated` set or cleared; a status moved forward
  *           (`draft` → `stable`, anything → `deprecated`); a slot's bounds loosened.
- *   A REQUIRED CHOICE (`requiredOneOf`, #4250) is classed as a group: a new group is MINOR when one of its props was
- *           required alone before (the requirement loosens to a choice), and MAJOR otherwise (a new requirement); a
- *           prop joining a group is MINOR (one more way to meet it); a prop leaving a group it stays beside is MAJOR
- *           (a consumer who set it no longer meets it); a group removed is MINOR.
+ *   A REQUIRED CHOICE (`requiredOneOf`, #4250) is classed as a group. A group means exactly one of its props, so a
+ *           prop a consumer could already set that lands in one can break them (they set two). A new group is MINOR
+ *           when exactly one of its props existed before, required alone, and the rest are new (the requirement
+ *           loosens to a choice); MAJOR otherwise (a new requirement, or existing props that a consumer may set
+ *           together). A NEW prop joining a group is MINOR (one more way to meet it); an EXISTING prop joining is
+ *           MAJOR. A prop leaving a group it stays beside is MAJOR (a consumer who set it no longer meets it). A group
+ *           renamed with the same props is MINOR (one requirement under a new name); a group removed is MINOR.
  *   PATCH — a prop's `default` added, changed or removed. Docs/30's release-notes table already classes "a prop's
  *           default moves" as a fix: the name holds, the value under it moves. It is still recorded, so the gate
  *           fails by name and the bump is not forgotten.
@@ -290,18 +293,30 @@ export const classifyContract = (
       return m;
     };
     const ga = groupsOf(a), gb = groupsOf(b);
+    const key = (names: string[]): string => sorted(names).join('|');
+    const renamedFrom = new Set<string>();
     for (const [g, names] of gb) {
       const was = ga.get(g);
       if (!was) {
-        const loosened = names.some((n) => a.props[n]?.required);
-        push(loosened ? 'minor' : 'major', `${id}: required choice ${g} (${sorted(names).join(' | ')}) added${loosened ? ', loosening a required prop' : ''}`);
+        const from = [...ga].find(([h, m]) => !gb.has(h) && key(m) === key(names))?.[0];
+        if (from) {
+          renamedFrom.add(from);
+          push('minor', `${id}: required choice ${from} renamed ${g}, its props unchanged`);
+          continue;
+        }
+        const existing = names.filter((n) => n in a.props);
+        const loosened = existing.length === 1 && !!a.props[existing[0]]?.required;
+        push(loosened ? 'minor' : 'major', `${id}: required choice ${g} (${sorted(names).join(' | ')}) added${loosened ? ', loosening a required prop' : existing.length > 1 ? `, over existing props ${sorted(existing).join(', ')} a consumer may set together` : ''}`);
         continue;
       }
       const d = setDiff(was, names);
-      for (const n of d.added) push('minor', `${id}: prop ${n} joined the required choice ${g}`);
+      for (const n of d.added) {
+        if (n in a.props) push('major', `${id}: existing prop ${n} joined the required choice ${g}, which a consumer setting it with another member no longer meets`);
+        else push('minor', `${id}: prop ${n} joined the required choice ${g}`);
+      }
       for (const n of d.removed) if (n in b.props) push('major', `${id}: prop ${n} left the required choice ${g}`);
     }
-    for (const g of ga.keys()) if (!gb.has(g)) push('minor', `${id}: required choice ${g} removed`);
+    for (const g of ga.keys()) if (!gb.has(g) && !renamedFrom.has(g)) push('minor', `${id}: required choice ${g} removed`);
     const states = setDiff(a.states, b.states);
     for (const s of states.removed) push('major', `${id}: state ${s} removed`);
     for (const s of states.added) push('minor', `${id}: state ${s} added`);
