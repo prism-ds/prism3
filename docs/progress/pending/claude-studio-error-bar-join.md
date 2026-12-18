@@ -9,5 +9,8 @@ Every engine refusal ends in a period, and the bar appended " — you are seeing
 ### How it is held
 - Mutation: `refusalLine` returning the refusal unchanged fails `no ". —" sequence` and `the line is the frame, the sentence without its final period, the dash, the frame`.
 
+### The smoke suite
+`test-smoke.mjs` matched the old line (`starts at 320px\.`) for seven breakpoints; it now matches the whole joined line, frame included, so the frame is pinned too.
+
 ### Not tested
 The bar in a browser: the helper is pure and the wiring is one call in `syncErrorBar`.
