@@ -59,7 +59,7 @@ import { readTag } from './canvas-furniture';
 import { CAPTION, DOC_BLOCK_SET, SPECIMEN, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
 import {
   PANEL_PAD, PANEL_WIDTH, SECTION_GAP, SECTION_TYPE, SPEC_GAP, SPEC_WIDTH, TITLE_TYPE, anatomyMarks, findDocBlock, overlaps, panelWidthFor,
-  panelFamily, panelPrint, panelSpot, printMatches, readPanelTag, type Box, type PNode, type PanelApi, type PanelParent, type PanelVariable,
+  panelFamily, panelPrint, panelSpot, printMatches, readPanelTag, rerecordPrint, type Box, type PNode, type PanelApi, type PanelParent, type PanelVariable,
 } from './doc-panel';
 import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag, type SpecTag } from './spec-tag';
 
@@ -306,6 +306,16 @@ export const specPanelUnedited = async (n: PNode): Promise<boolean> => {
   return printMatches(n, print);
 };
 
+/** `set`'s live spec panels on its parent, recorded again in the current form where unedited (#4097, `rerecordPrint`): how
+ *  many were written. Read off the set's parent, never a search of the file (`apply/no-walk`). */
+export const rerecordSpecPanels = async (set: PNode): Promise<number> => {
+  let n = 0;
+  for (const node of (set.parent as PanelParent | null | undefined)?.children as readonly PNode[] ?? []) {
+    const tag = node.removed ? null : readSpecTag(node);
+    if (tag?.state === 'live' && tag.set === String(set.id ?? '') && (await rerecordPrint(node, SPEC_PANEL_NS, SPEC_PANEL_PRINT))) n++;
+  }
+  return n;
+};
 /** The set's live usage panel on its parent, if drawn. */
 const liveUsagePanel = (set: PNode): PNode | undefined =>
   ((set.parent as PanelParent | null | undefined)?.children as readonly PNode[] | undefined ?? [])
