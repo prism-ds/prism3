@@ -70,6 +70,8 @@ const listeners = new Set<() => void>();
 let waiting: { readonly choice: StartChoice; readonly back: Back; focused: boolean } | null = null;
 /** The control a choice came from, found again after Start redraws (Cancel returns focus to it). */
 type Back = { readonly role: string; readonly example?: string };
+/** Which upload read is current (A14, #2487): bumped by each read and when Start goes away, so a late one loads nothing. */
+let readGen = 0;
 const redraw = (): void => { for (const f of listeners) f(); };
 const set = (next: StartState): void => { state = next; for (const f of listeners) f(); };
 
@@ -118,7 +120,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
   into.append(page);
   const draw = (): void => page.replaceChildren(...render(lend));
   listeners.add(draw);
-  cl.push(() => { listeners.delete(draw); waiting = null; });
+  cl.push(() => { listeners.delete(draw); waiting = null; readGen++; });
   draw();
 };
 
@@ -282,8 +284,10 @@ const choiceSources = (lend: StartLend): Node[] => {
     showErr('');
     const f = file.files?.[0];
     if (!f) return;
+    const mine = ++readGen;
     const read = await readDesignMdFile(f);
     file.value = '';
+    if (mine !== readGen) return;   // A14: Start was left, or another file chosen, while this one was read
     if ('error' in read) { showErr(read.error); return; }
     const res = validateDesignMd(read.text);
     if ('error' in res) { showErr(importErrorText(res.error)); return; }
