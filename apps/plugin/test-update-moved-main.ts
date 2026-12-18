@@ -15,13 +15,15 @@
  * own offset, never read off `planFurniture` or `furnitureDue`. The due read is parsed by the panel's `toHostMessage`,
  * scoped by its `dueSetsOf`, and worded by its `UPDATE_COPY`.
  *
- * Mutations this fails by name:
- *   · `dueOf`'s moved arm removed (`as-built-ledger.ts`) → `moved/due`, `moved/recount`, `moved/run`;
- *   · `drawFurniture` writes no mark (`canvas-furniture.ts`) → `moved/due`, `moved/recount`;
- *   · the read passes no moved sets to `dueOf` (`main.ts`, `fileSetsOf`) → `moved/due`;
+ * Mutations this fails by name (each run on this suite, 2026-12-18):
+ *   · `dueOf`'s moved arm removed (`as-built-ledger.ts`) → `moved/recount`, `moved/due`, `moved/check`, `moved/run`;
+ *   · `drawFurniture` writes no mark (`canvas-furniture.ts`) → `fixture`, `moved/recount`, `moved/due`, `moved/check`, `moved/run`;
+ *   · the read passes no moved sets to `dueOf` (`main.ts`, `fileSetsOf`) → `moved/due`, `moved/check`, `moved/run`;
  *   · the badge recount passes none (`main.ts`, `fileDue`) → `moved/recount`;
- *   · the panel's parser drops the `moved` reason (`write-adapter.ts`) → `moved/due`;
- *   · the mark compares the set's own position, not the anchor's offset (`anchorMoved`) → `moved/together`;
+ *   · the panel's parser drops the `moved` reason (`write-adapter.ts`) → `moved/due`, `moved/check`, `moved/run`, `moved/settled`;
+ *   · the mark records the set's own position instead of the anchor's offset (`markAnchor`, `anchorMoved`) →
+ *     `moved/together`, `moved/recount`, `moved/due`, `census/marked`;
+ *   · a moved set read as due for its panel format, not `moved` (`dueOf`) → `moved/recount`, `moved/due`;
  *   · the panel census read removed (`movedSetsOf`) → `census/moved`.
  */
 import { makeShim } from './component-shim';
