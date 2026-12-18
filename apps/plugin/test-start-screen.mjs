@@ -469,9 +469,15 @@ console.log('\n4b. "+ New brand" before the host answers, then either answer');
   const { page, errors } = await openPanel();
   await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
-  ok(await waitStart(page, true), 'Start opens before the host has answered');
+  ok(await waitStart(page, true), 'the start reopens before the host has answered');
+  const hint = () => page.evaluate(() => document.querySelector('[data-p3="start-close"]')?.getAttribute('title') ?? null);
+  const reopened = await hint();
+  ok(await page.locator('[data-p3="start-close"]').count() === 1 && /^Close — back to .+, unchanged$/.test(reopened ?? ''), `and, reopened, its X goes back to the brand ("${reopened}")`);
   await post(page, { type: 'restore-input-empty' });
-  ok(await waitStart(page, true) && (await readStart(page)).start, 'an empty file then makes it the first run: Start stays (there is no dialog and no X, #5345 1b)');
+  await page.waitForFunction(() => document.querySelector('[data-p3="start-close"]')?.getAttribute('title') === 'Close — opens the file without a brand', null, { timeout: 4000 }).catch(() => {});
+  const s = await readStart(page);
+  const first = await hint();
+  ok(s.start && first === 'Close — opens the file without a brand', `an empty file then makes it the first run: the start stays, its X now opening the file without a brand (#2879) — "${first}"`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
@@ -481,7 +487,8 @@ console.log('\n4b. "+ New brand" before the host answers, then either answer');
   await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
   await waitStart(page, true);
   await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
-  ok(((await readStart(page)).brandSel ?? '').includes('restored-brand') || await page.waitForFunction(() => /restored-brand/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 4000 }).then(() => true, () => false), 'a file with a brand then loads it: the file\'s brand is the working brand');
+  ok(await waitStart(page, false), 'a file with a brand then loads it, and the start closes');
+  ok(((await readStart(page)).brandSel ?? '').includes('restored-brand'), 'the file\'s brand is the working brand');
   await page.close();
 }
 
@@ -901,7 +908,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
     await reopenStart(page);
     await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), MD);
     const held = await heldOne(page);
-    await hooks.click(page.locator('[data-p3="rail-theme"]'));   // leaving Start is what the dialog's X was (#5345 1b)
+    await hooks.click(page.locator('[data-p3="start-close"]'));
     await release(page);
     const b = await brandNow(page);
     ok(held && !(await readStart(page)).start && b.includes('restored-brand') && !/harbor/i.test(b),
@@ -1698,7 +1705,66 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
         await waitStart(page, true);
         ok(await settleStart(page, true), `#3717 ${tag} / start screen: the start window reaches its open end state before it is measured`);
         await measure(page, `${tag} / start screen`);
-        // REPRESENTED, not counted: the build controls only this bundle has must be among those measured. Since S8.2 they are
+        {
+          // X4 A's canary: beside Import, disabled while the paste box is empty, a copy that is NOT disabled but carries
+          // every computed style of it and of its label (its class and hook too). The label must be measured and fail
+          // its bar unexempted, so an exemption keyed on anything but `:disabled` / `aria-disabled` fails here (#2174).
+          const p = await page.evaluate(PLANT_CANARY, '[data-p3="start-import"]:disabled');
+          const cp = p.planted ? await page.evaluate(LEGIBILITY) : null;
+          await page.evaluate(() => { for (const n of document.querySelectorAll('[data-ccanary]')) n.remove(); });
+          const rows = cp?.text.filter((r) => r.canary) ?? [];
+          const v = { ...p, measured: rows.length, under: rows.filter((r) => r.ratio < barOf(r)).length, exempted: rows.filter(isExemptText).length, ratio: rows.length ? Math.min(...rows.map((r) => r.ratio)) : null };
+          ok(p.planted && p.live && p.differ.length === 0 && v.measured > 0 && v.under > 0 && v.exempted === 0,
+            `${tag} / start screen: the button exemption canary, a button with every computed style of the disabled Import (its class and hook too) that is not disabled, is not exempted and fails its bar — ${JSON.stringify(v)}`);
+        }
+        await hooks.click(page.locator('[data-p3="start-example"]').first());
+        await waitStart(page, false);
+        await openStyleGuides(page, tag);
+        pagesSeen.add('style-guides');
+        await measure(page, `${tag} / Documentation › Style guides`);
+        // Back to the Theme area, whose tab row the sweep walks (#2909: a full-width page draws no tab row).
+        await hooks.click(page.locator('[data-p3="rail-theme"]'));
+        // The tabs, each by its tab hook and its levers' hook (UI redesign S8.2): Components moved off the Pages menu to
+        // its own tab, so the plugin-only build controls are measured there, and every other moved tab with it, since
+        // the menu now holds the Style guide alone.
+        for (const [tab, levers, label] of TAB_SWEEP) {
+          await hooks.click(page.locator(tab));
+          await hooks.need(page, levers);
+          await page.evaluate(() => document.fonts.ready);
+          tabsSeen.add(hooks.role(tab));
+          await measure(page, `${tag} / ${label}`);
+          if (label === 'Layout') {
+            // F1 A's canary: beside the disabled field, a copy that is NOT disabled but keeps its class, hook and,
+            // inline, its colors. It must be measured and fail its bar unexempted, so an exemption widened to a class
+            // or a hook fails here by name.
+            const p = await page.evaluate(PLANT_CANARY, '[data-p3="bp-row"] input:disabled');
+            const cp = p.planted ? await page.evaluate(LEGIBILITY) : null;
+            await page.evaluate(() => { for (const n of document.querySelectorAll('[data-ccanary]')) n.remove(); });
+            const cf = cp?.fields.find((f) => f.canary);
+            ok(p.planted && p.live && p.differ.length === 0 && !!cf && fieldFails(cf) && !isExemptField(cf),
+              `${tag} / Layout: the exemption canary, a field with every computed style of the disabled field (its class and hook too) that is not disabled, is not exempted and fails its bar — ${JSON.stringify({ ...p, measured: !!cf, ratio: cf?.ratio ?? null, exempted: cf ? isExemptField(cf) : null })}`);
+          }
+        }
+        await measureBrand(page, `${tag} / Brand`);
+        await measureBrandMenu(page, `${tag} / brand menu`);
+        ok(errors.length === 0, `${tag}: no console errors across the sweep (${errors.slice(0, 1).join('') || 'none'})`);
+        await context.close();
+        // MIN size: what renders at the floor is not a subset of the default (#1041) — the rail folds
+        // away and the start column reflows — so the two surfaces a designer lands on are measured there.
+        const small = await openThemed(MIN, scheme, theme);
+        await post(small.page, { type: 'restore-input-empty' });
+        await waitStart(small.page, true);
+        ok(await settleStart(small.page, true), `#3717 ${tag} / start screen @ ${MIN.width}×${MIN.height}: the start window reaches its open end state before it is measured`);
+        await measure(small.page, `${tag} / start screen @ ${MIN.width}×${MIN.height}`);
+        await hooks.click(small.page.locator('[data-p3="start-example"]').first());
+        await waitStart(small.page, false);
+        ok(await settleStart(small.page, false), `#3717 ${tag} / editor @ ${MIN.width}×${MIN.height}: the start window is removed before the editor is measured`);
+        await measure(small.page, `${tag} / editor @ ${MIN.width}×${MIN.height}`);
+        await small.context.close();
+      }
+    }
+  }
+  // REPRESENTED, not counted: the build controls only this bundle has must be among those measured. Since S8.2 they are
   // the Components TAB's (its Build button and set choices); the plugin's one page outside the tabs, Build style guides,
   // must be measured too (the old Style guide page, the Pages menu's, until H12).
   ok(tabsSeen.has(hooks.role('[data-p3="rail-components"]')), `the Components area (#2909: a rail area of its own) was measured (saw ${[...tabsSeen].join(', ') || 'no tabs'})`);
