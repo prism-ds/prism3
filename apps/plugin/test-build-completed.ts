@@ -588,6 +588,46 @@ await runAction((sink) => ACTIONS.updateComponents('badge', pre3?.previewHash ??
 ok(livePanel().length === 1 && Number((livePanel()[0] as any).x) === spotX, `panel/update drawn: the Update redraws it on its spot, ${spotX} (${livePanel().map((c) => (c as any).x).join(', ')})`);
 ok(!specPanels().length, `specs/never on update: the Update that redrew the usage panel draws no spec panel (${specPanels().join(', ') || 'none tagged'})`);
 
+// #5012 (Q5012.1 B; review should-fixes 1 and 2 @ 43a2ab20): THE PANEL HALF OF THE MOVED READ, driven. The Update above
+// redrew Badge's usage panel through the real draw, which marks the set with it. The set is dragged WITH its labels, so
+// the labels' anchor holds and only the panel, left behind, can say the set moved. With panels not added in Docs the
+// Update never draws a panel, so the read must not list the set for one (else it stays "moved" for good); with panels
+// added it lists it, and the run redraws the panel beside the set, after which it reads current. Positions typed here.
+// MUTATIONS: `drawDocPanel` writes no panel mark → `moved/panel marked`, `moved/panel due`; the panel half read whatever
+// the Docs switch says (`movedNow`'s `panels`) → `moved/panel off`.
+{
+  const markOf = (): any => { try { return JSON.parse(String((set as any)?.getSharedPluginData?.('prism3', 'furniture-at') || 'null')); } catch { return null; } };
+  // Every frame made from here on carries an id, as Figma's nodes do (this suite's shim runs without `identities`, which
+  // other arms here rely on). Then the panel is nudged off its spot and the real Update redraws it, so the draw marks it.
+  const makeFrame = shim.createFrame;
+  let frames = 0;
+  shim.createFrame = (...a: unknown[]) => { const f = makeFrame(...a); if (!Object.getOwnPropertyDescriptor(f, 'id')) Object.defineProperty(f, 'id', { configurable: true, enumerable: false, value: `FRAME:5012-${++frames}` }); return f; };
+  (livePanel()[0] as any).x = Number((livePanel()[0] as any).x) + 50;
+  const check4 = await runAction((sink) => ACTIONS.updateComponents('badge', null, undefined, undefined, sink as never));
+  const pre4 = check4.data.find((d) => (d.update as { mode?: string })?.mode === 'preview')?.update as { previewHash?: string } | undefined;
+  await runAction((sink) => ACTIONS.updateComponents('badge', pre4?.previewHash ?? null, undefined, undefined, sink as never));
+  ok(!!livePanel()[0] && markOf()?.panel?.id === String((livePanel()[0] as any).id),
+    `moved/panel marked: the Update's panel draw marks Badge with its panel (${JSON.stringify(markOf()?.panel ?? null)})`);
+  const labels = (badgePage?.children ?? []).filter((c) => { try { return JSON.parse(String((c as any).getSharedPluginData?.('prism3', 'furniture') || 'null'))?.set === String((set as any)?.id); } catch { return false; } });
+  for (const n of [set, ...labels] as any[]) n.x = Number(n.x) + 300;
+  const badgeDue = async (): Promise<any> => (await ask({ type: 'file-sets-request' }, 'file-sets')).slice(-1)[0]?.due?.badge;
+  panelsOff();
+  const off = await badgeDue();
+  panelsOn();
+  const on = await badgeDue();
+  ok(labels.length > 0 && !(off?.state === 'due' && off?.reason === 'moved'),
+    `moved/panel off: with panels not added, a set dragged from its panel alone is not read moved (${JSON.stringify(off)})`);
+  ok(on?.state === 'due' && on?.reason === 'moved', `moved/panel due: with panels added, the same drag reads Badge due, moved (${JSON.stringify(on)})`);
+  const check5 = await runAction((sink) => ACTIONS.updateComponents('badge', null, undefined, undefined, sink as never));
+  const pre5 = check5.data.find((d) => (d.update as { mode?: string })?.mode === 'preview')?.update as { previewHash?: string } | undefined;
+  await runAction((sink) => ACTIONS.updateComponents('badge', pre5?.previewHash ?? null, undefined, undefined, sink as never));
+  const spot5 = Number((set as any)?.x ?? 0) + Number((set as any)?.width ?? 0) + 40;
+  const after = await badgeDue();
+  ok(livePanel().length === 1 && Number((livePanel()[0] as any).x) === spot5 && after?.state === 'current',
+    `moved/panel settled: the run redraws the panel beside the dragged set, at ${spot5}, and Badge reads current (${JSON.stringify({ at: livePanel().map((c) => (c as any).x), after })})`);
+  shim.createFrame = makeFrame;
+}
+
 // #2995 (should-fix 2): Documentation's Usage panels switch, read by Build on the main thread (`main.ts`, the
 // `readDocSettings(figma.root).panels` before `panelBeside`). The panel is removed and Badge rebuilt with the file's
 // Docs record at panels not added (#4809; `panelsOff`): no panel. Then the switch back on, the same rebuild: the panel again, so
