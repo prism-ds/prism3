@@ -5678,7 +5678,7 @@
         "usage": "Use a single Checkbox.Row for one independent opt-in (a consent line, \"Remember me\"), and a Checkbox.Group to select any number — zero to many — from a bounded set. Use the indeterminate state for a select-all broadcasting partial selection over a table or tree. Compose FieldMessage below exactly as TextField does; the host wires the ids and the `aria-describedby` chain. Past roughly 7–10 options, scanning and vertical space suffer and a filtering multi-select combobox (not built yet) is the better control. A consent line with inline links keeps the links in the label itself. In the design file, apply the link style as a text-style override on the link words of the label text; replacing the label text can reset that override, so reapply it. In code, the label holds real links.",
         "do": [
           "Accept rich content in the label, so a consent line can carry the link it needs",
-          "Keep the links of a consent line inside the label, with the link words styled as links, so the whole sentence stays one hit target and one accessible name",
+          "Keep the links of a consent line inside the label, with the link words styled as links, so the sentence stays one accessible name, and the words outside the links still toggle the box",
           "Phrase the label positively, and state exactly what is being agreed to on a consent checkbox"
         ],
         "dont": [

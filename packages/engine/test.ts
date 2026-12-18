@@ -9144,6 +9144,11 @@ arm: {
       `#3057 checkbox row: the label stays a node and no rich-label or trailing slot is added (label ${label?.type})`);
     ok(/text-style override on the link words/.test(usage) && /reset/.test(usage) && /real links/.test(usage) && /real `<a href>`/.test(impl),
       `#3057 checkbox row: the usage text names the design-file text-style override and its reset caveat, and the code guidance names a real <a href> (usage ${/text-style override/.test(usage) ? 'ok' : 'missing'}; code ${/<a href>/.test(impl) ? 'ok' : 'missing'})`);
+    // A link inside a <label> is its own target: a click on it follows the link and doesn't toggle the box, so the
+    // sentence is one accessible name but not one hit target (review of #5524). Both lines are held to that.
+    const doLines = (cr?.docs?.do ?? []).join('\n');
+    ok(/A click on a link follows the link and does not toggle the box/.test(impl) && /words outside the links still toggle the box/.test(doLines) && !/one hit target/.test(doLines),
+      `#3057 checkbox row: a click on a consent link follows it and does not toggle the box, in the code guidance and the Do line (code ${/does not toggle the box/.test(impl) ? 'ok' : 'missing'}; do ${/one hit target/.test(doLines) ? 'claims one hit target' : /still toggle the box/.test(doLines) ? 'ok' : 'missing'})`);
   }
 
   // FIELD MESSAGE STATUS PREFIX (#4003, owner decision Q-4003 A, 2026-12-17). The status icon is aria-hidden, so the def owes
@@ -45704,7 +45709,7 @@ arm: {
   // description, 100 characters at most) sends running text to a native text list.
   const TEST = 'if a writer could edit it as normal copy, use the native list; if a designer controls its spacing, markers or icons, use the component';
   ok(ls.ai.avoidWhen.includes(TEST) && ls.docs.usage.includes(TEST) && /running text/.test(ls.summary) && /native text list/.test(ls.summary),
-    `#2319 list: the native-list test in the decision's words in avoidWhen and the docs.usage, and the summary names native text lists for running text (Q273.9)`);
+    `#2319 list: the native-list test in the decision's words in avoidWhen and the docs usage, and the summary names native text lists for running text (Q273.9)`);
 
   // `swapDefault` IS VALIDATED ON ITS OWN TERMS: refused off a slot, and a name outside the icon set throws at projection.
   const withDefault = (part: string, glyph: string): ComponentDef => ({ ...li, anatomy: { ...li.anatomy!, parts: { ...li.anatomy!.parts, [part]: { ...li.anatomy!.parts[part], swapDefault: glyph } } } });

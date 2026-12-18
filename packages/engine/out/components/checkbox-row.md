@@ -46,7 +46,7 @@ Use a single Checkbox.Row for one independent opt-in (a consent line, "Remember 
 ### Do
 
 - Accept rich content in the label, so a consent line can carry the link it needs
-- Keep the links of a consent line inside the label, with the link words styled as links, so the whole sentence stays one hit target and one accessible name
+- Keep the links of a consent line inside the label, with the link words styled as links, so the sentence stays one accessible name, and the words outside the links still toggle the box
 - Phrase the label positively, and state exactly what is being agreed to on a consent checkbox
 
 ### Don't
