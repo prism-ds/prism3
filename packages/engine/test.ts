@@ -52388,6 +52388,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const three = { ...choice, 'aria-describedby': { type: 'string', requiredOneOf: 'name' } };
   ok(lv(req, choice) === 'minor' && lv(free, choice) === 'major' && lv(choice, three) === 'minor' && lv(three, { ...three, 'aria-describedby': { type: 'string' } }) === 'major' && lv(choice, free) === 'minor',
     `#4250 component contract: a required prop loosened to a choice is MINOR, a new choice over free props MAJOR, a prop joining MINOR, leaving MAJOR, a choice removed MINOR (${[lv(req, choice), lv(free, choice), lv(choice, three), lv(three, { ...three, 'aria-describedby': { type: 'string' } }), lv(choice, free)].join(', ')})`);
+}
+
 // ---- #3967 (owner Q3967.1 A): PASSWORD FIELD'S TAB ORDER IS ITS BUILT ORDER ----
 // The Show/Hide button sits on the label row (Q301.2 B), above the box, so it comes before the input in the page and
 // in Tab order. The oracle is the built anatomy, not the prose: the keyboard line must name the button and the input
