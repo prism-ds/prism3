@@ -160,6 +160,14 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // variant axis. Its members gain `footer=none`, the first value, as any added axis does.
   { def: 'textarea', kind: 'property', property: 'message', issue: 5424 },
   { def: 'textarea', kind: 'property', property: 'character count', issue: 5424 },
+  // #5441 (owner decision, 2026-12-16): Slider's `label` and `value` switches are replaced by its `header` variant axis.
+  // Its members gain `header=both`, the first value, as any added axis does.
+  { def: 'slider', kind: 'property', property: 'label', issue: 5441 },
+  { def: 'slider', kind: 'property', property: 'value', issue: 5441 },
+  // #5476 named the two readouts `↳ value text` and `↳ range text`, as children of the `value` switch. With that switch
+  // gone they are root properties again, so they take their plain names back, renamed in place.
+  { def: 'slider', kind: 'property-rename', from: '↳ value text', to: 'value text', issue: 5441 },
+  { def: 'slider', kind: 'property-rename', from: '↳ range text', to: 'range text', issue: 5441 },
   // #2343 PR 3 — the provider logos' kinds renamed, `card/` → `payment/` (Q780 A) and `wallet/` → `logo/` (Q783 A), as the
   // owner's artwork replaced the placeholders. Each mark is a single component, `provider-logo/<kind>/<name>`, so an update
   // renames the component in place and every instance keeps it. A wallet lockup was the logo in one ink; its black
@@ -266,11 +274,14 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     ['dialog', 'show title'], ['dialog', 'title'], ['dialog', 'description'], ['dialog', 'description text'], ['dialog', 'close'],
     ['progress', 'label text'], ['progress', 'value text'], ['progress', 'complete value text'],
     ['banner', 'title text'], ['banner', 'body text'], ['banner', 'link'],
-    ['slider', 'value text'], ['slider', 'range text'], ['slider', 'min label'], ['slider', 'milestone'], ['slider', 'max label'],
+    ['slider', 'min label'], ['slider', 'milestone'], ['slider', 'max label'],
     ['popover', 'title'], ['popover', 'title text'], ['popover', 'close'],
     ['menu-item', 'indicator'], ['menu-item', 'checked'], ['menu-item', 'leading icon'], ['menu-item', 'description text'], ['menu-item', 'shortcut text'],
     ['menu-group', 'heading text'],
   ] as const).map(([def, from]) => ({ def, kind: 'property-rename', from, to: `↳ ${from}`, issue: 5476 }) as const),
+  // #3054 (owner decision 2026-11-20) — Breadcrumb item's `label` sets only the current page's text (an ancestor's is the
+  // nested Link's), so its panel name says so. Renamed in place, so every placed instance keeps its value.
+  { def: 'breadcrumb-item', kind: 'property-rename', from: 'label', to: 'current page label', issue: 3054 },
 ];
 
 /** The ledger's slot entry for `def`, if its rows moved into a native slot (#2649). */
@@ -342,8 +353,10 @@ export const renameProperty = (def: string, name: string, ledger: readonly Compo
 
 /** A coordinate as its canonical key: the `axis=value` segments, sorted by axis, joined with `, `. Two
  *  names that differ only in segment order share one key (Figma rewrites the order when an axis is renamed
- *  in its UI). `null` for a name that is not a coordinate: any segment without `=`, or an axis named twice. */
+ *  in its UI). `null` for a name that is not a coordinate: any segment without `=`, or an axis named twice.
+ *  The empty name is the empty coordinate, the one member of a def with no axes (#5436, Scrim): its key is `''`. */
 export const coordKey = (name: string): string | null => {
+  if (name === '') return '';
   const segs = name.split(', ');
   const pairs: [string, string][] = [];
   for (const s of segs) {
@@ -358,7 +371,7 @@ export const coordKey = (name: string): string | null => {
 
 /** The `axis → value` pairs of a canonical key, in its order. */
 export const coordPairs = (key: string): [string, string][] =>
-  key.split(', ').map((s) => [s.slice(0, s.indexOf('=')), s.slice(s.indexOf('=') + 1)]);
+  key === '' ? [] : key.split(', ').map((s) => [s.slice(0, s.indexOf('=')), s.slice(s.indexOf('=') + 1)]);
 
 /** The canonical key of a set of pairs. */
 const keyOf = (pairs: readonly (readonly [string, string])[]): string =>

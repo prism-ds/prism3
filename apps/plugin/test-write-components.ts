@@ -4650,6 +4650,95 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   }
 }
 
+// ---- THE SLIDER'S HEADER (owner decision of 2026-12-16, #5441) ----------------------------------------------
+// One `header` variant property, `both | label | value | none`, in place of the `label` and `value` switches, as
+// Textarea's footer replaced its two (#5424). Two defects, each held here: with both switches off the empty header
+// kept a band above the track (on the host a frame whose children are all hidden keeps its size, which the shim
+// models under `layoutModel`), and with the label off the value moved to the start edge.
+//
+// Driven through the REAL executor, dependency-first into one live file, with `layoutModel` on. ORACLES AUTHORED
+// HERE (docs/34): the four values and the panel name are typed from the owner's decision; the end edge and the
+// band are worked from the measured nodes, never read off the def or the plan.
+//
+// The mutations each arm exists to catch, by name: the header built at `none` too (its `presentWhen` dropped) fails
+// `slider header layers` and `slider header band`; the header justified `space-between` again fails `slider header
+// end` at `value`; the two switches put back fails `slider header property`.
+{
+  const slider = componentDefs.find((d) => d.id === 'slider')!;
+  const HEADERS = ['both', 'label', 'value', 'none'];
+  const find = (n: Node | undefined, name: string): Node | undefined => {
+    if (!n) return undefined;
+    if (n.name === name) return n;
+    for (const c of (n.children as Node[] | undefined) ?? []) { const f = find(c, name); if (f) return f; }
+    return undefined;
+  };
+  // The medium column: both types, the four header values, the five states — 40 members.
+  const defs = componentDefs;
+  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP }).filter((p) => d.id !== 'slider' || p.size === 'medium');
+  const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
+  const f = fullFor(all);
+  const page: Page = { children: [] };
+  const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true });
+  const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
+  await prebuildDependencies(slider, { defs, project, host: shim as any, build });
+  const r = await build(slider);
+  const set = page.children.find((c) => c.name === 'slider' && c.type === 'COMPONENT_SET') as Node | undefined;
+  const members = ((set?.children as Node[] | undefined) ?? []);
+  const headerOf = (m: Node) => /(?:^|, )header=([a-z]+)/.exec(m.name as string)?.[1];
+  const typeOf = (m: Node) => /(?:^|, )type=([a-z]+)/.exec(m.name as string)?.[1];
+
+  const pdefs = ((set as any)?.componentPropertyDefinitions ?? {}) as Record<string, { type: string; variantOptions?: string[] }>;
+  const panel = (name: string) => Object.keys(pdefs).find((k) => k.split('#')[0] === name);
+  const hkey = panel('header');
+  const perValue = HEADERS.map((v) => members.filter((m) => headerOf(m) === v).length);
+  const switches = ['label', 'value'].filter((n) => { const k = panel(n); return k && pdefs[k].type === 'BOOLEAN'; });
+  ok(r.misses.length === 0 && hkey !== undefined && pdefs[hkey].type === 'VARIANT'
+    && JSON.stringify([...(pdefs[hkey].variantOptions ?? [])].sort()) === JSON.stringify([...HEADERS].sort())
+    && perValue.every((n) => n === 10) && switches.length === 0,
+    `slider header property (#5441): the set has one 'header' VARIANT property valued ${HEADERS.join(', ')}, 10 medium members at each, and no 'label' or 'value' switch (${JSON.stringify(hkey ? pdefs[hkey] : null)}; ${perValue.join('/')}; switches [${switches.join(', ')}]; misses ${r.misses[0] ?? 'none'})`);
+
+  // What each value draws, and nothing more: no layer in the header is hidden, at any value.
+  const DRAWS: Record<string, string[]> = { both: ['label', 'value'], label: ['label'], value: ['value'], none: [] };
+  const valueName = (m: Node) => (typeOf(m) === 'range' ? 'valueRange' : 'valueSingle');
+  const hidden = (n: Node): string[] => [...(n.visible === false ? [String(n.name)] : []), ...((n.children as Node[] | undefined) ?? []).flatMap(hidden)];
+  const layersOff: string[] = [];
+  for (const m of members) {
+    const v = headerOf(m)!;
+    const head = find(m, 'header');
+    const drawn = [find(head, 'label') ? 'label' : '', find(head, valueName(m)) ? 'value' : ''].filter(Boolean);
+    const hid = head ? hidden(head) : [];
+    if (JSON.stringify(drawn) !== JSON.stringify(DRAWS[v]) || (v === 'none') !== !head || hid.length)
+      layersOff.push(`${m.name}: draws [${drawn.join(', ')}], header ${head ? 'built' : 'absent'}, hidden [${hid.join(', ')}]`);
+  }
+  ok(members.length === 40 && layersOff.length === 0,
+    `slider header layers (#5441): none builds no header; label draws the label, value the value text, both the two; no layer in the header is hidden, on all 40 members (${layersOff.length} off — ${layersOff[0] ?? 'none'})`);
+
+  // The value text ends at the header's end edge, with the label or without it, and the header spans the track.
+  const near = (a: number, c: number) => Math.abs(a - c) < 1e-6;
+  const endOff: string[] = [];
+  for (const m of members) {
+    const v = headerOf(m)!;
+    if (!DRAWS[v].includes('value')) continue;
+    const head = find(m, 'header'), val = find(head, valueName(m)), ctl = find(m, 'control');
+    if (!head || !val || !ctl) { endOff.push(`${m.name}: incomplete`); continue; }
+    if (!(near(head.width as number, ctl.width as number) && near((val.x as number) + (val.width as number), head.width as number)))
+      endOff.push(`${m.name}: value ends at ${(val.x as number) + (val.width as number)} of ${head.width} (track ${ctl.width})`);
+  }
+  ok(endOff.length === 0 && members.filter((m) => DRAWS[headerOf(m)!]?.includes('value')).length === 20,
+    `slider header end (#5441): on the 20 members that draw the value, it ends at the end edge of a header as wide as the track, with the label (both) and without it (value) (${endOff.length} off — ${endOff[0] ?? 'none'})`);
+
+  // No band: at none, the field measures what it holds below the header and nothing more (its gap is 0, Q550 c,
+  // and the milestones are off by default), so it is exactly the control's height.
+  const bandOff: string[] = [];
+  for (const m of members.filter((x) => headerOf(x) === 'none')) {
+    const field = find(m, 'field'), ctl = find(m, 'control');
+    if (!field || !ctl) { bandOff.push(`${m.name}: incomplete`); continue; }
+    if (!near(field.height as number, ctl.height as number)) bandOff.push(`${m.name}: field ${field.height}, control ${ctl.height}`);
+  }
+  ok(perValue[3] === 10 && bandOff.length === 0,
+    `slider header band (#5441): at none the field is exactly as tall as the control, with no band above the track, on all 10 members (${bandOff.length} off — ${bandOff[0] ?? 'none'})`);
+}
+
 // ---- THE FIELD FAMILY'S TEXT LAYERS AND INK BY STATE (owner decisions, 2026-09-25 and 2026-09-26) ------
 // Option C: two text layers, each driven by its own TEXT property. The `placeholder` layer shows at rest,
 // hover, focus-visible and disabled, in `text.secondary` (the disabled ink at disabled); the `value` layer

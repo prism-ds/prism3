@@ -125,6 +125,9 @@ export const TAXONOMY: Taxonomy = {
         { page: 'Card number field', defs: ['card-number-field'] },
         { page: 'Textarea', defs: ['textarea'] },
         { page: 'Veil', defs: ['veil'] },
+        // Scrim (#5436) — its own page beside Veil (owner decision 4 on the wireframe): the modal backdrop Dialog's
+        // examples draw behind them, so it is built before Dialog in page order.
+        { page: 'Scrim', defs: ['scrim'] },
         // Badge — under Components, owner-decided 2026-10-04 (S8 scope, O1).
         { page: 'Badge', defs: ['badge'] },
         // Avatar (#4110) — its own page under Components, beside Badge, whose dot it nests. The page is held for the owner.

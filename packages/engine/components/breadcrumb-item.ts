@@ -196,8 +196,9 @@ export const breadcrumbItem: ComponentDef = {
     variantAxes: ['kind', 'separator', 'size'],
     // The current page has no separator, so it has no slash member.
     excludeCoordinates: [{ kind: ['current'], separator: ['slash'] }],
-    // The current page's own text. An ancestor's text is the nested Link's `label`, set on the exposed Link.
-    texts: { label: { part: 'label', default: 'Current page' } },
+    // The current page's own text. An ancestor's text is the nested Link's `label`, set on the exposed Link. The panel
+    // name says which kind it labels (#3054, owner 2026-11-20): Figma can't bind it to the nested Link's text. DRAFT (#3054)
+    texts: { label: { part: 'label', default: 'Current page', figmaName: 'current page label' } },
     booleans: {},
   },
 
@@ -269,13 +270,14 @@ export const breadcrumbItem: ComponentDef = {
 
   notes: {
     contested: [
-      'The ancestor\'s label in Figma: the item\'s own `label` text property drives the current page\'s text only. An ancestor\'s text is the nested Link\'s `label`, set on the exposed Link, so the slot\'s default ancestors read "Link text" rather than "Home" and "Category": a host cannot yet override a text two nesting levels down (#2781).',
+      'The ancestor\'s label in Figma: the item\'s own text property, `current page label` since #3054, drives the current page\'s text only. An ancestor\'s text is the nested Link\'s `label`, set on the exposed Link, so the slot\'s default ancestors read "Link text" rather than "Home" and "Category": a host cannot yet override a text two nesting levels down (#2781).',
     ],
     unverified: [],
     evolution: [
       '2026-10-16 (#2666): built from the approved wireframe, every numbered call A. Sizes medium-first by the later owner rule Q359 B, which supersedes the proposal\'s small-first order.',
       '2026-10-16 (Q382 A, after QA): the separator is its own part, `_breadcrumb-separator`, chevron or slash, chosen once on Breadcrumbs through a `separator` axis the item carries.',
       '2026-11-11 (#3554 Q-CC17 A): the current page\'s text part is `label`, the main-text name, renamed in place through `COMPONENT_RENAMES`.',
+      '2026-12-17 (#3054, owner 2026-11-20): the item\'s Figma text property is `current page label` (was `label`; name DRAFT), so the panel says it labels the current page only. Renamed in place through `COMPONENT_RENAMES`; the code prop is still `label`.',
     ],
   },
 };

@@ -35,6 +35,7 @@ import { SET_GAP, STAMP_KEY } from './write-components';
 import { NS } from './persist-figma';
 import { builtByPrism3, readBaseline } from './member-baseline';
 import { formerDefIds } from '@prism3/engine';
+import { isStandaloneComponentOf } from '@prism3/engine/components';
 import { isOwnPageHeader } from './page-header';
 
 /** One set to move: by its set name (the def id), from and to full page names. */
@@ -49,7 +50,7 @@ const topSets = (page: MovePage | undefined, defs: readonly string[]): PNode[] =
  *  def's id or an earlier one, owned by the stamp, never the name, as a set's members are. */
 const topSingles = (page: MovePage | undefined, def: string): PNode[] => {
   const ids = [def, ...formerDefIds(def)];
-  const comps = (page?.children ?? []).filter((n) => n.type === 'COMPONENT' && ids.some((id) => String(n.name ?? '').startsWith(`${id}/`)));
+  const comps = (page?.children ?? []).filter((n) => n.type === 'COMPONENT' && ids.some((id) => isStandaloneComponentOf(String(n.name ?? ''), id)));
   const reads = comps.map((m) => ({ id: m.id === undefined ? undefined : String(m.id), stamp: m.getSharedPluginData?.(NS, STAMP_KEY) ?? '', recordId: readBaseline(m as never)?.id }));
   const owned = builtByPrism3(reads);
   return comps.filter((_, i) => owned(reads[i]));

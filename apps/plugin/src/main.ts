@@ -2419,7 +2419,6 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
       assets = { ...assets, furnitureTemplates: tpl };
       if (tpl.built.length) assetNote += `, built ${tpl.built.join(' + ')}` +
         (tpl.backdropBinding === 'no-variable' ? ' (the backdrop binds to the inverse background once the theme is applied)' : '') +
-        (tpl.scrimBinding === 'no-variable' ? ' (the scrim binds to the scrim color once the theme is applied)' : '') +
         (tpl.fontMisses.length ? ` (⚠ ${tpl.fontMisses.slice(0, 2).join('; ')})` : '');
       // THE USAGE PANEL'S BLOCKS (#846), built from the file's own Badge, Tag, List.Item and Divider and its theme.
       const docBlock = await ensureDocBlock(figma as unknown as DocBlockApi, page);

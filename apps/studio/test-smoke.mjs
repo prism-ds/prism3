@@ -4735,7 +4735,7 @@ const COMPONENT_CHIPS = [
   { key: 'buttonIcons', group: '[data-p3="lever-button-icons"]' },
   { key: 'buttonContentSize', group: '[data-p3="lever-button-content-size"]' },
   { key: 'buttonLabelWeight', group: '[data-p3="lever-button-label-weight"]' },
-  { key: 'buttonTextHover', group: '[data-p3="lever-button-text-hover"]' },   // #2324, "Text button hover"
+  // #5480: Text button hover moved to Color › Interactive's settings card (test:chrome section 5480 drives it there).
   { key: 'buttonBorderWeight', group: '[data-p3="lever-button-border-weight"]' },   // #576, "Outline button border" (DRAFT)
 ];
 /** The radius size a button binds under each Control shape (the engine's `CONTROL_SHAPE_RUNG` over `radius.md`). Literal. */
@@ -4904,8 +4904,8 @@ await hooks.arm('smoke arm 21 of 42', async () => {
     const gs = [...document.querySelectorAll('[data-p3="components-levers"] [data-p3="button-options-section"] [role="radiogroup"]')];
     return { tier: document.querySelector('[data-p3="frame"]')?.dataset.w, groups: gs.length, over: gs.map((g) => g.scrollWidth - g.clientWidth).filter((x) => x > 1).length };
   });
-  // #576: Outline button border is the fifth chip group.
-  ok(tier === 'narrow' && groups === 5 && over === 0, `at 380px every Button option chip group fits the levers panel (${groups} groups, ${over} overflow, frame tier ${tier})`);
+  // #576: Outline button border is the fifth chip group; four since #5480 moved Text button hover to Color › Interactive.
+  ok(tier === 'narrow' && groups === 4 && over === 0, `at 380px every Button option chip group fits the levers panel (${groups} groups, ${over} overflow, frame tier ${tier})`);
   await ctx.close();
 }
 });
@@ -6276,7 +6276,14 @@ await hooks.arm('smoke arm 38 of 42', async () => {
     const tree = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
     const typeNode = tree[Object.keys(tree)[0]].type ?? {};
     const leavesOf = (n, out = []) => { for (const [k, v] of Object.entries(n)) { if (k.startsWith('$')) continue; if (v && v.$type === 'typography') out.push([k, v]); else if (v && typeof v === 'object') leavesOf(v, out); } return out; };
-    const italicCats = Object.entries(typeNode).filter(([, n]) => { const l = leavesOf(n); return l.length > 0 && l.every(([k, v]) => v.$value?.fontStyle === 'italic' && !/-italic/.test(k)); }).map(([c]) => c);
+    // #5204: or italic in one mode (`modeLevers.<mode>.italicDefault`), which the engine refuses a pin on too. Read off
+    // each composite's per-mode value, as the emission carries it.
+    const styleIn = (v, m) => (m ? v.$extensions?.prism3?.modes?.[m]?.$value ?? v.$value : v.$value)?.fontStyle;
+    const italicCats = Object.entries(typeNode).filter(([, n]) => {
+      const l = leavesOf(n).filter(([k]) => !/-italic/.test(k));
+      const modes = [null, ...new Set(l.flatMap(([, v]) => Object.keys(v.$extensions?.prism3?.modes ?? {})))];
+      return l.length > 0 && modes.some((m) => l.every(([, v]) => styleIn(v, m) === 'italic'));
+    }).map(([c]) => c);
     const offered = await page.locator('[data-p3="pin-cut-row"]').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-cat')));
     const wrong = offered.filter((c) => italicCats.includes(c));
     ok(wrong.length === 0, `${brand}: Pin a cut offers no slot in an italic-default category [${italicCats.join(', ') || 'none'}] (offered ${wrong.length ? wrong.join(', ') : 'none of them'})`);

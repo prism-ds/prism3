@@ -297,11 +297,12 @@ const main = async () => {
     const r2 = cap ? await new AsyncFunction('figma', cap.js)(fresh) : null;
     ok(r2?.ok === true, `G: on a fresh file the paste path's capacity step passes (${J(r2 && { ok: r2.ok, threw: r2.threw })})`);
     // #5355: the same step reports the added brands' fonts this Figma lacks, and only theirs, as a warning that never sets `ok`.
-    // The brand, family and cut are typed here (docs/34); prism3's own faces are installed, so the own brand is left out.
+    // The brand, family and cuts are typed here (docs/34); prism3's own faces are installed, so the own brand is left out.
+    // #5204: Brand B's italic heading cut (its display/title twin) is one of the cuts, so it is named with Regular.
     const noClash = fileFor([prism3]);
     noClash.faces = noClash.faces.filter((x: any) => x.family !== 'Clash Display');
     const r3 = cap ? await new AsyncFunction('figma', cap.js)(noClash) : null;
-    ok(r3?.ok === true && JSON.stringify(r3.brandFonts) === JSON.stringify([{ brand: 'brand-b', family: 'Clash Display', styles: ['Regular'] }]),
+    ok(r3?.ok === true && JSON.stringify(r3.brandFonts) === JSON.stringify([{ brand: 'brand-b', family: 'Clash Display', styles: ['Regular', 'Italic'] }]),
       `#5355 G: without Clash Display the paste path's capacity step reports brand-b's missing family and cut, and ok stays true (${J(r3 && { ok: r3.ok, brandFonts: r3.brandFonts, threw: r3.threw })})`);
   }
 
@@ -318,6 +319,14 @@ const main = async () => {
     const loadedClash = [...with_.loaded].filter((k) => k.startsWith('Clash Display|'));
     ok(r1.guarded.ok && display.every((s) => loadedClash.includes(`Clash Display|${s}`)),
       `F: with Clash Display installed, each of its cuts is loaded before the write (${J(loadedClash)})`);
+    // #5204: Brand B sets display and title italic (`modeLevers.<mode>.italicDefault`), so a brand switch sets their
+    // styles' cut, through its `brand` twin, to Clash Display's italic. Expected is typed here: the cut Brand B's display
+    // twin holds, read off the brand plan, is Italic, and that face is planned and loaded before the write.
+    const cutTwin = p.brandPlan.flatMap((b) => b.rows).find((r) => r.name === 'pds3/brand/core/font/style/display/default');
+    ok(JSON.stringify(cutTwin?.valuesByMode) === '["Regular","Italic"]',
+      `F: #5204 premise: display's cut has a brand twin, Regular in prism3 and Italic in Brand B (${J(cutTwin?.valuesByMode)})`);
+    ok(faces.some((x) => x.family === 'Clash Display' && x.style === 'Italic') && loadedClash.includes('Clash Display|Italic'),
+      `F: #5204 Brand B's italic heading cut, Clash Display Italic, is planned and loaded before the write (${J(loadedClash)})`);
     const without = new FileShim();
     without.faces = facesFor([prism3Alone()]).filter((x) => x.family !== 'Clash Display');
     const r2 = await apply(prism3, without);
@@ -326,9 +335,10 @@ const main = async () => {
       `F: without it, the run names each Clash Display cut it could not load (${J(named)})`);
 
     // #5355: every brand's families and cuts are checked against this Figma before the write, named with the brand, and the
-    // theme is still written. The brand, family, cuts and line are typed here (docs/34), the cuts read off the text plan.
-    const GAP = [{ brand: 'brand-b', family: 'Clash Display', styles: ['Regular'] }];
-    const LINE = "⚠ brand-b uses a font this Figma doesn't have: Clash Display (Regular). Text in brand-b shows Figma's missing-font state until it's installed. The theme was still written";
+    // theme is still written. The brand, family, cuts and line are typed here (docs/34), the cuts read off the text plan
+    // and, since #5204, Brand B's italic cut twin.
+    const GAP = [{ brand: 'brand-b', family: 'Clash Display', styles: ['Regular', 'Italic'] }];
+    const LINE = "⚠ brand-b uses fonts this Figma doesn't have: Clash Display (Regular, Italic). Text in brand-b shows Figma's missing-font state until they're installed. The theme was still written";
     ok(JSON.stringify(display) === '["Regular"]' && r2.guarded.ok && JSON.stringify(r2.brandFonts) === JSON.stringify(GAP) && JSON.stringify(brandFontGapLines(r2.brandFonts)) === JSON.stringify([LINE]),
       `#5355 F: without Clash Display, Apply Theme names brand-b's missing family and cuts, and still writes (${J(r2.brandFonts)}, ${J(brandFontGapLines(r2.brandFonts))})`);
     ok(r1.guarded.ok && JSON.stringify(r1.brandFonts) === '[]',
@@ -399,10 +409,18 @@ const main = async () => {
     OLD.modeLevers = { ...OLD.modeLevers, 'brand-b': { ...OLD.modeLevers?.['brand-b'], families: { display: 'Urbanist', title: 'Urbanist' } } };
     const p = themePlans(OLD);
     const FAM = 'pds3/core/font/family/display';
-    const cuts = [...new Set(p.textPlan.filter((r) => r.fontFamilyVar === FAM).map((r) => r.fontStyle))];
+    // The cut Brand B's display resolves to IN ITS OWN MODE, typed from the input (#5204 × #5385): where Brand B sets display
+    // italic (`modeLevers['brand-b'].italicDefault`, the example's since #5204), each style's default-mode cut takes its
+    // italic, `Regular` → `Italic` and `Medium` → `Medium Italic`; otherwise the cut stays. `modeFamilyFaces` reads the
+    // mode's own cut variable since #5385, so the default mode's baked `fontStyle` alone was the wrong oracle here.
+    const italicThere = ((OLD.modeLevers?.['brand-b']?.italicDefault ?? []) as string[]).includes('display');
+    const own = (st: string): string => !italicThere ? st : st === 'Regular' ? 'Italic' : `${st} Italic`;
+    // Both are loaded: the default mode's cut, which Brand B's new mode still holds when the family row is written (the
+    // shim re-resolves in the mode written), and the mode's own cut, which follows with the cut row.
+    const cuts = [...new Set(p.textPlan.filter((r) => r.fontFamilyVar === FAM).flatMap((r) => [r.fontStyle, own(r.fontStyle)]))];
     const mine = modeFamilyFaces(p.fontPlan, p.textPlan).filter((x) => x.family === 'Urbanist');
     ok(cuts.length > 0 && cuts.every((st) => mine.some((x) => x.style === st)),
-      `#5376 I: modeFamilyFaces crosses Brand B's own display family with each display style's cut (${J(cuts)}, ${J(mine)})`);
+      `#5376 I: modeFamilyFaces crosses Brand B's own display family with each display style's cut and its cut in Brand B's mode${italicThere ? ' (italic there, #5204)' : ''} (${J(cuts)}, ${J(mine)})`);
     const f = new FileShim();
     f.faces = facesFor([prism3Alone(), OLD], cuts.map((style) => ({ family: 'Urbanist', style })));
     const r0 = await apply(prism3Alone(), f);
@@ -416,9 +434,10 @@ const main = async () => {
   // ── J  A CUSTOM MODE'S OWN CUT, NOT THE DEFAULT'S (#5385) ───────────────────────────────────────────────────────
   // A custom mode that moves a weight holds another cut in the bound cut variable (`core/font/style/…`), but the style's
   // baked cut is the default mode's. The mode's own family must be crossed with the mode's own cut, or Figma can refuse
-  // the write that re-resolves the bound styles. The shim checks only the baked cut (`file-shim.ts`), so this reads the
-  // plan: Brand B's display family on Urbanist, its `strong` weight moved to 500 (body/strong is Semi Bold by default).
-  // Mutation: `modeFamilyFaces` back to the style's baked `fontStyle` → `#5385 J: …`.
+  // the write that re-resolves the bound styles. The default's cut stays crossed too: a mode the apply just added still
+  // holds it when the family row is written (#5204 × #5385, arm I). This reads the plan: Brand B's display family on
+  // Urbanist, its `strong` weight moved to 500 (body/strong is Semi Bold by default).
+  // Mutation: `modeFamilyFaces` back to the style's baked `fontStyle` alone → `#5385 J: …`.
   console.log('J — a custom mode\'s family is crossed with that mode\'s own cut (#5385)');
   {
     const MOVED = oldPrism3() as BrandInput & Record<string, any>;
@@ -427,8 +446,8 @@ const main = async () => {
     const styleRow = p.fontPlan.flatMap((c) => c.rows).find((r) => /\/font\/style\/body\/strong$/.test(r.name))!;
     const own = new Set(styleRow.valuesByMode.map(String)), baked = p.textPlan.find((r) => r.fontStyleVar === styleRow.name)!.fontStyle;
     const mine = modeFamilyFaces(p.fontPlan, p.textPlan).filter((x) => x.family === 'Urbanist').map((x) => x.style);
-    ok(own.size === 2 && mine.includes('Medium') && !mine.includes(baked) && own.has(baked),
-      `#5385 J: Urbanist is crossed with Brand B's own Medium cut, not the default mode's ${baked} (cut variable ${J(styleRow.valuesByMode)}, crossed ${J(mine)})`);
+    ok(own.size === 2 && mine.includes('Medium') && own.has(baked),
+      `#5385 J: Urbanist is crossed with Brand B's own Medium cut, not the default mode's ${baked} alone (cut variable ${J(styleRow.valuesByMode)}, crossed ${J(mine)})`);
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);

@@ -1398,6 +1398,16 @@
           "name": "value"
         },
         {
+          "name": "name"
+        },
+        {
+          "name": "id"
+        },
+        {
+          "name": "required",
+          "default": false
+        },
+        {
           "name": "disabled",
           "default": false
         },
@@ -1974,6 +1984,18 @@
         },
         {
           "name": "message"
+        },
+        {
+          "name": "errorPrefix",
+          "default": "Error:"
+        },
+        {
+          "name": "warningPrefix",
+          "default": "Warning:"
+        },
+        {
+          "name": "successPrefix",
+          "default": "Success:"
         },
         {
           "name": "icon"
@@ -4317,6 +4339,16 @@
       "sizeDefault": "medium"
     },
     {
+      "id": "scrim",
+      "name": "Scrim",
+      "category": "overlay",
+      "states": [],
+      "projectedStates": [],
+      "axes": {},
+      "props": [],
+      "sizes": []
+    },
+    {
       "id": "search-field",
       "name": "SearchField",
       "category": "form",
@@ -4889,6 +4921,12 @@
         "type": [
           "single",
           "range"
+        ],
+        "header": [
+          "both",
+          "label",
+          "value",
+          "none"
         ]
       },
       "props": [
@@ -6870,6 +6908,19 @@
         ]
       }
     ],
+    "header": [
+      {
+        "values": [
+          "both",
+          "label",
+          "none",
+          "value"
+        ],
+        "components": [
+          "slider"
+        ]
+      }
+    ],
     "iconPosition": [
       {
         "values": [
@@ -8415,6 +8466,12 @@
         ]
       }
     ],
+    "errorPrefix": [
+      {
+        "id": "field-message",
+        "default": "Error:"
+      }
+    ],
     "expanded": [
       {
         "id": "nav-item"
@@ -8674,6 +8731,9 @@
     "id": [
       {
         "id": "card-number-field"
+      },
+      {
+        "id": "checkbox-row"
       },
       {
         "id": "code-input"
@@ -9347,6 +9407,9 @@
         "id": "checkbox-group"
       },
       {
+        "id": "checkbox-row"
+      },
+      {
         "id": "code-input"
       },
       {
@@ -9986,6 +10049,10 @@
       },
       {
         "id": "checkbox-group",
+        "default": false
+      },
+      {
+        "id": "checkbox-row",
         "default": false
       },
       {
@@ -10957,6 +11024,12 @@
         "default": false
       }
     ],
+    "successPrefix": [
+      {
+        "id": "field-message",
+        "default": "Success:"
+      }
+    ],
     "suffix": [
       {
         "id": "text-field"
@@ -11592,6 +11665,12 @@
     "valueText": [
       {
         "id": "progress"
+      }
+    ],
+    "warningPrefix": [
+      {
+        "id": "field-message",
+        "default": "Warning:"
       }
     ],
     "weight": [
@@ -12898,6 +12977,14 @@
         "select"
       ],
       "detail": "select has the variant axes style and status and no props of those names"
+    },
+    {
+      "kind": "axis without prop",
+      "subject": "slider",
+      "components": [
+        "slider"
+      ],
+      "detail": "slider has the variant axis header and no prop of that name"
     },
     {
       "kind": "axis without prop",

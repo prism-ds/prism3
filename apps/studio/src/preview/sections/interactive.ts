@@ -13,7 +13,7 @@
  *  Outline row's hover fill reads, through `outlineStateRoles`) and the role key of the ground the section
  *  is previewed on (the Style guide's surface picker), because the Outline row's ink, edge and wash and the
  *  Inverse row's band all switch on whether that ground is itself the inverse band. */
-import { isInverseRole, type Theme } from '@prism3/engine';
+import { isInverseRole, type ButtonTextHover, type Theme } from '@prism3/engine';
 import { outlineStateRoles } from '../../outline-roles';
 import { el, hook, legibleInkOn, palSection, specimen, specimenPair, type SgCtx } from './kit';
 import { applyUnderline } from './weights-by-face';
@@ -29,6 +29,11 @@ export type InteractiveSectionOptions = {
   /** The brand's link underline (`theme.typography.underline`). A text button's label is underlined at rest and in
    *  every state (#2324, owner Q110), with the label link style's thickness and offset, so the Text rows draw it (#5185). */
   readonly underline: Theme['typography']['underline'];
+  /** The brand's Text button hover (`buttonTextHover`, Components › Button, #2324). Under `text`, the default, a text
+   *  button's hover and pressed change only its ink; under `fill` they take the outline wash. Never a fill at rest. The
+   *  engine keys the text appearance's wash the same way (`applyButtonLayout`), so the Text rows draw what a file built
+   *  from the brand draws (#5480). */
+  readonly textHover: ButtonTextHover;
 };
 
 /** The Style guide's three columns, in order. */
@@ -142,8 +147,10 @@ export const interactiveSection = (ctx: SgCtx, o: InteractiveSectionOptions): HT
     // reader is looking at when they read the label.
     const obd = obdFor('rest');
     const outline = STATES.map((s) => bcol(must(bgFor[s], `the ${s} ground`), paint(cur, otxt(s)), paint(cur, obdFor(s)), s, otxt(s), `text.${s}`, undefined, { fill: rolesFor(s).fill, ink: otxt(s), edge: obdFor(s) }));
-    // The text button: the Outline row's wash and ink, no edge (`bd` null leaves `.sg-btn`'s transparent one).
-    const text = STATES.map((s) => underlined(bcol(must(bgFor[s], `the ${s} ground`), paint(cur, otxt(s)), null, s, otxt(s), `text.${s}`, undefined, { fill: rolesFor(s).fill, ink: otxt(s) })));
+    // The text button: the Outline row's ink, no edge (`bd` null leaves `.sg-btn`'s transparent one), and its wash only
+    // when the brand's Text button hover is Fill and the state is not rest (#5480).
+    const textFill = (s: string, k: string | null | undefined): string | null => (o.textHover === 'fill' && s !== 'rest' ? k ?? null : null);
+    const text = STATES.map((s) => { const k = textFill(s, rolesFor(s).fill); return underlined(bcol(k ? paint(cur, k) : 'transparent', paint(cur, otxt(s)), null, s, otxt(s), `text.${s}`, undefined, { fill: k, ink: otxt(s) })); });
     const inv = STATES.map((s) => bcol(paint(cur, `inverse.interactive.${c}.fill.${s}`), paint(cur, `inverse.interactive.${c}.on-fill`), null, s, `inverse.interactive.${c}.fill.${s}`, `fill.${s}`,
       [`inverse.interactive.${c}.on-fill`, `inverse.interactive.${c}.fill.${s}`], { fill: `inverse.interactive.${c}.fill.${s}`, ink: `inverse.interactive.${c}.on-fill` }));
     // #2907 (owner decisions Q2907.1 A, Q2907.2 A): the outline and text buttons on the inverse band, each on its own band
@@ -154,7 +161,7 @@ export const interactiveSection = (ctx: SgCtx, o: InteractiveSectionOptions): HT
     const onBand = (s: string) => outlineStateRoles(o.method, c, s, true);
     const bandBg = (s: string): string => { const k = onBand(s).fill; return k ? paint(cur, k) : 'transparent'; };
     const invOutline = STATES.map((s) => bcol(bandBg(s), paint(cur, onBand(s).text), paint(cur, onBand(s).border), s, onBand(s).text, `text.${s}`, undefined, { fill: onBand(s).fill, ink: onBand(s).text, edge: onBand(s).border }));
-    const invText = STATES.map((s) => underlined(bcol(bandBg(s), paint(cur, onBand(s).text), null, s, onBand(s).text, `text.${s}`, undefined, { fill: onBand(s).fill, ink: onBand(s).text })));
+    const invText = STATES.map((s) => { const k = textFill(s, onBand(s).fill); return underlined(bcol(k ? paint(cur, k) : 'transparent', paint(cur, onBand(s).text), null, s, onBand(s).text, `text.${s}`, undefined, { fill: k, ink: onBand(s).text })); });
     block.append(trow('Filled', [footLine('text', ...pill(`interactive.${c}.on-fill`, 'on-fill'))], filled, false));
     block.append(hook(trow('Outline', [footLine('border', ...pill(obd, 'border'))], outline, false), 'style-guide-outline'));
     block.append(hook(trow('Text', [footLine('text', ...pill(otxt('rest'), 'text'))], text, false), 'style-guide-text'));

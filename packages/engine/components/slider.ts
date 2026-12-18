@@ -332,8 +332,8 @@ export const slider: ComponentDef = {
 
   props: [
     { name: 'label', type: 'string | node', required: true, description: 'Names the dimension being set, such as "Price" or "Volume". Shown above the track, and the accessible name of a single thumb.' },
-    // Q-CC7 A (#3554): the hidden label is one code prop across Search, Counter and Slider. Figma's `label` switch stands
-    // for it, so code can now hide what Figma can.
+    // Q-CC7 A (#3554): the hidden label is one code prop across Search, Counter and Slider. Figma's `header` axis stands
+    // for it with `showValue` (#5441), so code can hide what Figma can.
     { name: 'hideLabel', type: 'boolean', default: false, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the slider keeps its name. For a slider whose purpose is plain from where it sits. Never display: none.' },
     { name: 'value', type: 'number | [number, number]', required: false, description: 'The value. A number sets one thumb; a pair of numbers, such as [40, 120], sets a range with two thumbs. Controlled; pair it with onChange.' },
     { name: 'defaultValue', type: 'number | [number, number]', required: false, description: 'The starting value when the slider manages its own state. A pair starts a range.' },
@@ -368,8 +368,10 @@ export const slider: ComponentDef = {
 
   states: ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'],
   // Medium first (Q347, Q550 e): the code default is the first member.
-  variants: { size: ['medium', 'small', 'large'], type: ['single', 'range'] },
-  axisKinds: { size: 'authoring', type: 'authoring' },
+  // The header (owner decision of 2026-12-16, #5441): what shows above the track. Figma only, the projection of
+  // `hideLabel` and `showValue`, as Textarea's `footer` is (#5424). `both` first, the code default.
+  variants: { size: ['medium', 'small', 'large'], type: ['single', 'range'], header: ['both', 'label', 'value', 'none'] },
+  axisKinds: { size: 'authoring', type: 'authoring', header: 'authoring' },
 
   paintKeys: ['{slot}'],
 
@@ -436,12 +438,17 @@ export const slider: ComponentDef = {
         // between them (Q550 c).
         note: 'The header, the track and the milestones, with no space between them.',
       },
+      // THE HEADER (owner decision of 2026-12-16, #5441): built only at a `header` value that draws something, and
+      // holding only what that value draws, so `none` leaves no empty band above the track (on the host a frame whose
+      // children are all hidden keeps its size, #5424). Justified to the END: the label grows into the row, so with
+      // it the value still trails, and without it the value stays at the end edge rather than moving to the start.
       header: {
         kind: 'box',
         role: 'presentation',
         children: ['label', 'valueSingle', 'valueRange'],
-        layout: { direction: 'row', align: 'center', justify: 'space-between', sizing: { x: 'hug', y: 'hug' } },
+        layout: { direction: 'row', align: 'center', justify: 'end', sizing: { x: 'hug', y: 'hug' } },
         crossAxisFill: true,
+        presentWhen: { header: ['both', 'label', 'value'] },
         note: 'The label at the start and the value text at the end.',
       },
       label: {
@@ -451,7 +458,7 @@ export const slider: ComponentDef = {
         // starting primary and regular; `size` follows the slider's, so the label stays one body step below the field's
         // type at every size; it dims with a disabled slider.
         nesting: { kind: 'nest-exposed', variant: { size: 'medium', emphasis: 'primary', weight: 'regular', state: 'rest' }, expose: ['emphasis', 'weight'], follow: ['size'], variantWhen: { state: { disabled: { state: 'disabled' } } } },
-        optional: true,
+        presentWhen: { header: ['both', 'label'] },
         // The nested FieldLabel is built at its own 320, so left to hug it fills the header and pushes the value out of the
         // component to the right. It grows into what the value leaves instead, so the value sits at the header's end.
         grow: true,
@@ -460,15 +467,13 @@ export const slider: ComponentDef = {
       valueSingle: {
         kind: 'text',
         type: 'value-type',
-        optional: true,
-        presentWhen: { type: ['single'] },
+        presentWhen: { type: ['single'], header: ['both', 'value'] },
         note: 'The current value, formatted as the thumb announces it.',
       },
       valueRange: {
         kind: 'text',
         type: 'value-type',
-        optional: true,
-        presentWhen: { type: ['range'] },
+        presentWhen: { type: ['range'], header: ['both', 'value'] },
         note: 'The current range, the minimum and the maximum, formatted as the thumbs announce them.',
       },
       control: {
@@ -665,15 +670,17 @@ export const slider: ComponentDef = {
   },
 
   figmaProperties: {
-    variantAxes: ['size', 'type'],
+    // The header (#5441) is a variant axis, not two switches, because what it shows changes the layout: the set is
+    // size(3) × type(2) × header(4) × state(5) = 120 members.
+    variantAxes: ['size', 'type', 'header'],
     stateAxis: { name: 'state', values: ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'] },
     gridAxis: 'state',
     texts: {
       // Keyed by the code prop each text reads from (a texts key must be a declared prop): the readout of a single
       // value and of a range are two properties, because a set carries ONE default per text property and the two
       // members need different placeholders ("50", "30 – 70"). The first and last milestones read `min` and `max`.
-      value: { part: 'valueSingle', default: '50', figmaName: '↳ value text' },
-      defaultValue: { part: 'valueRange', default: '30 – 70', figmaName: '↳ range text' },
+      value: { part: 'valueSingle', default: '50', figmaName: 'value text' },
+      defaultValue: { part: 'valueRange', default: '30 – 70', figmaName: 'range text' },
       min: { part: 'minLabel', default: '0', figmaName: '↳ min label' },
       // The milestone between the ends: one Figma placeholder for the `milestones` list, which code draws one label
       // per value.
@@ -681,12 +688,13 @@ export const slider: ComponentDef = {
       max: { part: 'maxLabel', default: '100', figmaName: '↳ max label' },
     },
     booleans: {
-      showLabel: { part: 'label', default: true, figmaName: 'label', figmaOnly: true },
-      showValue: { part: ['valueSingle', 'valueRange'], default: true, figmaName: 'value' },
+      // The label and the value are no switches since #5441: the `header` axis draws them.
       showMilestones: { part: 'milestones', default: false, figmaName: 'milestones' },
       showInputs: { part: 'inputs', default: false, figmaName: 'inputs' },
       showMessage: { part: 'message', default: false, figmaName: 'message' },
     },
+    // The header changes the slider's height: each value draws what it shows, in the flow (#5441).
+    footprintVaries: ['header'],
   },
 
   accessibility: {

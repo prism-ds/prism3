@@ -11,7 +11,7 @@
  *   · the page, by its name (`fileComponentsPageOf`);
  *   · `_Section-header` and `_Headings` on that page, as one pair: setup skips both when either is there
  *     (`ensureFileComponents`);
- *   · `_Label` (a set), `_inverse-backdrop` and `_scrim-backdrop` (components) on that page, each on its own
+ *   · `_Label` (a set) and `_inverse-backdrop` (a component) on that page, each on its own
  *     (`ensureFurnitureTemplates`);
  *   · the three style-guide cell sets anywhere in the file (`ensureStyleGuideCells` adopts them wherever they are);
  *   · `_Doc-block`, only once it can be built: the file holds no `_Doc-block` (`findDocBlock`, the panels' own lookup),
@@ -25,7 +25,7 @@
 import { fileComponentsPageOf } from './file-setup';
 import type { PagesApi } from './file-setup';
 import { HEADINGS_SET, SECTION_HEADER_SET, isTemplateSet } from './file-components';
-import { BACKDROP_COMPONENT, LABEL_SET, SCRIM_COMPONENT } from './furniture-templates';
+import { BACKDROP_COMPONENT, LABEL_SET } from './furniture-templates';
 import { CELL_SETS, findCellSets } from './style-guide-cells';
 import type { CellsApi } from './style-guide-cells';
 import { DOC_BLOCK_DEFS, DOC_BLOCK_SET, docBlockThemed } from './doc-block';
@@ -58,7 +58,6 @@ export const setupIncompleteOf = async (api: IncompleteApi): Promise<string[]> =
   if (!onPage('COMPONENT_SET', SECTION_HEADER_SET) && !onPage('COMPONENT_SET', HEADINGS_SET)) out.push(SECTION_HEADER_SET, HEADINGS_SET);
   if (!onPage('COMPONENT_SET', LABEL_SET)) out.push(LABEL_SET);
   if (!onPage('COMPONENT', BACKDROP_COMPONENT)) out.push(BACKDROP_COMPONENT);
-  if (!onPage('COMPONENT', SCRIM_COMPONENT)) out.push(SCRIM_COMPONENT);
   const cells = findCellSets(api.root as unknown as CellsApi['root']);
   for (const set of CELL_SETS) if (!cells[set]) out.push(set);
   if (!findDocBlock(api as unknown as Pick<PanelApi, 'root'>)) {

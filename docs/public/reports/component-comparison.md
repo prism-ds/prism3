@@ -10,7 +10,7 @@ Peers come from three groupings, each derived from the definitions:
 
 Generated from the component definitions and the emission by `packages/engine/emit-analysis-reports.ts`; `regen.ts --check` fails when this page is stale. The same data for agents: [component-comparison.json](component-comparison.json). All reports: [index](index.md).
 
-## Findings (144)
+## Findings (145)
 
 ### axis values
 
@@ -59,6 +59,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **search-field** — search-field has the variant axes style and status and no props of those names
 - **segmented-control-segment** — segmented-control-segment has the variant axis selection and no prop of that name
 - **select** — select has the variant axes style and status and no props of those names
+- **slider** — slider has the variant axis header and no prop of that name
 - **switch-control** — switch-control has the variant axes selection and status and no props of those names
 - **switch-row** — switch-row has the variant axis status and no prop of that name
 - **tab-item** — tab-item has the variant axis selection and no prop of that name
@@ -252,6 +253,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | radio-control | form | rest, hover, pressed, focus-visible, disabled | rest, hover, pressed, focus-visible, disabled |
 | radio-group | form | — | — |
 | radio-row | form | rest, hover, pressed, focus-visible, disabled, read-only | — |
+| scrim | overlay | — | — |
 | search-field | form | rest, hover, pending, filled, focus-visible, focus-visible-filled, disabled, read-only, empty | rest, hover, filled, focus-visible, focus-visible-filled, disabled, read-only |
 | segmented-control | form | — | — |
 | segmented-control-segment | form | rest, hover, pressed, focus-visible, disabled | rest, hover, pressed, focus-visible, disabled |
@@ -311,6 +313,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 |  | collapsed, expanded, none | nav-item |
 | footer | both, count, message, none | textarea |
 |  | fill, inline, none, stacked | dialog |
+| header | both, label, none, value | slider |
 | iconPosition | leading, trailing | accordion |
 | indicator | chevron, plus-minus | _accordion-indicator, accordion |
 | inset | default, flush | button, button-destructive, button-neutral |
@@ -613,6 +616,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | list-item | — | — |
 |  | toggle-icon-button | — | — |
 | id | card-number-field | — | — |
+|  | checkbox-row | — | — |
 |  | code-input | — | — |
 |  | field-message | — | — |
 |  | password-field | — | — |
@@ -742,6 +746,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 | name | avatar | — | — |
 |  | card-number-field | — | — |
 |  | checkbox-group | — | — |
+|  | checkbox-row | — | — |
 |  | code-input | — | — |
 |  | counter | — | — |
 |  | icon | — | 63 values |
@@ -827,6 +832,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | page-nav | — | — |
 | required | card-number-field | false | — |
 |  | checkbox-group | false | — |
+|  | checkbox-row | false | — |
 |  | code-input | false | — |
 |  | field-label | false | — |
 |  | password-field | false | — |
