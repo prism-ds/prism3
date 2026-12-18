@@ -5239,10 +5239,12 @@
                 "modes": {
                   "brand-b-light": {
                     "$value": "{pds3.core.font.weight.400}",
+                    "aliasOf": "pds3.core.font.weight.400",
                     "weight": 400
                   },
                   "brand-b-dark": {
                     "$value": "{pds3.core.font.weight.400}",
+                    "aliasOf": "pds3.core.font.weight.400",
                     "weight": 400
                   }
                 }
