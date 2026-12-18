@@ -52279,6 +52279,23 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#112 design.md round-trips typography.links [body, caption, title.xs] (got ${JSON.stringify(round.typography?.links)})`);
 }
 
+// ---- #3967 (owner Q3967.1 A): PASSWORD FIELD'S TAB ORDER IS ITS BUILT ORDER ----
+// The Show/Hide button sits on the label row (Q301.2 B), above the box, so it comes before the input in the page and
+// in Tab order. The oracle is the built anatomy, not the prose: the keyboard line must name the button and the input
+// in the order the plan's tree holds `toggle` and `entry`. The line said "input, then button" until #3967.
+{
+  const pf = componentDefs.find((d) => d.id === 'password-field')!;
+  const tree = figmaAnatomySet(pf, { swapTarget: 'placeholder' })[0] as unknown as { name?: string; children?: unknown[] };
+  const order: string[] = [];
+  const walk = (n: { name?: string; children?: unknown[] }) => { if (n.name) order.push(n.name); for (const c of n.children ?? []) walk(c as typeof n); };
+  walk(((tree as any).root ?? tree) as typeof tree);
+  const toggleFirst = order.indexOf('toggle') >= 0 && order.indexOf('entry') >= 0 && order.indexOf('toggle') < order.indexOf('entry');
+  const kb = String(pf.accessibility?.keyboard ?? '');
+  const btn = kb.indexOf('Show/Hide button'), input = kb.indexOf('the input');
+  ok(toggleFirst && btn >= 0 && input >= 0 && btn < input,
+    `#3967 password-field: the keyboard line names the Show/Hide button before the input, the order the built anatomy holds them (toggle before entry: ${toggleFirst}; "${kb.slice(0, 80)}")`);
+}
+
 // ------------------------------------------------------------------- report
 // LAST, after every arm (#3960, #4333). It sat ~640 lines up, so a late arm that failed printed
 // `N passed, 0 failed` above its own ❌. The #1268 scan at the top of this file fails by name if an `ok(`

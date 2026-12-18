@@ -11897,7 +11897,7 @@
           "2.5.8 Target Size (the button's hit area: 44×44, or 24×24 at small)",
           "2.4.13 Focus Appearance (intent)"
         ],
-        "keyboard": "Tab reaches the input, then the Show/Hide button. Enter or Space on the button shows or hides the password, and focus stays on the button. Tab order follows the visual order in left-to-right and right-to-left layouts.",
+        "keyboard": "Tab reaches the Show/Hide button on the label row, then the input. Enter or Space on the button shows or hides the password, and focus stays on the button. Tab order follows the visual order in left-to-right and right-to-left layouts.",
         "focus": "The input takes TextField's 2px focus edge, in place of its border. The button takes Button's own focus ring. Pressing the button never moves focus.",
         "aria": "The host wires the label, aria-describedby and aria-invalid as TextField does. The button carries aria-controls naming the input and a name that changes (\"Show password\" / \"Hide password\"), not aria-pressed. Each change is announced once through the app's shared polite live region: \"Your password is shown\" / \"Your password is hidden\"."
       },
