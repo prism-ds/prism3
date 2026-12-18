@@ -5498,7 +5498,7 @@
           ],
           "parts": {
             "panel": {
-              "members": 16,
+              "members": 64,
               "where": {}
             }
           }
@@ -17891,12 +17891,17 @@
           ],
           "parts": {
             "placeholder": {
-              "members": 16,
+              "members": 64,
               "where": {}
             },
             "title": {
-              "members": 16,
-              "where": {}
+              "members": 32,
+              "where": {
+                "title": [
+                  "both",
+                  "title"
+                ]
+              }
             }
           }
         },
@@ -18276,8 +18281,13 @@
           ],
           "parts": {
             "description": {
-              "members": 16,
-              "where": {}
+              "members": 32,
+              "where": {
+                "title": [
+                  "both",
+                  "description"
+                ]
+              }
             }
           }
         },
@@ -24426,7 +24436,7 @@
           ],
           "parts": {
             "panel": {
-              "members": 8,
+              "members": 32,
               "where": {
                 "placement": [
                   "bottom",
@@ -24795,7 +24805,7 @@
           ],
           "parts": {
             "panel": {
-              "members": 12,
+              "members": 48,
               "where": {
                 "placement": [
                   "bottom",
@@ -25441,7 +25451,7 @@
           ],
           "parts": {
             "panel": {
-              "members": 16,
+              "members": 64,
               "where": {}
             }
           }
@@ -27060,11 +27070,11 @@
           ],
           "parts": {
             "body": {
-              "members": 16,
+              "members": 64,
               "where": {}
             },
             "footer": {
-              "members": 12,
+              "members": 48,
               "where": {
                 "footer": [
                   "fill",
@@ -27074,11 +27084,11 @@
               }
             },
             "header": {
-              "members": 16,
+              "members": 64,
               "where": {}
             },
             "panel": {
-              "members": 16,
+              "members": 64,
               "where": {}
             }
           }
@@ -28535,8 +28545,14 @@
           ],
           "parts": {
             "titleBox": {
-              "members": 16,
-              "where": {}
+              "members": 48,
+              "where": {
+                "title": [
+                  "both",
+                  "description",
+                  "title"
+                ]
+              }
             }
           }
         },
@@ -29638,7 +29654,7 @@
           ],
           "parts": {
             "body": {
-              "members": 8,
+              "members": 32,
               "where": {
                 "placement": [
                   "bottom",
@@ -29647,7 +29663,7 @@
               }
             },
             "footer": {
-              "members": 6,
+              "members": 24,
               "where": {
                 "footer": [
                   "fill",
@@ -29661,11 +29677,11 @@
               }
             },
             "header": {
-              "members": 16,
+              "members": 64,
               "where": {}
             },
             "panel": {
-              "members": 16,
+              "members": 64,
               "where": {}
             }
           }
@@ -30166,7 +30182,7 @@
           ],
           "parts": {
             "body": {
-              "members": 8,
+              "members": 32,
               "where": {
                 "placement": [
                   "center",
@@ -30175,7 +30191,7 @@
               }
             },
             "footer": {
-              "members": 6,
+              "members": 24,
               "where": {
                 "footer": [
                   "fill",
@@ -30189,7 +30205,7 @@
               }
             },
             "header": {
-              "members": 8,
+              "members": 32,
               "where": {
                 "placement": [
                   "center",
@@ -30198,7 +30214,7 @@
               }
             },
             "panel": {
-              "members": 8,
+              "members": 32,
               "where": {
                 "placement": [
                   "center",
@@ -31011,11 +31027,16 @@
           ],
           "parts": {
             "description": {
-              "members": 16,
-              "where": {}
+              "members": 32,
+              "where": {
+                "title": [
+                  "both",
+                  "description"
+                ]
+              }
             },
             "placeholder": {
-              "members": 16,
+              "members": 64,
               "where": {}
             }
           }
@@ -33004,8 +33025,13 @@
           ],
           "parts": {
             "title": {
-              "members": 16,
-              "where": {}
+              "members": 32,
+              "where": {
+                "title": [
+                  "both",
+                  "title"
+                ]
+              }
             }
           }
         },
@@ -35630,7 +35656,7 @@
       "drawnNotDeclared": []
     },
     "dialog": {
-      "members": 16,
+      "members": 64,
       "axes": {
         "footer": [
           "fill",
@@ -35643,6 +35669,12 @@
           "center",
           "end",
           "full"
+        ],
+        "title": [
+          "both",
+          "description",
+          "none",
+          "title"
         ]
       },
       "tokens": [

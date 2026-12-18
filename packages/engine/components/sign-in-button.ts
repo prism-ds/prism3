@@ -175,7 +175,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
       // Owner decision Q-CC23 A (#3554): onClick named a loading state the button had no prop for. Both are code-only
       // and not projected, as Button's `inactive` is; Q-S6 A decided the design file's states, not the code API.
       { name: 'isPending', type: 'boolean', default: false, required: false, description: 'While the provider\'s sign-in is in flight: keeps focus (aria-disabled, not native disabled), sets aria-busy, ignores a second click, and announces busy through a polite live region. The provider\'s mark and words stay as drawn.' },
-      { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled, reserved for a sign-in the view does not offer right now; it leaves the tab order and the accessibility tree.' },
+      { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled, reserved for a sign-in the view does not offer right now; it leaves the tab order.' },
     ],
 
     states: ['rest', 'hover', 'pressed', 'pending', 'focus-visible', 'disabled'],
@@ -257,7 +257,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         class: 'not-projected',
         disposition: 'refused',
         description:
-          'disabled — not projected: the design file\'s states are rest, hover, pressed and focus-visible (Q-S6 A), and disabled is code-only (Q-CC23 A). In code it is the native attribute, and the button leaves the tab order and the accessibility tree.',
+          'disabled — not projected: the design file\'s states are rest, hover, pressed and focus-visible (Q-S6 A), and disabled is code-only (Q-CC23 A). In code it is the native attribute, and the button leaves the tab order.',
       },
       {
         class: 'platform-owned',

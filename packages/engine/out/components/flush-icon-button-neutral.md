@@ -106,7 +106,7 @@ The accessible name is a verb naming the action ("Close", "Increase quantity"), 
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across. The hit area in code is at least 44×44px at every size. |
 | `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the button sits on, following IconButton. default for a normal page; inverse for a dark or brand-filled card or band, where the glyph binds its color.inverse counterpart so it keeps contrast against the flipped surface. Flush has no fill, so the glyph ink is all the axis changes. A host that cannot know its ground picks default, and the designer sets inverse on the instance, the same answer the nested focus ring gives. |
 | `isInactive` | boolean | `false` | no | Focusable disabled for a relevant but blocked action, such as a counter at its minimum. It keeps its place in the tab order and the accessibility tree, carries aria-disabled rather than the native attribute, and surfaces the reason on focus. |
-| `disabled` | boolean | `false` | no | Native disabled, reserved for a button irrelevant to the view; it leaves the tab order and the accessibility tree. |
+| `disabled` | boolean | `false` | no | Native disabled, reserved for a button irrelevant to the view; it leaves the tab order. |
 
 ## Specs
 

@@ -353,6 +353,10 @@ const main = async () => {
     const r5 = await apply(prism3, italicOnly);
     ok(r5.guarded.ok && JSON.stringify(r5.brandFonts) === '[]',
       `#5526 F: with Instrument Serif in Italic only, the cut Brand B draws, nothing is named (${J(r5.brandFonts)})`);
+    // The preload's own report names it too unless the transient face loads unreported: its failed load must land in
+    // `crossedMisses`, not `unavailable` (the run summary's typeface-unavailable note reads that list). Typed here (docs/34).
+    ok(!r5.pf.unavailable.some((u: { face: string }) => u.face === 'Instrument Serif|Bold') && r5.pf.crossedMisses > 0,
+      `#5526 F: the preload does not report the transient Instrument Serif Bold as unavailable (${J(r5.pf.unavailable)}, crossedMisses ${r5.pf.crossedMisses})`);
     const italicOnlyPaste = fileFor([prism3]);
     italicOnlyPaste.faces = [...italicOnlyPaste.faces.filter((x: any) => x.family !== 'Instrument Serif'), { family: 'Instrument Serif', style: 'Italic' }];
     const { themeScripts: ts5526, number: n5526 } = await import('./mcp-paste');
@@ -360,6 +364,28 @@ const main = async () => {
     const r6 = cap5526 ? await new (Object.getPrototypeOf(async () => {}).constructor)('figma', cap5526.js)(italicOnlyPaste) : null;
     ok(r6?.ok === true && r6.brandFonts === undefined,
       `#5526 G: the paste path's capacity step names nothing for the same file (${J(r6 && { ok: r6.ok, brandFonts: r6.brandFonts, threw: r6.threw })})`);
+    // #5526: the paste path's own preload report. Each paste step that carries the brand's faces hands them to the preload with
+    // the `transient` mark, so the base cut Brand B never draws loads unreported there too: no step's `fonts.unavailable` names it.
+    const pasteFonts: { face: string }[] = [];
+    let pasteFontReports = 0;
+    for (const sc of n5526(ts5526(prism3))) {
+      const rs = await new (Object.getPrototypeOf(async () => {}).constructor)('figma', sc.js)(italicOnlyPaste);
+      if (rs?.fonts) { pasteFontReports++; pasteFonts.push(...rs.fonts.unavailable); }
+    }
+    ok(pasteFontReports > 0 && !pasteFonts.some((u) => u.face === 'Instrument Serif|Bold'),
+      `#5526 H: the paste's font preload does not name the transient Instrument Serif Bold as unavailable (${pasteFontReports} reports, ${J(pasteFonts)})`);
+    // A real face with the same key as a transient one still names it: the transient mark never silences a drawn face. Typed here (docs/34).
+    {
+      const { preloadFonts } = await import('./src/preload-fonts');
+      const { fontPreloadApiOf } = await import('./src/theme-ports');
+      const host = new FileShim();
+      host.faces = host.faces.filter((x: any) => x.family !== 'Instrument Serif');
+      const { themePlans } = await import('./src/apply-theme');
+      const plan = themePlans(prism3).textPlan;
+      const pf = await preloadFonts(plan, fontPreloadApiOf(host), [{ family: 'Instrument Serif', style: 'Bold', transient: true }, { family: 'Instrument Serif', style: 'Bold' }]);
+      ok(pf.unavailable.some((u: any) => u.face === 'Instrument Serif|Bold' && u.origin === 'theme') && pf.crossedMisses === 0,
+        `#5526 I: a real face after a transient one with the same key is still named unavailable (${J(pf.unavailable)}, crossedMisses ${pf.crossedMisses})`);
+    }
     // When the host's font list can't be read, the check reads the preload's own loads, so it still names the family.
     const nolist = new FileShim();
     nolist.faces = without.faces;
@@ -377,7 +403,8 @@ const main = async () => {
     hand.fontName = { family: 'Instrument Serif', style: 'Medium' };
     const r4 = await apply(prism3, crossed);
     const brandNamed = r4.pf.unavailable.filter((u) => u.origin === 'theme' && u.face.startsWith('Instrument Serif|')).map((u) => u.face);
-    ok(display.every((st) => brandNamed.includes(`Instrument Serif|${st}`)),
+    // #5526: the cut Brand B draws, Italic, is named; the base cut, Bold since #5384, is transient and so is not. Typed here (docs/34).
+    ok(JSON.stringify(brandNamed) === '["Instrument Serif|Italic"]',
       `#5355 F: a brand cut the file's own styles also cross is still named by the preload, not counted as a crossed miss (named ${J(brandNamed)}, crossed misses ${r4.pf.crossedMisses})`);
   }
 

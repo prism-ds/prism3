@@ -155,7 +155,7 @@ export const facesToPreload = (
 export const preloadFonts = async (
   plan: TextStylePlan,
   api: FontPreloadApi,
-  brandFaces: readonly FontName[] = [],
+  brandFaces: readonly (FontName & { transient?: true })[] = [],
 ): Promise<FontPreloadResult> => {
   let existing: readonly { fontName: FontName }[] = [];
   try {
@@ -171,12 +171,23 @@ export const preloadFonts = async (
   // is NAMED, not left crossed. Left crossed, its failed load was counted in `crossedMisses` and never reported: the
   // brand's own missing face went unsaid.
   const index = new Map(faces.map((f, i) => [key(f.face), i] as const));
-  const named: { face: FontName; origin: 'theme' }[] = [];
-  for (const face of brandFaces) {
-    if (!face.family || !face.style) continue;
+  // #5526: a `transient` face (a brand's family with a base cut its own cut twin replaces) is loaded but never named: it joins as
+  // a `crossed` pair, a miss counted in `crossedMisses` and not listed, so Apply Theme and the paste never warn about a face the
+  // brand does not draw. A real face with the same key still names it.
+  const named: { face: FontName; origin: 'theme' | 'crossed' }[] = [];
+  const namedAt = new Map<string, number>();
+  for (const { family, style, transient } of brandFaces) {
+    const face = { family, style };
+    if (!family || !style) continue;
     const i = index.get(key(face));
-    if (i === undefined) { index.set(key(face), -1); named.push({ face, origin: 'theme' }); }
-    else if (i >= 0 && faces[i].origin === 'crossed') faces[i] = { face: faces[i].face, origin: 'theme' };
+    if (i === undefined) {
+      index.set(key(face), -1);
+      namedAt.set(key(face), named.length);
+      named.push({ face, origin: transient ? 'crossed' : 'theme' });
+    } else if (i === -1) {
+      const j = namedAt.get(key(face));
+      if (!transient && j !== undefined) named[j] = { face, origin: 'theme' };
+    } else if (!transient && faces[i].origin === 'crossed') faces[i] = { face: faces[i].face, origin: 'theme' };
   }
   const at = faces.findIndex((f) => f.origin !== 'theme');
   return loadPreloadCandidates(at === -1 ? [...faces, ...named] : [...faces.slice(0, at), ...named, ...faces.slice(at)], api);
@@ -195,8 +206,8 @@ export const preloadFonts = async (
  * so each brand's mode also loads the pair it resolves to: its family twin's value with its cut twin's value, in that
  * brand's mode.
  */
-export const brandFamilyFaces = (brand: readonly VarCollectionPlan[], text: TextStylePlan): FontName[] =>
-  brandFacesByBrand(brand, text).map(({ family, style }) => ({ family, style }));
+export const brandFamilyFaces = (brand: readonly VarCollectionPlan[], text: TextStylePlan): (FontName & { transient?: true })[] =>
+  brandFacesByBrand(brand, text).map(({ family, style, transient }) => ({ family, style, ...(transient ? { transient } : {}) }));
 
 /**
  * EVERY MODE'S OWN FAMILY (#5376): a family row a text style binds (`fontFamilyVar`) can hold another family in another
