@@ -459,7 +459,7 @@ export const mountComponentsLevers = (hostEl: HTMLElement, cleanups: (() => void
     if (!catalog.length) {
       parts.push(hook(h('p', 'p3-sub p3-cp-empty', GROUPS_COPY.noCatalog), 'components-no-catalog'));
     } else {
-      parts.push(hook(h('p', 'p3-intro', present() ? GROUPS_COPY.introPlugin(catalog.length) : GROUPS_COPY.intro(catalog.length)), 'components-intro'));
+      parts.push(hook(h('p', 'p3-intro', present() ? GROUPS_COPY.introPlugin : GROUPS_COPY.intro), 'components-intro'));
       let hits = 0;
       // #3129 R2: the shared settings are a tier of their own, above the components', captioned as the tiers are.
       if (sharedMatches(q)) { parts.push(settingsTier); if (q) hits++; }

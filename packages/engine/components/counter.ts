@@ -278,7 +278,7 @@ export const counter: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
-          'the stepper buttons — each is a <button type="button" tabindex="-1"> (APG), out of the Tab order because the arrow keys do the same job, and still reached by pointer, touch and voice. They are not aria-hidden: the ARIA Authoring Practices spin button example keeps such buttons in the accessibility tree, so pointer and touch users of assistive technology can still find them by name. Each has aria-controls pointing at the value and an accessible name from decrementLabel and incrementLabel. A press does not move focus. At a limit the button takes aria-disabled="true", not native disabled, so it stays in the accessibility tree, and a press does nothing.',
+          'the stepper buttons — each is a <button type="button" tabindex="-1"> (APG), out of the Tab order because the arrow keys do the same job, and still reached by pointer, touch and voice. They are not aria-hidden: the ARIA Authoring Practices spin button example keeps such buttons in the accessibility tree, so pointer and touch users of assistive technology can still find them by name. Each has aria-controls pointing at the value and an accessible name from decrementLabel and incrementLabel. A press does not move focus. At a limit the button takes aria-disabled="true", not native disabled, and a press does nothing.',
       },
       {
         class: 'announcement',

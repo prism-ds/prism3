@@ -9204,6 +9204,27 @@ arm: {
   ok(gapPx.length === 7 && narrow.length === 0,
     `tag group spacing is at least 8px in all ${gapPx.length} builds${narrow.length ? ` — ${narrow.map(([b, px]) => `${b} ${px ?? 'unresolved'}`).join('; ')}` : ''}`);
 
+  // NATIVE DISABLED STAYS IN THE ACCESSIBILITY TREE (#4372). A natively disabled button leaves the tab order but is still
+  // in the accessibility tree, exposed as disabled, so no def's `disabled` prop, and no shipped line, may say it leaves the tree.
+  {
+    const strings = (v: unknown): string[] => typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
+    const stray: string[] = [];
+    let disabledProps = 0;
+    for (const d of componentDefs) {
+      const p = d.props.find((x) => x.name === 'disabled');
+      if (p) { disabledProps++; if (/accessibility tree/.test(p.description)) stray.push(`${d.id} disabled prop`); }
+      for (const text of strings(d)) {
+        const nativeDisabled = /(?<![-\w])disabled\b/.test(text);
+        for (const sentence of text.split(/(?<=[.;])\s+/)) {
+          // A string about native disabled may not say a control leaves the tree, or contrast it as the one that "stays" there.
+          if ((nativeDisabled && /\b(leaves?|removes?|out of|exits?|drops?)\b[^.;]*accessibility tree/.test(sentence))
+            || /native disabled,? so it (stays|remains|keeps)[^.;]*accessibility tree/.test(sentence)) stray.push(`${d.id}: ${sentence.slice(0, 80)}`);
+        }
+      }
+    }
+    ok(disabledProps >= 4 && stray.length === 0, `#4372 native disabled: no def says it removes a control from the accessibility tree (${disabledProps} disabled props read; ${stray.join(' | ') || 'none'})`);
+  }
+
   // FIELD MESSAGE STATUS PREFIX (#4003, owner decision Q-4003 A, 2026-12-17). The status icon is aria-hidden, so the def owes
   // a visually hidden prefix per non-default status, each a translatable prop default. The words are the owner's, typed here.
   {
