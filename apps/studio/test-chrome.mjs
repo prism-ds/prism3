@@ -8446,7 +8446,7 @@ ok(STATUS.ok.every((x) => /^#[0-9a-f]{6}$/.test(x)) && STATUS.bad.every((x) => /
 /** #3335: the set cards' separation, the settings rhythm's section (#3337, space-200), typed here. */
 const CARD_GAP_MIN = 16;
 /** QA-I8, APPROVED verbatim: the switch's label and its caption in each state. */
-const DISABLED_COPY = { label: 'Full contrast', on: 'Disabled controls keep full contrast.', off: 'Disabled controls dim to the contrast you pick.', tip: 'Full contrast keeps disabled text at 4.5:1. Off, it dims to the contrast you set, at least 3:1.' };
+const DISABLED_COPY = { label: 'Full contrast', on: 'Disabled controls keep full contrast.', off: 'Disabled controls dim to the contrast you pick.', tip: 'Full contrast keeps disabled text at 4.5:1. Off, it dims to the contrast you set, at least 3:1.', pluginTip: 'Full keeps disabled text at 4.5:1; Reduced dims it to the contrast you set, at least 3:1.' };
 /** QA-I8: the two values the segmented control it replaces wrote, the manifest's option values, literal. */
 const DISABLED_WRITES = { on: 'full', off: 'reduced' };
 /** Every badge mark in the Interactive preview: its computed color, whether it marks a miss, and the composited
@@ -8629,6 +8629,15 @@ const ratioHex = (a, b) => { const [x, y] = [lumHex(a), lumHex(b)].sort((p, q) =
   } catch (e) {
     ok(false, `S5.3 levers: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
+  // #4855: the plugin keeps the manifest's Full and Reduced tip; only the web host speaks to the switch.
+  const figTip = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(figTip.page, 'color-contrast');
+    const t = await figTip.page.evaluate(() => document.querySelector('[data-p3="disabled-full-switch"]')?.closest('.p3-lever')?.querySelector('.p3-tip-text')?.textContent ?? null);
+    ok(t === DISABLED_COPY.pluginTip, `#4855: figma: the Disabled switch's ⓘ keeps the plugin's Full and Reduced tip: "${DISABLED_COPY.pluginTip}" (${JSON.stringify(t)})`);
+  } catch (e) {
+    ok(false, `#4855 figma: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await figTip.ctx.close(); }
 }
 // QA-I2 on every page lightness: Page swept down prism3's neutral ladder in Light, through the mid-grays where neither
 // chrome theme's icon color reaches 3:1. THE ORACLE is the render (each mark's computed color and the composited
