@@ -34,7 +34,7 @@
 import type { BrandInput, BrandInputAuthored, ModeLevers, Role, SurfaceMode } from './theme-types';
 import { ALL_MODES } from './theme-types';
 import type { TypeGroup, TypographyInput, WeightRoleName } from './theme-type';
-import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, TYPE_WEIGHTS_DEFAULT, WEIGHT_ROLE_DEFAULT, PER_MODE_SIZE_GROUPS } from './theme-type';
+import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, TYPE_WEIGHTS_DEFAULT, WEIGHT_ROLE_DEFAULT, WEIGHT_ROLE_ORDER, PER_MODE_SIZE_GROUPS } from './theme-type';
 import { BUILTIN_CURVES, EASING_ROLE_DEFAULTS, buildMotion, fileDurationSteps, snapToStep, type MotionPersonality } from './theme-motion';
 import { resolveHexAnchors } from './hex-anchors';
 import { resolveVocabulary } from './vocabulary';
@@ -311,7 +311,12 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   // than at Aurora's `max`, 900, a weight its face lacks. A role no category places, or whose categories ask for two
   // different numbers, keeps the second brand's number for the role itself, and a conflict is named in `dropped`.
   const numI = (r: WeightRoleName): number => yI.weightRoles?.[r] ?? WEIGHT_ROLE_DEFAULT[r];
-  const rolesOf = (y: TypographyInput, g: TypeGroup): readonly WeightRoleName[] => y.weights?.[g] ?? TYPE_WEIGHTS_DEFAULT[g];
+  // Lightest to heaviest is `WEIGHT_ROLE_ORDER`, not the authored order: the engine reads a category's list in any order (a brand
+  // may write `[strong, default]`), so each list is sorted before the two are zipped by place.
+  const rolesOf = (y: TypographyInput, g: TypeGroup): readonly WeightRoleName[] => {
+    const list = y.weights?.[g] ?? TYPE_WEIGHTS_DEFAULT[g];
+    return WEIGHT_ROLE_ORDER.filter((r) => list.includes(r));
+  };
   const placed = new Map<WeightRoleName, Map<number, TypeGroup[]>>();
   for (const g of TYPE_GROUPS as readonly TypeGroup[]) {
     if (yH.families?.[g] === null || (g === 'code' && !yH.families?.code)) continue;   // a category the file doesn't ship

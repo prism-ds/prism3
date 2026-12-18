@@ -7112,6 +7112,20 @@ arm: {
     ok((lv?.max ?? 700) === 700 && built === 'built',
       `#5518 a file whose headings ship 'max' takes Aurora's heading weight, 700, on 'max' in aurora-light, and builds (max ${lv?.max ?? 'inherited 700'}; ${built})`);
   }
+  // #5518: the places are WEIGHT_ROLE_ORDER's, not the authored order. Two brands that ship the same roles see no change
+  // whichever order each writes its list in: aurora's `[strong, default]` is `[default, strong]`. Unsorted, the zip swapped them
+  // and aurora's regular text drew bold. Typed here (docs/34): the lever and the empty `dropped`, as the same order gives.
+  {
+    const cats = ['display', 'title', 'body', 'caption', 'eyebrow'] as const;
+    const wOf = (roles: readonly string[]) => Object.fromEntries(cats.map((g) => [g, [...roles]]));
+    const withWeights = (b: BrandInput, roles: readonly string[]) => ({ ...b, typography: { ...b.typography, weights: { ...b.typography?.weights, ...wOf(roles) } } }) as BrandInput;
+    const hostW = withWeights(ex.harbor as BrandInput, ['default', 'strong']);
+    const same = addBrandAsModes(hostW, withWeights(ex.aurora as BrandInput, ['default', 'strong']));
+    const flipped = addBrandAsModes(hostW, withWeights(ex.aurora as BrandInput, ['strong', 'default']));
+    const wFlip = (flipped.input.modeLevers as any)?.['aurora-light']?.weights;
+    ok(JSON.stringify(wFlip) === JSON.stringify((same.input.modeLevers as any)?.['aurora-light']?.weights) && !flipped.dropped.some((d) => d.field.startsWith('typography.weights.')),
+      `#5518 the same roles in a different authored order carry as the same order does, with nothing named (${JSON.stringify(wFlip)}; ${JSON.stringify(flipped.dropped.map((d) => d.field).filter((f) => f.startsWith('typography.weights.')))})`);
+  }
   // Q5 A over both brands' fields: prism3 sets `outlineInteraction: none` and harbor leaves it at the default, so the
   // new modes take the file's value, and that is named (it deletes a role harbor has on its own).
   ok(hb.dropped.some((d) => d.field === 'outlineInteraction' && d.kept === "the file's value"),
