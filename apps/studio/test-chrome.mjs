@@ -11081,6 +11081,15 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     await typeEdit('caption sm back', EXTRA('caption', 'sm'), 'Scale');
     await typeEdit('a link tick', '[data-p3="link-cell"][data-group="eyebrow"]', 'Weights and styles');
     await typeEdit('the same tick back', '[data-p3="link-cell"][data-group="eyebrow"]', 'Weights and styles');
+    // #5533: a type sample line the fit draws smaller. The fit ran in the observer, at the next frame's layout, so the reveal
+    // that measured in the edit read the line at its own size, taller, and landed off its target once it shrank: CI's
+    // DM Sans Bold at 160px did that at 1280 (#5384). The list is narrowed here so a line is fitted on every runner; the
+    // premise checks one line says both sizes. Mutation: `fitTypeSamplesNow()` dropped from `revealEdit` → these, by name.
+    await page.addStyleTag({ content: '[data-p3="preview-body"] .tsm-list{max-width:240px}' });
+    await typeEdit('the type scale, a sample line fitted (#5533)', '[data-p3="type-scale-compact"]', 'Scale');
+    const fitted5533 = await page.evaluate(() => [...document.querySelectorAll('[data-p3="type-sample-size"]')].filter((n) => !n.hidden && n.textContent).length);
+    ok(fitted5533 > 0, `#5533 premise: with the sample list at 240px, a type sample line is fitted and says both sizes (${fitted5533} lines)`);
+    await typeEdit('the type scale back, a sample line fitted (#5533)', '[data-p3="type-scale-default"]', 'Scale');
     // Focusing a Type lever, and opening a picker, are not edits: the preview stays where it is.
     await setTop('preview-body', 0);
     await hooks.click(page.locator('[data-p3="weight-pick"][data-role="strong"]'));

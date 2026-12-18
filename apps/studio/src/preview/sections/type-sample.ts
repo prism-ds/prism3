@@ -139,12 +139,23 @@ export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground
   // that arrives late draws its words wider or narrower than the fallback measured). A list taken out of the page reads 0
   // wide once, and the observer and listener go with it.
   const refit = (): void => {
-    if (!list.isConnected) { ro.disconnect(); document.fonts?.removeEventListener('loadingdone', refit); return; }
+    if (!list.isConnected) { ro.disconnect(); document.fonts?.removeEventListener('loadingdone', refit); live.delete(refit); return; }
     const room = list.clientWidth - 1;
     for (const f of fits) f(room);
   };
   const ro = new ResizeObserver(refit);
   ro.observe(list);
   document.fonts?.addEventListener('loadingdone', refit);
+  live.add(refit);
   return sec;
+};
+
+/** Every type sample's refit, while its list is in the page (#5533). */
+const live = new Set<() => void>();
+
+/** #5533: fit every type sample in the page now, before a reader measures the layout. The observer fits a rebuilt list
+ *  only at the next frame's layout, so a reveal that measures in the edit itself (`revealEdit`) read each fitted line at
+ *  its own size, taller, and landed off its target once the fit shrank it. A list gone from the page drops out. */
+export const fitTypeSamplesNow = (): void => {
+  for (const f of [...live]) { f(); }
 };
