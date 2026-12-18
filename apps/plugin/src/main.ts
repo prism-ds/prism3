@@ -18,6 +18,7 @@
  * Compiled under `tsconfig.main.json` (plugin-typings, `lib` WITHOUT `dom`), so any accidental
  * `document`/`window` reference is a COMPILE error — the two-context split is enforced by types.
  */
+import { movedSetsOf, type MarkNode } from './set-moved';
 import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem } from './apply-summary';
 import { ENGINE_VERSION, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
@@ -1450,7 +1451,7 @@ const readPresent = (onPage?: (done: number, total: number) => void): Promise<Fi
     const { paneled, any } = panelCensus(found, frames);
     // #2956: the sets whose updates are off, read off each set node the search found, by def id.
     const off = offOf(found, ids);
-    const out: FileRead = { ids, nodes: found.nodes, kinds: found.kinds, paneled, off };
+    const out: FileRead = { ids, nodes: found.nodes, kinds: found.kinds, names: found.names, frames, paneled, off };
     if (gen === presentGen) { presentCache = ids; panelCache = paneled; offCache = off; lastRead = out; }
     legacyHasPanels = any;
     watchSets();
@@ -1462,9 +1463,26 @@ const readPresent = (onPage?: (done: number, total: number) => void): Promise<Fi
   return read;
 };
 /** `kinds[i]` is `nodes[i]`'s type, read once, in the turn its page was searched (#3301). */
-type FileRead = { ids: string[]; nodes: readonly SearchNode[]; kinds: readonly string[]; paneled: string[]; off: Record<string, UpdatesOff> };
+type FileRead = { ids: string[]; nodes: readonly SearchNode[]; kinds: readonly string[]; names: readonly string[]; frames: readonly SearchNode[]; paneled: string[]; off: Record<string, UpdatesOff> };
 /** #2956: each present def whose set carries the "Updates off" mark (`updates-off.ts`), from the read's own nodes: a set
  *  under its def id or an id the def was renamed from. A single-component def has no set node, so never reads off. */
+/** #5012 (Q5012.1 B): the present sets moved away from their labels, backdrop or usage panel (`set-moved.ts`), read
+ *  afresh from a read's own nodes: each set's mark and its anchor, looked up by id, and the live panels the census
+ *  collected. Asked by the read and by each badge recount, so a set dragged after the read is seen by the next recount
+ *  with no page load. Never throws: an unreadable read finds nothing moved. */
+const movedNow = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'names' | 'frames'>): Promise<string[]> => {
+  try {
+    const sets = new Map<string, SearchNode>();
+    read.nodes.forEach((n, i) => { if (read.kinds[i] === 'COMPONENT_SET' && !sets.has(read.names[i])) sets.set(read.names[i], n); });
+    const byDef = new Map<string, MarkNode>();
+    for (const id of read.ids) {
+      const node = [id, ...formerDefIds(id)].map((x) => sets.get(x)).find((x) => x !== undefined);
+      if (node) byDef.set(id, node as MarkNode);
+    }
+    const panels = livePanelsOf(read.frames as readonly PNode[]).map(({ node, tag }) => ({ node: node as MarkNode, set: tag.set }));
+    return await movedSetsOf(byDef, panels, async (id) => (await figma.getNodeByIdAsync(id)) as unknown as MarkNode | null);
+  } catch { return []; }
+};
 const offOf = (found: Pick<Found, 'nodes' | 'kinds' | 'names'>, ids: readonly string[]): Record<string, UpdatesOff> => {
   const sets = new Map<string, SearchNode>();
   found.nodes.forEach((n, i) => { if (found.kinds[i] === 'COMPONENT_SET' && !sets.has(found.names[i])) sets.set(found.names[i], n); });
@@ -1877,7 +1895,9 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
     // #4809: a set the census found with no panel is the Usage panels group's, not Due for its panel format.
-    const due = await timed('due (file)', () => dueOf(ledger, present, now, print, read.off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : []));
+    // #5012 (Q5012.1 B): the sets moved away from their furniture, from the read's own nodes.
+    const moved = await movedNow(read);
+    const due = await timed('due (file)', () => dueOf(ledger, present, now, print, read.off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved));
     // #3308 (Q3308.3 A): what Update file's run would build first for the usage panels, read from the same search.
     const docBlockLacks = findDocBlock({ root: rootOver(read) } as unknown as PanelApi) ? null : DOC_BLOCK_DEFS.filter((id) => !present.includes(id));
     // #3467 (Q3 A, Q4 A): what Set up file owns and the file lacks, beside `setUp`, which is unchanged (P8). Update file
@@ -1953,7 +1973,11 @@ const themeDiffers = (input: BrandInput | undefined): boolean => !!input && them
 const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void> => {
   try {
     const cached = presentCache !== null && panelCache !== null && offCache !== null ? { ids: presentCache, paneled: panelCache, off: offCache } : null;
-    const { ids: present, paneled, off } = cached ?? await readPresent();
+    const read = cached && lastRead ? lastRead : cached ? null : await readPresent();
+    const { ids: present, paneled, off } = cached ?? read!;
+    // #5012: read afresh each recount from the last read's nodes, so a set dragged since is counted (a move does not
+    // drop the cached sets, `movesSets`: the move is read here instead, with no page load).
+    const moved = read ? await movedNow(read) : [];
     // #3137 Q3137.3 A: the panels switch is read each time (one root read), so turning it on recounts with no page load;
     // the census is the last read's (`panelCache`), kept beside its sets.
     const unpaneled = unpaneledNow(present, paneled);
@@ -1965,7 +1989,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
     const theme = themeDiffers(input);
-    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : []), queued: queuedFor(present), ...unpaneled });
+    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled });
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }
@@ -3034,7 +3058,7 @@ const dispatch = createDispatcher({
     let lastBuilt: string | null = null;
     try {
       const { ledger, present, due } = await ledgerDue();
-      const why = { definition: 'definition moved', engine: 'engine moved', executor: 'executor moved', panel: 'panel format moved', description: 'description moved' } as const satisfies Record<DueReason, string>;
+      const why = { definition: 'definition moved', engine: 'engine moved', executor: 'executor moved', panel: 'panel format moved', description: 'description moved', moved: 'set moved from its furniture' } as const satisfies Record<DueReason, string>;
       sets = {
         present: present.length,
         due: Object.entries(due).flatMap(([set, d]) => d.state === 'due' ? [{ set, why: why[d.reason] }] : []),

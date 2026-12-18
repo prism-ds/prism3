@@ -70,6 +70,7 @@
  * HELD FOR THE OWNER: `PANEL_GAP`, `PANEL_PAD`, `SECTION_GAP`, `MODE_GAP`, the panel's name, and every sentence this
  * file writes (DRAFT wording). `PANEL_WIDTH` and `THEMING_ROW_MAX` are the owner's (#2970 Q1 A, Q2 A).
  */
+import { markAnchor } from './set-moved';
 import { docSections, partName, type DocSection, type DocSectionId, type ComponentDef, componentDefs, CANVAS_FURNITURE } from '@prism3/engine/components';
 import { leadOf, leafForDef } from './file-taxonomy';
 import { isTemplateSet, REGULAR, SEMIBOLD, solid } from './file-components';
@@ -1889,6 +1890,7 @@ export const drawDocPanel = async (
     // Recorded, so the dry run does not list it as due again until the spot is clear (`docPanelBlockers`).
     writeBlocked(parent, String(set.id ?? ''), { h: panel.height ?? 0, w: panel.width ?? PANEL_WIDTH, plan: plan.hash });
     panel.remove?.();
+    markAnchor(set, 'panel', null);
     out.sections = [];
     delete out.marked;
     const hit = hits[0];
@@ -1907,6 +1909,8 @@ export const drawDocPanel = async (
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINE, firstLineKey(api));
   panel.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(panel));
   out.drawn = true;
+  // #5012 (Q5012.1 B): the panel is the set's panel anchor (`set-moved.ts`), so the file read sees the set moved away.
+  markAnchor(set, 'panel', panel);
 
   // THE EDITED PANELS, KEPT ASIDE: renamed, retagged, and moved below everything in the panel's column on this parent.
   const below = (n: PNode): void => {
