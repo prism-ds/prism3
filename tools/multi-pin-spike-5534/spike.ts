@@ -119,10 +119,16 @@ const offFamily = (pin: OKLCH, base: OKLCH) => {
 };
 
 // ---------- pin intake ----------
-const mkPin = (name: string, h: string, stepRule: 'auto' | 'lstar'): Pin => {
+/** Rule R: the nearest step of the base-only ramp by L* (white 100 and black 0 count as candidates, as -0 / -999). */
+const snapRamp = (L: number, ramp: { num: number; rgb: RGB }[]) => {
+  const cands = [{ n: -0.5, L: 100 }, ...ramp.map((s) => ({ n: s.num, L: Lstar(s.rgb) })), { n: -999, L: 0 }];
+  const best = cands.reduce((b, c) => (Math.abs(L - c.L) < Math.abs(L - b.L) ? c : b));
+  return best.n;
+};
+const mkPin = (name: string, h: string, stepRule: 'auto' | 'lstar' | 'ramp', ramp?: { num: number; rgb: RGB }[]): Pin => {
   const rgb = hexToRgb(h), oklch = storedOklch(rgbToOklch(rgb)), L = Lstar(rgb);
   const w = weightOf(snapTarget(L));
-  const stepNum = stepRule === 'auto' ? autoPlaceStep(oklch.l) : (stepForWeight(w) ?? -w);
+  const stepNum = stepRule === 'auto' ? autoPlaceStep(oklch.l) : stepRule === 'ramp' ? snapRamp(L, ramp!) : (stepForWeight(w) ?? (w === 0 ? -0.5 : -999));
   return { name, hex: h, oklch, L, stepNum };
 };
 
@@ -206,11 +212,15 @@ for (const set of SETS) {
   p(`## ${set.name}`);
   p('');
   const all = [set.base, ...set.extras].map((h, i) => mkPin(i === 0 ? 'base' : `extra${i}`, h, i === 0 ? 'auto' : 'lstar'));
-  p('| pin | hex | OKLCH L, C, h | L* | Univers target → step | today autoPlace | Δh° vs base | ΔH (OKLab) | off-family ΔE00 |');
-  p('|---|---|---|---|---|---|---|---|---|');
+  const base0 = multiRamp([all[0]!]);
+  const allR = [all[0]!, ...set.extras.map((h, i) => mkPin(`extra${i + 1}`, h, 'ramp', base0))];
+  const allBT = all.map((x, i) => (i === 0 ? mkPin('base', x.hex, 'lstar') : x));
+  p('| pin | hex | OKLCH L, C, h | L* | rule T: Univers target → step | rule R: nearest ramp step | today autoPlace | Δh° vs base | ΔH (OKLab) | off-family ΔE00 |');
+  p('|---|---|---|---|---|---|---|---|---|---|');
   for (const x of all) {
     const t = snapTarget(x.L);
-    p(`| ${x.name} | ${x.hex} | ${f3(x.oklch.l)}, ${f3(x.oklch.c)}, ${f1(x.oklch.h)} | ${f2(x.L)} | ${t} → ${stepKey(weightOf(t))} | ${stepKey(autoPlaceStep(x.oklch.l))} | ${x.name === 'base' ? '—' : f1(dh(x.oklch.h, all[0]!.oklch.h))} | ${x.name === 'base' ? '—' : f3(dHok(x.oklch, all[0]!.oklch))} | ${x.name === 'base' ? '—' : f1(offFamily(x.oklch, all[0]!.oklch))} |`);
+    const rr = snapRamp(x.L, base0);
+    p(`| ${x.name} | ${x.hex} | ${f3(x.oklch.l)}, ${f3(x.oklch.c)}, ${f1(x.oklch.h)} | ${f2(x.L)} | ${t} → ${stepKey(weightOf(t))} | ${rr < 0 ? (rr === -999 ? 'black' : 'white') : stepKey(rr)} | ${stepKey(autoPlaceStep(x.oklch.l))} | ${x.name === 'base' ? '—' : f1(dh(x.oklch.h, all[0]!.oklch.h))} | ${x.name === 'base' ? '—' : f3(dHok(x.oklch, all[0]!.oklch))} | ${x.name === 'base' ? '—' : f1(offFamily(x.oklch, all[0]!.oklch))} |`);
   }
   p('');
   const unpinned = multiRamp([all[0]!]);
@@ -243,6 +253,16 @@ for (const set of SETS) {
     p('');
     p(`Ramp: ${ramp.map((s) => (s.pinned ? `**${s.key} ${s.hex}**` : `${s.key} ${s.hex}`)).join(' · ')}`);
     p('');
+    // rule R and rule T-for-the-base-too, summarised
+    for (const [lbl, src] of [['rule R (nearest ramp step)', allR], ['rule T for base and extras (base re-placed by L*)', allBT]] as const) {
+      const ps = src.slice(0, k + 1), vv = validate(set.palette, ps);
+      const pl = ps.filter((x) => x.stepNum > 0), un = pl.filter((x, i) => pl.findIndex((y) => y.stepNum === x.stepNum) === i);
+      const r2 = multiRamp(un), u2 = multiRamp([ps[0]!]);
+      const mv = r2.map((s, i) => (s.pinned ? 0 : Math.abs(Lstar(s.rgb) - Lstar(u2[i]!.rgb))));
+      const nf = contracts(r2).filter((x) => !contracts(u2).includes(x));
+      p(`- ${lbl}: steps ${ps.map((x) => (x.stepNum > 0 ? stepKey(x.stepNum) : 'none')).join(', ')}; pin ΔL* vs its unpinned step ${ps.slice(1).map((x) => (x.stepNum > 0 ? f2(x.L - Lstar(at(u2, x.stepNum).rgb)) : '—')).join(', ')}; largest unpinned-step shift ${f2(Math.max(...mv))} L*; ${vv.length ? 'refused: ' + vv.map((x) => x.code).join(', ') : 'accepted'}; new contract failures: ${nf.length ? nf.join('; ') : 'none'}.`);
+    }
+    p('');
   }
 }
 
@@ -267,9 +287,10 @@ probe('hue too far: an orange in a blue palette', 'primary', ['#0057B8', '#F28C2
 probe('hue too far: a teal in a blue palette', 'primary', ['#0057B8', '#00A3A1']);
 probe('two pins want the same step', 'primary', ['#0057B8', '#6FA8DC', '#73A5E0']);
 probe('a pin collides with the base', 'primary', ['#0057B8', '#0A5BB5']);
-probe('a pin on 500 that breaks the pivot', 'primary', ['#2E7D32', '#3D7FD1']);
+probe('a pin on 500 that breaks the pivot', 'primary', ['#0057B8', '#4B7BBE']);
+probe('base placed by today\'s rule, extra by L*: order break', 'primary', ['#D6002A', '#DC1030']);
 probe('a pin on 500 inside the pivot window', 'primary', ['#0057B8', '#5577A8']);
-probe('a pin that snaps to white', 'neutral', ['#767676', '#FBFBFB']);
+probe('a pin that snaps to white', 'neutral', ['#767676', '#FEFEFE']);
 probe('a pin that snaps to black', 'neutral', ['#767676', '#050505']);
 probe('more than the cap', 'primary', ['#0057B8', '#D6E6F7', '#5B9BE0', '#003B7A', '#1A2F5A']);
 // gamut: only an OKLCH-authored pin can be out of gamut
@@ -296,14 +317,14 @@ probe('more than the cap', 'primary', ['#0057B8', '#D6E6F7', '#5B9BE0', '#003B7A
 p('');
 
 // ======================= hue-threshold sweep =======================
-p('## Hue threshold data: off-family ΔE00 as a pin rotates away from the base hue');
+p('## Hue threshold data: off-family ΔE00 as a pin (the palette\'s own color at OKLCH L +0.08) rotates away from the base hue');
 p('| base | Δh 5° | 10° | 15° | 20° | 30° | 45° | 60° |');
 p('|---|---|---|---|---|---|---|---|');
 for (const b of ['#0057B8', '#D6002A', '#2E7D32', '#F2C500', '#767676', '#8A8178']) {
   const o = storedOklch(rgbToOklch(hexToRgb(b)));
   const row = [5, 10, 15, 20, 30, 45, 60].map((d) => {
     // the pin: the base's own color one step lighter (L* −10), rotated d°, chroma clamped to gamut
-    const l = o.l + 0.08, h = (o.h + d) % 360, c = Math.min(o.c, maxChroma(l, h));
+    const l = o.l + 0.08, h = (o.h + d) % 360, c = Math.min(chromaForL(l, o.h, o.c, o.l, 0.975, 0.16), maxChroma(l, h));
     return f1(offFamily({ l, c, h }, o));
   });
   p(`| ${b} (C ${f3(o.c)}) | ${row.join(' | ')} |`);
