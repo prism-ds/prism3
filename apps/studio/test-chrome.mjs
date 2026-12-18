@@ -15175,7 +15175,7 @@ for (const host of ['web', 'figma']) {
       await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'aurora' }));
       await hooks.need(page, '[data-p3="start-guard-discard"]');
       await one('Discard', '[data-p3="start-guard-discard"]', false);
-      ok(['outline', 'filled', 'text'].every((a) => seen.includes(a)) && seen.length === 5,
+      ok(['outline', 'filled', 'text'].every((a) => seen.includes(a)) && seen.length === 4,
         `${where}: every appearance the chrome uses was read disabled: outline, filled (twice, Discard among them) and text — read ${JSON.stringify(seen)}`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
