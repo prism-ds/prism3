@@ -432,7 +432,7 @@ $extensions:
           type: boolean
           default: false
           required: false
-          description: "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order and the accessibility tree. Prefer isInactive for anything relevant-but-blocked."
+          description: "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order. Prefer isInactive for anything relevant-but-blocked."
         - name: href
           type: string
           required: false

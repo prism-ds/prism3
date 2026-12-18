@@ -537,18 +537,22 @@
         "center",
         "end",
         "full"
+      ],
+      "title": [
+        "both",
+        "description",
+        "none",
+        "title"
       ]
     },
-    "members": 16,
+    "members": 64,
     "properties": {
       "body": "SLOT",
       "dividers": "BOOLEAN",
       "header": "BOOLEAN",
       "↳ close": "BOOLEAN",
-      "↳ description": "BOOLEAN",
       "↳ description text": "TEXT",
-      "↳ show title": "BOOLEAN",
-      "↳ title": "TEXT"
+      "↳ title text": "TEXT"
     }
   },
   "divider": {

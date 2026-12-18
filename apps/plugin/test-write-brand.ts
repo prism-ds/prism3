@@ -298,11 +298,12 @@ const main = async () => {
     ok(r2?.ok === true, `G: on a fresh file the paste path's capacity step passes (${J(r2 && { ok: r2.ok, threw: r2.threw })})`);
     // #5355: the same step reports the added brands' fonts this Figma lacks, and only theirs, as a warning that never sets `ok`.
     // The brand, family and cuts are typed here (docs/34); prism3's own faces are installed, so the own brand is left out.
-    // #5204: Brand B's italic heading cut (its display/title twin) is one of the cuts, so it is named with Regular.
+    // #5204: Brand B's italic heading cut (its display/title twin) is the cut it draws. #5526: the display styles' base
+    // cut, Regular, has that twin, so Brand B never draws Clash Display Regular, and it is not named.
     const noClash = fileFor([prism3]);
     noClash.faces = noClash.faces.filter((x: any) => x.family !== 'Clash Display');
     const r3 = cap ? await new AsyncFunction('figma', cap.js)(noClash) : null;
-    ok(r3?.ok === true && JSON.stringify(r3.brandFonts) === JSON.stringify([{ brand: 'brand-b', family: 'Clash Display', styles: ['Regular', 'Italic'] }]),
+    ok(r3?.ok === true && JSON.stringify(r3.brandFonts) === JSON.stringify([{ brand: 'brand-b', family: 'Clash Display', styles: ['Italic'] }]),
       `#5355 G: without Clash Display the paste path's capacity step reports brand-b's missing family and cut, and ok stays true (${J(r3 && { ok: r3.ok, brandFonts: r3.brandFonts, threw: r3.threw })})`);
   }
 
@@ -336,13 +337,55 @@ const main = async () => {
 
     // #5355: every brand's families and cuts are checked against this Figma before the write, named with the brand, and the
     // theme is still written. The brand, family, cuts and line are typed here (docs/34), the cuts read off the text plan
-    // and, since #5204, Brand B's italic cut twin.
-    const GAP = [{ brand: 'brand-b', family: 'Clash Display', styles: ['Regular', 'Italic'] }];
-    const LINE = "⚠ brand-b uses fonts this Figma doesn't have: Clash Display (Regular, Italic). Text in brand-b shows Figma's missing-font state until they're installed. The theme was still written";
+    // and, since #5204, Brand B's italic cut twin. #5526: only the cut Brand B draws, Italic; the base cut, Regular, has
+    // that twin, so it is loaded (arm F above) but not named.
+    const GAP = [{ brand: 'brand-b', family: 'Clash Display', styles: ['Italic'] }];
+    const LINE = "⚠ brand-b uses a font this Figma doesn't have: Clash Display (Italic). Text in brand-b shows Figma's missing-font state until it's installed. The theme was still written";
     ok(JSON.stringify(display) === '["Regular"]' && r2.guarded.ok && JSON.stringify(r2.brandFonts) === JSON.stringify(GAP) && JSON.stringify(brandFontGapLines(r2.brandFonts)) === JSON.stringify([LINE]),
       `#5355 F: without Clash Display, Apply Theme names brand-b's missing family and cuts, and still writes (${J(r2.brandFonts)}, ${J(brandFontGapLines(r2.brandFonts))})`);
     ok(r1.guarded.ok && JSON.stringify(r1.brandFonts) === '[]',
       `#5355 F: with every brand's fonts installed, nothing is named (${J(r1.brandFonts)})`);
+    // #5526: the family is here with only the cut Brand B draws. Clash Display in Italic alone: Brand B's display resolves
+    // to Italic (its cut twin), so nothing is named. Before #5526 the base cut, Regular, was crossed with Brand B's family
+    // and named, a face Brand B never draws. Typed here (docs/34): the faces kept and the empty result.
+    const italicOnly = new FileShim();
+    italicOnly.faces = [...without.faces, { family: 'Clash Display', style: 'Italic' }];
+    const r5 = await apply(prism3, italicOnly);
+    ok(r5.guarded.ok && JSON.stringify(r5.brandFonts) === '[]',
+      `#5526 F: with Clash Display in Italic only, the cut Brand B draws, nothing is named (${J(r5.brandFonts)})`);
+    // The preload's own report names it too unless the transient face loads unreported: its failed load must land in
+    // `crossedMisses`, not `unavailable` (the run summary's typeface-unavailable note reads that list). Typed here (docs/34).
+    ok(!r5.pf.unavailable.some((u: { face: string }) => u.face === 'Clash Display|Regular') && r5.pf.crossedMisses > 0,
+      `#5526 F: the preload does not report the transient Clash Display Regular as unavailable (${J(r5.pf.unavailable)}, crossedMisses ${r5.pf.crossedMisses})`);
+    const italicOnlyPaste = fileFor([prism3]);
+    italicOnlyPaste.faces = [...italicOnlyPaste.faces.filter((x: any) => x.family !== 'Clash Display'), { family: 'Clash Display', style: 'Italic' }];
+    const { themeScripts: ts5526, number: n5526 } = await import('./mcp-paste');
+    const cap5526 = n5526(ts5526(prism3)).find((x) => x.label === 'capacity');
+    const r6 = cap5526 ? await new (Object.getPrototypeOf(async () => {}).constructor)('figma', cap5526.js)(italicOnlyPaste) : null;
+    ok(r6?.ok === true && r6.brandFonts === undefined,
+      `#5526 G: the paste path's capacity step names nothing for the same file (${J(r6 && { ok: r6.ok, brandFonts: r6.brandFonts, threw: r6.threw })})`);
+    // #5526: the paste path's own preload report. Each paste step that carries the brand's faces hands them to the preload with
+    // the `transient` mark, so the base cut Brand B never draws loads unreported there too: no step's `fonts.unavailable` names it.
+    const pasteFonts: { face: string }[] = [];
+    let pasteFontReports = 0;
+    for (const sc of n5526(ts5526(prism3))) {
+      const rs = await new (Object.getPrototypeOf(async () => {}).constructor)('figma', sc.js)(italicOnlyPaste);
+      if (rs?.fonts) { pasteFontReports++; pasteFonts.push(...rs.fonts.unavailable); }
+    }
+    ok(pasteFontReports > 0 && !pasteFonts.some((u) => u.face === 'Clash Display|Regular'),
+      `#5526 H: the paste's font preload does not name the transient Clash Display Regular as unavailable (${pasteFontReports} reports, ${J(pasteFonts)})`);
+    // A real face with the same key as a transient one still names it: the transient mark never silences a drawn face. Typed here (docs/34).
+    {
+      const { preloadFonts } = await import('./src/preload-fonts');
+      const { fontPreloadApiOf } = await import('./src/theme-ports');
+      const host = new FileShim();
+      host.faces = host.faces.filter((x: any) => x.family !== 'Clash Display');
+      const { themePlans } = await import('./src/apply-theme');
+      const plan = themePlans(prism3).textPlan;
+      const pf = await preloadFonts(plan, fontPreloadApiOf(host), [{ family: 'Clash Display', style: 'Regular', transient: true }, { family: 'Clash Display', style: 'Regular' }]);
+      ok(pf.unavailable.some((u: any) => u.face === 'Clash Display|Regular' && u.origin === 'theme') && pf.crossedMisses === 0,
+        `#5526 I: a real face after a transient one with the same key is still named unavailable (${J(pf.unavailable)}, crossedMisses ${pf.crossedMisses})`);
+    }
     // When the host's font list can't be read, the check reads the preload's own loads, so it still names the family.
     const nolist = new FileShim();
     nolist.faces = without.faces;
@@ -359,7 +402,8 @@ const main = async () => {
     hand.fontName = { family: 'Clash Display', style: 'Bold' };
     const r4 = await apply(prism3, crossed);
     const brandNamed = r4.pf.unavailable.filter((u) => u.origin === 'theme' && u.face.startsWith('Clash Display|')).map((u) => u.face);
-    ok(display.every((st) => brandNamed.includes(`Clash Display|${st}`)),
+    // #5526: the cut Brand B draws, Italic, is named; the base cut, Regular, is transient and so is not. Typed here (docs/34).
+    ok(JSON.stringify(brandNamed) === '["Clash Display|Italic"]',
       `#5355 F: a brand cut the file's own styles also cross is still named by the preload, not counted as a crossed miss (named ${J(brandNamed)}, crossed misses ${r4.pf.crossedMisses})`);
   }
 

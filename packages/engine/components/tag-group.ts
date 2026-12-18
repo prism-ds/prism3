@@ -94,7 +94,7 @@ export const tagGroup: ComponentDef = {
       // THE ITEMS SLOT (owner, #1739 decision 3; the `items` rule, Q307): a native slot, three tags by default, a row
       // that WRAPS (decision 2) with the group gap between tags and between lines.
       items: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         slotSettings: { minChildren: 1, allowPreferredValuesOnly: true },

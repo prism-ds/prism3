@@ -8446,7 +8446,7 @@ ok(STATUS.ok.every((x) => /^#[0-9a-f]{6}$/.test(x)) && STATUS.bad.every((x) => /
 /** #3335: the set cards' separation, the settings rhythm's section (#3337, space-200), typed here. */
 const CARD_GAP_MIN = 16;
 /** QA-I8, APPROVED verbatim: the switch's label and its caption in each state. */
-const DISABLED_COPY = { label: 'Full contrast', on: 'Disabled controls keep full contrast.', off: 'Disabled controls dim to the contrast you pick.' };
+const DISABLED_COPY = { label: 'Full contrast', on: 'Disabled controls keep full contrast.', off: 'Disabled controls dim to the contrast you pick.', tip: 'Full contrast keeps disabled text at 4.5:1. Off, it dims to the contrast you set, at least 3:1.', pluginTip: 'Full keeps disabled text at 4.5:1; Reduced dims it to the contrast you set, at least 3:1.' };
 /** QA-I8: the two values the segmented control it replaces wrote, the manifest's option values, literal. */
 const DISABLED_WRITES = { on: 'full', off: 'reduced' };
 /** Every badge mark in the Interactive preview: its computed color, whether it marks a miss, and the composited
@@ -8574,11 +8574,13 @@ const ratioHex = (a, b) => { const [x, y] = [lumHex(a), lumHex(b)].sort((p, q) =
         label: lever?.querySelector('.p3-lever-name')?.textContent ?? null, on: sw?.getAttribute('aria-checked') ?? null,
         caption: pane.querySelector('[data-p3="disabled-full-caption"]')?.textContent ?? null,
         chips: [...pane.querySelectorAll('[data-p3="disabled-min-chips"] [role="radio"]')].filter((b) => b.getClientRects().length > 0).length,
+        tip: lever?.querySelector('.p3-tip-text')?.textContent ?? null,
       };
     });
     const d0 = await dis();
     ok(d0.label === DISABLED_COPY.label && d0.on === 'false' && d0.caption === DISABLED_COPY.off && d0.chips === 4,
       `QA-I8: the Disabled control is the "${DISABLED_COPY.label}" switch, off on prism3, captioned "${DISABLED_COPY.off}", the four floor chips shown (${JSON.stringify(d0)})`);
+    ok(d0.tip === DISABLED_COPY.tip, `#4855: the Disabled switch's ⓘ speaks to the switch: "${DISABLED_COPY.tip}" (${JSON.stringify(d0.tip)})`);
     await hooks.click(page.locator('[data-p3="disabled-full-switch"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="disabled-full-switch"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
     const w1 = await persisted(page);
@@ -8627,6 +8629,15 @@ const ratioHex = (a, b) => { const [x, y] = [lumHex(a), lumHex(b)].sort((p, q) =
   } catch (e) {
     ok(false, `S5.3 levers: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
+  // #4855: the plugin keeps the manifest's Full and Reduced tip; only the web host speaks to the switch.
+  const figTip = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(figTip.page, 'color-contrast');
+    const t = await figTip.page.evaluate(() => document.querySelector('[data-p3="disabled-full-switch"]')?.closest('.p3-lever')?.querySelector('.p3-tip-text')?.textContent ?? null);
+    ok(t === DISABLED_COPY.pluginTip, `#4855: figma: the Disabled switch's ⓘ keeps the plugin's Full and Reduced tip: "${DISABLED_COPY.pluginTip}" (${JSON.stringify(t)})`);
+  } catch (e) {
+    ok(false, `#4855 figma: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await figTip.ctx.close(); }
 }
 // QA-I2 on every page lightness: Page swept down prism3's neutral ladder in Light, through the mid-grays where neither
 // chrome theme's icon color reaches 3:1. THE ORACLE is the render (each mark's computed color and the composited
@@ -9059,6 +9070,13 @@ if (runs('20')) ok(TYPE_FACE_OF('body') === 'Inter' && TYPE_FACE_OF('display') =
  *  their section into the two below, each titled by its lever's own name; both reveal the preview's Font families. */
 const FACES_COPY = ['Font families', 'The brand’s font families, and which text type uses each.'];
 const TY1_TITLES = ['Typeface library', 'Font family for each text type'];
+/** #4805, approved by the owner 2026-12-18 (comment 7839582586), typed here from the decision: N1, the note under Apply
+ *  to all, and U1 and U2, the Usage panels card's description and its not-added line. */
+const TYPE_ALL_NOTE = 'Code is not changed.';
+const PANELS_COPY = {
+  desc: 'Usage notes beside each component set, drawn by Update file once you add them.',
+  notAddedDrawn: (n) => `Update file draws no new panels until you add them. The ${n} already drawn stay.`,
+};
 const sectionGrounds = (page, hk) => page.evaluate((hostHook) => {
   const parse = (x) => { const m = /^rgba?\(([^)]+)\)$/.exec((x ?? '').trim()); if (!m) return null; const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const over = (fg, bg) => ({ r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 });
@@ -9153,8 +9171,10 @@ for (const host of ['web', 'figma']) {
       const secs = ['#p3-lsec-type-0', '#p3-lsec-type-1'].map((id) => document.querySelector(id));
       const all = document.querySelector('[data-p3="family-all-apply"]');
       return { titles: secs.map((x) => x?.querySelector('.p3-lsec-title')?.textContent ?? null), folds: secs.reduce((a, x) => a + (x ? x.querySelectorAll('.p3-advrow, [aria-controls^="p3-advb"]').length : 99), 0),
-        all: !!all && !!secs[1]?.contains(all), inFold: !!all?.closest('.p3-advbody') };
+        all: !!all && !!secs[1]?.contains(all), inFold: !!all?.closest('.p3-advbody'),
+        note: all?.closest('.p3-faceadd-row')?.nextElementSibling?.textContent ?? null };
     });
+    ok(fam.note === TYPE_ALL_NOTE, `${host}: #4805 N1: under Apply to all, the note reads "${TYPE_ALL_NOTE}", naming no code family (${JSON.stringify(fam.note)})`);
     ok(JSON.stringify(fam.titles) === JSON.stringify(TY1_TITLES) && fam.folds === 0 && fam.all && !fam.inFold,
       `owner (2026-10-03): ${host}: the font family sections sit outside Show advanced: Apply to all is drawn in the second, in no fold (${JSON.stringify(fam)})`);
     // S6.3: the other two folds, so the scans below read every lever on the page.
@@ -11081,6 +11101,15 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     await typeEdit('caption sm back', EXTRA('caption', 'sm'), 'Scale');
     await typeEdit('a link tick', '[data-p3="link-cell"][data-group="eyebrow"]', 'Weights and styles');
     await typeEdit('the same tick back', '[data-p3="link-cell"][data-group="eyebrow"]', 'Weights and styles');
+    // #5533: a type sample line the fit draws smaller. The fit ran in the observer, at the next frame's layout, so the reveal
+    // that measured in the edit read the line at its own size, taller, and landed off its target once it shrank: CI's
+    // DM Sans Bold at 160px did that at 1280 (#5384). The list is narrowed here so a line is fitted on every runner; the
+    // premise checks one line says both sizes. Mutation: `fitTypeSamplesNow()` dropped from `revealEdit` → these, by name.
+    await page.addStyleTag({ content: '[data-p3="preview-body"] .tsm-list{max-width:240px}' });
+    await typeEdit('the type scale, a sample line fitted (#5533)', '[data-p3="type-scale-compact"]', 'Scale');
+    const fitted5533 = await page.evaluate(() => [...document.querySelectorAll('[data-p3="type-sample-size"]')].filter((n) => !n.hidden && n.textContent).length);
+    ok(fitted5533 > 0, `#5533 premise: with the sample list at 240px, a type sample line is fitted and says both sizes (${fitted5533} lines)`);
+    await typeEdit('the type scale back, a sample line fitted (#5533)', '[data-p3="type-scale-default"]', 'Scale');
     // Focusing a Type lever, and opening a picker, are not edits: the preview stays where it is.
     await setTop('preview-body', 0);
     await hooks.click(page.locator('[data-p3="weight-pick"][data-role="strong"]'));
@@ -13402,7 +13431,7 @@ const COMPONENTS_COPY = {
   // #2909 (Q2909.5 A): the plugin's line, a DRAFT (Q2909.10 A).
   plugin: 'Sets not in this file are added from Update file.',
   // #3553 Q-UI6 A: the web's intro has no file sentence (the web has no file and builds nothing).
-  intro: (n) => `The ${n} component sets the engine defines, in families.`,
+  intro: 'Every component set, by family.',
   build: 'Build', buildOne: 'Build 1 set', busy: 'Building 1 of 1…',
   nothing: 'Select sets to build them.',
 };
@@ -13495,7 +13524,7 @@ for (const host of ['web', 'figma']) {
     const missing = COMPONENTS_LEVERS.filter((k) => count(k) !== 1).map((k) => `${k} ×${count(k)}`);
     const extra = [...new Set(r.levers.filter((k) => !COMPONENTS_LEVERS.includes(k)))];
     ok(missing.length === 0 && extra.length === 0, `Components: every lever pages.ts places renders once (${COMPONENTS_LEVERS.length}, ${host})${missing.length ? ` — missing ${missing.join(', ')}` : ''}${extra.length ? ` — also drawn ${extra.join(', ')}` : ''}`);
-    ok(r.intro === COMPONENTS_COPY.intro(DOC_SETS.length), `${host}: the intro counts the sets the engine defines (${DOC_SETS.length}, from the committed docs) — read "${r.intro}"`);
+    ok(r.intro === COMPONENTS_COPY.intro, `${host}: the intro reads "${COMPONENTS_COPY.intro}", with no count — read "${r.intro}"`);
     ok(JSON.stringify(r.lsec) === JSON.stringify(COMPONENTS_LIST_SECTIONS) && JSON.stringify(r.psec.map(([t]) => t)) === JSON.stringify(COMPONENTS_PREVIEW_SECTIONS),
       `#2700 call 9: ${host}: the list's sections, ${COMPONENTS_LIST_SECTIONS.join(', ')}, and the focused family's, ${COMPONENTS_PREVIEW_SECTIONS.join(', ')} — drew ${JSON.stringify(r.lsec)} and ${JSON.stringify(r.psec.map(([t]) => t))}`);
     ok(JSON.stringify(r.options) === JSON.stringify(['Button options', COMPONENTS_COPY.options]), `${host}: Button options sit with Buttons, with their approved description, "${COMPONENTS_COPY.options}" (${JSON.stringify(r.options)})`);
@@ -22852,7 +22881,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(st.fieldsBoxes[0] > 0 && st.fieldsBoxes[0] === st.fieldsBoxes[1] && Math.abs(st.names['password-field'] - st.fieldsTitle) <= 4,
       `${where}: #3129: in a section with settings a row's box takes the fold cell, under the section's box, so its name starts under the title (boxes ${JSON.stringify(st.fieldsBoxes)}, name ${st.names['password-field']}, title ${st.fieldsTitle})`);
     ok(st.targets.length > 0 && st.targets.every(([tw, th]) => tw >= 24 && th >= 24), `${where}: every box and tier action is a target of at least 24 × 24 (smallest ${JSON.stringify(st.targets.reduce((a, b) => (b[0] * b[1] < a[0] * a[1] ? b : a), [99, 99]))})`);
-    ok(st.intro === `The ${ENGINE_SETS.length} component sets the engine defines, in families. Tick a set or a family to add it to this file; sets it needs come with it. Update file adds them.`,
+    ok(st.intro === 'Every component set, by family. Tick a set or a family to add it to this file; sets it needs come with it. Update file adds them.',
       `${where}: #3306: the plugin's intro says how to add a set or a family, and that what it needs comes with it (DRAFT): "${st.intro}"`);
     ok(!st.pageControl && /^Components · \d+ sets$/.test(st.tierHead.caption ?? '')
       && JSON.stringify(st.tierHead.acts) === JSON.stringify(['Select all', 'Deselect all']) && st.tierHead.sameLine && st.tierHead.rightAligned,
@@ -23420,10 +23449,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     else await hooks.click(page.locator('[data-p3="docs-tab-panels"]'));
     await hooks.need(page, '[data-p3="docs-panels-drawn"]');
     const off = await page.evaluate(() => ({ off: document.querySelector('[data-p3="docs-panels-drawn"]')?.textContent ?? null, missing: !!document.querySelector('[data-p3="docs-panels-missing-line"]')?.checkVisibility(),
-      add: document.querySelector('[data-p3="docs-panels-add"]')?.textContent ?? null }));
-    hooks.absent(ok, { seen: on.shown, state: 'the missing line drawn with panels added' }, !off.missing && off.off === 'Update file draws no new panels until you add them. The 2 already drawn stay. Update file › Clean up can remove them.'
+      add: document.querySelector('[data-p3="docs-panels-add"]')?.textContent ?? null,
+      desc: document.querySelector('[data-p3="docs-panels"] > .p3-docs-cardtitle + .p3-sub')?.textContent ?? null }));
+    hooks.absent(ok, { seen: on.shown, state: 'the missing line drawn with panels added' }, !off.missing && off.off === PANELS_COPY.notAddedDrawn(2)
       && off.add === 'Add 8 panels to file',
-      `${where}: Q3137.7 A, #4809: with panels not added, the line names how many stay and points to Clean up (DRAFT), beside the add, and the missing line is gone (${JSON.stringify(off)})`);
+      `${where}: Q3137.7 A, #4809, #4805 U2: with panels not added, the line names how many stay, beside the add, and the missing line is gone (${JSON.stringify(off)})`);
+    ok(off.desc === PANELS_COPY.desc, `${where}: #4805 U1: the Usage panels card reads "${PANELS_COPY.desc}" (${JSON.stringify(off.desc)})`);
     // An area is measured at the wide tier, as Documentation › Specs is (S1.4).
     if (w > 560) {
       const md = await measure(page, `${where} / Docs, panels to add`, 'figma', w);

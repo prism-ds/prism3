@@ -45,6 +45,8 @@ Shown on the default member: size `medium`, style `outline`, status `default`, f
 
 Use for free-form text expected to exceed one line — comments, descriptions, messages, feedback, multi-line addresses. Pick the sizing model by context: fixed-height-plus-scroll for a field inside a long form (so the form does not reflow as the user types), auto-grow for a composer (so the message box follows the message). Right-size the initial rows to the expected input. Compose FieldLabel above and FieldMessage below exactly as TextField does; the host wires the ids and the `aria-describedby` chain. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small field renders at 16px, because a smaller field makes iOS zoom the page on focus.
 
+**In RTL.** The layout mirrors: the start edge is on the right.
+
 ### Do
 
 - Set `maxRows` whenever auto-growing — uncapped growth pushes the submit affordance off-screen on a long paste

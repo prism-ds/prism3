@@ -182,7 +182,7 @@ export const radioGroup: ComponentDef = {
       // `checkbox-group` settles is copied here — building a DIFFERENT width model is the one outcome that
       // guarantees the two never match (#1475).
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'target',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
         gap: 'gap',

@@ -233,7 +233,7 @@
     },
     "sign-in-button": {
       "members": 96,
-      "sha256": "02d4b25f7c3c0cff11149ffc05f33a192192ac1c4df7d3e66450140002ce9ecf",
+      "sha256": "4ac7c621f7cb7598ac8b89a10efa9493fc42bf964c143c42910298d8c436d7df",
       "properties": []
     },
     "icon-button": {
@@ -283,47 +283,47 @@
     },
     "flush-icon-button": {
       "members": 60,
-      "sha256": "3ccde2165ee4f3ed49b97f616ccfaff8f7c342c1a7d834c8563dcd781d27402f",
+      "sha256": "5aab2dfb68c6c067a0f61992014d243501621e2ec1dd098347c6bd578e81b719",
       "properties": []
     },
     "flush-icon-button@outline-solid-tint": {
       "members": 60,
-      "sha256": "4d28313c038d4b252d9260603d99bb6d1e3d5939a649bbe5658a9d42cf44ddb9",
+      "sha256": "a82d6566bc142b9a68cd6c2ef2995f3b6bc7be22b9837d5a4515ba01791b6d64",
       "properties": []
     },
     "flush-icon-button@outline-none": {
       "members": 60,
-      "sha256": "aa8165c117bbe7c3d22e59ebecacb4f3ff53745132179ac94e4bf0e1efa298ed",
+      "sha256": "79a2da42ba8a4078624af4fa9cd4180db531cd67cda70100dfb19c143ee92b13",
       "properties": []
     },
     "flush-icon-button-destructive": {
       "members": 60,
-      "sha256": "fb409564e7a91a7c88fbf72651e18b9554c12886ad2f580ceb1d2f2b1cf78007",
+      "sha256": "197e050d695b239a9a0f7a8464eb763865525570067388882f9f42cd78bb84b3",
       "properties": []
     },
     "flush-icon-button-destructive@outline-solid-tint": {
       "members": 60,
-      "sha256": "66e57f18ae8880addf7d3701f2e01713a8935e7ca2ead22600951b66e526905e",
+      "sha256": "e4c7134891a7adf16c5d95e2a58530f8d0c6ac6e1f3f6255a9a1b5057d136ce1",
       "properties": []
     },
     "flush-icon-button-destructive@outline-none": {
       "members": 60,
-      "sha256": "7e80415ed34e6066bec5c61d91e618115a268c1b315eb718a2b2765d963b3314",
+      "sha256": "a87e1a0e5e59b224bf7626d5c660bef26678fc9cf83993a66c7b95561ddc06a8",
       "properties": []
     },
     "flush-icon-button-neutral": {
       "members": 60,
-      "sha256": "e4730b09d4de1b1c1894042a38e205b75ff896f72c0abbe269986c831f4043b0",
+      "sha256": "5b99f1fcf7992c7d94056e928d4455e1275af2d56405b0a2c2006d6277d50a4d",
       "properties": []
     },
     "flush-icon-button-neutral@outline-solid-tint": {
       "members": 60,
-      "sha256": "0746c7d3ac5f7759a0ea1c66bc4d316c2944d054fb254245dd52c9e75ce5a9d7",
+      "sha256": "0c767e3c8fddeb6a39c1f4267b4ef8c658ea568057d2ef92e6ab211414d3256a",
       "properties": []
     },
     "flush-icon-button-neutral@outline-none": {
       "members": 60,
-      "sha256": "9325ab107d8839a7ee77f6816891b1ef32da2f469d54f7f9143f1451de36d865",
+      "sha256": "f445c48a7d7d20fdf93419f308486cf8557052243728fa50ab5a9671158f6de5",
       "properties": []
     },
     "toggle-button": {
@@ -413,7 +413,7 @@
     },
     "field-label": {
       "members": 24,
-      "sha256": "c2e503049acfe39bce4d8c98f53ead143e18b20764c63eda14ca9b91154e44bf",
+      "sha256": "30b15e3fcc0a3ec30de71fa59d36586f52e94976865b1c0c900fb3042d2f3f42",
       "properties": [
         "label:TEXT",
         "required:BOOLEAN",
@@ -422,7 +422,7 @@
     },
     "field-label@body-emphasis": {
       "members": 24,
-      "sha256": "4502da350444146a06c39f57a247cc803b2d81f1215e4cd1ce90d7b951711064",
+      "sha256": "186cadd0609de573a4a3ecec1fa007953dfe159e5add4c01f3c8b6c841684187",
       "properties": [
         "label:TEXT",
         "required:BOOLEAN",
@@ -431,7 +431,7 @@
     },
     "field-label@body-single": {
       "members": 12,
-      "sha256": "e820a5f9bffdacffd67e5fcd310836252b145277c9168391f286f2093b05ce44",
+      "sha256": "191b2a0d2a4107ad3875a7e3086157c7414a38c3e97d4488894de8a8c3fe15b1",
       "properties": [
         "label:TEXT",
         "required:BOOLEAN",
@@ -440,14 +440,14 @@
     },
     "field-message": {
       "members": 4,
-      "sha256": "feb3a3150806e3ffcf3673983a04c546ab988981e8c7f49e30e73bb8266a731f",
+      "sha256": "db0ffcdd19e0db224463b1b3fa71f392ce503ffd29df6c3699f26c47de02cbee",
       "properties": [
         "message:TEXT"
       ]
     },
     "text-field": {
       "members": 84,
-      "sha256": "977ebaddad0495b29ea2608a810dff038fe2f2e18212c0c63b90e9f56db8c105",
+      "sha256": "a32f7914d30fe5f06cb6e46da071f7de86f48ffe939f2da44c07ae2137e966e1",
       "properties": [
         "leading icon:BOOLEAN",
         "message:BOOLEAN",
@@ -458,7 +458,7 @@
     },
     "textarea": {
       "members": 336,
-      "sha256": "65b1fa05c446510447c25e8f082047a804a1f859506fc5b7cc3c86aaebfc5c2b",
+      "sha256": "1fd3a611a969fa6ee7a09ea35f727ca0463ce6d1eb20be55930fbe7df4f8839d",
       "properties": [
         "count:TEXT",
         "placeholder:TEXT",
@@ -473,7 +473,7 @@
     },
     "checkbox-row": {
       "members": 6,
-      "sha256": "720126e41db3d490f223faa02519f5e9966a0aa8df92ad6c093a22e934e00188",
+      "sha256": "e2241a2cc4d54a12a92167cd04861a866b4de3bdc1169104ad7c46da1cbcde00",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",
@@ -510,7 +510,7 @@
     },
     "switch-control": {
       "members": 40,
-      "sha256": "658d084581d25284daa25916e4df040a2cd61bed7b73f4bfa698b3b2528e1e93",
+      "sha256": "d6660811c13c098933b08029fd7a7cb179b6713707e159118adec31dfe924b2e",
       "properties": [
         "state icon:BOOLEAN"
       ]
@@ -526,7 +526,7 @@
     },
     "select": {
       "members": 84,
-      "sha256": "3e658cbad0618d37654abda4187b1d116bf10326bb1a9cbfc1a25ca465b22821",
+      "sha256": "06aec082e9be53955727a5e9f7de42a0cf754dffc5edd481f24c8bc38c4734f8",
       "properties": [
         "leading icon:BOOLEAN",
         "message:BOOLEAN",
@@ -556,7 +556,7 @@
     },
     "badge": {
       "members": 50,
-      "sha256": "379c494862877bbb6d969379b02dfb746f0cba5bcdef16ec9e2938c4a936531b",
+      "sha256": "e43d98773ad7fe3adc354ff825d38887ea8187cb6498d78a43a772d10aa3f19d",
       "properties": [
         "label:TEXT",
         "value:TEXT"
@@ -688,7 +688,7 @@
     },
     "list": {
       "members": 12,
-      "sha256": "0df79752f213c39cde965217c39bf88bb76703256f35b6f633be7cd4bf9346ea",
+      "sha256": "32283b8dcbef94145da0dc82b52707e376721877755d6179ac16bd3a01c12bf7",
       "properties": [
         "items:SLOT"
       ]
@@ -757,17 +757,15 @@
       ]
     },
     "dialog": {
-      "members": 16,
-      "sha256": "8f08c593cad61a63918becc06cdae0b9d881062895bbbc9666f2c2104009283a",
+      "members": 64,
+      "sha256": "e9fa4ff3a003899f780d62d1d151153113c26fdec6fdf004ee58d81ab0e0ad5c",
       "properties": [
         "body:SLOT",
         "dividers:BOOLEAN",
         "header:BOOLEAN",
         "↳ close:BOOLEAN",
         "↳ description text:TEXT",
-        "↳ description:BOOLEAN",
-        "↳ show title:BOOLEAN",
-        "↳ title:TEXT"
+        "↳ title text:TEXT"
       ]
     },
     "password-field": {
@@ -810,7 +808,7 @@
     },
     "counter": {
       "members": 18,
-      "sha256": "43499f66961cb9d087143f04455b2b2e8430c312324d081cda96aee31a115cd7",
+      "sha256": "6c59f04d29502f7a563cabecb5b4c01e475063ebe09b5cfe5774e2ba6b5dfb90",
       "properties": [
         "label:BOOLEAN",
         "message:BOOLEAN",

@@ -35,6 +35,8 @@ Shown on the default member: placement `bottom`.
 
 Use a Menu for a set of actions that do not fit on the page: the actions on a row, a "More" button, or the commands for a selection. Group related items, put a destructive action last after a divider, and keep it short. To choose a form value use a select; to move between pages use links.
 
+**In RTL.** The layout mirrors: the start edge is on the right.
+
 ### Do
 
 - Open it from a button that says what it holds

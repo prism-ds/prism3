@@ -74,16 +74,17 @@ export type DocumentationLend = {
 export const DOCS_COPY = {
   heading: 'Docs',   // #3553 Q-UI9 A: the rail's word (`RAIL_AREAS`)
   panels: 'Usage panels',
-  /** #4809: DRAFT, for owner approval: the panels are added here, then drawn by Update file. */
-  panelsDesc: 'A panel beside each component set, with its overview, anatomy, usage and accessibility notes. Once you add them, Update file draws one beside each set in this file that has none, and each set you build gets one. A panel edited by hand keeps its edits.',
+  /** #4805, approved by the owner 2026-12-18 (U1, comment 7839582586): the panels are added here, then drawn by Update file. */
+  panelsDesc: 'Usage notes beside each component set, drawn by Update file once you add them.',
   /** #3137 (Q3137.6 A, Q3137.7 A). DRAFT, the wireframe's words. */
   panelsMissing: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel yet.`,
   panelsMissingAll: 'No set in this file has its usage panel yet.',
   /** #4809 (owner decision 2026-12-02): the add, after Style guides' approved "Add N tables to file". DRAFT words, the
    *  decision's example; with no set to count, "Add panels to file". */
   panelsAdd: (n: number): string => (n ? `Add ${n} panel${n === 1 ? '' : 's'} to file` : 'Add panels to file'),
-  /** #4809: DRAFT. Not added, with panels drawn (a file whose panels were off before #4809): they stay. */
-  panelsNotAddedDrawn: (n: number): string => `Update file draws no new panels until you add them. The ${n} already drawn stay. Update file › Clean up can remove them.`,
+  /** #4809; #4805, approved by the owner 2026-12-18 (U2, comment 7839582586). Not added, with panels drawn (a file whose
+   *  panels were off before #4809): they stay. */
+  panelsNotAddedDrawn: (n: number): string => `Update file draws no new panels until you add them. The ${n} already drawn stay.`,
   cover: 'Cover',
   coverDesc: 'The brand’s name and Prism3 version, on the Cover page. Update file keeps it current, and makes it the thumbnail unless you set your own.',
   coverOff: 'Off: Update file leaves the Cover page and the file thumbnail alone.',

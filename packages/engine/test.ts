@@ -935,6 +935,49 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
   ok(threw({ italicDefault: ['display', 'title'] }) === '', '#5204(e): a valid per-mode list builds');
 }
 
+// ── #5348 — ADD BRAND CARRIES THE ITALIC DEFAULT (owner A, 2026-12-14) ─────────────────────────────────────────────
+// `addBrandAsModes` writes an added brand's `typography.italicDefault` into each of its modes' `modeLevers`, which
+// replaces the file's list there (#5204). Read two ways: the lever the translator writes, and the composite the file
+// then compiles, against literals typed from the inputs (docs/34 shape 1). harbor sets no italic default; prism3 pairs
+// `body` with -italic variants (`typography.italics`), which a mode's italic default can't list.
+{
+  const ex = exampleBrands();
+  const prism3 = ex['prism3'] as BrandInput, harbor = ex['harbor'] as BrandInput;
+  const italicHarbor = { ...harbor, typography: { ...harbor.typography, italicDefault: ['title', 'display'] } } as BrandInput;
+  const r = addBrandAsModes(prism3, italicHarbor);
+  const lev = (m: string) => r.input.modeLevers?.[m]?.italicDefault;
+  ok(JSON.stringify([lev('harbor-light'), lev('harbor-dark')]) === '[["display","title"],["display","title"]]' && !r.dropped.some((d) => d.field.startsWith('typography.italicDefault')),
+    `#5348(a): an added brand's italic default becomes its modes' modeLevers.<mode>.italicDefault, and is not named as dropped (${JSON.stringify({ light: lev('harbor-light'), dark: lev('harbor-dark'), dropped: r.dropped.filter((d) => d.field.startsWith('typography.italicDefault')) })})`);
+  const T = (buildTree(brandTheme(r.input)).tree as any).pds3?.type;
+  const styleIn = (leaf: any, mode: string | null): unknown => (mode ? leaf?.$extensions?.prism3?.modes?.[mode]?.$value : leaf?.$value)?.fontStyle;
+  ok(styleIn(T?.display?.['3xl']?.default, 'harbor-light') === 'italic' && styleIn(T?.title?.lg?.default, 'harbor-dark') === 'italic' && styleIn(T?.title?.lg?.default, null) === undefined,
+    `#5348(a) the file compiles it: display and title are italic in harbor's modes and upright in the file's own (${JSON.stringify([styleIn(T?.display?.['3xl']?.default, 'harbor-light'), styleIn(T?.title?.lg?.default, 'harbor-dark'), styleIn(T?.title?.lg?.default, null)])})`);
+  // (b) A category the file pairs with -italic variants stays upright in the mode, and is named.
+  const rb = addBrandAsModes(prism3, { ...harbor, typography: { ...harbor.typography, italicDefault: ['display', 'body'] } } as BrandInput);
+  ok(JSON.stringify(rb.input.modeLevers?.['harbor-light']?.italicDefault) === '["display"]' && rb.dropped.some((d) => d.field === 'typography.italicDefault.body'),
+    `#5348(b): a category in the file's typography.italics is left out of the mode's list and named (${JSON.stringify({ lever: rb.input.modeLevers?.['harbor-light']?.italicDefault, dropped: rb.dropped.filter((d) => d.field.startsWith('typography.italicDefault')) })})`);
+  // (c) The other way: a file whose headings are italic, adding a brand that sets none, writes an empty list.
+  const rc = addBrandAsModes({ ...harbor, typography: { ...harbor.typography, italicDefault: ['display'] } } as BrandInput, prism3);
+  ok(JSON.stringify(rc.input.modeLevers?.['prism3-light']?.italicDefault) === '[]',
+    `#5348(c): an added brand with no italic default sets the file's italic category upright in its modes (${JSON.stringify(rc.input.modeLevers?.['prism3-light']?.italicDefault)})`);
+  // (d) Equal lists write nothing.
+  ok(addBrandAsModes({ ...prism3, typography: { ...prism3.typography, italicDefault: ['display', 'title'] } } as BrandInput, italicHarbor).input.modeLevers?.['harbor-light']?.italicDefault === undefined,
+    '#5348(d): the same italic default as the file\'s writes no lever');
+  // (e) A category the file binds no face for stays upright and is named, an OMITTED `code` included: since #4806 `code`
+  // is bound only when named, and harbor names none (review of #5513). The merged file must build.
+  const re = addBrandAsModes(harbor, { ...prism3, typography: { ...prism3.typography, italicDefault: ['code'] } } as BrandInput);
+  const buildErr = (x: BrandInput): string => { try { brandTheme(x); return ''; } catch (e) { return (e as Error).message; } };
+  ok(re.input.modeLevers?.['prism3-light']?.italicDefault === undefined && re.dropped.some((d) => d.field === 'typography.italicDefault.code') && buildErr(re.input) === '',
+    `#5348(e): a category the file binds no face for (an omitted code family) is left out of the mode's list and named, and the file builds (${JSON.stringify({ lever: re.input.modeLevers?.['prism3-light']?.italicDefault, dropped: re.dropped.filter((d) => d.field.startsWith('typography.italicDefault')), threw: buildErr(re.input) })})`);
+  // (f) A category the file pins a face on stays upright and is named, and the merged file builds. The file is harbor
+  // with its display face pinned (Inter, the default display face, at harbor's one display role, strong): prism3 can't
+  // be the file here, since its own Brand B modes set display italic and the engine refuses that pin on it already.
+  const pinned = { ...harbor, typography: { ...harbor.typography, faces: { display: { strong: { family: 'Inter', style: 'Bold' } } } } } as BrandInput;
+  const rf = addBrandAsModes(pinned, { ...prism3, typography: { ...prism3.typography, italicDefault: ['title', 'display'] } } as BrandInput);
+  ok(JSON.stringify(rf.input.modeLevers?.['prism3-light']?.italicDefault) === '["title"]' && rf.dropped.some((d) => d.field === 'typography.italicDefault.display') && buildErr(rf.input) === '',
+    `#5348(f): a category the file pins a face on is left out of the mode's list and named, and the file builds (${JSON.stringify({ lever: rf.input.modeLevers?.['prism3-light']?.italicDefault, dropped: rf.dropped.filter((d) => d.field.startsWith('typography.italicDefault')), threw: buildErr(rf.input) })})`);
+}
+
 // ── #2227 / #2239 — A CONTRAST FLOOR IS A STEP A PAGE GROUND SITS ON (owner Q57 A) ──────────────────────
 // Every floor-gated fill says, in its description, which ground it clears its bar on. A `floorStep` no page
 // ground sits on made that a claim about a surface the page does not have: the Figma color emission threw
@@ -7201,7 +7244,8 @@ arm: {
     surfaces: { light: { base: 'white' }, dark: { base: 'black' }, 'hc-light': {} } });
   probe.motionPersonality = { ...probe.motionPersonality, tempo: 'snappy', easingRoles: { emphasized: 'calm' } };
   probe.typography = { ...probe.typography, sizes: { display: { '3xl': 96 }, caption: { sm: 12 } },
-    families: { ...probe.typography.families, body: 'Source Serif 4', caption: 'Source Serif 4', label: 'IBM Plex Sans', code: 'IBM Plex Mono' } };
+    families: { ...probe.typography.families, body: 'Source Serif 4', caption: 'Source Serif 4', label: 'IBM Plex Sans', code: 'IBM Plex Mono' },
+    italicDefault: ['display'] };   // #5348: held, so a real list (neither host sets one, or pairs or pins display)
   for (const k of Object.keys(schema.properties)) if (k !== 'personality' && probe[k] === undefined) probe[k] = sentinel(k);
   for (const parent of ['typography', 'motionPersonality'])
     for (const k of Object.keys(schema.properties[parent]!.properties ?? {})) if (probe[parent][k] === undefined) probe[parent][k] = sentinel(`${parent}.${k}`);
@@ -9153,6 +9197,45 @@ arm: {
     const btnAria = componentDefs.find((x) => x.id === 'button')?.accessibility.aria ?? '';
     ok(!/aria-checked only for the switch role/.test(btnAria) && /aria-checked is never set on a button/.test(btnAria),
       '#4002 button aria: aria-checked is never set on a button, not "only for the switch role" (checkable menu items take it too)');
+  }
+
+  // CONSENT LABEL WITH INLINE LINKS (#3057, owner decision 2026-12-17, option 1): a documented pattern and no schema change.
+  // The label stays `node`; the usage panel and the code guidance carry the pattern, and the Figma caveat is stated.
+  {
+    const cr = componentDefs.find((d) => d.id === 'checkbox-row');
+    const label = cr?.props.find((p) => p.name === 'label');
+    const usage = cr?.docs?.usage ?? '';
+    const impl = (cr?.docs?.implementation ?? []).join('\n');
+    ok(!!cr && label?.type === 'node' && !cr.props.some((p) => /slot|trailing/i.test(p.name)),
+      `#3057 checkbox row: the label stays a node and no rich-label or trailing slot is added (label ${label?.type})`);
+    ok(/text-style override on the link words/.test(usage) && /reset/.test(usage) && /real links/.test(usage) && /real `<a href>`/.test(impl),
+      `#3057 checkbox row: the usage text names the design-file text-style override and its reset caveat, and the code guidance names a real <a href> (usage ${/text-style override/.test(usage) ? 'ok' : 'missing'}; code ${/<a href>/.test(impl) ? 'ok' : 'missing'})`);
+    // A link inside a <label> is its own target: a click on it follows the link and doesn't toggle the box, so the
+    // sentence is one accessible name but not one hit target (review of #5524). Both lines are held to that.
+    const doLines = (cr?.docs?.do ?? []).join('\n');
+    ok(/A click on a link follows the link and does not toggle the box/.test(impl) && /words outside the links still toggle the box/.test(doLines) && !/one hit target/.test(doLines),
+      `#3057 checkbox row: a click on a consent link follows it and does not toggle the box, in the code guidance and the Do line (code ${/does not toggle the box/.test(impl) ? 'ok' : 'missing'}; do ${/one hit target/.test(doLines) ? 'claims one hit target' : /still toggle the box/.test(doLines) ? 'ok' : 'missing'})`);
+  }
+
+  // NATIVE DISABLED STAYS IN THE ACCESSIBILITY TREE (#4372). A natively disabled button leaves the tab order but is still
+  // in the accessibility tree, exposed as disabled, so no def's `disabled` prop, and no shipped line, may say it leaves the tree.
+  {
+    const strings = (v: unknown): string[] => typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
+    const stray: string[] = [];
+    let disabledProps = 0;
+    for (const d of componentDefs) {
+      const p = d.props.find((x) => x.name === 'disabled');
+      if (p) { disabledProps++; if (/accessibility tree/.test(p.description)) stray.push(`${d.id} disabled prop`); }
+      for (const text of strings(d)) {
+        const nativeDisabled = /(?<![-\w])disabled\b/.test(text);
+        for (const sentence of text.split(/(?<=[.;])\s+/)) {
+          // A string about native disabled may not say a control leaves the tree, or contrast it as the one that "stays" there.
+          if ((nativeDisabled && /\b(leaves?|removes?|out of|exits?|drops?)\b[^.;]*accessibility tree/.test(sentence))
+            || /native disabled,? so it (stays|remains|keeps)[^.;]*accessibility tree/.test(sentence)) stray.push(`${d.id}: ${sentence.slice(0, 80)}`);
+        }
+      }
+    }
+    ok(disabledProps >= 4 && stray.length === 0, `#4372 native disabled: no def says it removes a control from the accessibility tree (${disabledProps} disabled props read; ${stray.join(' | ') || 'none'})`);
   }
 
   // FIELD MESSAGE STATUS PREFIX (#4003, owner decision Q-4003 A, 2026-12-17). The status icon is aria-hidden, so the def owes
@@ -20217,13 +20300,15 @@ arm: {
         && lever.description === 'The title of every dialog and sheet: the large, medium or small label style, at Emphasis weight. One dialog can still be changed by hand in Figma.'
         && order.indexOf('dialogTitleSize') === order.indexOf('tagStyle') + 1,
         `#2958 lever (DRAFT copy, Q1 on #2958): "Dialog title size", Large / Medium / Small, default Large, not advanced, in Form after Tag style (form order: ${order.join(', ')})`);
-      // THE PROJECTION: every one of the 16 members' title (24 before #3392 A took `size` off the variants), read off the plan as Figma will bind it.
+      // THE PROJECTION: every title on the 64 members (24 before #3392 A took `size` off the variants, 16 before #5475's
+      // `title` axis), read off the plan as Figma will bind it. The 32 members at `title=title` and `both` draw one.
       for (const [size, style] of [['large', 'label/lg/emphasis'], ['medium', 'label/md/emphasis'], ['small', 'label/sm/emphasis']] as const) {
         const plans = figmaAnatomySet(applyDialogTitleSize(dialog, size));
         const find = (n: any): any => (n.name === 'title' ? n : (n.children ?? []).map(find).find(Boolean));
-        const styles = [...new Set(plans.map((p) => find(p.root)?.textStyle))];
-        ok(plans.length === 16 && JSON.stringify(styles) === JSON.stringify([style]),
-          `#2958 projection: at ${size}, every one of Dialog's 16 members binds its title to ${style} (${plans.length} members, ${styles.join(', ')})`);
+        const titled = plans.filter((p) => find(p.root));
+        const styles = [...new Set(titled.map((p) => find(p.root)?.textStyle))];
+        ok(plans.length === 64 && titled.length === 32 && JSON.stringify(styles) === JSON.stringify([style]),
+          `#2958 projection: at ${size}, every one of the 32 Dialog members that draws a title binds it to ${style} (${titled.length} of ${plans.length} members, ${styles.join(', ')})`);
       }
     }
 
@@ -21518,7 +21603,7 @@ arm: {
       const dlg = componentDefs.find((x) => x.id === 'dialog')!;
       const dPlans = figmaAnatomySet(dlg, { swapTarget: 'placeholder' });
       const bodies = dPlans.map((pl) => pl.root.children.find((c) => c.name === 'body'));
-      ok(dPlans.length === 16 && bodies.every((b) => b?.type === 'CONTENT_SLOT' && b.clipsContent === true && b.overflowDirection === 'VERTICAL'),
+      ok(dPlans.length === 64 && bodies.every((b) => b?.type === 'CONTENT_SLOT' && b.clipsContent === true && b.overflowDirection === 'VERTICAL'),
         `#3163 dialog body: every member's body slot plans clipsContent and overflowDirection VERTICAL (${bodies.filter((b) => b?.clipsContent === true && b.overflowDirection === 'VERTICAL').length}/${dPlans.length})`);
       // #4008: Popover's body is the second scroll region, the same shape as Dialog's (the body scrolls when the screen
       // is shorter than the popover; header and footer stay put).
@@ -29476,7 +29561,7 @@ arm: {
         const bodyMisses = run.misses.filter((x) => /(^|\/)body\./.test(x));
         if (facts !== WANT_BODY || bodyMisses.length) got.push(`${planComponentName(m)}: ${facts}${bodyMisses.length ? ` misses ${JSON.stringify(bodyMisses.slice(0, 2))}` : ''}`);
       }
-      ok(members.length === 16 && got.length === 0,
+      ok(members.length === 64 && got.length === 0,
         `#3163 paste leg: every pasted Dialog member's body is ${WANT_BODY} (${members.length - got.length}/${members.length})${got.length ? ` — ${got.slice(0, 3).join('; ')}` : ''}`);
     }
 
@@ -30698,7 +30783,7 @@ arm: {
             return undefined;
           };
           const bad = dg.filter((pl) => JSON.stringify(findPart(pl.root, 'close')?.nestOverrides) !== '[{"property":"swap icon","type":"INSTANCE_SWAP","value":"icon/close"}]');
-          ok(dg.length === 16 && bad.length === 0, `#2609 dialog: every member's close swaps FlushIconButton.Neutral's 'swap icon' to icon/close (${dg.length} members, ${bad.length} wrong: ${JSON.stringify(bad[0] && findPart(bad[0].root, 'close')?.nestOverrides)})`);
+          ok(dg.length === 64 && bad.length === 0, `#2609 dialog: every member's close swaps FlushIconButton.Neutral's 'swap icon' to icon/close (${dg.length} members, ${bad.length} wrong: ${JSON.stringify(bad[0] && findPart(bad[0].root, 'close')?.nestOverrides)})`);
           ok(Object.keys(dDef.figmaProperties?.swaps ?? {}).length === 0, `#2609 dialog: no swap property on Dialog's Figma surface (${JSON.stringify(dDef.figmaProperties?.swaps)})`);
           ok(dDef.anatomy!.parts.close?.nesting?.kind === 'nest-fixed', `#2609 dialog: the close is not exposed, so the nested button's swap does not surface on Dialog (${dDef.anatomy!.parts.close?.nesting?.kind})`);
           // Q385 A (settling Q377 A): Dialog nests FlushIconButton.Neutral and depends on IconButton.Neutral nowhere, so a
@@ -44922,6 +45007,9 @@ arm: {
     // #5441 (owner decision, 2026-12-16): the header is the Figma projection of `hideLabel` and `showValue`, the label
     // shown and the value on by default, so both show above the track.
     'slider.header': { prop: 'showValue', map: { undefined: 'both', true: 'both' }, reason: 'the header projects hideLabel and showValue, the label shown and the value on by default, so the header draws both' },
+    // #5475 (owner decision Q5475.2 A, 2026-12-16): the title axis is the Figma projection of `hideTitle` and
+    // `description`, the title shown and no description by default, so the title box draws the title alone.
+    'dialog.title': { prop: 'hideTitle', map: { undefined: 'title', false: 'title' }, reason: 'the title axis projects hideTitle and description, the title shown and no description by default, so the title box draws the title alone: title' },
     'breadcrumbs.path': { prop: 'responsive', map: { undefined: 'full', false: 'full', true: 'full' }, reason: 'Breadcrumbs renders the trail by default; `responsive` only swaps in the parent link below 480px' },
   };
   // NO RECORDED EXCEPTIONS (#2752, owner decisions Q1 B and Q2 A, 2026-10-16): every size ladder leads with medium and
@@ -45355,9 +45443,9 @@ arm: {
       }
     }
   }
-  // 48 accordion members, one rule each; 16 dialog members (#3392 A), a header rule each and a footer rule on the 12 with a footer.
-  ok(nested3476 === 76 && notSubtle.length === 0,
-    `#3476 nested divider: Accordion and Dialog nest every divider at ${JSON.stringify(NESTED_3476)}, so their separators draw color/border/primary (owner Q72 B) (${nested3476} nested, want 76${notSubtle.length ? `; NOT SUBTLE: ${notSubtle.slice(0, 3).join(' | ')}` : ''})`);
+  // 48 accordion members, one rule each; 64 dialog members (#3392 A, #5475), a header rule each and a footer rule on the 48 with a footer.
+  ok(nested3476 === 160 && notSubtle.length === 0,
+    `#3476 nested divider: Accordion and Dialog nest every divider at ${JSON.stringify(NESTED_3476)}, so their separators draw color/border/primary (owner Q72 B) (${nested3476} nested, want 160${notSubtle.length ? `; NOT SUBTLE: ${notSubtle.slice(0, 3).join(' | ')}` : ''})`);
 }
 
 // ------------------------------------------------------------------- #2417: the accordion and its indicator
@@ -45777,19 +45865,18 @@ arm: {
   const coord = (p: AnatomyPlan): Record<string, string> => ({ ...(p.coord as Record<string, string>), ...(p.size ? { size: p.size } : {}) });
 
   // THE SHAPE (Q303.1, Q303.6; Q483 A, Q488 A; Q492 B; #3392 A): placement center, bottom, full and end; footer inline,
-  // stacked, fill, none (fill third, on #2880); 16 members, the end members after the full ones. No size axis: #3392 A
-  // (owner, 2026-11-18) made the width-only `size` a code prop, superseding Q303.5/Q489 for the axis.
-  const MEMBERS = [
-    'placement=center, footer=inline', 'placement=center, footer=stacked', 'placement=center, footer=fill', 'placement=center, footer=none',
-    'placement=bottom, footer=inline', 'placement=bottom, footer=stacked', 'placement=bottom, footer=fill', 'placement=bottom, footer=none',
-    'placement=full, footer=inline', 'placement=full, footer=stacked', 'placement=full, footer=fill', 'placement=full, footer=none',
-    'placement=end, footer=inline', 'placement=end, footer=stacked', 'placement=end, footer=fill', 'placement=end, footer=none',
-  ];
-  ok(JSON.stringify(plans.map(planComponentName)) === JSON.stringify(MEMBERS) && figmaVariantCount(dg) === 16,
-    `#2609 #2877 #2880 #3392 dialog: 16 members, each placement with the four footers and no size, in this order (got ${plans.length}: ${plans.map(planComponentName).slice(0, 4).join(' | ')})`);
-  ok(JSON.stringify(dg.variants) === JSON.stringify({ placement: ['center', 'bottom', 'full', 'end'], footer: ['inline', 'stacked', 'fill', 'none'] })
-    && JSON.stringify(dg.figmaProperties?.variantAxes) === JSON.stringify(['placement', 'footer']) && !dg.figmaProperties?.excludeCoordinates,
-    `#2609 #2877 #3392 dialog axes: placement [center, bottom, full, end] (Q303.1, Q488 A) and footer [inline, stacked, fill, none] (Q492 B), no size axis and no excluded coordinates (got ${JSON.stringify(dg.variants)})`);
+  // stacked, fill, none (fill third, on #2880); title, both, description, none (#5475, owner decision Q5475.2 A; `title`
+  // first, reading Q5475.3); 64 members, the end members after the full ones. No size axis: #3392 A (owner, 2026-11-18)
+  // made the width-only `size` a code prop, superseding Q303.5/Q489 for the axis.
+  const MEMBERS: string[] = [];
+  for (const pl of ['center', 'bottom', 'full', 'end'])
+    for (const ft of ['inline', 'stacked', 'fill', 'none'])
+      for (const tt of ['title', 'both', 'description', 'none']) MEMBERS.push(`placement=${pl}, footer=${ft}, title=${tt}`);
+  ok(JSON.stringify(plans.map(planComponentName)) === JSON.stringify(MEMBERS) && figmaVariantCount(dg) === 64,
+    `#2609 #2877 #2880 #3392 #5475 dialog: 64 members, each placement with the four footers by the four titles and no size, in this order (got ${plans.length}: ${plans.map(planComponentName).slice(0, 4).join(' | ')})`);
+  ok(JSON.stringify(dg.variants) === JSON.stringify({ placement: ['center', 'bottom', 'full', 'end'], footer: ['inline', 'stacked', 'fill', 'none'], title: ['title', 'both', 'description', 'none'] })
+    && JSON.stringify(dg.figmaProperties?.variantAxes) === JSON.stringify(['placement', 'footer', 'title']) && !dg.figmaProperties?.excludeCoordinates,
+    `#2609 #2877 #3392 #5475 dialog axes: placement [center, bottom, full, end] (Q303.1, Q488 A), footer [inline, stacked, fill, none] (Q492 B) and title [title, both, description, none] (Q5475.2 A), no size axis and no excluded coordinates (got ${JSON.stringify(dg.variants)})`);
   // #3392 A: the code prop stays, its three widths documented as the recommended sizes, never as members.
   const sizeProp = dg.props.find((x) => x.name === 'size');
   ok(JSON.stringify(sizeProp?.values) === JSON.stringify(['small', 'medium', 'large']) && sizeProp?.default === 'medium'
@@ -45843,13 +45930,17 @@ arm: {
   ok(scrimIn.length === 0 && panelOff.length === 0 && plans.every((p) => (p.root as DN).effectStyle === 'shadow/xl'),
     `#2609 #3049 dialog panel: color/foreground/raised with the shadow.xl effect style on every member, and no scrim, veil or backdrop node anywhere in the set${panelOff.length ? ` — PANEL BINDS: ${panelOff.slice(0, 3).join('; ')}` : ''}${scrimIn.length ? ` — FOUND: ${scrimIn.slice(0, 3).join('; ')}` : ''}`);
 
-  // THE HEADER: the title, the description (off), and the close (on): FlushIconButton.Neutral, flush, medium (Q385 A; flush per owner QA 2026-10-19).
+  // THE HEADER: the title, the description, and the close (on): FlushIconButton.Neutral, flush, medium (Q385 A; flush per
+  // owner QA 2026-10-19). Since #5475 the title and the description are drawn per the `title` axis, never hidden.
   const hdrBad = plans.filter((p) => {
-    const r = p.root as DN, close = find(r, 'close'), desc = find(r, 'description'), title = find(r, 'title');
+    const r = p.root as DN, close = find(r, 'close'), desc = find(r, 'description'), title = find(r, 'title'), t = coord(p).title;
+    const wantTitle = t === 'title' || t === 'both', wantDesc = t === 'both' || t === 'description';
     return !(close?.nestTarget === 'flush-icon-button-neutral' && JSON.stringify(close.nestVariant) === JSON.stringify({ shape: 'flush', size: 'medium', surface: 'default', state: 'rest' })
-      && close.visibleProp === '↳ close' && close.visible !== false && desc?.visible === false && desc.paints?.fills === 'color/text/secondary' && title?.paints?.fills === 'color/text/primary');
+      && close.visibleProp === '↳ close' && close.visible !== false
+      && (wantDesc ? desc?.visible !== false && desc?.visibleProp === undefined && desc?.paints?.fills === 'color/text/secondary' : !desc)
+      && (wantTitle ? title?.visible !== false && title?.paints?.fills === 'color/text/primary' : !title));
   });
-  ok(hdrBad.length === 0, `#2609 dialog header: the close is FlushIconButton.Neutral flush medium and shown (owner QA 2026-10-19: never round), the description hidden in secondary text, the title in primary text (${hdrBad.length ? `WRONG: ${hdrBad.map(planComponentName).slice(0, 2).join('; ')}` : 'all 24'})`);
+  ok(hdrBad.length === 0, `#2609 #5475 dialog header: the close is FlushIconButton.Neutral flush medium and shown (owner QA 2026-10-19: never round); the title in primary text at title and both, the description in secondary text at both and description, each absent elsewhere and never hidden (${hdrBad.length ? `WRONG: ${hdrBad.map(planComponentName).slice(0, 2).join('; ')}` : 'all 64'})`);
 
   // THE FOOTERS (Q303.6 A; Q363, #2661; Q492 B, #2880): inline, stacked and fill each nest ONE Button group, at the
   // layout of the same name, alone in a footer stretched across and inset like the header; none has no footer and no
@@ -45871,33 +45962,43 @@ arm: {
   ok(actions?.type === 'slot' && JSON.stringify(actions.anyOf) === JSON.stringify(['button', 'button-destructive', 'button-neutral']) && actions.minItems === 1 && actions.maxItems === 3,
     `#2661 dialog: the actions prop is a slot of one to three Button elements, Button, Button.Destructive or Button.Neutral (Q363.10 A) (got ${JSON.stringify(actions)})`);
 
-  // THE PROPERTIES: two texts and three toggles, `dividers` driving both rules together, off.
+  // THE PROPERTIES: two texts and three toggles, `dividers` driving both rules together, off. The title's text is
+  // `title text` since #5475 (reading Q5475.4), so the `title` axis is the one property named `title`; the `show title`
+  // and `description` switches are gone into that axis (Q5475.2 A).
   ok(JSON.stringify(planSetProperties(plans).filter((x) => x.type !== 'SLOT')) === JSON.stringify([
-    { name: 'header', type: 'BOOLEAN', default: true }, { name: '↳ show title', type: 'BOOLEAN', default: true }, { name: '↳ title', type: 'TEXT', default: 'Dialog title' },
-    { name: '↳ description', type: 'BOOLEAN', default: false }, { name: '↳ description text', type: 'TEXT', default: 'Supporting text' },
+    { name: 'header', type: 'BOOLEAN', default: true }, { name: '↳ title text', type: 'TEXT', default: 'Dialog title' }, { name: '↳ description text', type: 'TEXT', default: 'Supporting text' },
     { name: '↳ close', type: 'BOOLEAN', default: true }, { name: 'dividers', type: 'BOOLEAN', default: false },
   ]) && plans.every((p) => find(p.root as DN, 'headerDivider')?.visibleProp === 'dividers'),
-    `#2609 dialog properties: header on (#4974), then its children (#5476) ↳ show title on, ↳ title "Dialog title", ↳ description off, ↳ description text "Supporting text", ↳ close on; then dividers off over both rules (got ${JSON.stringify(planSetProperties(plans))})`);
+    `#2609 #5475 dialog properties: header on (#4974), then its children (#5476) ↳ title text "Dialog title", ↳ description text "Supporting text", ↳ close on; then dividers off over both rules, and no show title or description switch (got ${JSON.stringify(planSetProperties(plans))})`);
 
   // ── #2895 SHOW TITLE (owner Q692 A; the wireframe's Q1–Q7 all A, approved 2026-11-18). EXPECTED is typed here from the
   // wireframe; ACTUAL is the projected plans and the def's code contract. Q1 A: Figma `show title`, default on; the code
   // prop is `hideTitle`, default off (owner decision B, 2026-11-18: Q-CC7 A's one hidden-label convention, `hideLabel`). Q4 A: on every member. Q2 A, Q3 A, Q6 A: nothing else moves (the description, close and divider keep
   // their own toggles, and the title keeps its text property and style binding while hidden). Q5 A and Q7 A: the code
   // contract. Remove the boolean, flip its default, or drop a code line, and the arm it breaks fails by name.
+  // #5475 (owner decision Q5475.2 A, 2026-12-16): the switch is gone into the `title` axis, whose `description` and `none`
+  // values stand for `hideTitle`; the arms below read the axis where they read the switch.
   {
     const st = dg.props.find((x) => x.name === 'hideTitle');
-    const fb = (dg.figmaProperties?.booleans as Record<string, unknown> | undefined)?.showTitle as { figmaName?: string; figmaOnly?: boolean } | undefined;
+    const bools = Object.keys((dg.figmaProperties?.booleans as Record<string, unknown> | undefined) ?? {});
     ok(st?.type === 'boolean' && st.default === false && st.required === false && !dg.props.some((x) => x.name === 'showTitle')
-      && fb?.figmaName === '↳ show title' && fb.figmaOnly === true && dg.props.find((x) => x.name === 'title')?.required === true,
-      `#2895 dialog hideTitle: the code prop is hideTitle, an optional boolean, default false, with no showTitle prop (owner decision B, Q-CC7 A's hideLabel convention); the Figma "show title" switch is figma-only; title stays required as the accessible name (got ${JSON.stringify({ st, fb })})`);
+      && !bools.includes('showTitle') && !bools.includes('description') && JSON.stringify(dg.variants.title) === JSON.stringify(['title', 'both', 'description', 'none'])
+      && (dg.axisKinds as Record<string, string> | undefined)?.title === 'authoring' && dg.figmaProperties?.variantAxes?.includes('title')
+      && !dg.props.some((x) => x.name === 'title' && x.type.startsWith('enum')) && dg.props.find((x) => x.name === 'title')?.required === true,
+      `#2895 #5475 dialog hideTitle: the code prop is hideTitle, an optional boolean, default false, with no showTitle prop (owner decision B, Q-CC7 A's hideLabel convention); in Figma the authoring axis title [title, both, description, none] replaces the show title and description switches (Q5475.2 A), with no code prop for it; title stays required as the accessible name (got ${JSON.stringify({ st, bools, title: dg.variants.title })})`);
     const titleBad = plans.filter((p) => {
       const t = find(p.root as DN, 'title') as (DN & { visibleProp?: string; visible?: boolean; textStyle?: string; propertyRef?: { prop: string } }) | undefined;
-      return !(t && t.visibleProp === '↳ show title' && t.visible !== false && t.propertyRef?.prop === '↳ title' && /^label\/(lg|md|sm)\/emphasis$/.test(t.textStyle ?? ''));
+      const want = ['title', 'both'].includes(coord(p).title);
+      return want ? !(t && t.visibleProp === undefined && t.visible !== false && t.propertyRef?.prop === '↳ title text' && /^label\/(lg|md|sm)\/emphasis$/.test(t.textStyle ?? '')) : !!t;
     });
-    ok(plans.length === 16 && titleBad.length === 0,
-      `#2895 dialog show title: every one of the 16 members (24 until #3392 A) binds the title's visibility to "show title", shown by default, keeping its title text property and its label emphasis style (${titleBad.length ? `WRONG: ${titleBad.map(planComponentName).slice(0, 3).join('; ')}` : 'all 16'})`);
-    const desc = plans.every((p) => (find(p.root as DN, 'description') as { visibleProp?: string } | undefined)?.visibleProp === '↳ description');
-    ok(desc, '#2895 dialog show title Q2 A: the description keeps its own toggle, independent of the title');
+    ok(plans.length === 64 && titleBad.length === 0,
+      `#2895 #5475 dialog title: the 32 members at title=title and both draw the title, shown and bound to no switch, keeping its '↳ title text' property and its label emphasis style; the 32 at description and none draw none (${titleBad.length ? `WRONG: ${titleBad.map(planComponentName).slice(0, 3).join('; ')}` : 'all 64'})`);
+    const descBad = plans.filter((p) => {
+      const d = find(p.root as DN, 'description') as { visibleProp?: string; visible?: boolean } | undefined;
+      return ['both', 'description'].includes(coord(p).title) ? !(d && d.visibleProp === undefined && d.visible !== false) : !!d;
+    });
+    ok(descBad.length === 0 && plans.some((p) => coord(p).title === 'description'),
+      `#2895 #5475 dialog title Q2 A: the description is independent of the title, drawn at both and at description, where the title is not (${descBad.length ? `WRONG: ${descBad.map(planComponentName).slice(0, 3).join('; ')}` : 'all 64'})`);
     // Q3 A: the header collapses to its content, so a hidden title takes its gap with it. That holds only while the header
     // (a row: its height is the counter axis) and the titleBox (a column: its height is the primary axis) both hug on y,
     // with no minimum height on either. ACTUAL is the projected frames, not the def's sizing literals.
@@ -45905,11 +46006,12 @@ arm: {
       const h = find(p.root as DN, 'header') as Record<string, unknown> | undefined;
       const tb = find(p.root as DN, 'titleBox') as Record<string, unknown> | undefined;
       const noMin = (n: Record<string, unknown>) => n.minHeight === undefined && (n.bound as Record<string, unknown> | undefined)?.minHeight === undefined;
-      return !(h && tb && h.layoutMode === 'HORIZONTAL' && h.counterAxisSizingMode === 'AUTO' && noMin(h)
-        && tb.layoutMode === 'VERTICAL' && tb.primaryAxisSizingMode === 'AUTO' && noMin(tb));
+      // At title=none no titleBox is built (#5475), so the header holds the close alone.
+      return !(h && h.layoutMode === 'HORIZONTAL' && h.counterAxisSizingMode === 'AUTO' && noMin(h)
+        && (coord(p).title === 'none' ? !tb : !!tb && tb.layoutMode === 'VERTICAL' && tb.primaryAxisSizingMode === 'AUTO' && noMin(tb)));
     });
-    ok(plans.length === 16 && q3Bad.length === 0,
-      `#2895 dialog show title Q3 A: on every member the header and the titleBox hug their height with no minimum, so a hidden title collapses the header (${q3Bad.length ? `WRONG: ${q3Bad.map(planComponentName).slice(0, 3).join('; ')}` : 'all 16'})`);
+    ok(plans.length === 64 && q3Bad.length === 0,
+      `#2895 #5475 dialog title Q3 A: on every member the header hugs its height with no minimum, and so does the titleBox wherever one is built (at every title value but none), so the header collapses to what it draws (${q3Bad.length ? `WRONG: ${q3Bad.map(planComponentName).slice(0, 3).join('; ')}` : 'all 64'})`);
     const co =codeOnlyText(dg.anatomy!.codeOnly);
     ok(co.some((e) => /^labeling — /.test(e) && /`hideTitle` the `<h2>` stays in the DOM, visually hidden/.test(e) && /`aria-labelledby` still points at it/.test(e) && /never `display: none`/.test(e)),
       '#2895 dialog show title Q7 A: a hidden title is a visually hidden <h2> that aria-labelledby still points at, never display: none');
@@ -45931,12 +46033,12 @@ arm: {
     const hdrBad = plans.filter((p) => {
       const h = find(p.root as DN, 'header');
       return !(h && h.visibleProp === 'header' && h.visible !== false
-        && JSON.stringify((h.children ?? []).map((c) => c.name)) === JSON.stringify(['titleBox', 'close'])
+        && JSON.stringify((h.children ?? []).map((c) => c.name)) === JSON.stringify(coord(p).title === 'none' ? ['close'] : ['titleBox', 'close'])
         && (p.root as DN).children?.[0]?.name === 'header'
-        && find(p.root as DN, 'title')?.visibleProp === '↳ show title' && find(p.root as DN, 'close')?.visibleProp === '↳ close');
+        && find(p.root as DN, 'close')?.visibleProp === '↳ close');
     }).map((p) => planComponentName(p));
-    ok(plans.length === 16 && hdrBad.length === 0,
-      `#4974 dialog header: on all 16 members the header row, the panel's first child, is shown by default and driven by the header switch, holding the titleBox and the close, whose own switches stay ↳ show title and ↳ close${hdrBad.length ? ` — wrong on ${hdrBad.join('; ')}` : ''}`);
+    ok(plans.length === 64 && hdrBad.length === 0,
+      `#4974 #5475 dialog header: on all 64 members the header row, the panel's first child, is shown by default and driven by the header switch, holding the titleBox (at every title value but none) and the close, whose own switch stays ↳ close${hdrBad.length ? ` — wrong on ${hdrBad.join('; ')}` : ''}`);
     const co = codeOnlyText(dg.anatomy!.codeOnly);
     ok(co.some((e) => /^empty header — with `hideTitle`, no description and no close button, the header is not rendered/.test(e)
       && /the body starts at the panel's top padding with no gap above it/.test(e) && /visually hidden `<h2>` stays in the DOM, outside the header, and still names the dialog/.test(e)),
@@ -46775,14 +46877,53 @@ arm: {
   // hides a missing one: Image's "Image does not mirror" passed on Skeleton's `mirror: 'never'` while Image's own glyphs
   // stated nothing, so its docs carried no "In RTL" note. Each def named here must state each claim in its own parts.
   // Typed here, never derived (docs/34).
-  const OWN_PARTS: Record<string, Claim[]> = { image: ['hold'] };
+  // #4005: the twelve defs the RTL spike (#5511) found with an RTL set to build and no `mirror` field of their own. Each
+  // claim is what the def's own prose says and its own parts must state; the list is authored from the spike's report and
+  // each def's layout, never read off a def's fields (docs/34 shape 1), so deleting a def's fields or its prose fails here
+  // by the def's name. `row`: a box reverses; `flip`: an icon slot flips by glyph; `hold`: a glyph that never mirrors.
+  const OWN_PARTS: Record<string, Claim[]> = {
+    image: ['hold'],
+    'field-label': ['row'], 'field-message': ['row', 'hold'], 'text-field': ['row', 'flip', 'hold'], textarea: ['row'],
+    'checkbox-group': ['row'], 'radio-group': ['row'], 'switch-control': ['row', 'hold'], select: ['row', 'flip', 'hold'],
+    badge: ['row'], 'tag-group': ['row'], list: ['row'], menu: ['row'],
+  };
   const ownOff = Object.entries(OWN_PARTS).flatMap(([id, claims]) => {
     const d = rtlById.get(id);
     if (!d) return [`${id}: not a def`];
     const oc = ownClaims(d);
     return claims.filter((c) => !oc.has(c)).map((c) => `${id}: the prose states ${c}, and no part of its own does (own: [${[...oc].join(', ')}]; what it nests does not count)`);
   });
+  // #4005: a def named in OWN_PARTS states the same claims in its prose, so the field cannot stand alone (the arm above only
+  // reads a def's prose and fields against each other; this one holds the prose to the list).
+  const proseOff = Object.entries(OWN_PARTS).flatMap(([id, claims]) => {
+    const d = rtlById.get(id);
+    if (!d) return [];
+    const pc = proseClaims(rtlProse(d));
+    return claims.filter((c) => !pc.has(c)).map((c) => `${id}: its own parts state ${c} and its right-to-left prose does not (prose: [${[...pc].join(', ')}])`);
+  });
+  ok(proseOff.length === 0, `#4005 prose: each listed def's right-to-left prose states what its own parts state${proseOff.length ? ` — ${proseOff.join('; ')}` : ''}`);
+  // #4005: the coverage walk. Every def with a row of two or more parts (read off `layout.direction`, not off any mirror
+  // field) states its right-to-left behavior or is on this reasoned list. A row nobody states is the gap the spike found.
+  const NO_RTL_ROW: Record<string, string> = {
+    '_slider-thumb': 'the row is concentric and centered (halo, halo, disc, ring): nothing sits at an edge',
+    'code-input-cell': 'the row is a centered caret and one digit; a code reads left to right in every script, and the code input states that',
+  };
+  const rowDefs = componentDefs.filter((d) => Object.values(d.anatomy?.parts ?? {}).some((p) =>
+    p.kind === 'box' && p.layout?.direction === 'row' && (p.children ?? []).filter((c) => d.anatomy?.parts[c]).length >= 2));
+  const rowOff = rowDefs.filter((d) => !rtlProse(d) && !(d.id in NO_RTL_ROW)).map((d) => d.id);
+  const staleExcl = Object.keys(NO_RTL_ROW).filter((id) => !rowDefs.some((d) => d.id === id) || rtlProse(rtlById.get(id)!));
+  ok(rowOff.length === 0 && staleExcl.length === 0 && rowDefs.length >= 55,
+    `#4005 coverage: every def with a row of two or more parts states its right-to-left behavior or is excluded with a reason (${rowDefs.length} defs, ${Object.keys(NO_RTL_ROW).length} excluded)${rowOff.length ? ` — no right-to-left entry: ${rowOff.join(', ')}` : ''}${staleExcl.length ? ` — stale exclusion: ${staleExcl.join(', ')}` : ''}`);
   ok(ownOff.length === 0, `#3986 own parts: each listed def states its right-to-left claims in its own parts (${Object.keys(OWN_PARTS).join(', ')})${ownOff.length ? ` — ${ownOff.join('; ')}` : ''}`);
+  // #4005 review: `ownClaims` adds `hold` for a `per-glyph` slot too, so a def with both an icon slot and a fixed glyph
+  // can lose the fixed glyph's `never` unseen (Select's chevron flipped to `mirrors` with the suite clean). Each fixed
+  // glyph this PR reads as `never` is pinned on its own part, as #4113 pins Image's marker. Typed here, never derived.
+  const FIXED_GLYPHS: Record<string, string[]> = {
+    select: ['chevronGlyph'], 'field-message': ['errorGlyph', 'warningGlyph', 'successGlyph'], 'switch-control': ['onGlyph', 'offGlyph'],
+  };
+  const fixedOff = Object.entries(FIXED_GLYPHS).flatMap(([id, names]) => names
+    .filter((n) => rtlById.get(id)?.anatomy?.parts[n]?.mirror !== 'never').map((n) => `${id}.${n}`));
+  ok(fixedOff.length === 0, `#4005 fixed glyphs: each fixed glyph this PR reads as never states mirror: 'never' on its own part (${Object.values(FIXED_GLYPHS).flat().length})${fixedOff.length ? ` — not never: ${fixedOff.join(', ')}` : ''}`);
   ok(disagreements(breadcrumbSep).length === 0 && disagreements(toRow).some((b) => /states row/.test(b))
     && disagreements(unbacked).some((b) => /prose states flip/.test(b)) && disagreements(flipped).some((b) => /prose states hold/.test(b)),
     '#3986: the arm names a part stating what the prose does not (row) and prose no part states (flip; hold)');

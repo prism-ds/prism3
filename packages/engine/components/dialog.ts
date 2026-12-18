@@ -48,6 +48,20 @@
  * row is the accordion's arrangement (Q262 A, #2456): the title beside the close, top-aligned, so a wrapped title keeps
  * the close beside its first line. Mints no new subcomponent.
  *
+ * ── THE TITLE: ONE VARIANT PROPERTY (owner decision Q5475.2 A, 2026-12-16, #5475) ─────────────────────────
+ *
+ * Designers need the title only, the title with the description, the description only, or neither (the title and
+ * the description stay independent, Q2 A on #2895). Two switches could not draw "neither" on the host: a layer's
+ * visibility binds to one boolean, and an auto-layout frame whose children are all hidden keeps its size (#5424), so
+ * the title box kept a band beside the close with both off. So Figma has one `title` variant axis instead, `title |
+ * both | description | none`, and each value is drawn exactly: `none` builds no title box, `title` and
+ * `description` build it with that one line, `both` with the two. `title` LEADS: it is the code default (the title
+ * shown, no description), and where an update lands every member built before the axis. The title's text property
+ * is named `↳ title text` in the panel, beside `↳ description text` (the `header` switch's children, #5476), so the
+ * panel holds one property named `title`. In
+ * code there is no `title` axis: `hideTitle` and `description` are the API, and the axis is their authoring
+ * projection, as Textarea's `footer` projects `showMessage` and `showCount` (#5424).
+ *
  * ── THE WALL (#2454) ───────────────────────────────────────────────────────────────────────────────────────
  *
  * Dialog is the tranche-4 def with the most behavior (`docs/41` §7). The contract below is framework-neutral: a modal
@@ -75,7 +89,8 @@ export const dialog: ComponentDef = {
     { name: 'title', type: 'node', required: true, description: 'The heading that names the task. It is the dialog\'s accessible name, so make it specific: "Delete this address?", not "Are you sure?". It wraps rather than truncating.' },
     // #2895 (owner Q692 A; the wireframe's Q1 A, Q4 A and Q5 A, approved 2026-11-18): a boolean, off by default, that
     // hides the title from view and keeps it as the accessible name. Named `hideTitle` by owner decision B (2026-11-18),
-    // Q-CC7 A's one hidden-label convention (`hideLabel`, #3554); the Figma switch stays `show title`. DRAFT copy.
+    // Q-CC7 A's one hidden-label convention (`hideLabel`, #3554). In Figma the `title` axis's `description` and `none`
+    // stand for it (#5475, owner decision Q5475.2 A). DRAFT copy.
     { name: 'hideTitle', type: 'boolean', default: false, required: false, description: 'Hides the title from view and keeps it as the dialog\'s accessible name, for a dialog whose tabs or body name the content, such as a full-screen dialog on a small screen. An alertdialog always shows its title. Never display: none.' },
     { name: 'description', type: 'node', required: false, description: 'One or two sentences under the title that say what the dialog is for or what an action will do. Linked as the dialog\'s accessible description.' },
     { name: 'children', type: 'node', required: true, description: 'The body content. The body is the only part that scrolls; the header and footer stay in place.' },
@@ -90,8 +105,11 @@ export const dialog: ComponentDef = {
   variants: {
     placement: ['center', 'bottom', 'full', 'end'],
     footer: ['inline', 'stacked', 'fill', 'none'],
+    // The title (owner decision Q5475.2 A, 2026-12-16, #5475): what the header's title box draws. Figma only, the
+    // projection of `hideTitle` and `description` (the header's THE TITLE section). `title` first, the code default.
+    title: ['title', 'both', 'description', 'none'],
   },
-  axisKinds: { placement: 'authoring', footer: 'authoring' },
+  axisKinds: { placement: 'authoring', footer: 'authoring', title: 'authoring' },
 
   paintKeys: ['{slot}'],
 
@@ -175,8 +193,8 @@ export const dialog: ComponentDef = {
         padding: { block: 'pad-none', inlineLabel: 'placement.{placement}.pad' },
         gap: 'header-gap',
         // Optional only so the `header` switch can hide the whole row (#4974, owner decision A): with it off the panel
-        // drops the row and its gap, so the body starts at the top padding. Turning off `show title` and `close` alone
-        // leaves the row, since a hidden child cannot hide its parent.
+        // drops the row and its gap, so the body starts at the top padding. `title=none` with `close` off alone leaves
+        // the row, since a hidden child cannot hide its parent.
         optional: true,
         children: ['titleBox', 'close'],
         note: 'The header: the title and description, then the close button at the end edge. Shown by default.',
@@ -187,6 +205,9 @@ export const dialog: ComponentDef = {
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         grow: true,
         gap: 'title-gap',
+        // Built only at a `title` value that draws something (#5475, owner decision Q5475.2 A), and holding only the
+        // lines that value draws, so no value leaves an empty band beside the close.
+        presentWhen: { title: ['title', 'both', 'description'] },
         children: ['title', 'description'],
         note: 'The title and the description under it. It fills the header beside the close button.',
       },
@@ -194,8 +215,9 @@ export const dialog: ComponentDef = {
         kind: 'text',
         type: 'title-type',
         wrap: true,
-        // Optional only so the `show title` switch can hide it (#2895): the title is always in the code, as the name.
-        optional: true,
+        // Drawn at `title=title` and `both` (#5475): the title is always in the code, as the name; `description` and
+        // `none` stand for `hideTitle` (#2895).
+        presentWhen: { title: ['title', 'both'] },
         note: 'The title: the dialog\'s accessible name. It wraps onto more lines rather than truncating. Shown by default; when hidden, it keeps its text and style and still names the dialog.',
       },
       description: {
@@ -203,7 +225,8 @@ export const dialog: ComponentDef = {
         type: 'description-type',
         paintSlot: 'indicator',
         wrap: true,
-        optional: true,
+        // Drawn at `title=both` and `description` (#5475), independent of the title (Q2 A, #2895).
+        presentWhen: { title: ['both', 'description'] },
         note: 'The optional description under the title, in secondary text. Hidden by default.',
       },
       close: {
@@ -329,7 +352,7 @@ export const dialog: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
-          'the hidden title on an alertdialog — an alertdialog always shows its title, the question the user answers: code ignores `hideTitle` with `role="alertdialog"` and warns in development. In Figma the `show title` switch is on the whole set, so the docs say so.',
+          'the hidden title on an alertdialog — an alertdialog always shows its title, the question the user answers: code ignores `hideTitle` with `role="alertdialog"` and warns in development. In Figma the `title` axis\'s `description` and `none` values are on the whole set, so the docs say so.',
       },
       {
         class: 'keyboard-and-focus',
@@ -434,25 +457,25 @@ export const dialog: ComponentDef = {
   figmaProperties: {
     // #3392 A (owner, 2026-11-18): `size` is not a variant. It only set the built width, so the designer or the
     // container sets the width, and the code prop's three widths are recommendations (superseding Q303/Q489 for the axis).
-    variantAxes: ['placement', 'footer'],
+    variantAxes: ['placement', 'footer', 'title'],
     gridAxis: 'footer',
     texts: {
-      title: { part: 'title', default: 'Dialog title', figmaName: '↳ title' },
+      // `↳ title text` in the panel since #5475, beside `↳ description text`, so the `title` axis is the one property named
+      // `title` (a reading for the owner, Q5475.4).
+      title: { part: 'title', default: 'Dialog title', figmaName: '↳ title text' },
       description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
     },
     booleans: {
-      // #2895 (Q1 A): `show title`, on by default, drives the title's visibility at every placement (Q4 A). The `title`
-      // text property stays editable while it is off: it is still the name code reads. Figma-only since owner decision B
-      // (2026-11-18): the code prop is `hideTitle`, which keeps the title in the accessibility tree, and the switch off
-      // stands for it, as Counter's `label` switch stands for `hideLabel` (Q-CC7 A).
+      // The title and the description are no switches since #5475 (owner decision Q5475.2 A): the `title` axis draws
+      // them (the header's THE TITLE section). `show title` stood for `hideTitle` (#2895), and `description` for the prop.
       // #4974 (owner decision A, 2026-12-05): the whole header row, on by default. Figma-only: in code an empty header
       // is not rendered (the codeOnly note), so no prop stands for it.
       header: { part: 'header', default: true, figmaName: 'header', figmaOnly: true },
-      showTitle: { part: 'title', default: true, figmaName: '↳ show title', figmaOnly: true },
-      description: { part: 'description', default: false, figmaName: '↳ description' },
       close: { part: 'close', default: true, figmaName: '↳ close', figmaOnly: true },
       dividers: { part: ['headerDivider', 'footerDivider'], default: false, figmaName: 'dividers', figmaOnly: true, together: true },
     },
+    // The title changes the header's height: each value draws what it shows, in the flow (#5475).
+    footprintVaries: ['title'],
   },
 
   accessibility: {
@@ -549,6 +572,7 @@ export const dialog: ComponentDef = {
     ],
     evolution: [
       'Owner decision A (2026-12-05, #4974): a Figma-only `header` switch on the header row, on by default. A pilot found that turning off both `show title` and `close` leaves the header band and the panel\'s gap above the body, because a hidden child cannot hide its parent; the switch hides the whole row. In code an empty header is not rendered, and the visually hidden title stays outside it as the name.',
+      'Owner decision Q5475.2 A (2026-12-16, #5475): a Figma-only `title` variant axis, `title | both | description | none`, replaces the `show title` and `description` switches. On the host a layer\'s visibility binds to one boolean and a frame whose children are all hidden keeps its size, so with both switches off the title box kept a band beside the close. Each value draws exactly what it shows, and `none` builds no title box. The title\'s text property is named `↳ title text` in the panel. Both switches and the rename are in the ledger, so Update file re-maps placed instances; in code `hideTitle` and `description` are unchanged.',
       'Owner decision Q692 A (2026-10-25, #2895), the wireframe approved on every call (2026-11-18): a `show title` boolean, on by default, hides the title from view and keeps it as the accessible name (Q1 A); its code prop is `hideTitle`, off by default (owner decision B, 2026-11-18), the one hidden-label convention of Q-CC7 A. The description stays independent and moves up beside the close (Q2 A); the header collapses to its content (Q3 A); every placement takes it, the docs recommending it for full and bottom (Q4 A); an alertdialog always shows its title, code ignoring the prop and warning in development (Q5 A); the header divider is unchanged (Q6 A); the hidden title is a visually hidden `<h2>` that `aria-labelledby` still points at, and focus on open goes to the first body control (Q7 A). It replaces the hand-hidden title layer from the library page rebuild.',
       'Owner decision Q3130.8 A (2026-11-03, #3130; G14, #3163): the body is the scroll region at every placement. It clips and scrolls vertically, so a pinned footer never covers overflowing content; at full and end it takes the height the header and footer leave.',
       'Owner decisions: the proposal on #2609 (one component, the anatomy, the tokens, the accessibility contract), and Q303 (2026-10-14): no side or drawer placement; `placement` center, bottom or full, with no automatic switch; the backdrop `color.scrim.default` as canvas furniture and `::backdrop`; def-level widths; footer inline, stacked or none; Escape, close and backdrop click dismiss a dialog, and an alertdialog only through its buttons or Escape; `role` a code prop that hides close on an alertdialog; close on by default; corners per placement; the names and aliases; the placeholder wording.',

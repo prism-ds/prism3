@@ -431,7 +431,7 @@ export const select: ComponentDef = {
       // fills the field's width (down to its 120 floor) and hugs its height
       // above a 44px floor, so a wrapping value grows it taller (#1758).
       control: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'target',
         paintSlots: ['fill', 'border'],
         // `space-between` PINS THE TRAILING CHEVRON TO THE FIELD'S RIGHT EDGE (#1426), independent of the
@@ -477,7 +477,7 @@ export const select: ComponentDef = {
       // and `layoutGrow` in Figma, `flex: 1` in code. The value and placeholder wrap inside it (#1758), and
       // the row hugs their height, so a long value grows the control taller. Structure only.
       content: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
         gap: 'size.{size}.gap',
         children: ['leadingVisual', 'placeholder', 'value'],
@@ -487,7 +487,7 @@ export const select: ComponentDef = {
       // rather than a variant axis multiplying the set. `optional: true` is required by the boolean
       // mechanism (the anatomy must allow the part to be hidden). The file nominates its swap target.
       leadingVisual: {
-        kind: 'slot',
+        kind: 'slot', mirror: 'per-glyph',
         optional: true,
         size: 'icon-size',
         nesting: { kind: 'swap' },
@@ -521,7 +521,7 @@ export const select: ComponentDef = {
       // THE TRAILING CHEVRON — a fixed `vector`, glyph `chevron-down` (the engine name; the Prism2 spec's
       // `arrow-down-s-line` is the source file's name, not ours). Its ink is the `icon` slot.
       chevronGlyph: {
-        kind: 'vector',
+        kind: 'vector', mirror: 'never',
         glyph: 'chevron-down',
         size: 'icon-size',
         // Maintainer detail, out of the reader caption (#3610): The disclosure affordance, aria-hidden — the
@@ -559,6 +559,12 @@ export const select: ComponentDef = {
       },
     },
     codeOnly: [
+      {
+        class: 'right-to-left',
+        disposition: 'unsupported',
+        description:
+          'RTL — logical properties mirror the row: the leading icon sits at the inline start (the right) and the chevron at the inline end (the left). The chevron points down, so it does not flip. An icon in the leading slot flips only if it points a direction, such as an arrow. Figma members are drawn left to right.',
+      },
       {
         class: 'responsive-layout',
         disposition: 'unsupported',

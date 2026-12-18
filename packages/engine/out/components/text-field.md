@@ -44,6 +44,8 @@ Shown on the default member: size `medium`, style `outline`, status `default`.
 
 Use for free-form, non-enumerable single-line input — names, titles, SKUs, identifiers, short queries. Always render a visible label; show the format in helper text before failure; keep validation timing with the form library. The field nests FieldLabel above and FieldMessage below; the host wires the ids and `aria-describedby` chain. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small input renders at 16px, because a smaller input makes iOS zoom the page on focus.
 
+**In RTL.** The layout mirrors: the start edge is on the right. An icon in the leading visual or trailing visual flips only if it points a direction, such as an arrow.
+
 ### Do
 
 - Always render a visible, associated label (FieldLabel) — visually-hidden only for search

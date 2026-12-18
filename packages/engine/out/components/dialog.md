@@ -17,13 +17,13 @@ A modal panel over the page for a short task or a decision the user makes before
 
 ## Anatomy
 
-Shown on the default member: placement `center`, footer `inline`.
+Shown on the default member: placement `center`, footer `inline`, title `title`.
 
 1. **Panel** — The panel: the surface, its shadow and its corners. It pads the top and bottom; the header, body and footer pad their own sides, so a divider runs edge to edge.
 2. **Header** (optional) — The header: the title and description, then the close button at the end edge. Shown by default.
 3. **Title box** — The title and the description under it. It fills the header beside the close button.
-4. **Title** (optional) — The title: the dialog's accessible name. It wraps onto more lines rather than truncating. Shown by default; when hidden, it keeps its text and style and still names the dialog.
-5. **Description** (optional) — The optional description under the title, in secondary text. Hidden by default.
+4. **Title** — The title: the dialog's accessible name. It wraps onto more lines rather than truncating. Shown by default; when hidden, it keeps its text and style and still names the dialog.
+5. **Description** — The optional description under the title, in secondary text. Hidden by default.
 6. **Close** (optional) — The close button: a FlushIconButton.Neutral, flush, medium, labeled "Close", always showing the close icon. Shown by default; an alertdialog hides it.
 7. **Header divider** (optional) — The rule under the header, edge to edge. Off by default; in code it shows only while the body scrolls.
 8. **Body** — The body: a slot that holds whatever the dialog needs, and the only part that scrolls. Its inline inset matches the header.
@@ -40,6 +40,7 @@ Shown on the default member: placement `center`, footer `inline`.
 | --- | --- | --- | --- |
 | `placement` | `center`, `bottom`, `full`, `end` | once, when authored | Where the panel sits. center on every screen by default; bottom (a bottom sheet) and full (full screen) are for small screens; end (a side sheet) runs the full height of the screen at the end edge, the right in left-to-right text, 480px wide and at most the viewport width less 48px. Set per breakpoint; nothing switches automatically. |
 | `footer` | `inline`, `stacked`, `fill`, `none` | once, when authored | How the actions are laid out. inline is a row at the end edge; stacked is full-width buttons, the main action on top; fill is a row whose buttons share the width equally, the main action last; none is for a dialog whose body holds its own actions. |
+| `title` | `title`, `both`, `description`, `none` | once, when authored | The heading that names the task. It is the dialog's accessible name, so make it specific: "Delete this address?", not "Are you sure?". It wraps rather than truncating. |
 
 ## Usage guidelines
 
@@ -144,7 +145,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 16 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 64 members. Values are token names; a px value appears only where the build writes a number.
 
 ### Anatomy
 
@@ -152,9 +153,8 @@ Generated from the plan that builds the design-file component: 16 members. Value
 | --- | --- | --- |
 | `panel` | frame | every member |
 | `panel/header` | frame | every member |
-| `panel/header/titleBox` | frame | every member |
-| `panel/header/titleBox/title` | text | every member |
-| `panel/header/titleBox/description` | text | every member |
+| `panel/header/titleBox` | frame | title=title or both or description |
+| `panel/header/titleBox/title` | text | title=title or both |
 | `panel/header/close` | instance | every member |
 | `panel/headerDivider` | instance | every member |
 | `panel/body` | slot | every member |
@@ -162,6 +162,7 @@ Generated from the plan that builds the design-file component: 16 members. Value
 | `panel/footerDivider` | instance | footer=inline or stacked or fill |
 | `panel/footer` | frame | footer=inline or stacked or fill |
 | `panel/footer/actionsInline` | instance | footer=inline |
+| `panel/header/titleBox/description` | text | title=both or description |
 | `panel/footer/actionsStacked` | instance | footer=stacked |
 | `panel/footer/actionsFill` | instance | footer=fill |
 
@@ -218,14 +219,22 @@ Keyed by nothing: one row covers every member.
 | Members | Part | Text style |
 | --- | --- | --- |
 | every member | `panel/header/titleBox/title` | `type.label.lg.emphasis` |
-| every member | `panel/header/titleBox/description` | `type.body.md.default` |
 | every member | `panel/body/placeholder` | `type.body.md.default` |
+| every member | `panel/header/titleBox/description` | `type.body.md.default` |
 
 ### Color
 
-Keyed by `placement`, `footer`.
+Keyed by `placement`, `footer`, `title`.
 
-**placement=center, footer=inline**
+**placement=center, footer=inline, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=center, footer=inline, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -234,7 +243,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=center, footer=stacked**
+**placement=center, footer=inline, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=center, footer=inline, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=center, footer=stacked, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=center, footer=stacked, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -243,7 +275,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=center, footer=fill**
+**placement=center, footer=stacked, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=center, footer=stacked, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=center, footer=fill, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=center, footer=fill, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -252,7 +307,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=center, footer=none**
+**placement=center, footer=fill, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=center, footer=fill, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=center, footer=none, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=center, footer=none, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -261,7 +339,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=bottom, footer=inline**
+**placement=center, footer=none, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=center, footer=none, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=bottom, footer=inline, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=bottom, footer=inline, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -270,7 +371,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=bottom, footer=stacked**
+**placement=bottom, footer=inline, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=bottom, footer=inline, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=bottom, footer=stacked, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=bottom, footer=stacked, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -279,7 +403,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=bottom, footer=fill**
+**placement=bottom, footer=stacked, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=bottom, footer=stacked, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=bottom, footer=fill, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=bottom, footer=fill, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -288,7 +435,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=bottom, footer=none**
+**placement=bottom, footer=fill, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=bottom, footer=fill, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=bottom, footer=none, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=bottom, footer=none, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -297,7 +467,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=full, footer=inline**
+**placement=bottom, footer=none, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=bottom, footer=none, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=full, footer=inline, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=full, footer=inline, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -306,7 +499,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=full, footer=stacked**
+**placement=full, footer=inline, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=full, footer=inline, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=full, footer=stacked, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=full, footer=stacked, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -315,7 +531,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=full, footer=fill**
+**placement=full, footer=stacked, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=full, footer=stacked, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=full, footer=fill, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=full, footer=fill, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -324,7 +563,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=full, footer=none**
+**placement=full, footer=fill, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=full, footer=fill, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=full, footer=none, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=full, footer=none, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -333,7 +595,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=end, footer=inline**
+**placement=full, footer=none, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=full, footer=none, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=end, footer=inline, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=end, footer=inline, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -342,7 +627,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=end, footer=stacked**
+**placement=end, footer=inline, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=end, footer=inline, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=end, footer=stacked, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=end, footer=stacked, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -351,7 +659,30 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=end, footer=fill**
+**placement=end, footer=stacked, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=end, footer=stacked, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=end, footer=fill, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=end, footer=fill, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -360,13 +691,51 @@ Keyed by `placement`, `footer`.
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
-**placement=end, footer=none**
+**placement=end, footer=fill, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=end, footer=fill, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=end, footer=none, title=title**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=end, footer=none, title=both**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `panel` | `color.foreground.raised` | — | — | — |
 | `panel/header/titleBox/title` | — | — | `color.text.primary` | — |
 | `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=end, footer=none, title=description**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
+| `panel/header/titleBox/description` | — | — | `color.text.secondary` | — |
+| `panel/body/placeholder` | — | — | `color.text.primary` | — |
+
+**placement=end, footer=none, title=none**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `panel` | `color.foreground.raised` | — | — | — |
 | `panel/body/placeholder` | — | — | `color.text.primary` | — |
 
 ### Nesting and properties
@@ -382,9 +751,7 @@ Keyed by `placement`, `footer`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `header` | boolean | `true` |
-| `↳ show title` | boolean | `true` |
-| `↳ title` | text | `Dialog title` |
-| `↳ description` | boolean | `false` |
+| `↳ title text` | text | `Dialog title` |
 | `↳ description text` | text | `Supporting text` |
 | `↳ close` | boolean | `true` |
 | `dividers` | boolean | `false` |

@@ -41,6 +41,8 @@ Shown on the default member: size `medium`, selection `off`, status `default`.
 
 Do not place this on its own. It is the track-and-thumb Switch.Row nests, so a fix to its border weight or its fill grammar reaches the row without being copied. Build it before the row that nests it (the nest resolves by name against the live file). A standalone use is only for a control with an external label and its own aria wiring.
 
+**In RTL.** The layout mirrors: the start edge is on the right. The on and off glyphs do not mirror.
+
 ### Do
 
 - Let thumb position carry the state; treat the glyph as a legibility aid, not the color-independence answer

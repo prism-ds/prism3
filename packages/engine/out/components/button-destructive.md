@@ -139,7 +139,7 @@ Write to the length given; past it, the last column says what the component does
 | `type` | enum: 'button' \| 'submit' \| 'reset' | `button` | no | Opinionated default 'button' to neutralize the platform's submit-on-enter-in-form trap; require 'submit' explicitly. |
 | `isPending` | boolean | `false` | no | Delays the spinner, preserves width, keeps focus (aria-disabled, not native disabled), suppresses re-fire, announces busy. Preferred over a loading prop. |
 | `isInactive` | boolean | `false` | no | Focusable disabled — visually muted, retains tab order, surfaces the blockage reason on focus. Use for a control blocked by satisfiable app state (e.g. submit on an incomplete form). |
-| `disabled` | boolean | `false` | no | Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order and the accessibility tree. Prefer isInactive for anything relevant-but-blocked. |
+| `disabled` | boolean | `false` | no | Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order. Prefer isInactive for anything relevant-but-blocked. |
 | `leadingVisual` | slot | — | no | Icon / avatar / counter / spinner before the label. |
 | `trailingVisual` | slot | — | no | Icon / caret / indicator after the label. |
 | `href` | string | — | no | A destination, for a navigation that needs a button's weight, such as "Continue to checkout". With an href, the button renders an \<a href> in the same style, Enter follows it, and type and disabled no longer apply. Anything lighter is a Link. |

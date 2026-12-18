@@ -1521,7 +1521,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "glyph": null,
     "buildable": true,
     "reason": null,
-    "members": 16,
+    "members": 64,
     "nests": [
       "flush-icon-button-neutral",
       "icon",

@@ -36,6 +36,8 @@ Shown on the default member: type `unordered`, size `medium`.
 
 Use a List for a short set of points that a designer lays out: password rules, feature lists, icon checklists, steps. Ordered when the order carries meaning, unordered when it does not, icon for points such as requirements. Native text lists versus this component: if a writer could edit it as normal copy, use the native list; if a designer controls its spacing, markers or icons, use the component. So a list inside an article body, terms or long help text is a native text list.
 
+**In RTL.** The layout mirrors: the start edge is on the right.
+
 ### Do
 
 - Use ordered only when the order carries meaning

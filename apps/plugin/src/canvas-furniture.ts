@@ -41,6 +41,7 @@
  * itself: they go on `↳ File Components`, a page only file setup may create, and an update's apply may write only
  * what its dry run showed.
  */
+import { markAnchor } from './set-moved';
 import { failureDetail } from './apply-summary';
 import { planSetLayout, CANVAS_FURNITURE, type AnatomyPlan } from '@prism3/engine/components';
 import { isTemplateSet } from './file-components';
@@ -602,7 +603,16 @@ export const furnitureDue = (api: Pick<FurnitureApi, 'root'>, set: XNode, layout
  * THE PARENT IS READ OFF THE SET, never passed in: furniture goes beside the set, on whatever holds it, and never into
  * the set itself, where the update's hand-edit check and the as-built record would read it as a member.
  */
-export const drawFurniture = async (
+export const drawFurniture = async (api: FurnitureApi, set: XNode, layout: FurnitureLayout, defId: string): Promise<FurnitureOutcome> => {
+  const out = await drawFurnitureOnce(api, set, layout, defId);
+  // #5012 (Q5012.1 B): the set's mark, one node this draw made and where it sits against the set (`set-moved.ts`), so
+  // the file read can tell when the set is moved away from it. Nothing drawn drops the mark's furniture anchor.
+  const parent = set.parent as FurnitureParent | null | undefined;
+  const mine = (parent?.children as readonly XNode[] | undefined)?.find((c) => !c.removed && readTag(c)?.def === defId && readTag(c)?.set === String(set.id ?? ''));
+  markAnchor(set, 'furniture', mine ?? null);
+  return out;
+};
+const drawFurnitureOnce = async (
   api: FurnitureApi,
   set: XNode,
   layout: FurnitureLayout,

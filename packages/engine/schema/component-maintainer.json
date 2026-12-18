@@ -769,7 +769,7 @@
         {
           "class": "not-projected",
           "disposition": "REFUSED",
-          "description": "disabled — not projected: the design file's states are rest, hover, pressed and focus-visible (Q-S6 A), and disabled is code-only (Q-CC23 A). In code it is the native attribute, and the button leaves the tab order and the accessibility tree."
+          "description": "disabled — not projected: the design file's states are rest, hover, pressed and focus-visible (Q-S6 A), and disabled is code-only (Q-CC23 A). In code it is the native attribute, and the button leaves the tab order."
         },
         {
           "class": "platform-owned",
@@ -1194,7 +1194,7 @@
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "Exposed state in a host — a host such as a counter nests this button with its `state` exposed, so the designer can show one side disabled at a limit. In code the host sets isInactive on that button at the limit rather than native disabled, so it stays in the accessibility tree."
+          "description": "Exposed state in a host — a host such as a counter nests this button with its `state` exposed, so the designer can show one side disabled at a limit. In code the host sets isInactive on that button at the limit rather than native disabled."
         },
         {
           "class": "not-projected",
@@ -1289,7 +1289,7 @@
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "Exposed state in a host — a host such as a counter nests this button with its `state` exposed, so the designer can show one side disabled at a limit. In code the host sets isInactive on that button at the limit rather than native disabled, so it stays in the accessibility tree."
+          "description": "Exposed state in a host — a host such as a counter nests this button with its `state` exposed, so the designer can show one side disabled at a limit. In code the host sets isInactive on that button at the limit rather than native disabled."
         },
         {
           "class": "not-projected",
@@ -1384,7 +1384,7 @@
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "Exposed state in a host — a host such as a counter nests this button with its `state` exposed, so the designer can show one side disabled at a limit. In code the host sets isInactive on that button at the limit rather than native disabled, so it stays in the accessibility tree."
+          "description": "Exposed state in a host — a host such as a counter nests this button with its `state` exposed, so the designer can show one side disabled at a limit. In code the host sets isInactive on that button at the limit rather than native disabled."
         },
         {
           "class": "not-projected",
@@ -1674,6 +1674,11 @@
     "field-label": {
       "codeOnly": [
         {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — logical properties mirror the row: the required indicator follows the label at the inline end, so in a right-to-left layout the label starts at the right and the indicator sits to its left. Figma members are drawn left to right."
+        },
+        {
           "class": "runtime-behavior",
           "disposition": "REFUSED",
           "description": "the DISABLED dim (#1339) — the label dims when its FIELD is disabled, and the field's native disabled is the source of truth. This is ONE mechanism, the `disabled` STATE: it projects as a Figma variant carrying the dimmed ink (`disabled.label` / `disabled.indicator` → `color.disabled.text`, kept above the 3:1 contrast floor), and in code it is driven by the disabled field's context (the CSS cascade / a data-attribute), NOT by a `disabled` prop on the label — the old prop that duplicated the state axis was removed. So a designer sees the dimmed variant in Figma, and a code consumer gets the dim from the field it names, with no second knob to keep in sync. When field-label is NESTED (select, checkbox, text-field), the host fixes it to `state=rest` and the code drives the dim, exactly as those defs' own `codeOnly` entries record."
@@ -1777,6 +1782,11 @@
     "field-message": {
       "codeOnly": [
         {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — logical properties mirror the row: the status glyph leads the caption at the inline start, so in a right-to-left layout the glyph sits to the right of the caption. The status glyphs do not mirror: each is drawn the same in every script. Figma members are drawn left to right."
+        },
+        {
           "class": "live-geometry",
           "disposition": "LOWERED",
           "description": "first-line inset, live — the glyph centers on the caption's first line (#3360). Code computes the two cells' top padding live from the caption's own line: `padding-block-start: max(0px, (var(--icon-size-xs) - 1lh) / 2)` on the caption's cell, and `max(0px, (1lh - var(--icon-size-xs)) / 2)` on the glyph's, with the caption's type set on the row so `1lh` is one caption line. Figma's padding binds one variable and takes no max or half of two, and no token carries the result (owner Q-FM1.1 B), so the executor writes the number at paste from the caption node's line height and the glyph variable's value. A brand that changes its caption type or glyph size moves the Figma inset on the next Update, not live."
@@ -1879,6 +1889,11 @@
     },
     "text-field": {
       "codeOnly": [
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — logical properties mirror the row: the leading icon sits at the inline start (the right) and the trailing icon at the inline end (the left), and the pending spinner takes the inline end. An icon in either slot flips only if it points a direction, such as an arrow. The entered text follows `dir=\"auto\"`, which the field does not mirror. Figma members are drawn left to right."
+        },
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
@@ -1985,6 +2000,11 @@
     },
     "textarea": {
       "codeOnly": [
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — logical properties mirror the layout: the text starts at the inline start, the message sits at the inline start of the footer and the character counter at its inline end (the left), and the browser's resize handle moves to the bottom-left corner. Figma members are drawn left to right."
+        },
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
@@ -2191,7 +2211,7 @@
         {
           "class": "static-placeholder",
           "disposition": "LOWERED",
-          "description": "The label's RICH CONTENT. `label` is typed `node` and its commonest real value is a consent line with a link in it; a Figma text node holds characters, so the projected placeholder is flat text and the link exists only in code."
+          "description": "The label's RICH CONTENT. `label` is typed `node` and its commonest real value is a consent line with a link in it; a Figma text node holds characters, so the projected placeholder is flat text and the link exists only in code. In Figma the link style can be applied to part of the label as a text-style override, which may reset if the label text is replaced."
         },
         {
           "class": "motion",
@@ -2648,6 +2668,11 @@
     "switch-control": {
       "codeOnly": [
         {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — logical properties reverse the track's row, so the thumb's `on` position is the inline end (the left) and its travel reverses with it. The check and close glyphs do not mirror. Figma members are drawn left to right."
+        },
+        {
           "class": "not-projected",
           "disposition": "REFUSED",
           "description": "read-only — deliberately not a state of this atom. It is the field/row-level concern the brief calls \"the awkward one\" (a lock affordance, not an ink — and the one candidate token, `color.border.secondary`, resolves to the same step as the rest border in all four brands). The Row decides it."
@@ -2827,6 +2852,11 @@
     },
     "select": {
       "codeOnly": [
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — logical properties mirror the row: the leading icon sits at the inline start (the right) and the chevron at the inline end (the left). The chevron points down, so it does not flip. An icon in the leading slot flips only if it points a direction, such as an arrow. Figma members are drawn left to right."
+        },
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
@@ -3374,6 +3404,11 @@
     },
     "badge": {
       "codeOnly": [
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — logical properties mirror the row: the status dot leads the label at the inline start, so in a right-to-left layout the dot sits to the right of the label, and an overlay count or dot sits at its host's inline-end corner (the left). Figma members are drawn left to right."
+        },
         {
           "class": "runtime-behavior",
           "disposition": "REFUSED",
@@ -4531,6 +4566,11 @@
     "list": {
       "codeOnly": [
         {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — logical properties throughout: the markers and the item indent sit at the inline start (the right), and a nested list indents from the right. Each item states its own marker rule. Figma members are drawn left to right."
+        },
+        {
           "class": "semantics",
           "disposition": "REFUSED",
           "description": "The element — <ul role=\"list\"> for unordered and icon, <ol role=\"list\"> for ordered, chosen from type. The explicit role is required: a list whose markers are styled off (list-style: none) loses its list role in WebKit, and VoiceOver stops announcing \"list, 6 items\". The component draws its own markers, so it always sets the role."
@@ -5084,7 +5124,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "the hidden title on an alertdialog — an alertdialog always shows its title, the question the user answers: code ignores `hideTitle` with `role=\"alertdialog\"` and warns in development. In Figma the `show title` switch is on the whole set, so the docs say so."
+          "description": "the hidden title on an alertdialog — an alertdialog always shows its title, the question the user answers: code ignores `hideTitle` with `role=\"alertdialog\"` and warns in development. In Figma the `title` axis's `description` and `none` values are on the whole set, so the docs say so."
         },
         {
           "class": "keyboard-and-focus",
@@ -5179,6 +5219,7 @@
         ],
         "evolution": [
           "Owner decision A (2026-12-05, #4974): a Figma-only `header` switch on the header row, on by default. A pilot found that turning off both `show title` and `close` leaves the header band and the panel's gap above the body, because a hidden child cannot hide its parent; the switch hides the whole row. In code an empty header is not rendered, and the visually hidden title stays outside it as the name.",
+          "Owner decision Q5475.2 A (2026-12-16, #5475): a Figma-only `title` variant axis, `title | both | description | none`, replaces the `show title` and `description` switches. On the host a layer's visibility binds to one boolean and a frame whose children are all hidden keeps its size, so with both switches off the title box kept a band beside the close. Each value draws exactly what it shows, and `none` builds no title box. The title's text property is named `↳ title text` in the panel. Both switches and the rename are in the ledger, so Update file re-maps placed instances; in code `hideTitle` and `description` are unchanged.",
           "Owner decision Q692 A (2026-10-25, #2895), the wireframe approved on every call (2026-11-18): a `show title` boolean, on by default, hides the title from view and keeps it as the accessible name (Q1 A); its code prop is `hideTitle`, off by default (owner decision B, 2026-11-18), the one hidden-label convention of Q-CC7 A. The description stays independent and moves up beside the close (Q2 A); the header collapses to its content (Q3 A); every placement takes it, the docs recommending it for full and bottom (Q4 A); an alertdialog always shows its title, code ignoring the prop and warning in development (Q5 A); the header divider is unchanged (Q6 A); the hidden title is a visually hidden `<h2>` that `aria-labelledby` still points at, and focus on open goes to the first body control (Q7 A). It replaces the hand-hidden title layer from the library page rebuild.",
           "Owner decision Q3130.8 A (2026-11-03, #3130; G14, #3163): the body is the scroll region at every placement. It clips and scrolls vertically, so a pinned footer never covers overflowing content; at full and end it takes the height the header and footer leave.",
           "Owner decisions: the proposal on #2609 (one component, the anatomy, the tokens, the accessibility contract), and Q303 (2026-10-14): no side or drawer placement; `placement` center, bottom or full, with no automatic switch; the backdrop `color.scrim.default` as canvas furniture and `::backdrop`; def-level widths; footer inline, stacked or none; Escape, close and backdrop click dismiss a dialog, and an alertdialog only through its buttons or Escape; `role` a code prop that hides close on an alertdialog; close on by default; corners per placement; the names and aliases; the placeholder wording.",
@@ -5831,7 +5872,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "the stepper buttons — each is a <button type=\"button\" tabindex=\"-1\"> (APG), out of the Tab order because the arrow keys do the same job, and still reached by pointer, touch and voice. They are not aria-hidden: the ARIA Authoring Practices spin button example keeps such buttons in the accessibility tree, so pointer and touch users of assistive technology can still find them by name. Each has aria-controls pointing at the value and an accessible name from decrementLabel and incrementLabel. A press does not move focus. At a limit the button takes aria-disabled=\"true\", not native disabled, so it stays in the accessibility tree, and a press does nothing."
+          "description": "the stepper buttons — each is a <button type=\"button\" tabindex=\"-1\"> (APG), out of the Tab order because the arrow keys do the same job, and still reached by pointer, touch and voice. They are not aria-hidden: the ARIA Authoring Practices spin button example keeps such buttons in the accessibility tree, so pointer and touch users of assistive technology can still find them by name. Each has aria-controls pointing at the value and an accessible name from decrementLabel and incrementLabel. A press does not move focus. At a limit the button takes aria-disabled=\"true\", not native disabled, and a press does nothing."
         },
         {
           "class": "announcement",
