@@ -8349,7 +8349,7 @@ ok(STATUS.ok.every((x) => /^#[0-9a-f]{6}$/.test(x)) && STATUS.bad.every((x) => /
 /** #3335: the set cards' separation, the settings rhythm's section (#3337, space-200), typed here. */
 const CARD_GAP_MIN = 16;
 /** QA-I8, APPROVED verbatim: the switch's label and its caption in each state. */
-const DISABLED_COPY = { label: 'Full contrast', on: 'Disabled controls keep full contrast.', off: 'Disabled controls dim to the contrast you pick.' };
+const DISABLED_COPY = { label: 'Full contrast', on: 'Disabled controls keep full contrast.', off: 'Disabled controls dim to the contrast you pick.', tip: 'Full contrast keeps disabled text at 4.5:1. Off, it dims to the contrast you set, at least 3:1.' };
 /** QA-I8: the two values the segmented control it replaces wrote, the manifest's option values, literal. */
 const DISABLED_WRITES = { on: 'full', off: 'reduced' };
 /** Every badge mark in the Interactive preview: its computed color, whether it marks a miss, and the composited
@@ -8477,11 +8477,13 @@ const ratioHex = (a, b) => { const [x, y] = [lumHex(a), lumHex(b)].sort((p, q) =
         label: lever?.querySelector('.p3-lever-name')?.textContent ?? null, on: sw?.getAttribute('aria-checked') ?? null,
         caption: pane.querySelector('[data-p3="disabled-full-caption"]')?.textContent ?? null,
         chips: [...pane.querySelectorAll('[data-p3="disabled-min-chips"] [role="radio"]')].filter((b) => b.getClientRects().length > 0).length,
+        tip: lever?.querySelector('.p3-tip-text')?.textContent ?? null,
       };
     });
     const d0 = await dis();
     ok(d0.label === DISABLED_COPY.label && d0.on === 'false' && d0.caption === DISABLED_COPY.off && d0.chips === 4,
       `QA-I8: the Disabled control is the "${DISABLED_COPY.label}" switch, off on prism3, captioned "${DISABLED_COPY.off}", the four floor chips shown (${JSON.stringify(d0)})`);
+    ok(d0.tip === DISABLED_COPY.tip, `#4855: the Disabled switch's ⓘ speaks to the switch: "${DISABLED_COPY.tip}" (${JSON.stringify(d0.tip)})`);
     await hooks.click(page.locator('[data-p3="disabled-full-switch"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="disabled-full-switch"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
     const w1 = await persisted(page);
@@ -13297,7 +13299,7 @@ const COMPONENTS_COPY = {
   // #2909 (Q2909.5 A): the plugin's line, a DRAFT (Q2909.10 A).
   plugin: 'Sets not in this file are added from Update file.',
   // #3553 Q-UI6 A: the web's intro has no file sentence (the web has no file and builds nothing).
-  intro: (n) => `The ${n} component sets the engine defines, in families.`,
+  intro: 'Every component set, by family.',
   build: 'Build', buildOne: 'Build 1 set', busy: 'Building 1 of 1…',
   nothing: 'Select sets to build them.',
 };
@@ -13390,7 +13392,7 @@ for (const host of ['web', 'figma']) {
     const missing = COMPONENTS_LEVERS.filter((k) => count(k) !== 1).map((k) => `${k} ×${count(k)}`);
     const extra = [...new Set(r.levers.filter((k) => !COMPONENTS_LEVERS.includes(k)))];
     ok(missing.length === 0 && extra.length === 0, `Components: every lever pages.ts places renders once (${COMPONENTS_LEVERS.length}, ${host})${missing.length ? ` — missing ${missing.join(', ')}` : ''}${extra.length ? ` — also drawn ${extra.join(', ')}` : ''}`);
-    ok(r.intro === COMPONENTS_COPY.intro(DOC_SETS.length), `${host}: the intro counts the sets the engine defines (${DOC_SETS.length}, from the committed docs) — read "${r.intro}"`);
+    ok(r.intro === COMPONENTS_COPY.intro, `${host}: the intro reads "${COMPONENTS_COPY.intro}", with no count — read "${r.intro}"`);
     ok(JSON.stringify(r.lsec) === JSON.stringify(COMPONENTS_LIST_SECTIONS) && JSON.stringify(r.psec.map(([t]) => t)) === JSON.stringify(COMPONENTS_PREVIEW_SECTIONS),
       `#2700 call 9: ${host}: the list's sections, ${COMPONENTS_LIST_SECTIONS.join(', ')}, and the focused family's, ${COMPONENTS_PREVIEW_SECTIONS.join(', ')} — drew ${JSON.stringify(r.lsec)} and ${JSON.stringify(r.psec.map(([t]) => t))}`);
     ok(JSON.stringify(r.options) === JSON.stringify(['Button options', COMPONENTS_COPY.options]), `${host}: Button options sit with Buttons, with their approved description, "${COMPONENTS_COPY.options}" (${JSON.stringify(r.options)})`);
@@ -22742,7 +22744,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(st.fieldsBoxes[0] > 0 && st.fieldsBoxes[0] === st.fieldsBoxes[1] && Math.abs(st.names['password-field'] - st.fieldsTitle) <= 4,
       `${where}: #3129: in a section with settings a row's box takes the fold cell, under the section's box, so its name starts under the title (boxes ${JSON.stringify(st.fieldsBoxes)}, name ${st.names['password-field']}, title ${st.fieldsTitle})`);
     ok(st.targets.length > 0 && st.targets.every(([tw, th]) => tw >= 24 && th >= 24), `${where}: every box and tier action is a target of at least 24 × 24 (smallest ${JSON.stringify(st.targets.reduce((a, b) => (b[0] * b[1] < a[0] * a[1] ? b : a), [99, 99]))})`);
-    ok(st.intro === `The ${ENGINE_SETS.length} component sets the engine defines, in families. Tick a set or a family to add it to this file; sets it needs come with it. Update file adds them.`,
+    ok(st.intro === 'Every component set, by family. Tick a set or a family to add it to this file; sets it needs come with it. Update file adds them.',
       `${where}: #3306: the plugin's intro says how to add a set or a family, and that what it needs comes with it (DRAFT): "${st.intro}"`);
     ok(!st.pageControl && /^Components · \d+ sets$/.test(st.tierHead.caption ?? '')
       && JSON.stringify(st.tierHead.acts) === JSON.stringify(['Select all', 'Deselect all']) && st.tierHead.sameLine && st.tierHead.rightAligned,

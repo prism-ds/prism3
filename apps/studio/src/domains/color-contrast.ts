@@ -68,6 +68,8 @@ export const DISABLED_SWITCH = {
   label: 'Full contrast',
   on: 'Disabled controls keep full contrast.',
   off: 'Disabled controls dim to the contrast you pick.',
+  /** #4855: the ⓘ speaks to this switch. The manifest's own tip ("Full … Reduced …") stays the plugin's. */
+  tip: 'Full contrast keeps disabled text at 4.5:1. Off, it dims to the contrast you set, at least 3:1.',
 } as const;
 
 /** Something drawn that search can hide and a refusal can mark. */
@@ -210,7 +212,7 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
   /** On writes `'full'`, off writes `'reduced'`: the two values the segmented control it replaces wrote, so the
    *  persisted brand is the same byte for byte. Under Full it keeps the approved Full note (#1974). */
   const disabledSwitch = (): Item[] => {
-    const b = leverBlock('disabledStrategy', { label: DISABLED_SWITCH.label, forId: 'p3-disabled-switch' });
+    const b = leverBlock('disabledStrategy', { label: DISABLED_SWITCH.label, forId: 'p3-disabled-switch', desc: DISABLED_SWITCH.tip });
     const full = isFull();
     const sw = switchButton('p3-disabled-switch', DISABLED_SWITCH.label, 'disabled-full-switch',
       (on) => edit('disabledStrategy', () => setLever('disabledStrategy', on ? 'full' : 'reduced')));
