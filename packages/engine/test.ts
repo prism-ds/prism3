@@ -24008,7 +24008,8 @@ arm: {
     'component: and the surviving prohibition names the real cost — a removed label takes the accessible name with it, which is why the overlay is held at zero opacity rather than hidden');
   ok(JSON.stringify(button.variants.appearance) === JSON.stringify(['filled', 'outline', 'text']), 'component: Button appearance axis is filled/outline/text (reconciled)');
   ok(!Object.values(button.tokens).some((v) => /color\.action\.|color\.foreground\.danger\.|foreground\.secondary/.test(String(v))), 'component: Button binds interactive.*/disabled.*, not the legacy action./danger./secondary roles');
-  ok(iconButton.inherits === 'button' && !!iconButton.props.find((p) => p.name === 'aria-label')?.required, 'component: IconButton inherits button + REQUIRES an accessible name');
+  // A name is required at the type level: `aria-label` alone, or since #4250 as one required choice with `aria-labelledby`.
+  ok(iconButton.inherits === 'button' && (() => { const l = iconButton.props.find((p) => p.name === 'aria-label'); return !!l?.required || (!!l?.requiredOneOf && iconButton.props.some((p) => p.name === 'aria-labelledby' && p.requiredOneOf === l.requiredOneOf)); })(), 'component: IconButton inherits button + REQUIRES an accessible name');
 
   // ---- #2457: THE FLUSH ICON BUTTON — owner decisions Q283.3 A (on #2427), Q287 A and Q295.2 B (on #2457) ----
   // EXPECTED is the decisions, transcribed here as literals and never read off the def (docs/34).
@@ -24446,8 +24447,9 @@ arm: {
   ok(iconButtonFamily.every((d) => d.id in IB_FAMILY_OF) && new Set(iconButtonFamily.map((d) => d.id)).size === 3,
     `#1225: the three icon-button components are registered (${iconButtonFamily.map((d) => d.id).join(', ')})`);
   // Each REQUIRES its accessible name — the whole reason IconButton is a distinct component survives the
-  // split into all three siblings, not just the base.
-  ok(iconButtonFamily.every((d) => !!d.props.find((p) => p.name === 'aria-label')?.required),
+  // split into all three siblings, not just the base. Since #4250 the requirement is one choice: aria-label or
+  // aria-labelledby, so a sibling holding neither as required, alone or as a choice, fails here.
+  ok(iconButtonFamily.every((d) => { const l = d.props.find((p) => p.name === 'aria-label'); return !!l?.required || (!!l?.requiredOneOf && d.props.some((p) => p.name === 'aria-labelledby' && p.requiredOneOf === l.requiredOneOf)); }),
     '#1225: every icon-button sibling still REQUIRES an accessible name at the type level (§10)');
 
   // THE FACTORY'S SAFETY (docs/34). The three components must share ONE anatomy and differ ONLY in the
@@ -36460,7 +36462,7 @@ arm: {
     && cs.files.get('./cs/component-contracts.json') === cs.files.get('./cs/component-defs.json'),
     `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts, their compatibility copy (the same bytes) and the Specs projection (${[...cs.files.keys()].join(', ')})`);
   const csDoc = JSON.parse(cs.files.get('./cs/component-defs.json') ?? '{}');
-  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/1.9' && Object.keys(csDoc.components ?? {}).length >= 40,
+  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/1.10' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
   // A bad brand must fail BEFORE anything is written — a partial export is worse than none.
@@ -52517,6 +52519,59 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const round = parseDesignMd(toDesignMd(withTy({ links: ['body', 'caption', 'title.xs'] }) as never)).input as any;
   ok(JSON.stringify(round.typography?.links) === JSON.stringify(['body', 'caption', 'title.xs']),
     `#112 design.md round-trips typography.links [body, caption, title.xs] (got ${JSON.stringify(round.typography?.links)})`);
+}
+
+// ---- #4250 (owner Q4250.1 A): AN ICON-ONLY BUTTON'S NAME IS ONE OF TWO SOURCES ----
+// Tooltip's label mode (K6 B) names an icon-only trigger through `aria-labelledby`, with no `aria-label`. So every
+// icon-only button's name is a required choice: `aria-label` or `aria-labelledby`, never both, and neither required
+// alone. The oracle is Tooltip's own `kind` prop, not these defs: while label mode exists, each def named here must
+// offer it. Named, never derived, so a family that drops out of the choice fails by id.
+{
+  const ICON_ONLY = ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'toggle-icon-button'];
+  const tip = componentDefs.find((d) => d.id === 'tooltip')!;
+  const labelMode = !!tip.props.find((p) => p.name === 'kind')?.values?.includes('label');
+  const bad: string[] = [];
+  for (const id of ICON_ONLY) {
+    const d = componentDefs.find((x) => x.id === id);
+    if (!d) { bad.push(`${id}: no such def`); continue; }
+    const label = d.props.find((p) => p.name === 'aria-label'), by = d.props.find((p) => p.name === 'aria-labelledby');
+    if (!label || !by) { bad.push(`${id}: ${!label ? 'aria-label' : 'aria-labelledby'} missing`); continue; }
+    if (label.required || by.required) bad.push(`${id}: ${label.required ? 'aria-label' : 'aria-labelledby'} is required alone`);
+    if (!label.requiredOneOf || label.requiredOneOf !== by.requiredOneOf) bad.push(`${id}: aria-label and aria-labelledby are not one required choice (${label.requiredOneOf ?? '∅'} / ${by.requiredOneOf ?? '∅'})`);
+    const aria = String(d.accessibility?.aria ?? '');
+    if (!/aria-labelledby/.test(aria) || /aria-label is the accessible name \(required\)/.test(aria)) bad.push(`${id}: the aria line still names aria-label as the only source`);
+  }
+  ok(labelMode && bad.length === 0,
+    `#4250 icon-only name: with Tooltip's label mode (${labelMode}), all ${ICON_ONLY.length} icon-only buttons take aria-label or aria-labelledby, one required choice, never both${bad.length ? ` — ${bad.join('; ')}` : ''}`);
+  // The schema refuses a malformed choice: a group of one, and a prop both required and in a group.
+  const ib = componentDefs.find((x) => x.id === 'icon-button')!;
+  const lone = validateComponentDef({ ...ib, props: ib.props.filter((p) => p.name !== 'aria-labelledby') } as ComponentDef).errors;
+  const both = validateComponentDef({ ...ib, props: ib.props.map((p) => (p.name === 'aria-label' ? { ...p, required: true } : p)) } as ComponentDef).errors;
+  ok(lone.some((e) => /requiredOneOf group 'name' holds only aria-label/.test(e)) && both.some((e) => /'aria-label' is required and in the requiredOneOf group/.test(e)),
+    `#4250 schema: a required choice of one prop, or a prop required alone inside one, is refused (${JSON.stringify([lone.find((e) => /requiredOneOf/.test(e)), both.find((e) => /requiredOneOf/.test(e))])})`);
+  // The contract classes a choice as a group (docs/30: a reference that stops resolving is MAJOR).
+  const c = (props: Record<string, ContractProp>): ContractEntry => ({ name: 'Thing', status: 'draft', states: [], variants: {}, slots: [], props });
+  const lv = (a: Record<string, ContractProp>, b: Record<string, ContractProp>): string => classifyContract({ x: c(a) }, { x: c(b) }).level;
+  const req = { 'aria-label': { type: 'string', required: true as const } };
+  const choice = { 'aria-label': { type: 'string', requiredOneOf: 'name' }, 'aria-labelledby': { type: 'string', requiredOneOf: 'name' } };
+  const free = { 'aria-label': { type: 'string' }, 'aria-labelledby': { type: 'string' } };
+  const three = { ...choice, 'aria-describedby': { type: 'string', requiredOneOf: 'name' } };
+  const reqPlusFree = { 'aria-label': { type: 'string', required: true as const }, 'aria-labelledby': { type: 'string' } };
+  const renamed = { 'aria-label': { type: 'string', requiredOneOf: 'label' }, 'aria-labelledby': { type: 'string', requiredOneOf: 'label' } };
+  // [what moves, before, after, the class docs/30 gives it]. The existing-prop rows are Reviewers A and B's (#5541): a
+  // choice means exactly one, so a prop a consumer could already set, landing in one, can break them.
+  const rows: [string, Record<string, ContractProp>, Record<string, ContractProp>, string][] = [
+    ['a required prop loosened to a choice with a new prop', req, choice, 'minor'],
+    ['a required prop and an existing free prop made one choice', reqPlusFree, choice, 'major'],
+    ['a new choice over free props', free, choice, 'major'],
+    ['a new prop joining', choice, three, 'minor'],
+    ['an existing free prop joining', { ...choice, 'aria-describedby': { type: 'string' } }, three, 'major'],
+    ['a prop leaving', three, { ...three, 'aria-describedby': { type: 'string' } }, 'major'],
+    ['a choice renamed, its props unchanged', choice, renamed, 'minor'],
+    ['a choice removed', choice, free, 'minor'],
+  ];
+  const wrong = rows.filter(([, x, y, want]) => lv(x, y) !== want).map(([what, x, y, want]) => `${what}: ${lv(x, y)}, want ${want}`);
+  ok(wrong.length === 0, `#4250 component contract: a choice is classed as a group, ${rows.length} moves (${rows.map(([what, , , want]) => `${what} ${want.toUpperCase()}`).join('; ')})${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
 }
 
 // ---- #3967 (owner Q3967.1 A): PASSWORD FIELD'S TAB ORDER IS ITS BUILT ORDER ----

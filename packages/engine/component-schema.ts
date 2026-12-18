@@ -60,6 +60,11 @@ export type PropDef = {
   anyOf?: string[];
   minItems?: number;
   maxItems?: number;
+  /** A REQUIRED CHOICE (#4250, owner decision Q4250.1 A): the group this prop belongs to, of which a consumer sets
+   *  exactly one. Every prop of the group states the same name, at least two props state it, and none of them is
+   *  `required` on its own. In code the group is a union type, so setting none, or two, is a compile error. IconButton's
+   *  name is the first: `aria-label` or `aria-labelledby` pointing at a label-mode Tooltip, never both. */
+  requiredOneOf?: string;
 };
 
 // ---------------------------------------------------------------------------------------
@@ -2685,6 +2690,16 @@ export const validateComponentDef = (
     if (p.default !== undefined && (p.type === 'boolean' || p.type === 'number') && typeof p.default !== p.type)
       errors.push(`prop '${p.name}': type '${p.type}' with a ${typeof p.default} default (${JSON.stringify(p.default)}) — write the default as a ${p.type}, not a string, because it ships as written in components.ai.json (#2707)`);
   }
+  // A required choice (#4250): a group of two or more props, none required alone.
+  const groups = new Map<string, string[]>();
+  for (const p of def.props ?? []) {
+    if (p.requiredOneOf === undefined) continue;
+    if (typeof p.requiredOneOf !== 'string' || !/^[a-z][a-z0-9-]*$/.test(p.requiredOneOf)) { errors.push(`prop '${p.name}': requiredOneOf must be a lowercase group name`); continue; }
+    if (p.required) errors.push(`prop '${p.name}' is required and in the requiredOneOf group '${p.requiredOneOf}' — a prop of a required choice is not required alone (#4250)`);
+    groups.set(p.requiredOneOf, [...(groups.get(p.requiredOneOf) ?? []), p.name]);
+  }
+  for (const [g, names] of groups)
+    if (names.length < 2) errors.push(`requiredOneOf group '${g}' holds only ${names.join(', ')} — a required choice needs at least two props (#4250)`);
   // The content model (#822): keyed by prop, its kind fitting the prop, its overflow and budget well-formed.
   errors.push(...contentModelErrors(def));
 

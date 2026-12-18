@@ -31,6 +31,7 @@ export const projectDef = (def: ComponentDef) =>
       anyOf: p.anyOf,
       minItems: p.minItems,
       maxItems: p.maxItems,
+      requiredOneOf: p.requiredOneOf,
       deprecated: p.deprecated,
       description: p.description,
     })),
