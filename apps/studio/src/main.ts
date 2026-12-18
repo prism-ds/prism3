@@ -29,7 +29,7 @@ import type { HostFonts } from './ui/fonts';
 import { choice, selectField } from './ui/lever-kit';
 import { emToPercentLabel } from './em-percent';
 import { mountFrame, type Frame } from './shell/frame';
-import { isNewPage, pageOfTab } from './shell/pages';
+import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
 import { startHostMessage, type StartLend } from './shell/start-area';
 import type { StyleGuidesLend } from './shell/style-guides';
@@ -396,7 +396,13 @@ const startLend = (): StartLend => ({
   guardFor: (c) => (needsOverwriteConfirm(brandState, provenance)
     ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline))
     : null),
-  load: (c) => { home = null; loadReplacing(c.input, c.origin); },
+  load: (c) => {
+    // The first choice on an empty file leaves Start for the page the studio would have opened on (the dialog's close).
+    const first = firstRun();
+    home = null;
+    loadReplacing(c.input, c.origin);
+    if (first && pageBeforeStart) { setPage(pageBeforeStart); pageBeforeStart = null; }
+  },
 });
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
   // #4206 (owner A): a brand stored before a validation tightened is migrated to the shape the engine takes now, before
@@ -2635,6 +2641,8 @@ let shownHomeKey = 'null';
 // ---- the first run (#5345 1b) --------------------------------------------------------------------------
 // The start dialog is gone: an empty file opens on the Start area, with the other rail areas held until a brand loads
 // (`shell/frame.ts`). This keeps the home the frame shows in step with the session (#2879).
+/** The page an empty file would have opened on, kept while Start holds the first run. */
+let pageBeforeStart: PageKey | null = null;
 const syncStart = (): void => {
   const shown = homeShown();
   const key = JSON.stringify(shown);
@@ -2648,7 +2656,7 @@ export const build = (): void => {
   // The rail is gone (UI redesign S1.2, D1): the tab row in the frame navigates. The old rail's last trace, the plugin's
   // Pages menu, went with the old Style guide page in H12 (#2289, owner PG1 A).
   // An empty file lands on Start (Q5345.3 A); a home, which shows in its place, keeps the page it had.
-  if (firstRun() && !homeShown() && page !== 'start') setPage('start');
+  if (firstRun() && !homeShown() && page !== 'start') { pageBeforeStart = page; setPage('start'); }
   mountView('app');
   syncStart();
 };
