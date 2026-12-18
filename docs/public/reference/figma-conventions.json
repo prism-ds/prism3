@@ -156,6 +156,12 @@
             ]
           },
           {
+            "name": "↳ Scrim",
+            "components": [
+              "scrim"
+            ]
+          },
+          {
             "name": "↳ Badge",
             "components": [
               "badge"
@@ -2072,6 +2078,18 @@
         ],
         "properties": [],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/veil.md"
+      },
+      {
+        "id": "scrim",
+        "name": "Scrim",
+        "figmaName": "scrim",
+        "kind": "component set",
+        "page": "↳ Scrim",
+        "section": "Components",
+        "members": 1,
+        "variantProperties": [],
+        "properties": [],
+        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/scrim.md"
       },
       {
         "id": "image",
@@ -4084,7 +4102,7 @@
   "icons": {
     "rule": "Each glyph is its own component named \"icon/<glyph>\". A glyph inside another component is an instance of one of them; where a part wraps it in a frame, the instance's layer is named \"glyph\".",
     "source": "packages/engine/anatomy-figma.ts#export const iconComponentName",
-    "namespace": "icon/",
+    "namespace": "icon",
     "insetLayer": "glyph",
     "page": "↳ Icons & assets",
     "glyphs": [
@@ -4461,7 +4479,7 @@
     ]
   },
   "canvasFurniture": {
-    "rule": "Canvas furniture is drawn around a component set on its page and is never part of the set: label instances for its rows and columns, and backdrops behind its inverse or modal members. Each instance carries shared plugin data under namespace \"prism3\", key \"furniture\", so a reader can skip it.",
+    "rule": "Canvas furniture is drawn around a component set on its page and is never part of the set: label instances for its rows and columns, backdrops behind its inverse members, and instances of the Scrim component behind a dialog's modal members. Each instance carries shared plugin data under namespace \"prism3\", key \"furniture\", so a reader can skip it.",
     "source": "apps/plugin/src/canvas-furniture.ts#export const FURNITURE_KEY",
     "tag": {
       "namespace": "prism3",
@@ -4569,11 +4587,6 @@
         "name": "_inverse-backdrop",
         "binds": "<root>/color/inverse/background/primary",
         "source": "apps/plugin/src/furniture-templates.ts#export const BACKDROP_COMPONENT"
-      },
-      {
-        "name": "_scrim-backdrop",
-        "binds": "<root>/color/scrim/default",
-        "source": "apps/plugin/src/furniture-templates.ts#export const SCRIM_COMPONENT"
       }
     ],
     "aboutFrame": {

@@ -12,9 +12,9 @@
  * A writer here edits `brandState` and calls nothing, except the name, which syncs the identity itself
  * (it never rebuilds). The caller calls `rebuild()`, which re-resolves and tells the `brand` topic.
  */
-import { TRAITS, TRAIT_OPPOSITES, ALL_MODES, brandTheme } from '@prism3/engine';
+import { TRAITS, TRAIT_OPPOSITES, ALL_MODES } from '@prism3/engine';
 import { brandState, syncIdentity } from './store';
-import { commitAtomic, copyMode, modeRemovalEffects, removeMode, renameMode, replaceBrand } from './name-refs';
+import { commitAtomic, copyMode, modeRemovalEffects, removeMode, renameMode } from './name-refs';
 
 // ── identity ────────────────────────────────────────────────────────────────────────────────────
 /** A namespace the engine accepts as a token root: lowercase, starting with a letter (the legacy field's
@@ -136,17 +136,18 @@ export const setModeOn = (mode: Exclude<BuiltIn, 'light'>): void => {
 
 /** Turn a built-in mode off, with what `planModeOff` names going with it and their per-mode data dropped (the
  *  confirm listed it). ATOMIC (orchestrator review of #1939): the whole change is built on a copy and asked of
- *  the engine first; only an input the engine takes replaces the working brand. A refused one returns the
- *  engine's message and leaves the brand exactly as it was, byte for byte,
- *  as the legacy toggle did. The caller rebuilds on success. */
+ *  the engine first, as the store's rebuild asks it (`engineRefusal`, #4548); only an input the engine takes replaces
+ *  the working brand. A refused one returns the engine's message and leaves the brand exactly as it was, byte for
+ *  byte, as the legacy toggle did, when the brand being changed resolves. A brand the engine already refused is not
+ *  this change's refusal: the change is taken, even if the result is still refused (`commitAtomic`). The caller
+ *  rebuilds on success. */
 export const setModeOff = (mode: Exclude<BuiltIn, 'light'>): string | null => {
-  const next = structuredClone(brandState);
-  const cur = new Set(modesOn());
-  for (const x of planModeOff(mode).off) { cur.delete(x); removeMode(next, x); }
-  next.modes = BUILTIN_ORDER.filter((m) => cur.has(m)) as typeof next.modes;
-  try { brandTheme(structuredClone(next)); } catch (e) { return (e as Error).message; }
-  replaceBrand(next);
-  return null;
+  const { off } = planModeOff(mode);
+  return commitAtomic((next) => {
+    const cur = new Set(modesOn());
+    for (const x of off) { cur.delete(x); removeMode(next, x); }
+    next.modes = BUILTIN_ORDER.filter((m) => cur.has(m)) as typeof next.modes;
+  });
 };
 
 // ── custom modes ───────────────────────────────────────────────────────────────────────────────

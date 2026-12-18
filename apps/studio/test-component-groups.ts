@@ -116,6 +116,8 @@ const WIRE_COMPONENTS: [string, string[]][] = [
   // #4008: Popover, its own page under Components.
   ['Popover', ['Popover']],
   ['Progress', ['Progress']],
+  // #5436: Scrim, on its own page beside Veil (owner decision 4 on the wireframe).
+  ['Scrim', ['Scrim']],
   ['Segmented control', ['SegmentedControl', 'SegmentedControl.Segment']],
   // #2343 PR 5: Sign-in button, on its own page (Q-S10 A).
   ['Sign-in button', ['SignInButton']],

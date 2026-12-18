@@ -9113,6 +9113,20 @@ arm: {
       `#4003 field message: the aria line names the three prefix props, and a semantics code-only entry holds the hidden prefix (aria ${/errorPrefix/.test(aria) ? 'names them' : 'does not name them'}; entry ${prefixEntry ? 'present' : 'missing'})`);
   }
 
+  // SEGMENTED CONTROL SELECTED STATE (#4004, owner decision Q-4004 A, 2026-12-17). The view behavior marks the selected
+  // button aria-pressed="true" and the others "false", as Tag.Group does, because aria-current is for the current item in a
+  // set (a page, a step) and some screen readers stay silent on it for a button. The literals below are the decision.
+  {
+    const strings = (v: unknown): string[] => typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
+    const sc = componentDefs.find((d) => d.id === 'segmented-control');
+    const seg = componentDefs.find((d) => d.id === 'segmented-control-segment');
+    const shipped = strings([sc, seg]).join('\n');
+    ok(!!sc && !!seg && !/aria-current/.test(shipped) && !/do not announce/.test(shipped),
+      `#4004 segmented control: no shipped line marks the selected option with aria-current or says screen readers may not announce it (${/aria-current/.test(shipped) ? 'aria-current present' : 'none'})`);
+    ok(/aria-pressed="true"/.test(sc?.accessibility.role ?? '') && /aria-pressed="false"/.test(sc?.accessibility.role ?? '') && /aria-pressed/.test(seg?.accessibility.role ?? ''),
+      `#4004 segmented control: the view behavior's role line has the selected button aria-pressed="true" and the others "false" (${(sc?.accessibility.role ?? '').slice(0, 110)})`);
+  }
+
   // TAG.GROUP (#1739, owner 2026-11-18: A, A, A), each decision held against a literal from the decision, never read off
   // the def. (1) Multiple selection as pressed toggle buttons; (2) overflow wraps, no "+N more"; (3) a set holding a row
   // of three nested tags, the gap bound to `space.100` across and down, the same step as Tag's `group-gap`.
@@ -23720,6 +23734,8 @@ arm: {
   {
     const SCALE = [1, 2, 3, 4, 5, 6, 9];
     const TIER: Record<string, number> = {
+      // Scrim (#5436, owner decision 5 on the wireframe): a component that supports another, as Veil does.
+      scrim: 3,
       button: 1,
       'button-destructive': 2, 'button-neutral': 2, 'wallet-button': 2, 'sign-in-button': 2, 'icon-button': 2, 'icon-button-neutral': 2, icon: 2,
       'text-field': 2, textarea: 2, 'password-field': 2, 'code-input': 2, 'search-field': 2, 'card-number-field': 2, select: 2, 'checkbox-row': 2, 'checkbox-group': 2, 'tag-group': 2,
@@ -26246,7 +26262,8 @@ arm: {
       'vocabulary: axis VALUES are deliberately OPEN — renaming size\'s values raises no `variants` error, because a value set is the component\'s own design and closing it would force icon or button to rekey for no gain in meaning');
   }
 
-  // #1012 — `emitAsComponents` is constrained to the one shape it means: a single variant axis and none
+  // #1012 — `emitAsComponents` is constrained to the one shape it means: at most one variant axis (#5436: none builds one
+  // component named for the def) and none
   // of the properties only a SET can hold. Button carries a stateAxis, swaps and multiple axes, so turning
   // the flag on THERE must fire — the validation arms are not vacuous — while `icon`, the one def that
   // legitimately sets it, validates clean. Both directions, so a check that fired on everything (or on
@@ -26254,7 +26271,7 @@ arm: {
   {
     const cloneOf = (d: ComponentDef) => JSON.parse(JSON.stringify(d)) as any;
     const flagged = (mutate: (d: any) => void) => { const d = cloneOf(button); d.figmaProperties.emitAsComponents = true; mutate(d); return validateComponentDef(d).errors; };
-    ok(flagged(() => {}).some((e) => /emitAsComponents needs exactly one variantAxes entry/.test(e)),
+    ok(flagged(() => {}).some((e) => /emitAsComponents needs at most one variantAxes entry/.test(e)),
       '#1012: emitAsComponents on a multi-axis def (Button) fails — a standalone component is named by ONE coordinate value, so more than one axis leaves the slash name ambiguous');
     ok(flagged(() => {}).some((e) => /emitAsComponents cannot carry a stateAxis/.test(e)),
       '#1012: emitAsComponents alongside a stateAxis fails — a state is a set variant property, and this mode builds no set to hold one');
@@ -40059,7 +40076,9 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     'icon-button-destructive', 'icon-button-neutral', 'nav-item', 'page-nav', 'pagination', 'pagination-item', 'password-field', 'radio-control', 'radio-group', 'radio-row',
     'search-field', 'segmented-control', 'select', 'slider', 'spinner', 'switch-control', 'switch-row', 'tab-item', 'tag', 'text-field', 'textarea', 'veil',
     // #4113: Image's build rules (the alt contract, the derived status, the reveal) ship as implementation from the start.
-    'image'];
+    'image',
+    // #5436: Scrim's build rules (fill the screen, dismiss on click) ship as implementation from the start, as Veil's do.
+    'scrim'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
   ok(JSON.stringify(got) === JSON.stringify([...WITH].sort()), `#2778 the defs carrying docs.implementation are the ${WITH.length} the move named (got ${got.length}: ${JSON.stringify(got.filter((x) => !WITH.includes(x)))} extra, ${JSON.stringify(WITH.filter((x) => !got.includes(x)))} missing)`);
   const both = componentDefs.flatMap((d) => (d.docs.implementation ?? []).filter((l) => (d.docs.do ?? []).includes(l)).map((l) => `${d.id}: ${l.slice(0, 50)}`));
@@ -44851,7 +44870,7 @@ arm: {
     // Not `dialog`: its `size` is a code prop only since #3392 A, so Figma has no size member to insert.
   ];
   // NO SET, NO DEFAULT MEMBER: a def that materializes each value as its own component is never inserted as a set.
-  const NO_SET = ['icon', 'provider-logo', 'spinner'];
+  const NO_SET = ['icon', 'provider-logo', 'scrim', 'spinner'];
   const read = new Map<string, Set<string>>();
   for (const def of componentDefs) {
     const fp = def.figmaProperties;
