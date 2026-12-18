@@ -45,7 +45,8 @@ brandColors:
 #   · colors: `modePalettes` swaps primary and accent for Aurora's pair. Every role on either
 #     palette moves with it, re-anchored and held to the same contrast floors as light and dark.
 #   · display font: `modeLevers.families` sets display and title, Prism3's heading face, on
-#     Aurora's display face (per-mode family by category, #415).
+#     Aurora's display face (per-mode family by category, #415), and `modeLevers.italicDefault` sets
+#     them italic (owner, 2026-12-08, #5204). Prism3's own headings stay upright.
 #   · gradient: the gradients' stops name `primary` and `accent`, so the swap carries them.
 # Identity reused from Aurora, not invented: its colors, display face and gradient, not its shape
 # or motion.
@@ -64,8 +65,10 @@ modePalettes:
 modeLevers:
   brand-b-light:
     families: { display: Clash Display, title: Clash Display }
+    italicDefault: [display, title]
   brand-b-dark:
     families: { display: Clash Display, title: Clash Display }
+    italicDefault: [display, title]
 
 # Pure white page: the clean product-tool starting point. The secondary and tertiary surfaces are the
 # engine's (owner, 2026-12-08: back to the defaults).

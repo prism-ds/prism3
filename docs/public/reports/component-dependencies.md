@@ -98,6 +98,7 @@ A component not in this table is nested by nothing; a change to it reaches only 
 | radio-control | 1 | focus-ring | focus-ring |
 | radio-group | 3 | field-label, field-message, radio-row | field-label, field-message, focus-ring, radio-control, radio-row |
 | radio-row | 2 | radio-control | focus-ring, radio-control |
+| scrim | 0 | — | — |
 | search-field | 1 | field-label, field-message | field-label, field-message |
 | segmented-control | 2 | field-label, segmented-control-segment | field-label, focus-ring, segmented-control-segment |
 | segmented-control-segment | 1 | focus-ring | focus-ring |

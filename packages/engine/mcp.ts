@@ -31,6 +31,9 @@
  *                        manifest rather than the content.
  *   • validate_brand   — a `BrandInput` → schema errors and the engine's input refusals (or ok), without generating.
  *
+ * Skills: the shipped skills under `skills/`, served over MCP (`skills/list`, `skills/get`, `resources/read` of
+ * `skill://…`), each from its committed folder (#5293, `ENGINE_SKILLS`).
+ *
  * The knob CATALOGUE derives from the lever manifest (list_levers); the input SHAPE is
  * `theme-schema.json` (the manifest is presentation, the schema is the precise OKLCH-aware
  * validation half — a `control:'color'` lever is an OKLCH object, not a string).
@@ -41,10 +44,11 @@
  *
  * Run: `npx tsx packages/engine/mcp.ts`  (speaks MCP over stdin/stdout; point a client at it).
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { writeFailure } from './fs-errors';
 import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { brandTheme, BrandInput, type Theme } from './theme';
 import { buildTree, FAILS_SCHEMA, validateBrandInput, windowsInvalidName } from './emit-dtcg';
 import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
@@ -117,7 +121,97 @@ export const ERR = {
 /** Server capabilities, shared by `initialize` and `server/discover` so the two can never disagree.
  *  `listChanged: false` is stated rather than omitted: this tool set is a static array, so the honest
  *  answer is that it never changes — and a client can then skip opening a subscription for it. */
-export const CAPABILITIES = { tools: { listChanged: false } };
+export const CAPABILITIES = {
+  tools: { listChanged: false },
+  // #5293: the skill files are read through `resources/read`, so the server declares resources. It lists none: each
+  // file is reached from its skill's entry (`skills/list`), the way the SDK's skills extension serves them.
+  resources: { listChanged: false },
+  extensions: { 'io.modelcontextprotocol/skills': {} },
+};
+
+/**
+ * SKILLS OVER MCP (#5293, SEP-2640). The shipped skills an agent reads to work with Prism3, served so a connector user
+ * never uploads one (owner direction, 2026-12-11). Each is read from its committed folder under `skills/` when the
+ * server starts, never a second copy, so `lint-skills.ts` stays the one gate on what they say.
+ *
+ * The extension's methods are answered here by hand, like the rest of this server (no SDK, see the header):
+ * `skills/list`, `skills/get {uri}`, and `resources/read` of `skill://<name>/<path>` for each file of a skill. An
+ * entry carries the `SKILL.md` frontmatter, and every file's URI, `sha256:` digest and byte size, the shape the
+ * figma-bridge serves through the SDK (#4646 step 2, `BRIDGE_SKILLS` in `tools/figma-bridge/server.ts`).
+ *
+ * The list is explicit, not every folder under `skills/`, so a new skill is served by a decision. `mcp-test.ts`
+ * reads `skills/` on its own and fails by name when a shipped skill is missing here, or a served file differs from
+ * its committed bytes.
+ */
+export const ENGINE_SKILLS = ['prism3-theme', 'prism3-build-ui', 'prism3-motion', 'prism3-rebind', 'prism3-build-screens', 'prism3-bridge', 'prism3-build-component'] as const;
+export const SKILL_BASE = 'skill://';
+export const SKILLS_CACHE = { ttlMs: 3_600_000, cacheScope: 'public' } as const;
+export type SkillEntry = {
+  uri: string;
+  frontmatter: Record<string, string>;
+  resources: { uri: string; digest: string; size: number }[];
+};
+/** A served skill: its entry and its files' text, by path under the skill's folder. */
+export type ServedSkill = { entry: SkillEntry; files: Record<string, string> };
+
+/** The frontmatter of a `SKILL.md`, as JSON. Reads the subset the shipped skills use: top-level `key: value` lines,
+ *  plain scalars that continue on indented lines, double- or single-quoted strings, `>`/`>-` folded and `|`/`|-`
+ *  literal blocks, and `#` comments. Anything else throws, so a skill it cannot read is not served (and the
+ *  served-skill check fails by name) rather than served with a wrong description. */
+export const readSkillFrontmatter = (text: string): Record<string, string> => {
+  if (!text.startsWith('---\n')) throw new Error('SKILL.md must begin with a "---" line');
+  const end = text.indexOf('\n---\n', 3);
+  if (end < 0) throw new Error('SKILL.md frontmatter has no closing "---" line');
+  const lines = text.slice(4, end).split('\n');
+  const out: Record<string, string> = {};
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s*(#.*)?$/.test(line)) continue;
+    const m = /^([A-Za-z_][\w-]*):(?:\s+(.*))?$/.exec(line);
+    if (!m) throw new Error(`frontmatter line ${i + 2} is not a top-level "key: value": ${line}`);
+    const [, key, rawValue = ''] = m;
+    // The indented lines that follow belong to this key.
+    const more: string[] = [];
+    while (i + 1 < lines.length && (/^\s+\S/.test(lines[i + 1]) || (lines[i + 1].trim() === '' && /^\s+\S/.test(lines[i + 2] ?? '')))) more.push(lines[++i]);
+    const value = rawValue.trim();
+    const block = /^([>|])([-+]?)$/.exec(value);
+    if (block) {
+      const indent = /^\s*/.exec(more[0] ?? '')![0].length;
+      const body = more.map((l) => l.slice(indent).trimEnd());
+      // Folded: lines join with a space, and an empty line is a line break. Literal: lines keep their breaks.
+      let joined = '';
+      if (block[1] === '|') joined = body.join('\n');
+      else body.forEach((l, k) => { joined += l === '' ? '\n' : (k === 0 || body[k - 1] === '' ? '' : ' ') + l; });
+      out[key] = block[2] === '-' ? joined : `${joined}\n`;
+    } else if (value.startsWith('"')) {
+      if (more.length) throw new Error(`frontmatter key "${key}": a quoted string on several lines is not read`);
+      out[key] = JSON.parse(value) as string;
+    } else if (value.startsWith("'")) {
+      if (more.length || !value.endsWith("'")) throw new Error(`frontmatter key "${key}": a quoted string on several lines is not read`);
+      out[key] = value.slice(1, -1).replace(/''/g, "'");
+    } else {
+      if (/^[[{&*!%@`]/.test(value)) throw new Error(`frontmatter key "${key}": a flow collection, anchor or tag is not read`);
+      out[key] = [value, ...more.map((l) => l.trim())].filter((s) => s !== '').join(' ').replace(/\s+#.*$/, '');
+    }
+  }
+  return out;
+};
+
+const MIME: Record<string, string> = { md: 'text/markdown', js: 'text/javascript', json: 'application/json' };
+export const skillMimeType = (path: string): string => MIME[path.slice(path.lastIndexOf('.') + 1)] ?? 'text/plain';
+
+/** One skill's entry from its files (path under the folder → text). `sha256` is injected so this stays pure. */
+export const skillEntry = (name: string, files: Record<string, string>, sha256: (text: string) => string): SkillEntry => {
+  const manifest = files['SKILL.md'];
+  if (manifest === undefined) throw new Error(`skills/${name} has no SKILL.md`);
+  const frontmatter = readSkillFrontmatter(manifest);
+  if (frontmatter.name !== name) throw new Error(`skills/${name}/SKILL.md names itself "${frontmatter.name}"`);
+  if (!frontmatter.description) throw new Error(`skills/${name}/SKILL.md has no description`);
+  const resources = Object.keys(files).map((path) => ({
+    uri: `${SKILL_BASE}${name}/${path}`, digest: `sha256:${sha256(files[path])}`, size: new TextEncoder().encode(files[path]).length,
+  })).sort((a, b) => (a.uri < b.uri ? -1 : a.uri > b.uri ? 1 : 0));
+  return { uri: `${SKILL_BASE}${name}/SKILL.md`, frontmatter, resources };
+};
 
 export type RpcId = number | string | null;
 export type RpcRequest = { jsonrpc?: string; id?: RpcId; method: string; params?: any };
@@ -1055,8 +1149,8 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
 };
 
 /** Handle one JSON-RPC message. Returns the response, or `null` for a notification
- *  (which gets no reply). Pure: `brandSchema` is injected so there is no file I/O here. */
-export const handleRpc = (req: RpcRequest, brandSchema: unknown, io?: ExportIo): RpcResponse | null => {
+ *  (which gets no reply). Pure: `brandSchema` and the served `skills` are injected so there is no file I/O here. */
+export const handleRpc = (req: RpcRequest, brandSchema: unknown, io?: ExportIo, skills: readonly ServedSkill[] = []): RpcResponse | null => {
   const id = req.id ?? null;
   /** Every result carries `resultType: 'complete'` and identifies the server in `_meta`, both required
    *  of a 2026-07-28 server. Added unconditionally: an older client ignores fields it does not know,
@@ -1108,9 +1202,57 @@ export const handleRpc = (req: RpcRequest, brandSchema: unknown, io?: ExportIo):
       if (!toolDefs(brandSchema).some((t) => t.name === name)) return err(-32602, `Unknown tool: ${name}`);
       return ok(callTool(name, req.params?.arguments ?? {}, brandSchema, io) as unknown as Record<string, unknown>);
     }
+
+    // #5293: Skills over MCP. Every result carries the cache hint a 2026-07-28 list result needs; the skills are read
+    // once when the server starts, so they cannot change under a client and are the same for every caller.
+    case 'skills/list':
+      return ok({ skills: skills.map((s) => s.entry), ...SKILLS_CACHE });
+    case 'skills/get': {
+      const uri = req.params?.uri;
+      const hit = skills.find((s) => s.entry.uri === uri);
+      if (!hit) return err(-32602, `No skill is served at ${String(uri)}. skills/list names each skill's uri.`, { uri });
+      return ok({ skill: hit.entry, ...SKILLS_CACHE });
+    }
+    case 'resources/list':
+      // The skill files are not listed: a client finds them through `skills/list` (as the SDK's extension serves them).
+      return ok({ resources: [], ttlMs: SKILLS_CACHE.ttlMs, cacheScope: SKILLS_CACHE.cacheScope });
+    case 'resources/templates/list':
+      return ok({ resourceTemplates: [{ uriTemplate: `${SKILL_BASE}{+path}`, name: 'io.modelcontextprotocol/skills' }], ttlMs: SKILLS_CACHE.ttlMs, cacheScope: SKILLS_CACHE.cacheScope });
+    case 'resources/read': {
+      const uri = req.params?.uri;
+      if (typeof uri !== 'string' || !uri.startsWith(SKILL_BASE)) return err(-32602, `Resource not found: ${String(uri)}. This server serves skill files only, at ${SKILL_BASE}<skill>/<path>.`, { uri });
+      const [name, ...rest] = uri.slice(SKILL_BASE.length).split('/');
+      const path = rest.join('/');
+      const files = skills.find((s) => s.entry.uri === `${SKILL_BASE}${name}/SKILL.md`)?.files;
+      // Own keys only: `constructor`, `toString` or `__proto__` must not read as a file (#5503 review).
+      const text = files && Object.hasOwn(files, path) ? files[path] : undefined;
+      if (text === undefined) return err(-32602, `Resource not found: ${uri}. skills/list names each skill file's uri.`, { uri });
+      return ok({ contents: [{ uri, mimeType: skillMimeType(path), text }] });
+    }
     default:
       return err(-32601, `method not found: ${req.method}`);
   }
+};
+
+/** Reads each of `ENGINE_SKILLS` from `<root>/skills/<name>/` (every file in the folder). A skill that cannot be read
+ *  or does not parse is left out and named in `problems`, and the server still starts: the tools do not need it. */
+export const loadEngineSkills = (root: string): { skills: ServedSkill[]; problems: string[] } => {
+  const skills: ServedSkill[] = [];
+  const problems: string[] = [];
+  const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
+  for (const name of ENGINE_SKILLS) {
+    const dir = join(root, 'skills', name);
+    try {
+      const files: Record<string, string> = {};
+      for (const rel of (readdirSync(dir, { recursive: true }) as string[]).map((r) => r.split('\\').join('/')).sort()) {
+        // A dotfile (`.DS_Store`, an editor's swap file) is local noise, never part of a skill.
+        if (rel.split('/').some((seg) => seg.startsWith('.'))) continue;
+        if (statSync(join(dir, rel)).isFile()) files[rel] = readFileSync(join(dir, rel), 'utf8');
+      }
+      skills.push({ entry: skillEntry(name, files, sha256), files });
+    } catch (e) { problems.push(`${name}: not served — ${(e as Error).message}`); }
+  }
+  return { skills, problems };
 };
 
 // --------------------------------------------------------------------------- I/O shell
@@ -1128,6 +1270,9 @@ if (isMain) {
     writeFile: (path, content) => { writeFileSync(path, content); },
     buildCss: buildBrandCss,
   };
+  // #5293: the shipped skills, from the checkout this file sits in (never the working directory).
+  const { skills, problems } = loadEngineSkills(resolve(here, '../..'));
+  for (const p of problems) process.stderr.write(`[prism3 MCP] skill ${p}\n`);
   let buf = '';
   process.stdin.setEncoding('utf8');
   process.stdin.on('data', (chunk: string) => {
@@ -1142,11 +1287,11 @@ if (isMain) {
       // #4200 A (DRAFT): the next action, not only the code.
       catch { send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error: a line on stdin is not JSON; send one JSON-RPC object per line' } }); continue; }
       let res: RpcResponse | null;
-      try { res = handleRpc(req, brandSchema, fsIo); }
+      try { res = handleRpc(req, brandSchema, fsIo, skills); }
       // #4200 B (DRAFT): the backstop says the failure is the server's, so the caller does not rewrite a valid input.
       catch (e) { res = { jsonrpc: '2.0', id: req.id ?? null, error: { code: -32603, message: `${req.method ?? 'the request'} failed inside the server: ${(e as Error).message}. The input may be valid; report it with the request that caused it.` } }; }
       if (res) send(res);
     }
   });
-  process.stderr.write(`prism3 MCP server ready (stdio) — protocols ${PROTOCOL_VERSIONS.join(', ')} — tools: ${toolDefs(brandSchema).map((t) => t.name).join(', ')}\n`);
+  process.stderr.write(`prism3 MCP server ready (stdio) — protocols ${PROTOCOL_VERSIONS.join(', ')} — tools: ${toolDefs(brandSchema).map((t) => t.name).join(', ')} — skills: ${skills.map((s) => s.entry.frontmatter.name).join(', ')}\n`);
 }

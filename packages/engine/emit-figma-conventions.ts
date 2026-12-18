@@ -53,7 +53,7 @@ import { figmaArtifacts } from './emit-figma';
 import { brandTheme, CORE_TIER } from './theme';
 import { parseDesignMd } from './design-md';
 import { TAXONOMY, NEST_PREFIX, leafPageName, leafForDef } from '../../apps/plugin/src/file-taxonomy';
-import { LABEL_SET, BACKDROP_COMPONENT, SCRIM_COMPONENT, BRACKET_PROPERTY, LABEL_PLACEMENTS, LABEL_SURFACES, BACKDROP_VARIABLE, SCRIM_VARIABLE } from '../../apps/plugin/src/furniture-templates';
+import { LABEL_SET, BACKDROP_COMPONENT, BRACKET_PROPERTY, LABEL_PLACEMENTS, LABEL_SURFACES, BACKDROP_VARIABLE } from '../../apps/plugin/src/furniture-templates';
 import { SECTION_HEADER_SET, HEADINGS_SET } from '../../apps/plugin/src/file-components';
 import { FURNITURE_NS, FURNITURE_KEY } from '../../apps/plugin/src/canvas-furniture';
 import { ABOUT_NS, ABOUT_KEY, ABOUT_NAME } from '../../apps/plugin/src/about-frame';
@@ -225,14 +225,13 @@ const variables = () => {
 /* ── canvas furniture ────────────────────────────────────────────────────────────────────────────────── */
 
 const furniture = () => ({
-  rule: `Canvas furniture is drawn around a component set on its page and is never part of the set: label instances for its rows and columns, and backdrops behind its inverse or modal members. Each instance carries shared plugin data under namespace "${FURNITURE_NS}", key "${FURNITURE_KEY}", so a reader can skip it.`,
+  rule: `Canvas furniture is drawn around a component set on its page and is never part of the set: label instances for its rows and columns, backdrops behind its inverse members, and instances of the Scrim component behind a dialog's modal members. Each instance carries shared plugin data under namespace "${FURNITURE_NS}", key "${FURNITURE_KEY}", so a reader can skip it.`,
   source: src(FURNITURE_SRC, 'export const FURNITURE_KEY'),
   tag: { namespace: FURNITURE_NS, key: FURNITURE_KEY },
   components: [...CANVAS_FURNITURE],
   templates: [
     { name: LABEL_SET, variantProperties: [{ name: 'Text', values: [...LABEL_PLACEMENTS] }, { name: 'surface', values: [...LABEL_SURFACES] }], properties: [{ name: BRACKET_PROPERTY, type: 'BOOLEAN' }], source: src(TEMPLATES_SRC, 'export const LABEL_SET') },
     { name: BACKDROP_COMPONENT, binds: `<root>/${BACKDROP_VARIABLE}`, source: src(TEMPLATES_SRC, 'export const BACKDROP_COMPONENT') },
-    { name: SCRIM_COMPONENT, binds: `<root>/${SCRIM_VARIABLE}`, source: src(TEMPLATES_SRC, 'export const SCRIM_COMPONENT') },
   ],
   aboutFrame: {
     rule: `The Cover page carries one "${ABOUT_NAME}" frame beside the file's thumbnail: the engine and token contract versions, the date of the last Update, and what changed in the latest release. Every Update that writes redraws it. It carries shared plugin data under namespace "${ABOUT_NS}", key "${ABOUT_KEY}", so a reader can skip it; a copy a designer edited is renamed "${ABOUT_NAME} (edited)" and loses the tag.`,

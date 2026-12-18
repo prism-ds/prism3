@@ -198,6 +198,9 @@ export const S63 = {
   italicsLabel: 'Italic styles',
   italicsTip: 'Upright ships no italic; Upright + italic adds one per weight; Italic only is italic.',
   italicPinned: 'This text type pins a font style. Clear the pin first: Italic only sets the style from the weight.',
+  /** #5204: a text type another mode sets italic (`modeLevers.<mode>.italicDefault`) has no upright weight there to pair
+   *  an italic with, and the engine refuses Upright + italic on it. Approved by the owner, 2026-12-14. */
+  italicInMode: 'Another mode sets this text type italic, so it has no upright weight there to pair an italic with.',
   pinLabel: 'Pin a font style',
   pinTip: 'Set one weight’s font style as Figma names it, such as Light Condensed.',
   pinField: (g: string, role: string): string => `Font style for ${g}, ${role}`,
@@ -205,6 +208,9 @@ export const S63 = {
   pinStale: (was: string, now: string): string => `Pinned to ${was}, but this text type now uses ${now}. Enter the style again to pin it to ${now}, or the pin is dropped at export.`,
   pinNone: 'No text type has a font family to pin a style to.',
   pinItalicOnly: (types: readonly string[]): string => `Not listed: ${types.join(' and ')}, set to Italic only. A pinned style would replace the italic.`,
+  /** #5204: a text type another mode sets italic (`modeLevers.<mode>.italicDefault`), which the engine refuses a pin on
+   *  too. Approved by the owner, 2026-12-14. */
+  pinItalicInMode: (types: readonly string[]): string => `Not listed: ${types.join(' and ')}, set to italic in another mode. A pinned style would replace the italic there.`,
   // Line height and letter spacing
   lhLabel: 'Line height',
   lsLabel: 'Letter spacing',
@@ -1088,7 +1094,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   };
   /** Italic styles, three single-select chips (owner decision Q6; chips, not a segmented control, #2192): Upright,
    *  Upright + italic, Italic only. A text type that pins a font style cannot be Italic only (the engine refuses it):
-   *  that chip is disabled with the reason. Brand-wide. */
+   *  that chip is disabled with the reason. A text type another mode sets italic cannot be Upright + italic (#5204, the
+   *  engine refuses it too): that chip is disabled with its reason. Brand-wide. */
   const italicRow = (g: string): HTMLElement => {
     const ty = theme.typography;
     const italicG = new Set(ty.composites.filter((c) => c.italic).map((c) => c.group));
@@ -1109,6 +1116,12 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const line = hook(stateLine(S63.italicPinned), 'italic-refused');
       line.id = id;
       row.append(line);
+    } else if (now !== 'both' && ty.composites.some((c) => c.group === g && Object.values(c.italicDefaultByMode ?? {}).some(Boolean))) {
+      const id = `p3-italic-why-${g}`;
+      refuseOption(c.el, 'both', S63.italicInMode, id);
+      const line = hook(stateLine(S63.italicInMode), 'italic-refused');
+      line.id = id;
+      row.append(line);
     }
     return row;
   };
@@ -1120,6 +1133,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const fam = ty.families.find((f) => f.group === g)?.stack[0];
     const italicOnly = ty.composites.some((c) => c.group === g && c.italicDefault);
     if (italicOnly) return [subLine(S63.pinItalicOnly([S63.groupName(g)]))];
+    // #5204: the engine refuses a pin on a type any mode sets italic, so the control offers none there either.
+    if (ty.composites.some((c) => c.group === g && Object.values(c.italicDefaultByMode ?? {}).some(Boolean))) return [subLine(S63.pinItalicInMode([S63.groupName(g)]))];
     if (!fam) return [];
     const out: HTMLElement[] = [];
     for (const role of ty.weightRoles.map((w) => w.role).filter((r) => ty.composites.some((c) => c.group === g && c.weightRole === r))) {

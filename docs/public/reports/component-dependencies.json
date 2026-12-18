@@ -3055,6 +3055,13 @@
       "inherits": "checkbox-row",
       "inheritedBy": []
     },
+    "scrim": {
+      "nests": [],
+      "nestsTransitively": [],
+      "nestedBy": [],
+      "affectedByChange": [],
+      "inheritedBy": []
+    },
     "search-field": {
       "nests": [
         "field-label",
@@ -3445,6 +3452,7 @@
     "radio-control": 1,
     "radio-group": 3,
     "radio-row": 2,
+    "scrim": 0,
     "search-field": 1,
     "segmented-control": 2,
     "segmented-control-segment": 1,
