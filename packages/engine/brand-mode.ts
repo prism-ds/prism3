@@ -34,7 +34,7 @@
 import type { BrandInput, BrandInputAuthored, ModeLevers, Role, SurfaceMode } from './theme-types';
 import { ALL_MODES } from './theme-types';
 import type { TypeGroup, TypographyInput, WeightRoleName } from './theme-type';
-import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, WEIGHT_ROLE_DEFAULT, PER_MODE_SIZE_GROUPS } from './theme-type';
+import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, TYPE_WEIGHTS_DEFAULT, WEIGHT_ROLE_DEFAULT, WEIGHT_ROLE_ORDER, PER_MODE_SIZE_GROUPS } from './theme-type';
 import { BUILTIN_CURVES, EASING_ROLE_DEFAULTS, buildMotion, fileDurationSteps, snapToStep, type MotionPersonality } from './theme-motion';
 import { resolveHexAnchors } from './hex-anchors';
 import { resolveVocabulary } from './vocabulary';
@@ -304,9 +304,37 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   if (Object.keys(families).length) levers.families = families;
   // A mode keeps the file's variable-font flags (`ModeLevers.families` has no `variable`).
   if (!same(yI.families?.variable ?? false, yH.families?.variable ?? false)) drop('typography.families.variable', keptOf(yH.families?.variable));
+  // Weight roles (#5518). A mode holds a number per ROLE, not which roles each category ships (`weights` is dropped: the
+  // file's roles stand). So a category whose roles differ between the two brands is carried by PLACE: where it ships as
+  // many roles in both, the file's role at each place takes the second brand's number for its role at that place. Aurora's
+  // `display: [strong]` (700) onto Prism3's `display: [max]` gives `max: 700`, so its headings draw at its own 700 rather
+  // than at Aurora's `max`, 900, a weight its face lacks. A role no category places, or whose categories ask for two
+  // different numbers, keeps the second brand's number for the role itself, and a conflict is named in `dropped`.
+  const numI = (r: WeightRoleName): number => yI.weightRoles?.[r] ?? WEIGHT_ROLE_DEFAULT[r];
+  // Lightest to heaviest is `WEIGHT_ROLE_ORDER`, not the authored order: the engine reads a category's list in any order (a brand
+  // may write `[strong, default]`), so each list is sorted before the two are zipped by place.
+  const rolesOf = (y: TypographyInput, g: TypeGroup): readonly WeightRoleName[] => {
+    const list = y.weights?.[g] ?? TYPE_WEIGHTS_DEFAULT[g];
+    return WEIGHT_ROLE_ORDER.filter((r) => list.includes(r));
+  };
+  const placed = new Map<WeightRoleName, Map<number, TypeGroup[]>>();
+  for (const g of TYPE_GROUPS as readonly TypeGroup[]) {
+    if (yH.families?.[g] === null || (g === 'code' && !yH.families?.code)) continue;   // a category the file doesn't ship
+    const rH = rolesOf(yH, g), rI = rolesOf(yI, g);
+    if (rH.length !== rI.length) continue;
+    rH.forEach((r, i) => {
+      const at = placed.get(r) ?? new Map<number, TypeGroup[]>();
+      const n = numI(rI[i]!);
+      at.set(n, [...(at.get(n) ?? []), g]);
+      placed.set(r, at);
+    });
+  }
   const weights: Partial<Record<WeightRoleName, number>> = {};
   for (const role of Object.keys(WEIGHT_ROLE_DEFAULT) as WeightRoleName[]) {
-    const wI = yI.weightRoles?.[role] ?? WEIGHT_ROLE_DEFAULT[role], wH = yH.weightRoles?.[role] ?? WEIGHT_ROLE_DEFAULT[role];
+    const at = placed.get(role);
+    if (at && at.size > 1)
+      drop(`typography.weights.${role}`, `the second brand's ${role}, ${numI(role)}: its categories on the file's '${role}' ask for ${[...at].map(([n, gs]) => `${n} (${gs.join(', ')})`).join(' and ')}`);
+    const wI = at?.size === 1 ? [...at.keys()][0]! : numI(role), wH = yH.weightRoles?.[role] ?? WEIGHT_ROLE_DEFAULT[role];
     if (wI !== wH) weights[role] = wI;
   }
   if (Object.keys(weights).length) levers.weights = weights;

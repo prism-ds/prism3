@@ -7079,11 +7079,15 @@ arm: {
   //   · harbor + aurora: as prism3 + aurora without prism3's own fields, plus `brandColors.accent` (harbor has none).
   //   · aurora + harbor: aurora's action and link on `accent` vs harbor's primary, aurora's `shadow.tint` (harbor has
   //     none), and aurora's `iconContrast`, `layout` and typography fields.
+  //   · #5518: a pair whose categories ship their roles in different places names the role the places disagree on.
+  //     prism3's headings ship `default` where harbor's and aurora's ship `strong` (700), and its body ships `default`
+  //     at 400, so prism3 + either names `typography.weights.default`; the other way round, the headings ask the file's
+  //     `strong` for 400 and its body for 600, so either + prism3 names `typography.weights.strong`.
   const DROPPED_BY_PAIR: Record<string, string[]> = {
-    'prism3 + harbor': ['buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'shadow.tint', 'status', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
-    'harbor + prism3': ['brandColors.accent', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b-light', 'root', 'status', 'surfaces.brand-b-light', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights'],
-    'prism3 + aurora': ['actionPalette', 'buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
-    'aurora + prism3': ['actionPalette', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b-light', 'root', 'surfaces.brand-b-light', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights'],
+    'prism3 + harbor': ['buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'shadow.tint', 'status', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights', 'typography.weights.default'],
+    'harbor + prism3': ['brandColors.accent', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b-light', 'root', 'status', 'surfaces.brand-b-light', 'typography.italics', 'typography.responsive', 'typography.typeScale', 'typography.weights', 'typography.weights.strong'],
+    'prism3 + aurora': ['actionPalette', 'buttonIcons', 'buttonMinWidthMultiplier', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'root', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights', 'typography.weights.default'],
+    'aurora + prism3': ['actionPalette', 'brandColors.brand-b-accent', 'brandColors.brand-b-primary', 'buttonIcons', 'buttonMinWidthMultiplier', 'customModes', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'modeLevers', 'modePalettes', 'name', 'neutral', 'outlineInteraction', 'outlineWash', 'overrides.brand-b-light', 'root', 'surfaces.brand-b-light', 'typography.displayCeiling', 'typography.families.variable', 'typography.italics', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale', 'typography.weights', 'typography.weights.strong'],
     'harbor + aurora': ['actionPalette', 'brandColors.accent', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
     'aurora + harbor': ['actionPalette', 'gradients', 'iconContrast', 'layout', 'linkPalette', 'name', 'neutral', 'root', 'shadow.tint', 'status', 'typography.displayCeiling', 'typography.families.variable', 'typography.responsive', 'typography.titleFloor', 'typography.typeScale'],
   };
@@ -7092,6 +7096,35 @@ arm: {
     const gotFields = addBrandAsModes(ex[hostId] as BrandInput, ex[incId] as BrandInput).dropped.map((d) => d.field).sort();
     ok(JSON.stringify(gotFields) === JSON.stringify(want),
       `#4472 ${hostId} + ${incId} names exactly the ${want.length} fields the file keeps over ${incId}'s (extra: ${JSON.stringify(gotFields.filter((f) => !want.includes(f)))}; missing: ${JSON.stringify(want.filter((f) => !gotFields.includes(f)))})`);
+  }
+  // #5518: a category is carried by PLACE. A file whose headings ship `max` (700, as #5384 sets Prism3's, so Inter's
+  // `strong` stays 600) takes Aurora's heading weight, `strong` (700), on its `max` in Aurora's modes, not Aurora's `max`
+  // (900, a weight Clash Display lacks, so the build refused). The face list is #5384's: DM Sans has 700.
+  {
+    const y = (ex.prism3 as BrandInput).typography!;
+    const maxHost = { ...(ex.prism3 as BrandInput), typography: { ...y, families: { ...y.families, display: 'DM Sans', title: 'DM Sans' },
+      weights: { display: ['max'], title: ['max'] }, weightRoles: { ...y.weightRoles, max: 700 } } } as BrandInput;
+    const r = addBrandAsModes(maxHost, ex.aurora as BrandInput);
+    const lv = (r.input.modeLevers as any)?.['aurora-light']?.weights;
+    let built = 'built';
+    try { brandTheme(r.input); } catch (e) { built = (e as Error).message; }
+    // 700 is the file's own `max`, so the mode inherits it and writes no `max` of its own.
+    ok((lv?.max ?? 700) === 700 && built === 'built',
+      `#5518 a file whose headings ship 'max' takes Aurora's heading weight, 700, on 'max' in aurora-light, and builds (max ${lv?.max ?? 'inherited 700'}; ${built})`);
+  }
+  // #5518: the places are WEIGHT_ROLE_ORDER's, not the authored order. Two brands that ship the same roles see no change
+  // whichever order each writes its list in: aurora's `[strong, default]` is `[default, strong]`. Unsorted, the zip swapped them
+  // and aurora's regular text drew bold. Typed here (docs/34): the lever and the empty `dropped`, as the same order gives.
+  {
+    const cats = ['display', 'title', 'body', 'caption', 'eyebrow'] as const;
+    const wOf = (roles: readonly string[]) => Object.fromEntries(cats.map((g) => [g, [...roles]]));
+    const withWeights = (b: BrandInput, roles: readonly string[]) => ({ ...b, typography: { ...b.typography, weights: { ...b.typography?.weights, ...wOf(roles) } } }) as BrandInput;
+    const hostW = withWeights(ex.harbor as BrandInput, ['default', 'strong']);
+    const same = addBrandAsModes(hostW, withWeights(ex.aurora as BrandInput, ['default', 'strong']));
+    const flipped = addBrandAsModes(hostW, withWeights(ex.aurora as BrandInput, ['strong', 'default']));
+    const wFlip = (flipped.input.modeLevers as any)?.['aurora-light']?.weights;
+    ok(JSON.stringify(wFlip) === JSON.stringify((same.input.modeLevers as any)?.['aurora-light']?.weights) && !flipped.dropped.some((d) => d.field.startsWith('typography.weights.')),
+      `#5518 the same roles in a different authored order carry as the same order does, with nothing named (${JSON.stringify(wFlip)}; ${JSON.stringify(flipped.dropped.map((d) => d.field).filter((f) => f.startsWith('typography.weights.')))})`);
   }
   // Q5 A over both brands' fields: prism3 sets `outlineInteraction: none` and harbor leaves it at the default, so the
   // new modes take the file's value, and that is named (it deletes a role harbor has on its own).
