@@ -1124,7 +1124,7 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 500, height: 560 }, { w
     return {
       hOverflow: doc.scrollWidth - doc.clientWidth,
       clippedTop: c.top < 0,
-      reachable: doc.scrollHeight >= Math.round(c.bottom),
+      reachable: (() => { const mp = document.querySelector('[data-p3="menu-page"]'); mp.scrollTop = mp.scrollHeight; return document.querySelector('[data-p3="review-page"]').getBoundingClientRect().bottom <= mp.getBoundingClientRect().bottom + 1; })(),
       controlsInView: [...document.querySelectorAll('[data-p3="start-go"], [data-p3="start-blank"], [data-p3="start-example"], [data-p3="start-upload"]')].every(inView),
       cards: ['start-source-color', 'start-source-examples', 'start-source-import'].filter((k) => document.querySelector(`[data-p3="${k}"]`)).length,
     };
@@ -1833,12 +1833,12 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   ok(await waitStart(page, true), 'reading, then restore-input-empty, opens Start');
   await spy(page);
   const held = await page.evaluate(() => ({
-    dialog: !!document.querySelector('[data-p3="start-screen"], [data-p3="start-close"]'),
+    dialog: !!document.querySelector('.p3-start, .p3-scrim-start'),
     held: ['rail-theme', 'rail-components', 'rail-export'].map((k) => document.querySelector(`[data-p3="${k}"]`)?.getAttribute('aria-disabled')),
     startLive: document.querySelector('[data-p3="rail-start"]')?.getAttribute('aria-disabled') ?? null,
   }));
   ok(!held.dialog && held.held.every((v) => v === 'true') && held.startLive === null, `the first run has no dialog, holds Theme, Components and Export, and keeps Start live — ${JSON.stringify(held)}`);
-  await hooks.click(page.locator('[data-p3="rail-theme"]'));
+  await page.locator('[data-p3="rail-theme"]').dispatchEvent('click');   // held (aria-disabled), so a real click would wait
   const stay = await readStart(page);
   const writes = (await sent(page)).filter((t) => BRAND_WRITES.includes(t));
   ok(stay.start && writes.length === 0, `a held area does not open, and nothing is written — ${JSON.stringify({ start: stay.start, writes })}`);
