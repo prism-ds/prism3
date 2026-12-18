@@ -4446,6 +4446,27 @@
           "description": "The message text. For error status, say what is wrong and how to fix it (SC 3.3.3) — \"Enter a valid email, e.g. name@example.com\", not \"Invalid input\"."
         },
         {
+          "name": "errorPrefix",
+          "type": "string",
+          "default": "Error:",
+          "required": false,
+          "description": "The visually hidden word that starts the message at the error status, so a screen reader names the status where the glyph is silent. \"Error:\" by default. Pass the translated word."
+        },
+        {
+          "name": "warningPrefix",
+          "type": "string",
+          "default": "Warning:",
+          "required": false,
+          "description": "The visually hidden word that starts the message at the warning status. \"Warning:\" by default. Pass the translated word."
+        },
+        {
+          "name": "successPrefix",
+          "type": "string",
+          "default": "Success:",
+          "required": false,
+          "description": "The visually hidden word that starts the message at the success status. \"Success:\" by default. Pass the translated word."
+        },
+        {
           "name": "icon",
           "type": "slot",
           "required": false,
@@ -4473,7 +4494,7 @@
       "accessibility": {
         "role": "none (rendered text; the host associates it via `aria-describedby`)",
         "wcag": [
-          "1.4.1 Use of Color (status is carried by icon + text, never color alone)",
+          "1.4.1 Use of Color (status is carried by icon + text, never color alone; a non-default status also starts with a visually hidden prefix, so it is named without the glyph)",
           "3.3.1 Error Identification / 3.3.3 Error Suggestion (the error status names the problem and the fix — wired by the host)",
           "3.3.2 Labels or Instructions (the default status states the format or constraint before the user can fail)",
           "1.4.3 Contrast (caption ink clears 4.5:1; the engine gates text.<role> per mode)",
@@ -4481,7 +4502,7 @@
           "1.3.1 Info and Relationships / 4.1.2 Name, Role, Value (the host associates the message through aria-describedby and sets aria-invalid on error)",
           "4.1.3 Status Messages (the form's error summary announces; the message itself is read through aria-describedby when focus reaches its field)"
         ],
-        "aria": "The status icon is aria-hidden — the caption text carries the meaning, so a non-default status starts with a visually hidden prefix that names it (\"Error:\"), announced even where the glyph is not. The prefix is translatable, like the message after it — a hard-coded English prefix before a localized message is a broken reading. The message does not announce itself and is never a live region. On error the host field sets aria-invalid=\"true\" and references the message's id in aria-describedby, and focus moves to the invalid field or to the form's error summary, so the message is read once, with the field. The form's error summary is the only region that announces — a live region on the field fires while focus moves to it and reads the error twice."
+        "aria": "The status icon is aria-hidden — the caption text carries the meaning, so a non-default status starts with a visually hidden prefix that names it (errorPrefix, warningPrefix or successPrefix: \"Error:\", \"Warning:\", \"Success:\" by default), announced even where the glyph is not. The default status has no prefix. The prefix is translatable, like the message after it — a hard-coded English prefix before a localized message is a broken reading. The message does not announce itself and is never a live region. On error the host field sets aria-invalid=\"true\" and references the message's id in aria-describedby, and focus moves to the invalid field or to the form's error summary, so the message is read once, with the field. The form's error summary is the only region that announces — a live region on the field fires while focus moves to it and reads the error twice."
       },
       "content": {
         "errorPattern": "Say what is wrong and how to fix it (SC 3.3.3): \"Enter a valid email address, e.g. name@example.com\" — specific, human, not \"Invalid input\", not blaming the user.",
@@ -4499,7 +4520,8 @@
           "Use warning as a hard blocker — it is a soft, non-blocking caution (many systems fold it into helper/error)"
         ],
         "implementation": [
-          "Let the host own `aria-describedby` + `aria-invalid`; keep this node presentational"
+          "Let the host own `aria-describedby` + `aria-invalid`; keep this node presentational",
+          "Render the status prefix as visually hidden text before the message at the error, warning and success statuses, from the errorPrefix, warningPrefix and successPrefix props; render none at the default status"
         ],
         "contentGuidelines": "Say what is wrong and how to fix it, with the constraint stated: \"Enter a valid email address, like name@example.com\", \"First name must be 35 characters or less\" — never \"Invalid\" or an error code. Use plain language with no blame (\"Enter your first name\", not \"You forgot to enter your name\") and no humor. Reuse the field label's own words, and keep the message identical to its line in any error summary. Use a success status sparingly, for an asynchronous confirmation such as \"Username available\". In the default status, state the requirement up front so the error never has to."
       },
@@ -4554,6 +4576,10 @@
         {
           "class": "live-geometry",
           "disposition": "LOWERED"
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED"
         },
         {
           "class": "semantics",
@@ -5548,6 +5574,25 @@
           "description": "The string submitted when checked (the platform default is \"on\"), and the element this row contributes to a Checkbox.Group's array. An unchecked box submits nothing at all rather than a false value — the missing-key trap."
         },
         {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "A real <input name>, so a standalone checkbox submits its value in a native form. Inside a Checkbox.Group, the group's name applies; do not set it on a row."
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "description": "Ties the label and the error message to the box; auto-generated with useId if omitted. The same prop as TextField's."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Sets required on the input, so the platform announces it and constraint validation blocks an unchecked submit. For a standalone consent line only. Inside a Checkbox.Group, the group's required applies."
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "default": false,
@@ -5570,7 +5615,7 @@
             "default",
             "error"
           ],
-          "description": "The validation status of a standalone checkbox — a consent line that must be checked. error draws the danger border on the box and sets aria-invalid; pair it with an error message the host shows. Inside a Checkbox.Group the group sets this on every row; never set it on one row of a group."
+          "description": "The validation status of a standalone checkbox. error draws the danger border on the box and sets aria-invalid; pair it with an error message the host shows. Inside a Checkbox.Group the group sets this on every row; never set it on one row of a group."
         },
         {
           "name": "size",
@@ -5787,7 +5832,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Whether at least one option must be chosen. Off by default. Drives the nested FieldLabel's required marker and aria-required on the group. Group-level: an individual row never owns its own required. A form that marks the optional minority instead sets this false."
+          "description": "Whether at least one option must be chosen. Off by default. Drives the nested FieldLabel's required marker and aria-required on the group. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false."
         },
         {
           "name": "size",

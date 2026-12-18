@@ -509,6 +509,15 @@
   background-image: repeating-linear-gradient(135deg, transparent 0 var(--p3-space-050), var(--p3-fill-1) var(--p3-space-050) var(--p3-space-100));
 }
 .p3-mode-count { font-size: var(--p3-fs-12); }
+/* #5291 (owner decision Q5291.1 B2): a file with an added brand draws a brand select over the appearance segments. The
+   segments wrap where the row is short (at 380 the four take two rows), and a held one reads as the disabled skin below. */
+.p3-modes-wrap:not([data-fit="split"]) > .p3-modes-brand { display: none; }
+.p3-modes-wrap[data-fit="split"] { flex: 1 1 auto; flex-wrap: wrap; gap: var(--p3-space-100); align-items: center; }
+/* The head wraps the split under the title where the two do not fit one row; nothing is measured. */
+.p3-preview-head:has(> .p3-modes-wrap[data-fit="split"]) { flex-wrap: wrap; row-gap: var(--p3-space-100); }
+.p3-modes-brand > .p3-select { width: auto; }
+.p3-modes-wrap[data-fit="split"] > .p3-modes { flex-wrap: wrap; overflow: visible; }
+.p3-modes-wrap[data-fit="split"] > .p3-modes-select { display: none; }
 
 .p3-stack { display: grid; gap: var(--p3-space-300); align-content: start; }
 /* A container (the 2026-10-01 radius split): radius-xl, a hairline, the page ground. */
@@ -868,7 +877,7 @@ html[data-strip="true"] body > :not(.p3-strip, .p3-sr) { display: none; }
    (Brand's name and namespace, v5 answer 4) keeps a usable width. */
 .p3-levers[data-fit="snug"] .p3-levers-body { padding-inline: var(--p3-space-200); }
 .p3-levers[data-fit="snug"] .p3-lsec { padding: var(--p3-space-200); }
-.p3-levers[data-fit="snug"] .p3-fillrow { grid-template-columns: auto minmax(0, 1fr); }
+.p3-levers[data-fit="snug"] .p3-fillrow, .p3-levers[data-fit="snug"] .p3-fillrow:has(> .p3-btn.p3-pick) { grid-template-columns: auto minmax(0, 1fr); }
 .p3-levers[data-fit="snug"] .p3-fillrow > :nth-child(n + 3) { grid-column: 1 / -1; justify-self: stretch; }
 .p3-levers[data-fit="snug"] .p3-bprow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
 .p3-levers[data-fit="snug"] .p3-bprow > :nth-child(n + 4) { grid-column: 2 / -1; }
@@ -1297,6 +1306,9 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-fillrow-wrap { display: grid; gap: var(--p3-space-100); }
 .p3-fillrow-wrap[data-refused="true"] { outline: var(--p3-bw-thick) solid var(--p3-bad-icon); outline-offset: var(--p3-space-075); border-radius: var(--p3-radius-lg); }
 .p3-fillrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--p3-space-200); align-items: center; }
+/* #4187.1 A: a row with a step picker gives the picker one fixed share, so every picker in a group starts at one x and the
+   name column keeps the rest. A long label cuts inside the picker. Snug panes stack the picker under the name instead. */
+.p3-fillrow:has(> .p3-btn.p3-pick) { grid-template-columns: auto minmax(0, 1fr) calc(var(--p3-l-col) * 3.25); }
 /* QA-B11: the swatch is as tall as the label and its token (40), and the row's spacing is one step up (150 → 200). */
 .p3-fill-sw {
   display: block; flex: none; width: var(--p3-swatch-h); height: var(--p3-swatch-h); border-radius: var(--p3-radius-md);
@@ -1309,13 +1321,14 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-fill-tok { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-10); }
 /* #3553 M3 A: a token that wraps at its dots (`tokenLabel`'s `wrap`, a `<wbr>` after each), so the part that tells
    rows apart is never the part cut: the easing roles all ellipsized to "motion.easing-ro…" at the plugin's 380. */
+.p3-fill-name > .p3-fill-tok:not(.p3-fill-tok-wrap) { direction: rtl; text-align: left; }
 .p3-fill-tok.p3-fill-tok-wrap { overflow: visible; white-space: normal; }
 /* #2217 (heading pass 2): a label stacked over its control, with nothing on its right, puts its token flush right on the
    label's own line, and the token wraps under the label when the two do not fit; at the narrow tier it always does. */
 .p3-fill-name.p3-fill-name-online { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--p3-space-200); row-gap: var(--p3-space-025); }
-.p3-fill-name-online > .p3-fill-tok { margin-inline-start: auto; }
+.p3-fill-name-online > .p3-fill-tok { margin-left: auto; }   /* physical: the name's box runs right to left (#4187), so its inline start is the right */
 .p3-frame[data-w="narrow"] .p3-fill-name.p3-fill-name-online { display: grid; }
-.p3-frame[data-w="narrow"] .p3-fill-name-online > .p3-fill-tok { margin-inline-start: 0; }
+.p3-frame[data-w="narrow"] .p3-fill-name-online > .p3-fill-tok { margin-left: 0; }
 .p3-btn.p3-pick { min-width: 0; min-height: var(--p3-ctl-h); gap: var(--p3-space-100); justify-content: flex-start; padding: 0 var(--p3-space-150) 0 var(--p3-space-200); }
 /* QA-B5: the step's words take the room and start at the left, so the ratio and the caret sit at the far right. */
 .p3-btn.p3-pick > .p3-btn-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
@@ -1753,7 +1766,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-sg-field-name { padding: 0; font-size: var(--p3-fs-14); font-weight: var(--p3-fw-emphasis); line-height: var(--p3-lh-compact); color: var(--p3-text); }
 legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* A disabled select takes the disabled field (F1 A), as the text field does: no dashed edge (#2155). */
-:is(.p3-sg, .p3-modes-select) .p3-select:disabled { background: var(--p3-disabled-fill); border-color: var(--p3-disabled-edge); color: var(--p3-disabled-ink); cursor: not-allowed; }
+:is(.p3-sg, .p3-modes-select, .p3-modes-brand) .p3-select:disabled { background: var(--p3-disabled-fill); border-color: var(--p3-disabled-edge); color: var(--p3-disabled-ink); cursor: not-allowed; }
 .p3-sg-kinds { display: grid; gap: var(--p3-space-100); min-width: 0; margin: 0; padding: 0; border: 0; }
 .p3-sg-chips { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 .p3-sg-chips > .p3-sg-check { width: auto; border-color: var(--p3-edge); }
