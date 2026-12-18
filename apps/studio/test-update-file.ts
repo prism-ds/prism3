@@ -604,7 +604,8 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     && UPDATE_COPY.cleanFoot(18, 20) === 'Removing 18 of 20 items' && UPDATE_COPY.remove(18) === 'Remove 18 items' && UPDATE_COPY.cleanSlideSum(7) === '7 stale variables'
     && UPDATE_COPY.cleanSlideNote === 'A collection is removed as a whole. Keep it with its checkbox.',
     '#5198 s4 copy: the held line, the master, the foot and the slide-over, as the board draws them');
-  ok(same(CLEAN_GROUPS.map((g) => UPDATE_COPY.cleanKind[g]), ['Styles', 'Variables', 'Modes', 'Canvas labels and backdrops', 'Usage panels', 'Style-guide tables']),
+  // #5392: Pages, last (DRAFT).
+  ok(same(CLEAN_GROUPS.map((g) => UPDATE_COPY.cleanKind[g]), ['Styles', 'Variables', 'Modes', 'Canvas labels and backdrops', 'Usage panels', 'Style-guide tables', 'Pages']),
     '#5198 s4 copy: the group labels in the board\'s order');
   // Holds: what is counted, and what each removal is told.
   const held = new Set(['style=text/Display/XL', 'furn=tag']);
@@ -613,14 +614,36 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
   ok(masterOf(15, 17) === 'mixed' && masterOf(17, 17) === 'on' && masterOf(0, 17) === 'off', '#5198 s4 master: mixed while some rows are held');
   const all = new Set(['style=text/Display/XL', 'col=old-motion', 'mode=color/wireframe', 'furn=tag', 'panel=1:9', 'table=9:1']);
   const rm = cleanRemovalOf(items, all);
-  ok(same(rm.prune, { styles: [{ kind: 'text', name: 'Display/XL' }], collections: ['old-motion'], modes: [{ collection: 'color', mode: 'wireframe' }], furniture: ['tag'] })
+  ok(same(rm.prune, { styles: [{ kind: 'text', name: 'Display/XL' }], collections: ['old-motion'], modes: [{ collection: 'color', mode: 'wireframe' }], furniture: ['tag'], pages: [] })
     && same(rm.panels, ['1:9']) && rm.tables === null,
     `#5198 s4 removal: one row of each kind held: the prune is told each, the panels the held set, and the only table held runs no removal (${JSON.stringify(rm)})`);
   const none = cleanRemovalOf(items, new Set());
-  ok(same(none.prune, { styles: [], collections: [], modes: [], furniture: [] }) && same(none.panels, []) && same(none.tables, ['9:1']),
+  ok(same(none.prune, { styles: [], collections: [], modes: [], furniture: [], pages: [] }) && same(none.panels, []) && same(none.tables, ['9:1']),
     `#5198 s4 removal: nothing held: every removal runs, holding nothing (${JSON.stringify(none)})`);
   const pruneHeld = cleanRemovalOf(items, new Set(items.filter((x) => !['panels', 'tables'].includes(x.group)).map((x) => x.key)));
   ok(pruneHeld.prune === null && pruneHeld.panels !== null, '#5198 s4 removal: every prune row held: no prune runs');
+  // #5392 (owner decision 2026-12-17): an empty former page is a row of its own under Pages, named without "↳ ", held
+  // by its full name, and the prune is told it. Only a page is listed: a page row is one the prune runs. An older host
+  // sends no `pages`, and draws none. The copy is typed here, DRAFT.
+  // MUTATIONS: the page rows dropped from `cleanItemsOf` → `#5392 rows: …`; `'page'` dropped from `cleanRemovalOf`'s
+  // prune rows → `#5392 removal: …`; `pages` dropped from `pruneGroupsOf` → `#5392 boundary: …`.
+  {
+    const PAGES = ['↳ Flush Icon Button', '↳ Code Cell'];
+    const pitems = cleanItemsOf({ groups: { ...groups, pages: PAGES }, panels: null, tables: [], setName: String });
+    const prow = pitems.filter((x) => x.group === 'pages');
+    ok(same(prow.map((x) => [x.key, x.name, x.line, x.word, x.n]), PAGES.map((p) => [`page=${p}`, p.slice(2), 'Page a move left empty · its sets are on their new pages', 'Empty', 1]))
+      && pitems.at(-1)?.group === 'pages' && same(prow[0]?.tile, { row: 'setup' }),
+      `#5392 rows: each empty former page its own row, last, named as the file's page list shows it (${JSON.stringify(prow.map((x) => [x.name, x.line, x.word]))})`);
+    ok(cleanItemsOf({ groups, panels: null, tables: [], setName: String }).every((x) => x.group !== 'pages'), '#5392 rows: an older host sends no pages and draws no page row');
+    const pr = cleanRemovalOf(prow, new Set([`page=${PAGES[1]}`]));
+    ok(same(pr.prune?.pages, [PAGES[1]]), `#5392 removal: a held page is named to the prune by its full name (${JSON.stringify(pr.prune)})`);
+    ok(cleanRemovalOf(prow, new Set()).prune !== null && cleanRemovalOf(prow, new Set(prow.map((x) => x.key))).prune === null,
+      '#5392 removal: pages alone still run the prune, and none when every page is held');
+    ok(same(pruneGroupsOf({ ...groups, pages: PAGES })?.pages, PAGES) && pruneGroupsOf({ ...groups, pages: [1] })?.pages === undefined,
+      '#5392 boundary: the pages kept, and a malformed list dropped alone');
+    ok(UPDATE_COPY.cleanPagesNote === 'A page is listed only while nothing else is on it, and removed only if that is still so.',
+      '#5392 copy: the note under Pages');
+  }
   // #4927 (owner decision (b), 2026-12-04): the consequence line only with a Styles or a Variables row.
   // MUTATION: `cleanConsequenceOf` always true → `#4927 consequence: usage panels and style-guide tables only …`.
   ok(!cleanConsequenceOf(cleanItemsOf({ groups: null, panels, tables: [{ id: '9:1', name: 'Elevation' }], setName: String })),
