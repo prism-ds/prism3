@@ -8025,6 +8025,9 @@ arm: {
   const wrDark = pmTree.core.font['weight-role'].strong.$extensions.prism3.modes?.dark;
   ok(!!wrDark && wrDark.$value === `{${root}.core.font.weight.500}` && wrDark.weight === 500,
     `D-typo(b): dark weight override → weight-role.strong modes.dark aliases font.weight.500 (got ${wrDark?.$value})`);
+  // #5530: the mode entry carries its provenance, as the base leaf and the family overrides do. Typed here: the path.
+  ok(wrDark?.aliasOf === `${root}.core.font.weight.500`,
+    `#5530 D-typo(b): the weight-role mode override records aliasOf font.weight.500, so the overlay has provenance to copy (got ${wrDark?.aliasOf})`);
   ok(pmTree.core.font['weight-role'].strong.$value === baseTree.core.font['weight-role'].strong.$value,
     `D-typo(b): light canonical weight-role.strong $value is unchanged (${pmTree.core.font['weight-role'].strong.$value})`);
   ok(!!pmTree.core.font.weight['500'], 'D-typo(b): the font.weight.500 primitive EXISTS (weightsRef union) so the per-mode alias resolves — 500 is role-owned by nothing, so this fails if the union is dropped');
