@@ -42,6 +42,7 @@
  */
 
 import { afterFrame, nextTask } from '../ui/next-task';
+import { fitTypeSamplesNow } from './sections/type-sample';
 
 // ── the notes ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -278,6 +279,8 @@ export const revealEdit = (body: HTMLElement, note: SectionEdit): boolean => {
   lastRest = body.scrollTop;
   if (!sec) return false;
   if (sameLever) return true;
+  // #5533: the rebuilt preview's type sample lines are fitted first, so the boxes read below are the ones that land.
+  fitTypeSamplesNow();
   const b = body.getBoundingClientRect();
   const card = note.role ? roleCard(sec, note.role) : null;
   const r = (card ?? sec).getBoundingClientRect();

@@ -279,12 +279,12 @@ export const movedOf = (was: PlanPrint, is: PlanPrint): Moved => {
   };
 };
 
-export type DueReason = 'definition' | 'engine' | 'executor' | 'panel' | 'description';
+export type DueReason = 'definition' | 'engine' | 'executor' | 'panel' | 'description' | 'moved';
 export type SetDue = { readonly state: 'current' | 'unrecorded' }
   /** #3421 (Q39 A): otherwise current, but its last update kept hand edits over changes the plan makes (`held`). Listed
    *  under Kept edits until an update overwrites them or accepts them as the baseline. */
   | { readonly state: 'kept'; readonly held: Held }
-  | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' }
+  | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' | 'moved' }
   | { readonly state: 'due'; readonly reason: 'engine'; readonly moved?: Moved }
   /** #2956 (owner decisions 2026-11-17): the set's updates are off (`updates-off.ts`), and who turned them off. Update
    *  file leaves it as it is, so it is never due, and the badge never counts it, whatever its entry says. */
@@ -313,7 +313,9 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
   /** #2956: the present sets whose updates are off, read off each set node (`updates-off.ts`), by def id. */
   off: Readonly<Record<string, 'auto' | 'designer'>> = {},
   /** #4809: the present lead sets the read's panel census found with no usage panel, while usage panels are added. */
-  unpaneled: readonly string[] = []): Record<string, SetDue> => {
+  unpaneled: readonly string[] = [],
+  /** #5012: the present sets the read found moved away from their labels, backdrop or usage panel (`set-moved.ts`). */
+  moved: readonly string[] = []): Record<string, SetDue> => {
   const out: Record<string, SetDue> = {};
   for (const id of present) {
     const was = ledger[id];
@@ -342,6 +344,12 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
     const is = now(id);
     if (out[id].state === 'current' && is?.desc !== undefined && ledger[id]?.desc !== is.desc) out[id] = { state: 'due', reason: 'description' };
   }
+  // A SET MOVED AWAY FROM ITS FURNITURE (#5012, Q5012.1 B): a set otherwise current is due when the read found it moved
+  // from the labels, backdrop or usage panel drawn for it (`set-moved.ts`). Neither the entry nor the print sees where a
+  // set sits, so without this the panel never listed it, and its furniture stayed behind while the bridge's dry run
+  // (`furnitureDue`, `docPanelDue`) named it. The check then decides what is drawn. Before the panel credit, so a moved
+  // set reads `moved`, the reason its row names.
+  for (const id of moved) if (present.includes(id) && out[id]?.state === 'current') out[id] = { state: 'due', reason: 'moved' };
   // THE FORMAT-DUE CREDIT (#3205): a set otherwise current is due when its usage panel was last checked at another
   // panel format than today's. The panel's drawing moved, not the set's, so nothing else here sees it; without this the
   // set is never in Update file's check, and its panel is never offered or redrawn. A set due for another reason is
