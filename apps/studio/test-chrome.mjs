@@ -32002,7 +32002,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     ok(src.every(Boolean), `#5345 ${where}: Start offers a color, the examples and a design.md (${JSON.stringify(src)})`);
     // MUTATION: `shell/start-area.ts` dropping the example chip's `pick` call → this arm, by name.
     const before = (await readStart(page)).brand;
-    await hooks.click(page.locator('[data-p3="start-area-example"][data-example="aurora"]'));
+    await hooks.click(page.locator('[data-p3="start-example"][data-example="aurora"]'));
     await page.waitForFunction((b) => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() !== b, before, WAIT).catch(() => {});
     const after = (await readStart(page)).brand;
     ok(after !== before && /aurora/i.test(after ?? ''), `#5345 ${where}: an example chosen on Start loads as the working brand (${JSON.stringify([before, after])})`);
@@ -32013,24 +32013,24 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const toStart = async () => { await hooks.click(page.locator('[data-p3="rail-start"]')); await hooks.need(page, '[data-p3="start-source-examples"]'); };
     await rename('aurora-edited');
     await toStart();
-    await hooks.click(page.locator('[data-p3="start-area-example"][data-example="harbor"]'));
-    await hooks.need(page, '[data-p3="start-confirm"]');
-    const c1 = await page.evaluate(() => ({ text: document.querySelector('[data-p3="start-confirm"]')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() }));
+    await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
+    await hooks.need(page, '[data-p3="start-guard"]');
+    const c1 = await page.evaluate(() => ({ text: document.querySelector('[data-p3="start-guard"]')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() }));
     ok(/aurora-edited/.test(c1.text) && /1 edit/.test(c1.text) && c1.brand === 'aurora-edited', `#5345 ${where}: a pick over an edit asks first, naming the brand and the edit, and loads nothing yet (${JSON.stringify(c1)})`);
-    ok((await startFocus()) === 'start-confirm-cancel', `#5345 ${where}: the confirm takes focus on Cancel`);
-    await hooks.click(page.locator('[data-p3="start-confirm-cancel"]'));
-    const c2 = await page.evaluate(() => ({ gone: !document.querySelector('[data-p3="start-confirm"]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() }));
-    ok(c2.gone && c2.brand === 'aurora-edited' && (await startFocus()) === 'start-area-example', `#5345 ${where}: Cancel keeps the brand and returns focus to the chip that asked (${JSON.stringify([c2, await startFocus()])})`);
+    ok((await startFocus()) === 'start-guard-cancel', `#5345 ${where}: the confirm takes focus on Cancel`);
+    await hooks.click(page.locator('[data-p3="start-guard-cancel"]'));
+    const c2 = await page.evaluate(() => ({ gone: !document.querySelector('[data-p3="start-guard"]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() }));
+    ok(c2.gone && c2.brand === 'aurora-edited' && (await startFocus()) === 'start-example', `#5345 ${where}: Cancel keeps the brand and returns focus to the chip that asked (${JSON.stringify([c2, await startFocus()])})`);
     // A confirm left open and then left behind is not stale when Start comes back: it names the edits there are now.
-    await hooks.click(page.locator('[data-p3="start-area-example"][data-example="harbor"]'));
-    await hooks.need(page, '[data-p3="start-confirm"]');
+    await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
+    await hooks.need(page, '[data-p3="start-guard"]');
     await rename('aurora-edited-twice');
     await toStart();
-    const c3 = await page.evaluate(() => document.querySelector('[data-p3="start-confirm"]')?.textContent ?? null);
+    const c3 = await page.evaluate(() => document.querySelector('[data-p3="start-guard"]')?.textContent ?? null);
     ok(c3 === null, `#5345 ${where}: leaving Start drops a waiting choice, so no stale confirm comes back (${JSON.stringify(c3)})`);
-    await hooks.click(page.locator('[data-p3="start-area-example"][data-example="harbor"]'));
-    await hooks.need(page, '[data-p3="start-confirm"]');
-    await hooks.click(page.locator('[data-p3="start-confirm-discard"]'));
+    await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
+    await hooks.need(page, '[data-p3="start-guard"]');
+    await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
     await page.waitForFunction(() => /harbor/i.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, WAIT).catch(() => {});
     const c4 = await page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim());
     ok(/harbor/i.test(c4 ?? ''), `#5345 ${where}: Discard loads the example (${JSON.stringify(c4)})`);
