@@ -1475,6 +1475,11 @@ export const heldLine = (set: string, h: { members: readonly string[] | number; 
  *  stands, but the file will not read it as current. */
 export const recordRefusedLine = (sets: readonly string[]): string =>
   `Prism3 couldn't save what this update built, so ${sets.length === 1 ? 'this set' : 'these sets'} will read as out of date until the next update: ${andList(sets)}.`;
+/** #4437: the sets a refused record leaves unsaved, by set name in the run's order: only those the run wrote a record
+ *  for (`ledgerAfter`'s entries). A set the run left (updates off, refused, stopped, behind) had no record due, so the
+ *  line never names it. */
+export const unsavedSetsOf = (outcomes: readonly SetOutcome[], recorded: Readonly<Record<string, unknown>>): string[] =>
+  outcomes.filter((o) => recorded[o.def] !== undefined).map((o) => o.set);
 export const withRecordRefused = <V extends { ok: boolean; headline: string; summary: string; lines: string[]; causes?: Cause[] }>(verdict: V, sets: readonly string[]): V => {
   if (!sets.length) return verdict;
   const line = recordRefusedLine(sets);
