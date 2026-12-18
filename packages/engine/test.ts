@@ -30252,8 +30252,8 @@ arm: {
         // #1354 moved switch's painted `track` to `switch-control`, the same way #1226 moved checkbox's
         // box — so the border-width binding lives on the ATOM now, and `atRoot: true` because `track` IS
         // the atom's anatomy root (the member frame itself). The switch ROW nests it and paints no box.
-        // `expectUnstroked` because its `on` track is filled with no border.
-        { def: switchControl, part: 'track', want: 'V:border-width/thick', atRoot: true, opts: {}, expectUnstroked: true },
+        // `expectUnstroked` because its `on` track is filled with no border. 1px since #5472 (owner, 2026-12-18); it was `thick`.
+        { def: switchControl, part: 'track', want: 'V:border-width/hairline', atRoot: true, opts: {}, expectUnstroked: true },
         // …with the swap target NOMINATED, which the three controls need no equivalent of: button is
         // the only def here with `swap` slots, and an un-nominated one pastes as a placeholder and reports
         // four misses — real, correct, and nothing to do with the stroke this block is about.
@@ -40127,11 +40127,12 @@ arm: {
     && sc.tokens['on.icon'] !== sc.tokens['on.indicator'],
     `#1354 each glyph's ink is its own selection's TRACK fill (the inverse of the thumb) — on.icon=${sc.tokens['on.icon']} vs on.fill=${sc.tokens['on.fill']}; off.icon=${sc.tokens['off.icon']} vs off.fill=${sc.tokens['off.fill']}; and distinct from the thumb it sits on (on.indicator=${sc.tokens['on.indicator']})`);
 
-  // (4) THE PRISM 2 TRACK STYLING, read off the PROJECTED PLAN's bound variables: a 2px inside border
-  // (`border-width/thick`, Prism 2's strokeWeight 2) and a full pill (`radius/round`, its cornerRadius 999).
+  // (4) THE TRACK STYLING, read off the PROJECTED PLAN's bound variables: a 1px inside border
+  // (`border-width/hairline`; Prism 2 drew 2px, and the owner moved it to 1px on 2026-12-18, #5472) and a full pill
+  // (`radius/round`, its cornerRadius 999).
   const trackVars = planBoundVars(figmaAnatomyPlan(sc, 'medium', { selection: 'off', status: 'default', state: 'rest' }).root);
-  ok(trackVars.includes('border-width/thick') && trackVars.includes('radius/round'),
-    `#1354 the track binds Prism 2's 2px inside border and full pill (${trackVars.filter((v) => v.startsWith('border-width') || v.startsWith('radius')).join(', ') || 'neither present'})`);
+  ok(trackVars.includes('border-width/hairline') && !trackVars.includes('border-width/thick') && trackVars.includes('radius/round'),
+    `#1354/#5472 the track binds a 1px inside border and full pill (${trackVars.filter((v) => v.startsWith('border-width') || v.startsWith('radius')).join(', ') || 'neither present'})`);
 
   // MUTATION-BY-NAME (docs/34): with the glyph parts removed from the atom, the projection carries NO thumb
   // glyph at either coordinate — so arm (3)'s presence arms gate the real parts rather than restating the
@@ -40585,6 +40586,53 @@ arm: {
     }
   ok(rows >= 40 && misses.length === 0,
     `#1354 / #1763 switch contrast: off border, off thumb, off glyph, on track, on thumb and on glyph clear 3:1 in all ${rows} brand×mode rows, dark included — misses: ${misses.join('; ') || 'none'}`);
+
+  // (4c) #5472 (owner, 2026-12-18): THE OFF STROKE AND THUMB RESPOND. Every expected binding is a literal typed here from
+  // the decision; ACTUAL is the def and the resolved roles (docs/34). MUTATION: bind the stroke back to
+  // `interactive.neutral.border.*`, drop `off.border.hover`, or bind the thumb to one constant and a named arm fails.
+  const five72 = [
+    ['off.fill', 'color.foreground.secondary'],
+    ['off.border', 'color.field.border.rest'],
+    ['off.border.hover', 'color.field.border.hover'],
+    ['off.border.pressed', 'color.field.border.hover'],   // the field border has no pressed role: pressed holds hover
+    ['off.indicator', 'color.interactive.neutral.indicator.rest'],
+    ['off.indicator.hover', 'color.interactive.neutral.indicator.hover'],
+    ['off.indicator.pressed', 'color.interactive.neutral.indicator.pressed'],
+    ['on.fill', 'color.interactive.primary.fill.selected'],
+    ['on.indicator', 'color.interactive.primary.on-fill'],
+    ['border-width', 'border-width.hairline'],
+  ] as const;
+  const off5472 = five72.filter(([k, want]) => sc.tokens[k] !== want).map(([k, want]) => `${k}: ${sc.tokens[k] ?? 'unbound'} (want ${want})`);
+  ok(off5472.length === 0,
+    `#5472 switch: the off stroke is 1px field.border.rest/hover (pressed holds hover), the off thumb binds neutral.indicator.rest/hover/pressed, the on pair and the off track are unchanged (${off5472.join('; ') || 'all ten bindings as ruled'})`);
+  ok(!['off.border.hover', 'off.border.pressed', 'off.border'].some((k) => /interactive\.neutral\.border/.test(sc.tokens[k] ?? '')),
+    `#5472 switch: no off stroke state binds interactive.neutral.border.* (the retired 2px rim)`);
+  {
+    const flat: string[] = [], lowRest: string[] = [], pressedOff: string[] = [];
+    let cells = 0;
+    for (const { id, theme } of [...corpus(), { id: 'prism3', theme: prism3 }]) {
+      for (const m of resolveAllModes(theme)) {
+        cells++;
+        const h = (key: string) => m.roles[role(key)]?.hex ?? '(missing)';
+        // Hover is a visible change, in the stroke and the thumb, in every brand and mode.
+        if (h('off.border.hover') === h('off.border')) flat.push(`${id} ${m.mode} stroke`);
+        if (h('off.indicator.hover') === h('off.indicator')) flat.push(`${id} ${m.mode} thumb hover`);
+        if (h('off.indicator.pressed') === h('off.indicator')) flat.push(`${id} ${m.mode} thumb pressed`);
+        // Pressed holds the hover stroke.
+        if (h('off.border.pressed') !== h('off.border.hover')) pressedOff.push(`${id} ${m.mode}`);
+        // The floor applies AT REST: the stroke against the page and the secondary surface, the thumb on the track.
+        // (`background.tertiary` is deliberately not asserted: the field border reads 2.78–2.92:1 on it in light and dark,
+        // a gap reported to the owner on #5472, not a number this gate accepts as a pass.)
+        for (const surf of ['background.primary', 'background.secondary'])
+          if (ratio(h('off.border'), m.roles[surf].hex) < 3) lowRest.push(`${id} ${m.mode} stroke/${surf} ${ratio(h('off.border'), m.roles[surf].hex)}`);
+        if (ratio(h('off.indicator'), h('off.fill')) < 3) lowRest.push(`${id} ${m.mode} thumb/track`);
+        if (ratio(h('on.indicator'), h('on.fill')) < 3) lowRest.push(`${id} ${m.mode} on thumb/track`);
+      }
+    }
+    ok(cells >= 40 && flat.length === 0, `#5472 switch: off hover and pressed are visible in ${cells} brand×mode cells — the stroke steps rest → hover and the thumb steps rest → hover → pressed (flat: ${flat.slice(0, 4).join('; ') || 'none'})`);
+    ok(pressedOff.length === 0, `#5472 switch: pressed holds the hover stroke in every cell (${pressedOff.slice(0, 4).join('; ') || 'none'})`);
+    ok(lowRest.length === 0, `#5472 switch: at rest the off stroke clears 3:1 on the page and the secondary surface, and both thumbs clear 3:1 on their tracks (misses: ${lowRest.slice(0, 4).join('; ') || 'none'})`);
+  }
   // THE DARK LITERALS (#1763). Measured 2026-09-29 once the fix landed; before it these read 2.32–2.62:1
   // everywhere but aurora. One row per corpus palette (the six minimal fixtures share one) plus prism3; the
   // Ref Legacy master theme ships light only. Switch: on thumb vs on track. Checkbox: checked mark vs checked box,
@@ -48628,12 +48676,12 @@ arm: {
     ...STATES3.map((st, i) => ['tab-item', ['selected.fill', 'selected.fill.hover', 'selected.fill.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['radio-control', ['checked.border', 'checked.border.hover', 'checked.border.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['tag', ['selected.border', 'selected.border.hover', 'selected.border.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
-    ['switch-control', 'off.indicator', 'color.interactive.neutral.indicator.rest'],
+    ...STATES3.map((st, i) => ['switch-control', ['off.indicator', 'off.indicator.hover', 'off.indicator.pressed'][i], `color.interactive.neutral.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['_slider-thumb', ['indicator', 'indicator.hover', 'indicator.pressed'][i], `color.interactive.neutral.indicator.${st}`] as [string, string, string]),
   ];
   const bindOff = MARKS.filter(([id, key, want]) => componentDefs.find((d) => d.id === id)?.tokens[key] !== want)
     .map(([id, key, want]) => `${id} ${key}: ${componentDefs.find((d) => d.id === id)?.tokens[key] ?? 'unbound'} (want ${want})`);
-  ok(MARKS.length === 13 && bindOff.length === 0,
+  ok(MARKS.length === 15 && bindOff.length === 0,
     `#3346-E1 the five selection marks bind interactive.<c>.indicator.*: the tab's selected bar, the radio's checked ring, the tag's selected outline, the switch's off thumb and the slider's disc (${bindOff.length} off — ${bindOff.slice(0, 3).join('; ') || 'none'})`);
 
   // (4b) #3398 A (owner, 2026-11-18): THE THREE NEARBY BINDINGS, EACH KEY A LITERAL. The slider's selected bar is a mark

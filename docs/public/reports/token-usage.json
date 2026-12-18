@@ -506,6 +506,17 @@
             }
           }
         },
+        "switch-control": {
+          "keys": [
+            "border-width"
+          ],
+          "parts": {
+            "track": {
+              "members": 40,
+              "where": {}
+            }
+          }
+        },
         "tabs": {
           "keys": [
             "baseline-height"
@@ -935,17 +946,6 @@
                   "small"
                 ]
               }
-            }
-          }
-        },
-        "switch-control": {
-          "keys": [
-            "border-width"
-          ],
-          "parts": {
-            "track": {
-              "members": 40,
-              "where": {}
             }
           }
         },
@@ -4876,6 +4876,29 @@
             }
           }
         },
+        "switch-control": {
+          "keys": [
+            "off.border.hover",
+            "off.border.pressed"
+          ],
+          "parts": {
+            "track": {
+              "members": 4,
+              "where": {
+                "selection": [
+                  "off"
+                ],
+                "state": [
+                  "hover",
+                  "pressed"
+                ],
+                "status": [
+                  "default"
+                ]
+              }
+            }
+          }
+        },
         "text-field": {
           "keys": [
             "border.hover"
@@ -5097,6 +5120,28 @@
                   "hover",
                   "pressed",
                   "rest"
+                ]
+              }
+            }
+          }
+        },
+        "switch-control": {
+          "keys": [
+            "off.border"
+          ],
+          "parts": {
+            "track": {
+              "members": 4,
+              "where": {
+                "selection": [
+                  "off"
+                ],
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ],
+                "status": [
+                  "default"
                 ]
               }
             }
@@ -7993,27 +8038,6 @@
             }
           }
         },
-        "switch-control": {
-          "keys": [
-            "off.border.hover"
-          ],
-          "parts": {
-            "track": {
-              "members": 2,
-              "where": {
-                "selection": [
-                  "off"
-                ],
-                "state": [
-                  "hover"
-                ],
-                "status": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
         "tag": {
           "keys": [
             "unselected.border.hover"
@@ -8118,27 +8142,6 @@
                   "pressed"
                 ],
                 "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "switch-control": {
-          "keys": [
-            "off.border.pressed"
-          ],
-          "parts": {
-            "track": {
-              "members": 2,
-              "where": {
-                "selection": [
-                  "off"
-                ],
-                "state": [
-                  "pressed"
-                ],
-                "status": [
                   "default"
                 ]
               }
@@ -8253,28 +8256,6 @@
                   "rest"
                 ],
                 "surface": [
-                  "default"
-                ]
-              }
-            }
-          }
-        },
-        "switch-control": {
-          "keys": [
-            "off.border"
-          ],
-          "parts": {
-            "track": {
-              "members": 4,
-              "where": {
-                "selection": [
-                  "off"
-                ],
-                "state": [
-                  "focus-visible",
-                  "rest"
-                ],
-                "status": [
                   "default"
                 ]
               }
@@ -9746,6 +9727,24 @@
               }
             }
           }
+        },
+        "switch-control": {
+          "keys": [
+            "off.indicator.hover"
+          ],
+          "parts": {
+            "thumb": {
+              "members": 4,
+              "where": {
+                "selection": [
+                  "off"
+                ],
+                "state": [
+                  "hover"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -9760,6 +9759,24 @@
             "disc": {
               "members": 3,
               "where": {
+                "state": [
+                  "pressed"
+                ]
+              }
+            }
+          }
+        },
+        "switch-control": {
+          "keys": [
+            "off.indicator.pressed"
+          ],
+          "parts": {
+            "thumb": {
+              "members": 4,
+              "where": {
+                "selection": [
+                  "off"
+                ],
                 "state": [
                   "pressed"
                 ]
@@ -9841,15 +9858,13 @@
           ],
           "parts": {
             "thumb": {
-              "members": 16,
+              "members": 8,
               "where": {
                 "selection": [
                   "off"
                 ],
                 "state": [
                   "focus-visible",
-                  "hover",
-                  "pressed",
                   "rest"
                 ]
               }
@@ -37669,16 +37684,17 @@
         ]
       },
       "tokens": [
-        "border-width.thick",
+        "border-width.hairline",
         "color.border.danger",
         "color.border.focus",
         "color.disabled.border",
         "color.disabled.fill",
         "color.disabled.on-fill",
+        "color.field.border.hover",
+        "color.field.border.rest",
         "color.foreground.secondary",
-        "color.interactive.neutral.border.hover",
-        "color.interactive.neutral.border.pressed",
-        "color.interactive.neutral.border.rest",
+        "color.interactive.neutral.indicator.hover",
+        "color.interactive.neutral.indicator.pressed",
         "color.interactive.neutral.indicator.rest",
         "color.interactive.primary.fill.hover",
         "color.interactive.primary.fill.pressed",
