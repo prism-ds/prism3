@@ -30,5 +30,5 @@ ok(refusalLine('Rejected. Try again.').includes('Rejected. Try again —'), 'an 
 ok(refusalLine('Unreadable file').includes('Unreadable file —'), 'a sentence with no final period is left alone');
 ok(!refusalLine('Too dark.  ').includes('. —'), 'trailing space after the period does not hide it');
 
-console.log(`\n${executed} checks, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+console.log(`\n${executed - failed}/${executed} error-bar-line assertions passed.`);
+if (failed) process.exit(1);
