@@ -43,7 +43,7 @@
  * of the set DANGLES, which, like a drawn fault, makes the member "to update" whatever its record says. Its blind spots are this module's (`anatomy-readback.ts` lists them). A member whose stamp
  * moved and that shows no field difference is listed as re-applied rather than left out.
  */
-import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
+import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
 import { tailOf } from '@prism3/engine/figma';
 import { planTargets } from './build-deps';
 import { captureSlotMigration, keptLive, migrationLines, type MigNode, type SlotMigration } from './slot-migration';
@@ -610,9 +610,12 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   let layerMap = new Map<string, string>();
   try { layerMap = partRenames(defId, ledger); } catch (err) { blockers.push((err as Error).message); }
   const planned = new Map<string, AnatomyPlan>();
+  // #5436: the empty coordinate is a member only as the ONE member of a def with no axes (Scrim). Beside any other
+  // member it names no variant, so it is refused as before.
+  const lone = plans.length === 1 && planComponentName(plans[0]!) === '';
   for (const p of plans) {
     const k = coordKey(planComponentName(p));
-    if (k === null) { blockers.push(`Prism3 names a variant that is not a coordinate: ${planComponentName(p)}`); continue; }
+    if (k === null || (k === '' && !lone)) { blockers.push(`Prism3 names a variant that is not a coordinate: ${planComponentName(p)}`); continue; }
     planned.set(k, p);
   }
   const planAxes = [...new Set([...planned.keys()].flatMap((k) => coordPairs(k).map(([a]) => a)))].sort();
@@ -1359,7 +1362,10 @@ export const readSingleView = async (host: UpdateHost, t: UpdateTarget, breathe?
     try { parentType = x.parent?.type; } catch { parentType = undefined; }
     if (parentType !== 'COMPONENT_SET') all.push(c);
   }
-  const under = (id: string): unknown[] => all.filter((c) => String((c as { name?: unknown }).name ?? '').startsWith(`${id}/`));
+  // A DEF WITH NO AXIS (#5436, owner decision Q5436.6 A) builds one component named by its id alone, read as the member
+  // with the empty coordinate. Every other single def's components are `<id>/<value>`.
+  const lone = !!t.plans[0] && planComponentName(t.plans[0]) === '';
+  const under = (id: string): unknown[] => all.filter((c) => { const n = String((c as { name?: unknown }).name ?? ''); return lone ? n === id : n.startsWith(`${id}/`); });
   // A DEF RENAMED (#3148, as `locateSets` for a set, #2759): a file built before the rename holds the components under
   // an earlier id. When none carries the current one, each id the ledger renames into it is tried, nearest first, and
   // `from` names the one found; the apply renames every component in place.
@@ -1374,6 +1380,7 @@ export const readSingleView = async (host: UpdateHost, t: UpdateTarget, breathe?
   for (const c of comps) {
     if (breathe && (++k % 24 === 0 || Date.now() - last >= PACE_MS)) { await breathe(); last = Date.now(); }
     const nodeName = String((c as { name?: unknown }).name ?? '');
+    if (lone) { members.push(await readMember(c, '', nodeName, drawVars)); continue; }
     const value = nodeName.slice(prefix.length);
     if (!value || (value.includes('/') && !known.has(value)) || value.includes(', ') || value.includes('=')) { others.push(nodeName); continue; }
     members.push(await readMember(c, `${axis}=${value}`, nodeName, drawVars));
@@ -1392,7 +1399,7 @@ export const readSingleView = async (host: UpdateHost, t: UpdateTarget, breathe?
 /** A single component's name under the def's current id (#3148): `<from>/<value>` → `<to>/<value>`. Unchanged for any
  *  other name. */
 export const renamedComponent = (name: string, rename: { from: string; to: string }): string =>
-  name.startsWith(`${rename.from}/`) ? `${rename.to}/${name.slice(rename.from.length + 1)}` : name;
+  name === rename.from ? rename.to : name.startsWith(`${rename.from}/`) ? `${rename.to}/${name.slice(rename.from.length + 1)}` : name;
 
 /** A target's view, set or single, or why there is none to read. */
 type Viewed = { kind: 'missing' } | { kind: 'refused'; reason: string } | { kind: 'found'; name: string; set: LiveSet; view: HostSetView; from?: string };
@@ -1605,7 +1612,7 @@ const targetName = (t: UpdateTarget): string => t.plans[0]?.component ?? t.def;
  * the set nesting them is written. The dry run reads the targets in this order too, so it can count them as present.
  */
 export const nestedFirst = (targets: readonly UpdateTarget[]): UpdateTarget[] => {
-  const provides = (x: UpdateTarget, n: string): boolean => targetName(x) === n || (!!x.single && n.startsWith(`${targetName(x)}/`));
+  const provides = (x: UpdateTarget, n: string): boolean => targetName(x) === n || (!!x.single && isStandaloneComponentOf(n, targetName(x)));
   const out: UpdateTarget[] = [];
   const seen = new Set<string>();
   const visit = (t: UpdateTarget, depth: number): void => {
@@ -1624,7 +1631,7 @@ export const nestedFirst = (targets: readonly UpdateTarget[]): UpdateTarget[] =>
 /** The component names a target's update leaves in the file (#3343): a single-component def's every planned component,
  *  `<id>/<value>`, those it adds included; a set's own name. */
 const providedNames = (t: UpdateTarget, name: string): string[] =>
-  t.single ? t.plans.map((p) => `${name}/${emitCoordValue(planComponentName(p))}`) : [name];
+  t.single ? t.plans.map((p) => standaloneComponentName(name, emitCoordValue(planComponentName(p)))) : [name];
 
 /** `update-components` in its dry-run mode: every target's set read and laid against its plans. Writes
  *  nothing. A def with no set in the file is `missing`; a def with two sets of its name is `refused`,

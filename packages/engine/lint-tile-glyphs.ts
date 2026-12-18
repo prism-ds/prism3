@@ -177,7 +177,7 @@ const SAME = [
   'progress', 'search-field', 'card-number-field', 'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'skeleton',
   'popover', 'step-item', 'steps', 'menu', 'tooltip',
 ] as const;
-/** The 16 defs drawn with a drawing made under another name (this file's header), each with why. Decided (owner, 2026-12-14). */
+/** The 17 defs drawn with a drawing made under another name (this file's header), each with why. Decided (owner, 2026-12-14). */
 const READINGS: Readonly<Record<string, readonly [drawing: string, why: string]>> = {
   'tab-item': ['tab', 'the same component: the drawing is named for the file, the def for the tab it is'],
   '_accordion-indicator': ['accordion-indicator', 'the same component, private by its underscore'],
@@ -195,6 +195,7 @@ const READINGS: Readonly<Record<string, readonly [drawing: string, why: string]>
   '_slider-thumb': ['slider', 'a part in its host\'s file; the drawing is the thumb in full ink on a faint track'],
   'menu-item': ['menu', 'a part in its host\'s file; the drawing is one action in full ink in a faint menu'],
   'menu-group': ['menu', 'a part in its host\'s file, with no drawing of its own'],
+  'scrim': ['veil', 'the owner\'s decision on the Scrim wireframe (#5436, comment 7777647450): a full-bleed fill like Veil\'s, so its drawing is reused'],
 };
 const DRAWS: Readonly<Record<string, string>> = { ...Object.fromEntries(SAME.map((id) => [id, id])), ...Object.fromEntries(Object.entries(READINGS).map(([id, [d]]) => [id, d])) };
 

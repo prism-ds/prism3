@@ -566,7 +566,7 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   freshFile();
   await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
   const before = await fileRead();
-  ok(before?.setUp === false && JSON.stringify(before?.setupIncomplete) === JSON.stringify(['↳ File Components', '_Section-header', '_Headings', '_Label', '_inverse-backdrop', '_scrim-backdrop', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells']),
+  ok(before?.setUp === false && JSON.stringify(before?.setupIncomplete) === JSON.stringify(['↳ File Components', '_Section-header', '_Headings', '_Label', '_inverse-backdrop', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells']),
     `setup incomplete/fresh: a fresh file is not set up, and the read lists every piece setup builds, _Doc-block not yet buildable (${JSON.stringify(before?.setupIncomplete)})`);
   await setUp('setup incomplete');
   const done = await fileRead();
@@ -578,14 +578,14 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
     `setup incomplete/doc block: with Badge, Tag, List Item, Divider and the theme in the file, _Doc-block is listed, and isSetUp is unchanged (${JSON.stringify({ setUp: ready?.setUp, list: ready?.setupIncomplete })})`);
   // Two of setup's pieces deleted: each is listed by name, and the file still counts as set up (P8).
   const fc = pages.find((p) => p.name === '↳ File Components');
-  for (const name of ['_Label', '_scrim-backdrop', '_style-guide-spacing-cells']) { const n = fc?.children.find((c) => c.name === name); if (n) detach(n); }
+  for (const name of ['_Label', '_inverse-backdrop', '_style-guide-spacing-cells']) { const n = fc?.children.find((c) => c.name === name); if (n) detach(n); }
   const gone = await fileRead();
-  ok(gone?.setUp === true && JSON.stringify(gone?.setupIncomplete) === JSON.stringify(['_Label', '_scrim-backdrop', '_style-guide-spacing-cells', '_Doc-block']),
+  ok(gone?.setUp === true && JSON.stringify(gone?.setupIncomplete) === JSON.stringify(['_Label', '_inverse-backdrop', '_style-guide-spacing-cells', '_Doc-block']),
     `setup incomplete/deleted: a deleted template and cell set are listed in setup's order, and the file still counts as set up (${JSON.stringify({ setUp: gone?.setUp, list: gone?.setupIncomplete })})`);
   // Set up file puts them all back, and the read lists nothing again.
   await setUp('setup incomplete/again');
   const back = await fileRead();
-  ok(back?.setUp === true && !('setupIncomplete' in back) && ['_Label', '_scrim-backdrop', '_style-guide-spacing-cells', '_Doc-block'].every((n) => onPages().some((x) => x.name === n)),
+  ok(back?.setUp === true && !('setupIncomplete' in back) && ['_Label', '_inverse-backdrop', '_style-guide-spacing-cells', '_Doc-block'].every((n) => onPages().some((x) => x.name === n)),
     `setup incomplete/repaired: Set up file builds what was listed, and the read lists nothing (${JSON.stringify(back?.setupIncomplete)})`);
 }
 

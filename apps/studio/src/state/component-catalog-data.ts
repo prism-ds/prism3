@@ -1000,6 +1000,21 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "nests": []
   },
   {
+    "id": "scrim",
+    "name": "Scrim",
+    "category": "overlay",
+    "summary": "The dim backdrop behind a dialog or sheet, filling the screen beneath it.",
+    "unit": "components",
+    "spacing": [],
+    "page": "Scrim",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 1,
+    "nests": []
+  },
+  {
     "id": "image",
     "name": "Image",
     "category": "foundations",
@@ -1937,7 +1952,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "glyph": null,
     "buildable": true,
     "reason": null,
-    "members": 30,
+    "members": 120,
     "nests": [
       "field-label",
       "_slider-thumb",

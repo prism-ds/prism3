@@ -289,7 +289,6 @@ export const veil: ComponentDef = {
     // Nothing supersedes the veil for a media wash — the modal backdrop (scrim) is a sibling used for a
     // different job (modality), not a replacement.
     supersededBy: [],
-    planned: ['scrim'],
   },
 
   notes: {
