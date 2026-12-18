@@ -32155,6 +32155,89 @@ for (const theme of ['light', 'dark']) {
 }
 } // 5262
 
+if (runs('4187')) {
+console.log(`\n#4187 — Color levers at 1280: one picker column, a name that cuts from its start, a ratio on every row of its group\n${'='.repeat(78)}`);
+// Owner decisions of 2026-11-20 (A, A, A). EXPECTED is literal: every picker button in one row list starts at one x (a list
+// is a `.p3-fillrows` box, or an Interactive column); a token that cuts keeps its END in view and its full name in `title`;
+// and Foreground's Inverse group, which has one row with a contrast target, shows a ratio on all three of its rows while the
+// page group, which has none, shows none. ACTUAL is the page at 1280 × 800.
+// MUTATION: delete the `.p3-fillrow:has(> .p3-btn.p3-pick)` rule in chrome.css → the picker-column arms fail by list name;
+// `tokenLabel` without `direction: rtl` → the name arm; `rows('foreground', …, true)` without its flag → the ratio arm;
+// the fallback ratio measured on `#ffffff` instead of the group's ground → the ratio-value arm, in Dark;
+// the picker button's `aria-label` built from `ratio` instead of `shownRatio` → the spoken-ratio arm.
+for (const theme of ['light', 'dark']) {
+  const where = `4187 web ${theme} 1280`;
+  const { ctx, page, errors } = await open({ host: 'web', theme, w: 1280, h: 800 });
+  try {
+    for (const place of ['color-fills', 'color-interactive']) {
+      await goPlace(page, place);
+      const lists = await page.evaluate(() => {
+        const pane = document.querySelector('[data-p3="levers-pane"]');
+        return [...pane.querySelectorAll('.p3-fillrows, [data-p3="interactive-column"]')].filter((b) => b.offsetParent).map((b) => {
+          const lefts = [...b.querySelectorAll('.p3-fillrow > .p3-btn.p3-pick')].filter((x) => x.offsetParent).map((x) => Math.round(x.getBoundingClientRect().left * 2) / 2);
+          const cut = [...b.querySelectorAll('.p3-fill-name > .p3-fill-tok')].filter((t) => t.offsetParent && t.scrollWidth > t.clientWidth + 1).map((t) => {
+            const inner = t.firstElementChild.getBoundingClientRect(), box = t.getBoundingClientRect();
+            return { full: t.firstElementChild.textContent, title: t.title, endShown: inner.right <= box.right + 1 && inner.right >= box.right - 2, dir: getComputedStyle(t).direction };
+          });
+          return { name: b.dataset.p3 + (b.dataset.column ? `:${b.dataset.column}` : ''), n: lefts.length, distinct: [...new Set(lefts)].length, cut };
+        });
+      });
+      for (const l of lists.filter((x) => x.n > 1)) ok(l.distinct === 1, `${where} ${place} ${l.name}: its ${l.n} pickers start at one x (read ${l.distinct} different)`);
+      const cuts = lists.flatMap((l) => l.cut);
+      ok(cuts.length > 0, `${where} ${place}: at least one token name has to cut here, so the cut is read (read ${cuts.length})`);
+      ok(cuts.every((c) => c.dir === 'rtl' && c.endShown && c.title === c.full), `${where} ${place}: every cut token keeps its end in view and its full name in title (${JSON.stringify(cuts.filter((c) => !(c.dir === 'rtl' && c.endShown && c.title === c.full)).slice(0, 2))})`);
+      ok(await page.evaluate(() => { const p = document.querySelector('[data-p3="levers-pane"]'); return p.scrollWidth <= p.clientWidth + 1; }), `${where} ${place}: the levers pane does not overhang`);
+    }
+    await goPlace(page, 'color-fills');
+    const fg = await page.evaluate(() => {
+      const box = document.querySelector('[data-p3="levers-pane"] [data-p3="foreground-rows"]');
+      const rows = [...box.querySelectorAll('.p3-fillrow')];
+      const split = [...box.children].findIndex((c) => c.matches('.p3-rows-sub'));
+      const flat = [...box.children].filter((c) => c.matches('.p3-fillrow-wrap, .p3-rows-sub'));
+      const at = flat.findIndex((c) => c.matches('.p3-rows-sub'));
+      const ratio = (w) => !!w.querySelector('.p3-pick-ratio');
+      return { rows: rows.length, page: flat.slice(0, at).map(ratio), inverse: flat.slice(at + 1).map(ratio), split };
+    });
+    ok(fg.page.length === 3 && fg.page.every((x) => !x), `${where}: Foreground's page group has no contrast target and shows no ratio (read ${JSON.stringify(fg.page)})`);
+    ok(fg.inverse.length === 3 && fg.inverse.every(Boolean), `${where}: Foreground's Inverse group shows a ratio on all three rows (read ${JSON.stringify(fg.inverse)})`);
+    // The VALUE of each Inverse ratio (reviewer C's should-fix, #5504). EXPECTED is not the code under test: WCAG contrast
+    // worked here from the swatches' painted colors, the Inverse row's swatch on the Page background's `background.primary`
+    // swatch, the ground Tertiary's own contrast target names, floored to two places as every surface prints one. ACTUAL
+    // is the picker button's `.p3-pick-ratio` text. Tertiary's ratio is the engine's own, so it is also the check that this
+    // oracle agrees with the engine. Both modes: in Light the ground is white, so only Dark tells a fixed `#ffffff` ground
+    // from the right one.
+    const lum = (rgb) => { const f = (c) => { const x = c / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]); };
+    const wcag = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+    for (const mode of ['light', 'dark']) {
+      await chooseMode(page, mode);
+      const read = await page.evaluate(() => {
+        const rgbOf = (el) => (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+        const pane = document.querySelector('[data-p3="levers-pane"]');
+        const ground = pane.querySelector('[data-p3="lever-surfaces"] [data-p3="surface-row"][data-role="background.primary"] .p3-fill-sw');
+        const rows = Object.fromEntries(['inverse.foreground.primary', 'inverse.foreground.secondary', 'inverse.foreground.tertiary'].map((r) => {
+          const row = pane.querySelector(`[data-p3="foreground-rows"] .p3-fillrow[data-role="${r}"]`);
+          return [r, { sw: row ? rgbOf(row.querySelector('.p3-fill-sw')) : null, shown: row?.querySelector('.p3-pick-ratio')?.textContent ?? null, spoken: row?.querySelector('.p3-btn.p3-pick')?.getAttribute('aria-label') ?? null }];
+        }));
+        return { ground: ground ? rgbOf(ground) : null, rows };
+      });
+      ok(!!read.ground && read.ground.length === 3, `${where} ${mode}: the Page background's Primary swatch is read as the ground (read ${JSON.stringify(read.ground)})`);
+      for (const [role, r] of Object.entries(read.rows)) {
+        const want = r.sw && read.ground ? Math.floor(wcag(r.sw, read.ground) * 100 + 1e-9) / 100 : null;
+        const got = r.shown ? parseFloat(r.shown) : null;
+        ok(want !== null && got !== null && /^\d+\.\d\d:1$/.test(r.shown) && Math.abs(got - want) < 0.011,
+          `${where} ${mode}: ${role} reads its ratio on the page ground, ${want?.toFixed(2)}:1 (read ${JSON.stringify(r.shown)})`);
+        // What a screen reader hears: the button's aria-label overrides the visible ratio text, so it has to carry the same value.
+        ok(!!r.shown && !!r.spoken && r.spoken.includes(`, ${r.shown}`),
+          `${where} ${mode}: ${role}'s button says its ratio aloud, ${r.shown} (aria-label ${JSON.stringify(r.spoken)})`);
+      }
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4187
+
 if (runs('3757')) {
 console.log(`\n#3757 — the Queue's blocked sets: what Theme lets through, what saves a version, why nothing runs\n${'='.repeat(78)}`);
 // #3757, from the reviews of #3724 and #3726 (#3713 parts 2 and 3): three readings of the Queue that nothing pinned.
