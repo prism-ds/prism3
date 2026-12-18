@@ -10,4 +10,4 @@
 Nothing is shown in the dialog: the other exports show no message either (the only precedent is the console line), and words for the dialog would be new copy. The existing note on this (#3429, held for the owner) stands.
 
 ### How it is held
-- Mutation: moving `files(...)` back outside the `try` fails `an exporter that throws … the download settles without throwing`.
+- Mutation: moving `files(...)` back outside the `try` fails `the download settles without throwing` and `one log line names the exporter` (section 2).
