@@ -270,14 +270,14 @@ export const switchControl: ComponentDef = {
     'size.medium.control': 'control.size.md.track',
     'size.small.track': 'control.size.sm.width',
     'size.medium.track': 'control.size.md.width',
-    // The THUMB's diameter — the track less the owner's inset on each side (`control.size.*.thumb`, #5185: 22px small and
-    // 28px medium at comfortable), separate from radio's `dot` (#1425). At full size the thumb reads as the moving element
+    // The THUMB's diameter — the track less the owner's inset on each side (`control.size.*.thumb`, #5185; 20px small and
+    // 28px medium at comfortable since #5471), separate from radio's `dot` (#1425). At full size the thumb reads as the moving element
     // and the 2px border stops reading heavy.
     'size.small.dot': 'control.size.sm.thumb',
     'size.medium.dot': 'control.size.md.thumb',
     // THE THUMB'S CLEARANCE FROM THE TRACK'S ENDS (#997), read as the track's UNIFORM padding, so the padded inner box
     // is one thumb tall and one thumb short of the track's length (the travel). The owner's values (2026-12-08, #5185):
-    // 1px at small and 2px at medium, set in the tier (`SWITCH_INSET_RUNGS`, `scale.ts`), not as an override here.
+    // 2px at small and at medium (1px at small until #5471), set in the tier (`SWITCH_INSET_RUNGS`, `scale.ts`), not as an override here.
     'size.small.inset': 'control.size.sm.inset',
     'size.medium.inset': 'control.size.md.inset',
   },
@@ -514,7 +514,7 @@ export const switchControl: ComponentDef = {
       'THE DISABLED GLYPH TAKES `disabled.fill`, not the thumb\'s `disabled.on-fill` (#1764, owner-directed 2026-09-28; `disabled.border` until #2750). Both keys bound `disabled.on-fill` before, so the glyph drew in its own thumb\'s color and could not be seen — and the glyph now defaults on. `disabled.fill` is the disabled track, so the glyph repeats the rest-state inversion, 3.04–5.49:1 against the thumb. `disabled.text` was measured and rejected at 1.21–1.79:1.',
     ],
     unverified: [
-      'THE GLYPH IN THE THUMB IS UNVERIFIED ON A REAL HOST for legibility at its smallest size. The thumb is `control.size.*.thumb`, the track less the inset on each side (#5185; 0.75 × the track before, #1425), its own tier field rather than radio\'s `dot`. In every corpus brand the thumb is 22px at `small` and 28px at `medium`, so its ~71%-inset glyph is ~15.6px and ~20px. The smallest case is compact density `small`, a 16px track with a 14px thumb and a ~10px glyph. The affordance is most useful at `medium`, and the row, not the atom, is what reaches SC 2.5.8.',
+      'THE GLYPH IN THE THUMB IS UNVERIFIED ON A REAL HOST for legibility at its smallest size. The thumb is `control.size.*.thumb`, the track less the inset on each side (#5185; 0.75 × the track before, #1425), its own tier field rather than radio\'s `dot`. In every corpus brand the thumb is 20px at `small` and 28px at `medium` (since #5471), so its ~71%-inset glyph is ~14px and ~20px. The smallest case is compact density `small`, a 16px track with a 12px thumb and a ~8.5px glyph. The affordance is most useful at `medium`, and the row, not the atom, is what reaches SC 2.5.8.',
       'THE THUMB IS SELECTION-KEYED — the off thumb is the dark `interactive.neutral.indicator.rest`, the on thumb the light `primary.on-fill`; no single ink bounds both tracks. This def adopts Prism 2\'s TREATMENT — light filled off track, bordered off state, darker handle, glyph in thumb — through semantic tokens rather than its literal values.',
       'READ-ONLY AND PENDING BIND NOTHING here and are not even states of the atom — they are the Row\'s (a lock affordance; a spinner swap). Recorded so nobody reads their absence as an oversight.',
       'THE INHERITED FOCUS-RING BINDING is now two layers deep (#1280/#1290), the same as `checkbox-control`: the ring is nested inside the track and the track inside the row, so an inherited dimension binding would have to be cleared twice. The symptom to look for: a nested ring sitting at the md control height instead of hugging the track.',

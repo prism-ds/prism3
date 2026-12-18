@@ -23,7 +23,7 @@
  *   c  A 0px gap under the header; the 44px control row stays.
  *   d  Milestones off by default; one opt-in, labeled milestones, which replace the end labels. No tick marks.
  *   e  A `size` axis, small / medium / large: thumb 18 / 24 / 30px (`control.size.{sm,md,lg}.thumb`; 22 / 28 / 36 since
- *      #5185 moved the switch's thumb, which the slider shares), track 2 / 4 /
+ *      #5185 moved the switch's thumb, which the slider shares; 20 / 28 / 36 since #5471), track 2 / 4 /
  *      6px (`border-width.thick`, `heavy`, `x-heavy`, the last new for this). Medium first.
  *   f  A halo around the thumb, 4px at hover and 8px pressed (since #5185, owner Option A 2026-12-09, the disc's own
  *      ink as a see-through wash, `color.interactive.neutral.indicator.halo.*`); focus-visible is the shared
@@ -82,7 +82,7 @@ export const sliderThumb: ComponentDef = {
 
   props: [
     { name: 'aria-label', type: 'string', required: false, description: 'The thumb\'s accessible name. Set by the Slider: the label for a single value, "Minimum {label}" and "Maximum {label}" for a range, with ", required" added when the slider is required.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The disc\'s diameter: 22, 28 or 36px at the default density, from control.size.*.thumb. Set by the Slider.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The disc\'s diameter: 20, 28 or 36px at the default density, from control.size.*.thumb. Set by the Slider.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'The disabled look. Set by the Slider when the whole control is disabled.' },
   ],
 
@@ -94,7 +94,7 @@ export const sliderThumb: ComponentDef = {
   paintKeys: ['{slot}.{state}', '{slot}'],
 
   tokens: {
-    // The disc: `control.size.{sm,md,lg}.thumb` (22 / 28 / 36px at the default density since #5185, the switch's thumb), round.
+    // The disc: `control.size.{sm,md,lg}.thumb` (20 / 28 / 36px at the default density, the switch's thumb: 22 / 28 / 36 from #5185 until #5471 moved the 24px track's inset to 2), round.
     'size.small.thumb': 'control.size.sm.thumb',
     'size.medium.thumb': 'control.size.md.thumb',
     'size.large.thumb': 'control.size.lg.thumb',
@@ -186,7 +186,7 @@ export const sliderThumb: ComponentDef = {
         class: 'hit-target',
         disposition: 'unsupported',
         description:
-          'touch-target-expansion — the visible disc is 22, 28 or 36px; its hit area is at least 44×44px at every size and density in code, never under 24×24px: a transparent ::before inset outward and centered on the thumb. The small 22px disc relies on it most.',
+          'touch-target-expansion — the visible disc is 20, 28 or 36px; its hit area is at least 44×44px at every size and density in code, never under 24×24px: a transparent ::before inset outward and centered on the thumb. The small 20px disc relies on it most.',
       },
       {
         class: 'visual-treatment',
@@ -574,7 +574,7 @@ export const slider: ComponentDef = {
         class: 'live-geometry',
         disposition: 'lowered',
         description:
-          'Size — small, medium and large set the thumb (control.size.sm/md/lg.thumb: 22, 28, 36px) and the track (border-width.thick, heavy, x-heavy: 2, 4, 6px). The control row stays size.md.min-height and each thumb\'s hit area stays at least 44×44px at every size, so the small 22px thumb keeps a target well over 24×24px.',
+          'Size — small, medium and large set the thumb (control.size.sm/md/lg.thumb: 20, 28, 36px) and the track (border-width.thick, heavy, x-heavy: 2, 4, 6px). The control row stays size.md.min-height and each thumb\'s hit area stays at least 44×44px at every size, so the small 22px thumb keeps a target well over 24×24px.',
       },
       {
         class: 'runtime-behavior',

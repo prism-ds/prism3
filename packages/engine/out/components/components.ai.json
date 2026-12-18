@@ -15079,7 +15079,7 @@
             "medium",
             "large"
           ],
-          "description": "The disc's diameter: 22, 28 or 36px at the default density, from control.size.*.thumb. Set by the Slider."
+          "description": "The disc's diameter: 20, 28 or 36px at the default density, from control.size.*.thumb. Set by the Slider."
         },
         {
           "name": "disabled",
