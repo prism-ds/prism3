@@ -349,7 +349,7 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
   // set sits, so without this the panel never listed it, and its furniture stayed behind while the bridge's dry run
   // (`furnitureDue`, `docPanelDue`) named it. The check then decides what is drawn. Before the panel credit, so a moved
   // set reads `moved`, the reason its row names.
-  for (const id of present) if (out[id].state === 'current' && moved.includes(id)) out[id] = { state: 'due', reason: 'moved' };
+  for (const id of moved) if (present.includes(id) && out[id]?.state === 'current') out[id] = { state: 'due', reason: 'moved' };
   // THE FORMAT-DUE CREDIT (#3205): a set otherwise current is due when its usage panel was last checked at another
   // panel format than today's. The panel's drawing moved, not the set's, so nothing else here sees it; without this the
   // set is never in Update file's check, and its panel is never offered or redrawn. A set due for another reason is
