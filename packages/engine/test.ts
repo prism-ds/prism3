@@ -1532,6 +1532,13 @@ ok(autoPlaceStep(0.9) < autoPlaceStep(0.3), 'autoPlaceStep: lighter < darker');
   // A pin on 500 inside the pivot window is accepted and replaces the role knot.
   ok(placePins(baseOpts('#0057B8', ['#5577A8'])).refusals.length === 0 && generateRamp(baseOpts('#0057B8', ['#5577A8'])).find((s) => s.num === 500)?.hex === '#5577a8',
     '#5534 accepted: #5577A8 on 500 inside the pivot is pinned there');
+  // An extra pin on an end step takes the endpoint knot's place (review of #5539): pinned exactly, no refusal.
+  for (const [h, step] of [['#F5F9FF', 25], ['#00122B', 950]] as const) {
+    const opts = baseOpts('#0057B8', [h]);
+    const got = placePins(opts).refusals;
+    ok(got.length === 0 && generateRamp(opts).find((s) => s.num === step)?.hex === h.toLowerCase(),
+      `#5534 end step: ${h} is pinned exactly at step ${String(step).padStart(3, '0')} with no refusal (got ${JSON.stringify(got)})`);
+  }
 }
 {
   // #4211: the ratio floor must not lose a step to float error. `4.6 * 100` is 459.99999999999994, so a bare
