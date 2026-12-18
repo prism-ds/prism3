@@ -135,10 +135,10 @@ const openPanel = async (viewport = { width: 1280, height: 900 }) => {
 const readStart = (page) => page.evaluate(() => {
   const q = (s) => document.querySelector(s);
   // #3207: a window leaving through its exit reads as closed.
-  const startview = q('[data-p3="start-screen"]:not([data-leaving="true"] *)');
+  const startview = q('[data-p3="review-page"]');   // #5345 1b: the start moment is the Start area, not a dialog
   return {
     start: !!startview,
-    heading: startview ? (q('[data-p3="start-heading"]')?.textContent ?? null) : null,
+    heading: startview ? (q('[data-p3="review-title"]')?.textContent ?? null) : null,
     fromColor: !!q('[data-p3="start-go"]'),
     startBlank: q('[data-p3="start-blank"]')?.textContent === 'Start blank',
     chips: [...document.querySelectorAll('[data-p3="start-example"]')].map((c) => c.textContent.trim()),
@@ -150,7 +150,7 @@ const readStart = (page) => page.evaluate(() => {
 });
 
 const waitStart = (page, want) =>
-  page.waitForFunction((w) => !!document.querySelector('[data-p3="start-screen"]:not([data-leaving="true"] *)') === w, want, { timeout: 4000 })
+  page.waitForFunction((w) => !!document.querySelector('[data-p3="review-page"]') === w, want, { timeout: 4000 })
     .then(() => true, () => false);
 /** #3717: the start window at an END STATE, not a frame of its entrance or its exit, so §8 measures what stays on screen.
  *  `waitStart` answers "is it open" as a designer reads it, and a leaving window reads as closed from its first frame, so
@@ -160,12 +160,7 @@ const waitStart = (page, want) =>
  *  sweep measured the window there, attached, at opacity 0. So: open is the window attached, not leaving, its scrim at
  *  opacity 1 with nothing on it running; closed is the window detached, which is `leave`'s own end. Waits, not a timer. */
 const settleStart = (page, open) =>
-  page.waitForFunction((o) => {
-    const scrim = document.querySelector('[data-p3="start-screen-scrim"]');
-    if (!o) return !scrim && !document.querySelector('[data-p3="start-screen"]');
-    return !!scrim && !scrim.closest('[data-leaving="true"]') && !!scrim.querySelector('[data-p3="start-screen"]')
-      && getComputedStyle(scrim).opacity === '1' && scrim.getAnimations({ subtree: true }).every((a) => a.playState !== 'running');
-  }, open, { timeout: 5000 }).then(() => true, () => false);
+  page.waitForFunction((o) => !!document.querySelector('[data-p3="review-page"]') === o, open, { timeout: 5000 }).then(() => true, () => false);
 
 const REF_LEGACY_BRAND = { id: 'restored-brand', root: 'rb', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true } };
 
