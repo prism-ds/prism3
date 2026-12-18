@@ -39,13 +39,14 @@ Shown on the default member: size `medium`, status `default`.
 
 ## Usage guidelines
 
-Use a single Checkbox.Row for one independent opt-in (a consent line, "Remember me"), and a Checkbox.Group to select any number — zero to many — from a bounded set. Use the indeterminate state for a select-all broadcasting partial selection over a table or tree. Compose FieldMessage below exactly as TextField does; the host wires the ids and the `aria-describedby` chain. Past roughly 7–10 options, scanning and vertical space suffer and a filtering multi-select combobox (not built yet) is the better control.
+Use a single Checkbox.Row for one independent opt-in (a consent line, "Remember me"), and a Checkbox.Group to select any number — zero to many — from a bounded set. Use the indeterminate state for a select-all broadcasting partial selection over a table or tree. Compose FieldMessage below exactly as TextField does; the host wires the ids and the `aria-describedby` chain. Past roughly 7–10 options, scanning and vertical space suffer and a filtering multi-select combobox (not built yet) is the better control. A consent line with inline links keeps the links in the label itself. In the design file, apply the link style as a text-style override on the link words of the label text; replacing the label text can reset that override, so reapply it. In code, the label holds real links.
 
 **In RTL.** The layout mirrors: the start edge is on the right.
 
 ### Do
 
 - Accept rich content in the label, so a consent line can carry the link it needs
+- Keep the links of a consent line inside the label, with the link words styled as links, so the sentence stays one accessible name, and the words outside the links still toggle the box
 - Phrase the label positively, and state exactly what is being agreed to on a consent checkbox
 
 ### Don't
@@ -99,6 +100,7 @@ The label states what becomes true when checked. Group errors read "Select at le
 
 ## Building it in code
 
+- For a consent line with links, pass the sentence to the label as rich content, with a real `<a href>` around each link word. A click on a link follows the link and does not toggle the box, and the label's accessible name reads the whole sentence
 - Make the whole row the hit target with padding on the wrapper — the visual box stays tight while the interactive footprint aims for 24x24 and beyond
 - Set `aria-checked="mixed"` explicitly for indeterminate — the dash glyph alone conveys nothing to assistive tech
 - Let the group own required, validation and the value array; a row inside a group never manages its own error

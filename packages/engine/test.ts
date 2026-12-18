@@ -9177,6 +9177,24 @@ arm: {
   ok(gapPx.length === 7 && narrow.length === 0,
     `tag group spacing is at least 8px in all ${gapPx.length} builds${narrow.length ? ` — ${narrow.map(([b, px]) => `${b} ${px ?? 'unresolved'}`).join('; ')}` : ''}`);
 
+  // CONSENT LABEL WITH INLINE LINKS (#3057, owner decision 2026-12-17, option 1): a documented pattern and no schema change.
+  // The label stays `node`; the usage panel and the code guidance carry the pattern, and the Figma caveat is stated.
+  {
+    const cr = componentDefs.find((d) => d.id === 'checkbox-row');
+    const label = cr?.props.find((p) => p.name === 'label');
+    const usage = cr?.docs?.usage ?? '';
+    const impl = (cr?.docs?.implementation ?? []).join('\n');
+    ok(!!cr && label?.type === 'node' && !cr.props.some((p) => /slot|trailing/i.test(p.name)),
+      `#3057 checkbox row: the label stays a node and no rich-label or trailing slot is added (label ${label?.type})`);
+    ok(/text-style override on the link words/.test(usage) && /reset/.test(usage) && /real links/.test(usage) && /real `<a href>`/.test(impl),
+      `#3057 checkbox row: the usage text names the design-file text-style override and its reset caveat, and the code guidance names a real <a href> (usage ${/text-style override/.test(usage) ? 'ok' : 'missing'}; code ${/<a href>/.test(impl) ? 'ok' : 'missing'})`);
+    // A link inside a <label> is its own target: a click on it follows the link and doesn't toggle the box, so the
+    // sentence is one accessible name but not one hit target (review of #5524). Both lines are held to that.
+    const doLines = (cr?.docs?.do ?? []).join('\n');
+    ok(/A click on a link follows the link and does not toggle the box/.test(impl) && /words outside the links still toggle the box/.test(doLines) && !/one hit target/.test(doLines),
+      `#3057 checkbox row: a click on a consent link follows it and does not toggle the box, in the code guidance and the Do line (code ${/does not toggle the box/.test(impl) ? 'ok' : 'missing'}; do ${/one hit target/.test(doLines) ? 'claims one hit target' : /still toggle the box/.test(doLines) ? 'ok' : 'missing'})`);
+  }
+
   // NATIVE DISABLED STAYS IN THE ACCESSIBILITY TREE (#4372). A natively disabled button leaves the tab order but is still
   // in the accessibility tree, exposed as disabled, so no def's `disabled` prop, and no shipped line, may say it leaves the tree.
   {
