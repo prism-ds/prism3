@@ -173,7 +173,7 @@ console.log('1. a file with NO stored brand surfaces the start screen');
   await post(page, { type: 'restore-input-empty' });
   ok(await waitStart(page, true), 'restore-input-empty puts the panel on the start screen');
   const s = await readStart(page);
-  ok(s.heading === 'Start a brand in this file', `the heading is the plugin's (owner decision G17): "${s.heading}"`);
+  ok(s.heading === 'Start', `the first run opens on the Start area, titled Start (#5345 1b): "${s.heading}"`);
   ok(s.fromColor, 'path 1 — start from your color');
   ok(s.startBlank, 'path 2 — start blank');
   ok(s.chips.length >= 2, `path 3 — example chips (${s.chips.join(', ')})`);
@@ -469,15 +469,9 @@ console.log('\n4b. "+ New brand" before the host answers, then either answer');
   const { page, errors } = await openPanel();
   await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
-  ok(await waitStart(page, true), 'the start reopens before the host has answered');
-  const hint = () => page.evaluate(() => document.querySelector('[data-p3="start-close"]')?.getAttribute('title') ?? null);
-  const reopened = await hint();
-  ok(await page.locator('[data-p3="start-close"]').count() === 1 && /^Close — back to .+, unchanged$/.test(reopened ?? ''), `and, reopened, its X goes back to the brand ("${reopened}")`);
+  ok(await waitStart(page, true), 'Start opens before the host has answered');
   await post(page, { type: 'restore-input-empty' });
-  await page.waitForFunction(() => document.querySelector('[data-p3="start-close"]')?.getAttribute('title') === 'Close — opens the file without a brand', null, { timeout: 4000 }).catch(() => {});
-  const s = await readStart(page);
-  const first = await hint();
-  ok(s.start && first === 'Close — opens the file without a brand', `an empty file then makes it the first run: the start stays, its X now opening the file without a brand (#2879) — "${first}"`);
+  ok(await waitStart(page, true) && (await readStart(page)).start, 'an empty file then makes it the first run: Start stays (there is no dialog and no X, #5345 1b)');
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
@@ -487,8 +481,7 @@ console.log('\n4b. "+ New brand" before the host answers, then either answer');
   await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
   await waitStart(page, true);
   await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
-  ok(await waitStart(page, false), 'a file with a brand then loads it, and the start closes');
-  ok(((await readStart(page)).brandSel ?? '').includes('restored-brand'), 'the file\'s brand is the working brand');
+  ok(await page.waitForFunction(() => /restored-brand/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 4000 }).then(() => true, () => false), 'a file with a brand then loads it: the file\'s brand is the working brand');
   await page.close();
 }
 
@@ -908,7 +901,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
     await reopenStart(page);
     await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), MD);
     const held = await heldOne(page);
-    await hooks.click(page.locator('[data-p3="start-close"]'));
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));   // leaving Start is what the dialog's X was (#5345 1b)
     await release(page);
     const b = await brandNow(page);
     ok(held && !(await readStart(page)).start && b.includes('restored-brand') && !/harbor/i.test(b),
@@ -1133,7 +1126,7 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 500, height: 560 }, { w
       clippedTop: c.top < 0,
       reachable: doc.scrollHeight >= Math.round(c.bottom),
       controlsInView: [...document.querySelectorAll('[data-p3="start-go"], [data-p3="start-blank"], [data-p3="start-example"], [data-p3="start-upload"]')].every(inView),
-      cards: document.querySelectorAll('[data-p3^="start-source-"]').length,
+      cards: ['start-source-color', 'start-source-examples', 'start-source-import'].filter((k) => document.querySelector(`[data-p3="${k}"]`)).length,
     };
   });
   const at = `${vp.width}×${vp.height}`;
