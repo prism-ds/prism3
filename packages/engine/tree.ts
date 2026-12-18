@@ -1360,7 +1360,9 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
     for (const [mode, roles] of Object.entries(weightRolesByMode)) {
       const mr = roles.find((x) => x.role === r.role);
       if (!mr || mr.value === r.value) continue;   // same numeric → no diff → no override
-      modeOverrides[mode] = { $value: `{${root}.${CORE_TIER}.font.weight.${mr.value}}`, weight: mr.value };
+      // #5530: the mode entry records its provenance, as the family overrides above and every colour mode entry do
+      // (#1257): the overlay copies `aliasOf`, and without it the mode's weight had none.
+      modeOverrides[mode] = { $value: `{${root}.${CORE_TIER}.font.weight.${mr.value}}`, aliasOf: `${root}.${CORE_TIER}.font.weight.${mr.value}`, weight: mr.value };
     }
     if (Object.keys(modeOverrides).length) leaf.$extensions.prism3.modes = modeOverrides;
     weightRole[r.role] = leaf;
