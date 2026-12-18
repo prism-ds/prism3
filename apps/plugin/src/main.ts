@@ -1256,17 +1256,22 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // comes out of an expression that does not mention the new field.
       // #3326 PR 1 (Q3326.1 A): why the build is not clean, by the rule its `ok` reads: a miss that is not a skipped or
       // stale member, the stale note once, or no set at all. The template line's causes join in `withTemplateWarning`.
-      const ok = r.set !== null && r.misses.length === r.skipped;
-      const buildCauses = ok ? [] : r.set === null
+      // #3386 (owner decision A, 2026-11-17): a set built first with misses makes the run a warning too, and is a cause of
+      // its own, as the agent link's `activity` below already lists it. Its count joins the headline's.
+      const depMissed = alsoBuilt.filter((d) => d.misses > 0);
+      const own = r.set !== null && r.misses.length === r.skipped;
+      const ok = own && !depMissed.length;
+      const buildCauses = [...(own ? [] : r.set === null
         ? [cause('bad', def.id, CAUSE_WHAT.failed, [head[0], ...(missNote ? [missNote] : [])])]
-        : [cause('warn', def.id, CAUSE_WHAT.built, [...(missNote ? [missNote] : []), ...(r.stale && staleItem ? [staleItem] : [])])];
+        : [cause('warn', def.id, CAUSE_WHAT.built, [...(missNote ? [missNote] : []), ...(r.stale && staleItem ? [staleItem] : [])])]),
+        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [missesLine(d.misses)]))];
       // A missing furniture template makes the run a warning (Q284.3 A, `withTemplateWarning`); a missing `_Doc-block` is
       // the run's note, with the fix that works on this file (#3467 Q2 A, Q5 A; `fix` is read before the settle, above).
       postVerdict(withTemplateWarning({
         type: 'component-result' as const,
         ok,
         completed: r.set !== null,
-        headline: componentHeadline(r.added, r.skipped, r.misses.length - r.skipped - r.stale, r.stale, r.refsRelinked),
+        headline: componentHeadline(r.added, r.skipped, r.misses.length - r.skipped - r.stale + depMissed.reduce((n, d) => n + d.misses, 0), r.stale, r.refsRelinked),
         ...fromClauses([
           ...head.map((x) => [', ', x] as const), [', ', missNote], ['. ', staleItem],
           ['. ', alsoBuiltItem(alsoBuilt)], ['. ', builtDocBlockItem(docBlock)], ...pageHeaderItems(headers).map((x) => ['. ', x] as const),
