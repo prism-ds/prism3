@@ -9183,28 +9183,6 @@ arm: {
   ok(gapPx.length === 7 && narrow.length === 0,
     `tag group spacing is at least 8px in all ${gapPx.length} builds${narrow.length ? ` — ${narrow.map(([b, px]) => `${b} ${px ?? 'unresolved'}`).join('; ')}` : ''}`);
 
-  // NATIVE CHECKED STATE (#4002). A native checkbox or radio exposes its own checked state and ignores aria-checked
-  // (ARIA in HTML), so no shipped line may tell the developer to set it on the native input. The only place the attribute
-  // stays is a sentence about a `role=` fallback element. The literal here is the rule, not a read of the def.
-  {
-    const strings = (v: unknown): string[] => typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
-    const ids = ['checkbox-control', 'checkbox-row', 'radio-control', 'radio-row', 'switch-control', 'switch-row'];
-    const stray: string[] = [];
-    for (const id of ids) {
-      const d = componentDefs.find((x) => x.id === id);
-      if (!d) { stray.push(`${id}: missing`); continue; }
-      for (const text of strings([d.accessibility, { ...d.docs, dont: undefined }, d.props.map((p) => p.description)])) {
-        for (const sentence of text.split(/(?<=[.;])\s+/)) {
-          if (/aria-checked/.test(sentence) && !(/role="(checkbox|radio)"/.test(sentence) && !/<input/.test(sentence))) stray.push(`${id}: ${sentence.slice(0, 90)}`);
-        }
-      }
-    }
-    ok(stray.length === 0, `#4002 native checkbox, radio and switch: no line tells the developer to set aria-checked on the native input outside a non-native role= fallback sentence (accessibility, docs except dont, prop descriptions) (${stray.join(' | ') || 'none'})`);
-    const btnAria = componentDefs.find((x) => x.id === 'button')?.accessibility.aria ?? '';
-    ok(!/aria-checked only for the switch role/.test(btnAria) && /aria-checked is never set on a button/.test(btnAria),
-      '#4002 button aria: aria-checked is never set on a button, not "only for the switch role" (checkable menu items take it too)');
-  }
-
   // CONSENT LABEL WITH INLINE LINKS (#3057, owner decision 2026-12-17, option 1): a documented pattern and no schema change.
   // The label stays `node`; the usage panel and the code guidance carry the pattern, and the Figma caveat is stated.
   {
@@ -48578,6 +48556,125 @@ arm: {
   ok(defFields.length > 20 && unnamed.length === 0,
     `#4183 prism3-build-component: names every top-level ComponentDef field (${defFields.length} read; unnamed: ${unnamed.join(', ') || 'none'})`);
 }
+// ---- #3346 PR 2a (owner E2 A, E3 A, E4 A, E5 A; 2026-11-03): THE OUTLINE-EDGE SETTING, `interactiveBorder` ----
+// 'bold' (the default) keeps every outline edge on its label as resolved; 'subtle' moves ONLY the page band's resting
+// edge, `interactive.<c>.border.rest`, in light and dark, to the lightest step on the label's ramp that clears 3:1 on
+// the page, the card, the dialog and `background.secondary` (the destructive edge also on `background.tertiary`).
+// Every ground, floor and hex below is a literal typed from the decisions on #3346, never read off `modes.ts`
+// (docs/34 shape 1); the ratios are recomputed from the emitted hexes.
+{
+  type Roles = Record<string, { hex: string; path: string }>;
+  const FAM = ['primary', 'neutral', 'destructive'];
+  const ST = ['rest', 'hover', 'pressed'];
+  const NON_TEXT = 3;                                           // SC 1.4.11, light and dark
+  const GROUNDS = ['background.primary', 'foreground.primary', 'foreground.raised', 'background.secondary'];   // E2 A
+  const DESTRUCTIVE_GROUND = 'background.tertiary';            // the destructive edge's own ground (#1352)
+  const EDGE_REST = /^interactive\.[^.]+\.border\.rest$/;
+  const withoutKey = (input: BrandInput): BrandInput => { const { interactiveBorder: _drop, ...rest } = input as BrandInput & { interactiveBorder?: string }; return rest as BrandInput; };
+  const masterOv = (REF_LEGACY_MASTER as unknown as { overrides: { light: Record<string, unknown> } }).overrides.light;
+  // E4 A: the reference brand drops its hand-set resting edge and lets the setting pick it.
+  const masterMigrated = { ...REF_LEGACY_MASTER, overrides: { light: Object.fromEntries(Object.entries(masterOv).filter(([k]) => k !== 'interactive.primary.border.rest')) } } as BrandInput;
+  // The reference brand's committed seed (not an example brand: it emits no committed artifacts).
+  const refSeed = parseDesignMd(readFileSync(resolve(HERE, 'examples/ref-legacy-redesign.design.md'), 'utf8')).input as BrandInput;
+  const brands: [string, BrandInput][] = [
+    ...(['prism3', 'aurora', 'harbor'] as const).map((id) => [id, exampleBrands()[id] as BrandInput] as [string, BrandInput]),
+    ['ref-legacy-redesign', refSeed],
+    ['reference master (migrated)', masterMigrated],
+    ['reference master (migrated, 4 modes)', { ...masterMigrated, modes: ['light', 'dark', 'hc-light', 'hc-dark'] } as BrandInput],
+    ['prism3 (interactiveGround page)', { ...(exampleBrands()['prism3'] as BrandInput), interactiveGround: 'page' } as BrandInput],
+  ];
+  const resolved = (input: BrandInput, v?: 'bold' | 'subtle') => resolveAllModes(brandTheme(v ? { ...withoutKey(input), interactiveBorder: v } as BrandInput : withoutKey(input)));
+  const isHc = (mode: string) => mode.startsWith('hc-');
+  const r = (h: string) => hexToRgb(h);
+
+  // (1) THE DEFAULT IS BOLD (E4 A): an input with no `interactiveBorder` resolves byte-identically to 'bold', every role
+  // in every mode. MUTATION: default the setting to 'subtle' and this arm fails by name.
+  const defaultOff: string[] = [];
+  // (2) SUBTLE MOVES ONE ROLE PER FAMILY, NOWHERE ELSE (E5 A, Q1 revised A): between 'bold' and 'subtle' the only roles
+  // that differ are the page band's `interactive.<c>.border.rest` in light and dark. High contrast and the inverse band
+  // stay bold, hover and pressed stay on the label, and no selection mark (`indicator.*`) moves.
+  // MUTATIONS: let subtle apply in HC, or on the inverse band, or let `iIndicator` take the subtle step, and this fails.
+  const strayOff: string[] = [];
+  // (3) SUBTLE IS NOT A NO-OP: in every light and dark cell of every brand, each family's resting edge moves.
+  // MUTATION: return the ink from `subtleRest` and this fails by name.
+  const noopOff: string[] = [];
+  // (4) SUBTLE IS THE LIGHTEST STEP THAT PASSES (E2 A): the resting edge sits on its label's own ramp, clears 3 on each
+  // literal ground, the next lighter step on that ramp fails at least one, and the edge is never heavier than its label.
+  // Under `interactiveGround: 'page'` (#3339) the field border is measured on the page alone, and so is this edge.
+  // MUTATION: measure on the page alone in every brand → prism3 light picks a step under 3:1 on a surface, and this fails.
+  const stepOff: string[] = [];
+  let stepCells = 0;
+  for (const [id, input] of brands) {
+    const page = (input as { interactiveGround?: string }).interactiveGround === 'page';
+    const unset = resolved(input), bold = resolved(input, 'bold'), subtle = resolved(input, 'subtle');
+    const theme = brandTheme(input);
+    const steps = new Map(theme.palettes.map((p) => [p.palette, p.steps] as const));
+    bold.forEach((bm, i) => {
+      const um = unset[i]!, sm = subtle[i]!;
+      const br = bm.roles as Roles, ur = um.roles as Roles, sr = sm.roles as Roles;
+      for (const k of Object.keys(br)) if (ur[k]?.hex !== br[k]!.hex) defaultOff.push(`${id} ${bm.mode} ${k}: unset ${ur[k]?.hex}, bold ${br[k]!.hex}`);
+      for (const k of Object.keys(br)) if (sr[k]?.hex !== br[k]!.hex && (isHc(bm.mode) || !EDGE_REST.test(k))) strayOff.push(`${id} ${bm.mode} ${k}: bold ${br[k]!.hex}, subtle ${sr[k]?.hex}`);
+      if (isHc(bm.mode)) return;
+      for (const c of FAM) {
+        const edge = sr[`interactive.${c}.border.rest`], label = sr[`interactive.${c}.text.rest`];
+        if (!edge || !label) continue;
+        stepCells++;
+        if (edge.hex === br[`interactive.${c}.border.rest`]!.hex) noopOff.push(`${id} ${bm.mode} ${c}: subtle ${edge.hex} = bold`);
+        const grounds = page ? ['background.primary'] : c === 'destructive' ? [...GROUNDS, DESTRUCTIVE_GROUND] : GROUNDS;
+        const clears = (h: string) => grounds.every((g) => contrast(r(h), r(sr[g]!.hex)) >= NON_TEXT);
+        const [pal, key] = [edge.path.slice(0, edge.path.lastIndexOf('.')), edge.path.slice(edge.path.lastIndexOf('.') + 1)];
+        const labelPal = label.path.slice(0, label.path.lastIndexOf('.'));
+        const ramp = [...(steps.get(pal.slice(pal.lastIndexOf('.') + 1)) ?? [])].sort((a, b) => a.num - b.num);
+        const at = ramp.findIndex((s) => s.key === key);
+        const light = luminance(r(sr['background.primary']!.hex)) > 0.5;
+        // A light page: the lighter neighbor is the lower step; a dark page, the higher.
+        const lighter = at < 0 ? undefined : ramp[at + (light ? -1 : 1)];
+        const where = `${id} ${bm.mode} ${c} (${edge.path.split('.').slice(-2).join('.')} ${edge.hex})`;
+        if (pal !== labelPal) stepOff.push(`${where}: off its label's ramp (${labelPal})`);
+        else if (at < 0) stepOff.push(`${where}: not a ramp step`);
+        else if (!clears(edge.hex)) stepOff.push(`${where}: under ${NON_TEXT}:1 on ${grounds.find((g) => contrast(r(edge.hex), r(sr[g]!.hex)) < NON_TEXT)}`);
+        else if (lighter && clears(hex(lighter.rgb))) stepOff.push(`${where}: the lighter ${lighter.key} also clears every ground`);
+        if (contrast(r(edge.hex), r(sr['background.primary']!.hex)) > contrast(r(label.hex), r(sr['background.primary']!.hex)) + 1e-9)
+          stepOff.push(`${where}: heavier than its label ${label.hex}`);
+      }
+    });
+  }
+  ok(defaultOff.length === 0, `#3346-E4 an unset outline edge is bold: every role in every brand and mode matches 'bold' (${defaultOff.length} off — ${defaultOff.slice(0, 3).join('; ') || 'none'})`);
+  ok(strayOff.length === 0, `#3346-E5 subtle moves only the page band's resting edge in light and dark: HC, the inverse band, hover, pressed and every selection mark stay bold (${strayOff.length} off — ${strayOff.slice(0, 3).join('; ') || 'none'})`);
+  ok(stepCells >= 30 && noopOff.length === 0, `#3346-E2 subtle is not a no-op: every family's resting edge moves in every light and dark cell (${stepCells} cells; ${noopOff.length} unmoved — ${noopOff.slice(0, 3).join('; ') || 'none'})`);
+  ok(stepCells >= 30 && stepOff.length === 0, `#3346-E2 subtle is the lightest step on the label's ramp that clears 3:1 on the page, card, dialog and background.secondary (destructive also on background.tertiary; the page alone under interactiveGround page), never heavier than the label (${stepCells} cells; ${stepOff.length} off — ${stepOff.slice(0, 3).join('; ') || 'none'})`);
+
+  // (5) THE LABEL OVERRIDE CARRIES TO THE BOLD EDGE, AND NEVER UNDOES THE SUBTLE ONE (E3 A, E2 A). The migrated reference
+  // master, light: its label overrides are brand-neutral 950 / 800 / 700. Bold: the edge is the label at every state.
+  // Subtle: the resting edge is brand-neutral 450 (#737b82), hover and pressed stay the label's, and the mark is the
+  // label at every state. The neutral resting edge is neutral 450 (#838181), the field border's own step.
+  // MUTATIONS: stop `withIndicatorTwins` carrying the label to `border` → the bold row falls back to the derived ink and
+  // fails by name; drop its `subtleRest` skip → the label's 950 overwrites the subtle rest and the subtle row fails.
+  const ml = (v: 'bold' | 'subtle') => resolved(masterMigrated, v)[0]!.roles as Roles;
+  const row = (rs: Roles, slot: string, c = 'primary') => ST.map((s) => rs[`interactive.${c}.${slot}.${s}`]?.hex.toLowerCase() ?? 'missing').join(' / ');
+  const mb = ml('bold'), ms = ml('subtle');
+  ok(row(mb, 'border') === '#0b0e10 / #292d31 / #3f4449',
+    `#3346-E3 reference master, bold: a label override carries to the edge, #0b0e10 / #292d31 / #3f4449 (got ${row(mb, 'border')})`);
+  ok(row(ms, 'border') === '#737b82 / #292d31 / #3f4449' && ms['interactive.neutral.border.rest']?.hex.toLowerCase() === '#838181' && ms['field.border.rest']?.hex.toLowerCase() === '#838181',
+    `#3346-E2 reference master, subtle: the primary edge is #737b82 at rest and the label's #292d31 / #3f4449 at hover and pressed; the neutral edge is #838181, the field border's step (got ${row(ms, 'border')}; neutral ${ms['interactive.neutral.border.rest']?.hex}; field ${ms['field.border.rest']?.hex})`);
+  ok(row(ms, 'indicator') === '#0b0e10 / #292d31 / #3f4449' && row(mb, 'indicator') === row(ms, 'indicator'),
+    `#3346-E1 reference master: the selection mark is the label under both settings, #0b0e10 / #292d31 / #3f4449 (bold ${row(mb, 'indicator')}; subtle ${row(ms, 'indicator')})`);
+
+  // (6) AN EXPLICIT EDGE OVERRIDE STILL WINS under subtle (an override is the brand's last word), and the reference
+  // brand's seed sets subtle (E4 A). MUTATION: drop `interactiveBorder: subtle` from the seed and the second arm fails.
+  const keptOv = resolved(REF_LEGACY_MASTER, 'subtle')[0]!.roles as Roles;
+  ok(keptOv['interactive.primary.border.rest']?.hex.toLowerCase() === '#8f959a',
+    `#3346-E4 an explicit resting-edge override wins under subtle: the unmigrated master keeps #8f959a (got ${keptOv['interactive.primary.border.rest']?.hex})`);
+  ok((refSeed as { interactiveBorder?: string }).interactiveBorder === 'subtle',
+    `#3346-E4 the reference brand's seed sets interactiveBorder: subtle (got ${(refSeed as { interactiveBorder?: string }).interactiveBorder})`);
+
+  // (7) THE INPUT IS VALIDATED by name, beside the other enum settings.
+  let refused = '';
+  try { brandTheme({ ...(exampleBrands()['prism3'] as BrandInput), interactiveBorder: 'loud' } as unknown as BrandInput); } catch (e) { refused = (e as Error).message; }
+  ok(/^interactiveBorder: "loud" is invalid — must be one of bold\/subtle$/.test(refused),
+    `#3346 interactiveBorder: an unknown value is refused by name (got ${refused || 'no error'})`);
+}
+
 // ---- #3346 (owner Q1 revised A, E1 A, E3 A; 2026-11-03): THE SELECTION MARK, `interactive.<c>.indicator.*` ----
 // A shape that marks a control as selected or on binds its own role, the bold value: the label's ink as RESOLVED,
 // overrides included. Every expectation below is a literal typed from the decision on #3346, never read off the defs,

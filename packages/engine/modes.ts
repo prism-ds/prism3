@@ -645,14 +645,15 @@ export function withIconTwins(
  * it carries its own explicit override, which wins. The inverse band is the same rule (`inverse.interactive.*`).
  *
  * The two twins are independent: a BORDER override never reaches the indicator. A brand that quiets its outline
- * edge (a hand override today, the outline-edge setting later) keeps its selection marks at the label's weight.
+ * edge (a hand override, or the outline-edge setting, `interactiveBorder: 'subtle'`) keeps its selection marks at the
+ * label's weight. Under that setting the label override also stays off the page band's `border.rest` (`subtleRest`).
  *
  * Same discipline as `withIconTwins`: the twin is the swapped path IF this mode's tree has it, and only the
  * post-derivation layer needs it (neither twin is a ground).
  */
 const INTERACTIVE_TEXT = /^((?:inverse\.)?interactive\.[^.]+\.)text\.([^.]+)$/;
 export function withIndicatorTwins(
-  ov: ModeOverrides | undefined, roles: Record<string, unknown>,
+  ov: ModeOverrides | undefined, roles: Record<string, unknown>, subtleRest = false,
 ): ModeOverrides | undefined {
   if (!ov) return ov;
   const out: ModeOverrides = { ...ov };
@@ -662,6 +663,9 @@ export function withIndicatorTwins(
     for (const slot of ['border', 'indicator']) {
       const twin = `${m[1]}${slot}.${m[2]}`;
       if (!(twin in roles)) continue;                  // no twin in this mode's tree
+      // Under the subtle outline edge (#3346, owner E2 A) the page band's resting edge is the setting's step, not the
+      // label's: a label override still reaches its mark and its hover and pressed edges, never `border.rest`.
+      if (subtleRest && slot === 'border' && m[2] === 'rest' && !rolePath.startsWith('inverse.')) continue;
       if (!(twin in ov)) out[twin] = ref;               // an explicit override on the twin wins
     }
   }
@@ -844,6 +848,12 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // the strictest ground. Each role names the ground it was measured on, so `against` and every gate that recomputes a
   // ratio from it read the declared ground.
   const pageControls = theme.interactiveGround === 'page' && !hc;
+  // THE OUTLINE-EDGE SETTING (#3346, owner E2 A, E4 A, E5 A, 2026-11-03). Under 'subtle' the page band's resting
+  // outline edge, `interactive.<c>.border.rest`, takes the lightest step on its label's ramp that clears the non-text
+  // floor on every surface a control sits on, instead of the label's ink. Light and dark only: high contrast and the
+  // inverse band stay bold. `iBorder` picks the step; the override layer below keeps a label override off that one
+  // role (`withIndicatorTwins`' `subtleRest`), so the label's weight never undoes the setting.
+  const subtleEdge = theme.interactiveBorder === 'subtle' && !hc;
   const pageGroundRgb = (): RGB => asGround('background.primary', baseRgb);
   const ctlFloorRgb = (): RGB => (pageControls ? pageGroundRgb() : floorRgb);
   const ctlFloorName = (): string => (pageControls ? 'background.primary' : cfg.floorName);
@@ -1709,10 +1719,35 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // string — which was the only spelling available while the marker sat mid-path. Under Rule 1 the
   // slot is always `border.` and the context is always a front prefix, so the parameter says one
   // thing again.
-  const iBorder = (name: string, inkByState: Record<string, Cand>, ground: RGB, keyPrefix: string, against: string, where = ''): void => {
-    for (const stKey of ['rest', 'hover', 'pressed'] as const)
-      put(`${keyPrefix}interactive.${name}.border.${stKey}`, rated(must(inkByState[stKey], `${name} ${stKey} ink`), ground),
-        `${name} interactive border${where} — ${stKey} (the outline edge; follows the ink)`, against, cfg.nonTextMin);
+  //
+  // `palette` is the label's own ramp, which the subtle edge (#3346, owner E2 A) walks. Under `interactiveBorder:
+  // 'subtle'`, on the page band in light and dark, the REST edge is the lightest step on that ramp that clears
+  // `nonTextMin` on the edge's own ground (the page, or the destructive edge's `background.tertiary`, #1352) and on
+  // the surfaces a control sits on: the card (`foreground.primary`), the dialog (`foreground.raised`) and
+  // `background.secondary`. That is the field border's contract (#1341), so a subtle outline edge reads like a field
+  // edge. Under a 'page' interactive ground (#3339) the field is measured on the page alone, and so is this edge. It
+  // never lands past the label's own step: an edge heavier than its label is not subtle. Hover and pressed stay on
+  // the label, so the edge firms up under the pointer, and the selection mark (`iIndicator`) never moves.
+  const edgeSurfaces = (): RGB[] => pageControls ? [] : [
+    asGround('foreground.primary', rgbByRole.get('foreground.primary')!),
+    asGround('foreground.raised', rgbByRole.get('foreground.raised')!),
+    asGround('background.secondary', cfg.bg.secondary.rgb),
+  ];
+  const subtleRest = (palette: string, ink: Cand, ground: RGB): Cand => {
+    const inkNum = (ink as RatedNum).num;
+    if (!Number.isFinite(inkNum)) return ink;
+    const pick = lowestClearing(palette, inkNum, ground, cfg.nonTextMin, dir, edgeSurfaces());
+    return dir * (pick.num - inkNum) > 0 ? ink : pick;
+  };
+  const iBorder = (name: string, inkByState: Record<string, Cand>, ground: RGB, keyPrefix: string, against: string, where = '', palette?: string): void => {
+    for (const stKey of ['rest', 'hover', 'pressed'] as const) {
+      const ink = must(inkByState[stKey], `${name} ${stKey} ink`);
+      const subtle = subtleEdge && stKey === 'rest' && keyPrefix === '' && palette !== undefined;
+      put(`${keyPrefix}interactive.${name}.border.${stKey}`, rated(subtle ? subtleRest(palette, ink, ground) : ink, ground),
+        subtle
+          ? `${name} interactive border${where} — ${stKey} (the outline edge, subtle: the lightest step of the label's color that clears ${cfg.nonTextMin}:1 wherever a control sits)`
+          : `${name} interactive border${where} — ${stKey} (the outline edge; follows the ink)`, against, cfg.nonTextMin);
+    }
     iIndicator(name, inkByState, ground, keyPrefix, against, where);
   };
   /**
@@ -1765,7 +1800,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // primary — the action palette, contrast-verified.
   iFill('primary', actionRest, r2p.action, fillFloorMin);
   const primaryInk = chromatic(r2p.action, theme.roleAnchorStep.action, baseRgb, cfg.secondaryMin, false, inkSurfaceRgbs(), [], inkSurfaceMin(cfg.secondaryMin));
-  iBorder('primary', iText('primary', primaryInk, r2p.action, true), baseRgb, '', 'background.primary');
+  iBorder('primary', iText('primary', primaryInk, r2p.action, true), baseRgb, '', 'background.primary', '', r2p.action);
 
   // destructive — the danger palette (its own interactive column, no scavenging).
   // `destructiveAnchorStep` overrides the resolved anchor (docs/20 §3); unset keeps today's pick.
@@ -1792,7 +1827,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Under a 'page' interactive ground (#3339) the strictest page ground is the page itself.
   const dTextName = pageControls ? 'background.primary' : 'background.tertiary';
   const dTextGround = pageControls ? pageGroundRgb() : asGround('background.tertiary', cfg.bg.tertiary.rgb);
-  iBorder('destructive', iText('destructive', paletteRole('danger', dTextGround, cfg.secondaryMin), r2p.danger, true, dTextGround, dTextName), dTextGround, '', dTextName);
+  iBorder('destructive', iText('destructive', paletteRole('danger', dTextGround, cfg.secondaryMin), r2p.danger, true, dTextGround, dTextName), dTextGround, '', dTextName, '', r2p.danger);
 
   // neutral — the achromatic column that was the historical miss (docs/20 §12). The
   // `neutralEmphasis` lever picks the fill: 'subtle' (default) a light grey (min 0 — a
@@ -1815,7 +1850,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // The strongest neutral, given its step number so it can walk (#2324; `neutralStepNum`).
   const nRest = pickMostExtreme(textCands, baseRgb);
   const nText = iText('neutral', { ...nRest, num: neutralStepNum(nRest) } as RatedNum, r2p.neutral, true);   // its states reflect inward (#2324)
-  iBorder('neutral', nText, baseRgb, '', 'background.primary');
+  iBorder('neutral', nText, baseRgb, '', 'background.primary', '', r2p.neutral);
 
   // extensible interactive columns (docs/20 §3) — N opt-in `interactive.<name>.*` families, each
   // promoting a declared palette (the generalised accent lever). Same fill+states / text / border
@@ -1830,7 +1865,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const pinned = modeAnchor(entry.name) !== undefined || !!entry.anchorPinned;
     const rest = restFill(entry.name, entry.palette, anchor, pinned);
     iFill(entry.name, rest, entry.palette, fillFloorMin);
-    iBorder(entry.name, iText(entry.name, chromatic(entry.palette, anchor, baseRgb, cfg.secondaryMin), entry.palette, true), baseRgb, '', 'background.primary');
+    iBorder(entry.name, iText(entry.name, chromatic(entry.palette, anchor, baseRgb, cfg.secondaryMin), entry.palette, true), baseRgb, '', 'background.primary', '', entry.palette);
   }
 
   // inverse surface-context (docs/20 §9): the ink for an OUTLINE / TEXT interactive control
@@ -2675,7 +2710,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // because a ref naming a role absent in this mode is skipped, so the input and what applied are not
   // the same set.
   const overridden = new Set<string>();
-  const ov = withFillStateTwins(withIndicatorTwins(withIconTwins(withRaisedTwin(theme.overrides?.[mode], raisedAs === 'card'), roles, theme.iconContrast), roles));
+  const ov = withFillStateTwins(withIndicatorTwins(withIconTwins(withRaisedTwin(theme.overrides?.[mode], raisedAs === 'card'), roles, theme.iconContrast), roles, subtleEdge));
   // A brand glass role (#3073) is put after this layer, from its source's final color, so an override aimed at one
   // would be skipped as "absent in this mode" without a word. Refused instead, pointing at the source.
   for (const key of Object.keys(ov ?? {})) {
