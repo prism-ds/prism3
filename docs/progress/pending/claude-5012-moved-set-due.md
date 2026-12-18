@@ -1,0 +1,16 @@
+## (2026-12-18) — Update file lists a set moved away from its furniture (#5012)
+
+**The bug (post-merge Mac check JOB 133).** The owner dragged the Button set elsewhere on its page. The panel's Update file read "Nothing to write", while the bridge's `update-components` dry run named 41 labels, a backdrop and a usage panel to draw. The cause, checked on main before building: the panel lists only the sets the ledger reads due (`dueOf`), whose inputs name no node, and the furniture checks (`furnitureDue`, `docPanelDue`) run only over sets already listed (`checkScopeOf`). The bridge runs them over every set.
+
+**The fix, at the due read (owner decisions Q5012.1 B, Q5012.2 A).** The fix belongs in the due read, not the scoped check. The check is already exact for a set it reads; widening its scope to every set would project every set's plans at open, which Q3137.3 A rules out. `set-moved.ts` adds two cheap reads:
+- **A mark.** Each `drawFurniture` and each live `drawDocPanel` records, on the set, one node it drew (the anchor) with its offset from the set and its parent. The file read looks the anchor up by id and compares. An anchor that is gone reads as not moved, the safe direction.
+- **The panel's own place,** for a set whose mark names no panel (drawn before #5012): each live panel the census already collected is compared with `panelSpot(set)` and the set's parent.
+
+`dueOf` takes the moved sets and reads an otherwise-current one as `due`, reason `moved`, before the panel-format credit. Studio parses the reason and words it "Due · the set moved" with the status word "Moved" (DRAFT wording approved by the owner). The badge recount (`fileDue`) reads moves afresh from the last read's nodes, so a set dragged after the read is counted with no page load. A move still doesn't drop the cached sets (`movesSets`).
+
+**A deliberate choice: an offset, not the set's own position.** The Q-block proposed recording the set's x and y. An absolute mark would read every set that Update file re-spaces or seats (`respaceSets`, `seatNewSet`) as moved, because those moves carry the furniture along but write no new mark. That would leave a Due row that never clears. The anchor's offset holds under any move that carries the furniture, so no mover needs to know about the mark.
+
+**Trap for re-verifiers.** On a file drawn before #5012, a set with labels but no usage panel has no mark until its furniture is next drawn. Until then, a move of that set is not read, as before. The census only catches a panel lead. And the census reading can't tell a set moved sideways from a set grown wider; either way `docPanelDue` redraws the panel, so the listing is right, though its reason may say "moved".
+
+### Tests
+`apps/plugin/test-update-moved-main.ts` (new, 10 assertions, registered in `suites.json`) drives the real `main.ts`: two sets with labels drawn by the real draw from the real templates. One set is moved together with its labels and stays current. The other is dragged alone: the badge recount and the panel's read list it as "Due · the set moved", the scoped check finds a change, and the run redraws every label at its old place plus the move. Afterwards both read current. Pure arms cover the census read.
