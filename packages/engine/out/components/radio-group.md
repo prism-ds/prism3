@@ -37,6 +37,8 @@ Shown on the default member: size `medium`, status `default`.
 
 Use to choose exactly one of 2 to 7 mutually exclusive, all-visible options where seeing them all aids the decision — a shipping method, a plan tier. Give the group a label that names the decision; let it own the shared name, the single scalar value, required and validation, and derive each row's checked state from the value rather than wiring it on the row. Compose the rows as items. Prefer vertical orientation, which scans better and lets long labels wrap safely. Past 7 options a Select or a filtering combobox (not built yet) scans better; for any-number selection use Checkbox.Group, and for an immediate-effect setting Switch.Row.
 
+**In RTL.** The layout mirrors: the start edge is on the right.
+
 ### Do
 
 - Give the group a label that names the decision, so its rows can read the short abstracted-up remainder

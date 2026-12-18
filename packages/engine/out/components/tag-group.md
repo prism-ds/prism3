@@ -35,6 +35,8 @@ Shown on the default member: size `medium`.
 
 Use a tag group for a set of tags the user toggles or removes in place: filters above a list, applied filters, or recipients in a field. Any number of select tags can be pressed. Give the group a name, let it own the pressed values, and let the row wrap. For a structured choice submitted with a form, use Checkbox.Group; for exactly one choice, SegmentedControl or Radio.Group.
 
+**In RTL.** The layout mirrors: the start edge is on the right.
+
 ### Do
 
 - Name the group for the decision its tags answer

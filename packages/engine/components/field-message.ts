@@ -160,7 +160,7 @@ export const fieldMessage: ComponentDef = {
     root: 'message',
     parts: {
       message: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         // `target` in the schema's sense — this def's paint and geometry owner — not the interaction
         // sense, on `icon`'s terms. A message takes no focus; the FIELD it describes does, and this
         // node's relationship to that field is a DOM one (see codeOnly).
@@ -277,7 +277,7 @@ export const fieldMessage: ComponentDef = {
       // circled exclamation, circled check — so the SC 1.4.1 contract this def exists for holds on a
       // non-color channel, where before all three members drew one identical placeholder.
       errorGlyph: {
-        kind: 'vector',
+        kind: 'vector', mirror: 'never',
         glyph: 'status-danger',
         size: 'glyph-size',
         presentWhen: { status: ['error'] },
@@ -289,7 +289,7 @@ export const fieldMessage: ComponentDef = {
         note: 'The error icon, an exclamation in a circle, decorative because the message carries the meaning; the circle tells error from warning when the colors are hard to tell apart.',
       },
       warningGlyph: {
-        kind: 'vector',
+        kind: 'vector', mirror: 'never',
         glyph: 'status-warning',
         size: 'glyph-size',
         presentWhen: { status: ['warning'] },
@@ -298,7 +298,7 @@ export const fieldMessage: ComponentDef = {
         note: 'The warning icon, an exclamation in a triangle, decorative because the message carries the meaning.',
       },
       successGlyph: {
-        kind: 'vector',
+        kind: 'vector', mirror: 'never',
         glyph: 'status-success',
         size: 'glyph-size',
         presentWhen: { status: ['success'] },
@@ -322,6 +322,12 @@ export const fieldMessage: ComponentDef = {
       },
     },
     codeOnly: [
+      {
+        class: 'right-to-left',
+        disposition: 'unsupported',
+        description:
+          'RTL — logical properties mirror the row: the status glyph leads the caption at the inline start, so in a right-to-left layout the glyph sits to the right of the caption. The status glyphs do not mirror: each is drawn the same in every script. Figma members are drawn left to right.',
+      },
       {
         class: 'live-geometry',
         disposition: 'lowered',
