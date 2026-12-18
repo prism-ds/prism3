@@ -402,6 +402,8 @@ const startLend = (): StartLend => ({
     home = null;
     loadReplacing(c.input, c.origin);
     if (first && pageBeforeStart) { setPage(pageBeforeStart); pageBeforeStart = null; }
+    // As the dialog's close did (#4216): focus goes to the brand switcher, which names the brand just loaded.
+    frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
   },
 });
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {

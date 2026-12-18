@@ -175,6 +175,7 @@ const confirmCard = (lend: StartLend, w: NonNullable<typeof waiting>, guard: Gua
   const cancel = btn('start-guard-cancel', 'Cancel');
   cancel.onclick = () => { waiting = null; redraw(); backTo(w.back)?.focus(); };
   const discard = btn('start-guard-discard', guard.discard);
+  discard.classList.add('p3-btn-danger');   // S5 (owner): Discard wears Prism3's destructive button, as the dialog's guard did
   discard.onclick = () => { const c = w.choice; waiting = null; lend.load(c); };
   box.append(h('h2', 'p3-review-sectitle', guard.title), h('p', 'p3-review-line', guard.body), row('p3-review-actions', [cancel, discard]));
   // Focus moves once, as the card appears: a later redraw of Start leaves it where the designer put it.

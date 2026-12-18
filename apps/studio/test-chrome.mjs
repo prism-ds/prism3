@@ -14894,6 +14894,28 @@ for (const host of ['web', 'figma']) {
 // =============================================================================================
 // 27. #2144 (owner decision FR1 A, 2026-10-05): every chrome focus ring, on every place, both hosts, both themes, draws
 //     in Prism3's `color.border.focus`, at least 2px wide, 2px outside the control, at 3:1 against what is outside it
+/** A #rrggbb as a computed style spells it (`rgb(r, g, b)`). Kept from the start window's section, which other arms use. */
+const startRgb = (hx) => `rgb(${parseInt(hx.slice(1, 3), 16)}, ${parseInt(hx.slice(3, 5), 16)}, ${parseInt(hx.slice(5, 7), 16)})`;
+/** A first run on `host`: the web with nothing saved, the plugin in a file with no brand. It opens on the Start area
+ *  (#5345 1b). Waits for the frame's width tier to match the viewport before anything is read. */
+const openFirstRun = async ({ host, theme, w, h }) => {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
+  if (host === 'web') { await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' }); await watchStalls(page); }
+  else {
+    await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+    await watchStalls(page);
+    await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'restore-input-empty' } }, '*'));
+  }
+  await hooks.need(page, '[data-p3="review-page"]');
+  await page.waitForFunction((tier) => document.querySelector('[data-p3="frame"]')?.dataset.w === tier, w <= 560 ? 'narrow' : 'wide');
+  await page.evaluate(() => document.fonts.ready);
+  return { ctx, page, errors };
+};
 // =============================================================================================
 // Section 1 reads the rings Tab reaches from the top of the opening page and of Brand, 30 stops at most. This walks the
 // whole tab order of every place, at 1280, until Tab comes back to where it started, skipping brand content and the lent
