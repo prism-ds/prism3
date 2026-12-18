@@ -1075,6 +1075,14 @@ const BRANDS = await (async () => {
   await watchStalls(page);
   await hooks.need(page, '[data-p3="start-example"]');
   const names = await page.locator('[data-p3="start-example"]').allTextContents();
+  // #5345 1b: the first run is the Start area, not a dialog, and every other area is held until a brand loads.
+  const firstRun = await page.evaluate(() => ({
+    onStart: document.querySelector('[data-p3="rail"] [aria-current="page"]')?.getAttribute('data-p3'),
+    dialog: !!document.querySelector('.p3-start, .p3-scrim-start'),
+    held: ['rail-theme', 'rail-components', 'rail-export'].map((k) => document.querySelector(`[data-p3="${k}"]`)?.getAttribute('aria-disabled')),
+  }));
+  ok(firstRun.onStart === 'rail-start' && !firstRun.dialog && firstRun.held.every((v) => v === 'true'),
+    `#5345 an empty file opens on Start with no dialog, and Theme, Components and Export are held (${JSON.stringify(firstRun)})`);
   await ctx.close();
   return names.map((n) => n.trim());
 })();
