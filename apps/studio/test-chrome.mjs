@@ -32064,6 +32064,7 @@ const read4186 = () => {
   // the Interactive blocks' header rows, the type sample's lines and the Durations table. Motion's own specimens at 380 and
   // the Brand page's shape row are #5286's, read below over their own scope.
   const SCOPE = '.sg-tcg, .sg-grid.sg-g3, .sg-trow, .sg-phd, .tsm-row, table.mo-ramp';
+  const GRIDS_5286 = '.mo-grid, .sg-grid.sg-g5';
   // 1. What runs past its ground: every drawn element in scope inside a specimen ground, outside a scroll box, whose right
   //    edge is past the ground's content box. The outermost one is named; what it holds runs past with it.
   //    #5286 runs the same read over its own scope: Motion's speed and preset controls, its ramp foot (the stagger note),
@@ -32090,20 +32091,28 @@ const read4186 = () => {
   const past5286 = pastIn('.mo-slowmo, .mo-ramp-foot, .mo-spin, .mo-spring-grid, .shp-items');
   // 2. Words broken mid-letter: a word's characters on more than one line. A sample line's words are its spaces' runs; a
   //    token path's are its segments, between dots and hyphens, where it may wrap.
-  const broken = [];
-  const words = (host, re) => {
+  const broken = [], broken5286 = [];
+  const words = (host, re, into = broken) => {
     const walk = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
     for (let t = walk.nextNode(); t; t = walk.nextNode()) {
       for (let m = re.exec(t.data); m; m = re.exec(t.data)) {
         const rg = document.createRange(); rg.setStart(t, m.index); rg.setEnd(t, m.index + m[0].length);
         const tops = new Set([...rg.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top)));
-        if (tops.size > 1) broken.push(`"${m[0]}" in ${say(host)}`);
+        if (tops.size > 1) into.push(`"${m[0]}" in ${say(host)}`);
       }
       re.lastIndex = 0;
     }
   };
   for (const t of pane.querySelectorAll('.tsm-text')) if (t.checkVisibility()) words(t, /\S+/g);
   for (const g of pane.querySelectorAll('.sg-ground')) if (g.checkVisibility()) for (const p of g.querySelectorAll('[data-p3="token-pill"]')) if (p.closest(SCOPE)) words(p, /[^\s.\-]+/g);
+  // #5286 (Q5286.1 A): the same read over Motion's Transitions grid and the Foreground grid (`.sg-g5`), whose pills broke
+  // inside a segment at 380 because their two columns were each narrower than one segment.
+  for (const g of pane.querySelectorAll('.sg-ground')) if (g.checkVisibility()) for (const p of g.querySelectorAll('[data-p3="token-pill"]')) if (p.closest(GRIDS_5286)) words(p, /[^\s.\-]+/g, broken5286);
+  // #5286 (Q5286.2 A): a Type table's pinned Token cell is drawn at its column's width, its pill one line that elides to it
+  // (#289), so a long path no longer widens the column. 112px is the column the issue names, typed here.
+  const sticks = [...pane.querySelectorAll('td.mtbl-stick')].filter((c) => c.checkVisibility());
+  const stickWide = sticks.filter((c) => c.getBoundingClientRect().width > 112 + 1).map((c) => `${say(c)} ${Math.round(c.getBoundingClientRect().width)}px`);
+  const stickWrap = sticks.flatMap((c) => [...c.querySelectorAll('[data-p3="token-pill"]')]).filter((p) => p.getClientRects().length > 1 || p.getBoundingClientRect().height > 2 * parseFloat(getComputedStyle(p).fontSize) + 8).map((p) => say(p));
   // 2b. A token pill cut to fit, in a header row or a text color table: drawn narrower than its own text (the Interactive
   //     Primary header's pill was drawn as three characters at 380; a table's Token column shrinks with CI's wider fonts,
   //     and its pills wrap at their dots rather than elide). Elsewhere a long path elides from the left by design (#289).
@@ -32129,7 +32138,7 @@ const read4186 = () => {
   const fam = [...pane.querySelectorAll('[data-p3="faces-type-row"]')].find((r) => r.checkVisibility());
   const specs = fam ? [...pane.querySelectorAll('[data-p3="faces-type-row"] .mtbl-spec-t')].filter((x) => x.checkVisibility()) : [];
   return {
-    past: past.map((p) => `${say(p.n)} +${p.by}px`), past5286: past5286.map((p) => `${say(p.n)} +${p.by}px`), broken, cut, lines,
+    past: past.map((p) => `${say(p.n)} +${p.by}px`), past5286: past5286.map((p) => `${say(p.n)} +${p.by}px`), broken, broken5286, stickWide, stickWrap, cut, lines,
     durations: table(pane.querySelector('table.mo-ramp')), families: table(fam?.closest('table')),
     specCut: specs.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent),
     // #5296: the text color tables' Token pills, each with the white-space it computes.
@@ -32160,6 +32169,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       // #5286 (its items 1 and 3). MUTATIONS, each → this arm, by name, at 380: the spring grid's `min(190px,100%)` back to
       // 190px (Motion); `.shp-field`'s `max-width:100%` dropped (Brand).
       ok(g.past5286.length === 0, `${at}: #5286 Motion's speed and preset controls, stagger note, spin line and spring cards, and the Brand shape row, stay inside their ground (${g.past5286.length ? g.past5286.slice(0, 4).join('; ') : 'none'})`);
+      ok(g.broken5286.length === 0, `${at}: #5286 Q5286.1 A no token-path segment in Motion's Transitions or the Foreground grid breaks mid-letter (${g.broken5286.length ? `${g.broken5286.length}: ${g.broken5286.slice(0, 4).join('; ')}` : 'none'})`);
+      ok(g.stickWide.length === 0 && g.stickWrap.length === 0, `${at}: #5286 Q5286.2 A each table's pinned Token cell is drawn at its 112px column, its pill on one line (${g.stickWide.length ? `wider: ${g.stickWide.slice(0, 3).join('; ')}` : ''}${g.stickWrap.length ? ` wrapped: ${g.stickWrap.slice(0, 3).join('; ')}` : ''}${g.stickWide.length + g.stickWrap.length ? '' : 'none'})`);
       ok(g.broken.length === 0, `${at}: #4186 no word in a type sample line, and no token-path segment in a specimen ground, breaks mid-letter (${g.broken.length ? g.broken.slice(0, 4).join('; ') : 'none'})`);
       // MUTATION: the header row's wrap (styles.css `.sg-phd`, #4186) dropped → this arm, by name, at 380 on Interactive.
       ok(g.cut.length === 0, `${at}: #4186 no token pill in an Interactive block's header row or a text color table is cut to fit (${g.cut.length ? g.cut.slice(0, 4).join('; ') : 'none'})`);

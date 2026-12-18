@@ -2,10 +2,10 @@
  "file": "apps/studio/src/styles.css",
  "note": "Written only by `node apps/studio/lint-live-css.mjs --accept` (#2201). Never by regen, never by the gate.",
  "coverage": {
-  "web|light": 461,
-  "web|dark": 154,
-  "figma|light": 415,
-  "figma|dark": 178
+  "web|light": 464,
+  "web|dark": 156,
+  "figma|light": 417,
+  "figma|dark": 180
  },
  "live": {
   ":root #1": {
@@ -1301,6 +1301,24 @@
     [
      "media",
      "(max-width: 760px)"
+    ]
+   ],
+   "props": [
+    "grid-template-columns"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  "@container sg-ground (max-width: 239px) » .mo-grid #1": {
+   "sel": ".mo-grid",
+   "conds": [
+    [
+     "container",
+     "sg-ground (max-width: 239px)"
     ]
    ],
    "props": [
@@ -6489,6 +6507,24 @@
     "url": "/index.html"
    }
   },
+  "@container sg-ground (max-width: 259px) » .sg-g5.sg-fg5 #1": {
+   "sel": ".sg-g5.sg-fg5",
+   "conds": [
+    [
+     "container",
+     "sg-ground (max-width: 259px)"
+    ]
+   ],
+   "props": [
+    "grid-template-columns"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
   ".mtbl #1": {
    "sel": ".mtbl",
    "conds": [],
@@ -6679,6 +6715,19 @@
     "background-repeat",
     "background-size",
     "z-index"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".mtbl-stick .tpill #1": {
+   "sel": ".mtbl-stick .tpill",
+   "conds": [],
+   "props": [
+    "max-width"
    ],
    "seen": {
     "suite": "test:chrome",
@@ -9218,7 +9267,6 @@
   "@container (max-width: 512px) » .lab #1",
   ".chips #1",
   ".mo-ramp td:nth-child(4) #1",
-  "@container sg-ground (max-width: 319px) » .mo-slowmo > select.p3-select #1",
   ".mo-usedby-none #1",
   ".mo-panel-bottom #1",
   ".mo-panel-end #1",

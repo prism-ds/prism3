@@ -16,7 +16,7 @@
  *  WHAT IT IS HANDED. The resolved motion axis, the mode in view, the playback state and the block's copy. Nothing here
  *  reads the session. */
 import type { Theme } from '@prism3/engine';
-import { el, hook, subHead, tokenPillBadged, tokenPillWrapping, viewOnly } from './kit';
+import { el, hook, subHead, tokenPillWrapping, viewOnly } from './kit';
 import { curveOfRole, motionStageSvg } from './motion-curves';
 import { must } from '../../must';
 
@@ -87,7 +87,8 @@ export const motionTransitionsSection = (
     const durPill = 'step' in p.duration ? `motion.duration.${p.duration.step}` : `motion.spring-duration.${p.duration.spring}`;
     const easePill = 'role' in p.easing ? `motion.easing-role.${p.easing.role}` : 'curve' in p.easing ? `motion.easing.${p.easing.curve}` : `motion.spring.${p.easing.spring}`;
     row.append(tokenPillWrapping(`motion.preset.${p.preset}.transition`), el('span', 'mo-meta mono', `${ms}ms · ${curve ?? ('spring' in p.easing ? p.easing.spring : '')}`),
-      tokenPillBadged(durPill), tokenPillBadged(easePill));
+      // #5286 (Q5286.1 A): the slot pills wrap at their dots as the preset's does, so a stacked card never breaks a word.
+      tokenPillWrapping(durPill), tokenPillWrapping(easePill));
     meta.append(row);
     col.append(meta);
     grid.append(col);
