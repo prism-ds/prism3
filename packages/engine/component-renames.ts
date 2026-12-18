@@ -168,6 +168,19 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // gone they are root properties again, so they take their plain names back, renamed in place.
   { def: 'slider', kind: 'property-rename', from: '↳ value text', to: 'value text', issue: 5441 },
   { def: 'slider', kind: 'property-rename', from: '↳ range text', to: 'range text', issue: 5441 },
+  // #5475 (owner decision Q5475.2 A, 2026-12-16): Dialog's `show title` and `description` switches are replaced by its
+  // `title` variant axis. Its members gain `title=title`, the first value, as any added axis does. The title's text
+  // property is renamed `↳ title text` (a child of the `header` switch, #5476) in place, so a placed dialog keeps the title typed into it and the panel holds one
+  // property named `title`.
+  { def: 'dialog', kind: 'property', property: 'show title', issue: 5475 },
+  { def: 'dialog', kind: 'property', property: 'description', issue: 5475 },
+  { def: 'dialog', kind: 'property-rename', from: 'title', to: '↳ title text', issue: 5475 },
+  // #5476 named the two switches with a leading `↳ `, as the header's children, and the title text `↳ title`. A file
+  // updated with those names drops the switches and renames the title text in place, as above. The texts stay the
+  // `header` switch's children, so they keep the `↳ ` (`↳ description text` keeps its #5476 name).
+  { def: 'dialog', kind: 'property', property: '↳ show title', issue: 5475 },
+  { def: 'dialog', kind: 'property', property: '↳ description', issue: 5475 },
+  { def: 'dialog', kind: 'property-rename', from: '↳ title', to: '↳ title text', issue: 5475 },
   // #2343 PR 3 — the provider logos' kinds renamed, `card/` → `payment/` (Q780 A) and `wallet/` → `logo/` (Q783 A), as the
   // owner's artwork replaced the placeholders. Each mark is a single component, `provider-logo/<kind>/<name>`, so an update
   // renames the component in place and every instance keeps it. A wallet lockup was the logo in one ink; its black
@@ -271,7 +284,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     ['checkbox-row', 'description text'],
     ['radio-row', 'description text'],
     ['switch-row', 'description text'],
-    ['dialog', 'show title'], ['dialog', 'title'], ['dialog', 'description'], ['dialog', 'description text'], ['dialog', 'close'],
+    ['dialog', 'description text'], ['dialog', 'close'],
     ['progress', 'label text'], ['progress', 'value text'], ['progress', 'complete value text'],
     ['banner', 'title text'], ['banner', 'body text'], ['banner', 'link'],
     ['slider', 'min label'], ['slider', 'milestone'], ['slider', 'max label'],

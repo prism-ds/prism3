@@ -2454,17 +2454,17 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
   const pre = await previewUpdate(uh, targets);
   const due = pre.sets.find((x) => x.set === 'dialog')?.furniture?.panels;
   // #4954 (review B1): A PANEL THE DRAW RETURNED AND DID NOT DRAW IS NOT REPORTED AS DRAWN. The draw's outcome for
-  // Dialog's own set drew its 8 labels and names its panel with `drawn: false`, as `drawDocPanel` returns for a panel it
+  // Dialog's own set drew its 24 labels (8 before #5475's `title` axis) and names its panel with `drawn: false`, as `drawDocPanel` returns for a panel it
   // skipped (a hand-built outcome: nothing is written); the apply
   // draws nothing, so the page and the check's hash are as they were and the real Update below still runs. Expected
   // line and headline typed here. Mutation: `drawnOfDue` crediting a panel without `panel.drawn` (`o.panel ? 1 : 0`)
   // → `#4954 panel not drawn`.
   {
-    const skipped = { def: 'dialog', parent: '', columns: 2, rows: 6, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [],
+    const skipped = { def: 'dialog', parent: '', columns: 2, rows: 22, backdrops: 0, scrims: 0, cleared: 0, skipped: [], fontMisses: [],
       panel: { def: 'dialog', drawn: false, sections: [], replaced: 0, kept: [], skipped: ['No usage panel for dialog: skipped'], misses: [] } };
     const v = applyVerdict(await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish: async () => [skipped] }));
-    ok(JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture) === JSON.stringify({ labels: 8, backdrops: 0, clear: 0, panels: 1 })
-      && v.lines[0] === 'dialog: 8 canvas labels drawn, 1 usage panel to draw.' && v.headline === '⚠ 1 to draw' && panelsOn(p).length === 1 && panelsOn(p)[0] === old,
+    ok(JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture) === JSON.stringify({ labels: 24, backdrops: 0, clear: 0, panels: 1 })
+      && v.lines[0] === 'dialog: 24 canvas labels drawn, 1 usage panel to draw.' && v.headline === '⚠ 1 to draw' && panelsOn(p).length === 1 && panelsOn(p)[0] === old,
       `#4954 panel not drawn: a usage panel the draw returned with drawn: false reads "to draw", never "drawn" (${JSON.stringify(pre.sets.find((x) => x.set === 'dialog')?.furniture)}; ${v.lines[0]}; ${v.headline})`);
   }
   const furnish = async (def: string) => furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s, id) => drawDocPanel(uh, s as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names }));

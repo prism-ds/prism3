@@ -1007,12 +1007,12 @@ section('scrim — Dialog: the backdrop is furniture behind each center, bottom 
     const want = p === 'center' ? { x: b.x - 12, y: b.y - 12, w: b.w + 24, h: b.h + 24 } : p === 'end' ? { x: b.x - 12, y: b.y, w: b.w + 12, h: b.h } : { x: b.x, y: b.y - 12, w: b.w, h: b.h + 12 };
     return scrims.some((n) => Number(n.x) === want.x && Number(n.y) === want.y && Number(n.width) === want.w && Number(n.height) === want.h);
   });
-  ok(o.scrims === 12 && scrims.length === 12 && spanned,
-    `scrim/drawn: 12 scrims, one fitted to each of the 4 center (one per footer since #3392 A), 4 bottom and 4 end members, none for the 4 full ones (${o.scrims}, ${scrims.length})`);
+  ok(o.scrims === 48 && scrims.length === 48 && spanned,
+    `scrim/drawn: 48 scrims, one fitted to each of the 16 center (one per footer since #3392 A, by the four titles since #5475), 16 bottom and 16 end members, none for the 16 full ones (${o.scrims}, ${scrims.length})`);
   ok(scrims.every((n) => page.children.indexOf(n) < page.children.indexOf(set)) && !members.some((m) => /scrim/.test(String(m.name))),
     'scrim/behind and outside: every scrim is under the set on the page, and no member of the set is a scrim');
   const fullBoxes = members.filter((m) => valuesOf(String(m.name)).placement === 'full').map((m) => boxOf(set, m));
-  ok(fullBoxes.length === 4 && !scrims.some((n) => fullBoxes.some((b) => Number(n.x) < b.x + b.w && Number(n.x) + Number(n.width) > b.x && Number(n.y) < b.y + b.h && Number(n.y) + Number(n.height) > b.y)),
+  ok(fullBoxes.length === 16 && !scrims.some((n) => fullBoxes.some((b) => Number(n.x) < b.x + b.w && Number(n.x) + Number(n.width) > b.x && Number(n.y) < b.y + b.h && Number(n.y) + Number(n.height) > b.y)),
     'scrim/full: no scrim reaches a full-screen member');
   // A FILE WITHOUT SCRIM (#5436): nothing drawn, and the line names Scrim as a component to build, not Set up file.
   const { plans: p2, set: s2 } = await buildOnPage('dialog');
@@ -1043,11 +1043,12 @@ section('scrim — Dialog: the backdrop is furniture behind each center, bottom 
     `scrim/foreign: a designer's Scrim and an unstamped scrim draw no scrim, and the run asks for Scrim (${theirs.scrims}, ${JSON.stringify(theirs.missing)})`);
   // THE DRY RUN READS THE SAME SCRIM (#5489 second review): on the same foreign-only file, Update file's dry run counts no
   // scrim as due, or every Update file would offer scrims the draw never places. The stamped Scrim on the same set
-  // counts all 12, so the arm is not met by a dry run that counts no scrims at all.
+  // counts all 48, so the arm is not met by a dry run that counts no scrims at all. (48 since Dialog's `title` axis,
+  // #5475: four values over the 12 members that draw one.)
   const dueForeign = furnitureDue(withForeign, s4, furnitureLayout(p4), 'dialog');
   const dueOurs = furnitureDue(fakeTemplates(), s4, furnitureLayout(p4), 'dialog');
-  ok(dueForeign.backdrops === 0 && dueOurs.backdrops === 12,
-    `scrim/foreign due: with only a designer's Scrim the dry run counts no scrim due; with Prism3's, all 12 (${dueForeign.backdrops}, ${dueOurs.backdrops})`);
+  ok(dueForeign.backdrops === 0 && dueOurs.backdrops === 48,
+    `scrim/foreign due: with only a designer's Scrim the dry run counts no scrim due; with Prism3's, all 48 (${dueForeign.backdrops}, ${dueOurs.backdrops})`);
   // A DUPLICATE OF PRISM3'S SCRIM (#5489 second review): a Figma Duplicate copies the stamp and the as-built record, which
   // names the original. Listed first, it is still not the one drawn from.
   const record = (id: string) => JSON.stringify({ v: BASELINE_V, id, nodes: {} });
@@ -1058,7 +1059,7 @@ section('scrim — Dialog: the backdrop is furniture behind each center, bottom 
   const withDup: FurnitureApi = { ...legacy, root: { findAllWithCriteria: (c: unknown) => [...legacyRoot.findAllWithCriteria(c), dup, original] } };
   const { plans: p5, set: s5 } = await buildOnPage('dialog');
   const drawnDup = await drawFurniture(withDup, s5, furnitureLayout(p5), 'dialog');
-  ok(drawnDup.scrims === 12 && dupDrawn === 0,
+  ok(drawnDup.scrims === 48 && dupDrawn === 0,
     `scrim/duplicate: a duplicate of Prism3's Scrim listed first is not drawn from; the original is (${drawnDup.scrims} drawn, ${dupDrawn} from the copy)`);
 }
 
@@ -1155,7 +1156,7 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
     ok(due.labels + due.backdrops === 0 && due.clear === 0, `rollout/${id} due: nothing due right after the draw (${JSON.stringify(due)})`);
     const surfaces = new Set(members.map((m) => valuesOf(String(m.name)).surface).filter(Boolean));
     // THE SCRIMS (#2609, #2877, #2880): Dialog alone, one behind each of its 12 center, 4 bottom and 4 end members; every other def none.
-    ok(o.scrims === (id === 'dialog' ? 12 : 0), `rollout/${id} scrims: ${id === 'dialog' ? '12, behind the center, bottom and end members' : 'none'} (${o.scrims})`);
+    ok(o.scrims === (id === 'dialog' ? 48 : 0), `rollout/${id} scrims: ${id === 'dialog' ? '48, behind the center, bottom and end members (#5475)' : 'none'} (${o.scrims})`);
     ok(o.columns + o.rows > 0 && o.skipped.length === 0 && furn.length === o.columns + o.rows + o.backdrops + o.scrims,
       `rollout/${id} drawn: ${o.columns} column and ${o.rows} row labels, nothing skipped (${JSON.stringify(o.skipped)})`);
     ok(BACKDROP.has(id) ? o.backdrops === 1 && surfaces.has('inverse') : o.backdrops === 0,
