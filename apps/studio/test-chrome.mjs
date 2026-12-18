@@ -31175,6 +31175,7 @@ for (const w of [1280, 380]) {
     await page.addInitScript((blob) => { if (!localStorage.getItem('prism3:brandInput')) localStorage.setItem('prism3:brandInput', blob); },
       JSON.stringify({ v: 3, input: { root: 'rf', modes: ['light', 'bogus'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true }, id: 'refused-brand' } }));
     await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+    await watchStalls(page);
     await hooks.need(page, '[data-p3="refused-brand"]');
     const r = await page.evaluate(() => {
       const n = document.querySelector('[data-p3="refused-brand"]');
