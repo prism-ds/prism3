@@ -364,6 +364,28 @@ const main = async () => {
     const r6 = cap5526 ? await new (Object.getPrototypeOf(async () => {}).constructor)('figma', cap5526.js)(italicOnlyPaste) : null;
     ok(r6?.ok === true && r6.brandFonts === undefined,
       `#5526 G: the paste path's capacity step names nothing for the same file (${J(r6 && { ok: r6.ok, brandFonts: r6.brandFonts, threw: r6.threw })})`);
+    // #5526: the paste path's own preload report. Each paste step that carries the brand's faces hands them to the preload with
+    // the `transient` mark, so the base cut Brand B never draws loads unreported there too: no step's `fonts.unavailable` names it.
+    const pasteFonts: { face: string }[] = [];
+    let pasteFontReports = 0;
+    for (const sc of n5526(ts5526(prism3))) {
+      const rs = await new (Object.getPrototypeOf(async () => {}).constructor)('figma', sc.js)(italicOnlyPaste);
+      if (rs?.fonts) { pasteFontReports++; pasteFonts.push(...rs.fonts.unavailable); }
+    }
+    ok(pasteFontReports > 0 && !pasteFonts.some((u) => u.face === 'Clash Display|Regular'),
+      `#5526 H: the paste's font preload does not name the transient Clash Display Regular as unavailable (${pasteFontReports} reports, ${J(pasteFonts)})`);
+    // A real face with the same key as a transient one still names it: the transient mark never silences a drawn face. Typed here (docs/34).
+    {
+      const { preloadFonts } = await import('./src/preload-fonts');
+      const { fontPreloadApiOf } = await import('./src/theme-ports');
+      const host = new FileShim();
+      host.faces = host.faces.filter((x: any) => x.family !== 'Clash Display');
+      const { themePlans } = await import('./src/apply-theme');
+      const plan = themePlans(prism3).textPlan;
+      const pf = await preloadFonts(plan, fontPreloadApiOf(host), [{ family: 'Clash Display', style: 'Regular', transient: true }, { family: 'Clash Display', style: 'Regular' }]);
+      ok(pf.unavailable.some((u: any) => u.face === 'Clash Display|Regular' && u.origin === 'theme') && pf.crossedMisses === 0,
+        `#5526 I: a real face after a transient one with the same key is still named unavailable (${J(pf.unavailable)}, crossedMisses ${pf.crossedMisses})`);
+    }
     // When the host's font list can't be read, the check reads the preload's own loads, so it still names the family.
     const nolist = new FileShim();
     nolist.faces = without.faces;
