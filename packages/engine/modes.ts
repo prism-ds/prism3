@@ -2285,6 +2285,33 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       : `Form field placeholder ink — a readable hint, ${cfg.secondaryMin}:1 on \`background.secondary\` behind the transparent fill (not a sub-AA placeholder)`,
     pageSecondary.name, cfg.secondaryMin);
 
+  // ---- track — a control's rail (#5196, owner decision 2026-12-19: family A, one name, Q2 B / Q3 A / Q4). Built like
+  // `field`: a small group of control chrome, page polarity, the same leaf shape (`track.fill` beside `field.fill`).
+  // One role, the mid-gray fill a slider's rail paints. It was `field.border.rest`, a BORDER token in a FILL slot, gated
+  // on `background.secondary` alone, which measured 2.78–2.92:1 on `background.tertiary` in every light and dark mode.
+  //
+  // THE CONTRACT. A rail is a perceivable shape (SC 1.4.11), so it clears 3:1 against EVERY page surface step it can
+  // sit on (`background.primary` / `.secondary` / `.tertiary`), AND the neutral selection ink that rides it (the
+  // slider's bar and thumb, `interactive.neutral.indicator.rest`) clears 3:1 against it at rest. The floor is the
+  // SC 1.4.11 number in every mode, high contrast included: the owner set it at 3:1, not at HC's `nonTextMin`. Hover
+  // and pressed thumbs are momentary and carry no floor on the rail (owner Q3 A, the 12-18 switch ruling extended).
+  //
+  // THE PICK. Of the neutral steps that clear all four pairs, the one nearest the page, so the rail stays as light as it
+  // can and the ink keeps the most room on it. `against` names the surface it measures lowest on;
+  // the ink pair is the role's `alsoAgainst`, measured on the final colors by the sweep at the end of this function.
+  // With no step clearing all four, the lightest that clears the page ships and the sweep names the miss: warn, never block.
+  //
+  // No inverse twin: the slider is the only binder and has no inverse variant (`inverse-coverage.ts`).
+  // Short names on purpose: the plugin bundle keeps identifiers, and its size budget is tight (#4233). `pickMinPass` over
+  // the steps that clear all four is the lightest of them; with none, the lightest that clears the page, and the sweep warns.
+  const tMin = 3, tI = 'interactive.neutral.indicator.rest';   // the owner's 3:1, in every mode
+  const tGs = [tI, 'background.primary', 'background.secondary', 'background.tertiary'].map((n) => [n, asGround(n, rgbByRole.get(n)!)] as const);
+  const tOk = ramp.filter((c) => tGs.every(([, g]) => contrast(c.rgb, g) >= tMin));
+  const tP = pickMinPass(tOk[0] ? tOk : ramp, baseRgb, tMin);
+  const [tOn, tG] = tGs.slice(1).reduce((a, b) => (contrast(tP.rgb, b[1]) < contrast(tP.rgb, a[1]) ? b : a));
+  put('track.fill', rated(tP, tG), `Control track — ${tMin}:1 on page surfaces and under its ink`, tOn, tMin);
+  roleAt('track.fill').alsoAgainst = { against: tI, min: tMin };
+
   // The same four, for a field sitting on a dark hero / inverse band (#892). GENERATED against the
   // inverse ground and contrast-verified there — NOT a hand-mirrored twin, which is the technique the
   // block above rejects and this keeps rejecting. Every rule below is its page sibling's rule with the

@@ -3214,6 +3214,28 @@
       }
     },
     {
+      "name": "ads/color/track/fill",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Control track — 3:1 on background/tertiary",
+      "value": {
+        "r": 0.3607843220233917,
+        "g": 0.3607843220233917,
+        "b": 0.3803921639919281,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/core/palette/neutral/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-color-track-fill)"
+      }
+    },
+    {
       "name": "ads/color/inverse/background/primary",
       "resolvedType": "COLOR",
       "scopes": [

@@ -16,7 +16,7 @@
  *  10 A  The wording as listed ("Label", "Minimum", "Maximum", "Minimum {label}", "Maximum {label}", the summary).
  *
  * Owner decision Q550 (2026-10-22, A on Q536 a–f, on the Q536 wireframe):
- *   a  One track thickness, in `color.field.border.rest`; the selected part and the thumb in neutral ink
+ *   a  One track thickness, in `color.field.border.rest` (`color.track.fill` since #5196); the selected part and the thumb in neutral ink
  *      (`color.interactive.neutral.border.*`). With one thickness, color alone tells the selected part apart, and
  *      ink clears 3:1 against the track where the primary fill does not.
  *   b  No gap: the thumb sits on the track, with no page-colored ring.
@@ -28,6 +28,14 @@
  *   f  A halo around the thumb, 4px at hover and 8px pressed (since #5185, owner Option A 2026-12-09, the disc's own
  *      ink as a see-through wash, `color.interactive.neutral.indicator.halo.*`); focus-visible is the shared
  *      2px ring at a 2px offset, with no halo; disabled dims the thumb and the selected part together.
+ *
+ * Owner decision on #5196 (2026-12-19, family A from the track tokens report; Q1 A, Q2 B, Q3 A, Q4):
+ *   The rail binds its own role, `color.track.fill`, in a new `track` group built like `field`. It was
+ *   `color.field.border.rest`, a border token in a fill slot, gated on `background.secondary` only, so it fell under 3:1
+ *   on `background.tertiary` in every light and dark mode. The track clears 3:1 against every `background.*` step and
+ *   under the thumb and bar's ink (`color.interactive.neutral.indicator.rest`) at rest. HOVER AND PRESSED ARE MOMENTARY
+ *   (Q3 A, the 12-18 switch ruling extended to the slider): the thumb's hover and pressed inks carry no 3:1 floor on the
+ *   track, and no gate holds them there. The Switch and Progress keep their own bindings.
  *
  * Owner rules this build follows (#2706, 2026-10-15/16): Rest carries While hovering and While pressing, Hover
  * carries While pressing (Q344, the plugin's reaction map, nothing to author here); a border never binds an icon or
@@ -54,7 +62,7 @@
  * the disc are larger than the frame and overflow it on every side (centered, unclipped), as a box-shadow does.
  *
  * ── PAINT ────────────────────────────────────────────────────────────────────────────────────────────────
- * Slider: the track takes `fill` (`color.field.border.rest`), the selected bar takes `indicator`
+ * Slider: the track takes `fill` (`color.track.fill`, the control track, #5196), the selected bar takes `indicator`
  * (`color.interactive.neutral.indicator.rest`, a mark like the disc it meets, #3398), the value readout takes `label` (`color.text.primary`) and the
  * milestones take `body` (`color.text.secondary`). None moves with hover or press: the state is on the thumb.
  * Thumb: the disc's `indicator` steps rest / hover / pressed on the neutral selection mark
@@ -397,10 +405,11 @@ export const slider: ComponentDef = {
     'value-type': 'type.body.sm.default',
     'milestone-type': 'type.body.xs.default',
 
-    // The track (3:1 against the page) and the selected bar, in ink (3:1 against the page and against the track).
+    // The track (3:1 against every page surface step, #5196) and the selected bar, in ink (3:1 against the page and
+    // against the track at rest; the thumb's hover and pressed inks are momentary and carry no floor on it, Q3 A).
     // Neither moves with state: the state is on the thumb. The bar is a mark, the thumb's own neutral selection mark
     // (owner, #3398 A), so a brand's outline-edge setting never splits it from the disc it meets.
-    'fill': 'color.field.border.rest',
+    'fill': 'color.track.fill',
     'indicator': 'color.interactive.neutral.indicator.rest',
     // The value readout and the milestones (4.5:1 against the page).
     'label': 'color.text.primary',
@@ -777,6 +786,7 @@ export const slider: ComponentDef = {
       '2026-10-22 (#2669): owner decision Q550, A on Q536 a–f. One track thickness in field.border.rest with the selected part and the thumb in neutral ink; the thumb on the track with no ring; a 0px header gap; labeled milestones in place of the end labels, off by default; a size axis (small, medium, large) for 30 members; a halo at hover and press.',
       '2026-11 (#3398): the selected bar follows `interactive.neutral.indicator.rest`, the thumb\'s selection mark, so a brand\'s outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`.',
       '2026-12-08 (#5185, owner: one end treatment for range and single handles): a single bar rounds its start, where it begins the track, so its start matches the track\'s round end and a range\'s; every bar end that meets a thumb stays square. The rounded treatment was the owner\'s default; the def gave no reason for the square one. Built with `radiusEdges` start and end.',
+      '2026-12-19 (#5196): the track binds `track.fill`, 3:1 on every page surface, in place of `field.border.rest`.',
     ],
   },
 };

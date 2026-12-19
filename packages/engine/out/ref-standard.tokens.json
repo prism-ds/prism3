@@ -12143,6 +12143,54 @@
           }
         }
       },
+      "track": {
+        "fill": {
+          "$type": "color",
+          "$value": "{rsds.core.palette.neutral.500}",
+          "$description": "Control track — 3:1 on page surfaces and under its ink",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "rsds.core.palette.neutral.500",
+              "contrast": 3.33,
+              "against": "background.tertiary",
+              "min": 3,
+              "modes": {
+                "dark": {
+                  "$value": "{rsds.core.palette.neutral.500}",
+                  "aliasOf": "rsds.core.palette.neutral.500",
+                  "contrast": 3.45,
+                  "against": "background.tertiary",
+                  "min": 3
+                },
+                "hc-light": {
+                  "$value": "{rsds.core.palette.neutral.400}",
+                  "aliasOf": "rsds.core.palette.neutral.400",
+                  "contrast": 3.28,
+                  "against": "background.primary",
+                  "min": 3
+                },
+                "hc-dark": {
+                  "$value": "{rsds.core.palette.neutral.600}",
+                  "aliasOf": "rsds.core.palette.neutral.600",
+                  "contrast": 3.12,
+                  "against": "background.primary",
+                  "min": 3
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
+        }
+      },
       "inverse": {
         "background": {
           "primary": {

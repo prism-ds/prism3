@@ -16369,6 +16369,8 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
       'color/interactive/', 'color/inverse/interactive/',
       'color/disabled/', 'color/inverse/disabled/',
       'color/field/', 'color/inverse/field/',
+      // `color/track/` (#5196) — the control track, built like `field`; Ref Legacy's export defines no track var.
+      'color/track/',
       'color/inverse/text/', 'color/inverse/icon/',
       'color/veil/',
       // `color/glass/` (#2869) — Ref Legacy's export defines no glass var, so the prefix waives nothing real, as for veil.
@@ -22287,7 +22289,7 @@ arm: {
       ok(thumbDef.id === '_slider-thumb' && sliderDef.composition?.composesWith?.includes('_slider-thumb'),
         `#2669 Q349 the thumb is used only inside the Slider, so its id takes the _ prefix (${thumbDef.id})`);
 
-      // (2) Q550 a / e: the track. One thickness per size (2 / 4 / 6px) in field.border.rest across the control, the
+      // (2) Q550 a / e: the track. One thickness per size (2 / 4 / 6px) in track.fill (#5196) across the control, the
       // selected bar at the same thickness in neutral ink, square-ended so it meets the disc, in a 44px control row at every
       // size. Single: [bar, thumb, spaceEnd]; range: [spaceStart, thumbMin, bar, thumb, spaceEnd]. Neither paint moves with
       // the state. Q550 f: disabled dims the bar with the thumb (disabled.icon) and the track to disabled.fill.
@@ -22299,7 +22301,7 @@ arm: {
         const control = findIn(m.root, 'control'), track = findIn(m.root, 'track'), bar = findIn(m.root, 'bar');
         const dis = state === 'disabled';
         if (control?.bound?.height !== 'size/md/min-height') trackOff.push(`${size}/${type}/${state}: control height ${String(control?.bound?.height)}`);
-        if (track?.bound?.height !== TRACK[size] || track?.paints?.fills !== (dis ? 'color/disabled/fill' : 'color/field/border/rest')) trackOff.push(`${size}/${type}/${state}: track ${String(track?.bound?.height)} ${String(track?.paints?.fills)}`);
+        if (track?.bound?.height !== TRACK[size] || track?.paints?.fills !== (dis ? 'color/disabled/fill' : 'color/track/fill')) trackOff.push(`${size}/${type}/${state}: track ${String(track?.bound?.height)} ${String(track?.paints?.fills)}`);
         // #5185 (owner, 2026-12-08: one end treatment): a single bar begins the track, so its start corners take the
         // track's round end; every end that meets a thumb is square. Range starts at the minimum thumb, so square.
         const START = type === 'single' ? 'radius/round' : 'radius/none';
@@ -22312,7 +22314,7 @@ arm: {
         if (!['bar', 'spaceEnd', ...(type === 'range' ? ['spaceStart'] : [])].every((n) => findIn(m.root, n)?.layoutGrow === 1)) trackOff.push(`${size}/${type}/${state}: a segment does not grow`);
       }
       ok(trackOff.length === 0,
-        `#2669 Q550 a / e the track: one thickness per size (border-width/thick, heavy, x-heavy) in color/field/border/rest, the bar at the same thickness in color/interactive/neutral/indicator/rest (the thumb's mark, #3398 A), round at a single bar's start and square where it meets a thumb (#5185), growing segments around the thumbs in a size/md/min-height control row at every size, disabled track color/disabled/fill and bar color/disabled/icon (${trackOff.length} off — ${trackOff.slice(0, 3).join('; ') || 'none'})`);
+        `#2669 Q550 a / e the track: one thickness per size (border-width/thick, heavy, x-heavy) in color/track/fill (#5196), the bar at the same thickness in color/interactive/neutral/indicator/rest (the thumb's mark, #3398 A), round at a single bar's start and square where it meets a thumb (#5185), growing segments around the thumbs in a size/md/min-height control row at every size, disabled track color/disabled/fill and bar color/disabled/icon (${trackOff.length} off — ${trackOff.slice(0, 3).join('; ') || 'none'})`);
 
       // Q550 e, in pixels: the three track rungs above resolve to 2 / 4 / 6px in the emitted tree of every corpus brand.
       // The arm above pins which rung each size binds; this pins what the rung is worth, so a regenerated 5px x-heavy
@@ -22330,6 +22332,55 @@ arm: {
       }
       ok(trackPxOff.length === 0,
         `#2669 Q550 e the track widths: border-width thick, heavy and x-heavy resolve to 2, 4 and 6px in all five corpus brands (${trackPxOff.length} off — ${trackPxOff.slice(0, 3).join('; ') || 'none'})`);
+
+      // #5196 (owner, 2026-12-19, family A, one name): THE RAIL BINDS THE CONTROL TRACK, a fill role of its own, not
+      // `field.border.rest` (a border token in a fill slot, under 3:1 on `background.tertiary`). The expected binding is a
+      // literal typed from the decision. MUTATION: bind `fill` back to `color.field.border.rest` and this arm fails by name
+      // (the track arm above fails too, on the projected paint).
+      ok(sliderDef.tokens['fill'] === 'color.track.fill',
+        `#5196 slider rail: the track binds color.track.fill, the control track, never a border token (got ${String(sliderDef.tokens['fill'])})`);
+      // ...and the control track holds its contract in every brand and mode, measured from the EMITTED DTCG (docs/34): the
+      // floor is the owner's number typed here, never the role's own `min` or `ratio`, and the cell count is the corpus's
+      // 22, typed, so a brand or mode that drops out cannot pass by absence. Four pairs per cell: the track against each
+      // page surface step, and the rest ink that rides it (the slider's bar and thumb) against the track. Hover and pressed
+      // thumbs are momentary and carry no floor on the track (owner Q3 A), so they are not measured here.
+      // MUTATION: pick the track one step lighter in one mode and this arm fails naming the brand, mode and pair.
+      {
+        const RAIL_FLOOR = 3, RAIL_CELLS = 22;
+        const railMiss: string[] = [];
+        let railCells = 0;
+        const rgbIn = (v: string): RGB => {
+          const m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/.exec(v);
+          if (m) return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]) };
+          return hexToRgb(v.slice(0, 7));
+        };
+        for (const b of ['aurora', 'harbor', 'ref-legacy', 'prism3', 'ref-standard']) {
+          const tree = JSON.parse(readFileSync(resolve(HERE, `out/${b}.tokens.json`), 'utf8'));
+          const ns = Object.keys(tree).find((k) => !k.startsWith('$'))!;
+          const nodeAt = (path: string): any => path.split('.').reduce((o: any, k) => o?.[k], tree);
+          const valueAt = (path: string, mode: string, depth = 0): string => {
+            const n = nodeAt(path);
+            if (!n || depth > 12) throw new Error(`#5196: ${b} ${path} unresolved`);
+            const v = (mode === 'light' ? undefined : n.$extensions?.prism3?.modes?.[mode]?.$value) ?? n.$value;
+            return typeof v === 'string' && v.startsWith('{') ? valueAt(v.slice(1, -1), mode, depth + 1) : v;
+          };
+          const modesOf = (p: string) => Object.keys(nodeAt(`${ns}.color.${p}`)?.$extensions?.prism3?.modes ?? {});
+          const modes = [...new Set(['light', ...modesOf('background.primary'), ...modesOf('track.fill')])];
+          for (const mode of modes) {
+            if (!nodeAt(`${ns}.color.track.fill`)) { railMiss.push(`${b}: no color.track.fill`); break; }
+            railCells++;
+            const track = rgbIn(valueAt(`${ns}.color.track.fill`, mode));
+            for (const g of ['background.primary', 'background.secondary', 'background.tertiary']) {
+              const r = contrast(track, rgbIn(valueAt(`${ns}.color.${g}`, mode)));
+              if (r < RAIL_FLOOR) railMiss.push(`${b}/${mode} track.fill vs ${g} ${r.toFixed(2)}`);
+            }
+            const ink = contrast(rgbIn(valueAt(`${ns}.color.interactive.neutral.indicator.rest`, mode)), track);
+            if (ink < RAIL_FLOOR) railMiss.push(`${b}/${mode} interactive.neutral.indicator.rest on track.fill ${ink.toFixed(2)}`);
+          }
+        }
+        ok(railCells === RAIL_CELLS && railMiss.length === 0,
+          `#5196 control track contrast: color.track.fill clears ${RAIL_FLOOR}:1 against background.primary, .secondary and .tertiary, and interactive.neutral.indicator.rest clears ${RAIL_FLOOR}:1 on it, in ${railCells} of ${RAIL_CELLS} brand×mode cells — misses: ${railMiss.slice(0, 4).join('; ') || 'none'}`);
+      }
 
       // (3) Call 2 A: the state shows on one thumb. The thumb of a single value, and the maximum thumb of a range, nest
       // Slider.Thumb at the member's state; the minimum thumb stays at rest, except disabled. Q550 e: both at the
@@ -40429,7 +40480,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
       ok(stale.length === 0, `#3336 ${m.mode}: no role aliases brand-neutral${stale.length ? ` — ${stale.slice(0, 5).join(', ')}${stale.length > 5 ? ` and ${stale.length - 5} more` : ''}` : ''}`);
       // (c)
       const { checked, broken } = contracts(roles);
-      ok(checked.length === 214 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 214: #2750 rates the two disabled borders, and #5185 slice B leaves the twenty subtle inks off)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
+      ok(checked.length === 215 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 215: #2750 rates the two disabled borders, #5185 slice B leaves the twenty subtle inks off, and #5196 adds the control track)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
       // (d)
       const b = roles['interactive.primary.border.rest'];
       ok(!!b && b.hex === '#8f8d8d' && /\.palette\.neutral\.400$/.test(b.path) && Math.abs(b.ratio - 3.30) < 0.005 && b.min === 3 && b.against === 'background.primary',
@@ -42997,7 +43048,7 @@ arm: {
 {
   const EXPECTED_FAMILY_ORDER = [
     'background', 'foreground', 'text', 'border', 'icon', 'interactive',
-    'disabled', 'scrim', 'glass', 'veil', 'field', 'inverse',
+    'disabled', 'scrim', 'glass', 'veil', 'field', 'track', 'inverse',   // `track` (#5196) beside `field`, the group it is built like
   ];
 
   // ---- (a) THE DTCG SIDE: object-key insertion order, read off the committed tree ----
@@ -43138,7 +43189,8 @@ arm: {
     ok(firstDiff < 0 && mirrored.length === inv.size,
       `#2860 ${brand}: inverse mirrors default — same keys in the same order, minus the groups with no inverse${firstDiff >= 0 ? ` — FIRST DIFFERENCE at inverse.${strip(invLeaves)[firstDiff]} (default order puts ${mirrored[firstDiff]} there)` : ''}`);
     const noInverse = Object.keys(roles).filter((g) => !(g in inverse));
-    ok(noInverse.join() === 'scrim,glass,veil', `#2860 ${brand}: the families without an inverse are exactly scrim, glass and veil (got ${noInverse.join(', ')})`);
+    // `track` (#5196): the control track's only binder, the slider, has no inverse variant (`inverse-coverage.ts`).
+    ok(noInverse.join() === 'scrim,glass,veil,track', `#2860 ${brand}: the families without an inverse are exactly scrim, glass, veil and track (got ${noInverse.join(', ')})`);
 
     // Design-UX order, not alphabetical: a literal spot-check per axis that an alphabetical sort breaks.
     const at = (k: string): number => def.indexOf(k);
@@ -44485,11 +44537,13 @@ arm: {
     `#4171 a pale (l 0.92) and a deep (l 0.15) primary both hold every mode contract (${pale.pass}/${pale.of}, ${deep.pass}/${deep.of})`);
   ok(tint.pass < tint.of, `#4171 a page tinted to step 300 fails a mode contract (${tint.pass}/${tint.of})`);
   // Dark runs the other way (#4273 review): a dark page tinted UP the ramp fails, and the fix is toward black (a higher
-  // step), not toward white. Measured: base 600 fails, 500 fails more, 800 holds every contract.
+  // step), not toward white. Measured: base 600 fails, 500 fails more, 900 holds every contract. It was 800 until the
+  // control track (#5196): on a page at 800 no neutral step clears 3:1 on `background.tertiary` and under the rest ink
+  // both (400 is 2.98 on tertiary, 350 is 2.62 under the ink), so the track warns there; one step darker it holds.
   const dark = (step: number) => contracts({ id: `dark${step}4171`, primary: { l: 0.5, c: 0.18, h: 285 }, ...base, surfaces: { dark: { base: step } } });
-  const d500 = dark(500), d600 = dark(600), d800 = dark(800);
-  ok(d600.pass < d600.of && d500.pass < d600.pass && d800.pass === d800.of,
-    `#4171 a dark page tinted toward white fails more the further it goes, and toward black holds (500: ${d500.pass}/${d500.of}, 600: ${d600.pass}/${d600.of}, 800: ${d800.pass}/${d800.of})`);
+  const d500 = dark(500), d600 = dark(600), d900 = dark(900);
+  ok(d600.pass < d600.of && d500.pass < d600.pass && d900.pass === d900.of,
+    `#4171 a dark page tinted toward white fails more the further it goes, and toward black holds (500: ${d500.pass}/${d500.of}, 600: ${d600.pass}/${d600.of}, 900: ${d900.pass}/${d900.of})`);
   const theme = readFileSync(resolve(HERE, '../../skills/prism3-theme/SKILL.md'), 'utf8');
   const exit1 = theme.slice(theme.indexOf('**Exit 1**'), theme.indexOf('\n\n', theme.indexOf('**Exit 1**')));
   ok(exit1.length > 0 && /`surfaces`/.test(exit1) && /`floorStep`/.test(exit1),
