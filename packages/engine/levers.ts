@@ -90,7 +90,7 @@ export const leverManifest: Lever[] = [
   // #5534: DRAFT wording (labels, tips, descriptions) until the owner sees it on screen. The decided name is `pins`.
   { key: 'primaryPins', group: 'color', kind: 'value', label: 'Add a color', control: 'list', itemLabel: 'color (OKLCH or hex)',
     tip: 'Up to 3 more colors kept exactly in the primary palette, each at its nearest step.',
-    description: 'Optional. Up to 3 more exact colors in the primary palette, beside `primary`. Each is placed at the step nearest its CIE L* and the ramp bends through it. A color the palette cannot place (too far from its hue, on a step another color holds, out of order, on 500 outside the contrast pivot, or near white or black) is refused with the reason, never moved.' },
+    description: 'Optional. Up to 3 more exact colors in the primary palette, beside `primary`. Each takes the step nearest its CIE L*. One the palette cannot place is refused with the reason, never moved.' },
   { key: 'neutral.hue', group: 'color', kind: 'value', label: 'Neutral hue', control: 'slider', required: true, min: 0, max: 360, step: 1, unit: '°',
     tip: 'The hue the grays lean toward, to tie them to the brand.',
     description: 'Hue the grays lean toward (a small chroma tints them to the brand for cohesion).' },
@@ -99,13 +99,13 @@ export const leverManifest: Lever[] = [
     description: 'Peak neutral chroma (~0.004–0.02); tapers to near-0 at the ramp ends. 0 = pure gray.' },
   { key: 'neutral.anchor', group: 'color', kind: 'value', label: 'Pin a neutral', control: 'color',
     tip: 'A brand gray, kept exactly. The other grays are built around it.',
-    description: 'Optional. A pre-defined brand gray, pinned verbatim at its lightness step; the ramp is built around it (hue/chroma from the anchor) instead of the cast. Set for a client that ships their own neutral; omit to derive from hue + chroma. For more than one gray, add the others with `neutral.pins`.' },
+    description: 'Optional. A pre-defined brand gray, pinned verbatim at its lightness step; the ramp is built around it (hue/chroma from the anchor) instead of the cast. Set for a client that ships their own neutral; omit to derive from hue + chroma. More grays go in `neutral.pins`.' },
   { key: 'neutral.pins', group: 'color', kind: 'value', label: 'Add a color', control: 'list', itemLabel: 'gray (OKLCH or hex)',
     tip: 'Up to 3 more grays kept exactly in the neutral palette, each at its nearest step.',
-    description: 'Optional. Up to 3 more exact grays in the neutral palette, beside `neutral.anchor`. Each is placed at the step nearest its CIE L* and the ramp bends through it. Warm and cool grays share one ramp, so its undertone changes from step to step; a separate neutral-looking palette is a `brandColors` entry. A gray the palette cannot place is refused with the reason, never moved.' },
+    description: 'Optional. Up to 3 more exact grays in the neutral palette. Each takes the step nearest its CIE L*. Warm and cool grays share one ramp, so its undertone shifts by step. One the palette cannot place is refused with the reason, never moved.' },
   { key: 'brandColors', group: 'color', kind: 'value', label: 'Additional brand colors', control: 'list', itemLabel: 'brand color (a name and an OKLCH color)',
     tip: 'Secondary and accent colors. Each gets its own shades and can make a button set.',
-    description: 'Secondary / tertiary / accents — any number; each becomes its own ramp and can drive actions. An entry takes `pins` (up to 3 more exact colors in that palette), as `primaryPins` does for primary.' },
+    description: 'Secondary / tertiary / accents — any number; each becomes its own ramp and can drive actions. An entry takes `pins`, as `primaryPins` does.' },
   // #3365 — the description is a DRAFT for the owner (Q3365.1 on the build PR): it names neutral, which the Studio and
   // the plugin now offer, and says what choosing it leaves alone (held by test.ts's #3365 block).
   { key: 'actionPalette', group: 'color', kind: 'value', label: 'Action palette', control: 'palette-ref', default: 'primary',

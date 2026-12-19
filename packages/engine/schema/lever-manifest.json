@@ -50,7 +50,7 @@
       "control": "list",
       "itemLabel": "color (OKLCH or hex)",
       "tip": "Up to 3 more colors kept exactly in the primary palette, each at its nearest step.",
-      "description": "Optional. Up to 3 more exact colors in the primary palette, beside `primary`. Each is placed at the step nearest its CIE L* and the ramp bends through it. A color the palette cannot place (too far from its hue, on a step another color holds, out of order, on 500 outside the contrast pivot, or near white or black) is refused with the reason, never moved."
+      "description": "Optional. Up to 3 more exact colors in the primary palette, beside `primary`. Each takes the step nearest its CIE L*. One the palette cannot place is refused with the reason, never moved."
     },
     {
       "key": "neutral.hue",
@@ -96,7 +96,7 @@
       "label": "Pin a neutral",
       "control": "color",
       "tip": "A brand gray, kept exactly. The other grays are built around it.",
-      "description": "Optional. A pre-defined brand gray, pinned verbatim at its lightness step; the ramp is built around it (hue/chroma from the anchor) instead of the cast. Set for a client that ships their own neutral; omit to derive from hue + chroma. For more than one gray, add the others with `neutral.pins`."
+      "description": "Optional. A pre-defined brand gray, pinned verbatim at its lightness step; the ramp is built around it (hue/chroma from the anchor) instead of the cast. Set for a client that ships their own neutral; omit to derive from hue + chroma. More grays go in `neutral.pins`."
     },
     {
       "key": "neutral.pins",
@@ -106,7 +106,7 @@
       "control": "list",
       "itemLabel": "gray (OKLCH or hex)",
       "tip": "Up to 3 more grays kept exactly in the neutral palette, each at its nearest step.",
-      "description": "Optional. Up to 3 more exact grays in the neutral palette, beside `neutral.anchor`. Each is placed at the step nearest its CIE L* and the ramp bends through it. Warm and cool grays share one ramp, so its undertone changes from step to step; a separate neutral-looking palette is a `brandColors` entry. A gray the palette cannot place is refused with the reason, never moved."
+      "description": "Optional. Up to 3 more exact grays in the neutral palette. Each takes the step nearest its CIE L*. Warm and cool grays share one ramp, so its undertone shifts by step. One the palette cannot place is refused with the reason, never moved."
     },
     {
       "key": "brandColors",
@@ -116,7 +116,7 @@
       "control": "list",
       "itemLabel": "brand color (a name and an OKLCH color)",
       "tip": "Secondary and accent colors. Each gets its own shades and can make a button set.",
-      "description": "Secondary / tertiary / accents — any number; each becomes its own ramp and can drive actions. An entry takes `pins` (up to 3 more exact colors in that palette), as `primaryPins` does for primary."
+      "description": "Secondary / tertiary / accents — any number; each becomes its own ramp and can drive actions. An entry takes `pins`, as `primaryPins` does."
     },
     {
       "key": "actionPalette",
