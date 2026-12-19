@@ -72,7 +72,7 @@ const FIELDS: Record<string, Seed | Seed[] | string> = {
   modes: { seed: () => {} },            // the fixture ships dark
   customModes: { seed: () => {} },      // the fixture's `promo`
   brandColors: { seed: () => {} },      // the fixture's `acc`
-  primary: 'a color', neutral: 'a color', status: 'keyed by status role, valued by color',
+  primary: 'a color', primaryPins: 'colors (#5534)', neutral: 'a color', status: 'keyed by status role, valued by color',
   actionPalette: { confirms: 1, seed: (b) => { b.actionPalette = 'acc'; delete b.interactivePalettes; } },
   linkPalette: { confirms: 1, seed: (b) => { b.linkPalette = 'acc'; } },
   roleColors: { confirms: 1, seed: (b) => { b.roleColors = { success: 'acc' }; } },
