@@ -16,7 +16,7 @@
  * and "it resolves to the pick" is the engine's own `resolveAllModes`, never the module's opinion of itself.
  * A cleared edit is held against the brand as it was loaded, serialized, so pruning is checked byte for byte.
  */
-import { brandTheme, type BrandInput, resolveAllModes } from '@prism3/engine';
+import { brandTheme, type BrandInput, resolveAllModes, parseDesignMd, toDesignMd, leverManifest } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as I from './src/state/interactive-input';
@@ -180,6 +180,31 @@ reset();
 I.setLever('outlineInteraction', 'solid-tint');
 I.setLever('disabledMin', 3.5);
 ok(store.brandState.outlineInteraction === 'solid-tint' && store.brandState.disabledMin === 3.5 && takes(), 'setLever writes the lever at its key');
+// #3346 PR 2b (owner E4 A, E7 A; key P1 A): Outline edge. Typed literals: the key `interactiveBorder`, the option
+// values bold and subtle, the default bold. The control reads `brandState.interactiveBorder` (or the manifest's default)
+// and writes that one key; the engine's own `resolveAllModes` shows the write is live; design.md carries it.
+const edge = (): unknown => (store.brandState as Record<string, unknown>).interactiveBorder;
+const ruleOf = (m: string): string | undefined => resolvedStep('interactive.neutral.border.rest', m);
+reset();
+const L_EDGE = leverManifest.find((l) => l.key === 'interactiveBorder');
+ok(!!L_EDGE && L_EDGE.label === 'Outline edge' && L_EDGE.default === 'bold' && L_EDGE.options?.map((o) => `${o.value}:${o.label}`).join() === 'bold:Bold,subtle:Subtle',
+  `#3346 E7 A: the manifest holds Outline edge, bold:Bold and subtle:Subtle, default bold (${JSON.stringify(L_EDGE && [L_EDGE.label, L_EDGE.default])})`);
+ok(edge() === undefined && ruleOf('light') === '950', `#3346 E4 A: an unset brand is Bold, the neutral edge on its label's step, 950 (read ${ruleOf('light')})`);
+I.setLever('interactiveBorder', 'subtle');
+ok(edge() === 'subtle' && JSON.stringify({ ...store.brandState, interactiveBorder: undefined }) === JSON.stringify({ ...prism3, interactiveBorder: undefined }) && takes(),
+  `#3346: choosing Subtle writes interactiveBorder "subtle" and nothing else (${JSON.stringify(edge())})`);
+store.rebuild();
+ok(ruleOf('light') === '450', `#3346: the engine resolves the Subtle neutral edge to 450 in light (read ${ruleOf('light')})`);
+{
+  const back = parseDesignMd(toDesignMd(structuredClone(store.brandState) as BrandInput)).input as Record<string, unknown>;
+  ok(back.interactiveBorder === 'subtle', `#3346: Subtle survives a design.md round-trip (read ${JSON.stringify(back.interactiveBorder)})`);
+}
+I.setLever('interactiveBorder', 'bold');
+ok(edge() === 'bold' && takes(), `#3346: choosing Bold writes interactiveBorder "bold" (${JSON.stringify(edge())})`);
+store.rebuild();
+ok(ruleOf('light') === '950', `#3346: and the neutral edge is back on its label's step (read ${ruleOf('light')})`);
+reset();
+
 reset();
 I.writeInteractiveRow('light', row('interactive.primary.text.hover'), '900');
 store.rebuild();
