@@ -30403,8 +30403,8 @@ arm: {
         // #1354 moved switch's painted `track` to `switch-control`, the same way #1226 moved checkbox's
         // box — so the border-width binding lives on the ATOM now, and `atRoot: true` because `track` IS
         // the atom's anatomy root (the member frame itself). The switch ROW nests it and paints no box.
-        // `expectUnstroked` because its `on` track is filled with no border.
-        { def: switchControl, part: 'track', want: 'V:border-width/thick', atRoot: true, opts: {}, expectUnstroked: true },
+        // `expectUnstroked` because its `on` track is filled with no border. 1px since #5472 (owner, 2026-12-18); it was `thick`.
+        { def: switchControl, part: 'track', want: 'V:border-width/hairline', atRoot: true, opts: {}, expectUnstroked: true },
         // …with the swap target NOMINATED, which the three controls need no equivalent of: button is
         // the only def here with `swap` slots, and an un-nominated one pastes as a placeholder and reports
         // four misses — real, correct, and nothing to do with the stroke this block is about.
@@ -40278,11 +40278,12 @@ arm: {
     && sc.tokens['on.icon'] !== sc.tokens['on.indicator'],
     `#1354 each glyph's ink is its own selection's TRACK fill (the inverse of the thumb) — on.icon=${sc.tokens['on.icon']} vs on.fill=${sc.tokens['on.fill']}; off.icon=${sc.tokens['off.icon']} vs off.fill=${sc.tokens['off.fill']}; and distinct from the thumb it sits on (on.indicator=${sc.tokens['on.indicator']})`);
 
-  // (4) THE PRISM 2 TRACK STYLING, read off the PROJECTED PLAN's bound variables: a 2px inside border
-  // (`border-width/thick`, Prism 2's strokeWeight 2) and a full pill (`radius/round`, its cornerRadius 999).
+  // (4) THE TRACK STYLING, read off the PROJECTED PLAN's bound variables: a 1px inside border
+  // (`border-width/hairline`; Prism 2 drew 2px, and the owner moved it to 1px on 2026-12-18, #5472) and a full pill
+  // (`radius/round`, its cornerRadius 999).
   const trackVars = planBoundVars(figmaAnatomyPlan(sc, 'medium', { selection: 'off', status: 'default', state: 'rest' }).root);
-  ok(trackVars.includes('border-width/thick') && trackVars.includes('radius/round'),
-    `#1354 the track binds Prism 2's 2px inside border and full pill (${trackVars.filter((v) => v.startsWith('border-width') || v.startsWith('radius')).join(', ') || 'neither present'})`);
+  ok(trackVars.includes('border-width/hairline') && !trackVars.includes('border-width/thick') && trackVars.includes('radius/round'),
+    `#1354/#5472 the track binds a 1px inside border and full pill (${trackVars.filter((v) => v.startsWith('border-width') || v.startsWith('radius')).join(', ') || 'neither present'})`);
 
   // MUTATION-BY-NAME (docs/34): with the glyph parts removed from the atom, the projection carries NO thumb
   // glyph at either coordinate — so arm (3)'s presence arms gate the real parts rather than restating the
@@ -40736,6 +40737,53 @@ arm: {
     }
   ok(rows >= 40 && misses.length === 0,
     `#1354 / #1763 switch contrast: off border, off thumb, off glyph, on track, on thumb and on glyph clear 3:1 in all ${rows} brand×mode rows, dark included — misses: ${misses.join('; ') || 'none'}`);
+
+  // (4c) #5472 (owner, 2026-12-18): THE OFF STROKE AND THUMB RESPOND. Every expected binding is a literal typed here from
+  // the decision; ACTUAL is the def and the resolved roles (docs/34). MUTATION: bind the stroke back to
+  // `interactive.neutral.border.*`, drop `off.border.hover`, or bind the thumb to one constant and a named arm fails.
+  const five72 = [
+    ['off.fill', 'color.foreground.secondary'],
+    ['off.border', 'color.field.border.rest'],
+    ['off.border.hover', 'color.field.border.hover'],
+    ['off.border.pressed', 'color.field.border.hover'],   // the field border has no pressed role: pressed holds hover
+    ['off.indicator', 'color.interactive.neutral.indicator.rest'],
+    ['off.indicator.hover', 'color.interactive.neutral.indicator.hover'],
+    ['off.indicator.pressed', 'color.interactive.neutral.indicator.pressed'],
+    ['on.fill', 'color.interactive.primary.fill.selected'],
+    ['on.indicator', 'color.interactive.primary.on-fill'],
+    ['border-width', 'border-width.hairline'],
+  ] as const;
+  const off5472 = five72.filter(([k, want]) => sc.tokens[k] !== want).map(([k, want]) => `${k}: ${sc.tokens[k] ?? 'unbound'} (want ${want})`);
+  ok(off5472.length === 0,
+    `#5472 switch: the off stroke is 1px field.border.rest/hover (pressed holds hover), the off thumb binds neutral.indicator.rest/hover/pressed, the on pair and the off track are unchanged (${off5472.join('; ') || 'all ten bindings as ruled'})`);
+  ok(!['off.border.hover', 'off.border.pressed', 'off.border'].some((k) => /interactive\.neutral\.border/.test(sc.tokens[k] ?? '')),
+    `#5472 switch: no off stroke state binds interactive.neutral.border.* (the retired 2px rim)`);
+  {
+    const flat: string[] = [], lowRest: string[] = [], pressedOff: string[] = [];
+    let cells = 0;
+    for (const { id, theme } of [...corpus(), { id: 'prism3', theme: prism3 }]) {
+      for (const m of resolveAllModes(theme)) {
+        cells++;
+        const h = (key: string) => m.roles[role(key)]?.hex ?? '(missing)';
+        // Hover is a visible change, in the stroke and the thumb, in every brand and mode.
+        if (h('off.border.hover') === h('off.border')) flat.push(`${id} ${m.mode} stroke`);
+        if (h('off.indicator.hover') === h('off.indicator')) flat.push(`${id} ${m.mode} thumb hover`);
+        if (h('off.indicator.pressed') === h('off.indicator')) flat.push(`${id} ${m.mode} thumb pressed`);
+        // Pressed holds the hover stroke.
+        if (h('off.border.pressed') !== h('off.border.hover')) pressedOff.push(`${id} ${m.mode}`);
+        // The floor applies AT REST: the stroke against the page and the secondary surface, the thumb on the track.
+        // (`background.tertiary` is deliberately not asserted: the field border reads 2.78–2.92:1 on it in light and dark,
+        // a gap reported to the owner on #5472, not a number this gate accepts as a pass.)
+        for (const surf of ['background.primary', 'background.secondary'])
+          if (ratio(h('off.border'), m.roles[surf].hex) < 3) lowRest.push(`${id} ${m.mode} stroke/${surf} ${ratio(h('off.border'), m.roles[surf].hex)}`);
+        if (ratio(h('off.indicator'), h('off.fill')) < 3) lowRest.push(`${id} ${m.mode} thumb/track`);
+        if (ratio(h('on.indicator'), h('on.fill')) < 3) lowRest.push(`${id} ${m.mode} on thumb/track`);
+      }
+    }
+    ok(cells >= 40 && flat.length === 0, `#5472 switch: off hover and pressed are visible in ${cells} brand×mode cells — the stroke steps rest → hover and the thumb steps rest → hover → pressed (flat: ${flat.slice(0, 4).join('; ') || 'none'})`);
+    ok(pressedOff.length === 0, `#5472 switch: pressed holds the hover stroke in every cell (${pressedOff.slice(0, 4).join('; ') || 'none'})`);
+    ok(lowRest.length === 0, `#5472 switch: at rest the off stroke clears 3:1 on the page and the secondary surface, and both thumbs clear 3:1 on their tracks (misses: ${lowRest.slice(0, 4).join('; ') || 'none'})`);
+  }
   // THE DARK LITERALS (#1763). Measured 2026-09-29 once the fix landed; before it these read 2.32–2.62:1
   // everywhere but aurora. One row per corpus palette (the six minimal fixtures share one) plus prism3; the
   // Ref Legacy master theme ships light only. Switch: on thumb vs on track. Checkbox: checked mark vs checked box,
@@ -48707,6 +48755,131 @@ arm: {
   ok(defFields.length > 20 && unnamed.length === 0,
     `#4183 prism3-build-component: names every top-level ComponentDef field (${defFields.length} read; unnamed: ${unnamed.join(', ') || 'none'})`);
 }
+// ---- #3346 PR 2a (owner E2 A, E3 A, E4 A, E5 A; 2026-11-03): THE OUTLINE-EDGE SETTING, `interactiveBorder` ----
+// 'bold' (the default) keeps every outline edge on its label as resolved; 'subtle' moves ONLY the page band's resting
+// edge, `interactive.<c>.border.rest`, in light and dark, to the lightest step on the label's ramp that clears 3:1 on
+// the page, the card, the dialog and `background.secondary` (the destructive edge also on `background.tertiary`).
+// Every ground, floor and hex below is a literal typed from the decisions on #3346, never read off `modes.ts`
+// (docs/34 shape 1); the ratios are recomputed from the emitted hexes.
+{
+  type Roles = Record<string, { hex: string; path: string }>;
+  const FAM = ['primary', 'neutral', 'destructive'];
+  const ST = ['rest', 'hover', 'pressed'];
+  const NON_TEXT = 3;                                           // SC 1.4.11, light and dark
+  const GROUNDS = ['background.primary', 'foreground.primary', 'foreground.raised', 'background.secondary'];   // E2 A
+  const DESTRUCTIVE_GROUND = 'background.tertiary';            // the destructive edge's own ground (#1352)
+  const EDGE_REST = /^interactive\.[^.]+\.border\.rest$/;
+  const withoutKey = (input: BrandInput): BrandInput => { const { interactiveBorder: _drop, ...rest } = input as BrandInput & { interactiveBorder?: string }; return rest as BrandInput; };
+  const masterOv = (REF_LEGACY_MASTER as unknown as { overrides: { light: Record<string, unknown> } }).overrides.light;
+  // E4 A: the reference brand drops its hand-set resting edge and lets the setting pick it.
+  const masterMigrated = { ...REF_LEGACY_MASTER, overrides: { light: Object.fromEntries(Object.entries(masterOv).filter(([k]) => k !== 'interactive.primary.border.rest')) } } as BrandInput;
+  // The reference brand's committed seed (not an example brand: it emits no committed artifacts).
+  const refSeed = parseDesignMd(readFileSync(resolve(HERE, 'examples/ref-legacy-redesign.design.md'), 'utf8')).input as BrandInput;
+  const brands: [string, BrandInput][] = [
+    ...(['prism3', 'aurora', 'harbor'] as const).map((id) => [id, exampleBrands()[id] as BrandInput] as [string, BrandInput]),
+    ['ref-legacy-redesign', refSeed],
+    ['reference master (migrated)', masterMigrated],
+    ['reference master (migrated, 4 modes)', { ...masterMigrated, modes: ['light', 'dark', 'hc-light', 'hc-dark'] } as BrandInput],
+    ['prism3 (interactiveGround page)', { ...(exampleBrands()['prism3'] as BrandInput), interactiveGround: 'page' } as BrandInput],
+    // An extension column (`interactivePalettes`), so the arms reach every column `iBorder` serves, not only the built-ins.
+    ['prism3 (accent column)', { ...(exampleBrands()['prism3'] as BrandInput), interactivePalettes: [{ name: 'accent', palette: 'accent', anchorStep: 500 }] } as BrandInput],
+  ];
+  const resolved = (input: BrandInput, v?: 'bold' | 'subtle') => resolveAllModes(brandTheme(v ? { ...withoutKey(input), interactiveBorder: v } as BrandInput : withoutKey(input)));
+  const isHc = (mode: string) => mode.startsWith('hc-');
+  const r = (h: string) => hexToRgb(h);
+
+  // (1) THE DEFAULT IS BOLD (E4 A): an input with no `interactiveBorder` resolves byte-identically to 'bold', every role
+  // in every mode. MUTATION: default the setting to 'subtle' and this arm fails by name.
+  const defaultOff: string[] = [];
+  // (2) SUBTLE MOVES ONE ROLE PER FAMILY, NOWHERE ELSE (E5 A, Q1 revised A): between 'bold' and 'subtle' the only roles
+  // that differ are the page band's `interactive.<c>.border.rest` in light and dark. High contrast and the inverse band
+  // stay bold, hover and pressed stay on the label, and no selection mark (`indicator.*`) moves.
+  // MUTATIONS: let subtle apply in HC, or on the inverse band, or let `iIndicator` take the subtle step, and this fails.
+  const strayOff: string[] = [];
+  // (3) SUBTLE IS NOT A NO-OP: in every light and dark cell of every brand, each family's resting edge moves.
+  // MUTATION: return the ink from `subtleRest` and this fails by name.
+  const noopOff: string[] = [];
+  // (4) SUBTLE IS THE LIGHTEST STEP THAT PASSES (E2 A): the resting edge sits on its label's own ramp, clears 3 on each
+  // literal ground, the next lighter step on that ramp fails at least one, and the edge is never heavier than its label.
+  // Under `interactiveGround: 'page'` (#3339) the field border is measured on the page alone, and so is this edge.
+  // MUTATION: measure on the page alone in every brand → prism3 light picks a step under 3:1 on a surface, and this fails.
+  const stepOff: string[] = [];
+  let stepCells = 0;
+  for (const [id, input] of brands) {
+    const page = (input as { interactiveGround?: string }).interactiveGround === 'page';
+    const unset = resolved(input), bold = resolved(input, 'bold'), subtle = resolved(input, 'subtle');
+    const theme = brandTheme(input);
+    const steps = new Map(theme.palettes.map((p) => [p.palette, p.steps] as const));
+    bold.forEach((bm, i) => {
+      const um = unset[i]!, sm = subtle[i]!;
+      const br = bm.roles as Roles, ur = um.roles as Roles, sr = sm.roles as Roles;
+      for (const k of Object.keys(br)) if (ur[k]?.hex !== br[k]!.hex) defaultOff.push(`${id} ${bm.mode} ${k}: unset ${ur[k]?.hex}, bold ${br[k]!.hex}`);
+      for (const k of Object.keys(br)) if (sr[k]?.hex !== br[k]!.hex && (isHc(bm.mode) || !EDGE_REST.test(k))) strayOff.push(`${id} ${bm.mode} ${k}: bold ${br[k]!.hex}, subtle ${sr[k]?.hex}`);
+      if (isHc(bm.mode)) return;
+      // Every column the mode emits, read off the emitted keys, so an extension column is held like the built-ins.
+      const cols = Object.keys(sr).map((k) => /^interactive\.([^.]+)\.text\.rest$/.exec(k)?.[1]).filter((c): c is string => !!c);
+      if (!FAM.every((c) => cols.includes(c))) stepOff.push(`${id} ${bm.mode}: a built-in column is missing (${cols.join(', ')})`);
+      if (id.includes('accent column') && !cols.includes('accent')) stepOff.push(`${id} ${bm.mode}: the accent column is missing`);
+      for (const c of cols) {
+        const edge = sr[`interactive.${c}.border.rest`], label = sr[`interactive.${c}.text.rest`];
+        if (!edge || !label) continue;
+        stepCells++;
+        if (edge.hex === br[`interactive.${c}.border.rest`]!.hex) noopOff.push(`${id} ${bm.mode} ${c}: subtle ${edge.hex} = bold`);
+        const grounds = page ? ['background.primary'] : c === 'destructive' ? [...GROUNDS, DESTRUCTIVE_GROUND] : GROUNDS;
+        const clears = (h: string) => grounds.every((g) => contrast(r(h), r(sr[g]!.hex)) >= NON_TEXT);
+        const [pal, key] = [edge.path.slice(0, edge.path.lastIndexOf('.')), edge.path.slice(edge.path.lastIndexOf('.') + 1)];
+        const labelPal = label.path.slice(0, label.path.lastIndexOf('.'));
+        const ramp = [...(steps.get(pal.slice(pal.lastIndexOf('.') + 1)) ?? [])].sort((a, b) => a.num - b.num);
+        const at = ramp.findIndex((s) => s.key === key);
+        const light = luminance(r(sr['background.primary']!.hex)) > 0.5;
+        // A light page: the lighter neighbor is the lower step; a dark page, the higher.
+        const lighter = at < 0 ? undefined : ramp[at + (light ? -1 : 1)];
+        const where = `${id} ${bm.mode} ${c} (${edge.path.split('.').slice(-2).join('.')} ${edge.hex})`;
+        if (pal !== labelPal) stepOff.push(`${where}: off its label's ramp (${labelPal})`);
+        else if (at < 0) stepOff.push(`${where}: not a ramp step`);
+        else if (!clears(edge.hex)) stepOff.push(`${where}: under ${NON_TEXT}:1 on ${grounds.find((g) => contrast(r(edge.hex), r(sr[g]!.hex)) < NON_TEXT)}`);
+        else if (lighter && clears(hex(lighter.rgb))) stepOff.push(`${where}: the lighter ${lighter.key} also clears every ground`);
+        if (contrast(r(edge.hex), r(sr['background.primary']!.hex)) > contrast(r(label.hex), r(sr['background.primary']!.hex)) + 1e-9)
+          stepOff.push(`${where}: heavier than its label ${label.hex}`);
+      }
+    });
+  }
+  ok(defaultOff.length === 0, `#3346-E4 an unset outline edge is bold: every role in every brand and mode matches 'bold' (${defaultOff.length} off — ${defaultOff.slice(0, 3).join('; ') || 'none'})`);
+  ok(strayOff.length === 0, `#3346-E5 subtle moves only the page band's resting edge in light and dark: HC, the inverse band, hover, pressed and every selection mark stay bold (${strayOff.length} off — ${strayOff.slice(0, 3).join('; ') || 'none'})`);
+  ok(stepCells >= 30 && noopOff.length === 0, `#3346-E2 subtle is not a no-op: every family's resting edge moves in every light and dark cell (${stepCells} cells; ${noopOff.length} unmoved — ${noopOff.slice(0, 3).join('; ') || 'none'})`);
+  ok(stepCells >= 30 && stepOff.length === 0, `#3346-E2 subtle is the lightest step on the label's ramp that clears 3:1 on the page, card, dialog and background.secondary (destructive also on background.tertiary; the page alone under interactiveGround page), never heavier than the label (${stepCells} cells; ${stepOff.length} off — ${stepOff.slice(0, 3).join('; ') || 'none'})`);
+
+  // (5) THE LABEL OVERRIDE CARRIES TO THE BOLD EDGE, AND NEVER UNDOES THE SUBTLE ONE (E3 A, E2 A). The migrated reference
+  // master, light: its label overrides are brand-neutral 950 / 800 / 700. Bold: the edge is the label at every state.
+  // Subtle: the resting edge is brand-neutral 450 (#737b82), hover and pressed stay the label's, and the mark is the
+  // label at every state. The neutral resting edge is neutral 450 (#838181), the field border's own step.
+  // MUTATIONS: stop `withIndicatorTwins` carrying the label to `border` → the bold row falls back to the derived ink and
+  // fails by name; drop its `subtleRest` skip → the label's 950 overwrites the subtle rest and the subtle row fails.
+  const ml = (v: 'bold' | 'subtle') => resolved(masterMigrated, v)[0]!.roles as Roles;
+  const row = (rs: Roles, slot: string, c = 'primary') => ST.map((s) => rs[`interactive.${c}.${slot}.${s}`]?.hex.toLowerCase() ?? 'missing').join(' / ');
+  const mb = ml('bold'), ms = ml('subtle');
+  ok(row(mb, 'border') === '#0b0e10 / #292d31 / #3f4449',
+    `#3346-E3 reference master, bold: a label override carries to the edge, #0b0e10 / #292d31 / #3f4449 (got ${row(mb, 'border')})`);
+  ok(row(ms, 'border') === '#737b82 / #292d31 / #3f4449' && ms['interactive.neutral.border.rest']?.hex.toLowerCase() === '#838181' && ms['field.border.rest']?.hex.toLowerCase() === '#838181',
+    `#3346-E2 reference master, subtle: the primary edge is #737b82 at rest and the label's #292d31 / #3f4449 at hover and pressed; the neutral edge is #838181, the field border's step (got ${row(ms, 'border')}; neutral ${ms['interactive.neutral.border.rest']?.hex}; field ${ms['field.border.rest']?.hex})`);
+  ok(row(ms, 'indicator') === '#0b0e10 / #292d31 / #3f4449' && row(mb, 'indicator') === row(ms, 'indicator'),
+    `#3346-E1 reference master: the selection mark is the label under both settings, #0b0e10 / #292d31 / #3f4449 (bold ${row(mb, 'indicator')}; subtle ${row(ms, 'indicator')})`);
+
+  // (6) AN EXPLICIT EDGE OVERRIDE STILL WINS under subtle (an override is the brand's last word), and the reference
+  // brand's seed sets subtle (E4 A). MUTATION: drop `interactiveBorder: subtle` from the seed and the second arm fails.
+  const keptOv = resolved(REF_LEGACY_MASTER, 'subtle')[0]!.roles as Roles;
+  ok(keptOv['interactive.primary.border.rest']?.hex.toLowerCase() === '#8f959a',
+    `#3346-E4 an explicit resting-edge override wins under subtle: the unmigrated master keeps #8f959a (got ${keptOv['interactive.primary.border.rest']?.hex})`);
+  ok((refSeed as { interactiveBorder?: string }).interactiveBorder === 'subtle',
+    `#3346-E4 the reference brand's seed sets interactiveBorder: subtle (got ${(refSeed as { interactiveBorder?: string }).interactiveBorder})`);
+
+  // (7) THE INPUT IS VALIDATED by name, beside the other enum settings.
+  let refused = '';
+  try { brandTheme({ ...(exampleBrands()['prism3'] as BrandInput), interactiveBorder: 'loud' } as unknown as BrandInput); } catch (e) { refused = (e as Error).message; }
+  ok(/^interactiveBorder: "loud" is invalid — must be one of bold\/subtle$/.test(refused),
+    `#3346 interactiveBorder: an unknown value is refused by name (got ${refused || 'no error'})`);
+}
+
 // ---- #3346 (owner Q1 revised A, E1 A, E3 A; 2026-11-03): THE SELECTION MARK, `interactive.<c>.indicator.*` ----
 // A shape that marks a control as selected or on binds its own role, the bold value: the label's ink as RESOLVED,
 // overrides included. Every expectation below is a literal typed from the decision on #3346, never read off the defs,
@@ -48779,12 +48952,12 @@ arm: {
     ...STATES3.map((st, i) => ['tab-item', ['selected.fill', 'selected.fill.hover', 'selected.fill.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['radio-control', ['checked.border', 'checked.border.hover', 'checked.border.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['tag', ['selected.border', 'selected.border.hover', 'selected.border.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
-    ['switch-control', 'off.indicator', 'color.interactive.neutral.indicator.rest'],
+    ...STATES3.map((st, i) => ['switch-control', ['off.indicator', 'off.indicator.hover', 'off.indicator.pressed'][i], `color.interactive.neutral.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['_slider-thumb', ['indicator', 'indicator.hover', 'indicator.pressed'][i], `color.interactive.neutral.indicator.${st}`] as [string, string, string]),
   ];
   const bindOff = MARKS.filter(([id, key, want]) => componentDefs.find((d) => d.id === id)?.tokens[key] !== want)
     .map(([id, key, want]) => `${id} ${key}: ${componentDefs.find((d) => d.id === id)?.tokens[key] ?? 'unbound'} (want ${want})`);
-  ok(MARKS.length === 13 && bindOff.length === 0,
+  ok(MARKS.length === 15 && bindOff.length === 0,
     `#3346-E1 the five selection marks bind interactive.<c>.indicator.*: the tab's selected bar, the radio's checked ring, the tag's selected outline, the switch's off thumb and the slider's disc (${bindOff.length} off — ${bindOff.slice(0, 3).join('; ') || 'none'})`);
 
   // (4b) #3398 A (owner, 2026-11-18): THE THREE NEARBY BINDINGS, EACH KEY A LITERAL. The slider's selected bar is a mark

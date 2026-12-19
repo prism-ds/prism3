@@ -81,6 +81,7 @@
  * #3301, THE TEMPLATE STAND-IN (its own section at the end): every set, a usage panel beside each, the style guides and a
  * page per set, every node counting its host calls, and the strip, the member reads and the projections at open held to
  * the #3170 cadence (`open/strip-first`, `open/member-paced`, `open/print-paced`, `open/pass-light`, `open/hand-edits`).
+ * #3354: the Update check on the same stand-in projects each long set across turns (`check/target-paced`).
  *
  * #3189, CAPTURE BASELINE AND ADOPT on the same host, each over every def, driven through `ACTIONS` with an agent's sink
  * (both are agent commands): `capture/no-walk`, `adopt/no-walk` (no whole-file search, one page a turn at most),
@@ -1214,6 +1215,35 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   ok(vKept === tsets.length && !!vSecond.msg && vSet(vFirst.msg) !== vSet(vFresh.msg) && text(vSecond.msg) === text(vFresh.msg),
     `check/values: a variable's value edited between two checks, with no document change, is in the second check's answer, as a fresh read gives it (${vKept} kept; ${vDef} ${vSet(vFirst.msg) === vSet(vFresh.msg) ? 'did not move' : 'moved'}; second ${text(vSecond.msg) === text(vFresh.msg) ? 'same as fresh' : 'differs from fresh'})`);
   standVars.length = 0;
+  // #3354: THE CHECK PROJECTS ITS TARGETS A MEMBER AT A TIME. `checkSets` projects every target's plans (`updateTargets`)
+  // before its paced read starts. It handed the thread back between sets, but never inside one, so a set's whole
+  // projection ran in one turn: Button's 576 members, the template's whole projection 766 ms in Node (#3313). Run here on
+  // the test's clock (the wall clock, plus `TICK_MS` per reading of it), so a set long enough to cross `PACE_MS` crosses
+  // it on any machine. Turns are the test's own (`turnNo`); `main.ts` says only which target it finished (`target`).
+  //   · `check/target-paced`: each set of `LONG` members or more is projected across turns: at least two turns pass
+  //     between the target before it (or the request) and its own end. Without the fix at most one does: the hand-back
+  //     between sets. `LONG` is two `PACE_MS` (50 ms) of the test's clock at one reading per member (`TICK_MS`), so the
+  //     pacer hands back twice inside such a set whatever is left over from the set before; a set just over `BIG` may
+  //     cross `PACE_MS` once. Mutation: the projection's per-member tick dropped (`figmaAnatomySet` in one go again) →
+  //     `check/target-paced`.
+  {
+    const LONG = 400;
+    const bigs = tdefs.filter((d) => membersOf.get(d.id)! >= LONG && !d.figmaProperties!.emitAsComponents).map((d) => d.id);
+    const wall2 = Date.now;
+    let reads2 = 0;
+    Date.now = () => wall2() + (++reads2) * TICK_MS;
+    const mark = tlog.length;
+    const sentTurn = turnNo;
+    let r: Awaited<ReturnType<typeof checkOf>>;
+    try { r = await checkOf(); } finally { Date.now = wall2; }
+    const ends = tlog.slice(mark).filter((t) => t.stage === 'target');
+    const spans = bigs.map((id) => {
+      const i = ends.findIndex((t) => t.def === id);
+      return { id, span: i < 0 ? -1 : ends[i].turn - (i === 0 ? sentTurn : ends[i - 1].turn) };
+    });
+    ok(!!r.msg && ends.length === tdefs.length && ['button', 'button-destructive', 'button-neutral'].every((id) => bigs.includes(id)) && spans.every((x) => x.span >= 2),
+      `check/target-paced: the Update check projects each set of ${LONG} members or more across turns, never in one (${spans.map((x) => `${x.id} ${x.span < 0 ? 'not projected' : `${x.span} turns`}`).join(', ')}; ${ends.length} of ${tdefs.length} targets)`);
+  }
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

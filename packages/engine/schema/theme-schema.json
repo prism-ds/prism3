@@ -328,6 +328,12 @@
       "default": "floor",
       "description": "The darkest ground the brand's controls may sit on. 'floor' (default): every interactive contrast check (the interactive fills, disabled text and icon, field borders, the destructive outline and the field status borders) is measured on the contrast floor, `background.secondary` unless `floorStep` moves it. 'page': they are measured on `background.primary` (on the inverse band, `inverse.background.primary`), so they run as light as the page allows and may fall below their bar on `background.secondary`. The brand commits to no controls there, or on a card on that step. 'page' applies in light and dark; high contrast keeps the floor. No token name changes."
     },
+    "interactiveBorder": {
+      "type": "string",
+      "enum": ["bold", "subtle"],
+      "default": "bold",
+      "description": "How strongly an outline control's edge (`interactive.<c>.border.rest`) shows at rest. 'bold' (default): the edge matches its label as resolved, overrides included. 'subtle': the lightest step of the label's own color that still clears 3:1 on every surface a control can sit on (the page, the card, the dialog and `background.secondary`; the destructive edge on its own ground). Hover and pressed match the label under both. Light and dark only, on the page band: high contrast and the inverse band stay bold. Selection marks (`interactive.<c>.indicator.*`) never move with it. No token name changes."
+    },
     "glassRoles": {
       "type": "object",
       "description": "Brand-added glass roles: `color.glass.<name>`, each a translucent fill beside the shipped `color.glass.surface` (white or black glass). The key is the role name, lower-case kebab-case, never `surface`. Each names exactly one color source, `role` (a semantic role whose palette color is read per mode, such as `foreground.primary`, the card ground) or `palette` (one palette color, such as `neutral.050`, `white` or `black`), plus `alpha`, a whole percent from 1 to 99. The engine emits it as a palette alpha step, so a Figma fill bound to it stays translucent. Brand-dependent: never part of the guaranteed token names.",

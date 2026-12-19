@@ -510,7 +510,7 @@
     },
     "switch-control": {
       "members": 40,
-      "sha256": "d6660811c13c098933b08029fd7a7cb179b6713707e159118adec31dfe924b2e",
+      "sha256": "d38fa738e5787997610c21b06772980fadb23727099d689b8e4f2ffab5a281a8",
       "properties": [
         "state icon:BOOLEAN"
       ]

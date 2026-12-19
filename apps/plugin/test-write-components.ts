@@ -3290,9 +3290,11 @@ ok(unbound.every((n) => weightOf(n) === null && n.strokeWeight === 1),
 // weight, not a house border weight, and an "every bordered part gets 2px" sweep — the likely next edit —
 // must not pass here silently. Asserted at the bottom of this block.
 const borderRows = [...cb.rows, ...rb.rows, ...sw.rows];
-const misweighted = borderRows.filter((r) => r.weight !== 'border-width/thick');
+// The switch's track is 1px (`border-width/hairline`) since #5472 (owner, 2026-12-18); the checkbox and the radio stay on `thick`.
+const wantWeight = (r: { def: string }) => (r.def === 'switch-control' ? 'border-width/hairline' : 'border-width/thick');
+const misweighted = borderRows.filter((r) => r.weight !== wantWeight(r));
 ok(misweighted.length === 0,
-  `#1228 all three measured controls bind \`border-width.thick\` as their stroke weight on every member (${misweighted.length ? misweighted.slice(0, 3).map((r) => `${r.def}/${r.member} -> ${r.weight ?? 'UNBOUND (the 1px executor fallback)'}`).join('; ') : [...new Set(borderRows.map((r) => `${r.def}→${r.weight}`))].join(', ')})`);
+  `#1228 the checkbox and radio bind \`border-width.thick\` and the switch binds \`border-width.hairline\` (#5472) as their stroke weight on every member (${misweighted.length ? misweighted.slice(0, 3).map((r) => `${r.def}/${r.member} -> ${r.weight ?? 'UNBOUND (the 1px executor fallback)'}`).join('; ') : [...new Set(borderRows.map((r) => `${r.def}→${r.weight}`))].join(', ')})`);
 // AND NO LITERAL WAS WRITTEN OVER THE BINDING — a second fact, and the one the new executor gate is for.
 // `claimDefaults` runs AFTER the bind loop, and its unstroked branch wrote `strokeWeight = 1` flat; live,
 // a literal assignment after `setBoundVariable` UNBINDS the variable and reports no miss, so the build
