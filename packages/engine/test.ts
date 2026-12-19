@@ -1585,6 +1585,54 @@ ok(autoPlaceStep(0.9) < autoPlaceStep(0.3), 'autoPlaceStep: lighter < darker');
   }
 }
 {
+  // #5534 step 2: the brand INPUT for extra pins (`primaryPins`, `neutral.pins`, `brandColors[i].pins`). Expected
+  // steps and messages are literals from the spike report (docs/34), not read back from the code under test.
+  const stepHex = (t: ReturnType<typeof brandTheme>, palette: string, num: number) =>
+    t.palettes.find((x) => x.palette === palette)!.steps.find((x) => x.num === num)!.hex;
+  const plain = { id: 'pins', primary: '#0057B8', neutral: { hue: 250, chroma: 0.008 } } as unknown as BrandInput;
+  const pinned = { ...plain, primaryPins: ['#D6E6F7', '#5B9BE0', '#003B7A'],
+    neutral: { hue: 250, chroma: 0.008, anchor: '#767676', pins: ['#EDEAE4', '#B5B9BF', '#3E3A35'] },
+    brandColors: [{ name: 'accent', oklch: '#D6002A', pins: ['#FAD2D8', '#F0687D', '#8A0019'] }] } as unknown as BrandInput;
+  const t = brandTheme(pinned);
+  const want: [string, number, string][] = [
+    ['primary', 100, '#d6e6f7'], ['primary', 350, '#5b9be0'], ['primary', 750, '#003b7a'],
+    ['neutral', 50, '#edeae4'], ['neutral', 250, '#b5b9bf'], ['neutral', 750, '#3e3a35'],
+    ['accent', 100, '#fad2d8'], ['accent', 400, '#f0687d'], ['accent', 700, '#8a0019'],
+  ];
+  for (const [pal, num, hexWant] of want) ok(stepHex(t, pal, num) === hexWant, `#5534 input: a ${pal} pin lands exact at step ${num}`);
+  // Hex and OKLCH spell the same pin.
+  const asOklch = (h: string) => storedOklch(rgbToOklch(hexToRgb(h)));
+  const t2 = brandTheme({ ...plain, primary: asOklch('#0057B8'), primaryPins: ['#D6E6F7', '#5B9BE0', '#003B7A'].map(asOklch) } as unknown as BrandInput);
+  ok(stepHex(t2, 'primary', 350) === '#5b9be0', '#5534 input: an OKLCH pin lands exact at its step too');
+  // No pins: absent, an empty list and an empty `neutral.pins` build the same theme.
+  const bare = JSON.stringify(brandTheme(plain));
+  ok(bare === JSON.stringify(brandTheme({ ...plain, primaryPins: [], neutral: { hue: 250, chroma: 0.008, pins: [] } } as unknown as BrandInput)),
+    '#5534 input: a brand with an empty pin list builds the same theme as one without');
+  // The cap and a refusal reach the user with the engine's messages, led by the palette they belong to.
+  const thrown = (b: unknown): string => { try { brandTheme(b as BrandInput); return ''; } catch (e) { return (e as Error).message; } };
+  ok(thrown({ ...plain, primaryPins: ['#D6E6F7', '#5B9BE0', '#003B7A', '#1A2F5A'] })
+    === 'ramp: primary: 4 additional colors, and a palette takes at most 3 beside its base. Remove 1, or make one its own palette.',
+    '#5534 input: a fourth primary pin is refused with the cap message');
+  ok(thrown({ ...plain, brandColors: [{ name: 'accent', oklch: '#0057B8', pins: ['#00A3A1'] }] })
+    === "ramp: accent: #00A3A1 is too far from the palette's hue to place (ΔE 24.9 from the palette's own color at that lightness; the limit is 10). Add it as its own palette instead.",
+    "#5534 input: a brandColors pin too far from the hue is refused, led by the entry's name");
+  ok(thrown({ ...plain, neutral: { hue: 250, chroma: 0.008, anchor: '#767676', pins: ['#050505'] } })
+    === "ramp: neutral: #050505 (L* 1.4) is closest to black (999), which is not a palette step. Use the palette's 950 or pick a lighter color.",
+    '#5534 input: a neutral pin nearest black is refused with the engine message');
+  // The schema takes the three fields (a fourth pin passes it, so the engine's message is what the user reads).
+  ok(validateBrandInput(pinned).length === 0, `#5534 input: the schema accepts pins in all three places (${JSON.stringify(validateBrandInput(pinned)).slice(0, 120)})`);
+  ok(validateBrandInput({ ...plain, primaryPins: 'x' }).length > 0, '#5534 input: the schema refuses a pin list that is not an array');
+  // design.md: a hand-written file parses to the pins, and an input with pins round-trips through toDesignMd.
+  const md = parseDesignMd('---\nid: pins\nprimary: "#0057B8"\nprimaryPins: ["#D6E6F7", "#5B9BE0"]\nneutral: { hue: 250, chroma: 0.008, pins: ["#EDEAE4"] }\nbrandColors: [{ name: accent, oklch: "#D6002A", pins: ["#FAD2D8"] }]\n---\n').input as any;
+  ok(JSON.stringify(md.primaryPins) === '["#D6E6F7","#5B9BE0"]' && md.neutral.pins[0] === '#EDEAE4' && md.brandColors[0].pins[0] === '#FAD2D8',
+    '#5534 design.md: pins parse in all three places');
+  const stable5534 = (x: unknown) => JSON.stringify(x);
+  ok(stable5534(parseDesignMd(toDesignMd(pinned)).input) === stable5534(pinned), '#5534 design.md: an input with pins round-trips through toDesignMd');
+  ok(toDesignMd(pinned).includes('primaryPins: ["#D6E6F7", "#5B9BE0", "#003B7A"]'), '#5534 design.md: toDesignMd writes primaryPins as a list');
+  // The levers and the schema name the same fields.
+  ok(['primaryPins', 'neutral.pins'].every((k) => leverManifest.some((l) => l.key === k)), '#5534 levers: primaryPins and neutral.pins are levers');
+}
+{
   // #4211: the ratio floor must not lose a step to float error. `4.6 * 100` is 459.99999999999994, so a bare
   // `Math.floor(r * 100) / 100` printed an exact 4.6 as 4.59 (141 of the two-decimal values 1.00–21.00 did). The
   // expected strings are built from the integer step, not from `floorRatio`, so the arm cannot agree with itself.
