@@ -106,7 +106,7 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
   { match: 'core.palette.**', count: 14,
     reason: 'Ramp steps no semantic role aliases in any corpus brand. A ramp is emitted whole (`lint-ramp-steps`), so a brand\'s own roles and a consumer\'s own layouts can reach any step. (15 until #5185 put the light cards and tints on 025; 14 since slice E moved the house brand\'s colors.)' },
   { match: 'core.dimension.*', count: 16,
-    reason: 'Steps of the dimension scale no semantic token aliases. The scale is emitted whole, as a ramp is, for consumers\' own layouts. Since #5185 they include the switch\'s former thumb and inset px (3 and 18 among them), kept so no guaranteed primitive leaves (#1631). 22 joined them with #5471, which moved the 24px track's thumb to 20px; 22 is guaranteed (17.1.0) and no token reads it.' },
+    reason: 'Steps of the dimension scale no semantic token aliases. The scale is emitted whole, as a ramp is, for consumers\' own layouts. Since #5185 they include the switch\'s former thumb and inset px (3 and 18 among them), kept so no guaranteed primitive leaves (#1631). 22 joined them with #5471, which moved the thumb on the 24px track to 20px; 22 is guaranteed (17.1.0) and no token reads it.' },
   { match: 'core.font.**', count: 5,
     reason: 'Steps of the font role scales (weight, line height, letter spacing) no text style aliases in any corpus brand. Emitted whole, so a brand that widens its type roles has the step. (6 until #5384 set the house brand\'s headings on the `max` role.)' },
   { match: '*.glass', count: 1,
