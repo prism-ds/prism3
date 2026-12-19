@@ -179,8 +179,14 @@ text and guides. Never a short form. The reasoning: `29-tone-of-voice.md` §6b (
 | One cell of a component set | **variant** | "member" (internal) |
 | What Prism3 would write | **Prism3's values**, **what Prism3 expects** | "the plan" |
 | A brand's settings | **settings** | "knobs" |
+| The outline-edge setting (#3346) | **Outline edge**, with **Bold** and **Subtle** | "Border strength", "Outline border" |
 | The canvas frame | **About this library** | "About frame" |
 | Keeping a hand edit | **Accept as baseline**, **accepted as baseline** | "accepted as built" |
+
+**DRAFT (#3346), for the owner.** The label **Outline edge**, the options **Bold** and **Subtle** and the description are
+the owner's (E7 A). The ⓘ tip is new copy, the one string this PR adds: *"How strong an outline control’s edge looks at
+rest: matching its label, or lighter but still 3:1."* It stands in for the description on screen; the description (E7 A's
+text) stays on the lever for the manifest and agents.
 
 ---
 
