@@ -79,6 +79,11 @@ radioDot: 70
 # Light only, as this seed is, so the high-contrast carve-out (Q3212.3 B) has nothing to act on here.
 secondaryTextGround: page
 
+# The outline edge is subtle (#3346, owner E4 A): an outline control's resting edge is the lightest step of its label's
+# color that clears 3:1 on the page, the card, the dialog and `background.secondary`, so it reads like a field edge.
+# Hover and pressed match the label; selection marks (a selected tab's bar, a checked radio's ring) always do.
+interactiveBorder: subtle
+
 # ── GEOMETRY ─────────────────────────────────────────────────────────────────────────
 # Sharp corners — radius scale 0 collapses the soft rungs (only the pill survives).
 radiusScale: 0
