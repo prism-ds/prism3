@@ -754,9 +754,11 @@ above; `lint-skills` fails if a row is missing or disagrees with the manifest. A
 | Lever | Kind (structural = different markup, logic or states per option; value = only token values differ) | Why (where not obvious) |
 |---|---|---|
 | `primary` | value |  |
+| `primaryPins` | value |  |
 | `neutral.hue` | value |  |
 | `neutral.chroma` | value |  |
 | `neutral.anchor` | value |  |
+| `neutral.pins` | value |  |
 | `brandColors` | value |  |
 | `actionPalette` | value |  |
 | `linkPalette` | value |  |
