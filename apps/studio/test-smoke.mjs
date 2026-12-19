@@ -2934,18 +2934,18 @@ s4dArm: for (const brand of BRANDS) {
     ok(note === 0, `S4d ${brand}: loads unpaired, so no Unpair note is drawn (${note})`);
   }
   const rows1 = await iconRowsAt(page);
-  // The nine drawn rows that follow their text under both lever values: the seven that keep their text's 4.5:1 floor
-  // under "3:1" (#1982), and tertiary, page and inverse, whose text is held to the same 3:1 floor as an icon (#2024).
-  // The -subtle inks follow under the same rule, but since #5185 slice B no brand here draws them. A literal typed here;
-  // 12 rows stay editable.
+  // The nine drawn rows the engine carries from their text under both lever values: the seven that keep their text's
+  // 4.5:1 floor under "3:1" (#1982), and tertiary, page and inverse, whose text is held to the same 3:1 floor as an icon
+  // (#2024). They were locked while unpaired until #2588 (Q271.1 A); now every drawn row edits. A literal typed here.
+  // The -subtle inks follow under the same rule, but since #5185 slice B no brand here draws them.
   const FOLLOW_ALWAYS = [
     'icon.primary', 'inverse.icon.primary', 'icon.on-brand', 'icon.on-success', 'icon.on-warning', 'icon.on-danger', 'icon.on-info',
     'icon.tertiary', 'inverse.icon.tertiary',
   ];
-  const still = rows1.filter((r) => !FOLLOW_ALWAYS.includes(r.role) && (r.disabled || /^Follows/.test(r.text)));
-  ok(rows1.length === 21 && FOLLOW_ALWAYS.length === 9 && still.length === 0, `S4d ${brand}: unpaired, every icon row but the nine is enabled and edits${still.length ? ` — still locked: ${still.slice(0, 3).map((r) => r.role).join(', ')}` : ''}`);
-  const loose = FOLLOW_ALWAYS.filter((role) => { const r = rows1.find((x) => x.role === role); return !r || !r.disabled || r.text !== `Follows ${ICON_TWIN(role)}`; });
-  ok(loose.length === 0, `S4d ${brand}: #1982/#2024 unpaired, the nine stay disabled and read "Follows text.X"${loose.length ? ` — not locked: ${loose.join(', ')}` : ''}`);
+  const still = rows1.filter((r) => r.disabled || /^Follows/.test(r.text));
+  ok(rows1.length === 21 && FOLLOW_ALWAYS.length === 9 && still.length === 0, `S4d ${brand}: unpaired, every one of the 21 icon rows is enabled and edits${still.length ? ` — still locked: ${still.slice(0, 3).map((r) => r.role).join(', ')}` : ''}`);
+  const loose = FOLLOW_ALWAYS.filter((role) => { const r = rows1.find((x) => x.role === role); return !r || r.disabled || /^Follows/.test(r.text); });
+  ok(loose.length === 0, `S4d ${brand}: #2588 after unpairing, the nine the engine carries from their text are enabled too${loose.length ? ` — locked: ${loose.join(', ')}` : ''}`);
   for (const [m, role, pal, step, sec] of S4D_EDITS) {
     if (!await previewMode(page, m)) { if (deadPages.has(page)) continue s4dArm; continue; }
     const row = `[data-p3="levers-pane"] .p3-fillrow[data-role="${role}"]`;
