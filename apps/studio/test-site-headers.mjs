@@ -190,7 +190,7 @@ const violations = (page) => page.evaluate(() => window.__csp.slice());
     ok(true, '/: the Studio boots and draws its shell under the CSP');
     step = 'the start screen opens an example';
     await page.locator('[data-p3="start-example"]').first().click({ timeout: 30000 });
-    await page.locator('[data-p3="start-screen"]').waitFor({ state: 'detached', timeout: 15000 });
+    await page.locator('[data-p3="review-page"]').waitFor({ state: 'detached', timeout: 15000 });
 
     step = 'the Type page asks Google Fonts';
     await page.locator('[data-p3="tab-type"]').click();

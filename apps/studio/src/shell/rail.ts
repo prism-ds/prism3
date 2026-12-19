@@ -40,7 +40,8 @@ import { must } from '../must';
 export type Rail = {
   readonly node: HTMLElement;
   /** Mark `area` as the current one. */
-  readonly paint: (area: AreaId | null) => void;
+  /** `held`: every area but Start is held (an empty file, #5345 1b). */
+  readonly paint: (area: AreaId | null, held?: boolean) => void;
 };
 
 /** Mount the rail. `areas` is the host's areas, in order (`railAreas`); `foot` is the frame's own nodes for the rail's
@@ -110,11 +111,13 @@ export const mountRail = (opts: {
     if (active && to && from.some((n) => n.contains(active))) (to.matches('.p3-tile') ? to : to.querySelector<HTMLElement>('.p3-tile'))?.focus();
   };
   new ResizeObserver(fit).observe(node);
-  const paint = (area: AreaId | null): void => {
+  const paint = (area: AreaId | null, held = false): void => {
     RAIL_AREAS.forEach((a, i) => {
       const tile = must(tiles[i], `the ${a.id} tile`);
       if (a.id === area) tile.setAttribute('aria-current', 'page');
       else tile.removeAttribute('aria-current');
+      // #5345 1b (Q5345.6 A): on an empty file every area but Start is held, in the tab order and out of reach.
+      if (held && a.id !== 'start') tile.setAttribute('aria-disabled', 'true'); else tile.removeAttribute('aria-disabled');
     });
   };
   return { node, paint };
