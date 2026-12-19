@@ -401,7 +401,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const shadowTintDefault = neutralRampChroma < ACHROMATIC_C ? null : neutralRampHue;
   // #5534: extra pinned colors beside a palette's base. The engine snaps each by CIE L* and refuses one it cannot
   // place (`PinRefusalError`, its DRAFT messages, each led by the palette name passed here). Absent, nothing changes.
-  const pinsOf = (palette: string, pins?: OKLCH[]): { palette: string; pins?: OKLCH[] } => pins?.length ? { palette, pins } : {};
+  const pinsOf = (palette: string, pins?: OKLCH[]): { palette?: string; pins?: OKLCH[] } => pins?.length ? { palette, pins } : {};
   const neutralSteps = nAnchor
     ? generateRamp({ hue: neutralRampHue, chroma: nAnchor.c, anchor: { oklch: nAnchor, stepNum: autoPlaceStep(nAnchor.l) }, ...pinsOf('neutral', input.neutral.pins) })
     : generateRamp({ hue: neutralRampHue, chroma: neutralChroma, ...pinsOf('neutral', input.neutral.pins) });
