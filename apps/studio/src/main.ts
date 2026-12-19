@@ -2621,7 +2621,7 @@ const activityAgain: NonNullable<ActivityLend['again']> = {
 
 // ---- the homes (#2879) ---------------------------------------------------------------------------------
 // The plugin, in a file with no brand: the library home when the file uses a Prism3 library (the host's
-// `restore-input-library`), the minimal home after the start window's X on a first run, and "Reading this file" while
+// `restore-input-library`), the minimal home (once reached by the start dialog's X, which #5345 1b removed: nothing opens it now, see #5561), and "Reading this file" while
 // the host decides. Each shows only while no brand has been chosen, so any load ends it with nothing to undo here.
 /** The home the session holds, or null. */
 let home: HomeView | null = null;

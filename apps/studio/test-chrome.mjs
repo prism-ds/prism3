@@ -66,20 +66,9 @@
  * a button, in Light and High contrast light (HP3); and a sweep of every heading element and heading-styled text, each of
  * which must be a level, a table header or a reasoned exemption, with no heading tag skipping a level.
  *
- * S12 ADDS (section 28), on both hosts, both themes, at 1280 and 380 (the frame's `data-w` waited on): THE START WINDOW
- * over the studio, every owner decision against a literal typed in the section: the heading per host (G17), no Close on
- * the first run and Close when reopened (S9, S10), the cards in the order color (with "Start blank" as its secondary action, N1 A),
- * examples, import (S8),
- * "Start from this color" (S1), the color starting at the working brand's primary (G14), a bad hex refused in words
- * (S3), Import disabled while the paste box is empty and named in both states, every card's border equal, Upload on the
- * import card's heading row and its X1 description (the owner's review of #2142), the brand menu's empty paste (S2), import errors that open "Line ‹n›: " only when the line is known (S7), the wrong file type
- * (S6), the guard over 3 edits opening ON TOP of the start (S4) with focus on Cancel (S5), its approved words (S10),
- * Discard drawn in Prism3's destructive fill and on-fill (oracle: the committed emission, S5), Cancel and Escape back to
- * the start, Close back to the brand byte-identical with its origin kept, and the brand menu's paste and upload showing
- * the same words as the start's for the same input (one shared check). The chrome probe runs in the first-run, reopened
- * and guard states; the start's example dots are `data-content`, so the old start-screen exemption from the inline-value
- * check is gone. Every start path (color, Blank, an example, paste, upload) is held to the guard over 1 edit and to no guard
- * over 0, on both hosts and themes (the review of #2142).
+ * S12's SECTIONS 28 AND 28b, the start window over the studio (the decisions it held, G10 to G17 and S1 to S10), are retired with the
+ * window (#5345 1b). What lives on in Start is held by section 2075's arms on both hosts: the sources, the overwrite confirm
+ * (its words, Cancel's focus, Discard in Prism3's destructive fill and on-fill, S5), and the first run opening on Start.
  *
  * ── independence (docs/34) ─────────────────────────────────────────────────────────────────────
  *
@@ -14894,7 +14883,26 @@ for (const host of ['web', 'figma']) {
 // =============================================================================================
 // 27. #2144 (owner decision FR1 A, 2026-10-05): every chrome focus ring, on every place, both hosts, both themes, draws
 //     in Prism3's `color.border.focus`, at least 2px wide, 2px outside the control, at 3:1 against what is outside it
-/** A #rrggbb as a computed style spells it (`rgb(r, g, b)`). Kept from the start window's section, which other arms use. */
+/** Prism3's destructive button at rest (S5): `color.interactive.destructive.fill.rest` and `.on-fill`, per theme, from the
+ *  committed emission and its dark overlay, never from the chrome's variable map. */
+const DESTRUCTIVE = (() => {
+  const out = join(REPO, 'packages/engine/out');
+  const base = JSON.parse(readFileSync(join(out, 'prism3.tokens.json'), 'utf8'));
+  const root = Object.keys(base).find((k) => !k.startsWith('$'));
+  const ov = JSON.parse(readFileSync(join(out, 'prism3.dark.overlay.tokens.json'), 'utf8'));
+  const at = (tree, path) => path.split('.').reduce((n, k) => n?.[k], tree);
+  const res = (theme, path, depth = 0) => {
+    const v = (theme === 'dark' ? at(ov, path)?.$value : undefined) ?? at(base, path)?.$value;
+    if (typeof v !== 'string' || depth > 20) return null;
+    const m = /^\{(.+)\}$/.exec(v);
+    return m ? res(theme, m[1], depth + 1) : v.toLowerCase();
+  };
+  return Object.fromEntries(['light', 'dark'].map((t) => [t, {
+    fill: res(t, `${root}.color.interactive.destructive.fill.rest`), on: res(t, `${root}.color.interactive.destructive.on-fill`) }]));
+})();
+if (runs('2075')) ok(Object.values(DESTRUCTIVE).every((d) => /^#[0-9a-f]{6}$/.test(d.fill ?? '') && /^#[0-9a-f]{6}$/.test(d.on ?? '')),
+  `S5: the oracle resolved Prism3's destructive fill and on-fill from the emission (${JSON.stringify(DESTRUCTIVE)})`);
+/** A #rrggbb as a computed style spells it (`rgb(r, g, b)`). Kept from the start window's retired section, which other arms use. */
 const startRgb = (hx) => `rgb(${parseInt(hx.slice(1, 3), 16)}, ${parseInt(hx.slice(3, 5), 16)}, ${parseInt(hx.slice(5, 7), 16)})`;
 /** A first run on `host`: the web with nothing saved, the plugin in a file with no brand. It opens on the Start area
  *  (#5345 1b). Waits for the frame's width tier to match the viewport before anything is read. */
@@ -17292,16 +17300,8 @@ for (const { w, h, hold } of [{ w: 1280, h: 900, hold: true }, { w: 380, h: 420,
 } // 3263
 
 // =============================================================================================
-// #2232: a click on blank space inside the S12 start window keeps focus in the window, and Tab and Shift+Tab then stay
-//        inside it. Both hosts, 1280. The window traps Tab with a keydown listener on its scrim, so a focus that falls
-//        to <body> (outside the scrim) is a focus the trap never hears. EXPECTED, read from the DOM: after the click,
-//        `document.activeElement` is the window or a control in it; after each key, a control in it. Blank space is
-//        the lede paragraph, which nothing makes focusable.
-//   Mutation: the window not focusable (`tabindex` dropped in `windowShell`, today's code before #2255) → only the
-//   click arm fails, by name: `#2232 … after a click on blank space, focus stays in the start window (focus is on
-//   body)`, on both hosts. The Tab and Shift+Tab arms PASS under it: in headless Chromium, with everything behind the
-//   window inert, both keys from <body> land on a control in the window. They hold the behavior once focus is in the
-//   window; they are not evidence for the mutation.
+// Section 2232 once held #2232, a click on blank space inside the start window keeping focus in it; the window and that arm
+// went in #5345 1b. The id stays, and the section now holds the rail at the plugin's least height (#2909 Q2995.2 A), below.
 // =============================================================================================
 if (runs('2232')) {
 console.log('\n#2909 Q2995.2 A. The rail at the plugin\'s least height');
@@ -31137,6 +31137,11 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const c1 = await page.evaluate(() => ({ text: document.querySelector('[data-p3="start-guard"]')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() }));
     ok(/aurora-edited/.test(c1.text) && /1 edit/.test(c1.text) && c1.brand === 'aurora-edited', `#5345 ${where}: a pick over an edit asks first, naming the brand and the edit, and loads nothing yet (${JSON.stringify(c1)})`);
     ok((await startFocus()) === 'start-guard-cancel', `#5345 ${where}: the confirm takes focus on Cancel`);
+    // S5 (owner): Discard wears Prism3's destructive button, its fill and label read from the emission. MUTATION: the
+    // `p3-btn-danger` line dropped in `start-area.ts` -> this arm, by name.
+    const dsc = await page.evaluate(() => { const d = document.querySelector('[data-p3="start-guard-discard"]'); const cs = d ? getComputedStyle(d) : null; return cs ? { bg: cs.backgroundColor, ink: cs.color, edge: cs.borderTopColor } : null; });
+    ok(dsc?.bg === startRgb(DESTRUCTIVE.light.fill) && dsc?.ink === startRgb(DESTRUCTIVE.light.on) && dsc?.edge === startRgb(DESTRUCTIVE.light.fill),
+      `#5345 ${where}: Discard wears Prism3's destructive button: fill ${DESTRUCTIVE.light.fill}, label ${DESTRUCTIVE.light.on} (S5) — ${JSON.stringify(dsc)}`);
     await hooks.click(page.locator('[data-p3="start-guard-cancel"]'));
     const c2 = await page.evaluate(() => ({ gone: !document.querySelector('[data-p3="start-guard"]'), brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() }));
     ok(c2.gone && c2.brand === 'aurora-edited' && (await startFocus()) === 'start-example', `#5345 ${where}: Cancel keeps the brand and returns focus to the chip that asked (${JSON.stringify([c2, await startFocus()])})`);
