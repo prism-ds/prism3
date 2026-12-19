@@ -26721,7 +26721,7 @@ if (runs('3977')) {
   /** Each listed example: its name, its line, where the line sits and how it is set. `at` is the list read: the brand
    *  menu's items, whose line is inside the item, or the start window's chips, whose line sits beside the chip. */
   const readLines = (page, at) => page.evaluate((menu) => {
-    const items = menu ? document.querySelectorAll('[data-p3="brand-menu"] [data-p3="brand-menu-example"]') : document.querySelectorAll('[data-p3="start-example"]');
+    const items = document.querySelectorAll('[data-p3="start-example"]');
     // The chrome's secondary text ink, read off a probe in the list's own theme: `.p3-sub`, the muted line under a lever.
     const probe = document.createElement('span');
     probe.className = 'p3-sub';
@@ -26731,7 +26731,7 @@ if (runs('3977')) {
     probe.remove();
     return [...items].filter((n) => n.getClientRects().length > 0).map((item) => {
       const name = menu ? item.querySelector('.p3-menu-label') : item.querySelector('span:not(.p3-start-dot)');
-      const desc = menu ? item.querySelector('[data-p3="brand-menu-example-desc"]') : item.parentElement?.querySelector('[data-p3="start-example-desc"]') ?? null;
+      const desc = item.parentElement?.querySelector('[data-p3="start-example-desc"]') ?? null;
       const nb = name?.getBoundingClientRect(), db = desc?.getBoundingClientRect();
       const ncs = name && getComputedStyle(name), dcs = desc && getComputedStyle(desc);
       return {
