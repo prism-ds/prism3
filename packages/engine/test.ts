@@ -7373,7 +7373,8 @@ arm: {
   const probe = JSON.parse(JSON.stringify(aurora)) as Record<string, any>;
   const sentinel = (k: string) => ({ probe: k });
   Object.assign(probe, { radiusScale: 0.5, density: 'compact', linkPalette: 'accent', roleColors: { info: 'accent' }, shadow: { softness: 1.6, tint: { hue: 40, amount: 0.2 } },
-    surfaces: { light: { base: 'white' }, dark: { base: 'black' }, 'hc-light': {} } });
+    surfaces: { light: { base: 'white' }, dark: { base: 'black' }, 'hc-light': {} },
+    primaryPins: [{ l: 0.7, c: 0.1, h: 200 }] });   // #5534: held, so a real pin list (it goes with the primary into its palette)
   probe.motionPersonality = { ...probe.motionPersonality, tempo: 'snappy', easingRoles: { emphasized: 'calm' } };
   probe.typography = { ...probe.typography, sizes: { display: { '3xl': 96 }, caption: { sm: 12 } },
     families: { ...probe.typography.families, body: 'Source Serif 4', caption: 'Source Serif 4', label: 'IBM Plex Sans', code: 'IBM Plex Mono' },
@@ -7408,11 +7409,11 @@ arm: {
   // every field harbor leaves out; the incoming brand states only its id and primary. Each host field is removed in
   // turn: if the new modes' own data (their palettes, levers, surfaces, overrides and anchors) is unchanged by it, the
   // new modes take that field from the file, as the file's value where the brand would have had the default, so it
-  // must be named. Left out, each for its reason: `id` (the file's name), `primary` and `brandColors` (swapped, or
+  // must be named. Left out, each for its reason: `id` (the file's name), `primary`, `primaryPins` and `brandColors` (swapped, or
   // a palette no role of the brand draws from unless a role choice says so, which is named under that choice), and the
   // fields keyed by the file's own modes, which a new mode never reads (#1946).
   {
-    const OWN = ['id', 'primary', 'brandColors', 'modes', 'customModes', 'modeLevers', 'modePalettes', 'overrides', 'modeAnchors', 'surfaces'];
+    const OWN = ['id', 'primary', 'primaryPins', 'brandColors', 'modes', 'customModes', 'modeLevers', 'modePalettes', 'overrides', 'modeAnchors', 'surfaces'];
     const hostProbe = JSON.parse(JSON.stringify(harbor)) as Record<string, any>;
     for (const k of Object.keys(probe)) if (hostProbe[k] === undefined && !OWN.includes(k)) hostProbe[k] = JSON.parse(JSON.stringify(probe[k]));
     Object.assign(hostProbe, { density: 'compact', radiusScale: 0.5 });   // harbor states both at the default, which loses the brand nothing
