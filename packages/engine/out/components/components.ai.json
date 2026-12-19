@@ -6762,7 +6762,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Switch track, thumb, state glyph and focus ring. Nested by a switch row; no label.",
-      "description": "The atomic switch control — the painted pill track, its traveling thumb, the X/checkmark state glyph in that thumb, and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies, the off-track border that is load-bearing for WCAG 1.4.11, and the 2px control border.",
+      "description": "The atomic switch control — the painted pill track, its traveling thumb, the X/checkmark state glyph in that thumb, and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies, the off-track border that is load-bearing for WCAG 1.4.11, and the 1px control border.",
       "props": [
         {
           "name": "checked",
@@ -6847,7 +6847,7 @@
         "role": "The visual control only — the accessible switch role, name and checked state (announced \"on\"/\"off\", never \"checked\") belong to the host input the Row wires. A standalone use must supply role and name itself.",
         "wcag": [
           "1.4.1 Use of Color (thumb position distinguishes on from off; the glyph is a legibility aid, never the color-independence answer)",
-          "1.4.11 Non-text Contrast (the off-track border, load-bearing) / 2.4.13 Focus Appearance (the nested ring, offset, ≥3:1)",
+          "1.4.11 Non-text Contrast (the off-track border, load-bearing, held at rest) / 2.4.13 Focus Appearance (the nested ring, offset, ≥3:1)",
           "4.1.2 Name Role Value (carried by the host; this atom is presentational when nested)"
         ],
         "keyboard": "None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host's :focus-visible state.",

@@ -267,6 +267,12 @@ export type SecondaryTextGround = typeof SECONDARY_TEXT_GROUND_VALUES[number];
  *  secondary or tertiary background, or on a card on that step. */
 export const INTERACTIVE_GROUND_VALUES = ['floor', 'page'] as const;
 export type InteractiveGround = typeof INTERACTIVE_GROUND_VALUES[number];
+/** The `interactiveBorder` setting's values (#3346, owner E2 A, E4 A, E5 A; the key is owner P1 A): how
+ *  strongly an outline control's edge, `interactive.<c>.border.rest`, shows at rest. 'bold' (default) is the label's
+ *  ink as resolved, overrides included (E3 A). 'subtle' is the lightest step on the label's own ramp that clears 3:1
+ *  on every surface a control sits on (the field border's contract). Hover and pressed follow the label under both. */
+export const INTERACTIVE_BORDER_VALUES = ['bold', 'subtle'] as const;
+export type InteractiveBorder = typeof INTERACTIVE_BORDER_VALUES[number];
 
 /**
  * A brand-added glass role (#3073, owner Q806, Q807 A): `color.glass.<name>`, a translucent fill beside the shipped
@@ -527,6 +533,11 @@ export type Theme = {
   // today. 'page' measures them on `background.primary` (the inverse band's on `inverse.background.primary`), so they
   // run as light as the page allows. Light and dark only: high contrast keeps the floor. No token name changes.
   interactiveGround?: InteractiveGround;
+  // How strongly an outline control's edge shows at rest (#3346, owner E2 A, E4 A, E5 A). 'bold' (default): the
+  // label's ink as resolved. 'subtle': the lightest step on the label's ramp that clears 3:1 on the page, the card, the
+  // dialog and `background.secondary` (the destructive edge on its own ground). Page band, light and dark only: high
+  // contrast and the inverse band stay bold. Selection marks (`interactive.<c>.indicator.*`) never move with it.
+  interactiveBorder?: InteractiveBorder;
   // Brand-added glass roles (#3073, owner Q806, Q807 A), `color.glass.<name>`, validated by `validGlassRoles`. Unset
   // adds none: the brand ships `color.glass.surface` alone.
   glassRoles?: Record<string, GlassRoleInput>;
@@ -764,6 +775,12 @@ export type BrandInput = {
    *  may fall below their bar on `background.secondary`. Light and dark only; high contrast keeps the floor. No token
    *  name changes. */
   interactiveGround?: InteractiveGround;
+  /** How strongly an outline control's edge, `interactive.<c>.border.rest`, shows at rest (#3346, owner E2 A, E4 A,
+   *  E5 A). 'bold' (default): the edge matches its label as resolved, overrides included. 'subtle': the lightest step
+   *  of the label's own color that still clears 3:1 on every surface a control can sit on. Hover and pressed match the
+   *  label under both. Light and dark only, on the page band: high contrast and the inverse band stay bold. Selection
+   *  marks (`interactive.<c>.indicator.*`) never move with it. No token name changes. */
+  interactiveBorder?: InteractiveBorder;
   /** Brand-added glass roles (#3073): `color.glass.<name>`, each a semantic role's palette color (`role`, per mode)
    *  or one palette color (`palette`), at `alpha` percent. `surface` is the shipped glass and cannot be redefined. */
   glassRoles?: Record<string, GlassRoleInput>;
