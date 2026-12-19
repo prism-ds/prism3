@@ -101,7 +101,8 @@
  *   off thumb on off track   12.36–21:1   (Ref Legacy master light 15.99:1, prism3 light 14.04:1)
  *   off track vs on track     3.22–15.95:1 (Ref Legacy master light 15.95:1, prism3 light 5.65:1)
  *   off border vs the page   15.98–21:1 (measured on the retired `interactive.neutral.border.rest`; the stroke is
- *                            `field.border.rest` now, held at 3:1 against every surface by the test arm in `test.ts`)
+ *                            `field.border.rest` now, held at 3:1 against the page and `background.secondary` by the test arm in `test.ts`; it
+ *                            reads 2.78–2.92:1 on `background.tertiary` in light and dark, accepted by the owner on #5549)
  *
  * High-contrast modes flatten every surface step to the page, so the off track is page-colored
  * there and the border and thumb carry it.
@@ -116,7 +117,7 @@
  * thumb is `interactive.neutral.indicator.rest` / `.hover` / `.pressed`. No halos. No new token, so no name moves.
  *
  * CONTRAST IS HELD AT REST. Hover and pressed are momentary, so the 3:1 floor applies to the rest pairs (off stroke
- * against the page and every surface, off thumb on the track, off glyph on the thumb, and the on pairs). The thumb
+ * against the page and `background.secondary`, with 2.78–2.92:1 on `background.tertiary` accepted by the owner on #5549; off thumb on the track, off glyph on the thumb, and the on pairs). The thumb
  * contrast figures in this header are measured at rest. The on thumb on the pressed on track dips below 3:1 in the dark
  * modes (2.28–2.44:1, #5473); that is by design under the same rule, and #5473 is not fixed here.
  *
