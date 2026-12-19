@@ -11,7 +11,7 @@
 
 **Tests.** The dialog's window arms are removed with the window: chrome sections 28 and 28b (S12's window), 29c (the export dialog beside it), #2232 (focus after a click on blank space), #5210 (the drawer over the window) and #3207's start-window exit. The sources' behavior they also covered is held by section 2075's arms on Start. The plugin's start suite and the smoke, site-headers and build-verdict suites read Start in the window's place. New arms: the first run opens on Start with no dialog and holds the other areas (web and plugin); the library home's button goes to Start; a late upload read loads nothing once Start is left.
 
-**Bundle.** The dialog's copy of Start's three cards is gone, with its CSS (nine rules no code mints). The public bundle measures 475,049 B gzip, so `studio-site-main` goes back from 478,000 to 476,000 (851 B at the 475,149 B the code alone made; 951 B of headroom with the CSS out).
+**Bundle.** The dialog's copy of Start's three cards is gone, with its CSS (nine rules no code mints). The public bundle measures 475,049 B gzip, so `studio-site-main` goes from 478,000 down (to 476,000 before the merge of #5534, 477,000 after it: the merged bundle measures 476,675 B).
 
 **The held areas.** The visible hold is the rail's `aria-disabled` (arms in the plugin suite and the smoke suite fail by name without it). `goArea`'s refusal is belt and braces: while `firstRun()` the page subscription draws nothing, so a mutation of it shows no difference. It stays so a key press on a held tile cannot move the stored page.
 
