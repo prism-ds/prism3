@@ -185,13 +185,13 @@ export const banner: ComponentDef = {
         children: ['infoGlyph', 'successGlyph', 'warningGlyph', 'dangerGlyph', 'content', 'close'],
         note: 'The banner: the tone\'s tinted surface (the page color when the brand\'s Banner style is Outlined) with a 1px edge in the tone\'s border color, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.',
       },
-      // FieldMessage's glyph per status (its header measures the artwork), each named for its tone (#5123): the
+      // The solid form of FieldMessage's glyph per status (#2925, owner decision Q2 A, 2026-12-19: the banner draws `status-<tone>-solid`; FieldMessage, Toast and Progress stay on the line forms), each named for its tone (#5123): the
       // exclamation in a triangle for a warning and in a circle for danger, the field convention (owner decision Q-N3 B,
       // 2026-12-07). Until #5123 the two were the other way round.
-      infoGlyph: toneGlyph('info', 'status-info', 'an i in a circle'),
-      successGlyph: toneGlyph('success', 'status-success', 'a check in a circle'),
-      warningGlyph: toneGlyph('warning', 'status-warning', 'an exclamation in a triangle'),
-      dangerGlyph: toneGlyph('danger', 'status-danger', 'an exclamation in a circle'),
+      infoGlyph: toneGlyph('info', 'status-info-solid', 'an i in a circle'),
+      successGlyph: toneGlyph('success', 'status-success-solid', 'a check in a circle'),
+      warningGlyph: toneGlyph('warning', 'status-warning-solid', 'an exclamation in a triangle'),
+      dangerGlyph: toneGlyph('danger', 'status-danger-solid', 'an exclamation in a circle'),
       content: {
         kind: 'box',
         role: 'presentation',

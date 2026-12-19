@@ -761,7 +761,6 @@
       "required": true,
       "mirror": false,
       "usedBy": [
-        "banner",
         "field-message",
         "step-item"
       ]
@@ -778,7 +777,9 @@
       "required": false,
       "fallback": "status-danger",
       "mirror": false,
-      "usedBy": []
+      "usedBy": [
+        "banner"
+      ]
     },
     "status-info": {
       "brief": "Information: neutral news, with nothing wrong.",
@@ -791,9 +792,7 @@
       ],
       "required": true,
       "mirror": false,
-      "usedBy": [
-        "banner"
-      ]
+      "usedBy": []
     },
     "status-info-solid": {
       "brief": "Information, in the solid form that carries more weight.",
@@ -807,7 +806,9 @@
       "required": false,
       "fallback": "status-info",
       "mirror": false,
-      "usedBy": []
+      "usedBy": [
+        "banner"
+      ]
     },
     "status-success": {
       "brief": "Success: done, saved or valid.",
@@ -821,7 +822,6 @@
       "required": true,
       "mirror": false,
       "usedBy": [
-        "banner",
         "field-message",
         "toast"
       ]
@@ -838,7 +838,9 @@
       "required": false,
       "fallback": "status-success",
       "mirror": false,
-      "usedBy": []
+      "usedBy": [
+        "banner"
+      ]
     },
     "status-warning": {
       "brief": "Warning: something needs attention before it becomes a problem.",
@@ -851,7 +853,6 @@
       "required": true,
       "mirror": false,
       "usedBy": [
-        "banner",
         "field-message"
       ]
     },
@@ -866,7 +867,9 @@
       "required": false,
       "fallback": "status-warning",
       "mirror": false,
-      "usedBy": []
+      "usedBy": [
+        "banner"
+      ]
     },
     "upload": {
       "brief": "Uploads a file from the device.",
@@ -1013,7 +1016,7 @@
         ]
       },
       "kind": "drawn",
-      "glyph": "status-danger"
+      "glyph": "status-danger-solid"
     },
     "banner.infoGlyph": {
       "component": "banner",
@@ -1025,7 +1028,7 @@
         ]
       },
       "kind": "drawn",
-      "glyph": "status-info"
+      "glyph": "status-info-solid"
     },
     "banner.successGlyph": {
       "component": "banner",
@@ -1037,7 +1040,7 @@
         ]
       },
       "kind": "drawn",
-      "glyph": "status-success"
+      "glyph": "status-success-solid"
     },
     "banner.warningGlyph": {
       "component": "banner",
@@ -1049,7 +1052,7 @@
         ]
       },
       "kind": "drawn",
-      "glyph": "status-warning"
+      "glyph": "status-warning-solid"
     },
     "breadcrumb-item.overflow": {
       "component": "breadcrumb-item",
