@@ -17,7 +17,7 @@ hover and the wash. It reads `brandState.interactiveBorder` (unset reads as the 
 - `docs/voice-standard.md` §7: the name row, and the one new string, the tip, marked DRAFT (#3346).
 
 ### Open (owner), built as recommended
-- **Q3346.2b-1, the tip.** A (built): *"How strong an outline control’s edge looks at rest: matching its label, or lighter
+- **Q3346.2b-1, the tip.** A (built): *"How strong an outline edge looks at rest: matching its label, or lighter
   but still 3:1."* B: your wording. The description is E7 A's text, unchanged.
 - **Q3346.2b-2, placement.** A (built): Interactive settings, the home the proposal names ("a Studio control in
   Interactive Settings", #3335), beside Outline hover. B: beside Controls sit on in Surfaces & fills.

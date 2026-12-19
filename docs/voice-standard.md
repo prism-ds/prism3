@@ -184,7 +184,7 @@ text and guides. Never a short form. The reasoning: `29-tone-of-voice.md` §6b (
 | Keeping a hand edit | **Accept as baseline**, **accepted as baseline** | "accepted as built" |
 
 **DRAFT (#3346), for the owner.** The label **Outline edge**, the options **Bold** and **Subtle** and the description are
-the owner's (E7 A). The ⓘ tip is new copy, the one string this PR adds: *"How strong an outline control’s edge looks at
+the owner's (E7 A). The ⓘ tip is new copy, the one string this PR adds: *"How strong an outline edge looks at
 rest: matching its label, or lighter but still 3:1."* It stands in for the description on screen; the description (E7 A's
 text) stays on the lever for the manifest and agents.
 
