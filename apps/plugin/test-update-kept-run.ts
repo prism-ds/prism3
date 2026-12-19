@@ -219,13 +219,17 @@ ok(shouldHold.every((p) => !paintsOf(memberOf(planComponentName(p))).includes('i
 const anyIndicator = (n: Node): boolean => paintsOf(n).includes('indicator') || ((n.type !== 'INSTANCE' ? n.children as Node[] : null) ?? []).some(anyIndicator);
 ok((setOf('tag').children as Node[]).some(anyIndicator), 'host: tag binds the indicator after the run');
 
-// Every skipped change named in the verdict: the set, its member count and the held change on the ring.
+// The skipped changes said in the verdict: the set, its member count, how many were held back, and the held changes on
+// the ring. #4437 (the owner, 2026-12-17): past three, the list names two and says how many more ("A, B and N more").
 const held = f1.due['radio-control']?.state === 'kept' ? (f1.due['radio-control'] as { held: { members: number; changes: readonly string[] } }).held : null;
 const line = verdict?.lines.find((l) => l.startsWith('radio-control: hand edits kept on')) ?? '';
 ok(!!held && held.members === shouldHold.length && ['rest', 'hover', 'pressed'].every((st) => held.changes.includes(`border → color/interactive/primary/indicator/${st}`))
   && !held.changes.some((c) => c.includes('color/disabled/') || c.includes('color/border/danger')), `held/recorded: the ledger holds what was kept back (${JSON.stringify(held)})`);
-ok(!!line && line.includes(`${held?.members ?? '?'} variants`) && (held?.changes ?? []).every((c) => line.includes(c)) && line.includes('Kept edits'),
-  `held/named: the verdict names the set, its members and the changes held back (${JSON.stringify(line)})`);
+const hc = held?.changes ?? [];
+const listed = hc.length <= 3 ? hc : [...hc.slice(0, 2)];
+ok(!!line && line.includes(`${held?.members ?? '?'} variants`) && line.includes(`keep out ${hc.length} of`) && listed.every((c) => line.includes(c))
+  && (hc.length <= 3 || line.includes(`and ${hc.length - 2} more)`)) && line.includes('Kept edits'),
+  `held/named: the verdict names the set, its members, how many changes it held back and the first of them (${JSON.stringify(line)})`);
 ok(!!verdict && verdict.headline.includes('kept edits over changes'), `held/headline: the headline says a set kept edits over changes (${JSON.stringify(verdict?.headline)})`);
 
 // The build record (#3421 item 3): a binding absent on a node kept as a hand edit is counted as kept, never a miss.
