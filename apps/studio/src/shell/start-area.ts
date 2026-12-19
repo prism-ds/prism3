@@ -70,6 +70,8 @@ const listeners = new Set<() => void>();
 let waiting: { readonly choice: StartChoice; readonly back: Back; focused: boolean } | null = null;
 /** The control a choice came from, found again after Start redraws (Cancel returns focus to it). */
 type Back = { readonly role: string; readonly example?: string };
+/** Which upload read is current (A14, #2487): bumped by each read and when Start goes away, so a late one loads nothing. */
+let readGen = 0;
 const redraw = (): void => { for (const f of listeners) f(); };
 const set = (next: StartState): void => { state = next; for (const f of listeners) f(); };
 
@@ -118,7 +120,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
   into.append(page);
   const draw = (): void => page.replaceChildren(...render(lend));
   listeners.add(draw);
-  cl.push(() => { listeners.delete(draw); waiting = null; });
+  cl.push(() => { listeners.delete(draw); waiting = null; readGen++; });
   draw();
 };
 
@@ -167,12 +169,13 @@ const backTo = (b: Back): HTMLElement | null =>
 
 /** The overwrite confirm, drawn above the sources while a choice waits. Cancel is the first control and takes focus. */
 const confirmCard = (lend: StartLend, w: NonNullable<typeof waiting>, guard: GuardText): HTMLElement => {
-  const box = hook(h('div', 'p3-docs-card'), 'start-confirm');
+  const box = hook(h('div', 'p3-docs-card'), 'start-guard');
   box.setAttribute('role', 'alertdialog');
   box.setAttribute('aria-label', guard.title);
-  const cancel = btn('start-confirm-cancel', 'Cancel');
+  const cancel = btn('start-guard-cancel', 'Cancel');
   cancel.onclick = () => { waiting = null; redraw(); backTo(w.back)?.focus(); };
-  const discard = btn('start-confirm-discard', guard.discard);
+  const discard = btn('start-guard-discard', guard.discard);
+  discard.classList.add('p3-btn-danger');   // S5 (owner): Discard wears Prism3's destructive button, as the dialog's guard did
   discard.onclick = () => { const c = w.choice; waiting = null; lend.load(c); };
   box.append(h('h2', 'p3-review-sectitle', guard.title), h('p', 'p3-review-line', guard.body), row('p3-review-actions', [cancel, discard]));
   // Focus moves once, as the card appears: a later redraw of Start leaves it where the designer put it.
@@ -196,19 +199,19 @@ const choiceSources = (lend: StartLend): Node[] => {
   const row1 = h('div', 'p3-start-row');
   const field = h('div', 'p3-colorfield');
   const start = hex(oklchToRgb(brandState.primary));
-  const swatch = hook(h('input', 'p3-color-input'), 'start-area-color');
+  const swatch = hook(h('input', 'p3-color-input'), 'start-color');
   swatch.type = 'color'; swatch.value = start;
   swatch.setAttribute('aria-label', 'Brand color');
   swatch.setAttribute('data-content', '');
-  const hexIn = hook(h('input', 'p3-hex-input'), 'start-area-hex');
+  const hexIn = hook(h('input', 'p3-hex-input'), 'start-hex');
   hexIn.type = 'text'; hexIn.value = start; hexIn.spellcheck = false; hexIn.autocomplete = 'off';
   hexIn.setAttribute('aria-label', 'Brand color hex');
   field.append(swatch, hexIn);
-  const go = btn('start-area-go', 'Start from this color', 'p3-btn p3-btn-primary');
-  const blank = btn('start-area-blank', 'Start blank');
-  blank.onclick = () => pick(lend, { input: BLANK_BRAND(), origin: { kind: 'new' } }, { role: 'start-area-blank' });
+  const go = btn('start-go', 'Start from this color', 'p3-btn p3-btn-primary');
+  const blank = btn('start-blank', 'Start blank');
+  blank.onclick = () => pick(lend, { input: BLANK_BRAND(), origin: { kind: 'new' } }, { role: 'start-blank' });
   row1.append(field, go, blank);
-  const err1 = hook(h('p', 'p3-start-err'), 'start-area-color-error');
+  const err1 = hook(h('p', 'p3-start-err'), 'start-color-error');
   err1.id = 'p3-startarea-color-error';
   err1.setAttribute('role', 'alert');
   const refuse = (on: boolean): void => {
@@ -221,7 +224,7 @@ const choiceSources = (lend: StartLend): Node[] => {
   go.onclick = () => {
     const v = readHex(hexIn.value);
     if (!v) { refuse(true); hexIn.focus(); return; }
-    pick(lend, { input: seedFromColor(v), origin: { kind: 'new' } }, { role: 'start-area-go' });
+    pick(lend, { input: seedFromColor(v), origin: { kind: 'new' } }, { role: 'start-go' });
   };
   c1.append(row1, err1);
   out.push(c1);
@@ -231,15 +234,15 @@ const choiceSources = (lend: StartLend): Node[] => {
   c2.append(h('h2', 'p3-review-sectitle', START_COPY.examples), h('p', 'p3-review-hint', START_COPY.examplesHint));
   const chips = h('div', 'p3-start-chips');
   for (const name of Object.keys(BRANDS)) {
-    const chip = btn('start-area-example', '');
+    const chip = btn('start-example', '');
     chip.classList.add('p3-start-chip');
     chip.dataset.example = name;
     const dot = h('span', 'p3-start-dot');
     dot.setAttribute('data-content', '');
     dot.style.background = hex(oklchToRgb(BRANDS[name].primary));
     chip.append(dot, h('span', undefined, BRANDS[name].name ?? name));
-    chip.onclick = () => pick(lend, { input: BRANDS[name], origin: { kind: 'example', id: name } }, { role: 'start-area-example', example: name });
-    const desc = hook(h('span', 'p3-review-hint', EXAMPLE_DESCRIPTIONS[name] ?? ''), 'start-area-example-desc');
+    chip.onclick = () => pick(lend, { input: BRANDS[name], origin: { kind: 'example', id: name } }, { role: 'start-example', example: name });
+    const desc = hook(h('span', 'p3-review-hint', EXAMPLE_DESCRIPTIONS[name] ?? ''), 'start-example-desc');
     desc.id = `p3-startarea-ex-${name}`;
     chip.setAttribute('aria-describedby', desc.id);
     const ex = h('div', 'p3-start-ex');
@@ -253,41 +256,43 @@ const choiceSources = (lend: StartLend): Node[] => {
   const c3 = hook(h('div', 'p3-docs-card'), 'start-source-import');
   const head = h('div', 'p3-start-headrow');
   head.append(h('h2', 'p3-review-sectitle', START_COPY.importMd));
-  const upload = hook(h('button', 'p3-btn'), 'start-area-upload');
+  const upload = hook(h('button', 'p3-btn'), 'start-upload');
   upload.type = 'button';
   upload.append(glyph('upload'), h('span', 'p3-btn-label', 'Upload…'));
-  const file = hook(h('input', 'p3-start-file'), 'start-area-file');
+  const file = hook(h('input', 'p3-start-file'), 'start-file');
   file.type = 'file'; file.accept = IMPORT_ACCEPT; file.tabIndex = -1;
   file.setAttribute('aria-hidden', 'true');
   upload.onclick = () => file.click();
   head.append(upload, file);
-  const paste = hook(h('textarea', 'p3-start-paste'), 'start-area-paste');
+  const paste = hook(h('textarea', 'p3-start-paste'), 'start-paste');
   paste.placeholder = 'Paste a design.md brief';
   paste.setAttribute('aria-label', 'Paste a design.md brief');
   paste.spellcheck = false;
-  const imp = btn('start-area-import', 'Import');
+  const imp = btn('start-import', 'Import');
   imp.classList.add('p3-start-go');
   imp.disabled = true;
   paste.addEventListener('input', () => { imp.disabled = !paste.value.trim(); });
-  const err3 = hook(h('p', 'p3-start-err'), 'start-area-import-error');
+  const err3 = hook(h('p', 'p3-start-err'), 'start-import-error');
   err3.setAttribute('role', 'alert');
   const showErr = (t: string): void => { err3.textContent = t; };
   imp.onclick = () => {
     const r = validatePaste(paste.value);
     if ('error' in r) { showErr(importErrorText(r.error)); return; }
     showErr('');
-    pick(lend, { input: r.input, origin: { kind: 'import', label: String(r.input.id ?? 'design.md') } }, { role: 'start-area-import' });
+    pick(lend, { input: r.input, origin: { kind: 'import', label: String(r.input.id ?? 'design.md') } }, { role: 'start-import' });
   };
   file.onchange = async () => {
     showErr('');
     const f = file.files?.[0];
     if (!f) return;
+    const mine = ++readGen;
     const read = await readDesignMdFile(f);
     file.value = '';
+    if (mine !== readGen) return;   // A14: Start was left, or another file chosen, while this one was read
     if ('error' in read) { showErr(read.error); return; }
     const res = validateDesignMd(read.text);
     if ('error' in res) { showErr(importErrorText(res.error)); return; }
-    pick(lend, { input: res.input, origin: { kind: 'import', label: String(res.input.id ?? f.name) } }, { role: 'start-area-upload' });
+    pick(lend, { input: res.input, origin: { kind: 'import', label: String(res.input.id ?? f.name) } }, { role: 'start-upload' });
   };
   c3.append(head, paste, row('p3-start-row', [imp]), err3);
   out.push(c3);

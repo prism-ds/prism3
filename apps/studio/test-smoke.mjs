@@ -239,12 +239,12 @@ const LEGIBILITY_PROBE = async (rootSel) => {
    *  frames later, the way `test:chrome`'s `holdsOff` reads it. Read in the same task as the click, a control that
    *  changes the page a frame later read as changing nothing, and kept the exemption. After the walk, so an activation
    *  that does change the page cannot move what the walk measures. What an activation could move: the control, what
-   *  the page stores, the place shown, whether the start window is up, and which windows and menus are open. The
+   *  the page stores, the place shown, which windows and menus are open. The
    *  activations run one after another, so a change that lands more than two frames after its click would be read as
    *  the next control's (#5238 review); that is narrower than the same-task read it replaces, and left as it is. */
   const activateOffs = [];
   const activationSnap = (c) => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
-    !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
+    [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
       .filter((d) => d.getClientRects().length).map((d) => d.getAttribute('data-p3') ?? d.getAttribute('role'))]);
   const offControl = (el) => {
     const c = el.closest('button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitemradio"], a[href]');
@@ -1075,6 +1075,14 @@ const BRANDS = await (async () => {
   await watchStalls(page);
   await hooks.need(page, '[data-p3="start-example"]');
   const names = await page.locator('[data-p3="start-example"]').allTextContents();
+  // #5345 1b: the first run is the Start area, not a dialog, and every other area is held until a brand loads.
+  const firstRun = await page.evaluate(() => ({
+    onStart: document.querySelector('[data-p3="rail"] [aria-current="page"]')?.getAttribute('data-p3'),
+    dialog: !!document.querySelector('.p3-start, .p3-scrim-start'),
+    held: ['rail-theme', 'rail-components', 'rail-export'].map((k) => document.querySelector(`[data-p3="${k}"]`)?.getAttribute('aria-disabled')),
+  }));
+  ok(firstRun.onStart === 'rail-start' && !firstRun.dialog && firstRun.held.every((v) => v === 'true'),
+    `#5345 an empty file opens on Start with no dialog, and Theme, Components and Export are held (${JSON.stringify(firstRun)})`);
   await ctx.close();
   return names.map((n) => n.trim());
 })();
@@ -3984,7 +3992,7 @@ s5aArm: for (const brand of BRANDS) {
   await barSays(/starts at 320px/);
   const seven = await errState();
   const rowsAt = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="bp-input"]')].map((e) => e.value));
-  hooks.absent(ok, { seen: seven.shown && /The first breakpoint must be 0px\. This brand starts at 320px\./.test(seven.text), state: 'the error bar shown for seven breakpoints starting at 320px' },
+  hooks.absent(ok, { seen: seven.shown && /The first breakpoint must be 0px\. This brand starts at 320px — you are seeing the last theme that resolved\./.test(seven.text), state: 'the error bar shown for seven breakpoints starting at 320px' },
     !(await fixState()).shown, `${brand}: Q206 A: seven breakpoints starting above 0 offer no action, and the error line stays`);
   const rows7 = await rowsAt();
   ok(JSON.stringify(rows7) === JSON.stringify(['320', '480', '768', '1024', '1440', '1920', '2560']), `${brand}: Q206 A: the Layout page draws the seven as they are — ${JSON.stringify(rows7)}`);

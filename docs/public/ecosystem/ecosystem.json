@@ -1052,14 +1052,14 @@
           "status": "shipped",
           "via": "Start screen",
           "sources": [
-            "apps/studio/src/shell/start.ts"
+            "apps/studio/src/shell/start-area.ts"
           ]
         },
         "figma": {
           "status": "shipped",
           "via": "Start screen, titled for the open file",
           "sources": [
-            "apps/studio/src/shell/start.ts"
+            "apps/studio/src/shell/start-area.ts"
           ]
         }
       }
@@ -1109,7 +1109,7 @@
           "status": "shipped",
           "via": "Paste or upload on the start screen, or Import design.md in the brand menu",
           "sources": [
-            "apps/studio/src/shell/start.ts",
+            "apps/studio/src/shell/start-area.ts",
             "apps/studio/src/shell/bar.ts",
             "packages/engine/design-md.ts"
           ]
@@ -1118,7 +1118,7 @@
           "status": "shipped",
           "via": "Paste or upload on the start screen, or Import design.md in the brand menu",
           "sources": [
-            "apps/studio/src/shell/start.ts",
+            "apps/studio/src/shell/start-area.ts",
             "apps/studio/src/shell/bar.ts",
             "packages/engine/design-md.ts"
           ]

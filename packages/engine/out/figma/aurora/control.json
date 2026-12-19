@@ -69,11 +69,11 @@
       "scopes": [
         "GAP"
       ],
-      "description": "Switch thumb inset — 1px ((24px track − 22px thumb) ÷ 2). Switches only.",
-      "value": 1,
+      "description": "Switch thumb inset — 2px ((24px track − 20px thumb) ÷ 2). Switches only.",
+      "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "ads/core/dimension/1"
+        "name": "ads/core/dimension/2"
       },
       "codeSyntax": {
         "WEB": "var(--ads-control-size-sm-inset)"
@@ -117,11 +117,11 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "Switch thumb — 22px (0.75 × the 24px track). Switches only.",
-      "value": 22,
+      "description": "Switch thumb — 20px (0.75 × the 24px track). Switches only.",
+      "value": 20,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "ads/core/dimension/22"
+        "name": "ads/core/dimension/20"
       },
       "codeSyntax": {
         "WEB": "var(--ads-control-size-sm-thumb)"

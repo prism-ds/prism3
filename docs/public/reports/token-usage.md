@@ -16,7 +16,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 
 ### `border-width.hairline`
 
-Type: dimension. Bound by 31 component(s).
+Type: dimension. Bound by 32 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -56,6 +56,7 @@ Type: dimension. Bound by 31 component(s).
 | step-item | `connector-thickness`, `marker-stroke` | connectorH | orientation: horizontal (8 of 16) |
 |  |  | connectorV | orientation: vertical (8 of 16) |
 |  |  | marker | every member (16 of 16) |
+| switch-control | `border-width` | track | every member (40 of 40) |
 | tabs | `baseline-height` | baseline | every member (6 of 6) |
 | tag | `unselected.border-width` | container | selection: unselected (30 of 45) |
 | text-field | `border-width.disabled`, `border-width.empty` (not drawn), `border-width.filled`, `border-width.hover`, `border-width.pending` (not drawn), `border-width.read-only`, `border-width.rest`, `caret-width` | caret | state: focus-visible (12 of 84) |
@@ -93,7 +94,7 @@ Type: dimension. Bound by 2 component(s).
 
 ### `border-width.thick`
 
-Type: dimension. Bound by 10 component(s).
+Type: dimension. Bound by 9 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -107,7 +108,6 @@ Type: dimension. Bound by 10 component(s).
 |  |  | spaceEnd | size: small (40 of 120) |
 |  |  | spaceStart | size: small · type: range (20 of 120) |
 |  |  | track | size: small (40 of 120) |
-| switch-control | `border-width` | track | every member (40 of 40) |
 | tab-item | `indicator-height` | container | every member (30 of 30) |
 |  |  | indicator | every member (30 of 30) |
 | tag | `selected.border-width` | container | selection: selected · type: select (15 of 45) |
@@ -437,7 +437,7 @@ Type: color. Bound by 16 component(s).
 
 ### `color.field.border.hover`
 
-Type: color. Bound by 9 component(s).
+Type: color. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -448,12 +448,13 @@ Type: color. Bound by 9 component(s).
 | radio-control | `unchecked.border.hover` | control | selection: unchecked · state: hover · status: default (3 of 60) |
 | search-field | `border.hover` | control | state: hover · status: default (3 of 84) |
 | select | `border.hover` | control | state: hover · status: default (3 of 84) |
+| switch-control | `off.border.hover`, `off.border.pressed` | track | selection: off · state: hover, pressed · status: default (4 of 40) |
 | text-field | `border.hover` | control | state: hover · status: default (3 of 84) |
 | textarea | `border.hover` | control | state: hover · status: default (12 of 336) |
 
 ### `color.field.border.rest`
 
-Type: color. Bound by 11 component(s).
+Type: color. Bound by 12 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -466,6 +467,7 @@ Type: color. Bound by 11 component(s).
 | search-field | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
 | select | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
 | slider | `fill` | track | state: focus-visible, hover, pressed, rest (96 of 120) |
+| switch-control | `off.border` | track | selection: off · state: focus-visible, rest · status: default (4 of 40) |
 | text-field | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
 | textarea | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (36 of 336) |
 
@@ -894,39 +896,36 @@ Type: color. Bound by 2 component(s).
 
 ### `color.interactive.neutral.border.hover`
 
-Type: color. Bound by 6 component(s).
+Type: color. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.border.hover` | container | appearance: outline · inset: default · state: hover · surface: default (12 of 576) |
 | icon-button-neutral | `outline.border.hover` | container | appearance: outline · state: hover · surface: default (6 of 216) |
-| switch-control | `off.border.hover` | track | selection: off · state: hover · status: default (2 of 40) |
 | tag | `unselected.border.hover` | container | selection: unselected · state: hover (6 of 45) |
 | toggle-button | `unselected.outline.border.hover` | container | appearance: outline · selection: unselected · state: hover (6 of 120) |
 | toggle-icon-button | `unselected.outline.border.hover` | container | appearance: outline · selection: unselected · state: hover (3 of 60) |
 
 ### `color.interactive.neutral.border.pressed`
 
-Type: color. Bound by 6 component(s).
+Type: color. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.border.pressed` | container | appearance: outline · inset: default · state: pressed · surface: default (12 of 576) |
 | icon-button-neutral | `outline.border.pressed` | container | appearance: outline · state: pressed · surface: default (6 of 216) |
-| switch-control | `off.border.pressed` | track | selection: off · state: pressed · status: default (2 of 40) |
 | tag | `unselected.border.pressed` | container | selection: unselected · state: pressed (6 of 45) |
 | toggle-button | `unselected.outline.border.pressed` | container | appearance: outline · selection: unselected · state: pressed (6 of 120) |
 | toggle-icon-button | `unselected.outline.border.pressed` | container | appearance: outline · selection: unselected · state: pressed (3 of 60) |
 
 ### `color.interactive.neutral.border.rest`
 
-Type: color. Bound by 6 component(s).
+Type: color. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.border` | container | appearance: outline · inset: default · state: focus-visible, pending, rest · surface: default (36 of 576) |
 | icon-button-neutral | `outline.border` | container | appearance: outline · state: focus-visible, pending, rest · surface: default (18 of 216) |
-| switch-control | `off.border` | track | selection: off · state: focus-visible, rest · status: default (4 of 40) |
 | tag | `unselected.border` | container | selection: unselected · state: focus-visible, rest (12 of 45) |
 | toggle-button | `unselected.outline.border` | container | appearance: outline · selection: unselected · state: focus-visible, rest (12 of 120) |
 | toggle-icon-button | `unselected.outline.border` | container | appearance: outline · selection: unselected · state: focus-visible, rest (6 of 60) |
@@ -1063,19 +1062,21 @@ Type: color. Bound by 1 component(s).
 
 ### `color.interactive.neutral.indicator.hover`
 
-Type: color. Bound by 1 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | _slider-thumb | `indicator.hover` | disc | state: hover (3 of 15) |
+| switch-control | `off.indicator.hover` | thumb | selection: off · state: hover (4 of 40) |
 
 ### `color.interactive.neutral.indicator.pressed`
 
-Type: color. Bound by 1 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | _slider-thumb | `indicator.pressed` | disc | state: pressed (3 of 15) |
+| switch-control | `off.indicator.pressed` | thumb | selection: off · state: pressed (4 of 40) |
 
 ### `color.interactive.neutral.indicator.rest`
 
@@ -1086,7 +1087,7 @@ Type: color. Bound by 4 component(s).
 | _slider-thumb | `indicator` | disc | state: focus-visible, rest (6 of 15) |
 | pagination-item | `selected.underline.page.fill.focus-visible`, `selected.underline.page.fill.rest` | underline | labeled: false · selection: selected · state: focus-visible, rest · style: underline · type: page (6 of 87) |
 | slider | `indicator` | bar | state: focus-visible, hover, pressed, rest (96 of 120) |
-| switch-control | `off.indicator` | thumb | selection: off · state: focus-visible, hover, pressed, rest (16 of 40) |
+| switch-control | `off.indicator` | thumb | selection: off · state: focus-visible, rest (8 of 40) |
 
 ### `color.interactive.neutral.on-fill`
 
@@ -4621,9 +4622,9 @@ Declared, not drawn: `motion.duration-reduced.spin`, `motion.duration.spin`, `mo
 
 ### switch-control
 
-26 token(s); 40 design-file member(s).
+27 token(s); 40 design-file member(s).
 
-`border-width.thick`, `color.border.danger`, `color.border.focus`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.foreground.secondary`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.indicator.rest`, `color.interactive.primary.fill.hover`, `color.interactive.primary.fill.pressed`, `color.interactive.primary.fill.selected`, `color.interactive.primary.on-fill`, `control.size.md.inset`, `control.size.md.thumb`, `control.size.md.track`, `control.size.md.width`, `control.size.sm.inset`, `control.size.sm.thumb`, `control.size.sm.track`, `control.size.sm.width`, `focus.ring.offset`, `focus.ring.width`, `radius.round`
+`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.foreground.secondary`, `color.interactive.neutral.indicator.hover`, `color.interactive.neutral.indicator.pressed`, `color.interactive.neutral.indicator.rest`, `color.interactive.primary.fill.hover`, `color.interactive.primary.fill.pressed`, `color.interactive.primary.fill.selected`, `color.interactive.primary.on-fill`, `control.size.md.inset`, `control.size.md.thumb`, `control.size.md.track`, `control.size.md.width`, `control.size.sm.inset`, `control.size.sm.thumb`, `control.size.sm.track`, `control.size.sm.width`, `focus.ring.offset`, `focus.ring.width`, `radius.round`
 
 Declared, not drawn: `color.border.focus`
 
