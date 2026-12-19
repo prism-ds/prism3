@@ -88,7 +88,6 @@ import { setNodeOf, showSetNode } from './show-set';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
 import { declaredModesOf, failedChecks, seedSummary } from './seed-modes';
 import { PACE_MS, pacer, handBack } from './pace';
-import type { HandBack } from './pace';
 import { searchComponents } from './component-search';
 import { materializeForBrand, materializerFor } from './brand-def';
 import { dueOf, entryFor, formerEntry, needsPrint, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
@@ -2176,7 +2175,7 @@ const seatSet = async (setId: string, defId: string): Promise<void> => {
 /** #4237: the brand's levers are worked out once for the run (`materializerFor`), not once a def, and the thread is
  *  handed back once about `PACE_MS` of projection has run (#3170's cadence), where every set's projection was one turn:
  *  the Update check and apply held the thread 470–620 ms on a full library before their first page read. */
-const updateTargets = async (defId: string | readonly string[] | undefined, input?: BrandInput): Promise<{ targets: UpdateTarget[]; unknown: string | null; refused: { def: string; reason: string }[]; panels: boolean }> => {
+const updateTargets = async (defId: string | readonly string[] | undefined, input?: BrandInput, tick: () => Promise<void> = handBack()): Promise<{ targets: UpdateTarget[]; unknown: string | null; refused: { def: string; reason: string }[]; panels: boolean }> => {
   const brandInput = brandOf(input);
   // #2909: the panel's Update file names a list, the sets its checklist ticked, in catalog order.
   const ids = typeof defId === 'string' ? [defId] : defId;
@@ -2188,12 +2187,21 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
   // #2909, #4809: a set's usage panel rides its update only while usage panels are added in this file.
   const panels = await panelsAddedNow();
   const materialize = materializerFor(brandInput);
-  const tick = pacer(breathe);
+  // #3354: the hand-back is the run's (#4476), so while a hidden window throttles it the projection stretches its pace as
+  // the apply does; a plain `pacer` waited a whole minute for each 50 ms of a set's members.
+  const log = (globalThis as { PRISM3_OPEN_TIMINGS?: unknown }).PRISM3_OPEN_TIMINGS;
   for (const d of defs) {
     await tick();
     // `single` (#2296): an `emitAsComponents` def (the icons, the spinner) is read as single components, not a set.
-    try { targets.push({ def: d.id, plans: figmaAnatomySet(materialize(d), { swapTarget: SWAP_TARGET }), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}), ...(panels && leadsPanel(d.id) ? { doc: { def: d, names: defName } } : {}) }); }
-    catch (e) { refused.push({ def: d.id, reason: `the engine could not plan it (${failureDetail(e)})` }); }
+    // #3354: projected a member at a time, the thread handed back once about `PACE_MS` has run, as the read at open does
+    // (#3301): drained in one go it is `figmaAnatomySet`, and Button's 576 members held Figma's main thread in one turn.
+    try {
+      const m = materialize(d);
+      const plans: AnatomyPlan[] = [];
+      for (const p of figmaAnatomyMembers(m, { swapTarget: SWAP_TARGET })) { plans.push(p); await tick(); }
+      targets.push({ def: d.id, plans: checkAnatomySet(m, plans), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}), ...(panels && leadsPanel(d.id) ? { doc: { def: d, names: defName } } : {}) });
+    } catch (e) { refused.push({ def: d.id, reason: `the engine could not plan it (${failureDetail(e)})` }); }
+    if (Array.isArray(log)) log.push({ stage: 'target', ms: 0, def: d.id });
   }
   return { targets, unknown: null, refused, panels };
 };
@@ -2212,7 +2220,11 @@ const unknownDef = (defId: string, sink: ActionSink): void => {
 
 const updateComponents = async (defId: string | readonly string[] | undefined, previewHash: string | null, choices: UpdateChoices | undefined, input: BrandInput | undefined, sink: ActionSink): Promise<void> => {
   try {
-    const { targets, unknown, refused, panels } = await updateTargets(defId, input);
+    // #4476, #3354: the run's one hand-back, from its first projection to its last write, so throttling read while the
+    // plans are projected spaces out the apply too. What it says again first is set once there is a reading (`again`).
+    let again: (() => void) | undefined;
+    const hand = handBack(undefined, () => again?.());
+    const { targets, unknown, refused, panels } = await updateTargets(defId, input, hand);
     if (unknown !== null) return unknownDef(unknown, sink);
     // #3177: the check and the apply each load and search the file a page per turn, once, for every set they read.
     if (previewHash === null) {
@@ -2259,10 +2271,9 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // members once `PACE_MS` of work has run (the panel's run asks after every member, `chunk: 1`), saying the last reading
     // again first; all of it spaced out while a hidden window throttles it, which the readings then say. An agent's run
     // hands back by it too.
-    let hand: HandBack | null = null;
-    const say = (p: ApplyProgress, again: boolean): void => { if (agent) agent(p, again); else postProgress('update', p, !!hand?.throttled); };
+    const say = (p: ApplyProgress, twice: boolean): void => { if (agent) agent(p, twice); else postProgress('update', p, hand.throttled); };
     const progress = (p: ApplyProgress): void => { last = p; say(p, false); };
-    hand = handBack(undefined, () => { if (last) say(last, true); });
+    again = () => { if (last) say(last, true); };
     const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress, stop: agentStop.asked };
     const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...pacing });
     r.refused.push(...refused);
