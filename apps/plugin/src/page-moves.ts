@@ -148,30 +148,33 @@ type FormerPage = PageLike & { readonly id?: string; readonly children?: readonl
  *  designer's, keeps the page off the list. */
 const trulyEmpty = (p: FormerPage): boolean => (p.children ?? []).every((n) => isOwnPageHeader(n as never));
 
+const FORMER_NAMES = new Set(FORMER_PAGES.map((f) => NEST_PREFIX + f.page));
+/** One page, tested itself: a former page's name, not a divider, truly empty. */
+const isEmptyFormer = (p: FormerPage): boolean => !p.isPageDivider && FORMER_NAMES.has(p.name) && trulyEmpty(p);
 /** THE FORMER PAGES CLEAN UP OFFERS (#5392): each page a `FORMER_PAGES` entry names that is truly empty, in the file's
- *  page order, by full page name. Read only; pages must be loaded. A page of any other name is never offered, empty or
+ *  page order, by full page name, each name once. Read only; pages must be loaded. A page of any other name is never offered, empty or
  *  not: it is not one a move left. */
-export const emptyFormerPages = (children: readonly PageLike[]): string[] => {
-  const former = new Set(FORMER_PAGES.map((f) => NEST_PREFIX + f.page));
-  return (children as readonly FormerPage[]).filter((p) => !p.isPageDivider && former.has(p.name) && trulyEmpty(p)).map((p) => p.name);
-};
+export const emptyFormerPages = (children: readonly PageLike[]): string[] =>
+  [...new Set((children as readonly FormerPage[]).filter(isEmptyFormer).map((p) => p.name))];
 
 /** What `removeEmptyFormerPages` did: the pages removed, the one kept because it was open (Figma cannot remove the
  *  current page), and any whose removal threw, each by full page name. */
 export type FormerPagesOutcome = { removed: string[]; open: string[]; failed: string[] };
 
 /**
- * REMOVE THE FORMER PAGES CLEAN UP OFFERED (#5392), except those `held`: each is read again here and removed only while
- * `emptyFormerPages` still lists it, so a page something was placed on since the check stays. The page open in Figma
+ * REMOVE THE FORMER PAGES CLEAN UP OFFERED (#5392), except those `held`: each page is read again here, itself, and removed only
+ * while it is still an empty former page, so a page something was placed on since the check stays. The page open in Figma
  * stays too, named. Each removal is tried on its own.
  */
 export const removeEmptyFormerPages = (children: readonly PageLike[], current: unknown, held: readonly string[] = []): FormerPagesOutcome => {
-  const due = new Set(emptyFormerPages(children).filter((n) => !held.includes(n)));
   const out: FormerPagesOutcome = { removed: [], open: [], failed: [] };
   for (const p of [...children] as FormerPage[]) {
-    if (!due.has(p.name)) continue;
+    // Held by name, but each page is tested itself: Figma lets two pages share a name, and one of them may hold work or be
+    // a divider. Only a page that is itself still an empty former page is touched (#5392 review, must-fix 1).
+    if (held.includes(p.name) || !isEmptyFormer(p)) continue;
     if (p === current) { out.open.push(p.name); continue; }
-    try { p.remove?.(); out.removed.push(p.name); } catch { out.failed.push(p.name); }
+    if (typeof p.remove !== 'function') { out.failed.push(p.name); continue; }
+    try { p.remove(); out.removed.push(p.name); } catch { out.failed.push(p.name); }
   }
   return out;
 };

@@ -9,7 +9,8 @@
 - A page of any other name, a divider, or a former page holding anything else (a designer's frame, a tagged block header, a set not yet moved) is never offered.
 - `emptyFormerPages` (`apps/plugin/src/page-moves.ts`) reads the list. The prune puts it in its preview's `groups.pages`, its summary, its count and its hash, and gives it to the agent link's data as `emptyPages`.
 - On confirm, `removeEmptyFormerPages` runs last, after the named version is saved:
-  - It reads each page again and removes it only if the page is still listed, so a page something was placed on since the check stays.
+  - It tests each page again, itself, and removes it only while it is still an empty former page, so a page something was placed on since the check stays.
+  - Figma lets two pages share a name, so an offered name never removes a page by it that holds work or is a divider (review, must-fix 1). A name is offered once however many empty pages carry it; a hold holds them all.
   - The page open in Figma stays and is named, because Figma can't remove the current page (the precedent is `runCleanupPage` in `mcp-steps.ts`).
   - Each removal is tried on its own.
 - Studio's Clean up draws a Pages group, last. It has one row per page, named as the file's page list shows it, and each row can be held like any other.
@@ -28,7 +29,7 @@ The two details the decision left open are listed as readings on the PR, with re
 ### How it is held
 
 - `apps/plugin/test-file-setup.ts` `#5392 pages/…` covers what is offered: nothing before the move; the header-only page after it; never another name or a divider; and never a page with a designer's note.
-  - It also covers the removal: a held page stays, the open page stays, a page filled since the check stays, and a removal that throws doesn't stop the rest.
+  - It also covers the removal: a held page stays, the open page stays, a page filled since the check stays, a removal that throws doesn't stop the rest, only the empty pages by a shared name go (`pages/same name`), and a page with no `remove` is reported, never counted removed.
   - It also covers the copy.
 - `apps/plugin/test-prune-main.ts` `#5392 main/…` runs the same through the real `main.ts`:
   - the preview's pages and sentence;

@@ -886,6 +886,32 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
     ok(JSON.stringify(out2.failed) === JSON.stringify([boom.name]) && out2.removed.includes(bare.name) && !w.children.includes(bare),
       `#5392 pages/each on its own: a page whose removal throws is reported, and the others still go (${JSON.stringify(out2)})`);
   }
+  // Two pages may share a name in Figma (#5546 review, must-fix 1), on a fresh file after the move. An empty Brand marks
+  // page, one holding a designer's frame, and a divider by the same name: the name is offered once, and only the empty
+  // page goes. Mutation: the removal trusting the offered name (each page not tested itself) → `#5392 pages/same name`.
+  {
+    const w = await world();
+    await relocateSets(w.api, TAXONOMY);
+    const pg = (name: string): ShimPage => { const q = w.api.createPage() as ShimPage; q.name = name; Object.defineProperty(q, 'children', { get() { return q._kids; } }); return q; };
+    const BM = `${NEST_PREFIX}Brand marks`;
+    const div = pg(BM); Object.defineProperty(div, 'isPageDivider', { value: true });
+    const twin = pg(BM);
+    const full = pg(BM);
+    (full as unknown as { _kids: unknown[] })._kids.push({ id: 'n11', name: 'My frame', type: 'FRAME', x: 0, y: 0, width: 10, height: 10, getSharedPluginData: () => '' });
+    const twin2 = pg(BM);
+    ok(emptyFormerPages(w.children).filter((n) => n === BM).length === 1,
+      `#5392 pages/name once: two empty pages by one name are one offer (${JSON.stringify(emptyFormerPages(w.children))})`);
+    const out = removeEmptyFormerPages(w.children, null, [`${NEST_PREFIX}Flush Icon Button`]);
+    ok(!w.children.includes(twin) && !w.children.includes(twin2) && w.children.includes(full) && w.children.includes(div)
+      && JSON.stringify(out.removed) === JSON.stringify([BM, BM]),
+      `#5392 pages/same name: the empty pages by a shared name go; the one with a frame and the divider stay (${JSON.stringify(out)})`);
+    // A page with no remove is reported, never counted removed.
+    const noRm = pg(`${NEST_PREFIX}Code Cell`);
+    Object.defineProperty(noRm, 'remove', { value: undefined });
+    const out2 = removeEmptyFormerPages(w.children, null, [`${NEST_PREFIX}Flush Icon Button`]);
+    ok(JSON.stringify(out2.failed) === JSON.stringify([noRm.name]) && !out2.removed.includes(noRm.name) && w.children.includes(full),
+      `#5392 pages/no remove: a page that can't be removed is reported, not counted removed (${JSON.stringify(out2)})`);
+  }
   // #5392: the copy, typed here. DRAFT, the owner's to approve.
   ok(formerPagesPruneText([`${NEST_PREFIX}Flush Icon Button`], false) === 'Flush Icon Button is an empty page a move left behind. Removing it touches nothing else.'
     && formerPagesPruneText([`${NEST_PREFIX}Code Cell`, `${NEST_PREFIX}Brand marks`], false) === 'Code Cell, Brand marks are empty pages a move left behind. Removing them touches nothing else.'
