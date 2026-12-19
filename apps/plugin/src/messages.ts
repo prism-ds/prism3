@@ -517,8 +517,8 @@ export type MainToUi =
     alsoBuilt?: string[] }
   /** Result of the in-place update's dry run, or of a baseline capture (#2265) — the `{ok, headline, summary}`
    *  shape, its own kind for the one-kind-per-fact reason: "what would an update change" is not "did my build
-   *  land", and must not overwrite the build's verdict on the Components page. Only the agent link sends the
-   *  two commands today; the panel's control for them is held for the owner (PR 2). */
+   *  land", and must not overwrite the build's verdict on the Components page. The agent link sends the dry run
+   *  and the capture; the panel's Update file › Due sends `update-sets`, whose verdict this kind carries too. */
   | { type: 'component-update-result'; ok: boolean; headline: string; summary: string;
     /** The summary's items, one per line (#2177; see `apply-result`): one per set, then each closing line. */
     lines: string[];

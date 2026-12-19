@@ -3984,7 +3984,7 @@ s5aArm: for (const brand of BRANDS) {
   await barSays(/starts at 320px/);
   const seven = await errState();
   const rowsAt = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="bp-input"]')].map((e) => e.value));
-  hooks.absent(ok, { seen: seven.shown && /The first breakpoint must be 0px\. This brand starts at 320px\./.test(seven.text), state: 'the error bar shown for seven breakpoints starting at 320px' },
+  hooks.absent(ok, { seen: seven.shown && /The first breakpoint must be 0px\. This brand starts at 320px — you are seeing the last theme that resolved\./.test(seven.text), state: 'the error bar shown for seven breakpoints starting at 320px' },
     !(await fixState()).shown, `${brand}: Q206 A: seven breakpoints starting above 0 offer no action, and the error line stays`);
   const rows7 = await rowsAt();
   ok(JSON.stringify(rows7) === JSON.stringify(['320', '480', '768', '1024', '1440', '1920', '2560']), `${brand}: Q206 A: the Layout page draws the seven as they are — ${JSON.stringify(rows7)}`);

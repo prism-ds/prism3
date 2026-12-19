@@ -369,6 +369,12 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['overlay-neutral', 'Neutral overlay wash'], ['solid-tint', 'Tinted wash'], ['opaque-fill', 'Solid fill'], ['none', 'No hover fill']),
     tip: 'How outline and text controls show hover: a neutral wash, a tinted wash, a fill, or none.',
     description: 'How outline/text controls express hover/pressed/selected. Overlay = translucent neutral wash (composites over any surface); solid-tint = the control\'s own fill at 20% opacity (30% pressed), stepped down the opacity scale where the label needs more contrast and up where the hover would not show, so a destructive outline hovers red-tinted rather than gray; opaque-fill = a solid palette step you pick (Outline hover fill), with the label and icon kept legible on it, on buttons and icon buttons only, while tags, segmented controls and pagination keep the wash; none = omit.' },
+  // #3346 PR 2b (owner E7 A, 2026-11-03; key P1 A, 2026-12-18): the label, the options and the default are decided;
+  // the description is E7 A's text. The tip is a DRAFT for the owner (on the build PR). Its home is Interactive settings (#3335).
+  { key: 'interactiveBorder', group: 'advanced', kind: 'value', label: 'Outline edge', control: 'enum', default: 'bold',
+    options: enumOpts(['bold', 'Bold'], ['subtle', 'Subtle']),
+    tip: 'How strong an outline edge looks at rest: matching its label, or lighter but still 3:1.',
+    description: 'How strongly an outline control’s edge shows at rest. Bold matches the edge to its label. Subtle uses a lighter step of the same color that still reaches 3:1 wherever a control can sit. Both match the label on hover and press. Selection marks, such as a selected tab’s bar or a checked radio’s ring, always match the label. High-contrast modes stay bold.' },
   // #3071 (owner Q824 A): label and description are a DRAFT for the owner (on the build PR). Read only under 'opaque-fill'.
   { key: 'outlineHoverFill', group: 'advanced', kind: 'value', label: 'Outline hover fill', control: 'object', advanced: true,
     tip: 'The solid hover fill of outline and text buttons, per mode, as a palette step.',
