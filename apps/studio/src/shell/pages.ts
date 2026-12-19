@@ -249,9 +249,10 @@ export const DOMAINS = [
         sections: [
           {
             // #3335 (the owner's Q3335.1 A): the brand-wide settings in a card of their own. DRAFT copy (§4 of the proposal).
-            // Room is left here for #3346 option E's setting, being evaluated separately.
             title: INTERACTIVE_SETTINGS_COPY.title, desc: INTERACTIVE_SETTINGS_COPY.desc, rows: [
               { ctl: 'enum', keys: ['outlineInteraction'], drive: 'action' },
+              // #3346 PR 2b (owner E7 A): Outline edge, the resting edge of an outline control. Bold is the default.
+              { ctl: 'enum', keys: ['interactiveBorder'], drive: 'action' },
               // #3335 (Q3335.3 A, Q3335.4 A): the wash's opacity, under every method that draws a wash.
               { ctl: 'outlineWash', keys: ['outlineWash.hover', 'outlineWash.pressed'], drive: 'action' },
               // #5480 (owner decision, option 1): Text button hover, moved here from Components › Button, so the card that
