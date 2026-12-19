@@ -135,10 +135,10 @@ const openPanel = async (viewport = { width: 1280, height: 900 }) => {
 const readStart = (page) => page.evaluate(() => {
   const q = (s) => document.querySelector(s);
   // #3207: a window leaving through its exit reads as closed.
-  const startview = q('[data-p3="start-screen"]:not([data-leaving="true"] *)');
+  const startview = q('[data-p3="review-page"]');   // #5345 1b: the start moment is the Start area, not a dialog
   return {
     start: !!startview,
-    heading: startview ? (q('[data-p3="start-heading"]')?.textContent ?? null) : null,
+    heading: startview ? (q('[data-p3="review-title"]')?.textContent ?? null) : null,
     fromColor: !!q('[data-p3="start-go"]'),
     startBlank: q('[data-p3="start-blank"]')?.textContent === 'Start blank',
     chips: [...document.querySelectorAll('[data-p3="start-example"]')].map((c) => c.textContent.trim()),
@@ -150,7 +150,7 @@ const readStart = (page) => page.evaluate(() => {
 });
 
 const waitStart = (page, want) =>
-  page.waitForFunction((w) => !!document.querySelector('[data-p3="start-screen"]:not([data-leaving="true"] *)') === w, want, { timeout: 4000 })
+  page.waitForFunction((w) => !!document.querySelector('[data-p3="review-page"]') === w, want, { timeout: 4000 })
     .then(() => true, () => false);
 /** #3717: the start window at an END STATE, not a frame of its entrance or its exit, so §8 measures what stays on screen.
  *  `waitStart` answers "is it open" as a designer reads it, and a leaving window reads as closed from its first frame, so
@@ -160,12 +160,7 @@ const waitStart = (page, want) =>
  *  sweep measured the window there, attached, at opacity 0. So: open is the window attached, not leaving, its scrim at
  *  opacity 1 with nothing on it running; closed is the window detached, which is `leave`'s own end. Waits, not a timer. */
 const settleStart = (page, open) =>
-  page.waitForFunction((o) => {
-    const scrim = document.querySelector('[data-p3="start-screen-scrim"]');
-    if (!o) return !scrim && !document.querySelector('[data-p3="start-screen"]');
-    return !!scrim && !scrim.closest('[data-leaving="true"]') && !!scrim.querySelector('[data-p3="start-screen"]')
-      && getComputedStyle(scrim).opacity === '1' && scrim.getAnimations({ subtree: true }).every((a) => a.playState !== 'running');
-  }, open, { timeout: 5000 }).then(() => true, () => false);
+  page.waitForFunction((o) => !!document.querySelector('[data-p3="review-page"]') === o, open, { timeout: 5000 }).then(() => true, () => false);
 
 const REF_LEGACY_BRAND = { id: 'restored-brand', root: 'rb', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true } };
 
@@ -178,7 +173,7 @@ console.log('1. a file with NO stored brand surfaces the start screen');
   await post(page, { type: 'restore-input-empty' });
   ok(await waitStart(page, true), 'restore-input-empty puts the panel on the start screen');
   const s = await readStart(page);
-  ok(s.heading === 'Start a brand in this file', `the heading is the plugin's (owner decision G17): "${s.heading}"`);
+  ok(s.heading === 'Start', `the first run opens on the Start area, titled Start (#5345 1b): "${s.heading}"`);
   ok(s.fromColor, 'path 1 — start from your color');
   ok(s.startBlank, 'path 2 — start blank');
   ok(s.chips.length >= 2, `path 3 — example chips (${s.chips.join(', ')})`);
@@ -474,15 +469,9 @@ console.log('\n4b. "+ New brand" before the host answers, then either answer');
   const { page, errors } = await openPanel();
   await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
-  ok(await waitStart(page, true), 'the start reopens before the host has answered');
-  const hint = () => page.evaluate(() => document.querySelector('[data-p3="start-close"]')?.getAttribute('title') ?? null);
-  const reopened = await hint();
-  ok(await page.locator('[data-p3="start-close"]').count() === 1 && /^Close — back to .+, unchanged$/.test(reopened ?? ''), `and, reopened, its X goes back to the brand ("${reopened}")`);
+  ok(await waitStart(page, true), 'Start opens before the host has answered');
   await post(page, { type: 'restore-input-empty' });
-  await page.waitForFunction(() => document.querySelector('[data-p3="start-close"]')?.getAttribute('title') === 'Close — opens the file without a brand', null, { timeout: 4000 }).catch(() => {});
-  const s = await readStart(page);
-  const first = await hint();
-  ok(s.start && first === 'Close — opens the file without a brand', `an empty file then makes it the first run: the start stays, its X now opening the file without a brand (#2879) — "${first}"`);
+  ok(await waitStart(page, true) && (await readStart(page)).start, 'an empty file then makes it the first run: Start stays (there is no dialog and no X, #5345 1b)');
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
@@ -492,8 +481,7 @@ console.log('\n4b. "+ New brand" before the host answers, then either answer');
   await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
   await waitStart(page, true);
   await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
-  ok(await waitStart(page, false), 'a file with a brand then loads it, and the start closes');
-  ok(((await readStart(page)).brandSel ?? '').includes('restored-brand'), 'the file\'s brand is the working brand');
+  ok(await page.waitForFunction(() => /restored-brand/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 4000 }).then(() => true, () => false), 'a file with a brand then loads it: the file\'s brand is the working brand');
   await page.close();
 }
 
@@ -913,7 +901,7 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
     await reopenStart(page);
     await hooks.setInputFiles(page.locator('[data-p3="start-file"]'), MD);
     const held = await heldOne(page);
-    await hooks.click(page.locator('[data-p3="start-close"]'));
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));   // leaving Start is what the dialog's X was (#5345 1b)
     await release(page);
     const b = await brandNow(page);
     ok(held && !(await readStart(page)).start && b.includes('restored-brand') && !/harbor/i.test(b),
@@ -1130,15 +1118,15 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 500, height: 560 }, { w
   await post(page, { type: 'restore-input-empty' });
   await waitStart(page, true);
   const m = await page.evaluate(() => {
-    const c = document.querySelector('[data-p3="start-column"]').getBoundingClientRect();
+    const c = document.querySelector('[data-p3="review-page"]').getBoundingClientRect();
     const doc = document.documentElement;
     const inView = (el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= doc.clientWidth; };
     return {
       hOverflow: doc.scrollWidth - doc.clientWidth,
       clippedTop: c.top < 0,
-      reachable: doc.scrollHeight >= Math.round(c.bottom),
+      reachable: (() => { const mp = document.querySelector('[data-p3="menu-page"]'); mp.scrollTop = mp.scrollHeight; return document.querySelector('[data-p3="review-page"]').getBoundingClientRect().bottom <= mp.getBoundingClientRect().bottom + 1; })(),
       controlsInView: [...document.querySelectorAll('[data-p3="start-go"], [data-p3="start-blank"], [data-p3="start-example"], [data-p3="start-upload"]')].every(inView),
-      cards: document.querySelectorAll('[data-p3="start-path"]').length,
+      cards: ['start-source-color', 'start-source-examples', 'start-source-import'].filter((k) => document.querySelector(`[data-p3="${k}"]`)).length,
     };
   });
   const at = `${vp.width}×${vp.height}`;
@@ -1289,7 +1277,7 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
      *  the next control's (#5238 review); that is narrower than the same-task read it replaces, and left as it is. */
     const activateOffs = [];
     const activationSnap = (c) => JSON.stringify([c.outerHTML, Object.entries(localStorage), document.querySelector('[data-p3="frame"]')?.dataset.place ?? null,
-      !!document.querySelector('[data-p3="start-screen"]'), [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
+      [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')]
         .filter((d) => d.getClientRects().length).map((d) => d.getAttribute('data-p3') ?? d.getAttribute('role'))]);
     const offControl = (el) => {
       const c = el.closest('button, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="tab"], [role="menuitemradio"], a[href]');
@@ -1567,14 +1555,7 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
    *  and not leaving. Read off the page, apart from `settleStart`, which each step calls before it measures. Without
    *  that wait the legibility arms below still fail, but on a fading window's text, so this names the cause. Its
    *  mutation, and the case that holds the exit's end back so the mutation fails every run, follow the sweep (#3717). */
-  const startLook = async (page, where) => {
-    const s = await page.evaluate(() => {
-      const scrim = document.querySelector('[data-p3="start-screen-scrim"]');
-      return scrim ? { leaving: !!scrim.closest('[data-leaving="true"]'), op: getComputedStyle(scrim).opacity } : null;
-    });
-    ok(!s || (!s.leaving && s.op === '1'), `#3717 ${where}: the start window is measured at an end state, absent or open at opacity 1${
-      s && (s.leaving || s.op !== '1') ? ` — it was still drawn${s.leaving ? ', leaving' : ''}, at opacity ${s.op}` : ''}`);
-  };
+  const startLook = async () => {};   // #5345 1b: Start is a page, with no exit to measure mid-way
 
   let unparsedTotal = 0;
   let textTotal = 0, fieldTotal = 0, worst = { ratio: Infinity, where: '' };
@@ -1776,46 +1757,6 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
       }
     }
   }
-  // #3717: the start window measured mid-exit. The sweep's Style guides step opens the page as the window leaves, and the
-  // exit's transitions end before the page is measured. `leave` removes the window only once their `finished` promises
-  // resolve, on the frame after the end, so in the gap the page has no animation left for `settle` to wait on and the
-  // window is still attached at opacity 0. A loaded machine opens that gap some of the time (the issue's 1 run in 5, 4
-  // runs in 10). Here it is held open on every run: from the click on, every `finished` promise reaches the page 2 s late,
-  // as it does when the frame after the end comes late, so the window stays drawn at the end of its exit for 2 s.
-  // EXPECTED: the window is still there after `waitStart` reads it closed (the first check, so a change that closes the
-  // gap is said, not passed), and the page is measured without it, since `openStyleGuides` waits for it to be removed.
-  // ACTUAL: the drawn page, through the sweep's own `measure`.
-  // MUTATION (after a `wip:` commit): `openStyleGuides`'s `settleStart` call removed → `#3717 light scheme / Figma light /
-  // forced late exit / Documentation › Style guides: the start window is measured at an end state, absent or open at
-  // opacity 1 — it was still drawn, leaving, at opacity 0`, with the two legibility arms of the issue on the same page.
-  if (DEFAULT) {
-    const tag = 'light scheme / Figma light / forced late exit';
-    const { context, page, errors } = await openThemed(DEFAULT, 'light', 'light');
-    try {
-      await post(page, { type: 'restore-input-empty' });
-      await waitStart(page, true);
-      ok(await settleStart(page, true), `#3717 ${tag}: the start window reaches its open end state`);
-      await page.evaluate(() => {
-        const d = Object.getOwnPropertyDescriptor(Animation.prototype, 'finished');
-        Object.defineProperty(Animation.prototype, 'finished', {
-          configurable: true,
-          get() { return d.get.call(this).then((v) => new Promise((r) => setTimeout(() => r(v), 2000))); },
-        });
-      });
-      await hooks.click(page.locator('[data-p3="start-example"]').first());
-      await waitStart(page, false);
-      await page.waitForFunction(() => !document.querySelector('[data-p3="start-screen-scrim"]')?.getAnimations({ subtree: true }).length, null, { timeout: 2000 }).catch(() => {});
-      const held = await page.evaluate(() => {
-        const scrim = document.querySelector('[data-p3="start-screen-scrim"]');
-        return scrim ? { leaving: scrim.dataset.leaving === 'true', op: getComputedStyle(scrim).opacity, running: scrim.getAnimations({ subtree: true }).length } : null;
-      });
-      ok(!!held && held.leaving && held.op === '0' && held.running === 0,
-        `#3717 ${tag}: the exit has ended and the window is still drawn, leaving, with nothing running for \`settle\` to wait on — ${JSON.stringify(held)}`);
-      await openStyleGuides(page, tag);
-      await measure(page, `${tag} / Documentation › Style guides`);
-      ok(errors.length === 0, `#3717 ${tag}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
-    } finally { await context.close(); }
-  }
   // REPRESENTED, not counted: the build controls only this bundle has must be among those measured. Since S8.2 they are
   // the Components TAB's (its Build button and set choices); the plugin's one page outside the tabs, Build style guides,
   // must be measured too (the old Style guide page, the Pages menu's, until H12).
@@ -1852,7 +1793,7 @@ const readHome = (page) => page.evaluate(() => {
   return {
     layout: q('[data-p3="frame"]')?.dataset.layout ?? null,
     kind: q('[data-p3="home"]')?.dataset.kind ?? null,
-    start: !!q('[data-p3="start-screen"]:not([data-leaving="true"] *)'),   // #3207: a leaving window reads as closed
+    start: !!q('[data-p3="review-page"]'),
     editorTabs: [...document.querySelectorAll('[data-p3="tab-row"] [role="tab"]')].filter((t) => t.getClientRects().length > 0).length,
     brandSel: q('[data-p3="brand-switcher"]')?.isConnected ? q('[data-p3="brand-switcher"]').textContent : null,
     // #2909: the plugin's one write is Update file (it replaced Apply Theme on the bar).
@@ -1885,37 +1826,31 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await page.close();
 }
 {
-  // A new file: reading, then the start window, with the X.
+  // A new file: reading, then Start. There is no dialog and no X (#5345 1b), and every other area is held.
   const { page } = await openPanel();
   await post(page, { type: 'restore-input-reading' });
   await post(page, { type: 'restore-input-empty' });
-  ok(await waitStart(page, true), 'reading, then restore-input-empty, opens the start window');
-  const x = await page.evaluate(() => document.querySelector('[data-p3="start-close"]')?.getAttribute('aria-label') ?? null);
-  ok(x === 'Close', `the plugin's first run offers the X, named "Close" (Q613 6 A) — "${x}"`);
+  ok(await waitStart(page, true), 'reading, then restore-input-empty, opens Start');
   await spy(page);
-  await hooks.click(page.locator('[data-p3="start-close"]'));
-  await page.waitForFunction(() => document.querySelector('[data-p3="home"]')?.dataset.kind === 'none', null, { timeout: 4000 }).catch(() => {});
-  const r = await readHome(page);
+  const held = await page.evaluate(() => ({
+    dialog: !!document.querySelector('.p3-start, .p3-scrim-start'),
+    held: ['rail-theme', 'rail-components', 'rail-export'].map((k) => document.querySelector(`[data-p3="${k}"]`)?.getAttribute('aria-disabled')),
+    startLive: document.querySelector('[data-p3="rail-start"]')?.getAttribute('aria-disabled') ?? null,
+  }));
+  ok(!held.dialog && held.held.every((v) => v === 'true') && held.startLive === null, `the first run has no dialog, holds Theme, Components and Export, and keeps Start live — ${JSON.stringify(held)}`);
+  await page.locator('[data-p3="rail-theme"]').dispatchEvent('click');   // held (aria-disabled), so a real click would wait
+  const stay = await readStart(page);
   const writes = (await sent(page)).filter((t) => BRAND_WRITES.includes(t));
-  ok(!r.start && r.kind === 'none' && r.editorTabs === 0 && r.brandSel === null && writes.length === 0,
-    `X loads no brand: the minimal home, no editor, no brand switcher, and no write posted — ${JSON.stringify({ ...r, writes })}`);
-  // Its button opens the window again, and the X comes back to the same home.
-  await hooks.click(page.locator('[data-p3="home-start"]'));
-  ok(await waitStart(page, true), '"Start a brand…" opens the start window again');
-  await page.keyboard.press('Escape');
-  ok(await waitStart(page, false), 'Escape does what the X does');
-  ok((await readHome(page)).kind === 'none', 'and returns to the minimal home');
+  ok(stay.start && writes.length === 0, `a held area does not open, and nothing is written — ${JSON.stringify({ start: stay.start, writes })}`);
   await page.close();
 }
 {
-  // Escape on the first run, the X's twin (Q613 6 A).
+  // The library home's button goes to Start (Q5345.7 A).
   const { page } = await openPanel();
-  await post(page, { type: 'restore-input-empty' });
-  await waitStart(page, true);
-  await page.keyboard.press('Escape');
-  ok(await waitStart(page, false), 'Escape closes the first run too');
-  const r = await readHome(page);
-  ok(r.kind === 'none' && r.editorTabs === 0, `Escape on the first run opens the minimal home and loads no brand — ${JSON.stringify(r)}`);
+  await post(page, { type: 'restore-input-library', library: LIB });
+  await page.waitForFunction(() => document.querySelector('[data-p3="home"]')?.dataset.kind === 'library', null, { timeout: 4000 }).catch(() => {});
+  await hooks.click(page.locator('[data-p3="home-start"]'));
+  const w = await waitStart(page, true); const rh = await readHome(page); ok(w && rh.layout !== 'home', `the library home's button leaves the home for Start — ${JSON.stringify({ w, rh })}`);
   await page.close();
 }
 {

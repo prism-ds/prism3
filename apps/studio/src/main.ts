@@ -30,7 +30,7 @@ import type { HostFonts } from './ui/fonts';
 import { choice, selectField } from './ui/lever-kit';
 import { emToPercentLabel } from './em-percent';
 import { mountFrame, type Frame } from './shell/frame';
-import { isNewPage, pageOfTab } from './shell/pages';
+import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
 import { startHostMessage, type StartLend } from './shell/start-area';
 import type { StyleGuidesLend } from './shell/style-guides';
@@ -51,7 +51,6 @@ import { errorStrip, type ErrorStrip } from './shell/notices';
 import { firstBreakpointFix } from './domains/layout';
 // The start window (UI redesign S12) and what it shares with the brand menu's import: one check for every paste and
 // every file, with the error naming its line (owner decision S7).
-import { openStart, type StartChoice, type StartMode, type StartWindow } from './shell/start';
 import { HOME_COPY, libraryTitle, type HomeView } from './shell/home';
 import {
   IMPORT_ACCEPT, guardText, importErrorText, readDesignMdFile, storedInput, validateDesignMd, validatePaste,
@@ -398,7 +397,15 @@ const startLend = (): StartLend => ({
   guardFor: (c) => (needsOverwriteConfirm(brandState, provenance)
     ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline))
     : null),
-  load: (c) => { home = null; homeStart = false; loadReplacing(c.input, c.origin); },
+  load: (c) => {
+    // The first choice on an empty file leaves Start for the page the studio would have opened on (the dialog's close).
+    const first = firstRun();
+    home = null;
+    loadReplacing(c.input, c.origin);
+    if (first && pageBeforeStart) { setPage(pageBeforeStart); pageBeforeStart = null; }
+    // As the dialog's close did (#4216): focus goes to the brand switcher, which names the brand just loaded.
+    frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
+  },
 });
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
   // #4206 (owner A): a brand stored before a validation tightened is migrated to the shape the engine takes now, before
@@ -1041,7 +1048,7 @@ let chromeHost: HTMLElement;      // the sticky header, measured into --chrome-h
  *     They are bar CONTENT, and promoting content to a surface would put a plugin-only pill into the
  *     floor every web view has to carry.
  *
- *   • The START WINDOW's import validation stays a field message on its own control (`shell/start.ts`): a
+ *   • The START WINDOW's import validation stays a field message on its own control (`shell/start-area.ts`): a
  *     rejected input the app never adopted, unlike the engine error this list carries.
  */
 /** The one root view since UI redesign S12: the start is a window over it, not a view of its own. */
@@ -1194,7 +1201,7 @@ const mountView = (view: RootView): void => {
         // S13.1: the top bar's brand menu, Export and the plugin's dialogs, drawn by the shell over this file's state.
         bar: { read: barRead, exportView, act: barActions, importAccept: IMPORT_ACCEPT },
         // #2879: a home's start button opens the start window over it.
-        startBrand: () => { homeStart = true; syncStart(); },
+        startBrand: () => { home = null; setPage('start'); build(); },
       });
     }
     chromeHost = frame.head;
@@ -1355,7 +1362,6 @@ const replaceWorking = (put: () => void): void => {
   migratedNote = null;   // #4206: the note is about the brand this load replaces
   try { put(); } finally { loading = false; }
   brandMenuOpen = false; importOpen = false; importErr = null; importText = ''; pendingLoad = null;
-  startReopened = false;   // a load is a choice: the start window closes with it (S12)
   barChanged();
   build();
 };
@@ -1687,10 +1693,10 @@ const barActions: BarActions = {
   example: (name) => stageLoad(BRANDS[name], { kind: 'example', id: name }),
   // BOTH HOSTS reopen the start (#1197), now a window over the studio (UI redesign S12). The working brand and its
   // origin stay exactly as they are while it is open: nothing is replaced until a path is chosen, and every path asks
-  // first when it would discard edits (owner decision G15 A, the guard in `shell/start.ts`). So Close returns to the
+  // first when it would discard edits (owner decision G15 A, the guard in `shell/start-area.ts`). So Close returns to the
   // brand unchanged with nothing to put back. Until S12 this cleared the origin, which made `needsOverwriteConfirm`
   // false and let every start path drop unsaved edits without asking (the S12 scoping report, headline 8).
-  newBrand: () => { brandMenuOpen = false; startReopened = true; barChanged(); syncStart(); },
+  newBrand: () => { brandMenuOpen = false; setPage('start'); barChanged(); },
   toggleImport: () => { importGen++; importOpen = !importOpen; importErr = null; pendingLoad = null; barChanged(); },
   importText: (text) => { importText = text; },           // a mode-toggle mid-paste won't lose it (M-17)
   importLoad: (text) => stageImport(text, 'paste'),
@@ -2610,12 +2616,10 @@ const activityAgain: NonNullable<ActivityLend['again']> = {
 
 // ---- the homes (#2879) ---------------------------------------------------------------------------------
 // The plugin, in a file with no brand: the library home when the file uses a Prism3 library (the host's
-// `restore-input-library`), the minimal home after the start window's X on a first run, and "Reading this file" while
+// `restore-input-library`), the minimal home (once reached by the start dialog's X, which #5345 1b removed: nothing opens it now, see #5561), and "Reading this file" while
 // the host decides. Each shows only while no brand has been chosen, so any load ends it with nothing to undo here.
 /** The home the session holds, or null. */
 let home: HomeView | null = null;
-/** A home's "Start a brand…" opened the start window over it; its X comes back to the home (Q613 6 A). */
-let homeStart = false;
 /** The home the frame shows now, or null for the studio. Reading shows until a choice or an answer; a home shows while
  *  the start moment holds (`firstRun`). */
 const homeShown = (): HomeView | null => {
@@ -2629,54 +2633,17 @@ const homeBar = (v: HomeView | null): BarView['home'] => {
   if (v.kind === 'library') return { name: libraryTitle(v.library), badge: HOME_COPY.libraryBadge };
   return { name: v.kind === 'none' ? HOME_COPY.noneBar : '', badge: null };
 };
-/** Back to the home after the X, focus on its start button (the control that opened the window, or its successor). */
-const toHome = (): void => {
-  homeStart = false;
-  syncStart();
-  frame?.layer.parentElement?.querySelector<HTMLElement>('[data-p3="home-start"]')?.focus();
-};
 let shownHomeKey = 'null';
 
-// ---- the start window (UI redesign S12) --------------------------------------------------------------
-// It opens over the studio on the first run (no origin yet) and when "+ New brand" reopens it; any load closes it.
-/** "+ New brand" opened it (owner decisions G15 A, S9). */
-let startReopened = false;
-let startWindow: StartWindow | null = null;
-/** Open, keep or close the start window to match the session, and show the home it sits over (#2879). Kept while it
- *  stays the same window, so a hex being typed or a paste survives a render behind it. */
+// ---- the first run (#5345 1b) --------------------------------------------------------------------------
+// The start dialog is gone: an empty file opens on the Start area, with the other rail areas held until a brand loads
+// (`shell/frame.ts`). This keeps the home the frame shows in step with the session (#2879).
+/** The page an empty file would have opened on, kept while Start holds the first run. */
+let pageBeforeStart: PageKey | null = null;
 const syncStart = (): void => {
   const shown = homeShown();
   const key = JSON.stringify(shown);
   if (key !== shownHomeKey) { shownHomeKey = key; frame?.setHome(shown); barChanged(); }
-  // A home holds the first run, so the start window opens over one only from its button (`homeStart`).
-  const want: StartMode | null = firstRun() ? (shown ? (homeStart ? 'home' : null) : 'first') : startReopened ? 'reopen' : null;
-  if (startWindow && want && startWindow.mode === want) return;
-  // A load closes the window with focus inside it (#4216): focus goes to the brand switcher, which names the brand just
-  // loaded and is where the reopen's X returns. A window that replaces this one takes focus itself, and an X's own
-  // return (`close` below, `toHome`) moves it on after this.
-  startWindow?.dismiss(want ? null : frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]') ?? null);
-  startWindow = null;
-  if (!want || !frame) return;
-  // The X (Q613 6 A, 7 A): a reopen returns to the brand, a window over a home returns to it, and the plugin's first run
-  // goes to the minimal home. The web's first run has no X: the web has no home to close to.
-  const close = want === 'reopen' ? () => {
-    startReopened = false;
-    syncStart();
-    // Back to the control that opened it.
-    (frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]') ?? null)?.focus();
-  } : want === 'home' ? toHome : commit.isFigma ? () => { home = { kind: 'none' }; toHome(); } : null;
-  startWindow = openStart(frame.layer, {
-    host: commit.isFigma ? 'figma' : 'web',
-    mode: want,
-    close,
-    closeHint: want === 'reopen' ? `Close — back to ${shownName(brandState)}, unchanged` : 'Close — opens the file without a brand',
-    // THE ONE DECISION for whether a replacement asks first (#1033's `stageLoad` rule): only with edits to lose. The
-    // count it names is the settings that differ from the origin (`editCount`).
-    guardFor: (c: StartChoice) => (needsOverwriteConfirm(brandState, provenance)
-      ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline))
-      : null),
-    load: (c: StartChoice) => { home = null; homeStart = false; loadReplacing(c.input, c.origin); },
-  });
 };
 
 export const build = (): void => {
@@ -2685,6 +2652,8 @@ export const build = (): void => {
   // frame and pinned light.
   // The rail is gone (UI redesign S1.2, D1): the tab row in the frame navigates. The old rail's last trace, the plugin's
   // Pages menu, went with the old Style guide page in H12 (#2289, owner PG1 A).
+  // An empty file lands on Start (Q5345.3 A); a home, which shows in its place, keeps the page it had.
+  if (firstRun() && !homeShown() && page !== 'start') { pageBeforeStart = page; setPage('start'); }
   mountView('app');
   syncStart();
 };

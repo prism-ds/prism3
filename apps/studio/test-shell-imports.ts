@@ -163,8 +163,8 @@ const MUST_SCAN = ['src/shell/frame.ts', 'src/shell/pages.ts', 'src/shell/theme.
   'src/domains/components.ts', 'src/preview/components.ts', 'src/preview/sections/component-sets.ts',
   // #2700: the Components page redesign.
   'src/domains/button-options.ts', 'src/state/component-groups.ts', 'src/state/build-queue.ts', 'src/state/components-page.ts',
-  // S12: the start window and its decisions.
-  'src/shell/start.ts', 'src/state/start-input.ts'];
+  // S12 (#5345 1b: now Start's sources) and their decisions.
+  'src/shell/start-area.ts', 'src/state/start-input.ts'];
 
 /** Every identifier in `src` that names a legacy tier, with its 1-based line. */
 const references = (src: string, file: string): { line: number; name: string }[] => {
