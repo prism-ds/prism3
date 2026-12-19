@@ -29,6 +29,7 @@
     { "file": "test-update-renamed-main.ts", "floor": 10 },
     { "file": "test-update-file-command.ts", "floor": 9 },
     { "file": "test-update-description-main.ts", "floor": 6 },
+    { "file": "test-update-record-refused.ts", "floor": 7 },
     { "file": "test-update-moved-main.ts", "floor": 10 },
     { "file": "test-run-read.ts", "floor": 14 },
     { "file": "test-as-built-ledger.ts", "floor": 50 },

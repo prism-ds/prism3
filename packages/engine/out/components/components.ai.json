@@ -1,5 +1,5 @@
 {
-  "$schema": "prism3-component-docs/1.4",
+  "$schema": "prism3-component-docs/1.5",
   "generated": true,
   "engineVersion": "0.240.0",
   "note": "Documentation for every registered component, projected from its definition — the same source the design-file component and a coded component are built from. Brand-independent: a definition binds token names, and each brand's `<brand>.ai.json` resolves them. Field names mirror the definition schema. `ai` is the decision surface for choosing a component; the other fields are usage guidance and the code API. `contentModel` says what each content-bearing prop holds: its kind, length budget and what happens when it does not fit. `syncBoundary` lists what the design file does not fully carry, each item a class and a disposition.",
@@ -994,7 +994,7 @@
         ],
         "keyboard": "Native `<button>`: Enter activates on keydown, Space on keyup. (This asymmetry vs a link — which activates on Enter only, Space scrolls — is exactly why a navigating \"button\" must be a real link.)",
         "focus": "A `:focus-visible` ring (`color.border.focus`) with an `outline-offset` so a sliver of background separates ring from border — it does not blend into the button's own fill (WCAG 1.4.11, target 3:1). Never suppressed. Focus is retained through pending and inactive (`aria-disabled`, not native disabled).",
-        "aria": "State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked only for the switch role. Do not conflate them. Busy: while isPending, set aria-busy and announce via a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating and has no fixed English width, the row mirrors under RTL through logical properties, and only directional glyphs flip."
+        "aria": "State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy and announce via a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating and has no fixed English width, the row mirrors under RTL through logical properties, and only directional glyphs flip."
       },
       "content": {
         "labelPattern": "Verb-first, action-specific, sentence case, ≤3 words. \"Save changes\" / \"Delete file\" — never \"OK\", \"Submit\", or \"Click here\".",
@@ -1341,7 +1341,7 @@
         ],
         "keyboard": "Native `<button>`: Enter activates on keydown, Space on keyup. (This asymmetry vs a link — which activates on Enter only, Space scrolls — is exactly why a navigating \"button\" must be a real link.)",
         "focus": "A `:focus-visible` ring (`color.border.focus`) with an `outline-offset` so a sliver of background separates ring from border — it does not blend into the button's own fill (WCAG 1.4.11, target 3:1). Never suppressed. Focus is retained through pending and inactive (`aria-disabled`, not native disabled).",
-        "aria": "State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked only for the switch role. Do not conflate them. Busy: while isPending, set aria-busy and announce via a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating and has no fixed English width, the row mirrors under RTL through logical properties, and only directional glyphs flip."
+        "aria": "State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy and announce via a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating and has no fixed English width, the row mirrors under RTL through logical properties, and only directional glyphs flip."
       },
       "content": {
         "labelPattern": "Verb-first, action-specific, sentence case, ≤3 words. \"Save changes\" / \"Delete file\" — never \"OK\", \"Submit\", or \"Click here\".",
@@ -1687,7 +1687,7 @@
         ],
         "keyboard": "Native `<button>`: Enter activates on keydown, Space on keyup. (This asymmetry vs a link — which activates on Enter only, Space scrolls — is exactly why a navigating \"button\" must be a real link.)",
         "focus": "A `:focus-visible` ring (`color.border.focus`) with an `outline-offset` so a sliver of background separates ring from border — it does not blend into the button's own fill (WCAG 1.4.11, target 3:1). Never suppressed. Focus is retained through pending and inactive (`aria-disabled`, not native disabled).",
-        "aria": "State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked only for the switch role. Do not conflate them. Busy: while isPending, set aria-busy and announce via a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating and has no fixed English width, the row mirrors under RTL through logical properties, and only directional glyphs flip."
+        "aria": "State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy and announce via a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating and has no fixed English width, the row mirrors under RTL through logical properties, and only directional glyphs flip."
       },
       "content": {
         "labelPattern": "Verb-first, action-specific, sentence case, ≤3 words. \"Save changes\" / \"Delete file\" — never \"OK\", \"Submit\", or \"Click here\".",
@@ -2312,8 +2312,16 @@
         {
           "name": "aria-label",
           "type": "string",
-          "required": true,
-          "description": "Required accessible name (there is no visible text). A verb naming the action (\"Close\", \"More actions\"). Enforced at the type level — a missing name is a compile error, not a runtime warning; that requirement is the reason IconButton is a separate component."
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The accessible name when no Tooltip names the button, a verb naming the action (\"Close\", \"More actions\"). There is no visible text, so a name is required: this or aria-labelledby, never both. Enforced at the type level as a union, so a missing name is a compile error, not a runtime warning; that requirement is the reason IconButton is a separate component."
+        },
+        {
+          "name": "aria-labelledby",
+          "type": "string",
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both."
         },
         {
           "name": "onClick",
@@ -2446,7 +2454,7 @@
         "role": "button (native `<button>`)",
         "wcag": [
           "4.1.2 Name/Role/Value (the mandatory accessible name)",
-          "2.5.3 Label in Name (a visible tooltip and the aria-label carry the same words)",
+          "2.5.3 Label in Name (a visible tooltip and the accessible name carry the same words)",
           "1.4.11 Non-text Contrast (focus ring at 3:1, and the icon glyph itself at 3:1 against its background)",
           "2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed, kept through pending and inactive)",
           "2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge, so a sliver of background separates it from the fill)",
@@ -2456,10 +2464,10 @@
         ],
         "keyboard": "Native `<button>` — Enter on keydown, Space on keyup. Identical to Button.",
         "focus": "Same offset `:focus-visible` ring as Button; retained through pending/inactive.",
-        "aria": "aria-label is the accessible name (required). If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron)."
+        "aria": "The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron)."
       },
       "content": {
-        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Edit\", \"More actions\") — never the icon's shape (\"X\", \"three dots\"). If a tooltip is shown, its text should match the accessible name."
+        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Edit\", \"More actions\") — never the icon's shape (\"X\", \"three dots\"). A tooltip shows the accessible name: in label mode it is the name, through `aria-labelledby`, and the button carries no `aria-label`."
       },
       "docs": {
         "usage": "Use for a self-evident action where space is tight and a text label would be redundant or not fit — toolbar actions, a close affordance, row-level edit/delete. Color is the component (IconButton / IconButton.Destructive / IconButton.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > ghost). Always provide the accessible name; pair with a Tooltip for the visible name on hover/focus.",
@@ -2475,7 +2483,7 @@
         "implementation": [
           "Expand the hit area to meet target-size minimums even when the icon is visually small"
         ],
-        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"More actions\"), never the glyph's shape (\"X\", \"three dots\"). A tooltip, where one is attached, shows the same words as the accessible name."
+        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"More actions\"), never the glyph's shape (\"X\", \"three dots\"). A tooltip, where one is attached, shows the accessible name: in label mode it is the name, and the button carries no `aria-label`."
       },
       "ai": {
         "primaryPurpose": "Trigger an action with an icon alone, no visible label, in the brand's primary style.",
@@ -2572,8 +2580,16 @@
         {
           "name": "aria-label",
           "type": "string",
-          "required": true,
-          "description": "Required accessible name (there is no visible text). A verb naming the action (\"Close\", \"More actions\"). Enforced at the type level — a missing name is a compile error, not a runtime warning; that requirement is the reason IconButton is a separate component."
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The accessible name when no Tooltip names the button, a verb naming the action (\"Close\", \"More actions\"). There is no visible text, so a name is required: this or aria-labelledby, never both. Enforced at the type level as a union, so a missing name is a compile error, not a runtime warning; that requirement is the reason IconButton is a separate component."
+        },
+        {
+          "name": "aria-labelledby",
+          "type": "string",
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both."
         },
         {
           "name": "onClick",
@@ -2706,7 +2722,7 @@
         "role": "button (native `<button>`)",
         "wcag": [
           "4.1.2 Name/Role/Value (the mandatory accessible name)",
-          "2.5.3 Label in Name (a visible tooltip and the aria-label carry the same words)",
+          "2.5.3 Label in Name (a visible tooltip and the accessible name carry the same words)",
           "1.4.11 Non-text Contrast (focus ring at 3:1, and the icon glyph itself at 3:1 against its background)",
           "2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed, kept through pending and inactive)",
           "2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge, so a sliver of background separates it from the fill)",
@@ -2716,10 +2732,10 @@
         ],
         "keyboard": "Native `<button>` — Enter on keydown, Space on keyup. Identical to Button.",
         "focus": "Same offset `:focus-visible` ring as Button; retained through pending/inactive.",
-        "aria": "aria-label is the accessible name (required). If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron)."
+        "aria": "The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron)."
       },
       "content": {
-        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Edit\", \"More actions\") — never the icon's shape (\"X\", \"three dots\"). If a tooltip is shown, its text should match the accessible name."
+        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Edit\", \"More actions\") — never the icon's shape (\"X\", \"three dots\"). A tooltip shows the accessible name: in label mode it is the name, through `aria-labelledby`, and the button carries no `aria-label`."
       },
       "docs": {
         "usage": "Use for a self-evident action where space is tight and a text label would be redundant or not fit — toolbar actions, a close affordance, row-level edit/delete. Color is the component (IconButton / IconButton.Destructive / IconButton.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > ghost). Always provide the accessible name; pair with a Tooltip for the visible name on hover/focus.",
@@ -2736,7 +2752,7 @@
         "implementation": [
           "Expand the hit area to meet target-size minimums even when the icon is visually small"
         ],
-        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"More actions\"), never the glyph's shape (\"X\", \"three dots\"). A tooltip, where one is attached, shows the same words as the accessible name."
+        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"More actions\"), never the glyph's shape (\"X\", \"three dots\"). A tooltip, where one is attached, shows the accessible name: in label mode it is the name, and the button carries no `aria-label`."
       },
       "ai": {
         "primaryPurpose": "With an icon alone and no visible label, trigger an action that deletes or removes something.",
@@ -2833,8 +2849,16 @@
         {
           "name": "aria-label",
           "type": "string",
-          "required": true,
-          "description": "Required accessible name (there is no visible text). A verb naming the action (\"Close\", \"More actions\"). Enforced at the type level — a missing name is a compile error, not a runtime warning; that requirement is the reason IconButton is a separate component."
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The accessible name when no Tooltip names the button, a verb naming the action (\"Close\", \"More actions\"). There is no visible text, so a name is required: this or aria-labelledby, never both. Enforced at the type level as a union, so a missing name is a compile error, not a runtime warning; that requirement is the reason IconButton is a separate component."
+        },
+        {
+          "name": "aria-labelledby",
+          "type": "string",
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both."
         },
         {
           "name": "onClick",
@@ -2967,7 +2991,7 @@
         "role": "button (native `<button>`)",
         "wcag": [
           "4.1.2 Name/Role/Value (the mandatory accessible name)",
-          "2.5.3 Label in Name (a visible tooltip and the aria-label carry the same words)",
+          "2.5.3 Label in Name (a visible tooltip and the accessible name carry the same words)",
           "1.4.11 Non-text Contrast (focus ring at 3:1, and the icon glyph itself at 3:1 against its background)",
           "2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed, kept through pending and inactive)",
           "2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge, so a sliver of background separates it from the fill)",
@@ -2977,10 +3001,10 @@
         ],
         "keyboard": "Native `<button>` — Enter on keydown, Space on keyup. Identical to Button.",
         "focus": "Same offset `:focus-visible` ring as Button; retained through pending/inactive.",
-        "aria": "aria-label is the accessible name (required). If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron)."
+        "aria": "The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region (\"Saving…\"), and set aria-hidden=\"true\" on the embedded spinner, which otherwise announces its own \"Loading\" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron)."
       },
       "content": {
-        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Edit\", \"More actions\") — never the icon's shape (\"X\", \"three dots\"). If a tooltip is shown, its text should match the accessible name."
+        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Edit\", \"More actions\") — never the icon's shape (\"X\", \"three dots\"). A tooltip shows the accessible name: in label mode it is the name, through `aria-labelledby`, and the button carries no `aria-label`."
       },
       "docs": {
         "usage": "Use for a self-evident action where space is tight and a text label would be redundant or not fit — toolbar actions, a close affordance, row-level edit/delete. Color is the component (IconButton / IconButton.Destructive / IconButton.Neutral — pick by semantics); rank actions within a view by appearance (filled > outline > ghost). Always provide the accessible name; pair with a Tooltip for the visible name on hover/focus.",
@@ -2996,7 +3020,7 @@
         "implementation": [
           "Expand the hit area to meet target-size minimums even when the icon is visually small"
         ],
-        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"More actions\"), never the glyph's shape (\"X\", \"three dots\"). A tooltip, where one is attached, shows the same words as the accessible name."
+        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"More actions\"), never the glyph's shape (\"X\", \"three dots\"). A tooltip, where one is attached, shows the accessible name: in label mode it is the name, and the button carries no `aria-label`."
       },
       "ai": {
         "primaryPurpose": "With an icon alone and no visible label, trigger an action that carries no brand emphasis.",
@@ -3094,8 +3118,16 @@
         {
           "name": "aria-label",
           "type": "string",
-          "required": true,
-          "description": "Required accessible name, a verb naming the action (\"Close\", \"Increase quantity\"). Required at the type level, since there is no visible text."
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The accessible name when no Tooltip names the button, a verb naming the action (\"Close\", \"Increase quantity\"). There is no visible text, so a name is required at the type level: this or aria-labelledby, never both."
+        },
+        {
+          "name": "aria-labelledby",
+          "type": "string",
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both."
         },
         {
           "name": "onClick",
@@ -3207,10 +3239,10 @@
         ],
         "keyboard": "Native `<button>`: Enter on keydown, Space on keyup. A host may take it out of the tab order (`tabindex=\"-1\"`) where its own keys do the same job, as a counter's arrow keys do.",
         "focus": "An offset `:focus-visible` ring around the glyph square, or around the circle on the round shape.",
-        "aria": "aria-label is the accessible name (required), a verb naming the action. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled=\"true\", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips."
+        "aria": "The accessible name is required, a verb naming the action, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled=\"true\", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips."
       },
       "content": {
-        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\")."
+        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`."
       },
       "docs": {
         "usage": "Use inside another component where the icon is itself the control: the minus and plus of a counter, or the close on a card. Use flush where the glyph must line up with the content edge, such as inside a counter that draws its own box. Use round where the buttons stand on their own beside a value, such as a counter with no box. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
@@ -3226,7 +3258,7 @@
         "implementation": [
           "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized"
         ],
-        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape."
+        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
       },
       "ai": {
         "primaryPurpose": "Trigger a brand action inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
@@ -3321,8 +3353,16 @@
         {
           "name": "aria-label",
           "type": "string",
-          "required": true,
-          "description": "Required accessible name, a verb naming the action (\"Close\", \"Increase quantity\"). Required at the type level, since there is no visible text."
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The accessible name when no Tooltip names the button, a verb naming the action (\"Close\", \"Increase quantity\"). There is no visible text, so a name is required at the type level: this or aria-labelledby, never both."
+        },
+        {
+          "name": "aria-labelledby",
+          "type": "string",
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both."
         },
         {
           "name": "onClick",
@@ -3434,10 +3474,10 @@
         ],
         "keyboard": "Native `<button>`: Enter on keydown, Space on keyup. A host may take it out of the tab order (`tabindex=\"-1\"`) where its own keys do the same job, as a counter's arrow keys do.",
         "focus": "An offset `:focus-visible` ring around the glyph square, or around the circle on the round shape.",
-        "aria": "aria-label is the accessible name (required), a verb naming the action. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled=\"true\", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips."
+        "aria": "The accessible name is required, a verb naming the action, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled=\"true\", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips."
       },
       "content": {
-        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\")."
+        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`."
       },
       "docs": {
         "usage": "Use inside another component where the icon is itself the control: the minus and plus of a counter, or the close on a card. Use flush where the glyph must line up with the content edge, such as inside a counter that draws its own box. Use round where the buttons stand on their own beside a value, such as a counter with no box. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
@@ -3454,7 +3494,7 @@
         "implementation": [
           "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized"
         ],
-        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape."
+        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
       },
       "ai": {
         "primaryPurpose": "Trigger a destructive action inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
@@ -3549,8 +3589,16 @@
         {
           "name": "aria-label",
           "type": "string",
-          "required": true,
-          "description": "Required accessible name, a verb naming the action (\"Close\", \"Increase quantity\"). Required at the type level, since there is no visible text."
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The accessible name when no Tooltip names the button, a verb naming the action (\"Close\", \"Increase quantity\"). There is no visible text, so a name is required at the type level: this or aria-labelledby, never both."
+        },
+        {
+          "name": "aria-labelledby",
+          "type": "string",
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both."
         },
         {
           "name": "onClick",
@@ -3662,10 +3710,10 @@
         ],
         "keyboard": "Native `<button>`: Enter on keydown, Space on keyup. A host may take it out of the tab order (`tabindex=\"-1\"`) where its own keys do the same job, as a counter's arrow keys do.",
         "focus": "An offset `:focus-visible` ring around the glyph square, or around the circle on the round shape.",
-        "aria": "aria-label is the accessible name (required), a verb naming the action. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled=\"true\", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips."
+        "aria": "The accessible name is required, a verb naming the action, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Inside a host that blocks it at a limit, set isInactive, which carries aria-disabled=\"true\", so it stays in the accessibility tree. Never nest it inside another interactive element, such as an accordion header or a tab: a button inside a button is invalid HTML and breaks assistive technology. Under RTL, only a directional glyph flips."
       },
       "content": {
-        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\")."
+        "labelPattern": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape (\"X\", \"plus\"). A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`."
       },
       "docs": {
         "usage": "Use inside another component where the icon is itself the control: the minus and plus of a counter, or the close on a card. Use flush where the glyph must line up with the content edge, such as inside a counter that draws its own box. Use round where the buttons stand on their own beside a value, such as a counter with no box. For an icon action with its own padded box in a toolbar, use the IconButton of the same color.",
@@ -3681,7 +3729,7 @@
         "implementation": [
           "Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized"
         ],
-        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape."
+        "contentGuidelines": "The accessible name is a verb naming the action (\"Close\", \"Increase quantity\"), never the glyph's shape. A Tooltip in label mode is the name, and the button then carries no `aria-label`."
       },
       "ai": {
         "primaryPurpose": "Trigger an action with no brand emphasis inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.",
@@ -4020,8 +4068,16 @@
         {
           "name": "aria-label",
           "type": "string",
-          "required": true,
-          "description": "Required accessible name, a verb or noun naming the action or mode (\"Bold\", \"Mute\"). It stays the same in both states: the selected state is carried by the pressed state."
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The accessible name when no Tooltip names the button, a verb or noun naming the action or mode (\"Bold\", \"Mute\"). A name is required at the type level: this or aria-labelledby, never both. It stays the same in both states: the selected state is carried by the pressed state."
+        },
+        {
+          "name": "aria-labelledby",
+          "type": "string",
+          "required": false,
+          "requiredOneOf": "name",
+          "description": "The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both."
         },
         {
           "name": "selected",
@@ -4121,16 +4177,16 @@
           "1.4.11 Non-text Contrast (the glyph, the 2px outline and the focus ring at 3:1)",
           "2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed)",
           "2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge)",
-          "2.5.3 Label in Name (a visible tooltip and the aria-label carry the same words)",
+          "2.5.3 Label in Name (a visible tooltip and the accessible name carry the same words)",
           "1.4.13 Content on Hover or Focus (only where a tooltip is attached)",
           "2.5.8 Target Size (Minimum) (24×24 — the small square is 36px, 28px at compact density)"
         ],
         "keyboard": "Native `<button>`: Space and Enter both toggle. Each toggle is its own tab stop. (A Switch takes Space only.)",
         "focus": "IconButton's `:focus-visible` ring, offset from the edge, never suppressed, and kept through inactive.",
-        "aria": "aria-label is the accessible name (required), the same in both states. Set aria-pressed=\"true\" or \"false\", never aria-checked, aria-selected or role=\"switch\". A tooltip may show the name on hover and focus. A row of independent toggles goes in a container with role=\"group\" and an accessible label. Under RTL, only a directional glyph flips."
+        "aria": "The accessible name is required, the same in both states, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Set aria-pressed=\"true\" or \"false\", never aria-checked, aria-selected or role=\"switch\". A tooltip shows the name on hover and focus; in label mode it is the name, and the button carries no aria-label. A row of independent toggles goes in a container with role=\"group\" and an accessible label. Under RTL, only a directional glyph flips."
       },
       "content": {
-        "labelPattern": "The accessible name is a short verb or noun naming the action or mode (\"Bold\", \"Mute\", \"Pin\"), the same in both states — never the glyph's shape."
+        "labelPattern": "The accessible name is a short verb or noun naming the action or mode (\"Bold\", \"Mute\", \"Pin\"), the same in both states — never the glyph's shape. A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`."
       },
       "docs": {
         "usage": "Use for an icon-only action or mode that stays on until pressed again, usually in a toolbar: Bold, Italic, Underline, Mute, Pin. Always give it an accessible name; a tooltip can show it on hover and focus. With room for a label, use ToggleButton.",
@@ -4147,7 +4203,7 @@
           "Put `role=\"switch\"` or `aria-checked` on a toggle button"
         ],
         "implementation": [],
-        "contentGuidelines": "The accessible name is a short verb or noun naming the action or mode, constant across both states. A tooltip, where one is attached, shows the same words."
+        "contentGuidelines": "The accessible name is a short verb or noun naming the action or mode, constant across both states. A tooltip, where one is attached, shows the accessible name: in label mode it is the name, and the button carries no `aria-label`."
       },
       "ai": {
         "primaryPurpose": "Turn an action or mode on and off in place with an icon alone, as a button that stays pressed.",
@@ -5369,7 +5425,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "The mixed appearance — the dash glyph. Presentational, for parent/child select-all hierarchy, never a third value a user clicks to; the host carries aria-checked=\"mixed\"."
+          "description": "The mixed appearance — the dash glyph. Presentational, for parent/child select-all hierarchy, never a third value a user clicks to; the host sets the input's indeterminate property."
         },
         {
           "name": "size",
@@ -5441,7 +5497,7 @@
         }
       },
       "accessibility": {
-        "role": "The visual control only — the accessible checkbox role, name and aria-checked (true/false/mixed) belong to the host input the Row wires. A standalone use must supply role and name itself.",
+        "role": "The visual control only — the accessible checkbox role, name and checked state (the native checked and indeterminate properties) belong to the host input the Row wires. A standalone use must supply role and name itself.",
         "wcag": [
           "1.4.11 Non-text Contrast (the control boundary — border on the empty box, self-bounding fill on the filled one)",
           "2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 against the adjacent surface and the control edge)",
@@ -5449,7 +5505,7 @@
         ],
         "keyboard": "None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host's :focus-visible state.",
         "focus": "The nested focus ring surrounds the square on :focus-visible, offset so an unbroken sliver of background separates the ring from the control's own border (WCAG 1.4.11). Keyboard traversal only, never mouse or touch.",
-        "aria": "When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; aria-checked=\"mixed\" carries it, and the host sets it. The danger border at status=error is never the only signal: the host sets aria-invalid (on the row for a standalone choice, on the group for a set) and its message names the error."
+        "aria": "When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: the host sets aria-invalid (on the row for a standalone choice, on the group for a set) and its message names the error."
       },
       "content": {
         "labelPattern": "None — the atom carries no label. The consent line and its rules live on Checkbox.Row (checkbox-row).",
@@ -5563,7 +5619,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "The mixed visual state — dash glyph, aria-checked=\"mixed\". Presentational: the underlying value is still true/false, and this is for parent/child select-all hierarchy only, never a third state a user can click to. There is no indeterminate HTML attribute — it is a DOM property (node.indeterminate = true), which is the single most common checkbox bug; in React apply it through a synchronous ref callback rather than a JSX prop."
+          "description": "The mixed visual state — dash glyph, exposed as mixed through the input's indeterminate property. Presentational: the underlying value is still true/false, and this is for parent/child select-all hierarchy only, never a third state a user can click to. There is no indeterminate HTML attribute — it is a DOM property (node.indeterminate = true), which is the single most common checkbox bug; in React apply it through a synchronous ref callback rather than a JSX prop."
         },
         {
           "name": "label",
@@ -5672,10 +5728,10 @@
         }
       },
       "accessibility": {
-        "role": "checkbox (native `<input type=\"checkbox\">`), with `aria-checked` `true` / `false` / `mixed`",
+        "role": "checkbox (native `<input type=\"checkbox\">`), which exposes its own checked state; the mixed state is its indeterminate property, set through a ref",
         "wcag": [
           "2.5.8 Target Size — the intent: the whole row is the target, because the 12–24px box fails in isolation. The row's minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density.",
-          "4.1.2 Name Role Value (role, checked and mixed — aria-checked=\"mixed\" must be set explicitly)",
+          "4.1.2 Name Role Value (role, checked and mixed — the native input exposes checked, and its indeterminate property exposes mixed)",
           "1.3.1 Info and Relationships (group structure)",
           "3.3.2 Labels or Instructions (the visible row label)",
           "3.3.1 Error Identification / 3.3.3 Error Suggestion — in a set, the group sets status=error on every row and shows its message under them, announced once. A standalone row draws the danger border at status=error but nests no message part, so the text that names the error is its host's.",
@@ -5708,7 +5764,7 @@
         "implementation": [
           "For a consent line with links, pass the sentence to the label as rich content, with a real `<a href>` around each link word. A click on a link follows the link and does not toggle the box, and the label's accessible name reads the whole sentence",
           "Make the whole row the hit target with padding on the wrapper — the visual box stays tight while the interactive footprint aims for 24x24 and beyond",
-          "Set `aria-checked=\"mixed\"` explicitly for indeterminate — the dash glyph alone conveys nothing to assistive tech",
+          "Set the indeterminate property for the mixed state — the dash glyph alone conveys nothing to assistive tech",
           "Let the group own required, validation and the value array; a row inside a group never manages its own error"
         ],
         "contentGuidelines": "The label states what becomes true when checked. Group errors read \"Select at least one option\" rather than \"Invalid\". Consent labels name the thing agreed to in full."
@@ -6131,7 +6187,7 @@
         }
       },
       "accessibility": {
-        "role": "The visual control only — the accessible radio role, name and aria-checked belong to the host input the Row wires, and the exclusivity and roving-tabindex keyboard model to Radio.Group. A standalone use must supply role and name itself.",
+        "role": "The visual control only — the accessible radio role, name and checked state belong to the host input the Row wires, and the exclusivity and roving-tabindex keyboard model to Radio.Group. A standalone use must supply role and name itself.",
         "wcag": [
           "1.4.11 Non-text Contrast (the ring border, and the inner dot against the page)",
           "2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 — circular for this round host)",
@@ -6317,7 +6373,7 @@
         }
       },
       "accessibility": {
-        "role": "radio (native `<input type=\"radio\">` sharing a name), with `aria-checked`; the group carries `role=\"radiogroup\"`",
+        "role": "radio (native `<input type=\"radio\">` sharing a name), which exposes its own checked state; the group carries `role=\"radiogroup\"`",
         "wcag": [
           "1.3.1 Info and Relationships (the group structure is the meaning)",
           "4.1.2 Name Role Value (role and checked)",
@@ -6706,7 +6762,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Switch track, thumb, state glyph and focus ring. Nested by a switch row; no label.",
-      "description": "The atomic switch control — the painted pill track, its traveling thumb, the X/checkmark state glyph in that thumb, and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies, the off-track border that is load-bearing for WCAG 1.4.11, and the 2px control border.",
+      "description": "The atomic switch control — the painted pill track, its traveling thumb, the X/checkmark state glyph in that thumb, and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies, the off-track border that is load-bearing for WCAG 1.4.11, and the 1px control border.",
       "props": [
         {
           "name": "checked",
@@ -6788,10 +6844,10 @@
         }
       },
       "accessibility": {
-        "role": "The visual control only — the accessible switch role, name and aria-checked (announced \"on\"/\"off\", never \"checked\") belong to the host input the Row wires. A standalone use must supply role and name itself.",
+        "role": "The visual control only — the accessible switch role, name and checked state (announced \"on\"/\"off\", never \"checked\") belong to the host input the Row wires. A standalone use must supply role and name itself.",
         "wcag": [
           "1.4.1 Use of Color (thumb position distinguishes on from off; the glyph is a legibility aid, never the color-independence answer)",
-          "1.4.11 Non-text Contrast (the off-track border, load-bearing) / 2.4.13 Focus Appearance (the nested ring, offset, ≥3:1)",
+          "1.4.11 Non-text Contrast (the off-track border, load-bearing, held at rest) / 2.4.13 Focus Appearance (the nested ring, offset, ≥3:1)",
           "4.1.2 Name Role Value (carried by the host; this atom is presentational when nested)"
         ],
         "keyboard": "None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host's :focus-visible state.",
@@ -7009,9 +7065,9 @@
         }
       },
       "accessibility": {
-        "role": "switch (native `<input type=\"checkbox\" role=\"switch\">`), with `aria-checked` `true`/`false` — announced \"on\"/\"off\", not \"checked\"",
+        "role": "switch (native `<input type=\"checkbox\" role=\"switch\">`), announced \"on\"/\"off\", not \"checked\" — the role plus the native checked state",
         "wcag": [
-          "4.1.2 Name Role Value (the switch role and aria-checked doing the work)",
+          "4.1.2 Name Role Value (the switch role and the native checked state doing the work)",
           "1.4.1 Use of Color (thumb position distinguishes on from off, never track color alone; the thumb glyph is a legibility aid on top of that)",
           "1.4.11 Non-text Contrast (the off-state track must be distinguishable from the background) / 2.4.13 Focus Appearance",
           "2.5.8 Target Size — intent: the whole row is the target, as in Checkbox.Row. The row's minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density",
@@ -7019,7 +7075,7 @@
         ],
         "keyboard": "Each switch is its own tab stop — like Checkbox.Row, unlike Radio.Row, and there is no group to traverse. Space toggles, which is the canonical W3C activation; some systems also accept Enter. Nothing else: no arrow keys, because a switch is never one of a mutually-related set.",
         "focus": "`:focus-visible` ring on the track, never the thumb — the thumb moves, and a ring that travels with it reads as two indicators. Offset, at least 3:1, keyboard traversal only. A read-only switch stays in the tab order and stays focusable; a disabled one is removed from it.",
-        "aria": "Three roles are easily confused: checkbox is role=\"checkbox\" (announced \"checked\"), switch is role=\"switch\" (announced \"on\"/\"off\"), and a toggle button is role=\"button\" + aria-pressed (announced \"pressed\"). Putting aria-pressed on a switch is a recurring and severe error that corrupts the announcement. Prefer the styled native input — <input type=\"checkbox\" role=\"switch\"> keeps focus, activation and the accessibility tree for free. Announce the immediate effect: aria-checked flips on toggle; for an async effect set aria-busy during flight and announce the outcome politely (4.1.3); on a failed change, set status=error and announce the message, since the danger border alone says nothing. If the toggle changes the page layout (it reveals or removes content), announce that change through an aria-live region. The thumb glyph is decorative (aria-hidden) — the role and state already carry on/off. Two implementation traps: some platform accessibility layers map aria-pressed buttons and role=\"switch\" to the same toggle-button role — author to the ARIA spec regardless; and shadow-DOM label detachment, where wrapping a web-component switch in a native <label> does not associate the name with the input inside the shadow root, so set aria-label or aria-labelledby explicitly."
+        "aria": "Three roles are easily confused: checkbox is role=\"checkbox\" (announced \"checked\"), switch is role=\"switch\" (announced \"on\"/\"off\"), and a toggle button is role=\"button\" + aria-pressed (announced \"pressed\"). Putting aria-pressed on a switch is a recurring and severe error that corrupts the announcement. Prefer the styled native input — <input type=\"checkbox\" role=\"switch\"> keeps focus, activation and the accessibility tree for free. Announce the immediate effect: the native checked state flips on toggle; for an async effect set aria-busy during flight and announce the outcome politely (4.1.3); on a failed change, set status=error and announce the message, since the danger border alone says nothing. If the toggle changes the page layout (it reveals or removes content), announce that change through an aria-live region. The thumb glyph is decorative (aria-hidden) — the role and state already carry on/off. Two implementation traps: some platform accessibility layers map aria-pressed buttons and role=\"switch\" to the same toggle-button role — author to the ARIA spec regardless; and shadow-DOM label detachment, where wrapping a web-component switch in a native <label> does not associate the name with the input inside the shadow root, so set aria-label or aria-labelledby explicitly."
       },
       "content": {
         "labelPattern": "Names the setting, not the state and not the action — \"Airplane mode\", \"Location services\"; not \"Airplane mode is on\" and not \"Turn on airplane mode\". A stable noun or adjective phrase that does not change on toggle: a label flipping between Enable and Disable is disorienting and is a common bug. Positive framing is mandatory — the on state is the affirmative, so off never means a double negative. Sentence case, no terminal punctuation. Long labels wrap; the fixed-width track does not shrink. And reject hardcoded adjacent \"On\"/\"Off\" text, which is the label rule this control has and its siblings do not: it competes with the track state, produces duplicative screen-reader output, and does not localize. The track plus the `role=\"switch\"` announcement already carries it; where legibility genuinely demands more, use the thumb glyph affordance (`showStateLabel`) rather than words.",

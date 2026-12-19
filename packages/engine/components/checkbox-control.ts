@@ -95,7 +95,7 @@ export const checkboxControl: ComponentDef = {
   // are the Row's and the Group's. What it exposes is the visual state a host drives through the nest.
   props: [
     { name: 'checked', type: 'boolean', required: false, description: 'The filled/checked appearance. Driven by the host row from the group\'s value array — a bare Checkbox.Control is styled by the coordinate, not wired to state here.' },
-    { name: 'indeterminate', type: 'boolean', default: false, required: false, description: 'The mixed appearance — the dash glyph. Presentational, for parent/child select-all hierarchy, never a third value a user clicks to; the host carries aria-checked="mixed".' },
+    { name: 'indeterminate', type: 'boolean', default: false, required: false, description: 'The mixed appearance — the dash glyph. Presentational, for parent/child select-all hierarchy, never a third value a user clicks to; the host sets the input\'s indeterminate property.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Scales the control square (both axes from one key, square by construction), its corner and its glyph. The host row passes its own size through by follow, so the nested control tracks the row.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'The disabled skin — a contrast-exempt fill/border/glyph treatment. Set on the host, followed here.' },
     // THE FIELDS' VALIDATION API (owner Q354, #2751): one prop name across every control that can be invalid,
@@ -277,8 +277,8 @@ export const checkboxControl: ComponentDef = {
         glyphScale: 0.8,
         presentWhen: { selection: ['indeterminate'] },
         // Maintainer detail, out of the reader caption (#3610): The mixed-state dash, an instance of the minus icon
-        // inset to 0.8 of the box (#1346), the same as the check. Never the sole signal — `aria-checked="mixed"`
-        // carries it to assistive tech, which the host row sets.
+        // inset to 0.8 of the box (#1346), the same as the check. Never the sole signal — the native input's
+        // indeterminate property carries it to assistive tech, which the host row sets.
         note: 'The dash, shown when the box is partly checked; screen readers announce it as mixed.',
       },
       // The focus ring, verbatim from the pre-split checkbox: on the control, offset 2 (`focus.ring.offset`,
@@ -341,7 +341,7 @@ export const checkboxControl: ComponentDef = {
   },
 
   accessibility: {
-    role: 'The visual control only — the accessible checkbox role, name and aria-checked (true/false/mixed) belong to the host input the Row wires. A standalone use must supply role and name itself.',
+    role: 'The visual control only — the accessible checkbox role, name and checked state (the native checked and indeterminate properties) belong to the host input the Row wires. A standalone use must supply role and name itself.',
     wcag: [
       '1.4.11 Non-text Contrast (the control boundary — border on the empty box, self-bounding fill on the filled one)',
       '2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 against the adjacent surface and the control edge)',
@@ -349,7 +349,7 @@ export const checkboxControl: ComponentDef = {
     ],
     keyboard: 'None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host\'s :focus-visible state.',
     focus: 'The nested focus ring surrounds the square on :focus-visible, offset so an unbroken sliver of background separates the ring from the control\'s own border (WCAG 1.4.11). Keyboard traversal only, never mouse or touch.',
-    aria: 'When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; aria-checked="mixed" carries it, and the host sets it. The danger border at status=error is never the only signal: the host sets aria-invalid (on the row for a standalone choice, on the group for a set) and its message names the error.',
+    aria: 'When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: the host sets aria-invalid (on the row for a standalone choice, on the group for a set) and its message names the error.',
   },
 
   content: {

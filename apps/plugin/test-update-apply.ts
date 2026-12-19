@@ -307,7 +307,7 @@ import { figmaInstances, fixHostMethods, makeShim, STYLE_FONT, type Node, type P
 import { adoptMembers, causeSink, breakingClause, breakingLine, breakingOf, breaksConsumers, consumerLines, breakingSection, breakingSummary, captureBaselines, checkedSetOf, dryRunSet, hostPorts, previewLine, previewUpdate, previewVerdict, readSetView, readSingleView, type Breaking, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { drawnFaults, faultLine, varsById } from './src/drawn';
 import { BASELINE_V, baselineOf, resetStyleNames, snapshotMember } from './src/member-baseline';
-import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, ledgerAfter, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
+import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, ledgerAfter, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
 import { readFileSync } from 'node:fs';
@@ -1334,8 +1334,16 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   // #3421 (Q39 A): the kept dot holds back the plan's size and corner bindings on it, so the verdict names them and the
   // headline says a set kept edits over changes. Typed here.
   ok(v.lines[0] === 'radio-control: 60 updated in place, 1 hand edit kept (dot size).' && v.ok && v.headline === '✓ updated 60 in place · 1 set kept edits over changes'
-    && v.lines[1] === 'radio-control: hand edits kept on 1 variant keep out 2 of Prism3\'s values (dot: size → control/size/md/dot, dot: corner radius → radius/round). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.',
+    && v.lines[1] === 'radio-control: hand edits kept on 1 variant keep out 2 of Prism3\'s values (dot: size → control/size/md/dot and dot: corner radius → radius/round). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.',
     `kept report/named: the hand edit kept names the property it kept (${JSON.stringify(v)})`);
+  // #4437 (the owner, 2026-12-17; DRAFT): past three, the held changes are capped as Update file caps a list, "A, B and N
+  // more", and the count before them still says every one. Typed here. Mutation: `heldLine` back to every change
+  // joined → `kept report/capped`.
+  {
+    const many = ['dot: size → a', 'dot: corner radius → b', 'label: font size → c', 'label: line height → d', 'track: fill → e'];
+    ok(heldLine('radio-control', { members: 2, changes: many }) === "radio-control: hand edits kept on 2 variants keep out 5 of Prism3's values (dot: size → a, dot: corner radius → b and 3 more). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.",
+      `kept report/capped: five held changes name two and say 3 more, after the count of 5 (${heldLine('radio-control', { members: 2, changes: many })})`);
+  }
 
   // #3326 PR 1 (Q3326.1 A): CAUSES, from the facts `ok` reads, never from the lines' words. A clean run has none; a set
   // not verified, or not updated, is one cause whose reasons are the clauses its lines print after its name. The same
@@ -7949,11 +7957,17 @@ section('updates off — a set whose updates are off is left as it is, reported 
   // The ledger records nothing for it: it was not written, so its entry stands and it is not read as current.
   const after = ledgerAfter(res.outcomes, () => ({ engine: 'x', def: 'y', rev: 1 } as never));
   ok(!(TAG in after), `updates off/ledger: a set left for its mark records no entry (${JSON.stringify(Object.keys(after))})`);
+  // #4437: so a refused record never names it either: the run wrote nothing for it to save.
+  ok(JSON.stringify(unsavedSetsOf(res.outcomes, after)) === '[]',
+    `updates off/unsaved: a refused record's line leaves out a set the run left for its mark (${JSON.stringify(unsavedSetsOf(res.outcomes, after))})`);
   // DESIGNER TOGGLE, BACK ON: the mark cleared, the next check reads the set as any other and the update writes it.
   mark(w.set(), '');
   const back = await confirm(w, targets);
   ok(!back.pre.sets[0]?.updatesOff && !back.res.outcomes[0]?.off && back.res.outcomes[0]?.updated.length === 45 && gap().every((g) => g === 'V:space/999'),
     `updates off/back on: turned back on, the set is re-planned and every member updated (${back.res.outcomes[0]?.updated.length})`);
+  // #4437: written, it is the set a refused record names, by its set name.
+  const wrote = unsavedSetsOf(back.res.outcomes, ledgerAfter(back.res.outcomes, () => ({ engine: 'x', def: 'y', rev: 1 } as never)));
+  ok(JSON.stringify(wrote) === '["tag"]', `updates off/unsaved back on: once the run writes the set, a refused record names it (${JSON.stringify(wrote)})`);
 }
 {
   // THE DUE READ: an Updates off set reads `off` over due, kept edits and current, so the badge never counts it.
@@ -8577,6 +8591,42 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     ok(bare[1] === `"About": keeps its label.` && bare[2] === `An item: nothing to carry. Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.`,
       `nav-item label carry/no page: an item on no page drops "on ‹page›", and one with no label or layer name reads "An item" (${bare.slice(1).join(' | ')})`);
   }
+}
+
+section('ambiguous icon — an icon slot whose target two components share keeps the icon it has on Update (#4485)');
+{
+  // The owner's decision A on #4485: a search field updated in place, in a file holding two plain components named
+  // `icon/search`, keeps each member's leading icon instance and names the ambiguity once per member. Before, `fitsHost`
+  // wanted a placeholder FRAME for a target `oneComp` cannot resolve, so the instance was replaced by an empty frame and
+  // its fill had no vector to land on (84 `descendantFills` misses on top of the 84 that name the ambiguity). Read off
+  // the shim's nodes by the TEST (`idsUnder`, the node's type), not off the executor's record. Mutation: the
+  // `twice` clause dropped from `fitsHost` → `ambiguous icon/kept`, `/fills`; the in-place suffix reverted to
+  // `SWAP_PLACEHOLDER` → `ambiguous icon/named`.
+  const ICON = 'icon/search';
+  const w = await world('search-field', plansOf('search-field'), { extraVars: ['space/999'] });
+  const n = membersOf(w.set()).length;
+  const slotOf = (m: Node): Node | undefined => ((m.children as Node[]) ?? []).flatMap(function walk(c: Node): Node[] { return [c, ...(c.type === 'INSTANCE' ? [] : ((c.children as Node[]) ?? []).flatMap(walk))]; }).find((c) => c.name === 'leadingVisual');
+  const before = new Map(membersOf(w.set()).map((m) => [String(m.name), slotOf(m)] as const));
+  ok(n === 84 && [...before.values()].every((s) => s?.type === 'INSTANCE'),
+    `premise: 84 search-field members, each with its leading icon an instance (${n}; ${[...before.values()].filter((s) => s?.type === 'INSTANCE').length} instances)`);
+  // The second `icon/search`: a plain component on the page, as a duplicated glyph is.
+  w.page.children.push({ type: 'COMPONENT', name: ICON, children: [] } as unknown as Node);
+  ok((w.api.root.findAll as (p: (x: { name: string; type: string }) => boolean) => unknown[])((x) => x.name === ICON && x.type === 'COMPONENT').length === 2,
+    `premise: the file holds two plain components named ${ICON}`);
+  // A plan change to write: the container's gap moved to a name no built plan uses (search-field has no top-level `content`).
+  const next = w.plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root.bound as Record<string, string>).itemSpacing = 'space/999'; return q; });
+  const { res } = await confirm(w, [{ def: 'search-field', plans: next }]);
+  const o = res.outcomes[0];
+  const misses = o?.misses ?? [];
+  const after = new Map(membersOf(w.set()).map((m) => [String(m.name), slotOf(m)] as const));
+  const kept = [...before].filter(([name, s]) => after.get(name) === s && after.get(name)?.type === 'INSTANCE' && String(after.get(name)?.id) === String(s?.id));
+  ok(kept.length === 84,
+    `ambiguous icon/kept: every member keeps the leading icon instance it had, same node, same id (${kept.length} of 84; first other: ${[...after].find(([nm, s]) => before.get(nm) !== s)?.[1]?.type ?? 'none'})`);
+  const fills = misses.filter((x) => x.includes('descendantFills'));
+  ok(fills.length === 0, `ambiguous icon/fills: no fill is left with no vector to paint (${fills.length}; ${fills[0] ?? ''})`);
+  const named = misses.filter((x) => x.startsWith(`leadingVisual.swapTarget -> ${ICON} (`));
+  ok(named.length === 84 && named.every((x) => x.includes('found more than one COMPONENT') && x.endsWith('the existing instance was left as it is)')),
+    `ambiguous icon/named: the ambiguity is named once per member, saying the instance was left as it is (${named.length}; ${named[0] ?? ''})`);
 }
 
 void STYLE_FONT; void BASELINE_KEY;

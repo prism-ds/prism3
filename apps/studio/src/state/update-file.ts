@@ -44,7 +44,7 @@ import { displayNameOf, inListOrder, isPrivate, neededOf } from './component-gro
 import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
-import { dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf } from './update-scope';
+import { andList, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf } from './update-scope';
 
 /** #4994 PR A: the update step's scope rules live in `update-scope.ts`, shared with the plugin's main thread. */
 export { dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf };
@@ -305,9 +305,6 @@ export const engineWhy = (m: MovedView): string => {
   return `Engine update: ${items.slice(0, 3).join(', ')}${items.length > 3 ? `, ${items.length - 3} more` : ''}`;
 };
 
-/** #3713 (3 of 4): names as a list: "A", "A and B", "A, B and C", then "A, B and 2 more". */
-const andList = (names: readonly string[]): string =>
-  names.length <= 3 ? names.join(', ').replace(/, ([^,]*)$/, ' and $1') : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
 /** #3713 (3 of 4): why Update file is disabled, said beside it; null while it is enabled, and while the check is out
  *  (its progress in the foot says that already). The file's brand not restored (`off`) says so; else there are no steps
  *  to run, because each set ticked is one the check blocks (`blocked`, by name), or nothing is ticked. It never names a

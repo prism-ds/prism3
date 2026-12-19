@@ -9,7 +9,7 @@
 
 ## Overview
 
-The atomic switch control — the painted pill track, its traveling thumb, the X/checkmark state glyph in that thumb, and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies, the off-track border that is load-bearing for WCAG 1.4.11, and the 2px control border.
+The atomic switch control — the painted pill track, its traveling thumb, the X/checkmark state glyph in that thumb, and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies, the off-track border that is load-bearing for WCAG 1.4.11, and the 1px control border.
 
 - **Purpose:** Render the atomic switch control — the painted pill, its traveling thumb, the X/checkmark state glyph and the focus ring — for a host row to nest.
 - **Use when:** Inside Switch.Row, the common case. On its own only with an external label and its own ARIA wiring.
@@ -59,14 +59,14 @@ Do not place this on its own. It is the track-and-thumb Switch.Row nests, so a f
 
 - **Keyboard:** None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host's :focus-visible state.
 - **Focus:** The nested focus ring surrounds the track on :focus-visible, never the thumb (the thumb moves, so a ring traveling with it reads as two indicators). Offset, keyboard traversal only.
-- **Screen readers:** The visual control only — the accessible switch role, name and aria-checked (announced "on"/"off", never "checked") belong to the host input the Row wires. A standalone use must supply role and name itself.
+- **Screen readers:** The visual control only — the accessible switch role, name and checked state (announced "on"/"off", never "checked") belong to the host input the Row wires. A standalone use must supply role and name itself.
 
   When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. The role is switch, announced "on"/"off"; putting aria-pressed on it corrupts the announcement (that is a toggle button). The glyph is decorative (aria-hidden) — the role+state already carries on/off. The danger border at status=error is never the only signal: the host row sets aria-invalid and its message names the error.
 
 ### WCAG
 
 - 1.4.1 Use of Color (thumb position distinguishes on from off; the glyph is a legibility aid, never the color-independence answer)
-- 1.4.11 Non-text Contrast (the off-track border, load-bearing) / 2.4.13 Focus Appearance (the nested ring, offset, ≥3:1)
+- 1.4.11 Non-text Contrast (the off-track border, load-bearing, held at rest) / 2.4.13 Focus Appearance (the nested ring, offset, ≥3:1)
 - 4.1.2 Name Role Value (carried by the host; this atom is presentational when nested)
 
 ### Motion
@@ -131,7 +131,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `track` | `control.size.md.inset` | — | `control.size.md.track` | `control.size.md.width` | — | radius `radius.round`; stroke `border-width.thick` |
+| `track` | `control.size.md.inset` | — | `control.size.md.track` | `control.size.md.width` | — | radius `radius.round`; stroke `border-width.hairline` |
 | `track/thumb` | — | — | `control.size.md.thumb` | `control.size.md.thumb` | — | radius `radius.round` |
 | `track/thumb/offGlyph` | — | — | `control.size.md.thumb` | `control.size.md.thumb` | — | — |
 | `track/thumb/onGlyph` | — | — | `control.size.md.thumb` | `control.size.md.thumb` | — | — |
@@ -140,7 +140,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `track` | `control.size.sm.inset` | — | `control.size.sm.track` | `control.size.sm.width` | — | radius `radius.round`; stroke `border-width.thick` |
+| `track` | `control.size.sm.inset` | — | `control.size.sm.track` | `control.size.sm.width` | — | radius `radius.round`; stroke `border-width.hairline` |
 | `track/thumb` | — | — | `control.size.sm.thumb` | `control.size.sm.thumb` | — | radius `radius.round` |
 | `track/thumb/offGlyph` | — | — | `control.size.sm.thumb` | `control.size.sm.thumb` | — | — |
 | `track/thumb/onGlyph` | — | — | `control.size.sm.thumb` | `control.size.sm.thumb` | — | — |
@@ -153,7 +153,7 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.foreground.secondary` | `color.interactive.neutral.border.rest` | — | — |
+| `track` | `color.foreground.secondary` | `color.field.border.rest` | — | — |
 | `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
 | `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
@@ -161,23 +161,23 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.foreground.secondary` | `color.interactive.neutral.border.hover` | — | — |
-| `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `track` | `color.foreground.secondary` | `color.field.border.hover` | — | — |
+| `track/thumb` | `color.interactive.neutral.indicator.hover` | — | — | — |
 | `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
 **selection=off, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.foreground.secondary` | `color.interactive.neutral.border.pressed` | — | — |
-| `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `track` | `color.foreground.secondary` | `color.field.border.hover` | — | — |
+| `track/thumb` | `color.interactive.neutral.indicator.pressed` | — | — | — |
 | `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
 **selection=off, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `track` | `color.foreground.secondary` | `color.interactive.neutral.border.rest` | — | — |
+| `track` | `color.foreground.secondary` | `color.field.border.rest` | — | — |
 | `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
 | `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
@@ -202,7 +202,7 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `track` | `color.foreground.secondary` | `color.border.danger` | — | — |
-| `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `track/thumb` | `color.interactive.neutral.indicator.hover` | — | — | — |
 | `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
 **selection=off, status=error, state=pressed**
@@ -210,7 +210,7 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `track` | `color.foreground.secondary` | `color.border.danger` | — | — |
-| `track/thumb` | `color.interactive.neutral.indicator.rest` | — | — | — |
+| `track/thumb` | `color.interactive.neutral.indicator.pressed` | — | — | — |
 | `track/thumb/offGlyph` | — | — | — | `color.foreground.secondary` |
 
 **selection=off, status=error, state=focus-visible**

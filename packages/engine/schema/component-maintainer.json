@@ -912,7 +912,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "aria-label — the REQUIRED accessible name, and the def's entire reason for existing (§10). A Figma component property could carry a string, but it would be a string with no relationship to anything Figma reads: no exported frame, no prototype, no handoff surface consumes it, and a TEXT property named `aria-label` sitting empty on every member would read as a name that had been provided. The requirement is a TYPE-LEVEL one in the code projection, which is where it can actually fail a build; Figma cannot hold \"required\" at all."
+          "description": "aria-label or aria-labelledby — the REQUIRED accessible name, exactly one of the two, and the def's entire reason for existing (§10). A Figma component property could carry a string, but it would be a string with no relationship to anything Figma reads: no exported frame, no prototype, no handoff surface consumes it, and a TEXT property named `aria-label` sitting empty on every member would read as a name that had been provided. The requirement is a TYPE-LEVEL one in the code projection, which is where it can actually fail a build; Figma cannot hold \"required\" at all."
         },
         {
           "class": "not-projected",
@@ -1006,7 +1006,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "aria-label — the REQUIRED accessible name, and the def's entire reason for existing (§10). A Figma component property could carry a string, but it would be a string with no relationship to anything Figma reads: no exported frame, no prototype, no handoff surface consumes it, and a TEXT property named `aria-label` sitting empty on every member would read as a name that had been provided. The requirement is a TYPE-LEVEL one in the code projection, which is where it can actually fail a build; Figma cannot hold \"required\" at all."
+          "description": "aria-label or aria-labelledby — the REQUIRED accessible name, exactly one of the two, and the def's entire reason for existing (§10). A Figma component property could carry a string, but it would be a string with no relationship to anything Figma reads: no exported frame, no prototype, no handoff surface consumes it, and a TEXT property named `aria-label` sitting empty on every member would read as a name that had been provided. The requirement is a TYPE-LEVEL one in the code projection, which is where it can actually fail a build; Figma cannot hold \"required\" at all."
         },
         {
           "class": "not-projected",
@@ -1100,7 +1100,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "aria-label — the REQUIRED accessible name, and the def's entire reason for existing (§10). A Figma component property could carry a string, but it would be a string with no relationship to anything Figma reads: no exported frame, no prototype, no handoff surface consumes it, and a TEXT property named `aria-label` sitting empty on every member would read as a name that had been provided. The requirement is a TYPE-LEVEL one in the code projection, which is where it can actually fail a build; Figma cannot hold \"required\" at all."
+          "description": "aria-label or aria-labelledby — the REQUIRED accessible name, exactly one of the two, and the def's entire reason for existing (§10). A Figma component property could carry a string, but it would be a string with no relationship to anything Figma reads: no exported frame, no prototype, no handoff surface consumes it, and a TEXT property named `aria-label` sitting empty on every member would read as a name that had been provided. The requirement is a TYPE-LEVEL one in the code projection, which is where it can actually fail a build; Figma cannot hold \"required\" at all."
         },
         {
           "class": "not-projected",
@@ -1189,7 +1189,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "aria-label — the required accessible name, held at the type level in code. Figma cannot hold \"required\", and a text property named for it would read as a name already given."
+          "description": "aria-label or aria-labelledby — the required accessible name, exactly one of the two, held at the type level in code. Figma cannot hold \"required\", and a text property named for it would read as a name already given."
         },
         {
           "class": "composition",
@@ -1284,7 +1284,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "aria-label — the required accessible name, held at the type level in code. Figma cannot hold \"required\", and a text property named for it would read as a name already given."
+          "description": "aria-label or aria-labelledby — the required accessible name, exactly one of the two, held at the type level in code. Figma cannot hold \"required\", and a text property named for it would read as a name already given."
         },
         {
           "class": "composition",
@@ -1379,7 +1379,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "aria-label — the required accessible name, held at the type level in code. Figma cannot hold \"required\", and a text property named for it would read as a name already given."
+          "description": "aria-label or aria-labelledby — the required accessible name, exactly one of the two, held at the type level in code. Figma cannot hold \"required\", and a text property named for it would read as a name already given."
         },
         {
           "class": "composition",
@@ -1580,7 +1580,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "aria-label — the required accessible name, enforced at the type level in code. Figma cannot hold \"required\", and an empty text property would read as a name that had been provided. A tooltip may show the same words."
+          "description": "aria-label or aria-labelledby — the required accessible name, exactly one of the two, enforced at the type level in code. Figma cannot hold \"required\", and an empty text property would read as a name that had been provided. A Tooltip in label mode is the name, through aria-labelledby."
         },
         {
           "class": "semantics",
@@ -2703,8 +2703,8 @@
           "THE ATOM IS A SEPARATE COMPONENT rather than kept inline in the row, and the #1354 precondition made it earn that: the split was built ONLY after confirming the switch Row nests it (the composition check), which it does — the switch was already a row containing a control subtree, the shape checkbox had before #1226. The rejected alternative (keep the track inline and let the family diverge) is exactly the per-def duplication #1011 found had shipped the identical fill/border pairing across three defs.",
           "THE THUMB IS AN `indicator` BOX THAT PARENTS A GLYPH, which #910's #864 rule refused until this def widened it. The widening is scoped to a `size`+`radius` disc (a deliberately-shaped filled mark), not a blanket permission — the #864 case was an SVG wrapper frame with no radius, where the fill was an incidental square. The rejected alternative was a transparent wrapper box inside the thumb to make the glyph an indirect child: it passes the literal check while reproducing the exact fill-behind-glyph #864 exists to prevent, which is a gate dodge the house discipline forbids (a false positive is narrowed with a reason, not worked around).",
           "THE STATE GLYPH IS ONE FIGMA BOOLEAN (`state icon`, default on) OVER TWO SELECTION-GATED PARTS, not a variant axis (owner, 2026-09-28). A `showStateLabel` boolean VARIANT axis would add a name to the closed `VARIANT_AXES` family vocabulary for one def AND double the member count (24 → 48). The node-visibility boolean does neither: the check and the X are each built at their own `selection` value and each carries the property, so a designer turns the glyph off once, in the panel, and the set stays at 24. The cost is a narrowing of #1331's refusal — a boolean may now target parts that are `presentWhen`-gated, but only when they share one axis and cover all its values, so every member still has a node to toggle.",
-          "THE OFF TRACK IS A LIGHT SURFACE STEP (`foreground.secondary` since #5185; `background.tertiary` before) WITH A DARK THUMB, not the neutral button fill (owner, 2026-09-28). The neutral button fill is the one the `neutralEmphasis` lever darkens, and under `strong` emphasis on a brand-neutral action palette it made the off and on tracks both near-black (Ref Legacy master theme: #2D2C2C off, #34383D on). A surface step no interactive lever moves keeps off light in every brand; the dark thumb in the border's ink is Material 3's unselected shape and Prism 2's. The cost: hover and pressed do not step the off fill (no darker surface step exists, and the overlay wash replaces a fill rather than layering on it).",
-          "OFF HOVER AND PRESSED SHOW NO VISIBLE CHANGE, like checkbox and radio at unchecked (owner-decided, 2026-09-28). The off fill holds its rest value — the tier has no surface step darker than the off track, and the interactive overlay wash REPLACES a box's fill (one `fills` array) rather than layering on it, so a 10% wash over the page would read lighter than `tertiary`. The `off.border.hover`/`.pressed` keys stay bound and resolve to the rest border in this tier. The rejected alternative was a new darker surface role, a token mint and a CONTRACT MINOR.",
+          "THE OFF TRACK IS A LIGHT SURFACE STEP (`foreground.secondary` since #5185; `background.tertiary` before) WITH A DARK THUMB, not the neutral button fill (owner, 2026-09-28). The neutral button fill is the one the `neutralEmphasis` lever darkens, and under `strong` emphasis on a brand-neutral action palette it made the off and on tracks both near-black (Ref Legacy master theme: #2D2C2C off, #34383D on). A surface step no interactive lever moves keeps off light in every brand; the dark thumb in the border's ink is Material 3's unselected shape and Prism 2's. The cost: the off FILL does not step on hover or pressed (no darker surface step exists, and the overlay wash replaces a fill rather than layering on it); the stroke and the thumb carry hover and pressed since 2026-12-18 (#5472).",
+          "THE OFF FILL HOLDS ITS REST VALUE; THE STROKE AND THUMB RESPOND (owner, 2026-12-18, #5472, replacing the 2026-09-28 \"off hover and pressed show no visible change\" for the switch). The tier has no surface step darker than the off track, and the interactive overlay wash REPLACES a box's fill (one `fills` array) rather than layering on it, so a 10% wash over the page would read lighter than `tertiary`. The stroke steps `field.border.rest` to `field.border.hover` (pressed holds hover: the field border has no pressed role) and the thumb steps `neutral.indicator.rest` / `.hover` / `.pressed`. Hover and pressed are momentary and exempt from 3:1; the floor is held at rest. The rejected alternative was a new darker surface role, a token mint and a CONTRACT MINOR; the owner chose no new token.",
           "THE DISABLED GLYPH TAKES `disabled.fill`, not the thumb's `disabled.on-fill` (#1764, owner-directed 2026-09-28; `disabled.border` until #2750). Both keys bound `disabled.on-fill` before, so the glyph drew in its own thumb's color and could not be seen — and the glyph now defaults on. `disabled.fill` is the disabled track, so the glyph repeats the rest-state inversion, 3.04–5.49:1 against the thumb. `disabled.text` was measured and rejected at 1.21–1.79:1."
         ],
         "unverified": [
@@ -2717,7 +2717,8 @@
           "2026-11 (#3346): the off thumb follows `interactive.neutral.indicator.rest`, the selection mark, which matches the label's color, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`, and a quieter outline edge measured 2.78–2.92:1 against the off track.",
           "THE ON/OFF AFFORDANCE SIMPLIFIED across the field (KB switch brief §13): Material dropped its in-thumb icon emphasis, and thumb position plus track color now carry the state, with hardcoded On/Off text rejected. This atom keeps the glyph ON by default (the `state icon` boolean; `showStateLabel` in code), matching Prism 2, and treats it as a legibility aid — never the state signal.",
           "`role=\"switch\"` MATURED from a newer role backed by checkbox fallbacks into the standard that distinguishes a switch from a checkbox in assistive tech (KB switch brief §13). The atom is presentational; the host row carries the role.",
-          "2026-12-08 (#5185, owner): the off track and the off-thumb glyph bind color.foreground.secondary, a surface step, off the page ladder. It resolves to the value background.tertiary held in every example brand, so no example moves; in the Ref Legacy master theme it is one step lighter (off thumb on off track 15.99:1, was 14.05:1). The inset is the owner's 1px small and 2px medium, so the thumb grows to 22 and 28px."
+          "2026-12-08 (#5185, owner): the off track and the off-thumb glyph bind color.foreground.secondary, a surface step, off the page ladder. It resolves to the value background.tertiary held in every example brand, so no example moves; in the Ref Legacy master theme it is one step lighter (off thumb on off track 15.99:1, was 14.05:1). The inset is the owner's 1px small and 2px medium, so the thumb grows to 22 and 28px.",
+          "2026-12-18 (#5472, owner): the off stroke is 1px `field.border.rest` / `field.border.hover` (pressed holds hover), not the 2px `interactive.neutral.border.*` rim; the off thumb binds `interactive.neutral.indicator.rest` / `.hover` / `.pressed`, so it responds. The off fill still holds its rest value. Hover and pressed are momentary and exempt from 3:1; the floor is held at rest. The pressed on-thumb dip in the dark modes (#5473) is by design. No new token."
         ],
         "projection": [
           "The Figma set carries `showStateLabel` as the `state icon` boolean, default on, so both surfaces start from the same default. (Moved from props.showStateLabel.description, #2411.)"

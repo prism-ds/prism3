@@ -22,7 +22,7 @@
 import { EXAMPLE_DESCRIPTIONS, brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, deref, subNode, numOf, remPxOf, familyOf, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
 import { paced } from './download-pacing';
 import { refusalLine } from './error-bar-line';
-import { componentSpecsFileNames, loadComponentSpecsExporter } from './state/component-specs-export';
+import { componentSpecsFileNames, downloadComponentSpecs } from './state/component-specs-export';
 import { hostCommit, type CheckedSetView, type HostCommit } from './write-adapter';
 import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type HostSession, type OpKey } from './state/host-session';
 import type { PruneHold } from '../../plugin/src/messages';
@@ -1497,13 +1497,7 @@ const exportWebTheme = (which: 'shadcn' | 'tailwind'): void => {
   for (const f of webThemeFilesOf(which)) download(f.name, f.text, f.name.endsWith('.json') ? 'application/json' : 'text/css');
 };
 
-const exportComponentSpecs = async (): Promise<void> => {
-  const input = lastGoodInput, name = slug();
-  let exporter;
-  try { exporter = await loadComponentSpecsExporter(); } catch (e) { console.error('component specs: the chunk did not load', e); return; }
-  if (!exporter) return;
-  for (const f of exporter.files(input, name)) download(f.name, f.text, 'application/json');
-};
+const exportComponentSpecs = (): Promise<void> => downloadComponentSpecs(lastGoodInput, slug(), download);
 
 // design.md import (#160): the check, the file reader and the picker's types live in `state/start-input.ts` (S12), so
 // the brand menu's paste and the start window's paste are held by one check.
