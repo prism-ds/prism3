@@ -49,7 +49,7 @@
       "label": "Add a color",
       "control": "list",
       "itemLabel": "color (OKLCH or hex)",
-      "tip": "Up to 3 more colors kept exactly in the primary palette. Each takes the step nearest its lightness.",
+      "tip": "Up to 3 more colors kept exactly in the primary palette, each at its nearest step.",
       "description": "Optional. Up to 3 more exact colors in the primary palette, beside `primary`. Each is placed at the step nearest its CIE L* and the ramp bends through it. A color the palette cannot place (too far from its hue, on a step another color holds, out of order, on 500 outside the contrast pivot, or near white or black) is refused with the reason, never moved."
     },
     {
@@ -105,7 +105,7 @@
       "label": "Add a color",
       "control": "list",
       "itemLabel": "gray (OKLCH or hex)",
-      "tip": "Up to 3 more grays kept exactly in the neutral palette. Each takes the step nearest its lightness.",
+      "tip": "Up to 3 more grays kept exactly in the neutral palette, each at its nearest step.",
       "description": "Optional. Up to 3 more exact grays in the neutral palette, beside `neutral.anchor`. Each is placed at the step nearest its CIE L* and the ramp bends through it. Warm and cool grays share one ramp, so its undertone changes from step to step; a separate neutral-looking palette is a `brandColors` entry. A gray the palette cannot place is refused with the reason, never moved."
     },
     {
