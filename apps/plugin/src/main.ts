@@ -55,7 +55,7 @@ import { styleRenamedNote } from './rename-styles';
 import { applyComponentPlan, partialWriteOf } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { saveBeforeBuild, saveVersion } from './version-title';
-import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, CHANGED_SINCE_CHECK, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
+import { applyUpdate, applyVerdict, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, CHANGED_SINCE_CHECK, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
 import { emptiedLine, pageMovesDue, pageMovesLine, relocateSets, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
@@ -2293,7 +2293,9 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
       const plans = targets.find((t) => t.def === def)?.plans;
       return e && plans ? { ...e, print: printOf(plans) } : null;
     }, was);
-    try { recordSets(figma.root, acted); } catch { /* read as due again; the next update records it */ }
+    // #4437: a refused record is said, never swallowed: those sets read as due again at the next check, and the run says so.
+    let unsaved: string[] = [];
+    try { recordSets(figma.root, acted); } catch { unsaved = unsavedSetsOf(r.outcomes, acted); }
     // #4469: every set the apply read and did not refuse, stop or leave off, listed in the file's component manifest from
     // the plans the apply laid. A set left alone is listed too, so a set built before the manifest is listed by its first update.
     await noteManifest(() => r.outcomes.filter((o) => !o.refused && !o.off && !o.stopped && r.ids?.[o.set]).flatMap((o) => {
@@ -2307,7 +2309,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // #3467 Q2 A, Q5 A: a missing `_Doc-block` is the run's note, with the fix that works on this file.
     const fix = await docBlockFixOf(furniture);
     const items = [...furnitureItems(furniture, 'update'), ...[docBlockLine(furniture, 'update', fix)].filter(Boolean)];
-    postVerdict({ type: 'component-update-result', ...withTemplateWarning(withFurnitureItems(applyVerdict(r), items), furniture, 'update', fix), ...(r.publish ? { publish: r.publish } : {}) }, sink);
+    postVerdict({ type: 'component-update-result', ...withRecordRefused(withTemplateWarning(withFurnitureItems(applyVerdict(r), items), furniture, 'update', fix), unsaved), ...(r.publish ? { publish: r.publish } : {}) }, sink);
   } catch (e) {
     const why = failureDetail(e);
     const headline = previewHash === null ? '✗ check failed' : '✗ update failed';
