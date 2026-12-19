@@ -171,6 +171,7 @@
       "$ref": "#/$defs/colorAnchor",
       "description": "The exact brand anchor (palette 'primary'), in OKLCH or as a hex color. Pinned, never shifted; the engine auto-places it on the step ramp by its lightness. A hex color is converted to OKLCH, and the notes record the converted value."
     },
+    "primaryPins": { "type": "array", "items": { "$ref": "#/$defs/colorAnchor" }, "description": "Up to 3 more colors pinned exactly in this palette, in OKLCH or as hex colors. Each is placed at the step nearest its CIE L*, and the ramp bends through it. A color the palette cannot place is refused with the reason, never moved. Beside `primary`." },
     "neutral": {
       "type": "object",
       "additionalProperties": false,
@@ -179,7 +180,8 @@
         "hue": { "oneOf": [ { "type": "number", "description": "Neutral ramp hue (deg). A small chroma tints the grays toward the brand for cohesion." }, { "type": "string", "enum": ["warm", "cool"], "description": "Named stop — warm 60 · cool 250." } ] },
         "chroma": { "oneOf": [ { "type": "number", "minimum": 0, "description": "Peak neutral chroma (~0.004–0.02); tapers to near-0 at the ramp ends." }, { "type": "string", "enum": ["pure", "subtle", "tinted", "saturated"], "description": "Named stop — pure 0 · subtle 0.006 · tinted 0.012 · saturated 0.02." } ] },
         "anchor": { "$ref": "#/$defs/colorAnchor", "description": "A pre-defined brand gray, in OKLCH or as a hex color. It is pinned verbatim at its lightness step; the whole neutral ramp is built around it (hue/chroma from the anchor) instead of the hue/chroma cast. For a client that ships their own neutral." },
-        "auto": { "type": "boolean", "description": "When set, the neutral cast hue re-derives from the brand `primary` at every build (live-follows recolor) instead of the stored `hue`. Ignored when an `anchor` is pinned. This is the default for a brand that provides no neutral." }
+        "auto": { "type": "boolean", "description": "When set, the neutral cast hue re-derives from the brand `primary` at every build (live-follows recolor) instead of the stored `hue`. Ignored when an `anchor` is pinned. This is the default for a brand that provides no neutral." },
+        "pins": { "type": "array", "items": { "$ref": "#/$defs/colorAnchor" }, "description": "Up to 3 more colors pinned exactly in this palette, in OKLCH or as hex colors. Each is placed at the step nearest its CIE L*, and the ramp bends through it. A color the palette cannot place is refused with the reason, never moved." }
       },
       "description": "The neutral ramp generator: hue + peak chroma (derived), `auto`-follow the brand primary, or an exact `anchor` gray (pinned)."
     },
@@ -192,7 +194,8 @@
         "required": ["name", "oklch"],
         "properties": {
           "name": { "type": "string", "title": "a lowercase slug of letters, digits and hyphens, starting with a letter, such as \"accent\"", "pattern": "^[a-z][a-z0-9-]*$", "description": "Palette name — a single lowercase slug (e.g. 'accent', 'brand-blue'). Must NOT be an engine-generated palette name (primary/neutral/success/warning/info/danger/white/black/black-alpha/white-alpha) or a duplicate; brandTheme() rejects those. No dots/spaces/symbols (it becomes an alias path segment)." },
-          "oklch": { "$ref": "#/$defs/colorAnchor", "description": "The color, in OKLCH or as a hex color (converted to OKLCH)." }
+          "oklch": { "$ref": "#/$defs/colorAnchor", "description": "The color, in OKLCH or as a hex color (converted to OKLCH)." },
+          "pins": { "type": "array", "items": { "$ref": "#/$defs/colorAnchor" }, "description": "Up to 3 more colors pinned exactly in this palette, in OKLCH or as hex colors. Each is placed at the step nearest its CIE L*, and the ramp bends through it. A color the palette cannot place is refused with the reason, never moved." }
         }
       }
     },

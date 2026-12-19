@@ -139,11 +139,20 @@ minimal — read both, they are the reference; the directory also holds a standa
    (`primary: "#2f6b4f"`; an 8- or 4-digit hex has its alpha dropped) and records the converted
    value in its notes, but the numbers in the brief are what a reader and a diff can check. Pin the brand's *real* colors —
    the engine reproduces an anchor exactly (ΔE00 ~0) and grows the ramp around it, so
-   fidelity to the brand comes from accurate anchors, not from you placing steps.
+   fidelity to the brand comes from accurate anchors, not from you placing steps. When a
+   palette needs more than one exact color (several brand blues, or several of a client's
+   grays), add up to three more in `primaryPins`, `neutral.pins` or a `brandColors` entry's
+   `pins`, in OKLCH or hex. Each is pinned exactly at the step nearest its lightness (CIE L*),
+   and the ramp bends through it. A color the palette cannot place is refused with the reason
+   (too far from the palette's hue, on a step another color holds, out of order, on step 500
+   outside the contrast pivot, or near white or black); read the message and change the
+   color, or give it its own palette in `brandColors`. Nothing is moved for you.
 2. **Choose the neutral cast.** `neutral: { hue, chroma }` derives a gray with a hint of
    the brand (low chroma — 0.004–0.01). If the brand ships a *specific* gray, pin it with
    `neutral: { hue, chroma, anchor: {l,c,h} }`. `hue` and `chroma` are still required; the
-   anchor overrides them, so set them to the anchor's own hue and chroma.
+   anchor overrides them, so set them to the anchor's own hue and chroma. More than one
+   brand gray goes in `neutral.pins` (up to three more beside the anchor). Warm and cool grays
+   then share one ramp, so its undertone shifts from step to step.
 3. **Decide action.** If the brand's interactive color *is* the hero, do nothing
    (`action` defaults to `primary` — the engine notes it so it stays a confirmed choice).
    A hero far from mid-lightness is placed on its ramp by lightness, and the action fill is a

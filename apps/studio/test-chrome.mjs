@@ -2968,8 +2968,12 @@ for (const place of SEARCH_PLACES) {
   // #3553 M1 A: the tab row hides while Search is open, at every width, so the sweep closes it before the next place.
   if (place !== 'components') await hooks.click(page.locator('[data-p3="search-close"]'));
 }
+/** #5534: the levers the engine takes whose Studio control is not built yet (step 3, "Add a color"). Each is held to being
+ *  drawn NOWHERE, so the step that draws one fails this sweep until its entry is deleted here. */
+const NOT_DRAWN_YET = { primaryPins: 'the Add a color control (#5534 step 3)', 'neutral.pins': 'the Add a color control (#5534 step 3)' };
 for (const l of levers) {
   const at = foundAt.get(l.key);
+  if (NOT_DRAWN_YET[l.key]) { ok(at.length === 0, `#5534: ${l.key} has no Studio control yet (${NOT_DRAWN_YET[l.key]}), so search shows it on no page; delete its NOT_DRAWN_YET entry once it is drawn (shown on ${at.length ? at.join(', ') : 'no page'})`); continue; }
   const via = SEARCH_STANDS_IN[l.key] ? ` (by ${SEARCH_STANDS_IN[l.key]}'s block, which draws its control)` : '';
   ok(at.length === 1, `#3093: searching "${l.label}" shows ${l.key}'s lever${via} on one page, its home (shown on ${at.length ? at.join(', ') : 'no page'})`);
 }
