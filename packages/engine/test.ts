@@ -1629,6 +1629,20 @@ ok(autoPlaceStep(0.9) < autoPlaceStep(0.3), 'autoPlaceStep: lighter < darker');
   const stable5534 = (x: unknown) => JSON.stringify(x);
   ok(stable5534(parseDesignMd(toDesignMd(pinned)).input) === stable5534(pinned), '#5534 design.md: an input with pins round-trips through toDesignMd');
   ok(toDesignMd(pinned).includes('primaryPins: ["#D6E6F7", "#5B9BE0", "#003B7A"]'), '#5534 design.md: toDesignMd writes primaryPins as a list');
+  // An added brand keeps its brandColors pins (review of #5559): a second brand's pinned accent stays pinned in the file,
+  // on its own copy of the palette, and a re-import without pins clears them. Literals: the pin is a light azure tint of
+  // the accent's hue, which lands exact at step 100 (#d6ecf9).
+  {
+    const exb = exampleBrands() as Record<string, BrandInput>;
+    const pin = { l: 0.93, c: 0.03, h: 235 };
+    const incoming = { ...exb['aurora']!, brandColors: [{ ...exb['aurora']!.brandColors![0]!, pins: [pin] }] } as BrandInput;
+    const added = addBrandAsModes(exb['prism3']!, incoming);
+    const copy = added.input.brandColors?.find((c) => c.name === 'aurora-accent');
+    ok(JSON.stringify(copy?.pins) === JSON.stringify([pin]), `#5534 added brand: aurora's accent pins are carried onto its own palette in the file (got ${JSON.stringify(copy)})`);
+    ok(stepHex(brandTheme(added.input), 'aurora-accent', 100) === '#d6ecf9', '#5534 added brand: the carried pin lands exact at step 100 of the file\'s aurora-accent palette');
+    const again = addBrandAsModes(added.input, exb['aurora']!);
+    ok(again.input.brandColors?.find((c) => c.name === 'aurora-accent')?.pins === undefined, '#5534 added brand: a re-import without pins clears them from the palette');
+  }
   // The levers and the schema name the same fields.
   ok(['primaryPins', 'neutral.pins'].every((k) => leverManifest.some((l) => l.key === k)), '#5534 levers: primaryPins and neutral.pins are levers');
 }
