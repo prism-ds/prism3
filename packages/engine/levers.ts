@@ -366,7 +366,7 @@ export const leverManifest: Lever[] = [
   // the description is E7 A's text. The tip is a DRAFT for the owner (on the build PR). Its home is Interactive settings (#3335).
   { key: 'interactiveBorder', group: 'advanced', kind: 'value', label: 'Outline edge', control: 'enum', default: 'bold',
     options: enumOpts(['bold', 'Bold'], ['subtle', 'Subtle']),
-    tip: 'How strong an outline control’s edge looks at rest: matching its label, or lighter but still 3:1.',
+    tip: 'How strong an outline edge looks at rest: matching its label, or lighter but still 3:1.',
     description: 'How strongly an outline control’s edge shows at rest. Bold matches the edge to its label. Subtle uses a lighter step of the same color that still reaches 3:1 wherever a control can sit. Both match the label on hover and press. Selection marks, such as a selected tab’s bar or a checked radio’s ring, always match the label. High-contrast modes stay bold.' },
   // #3071 (owner Q824 A): label and description are a DRAFT for the owner (on the build PR). Read only under 'opaque-fill'.
   { key: 'outlineHoverFill', group: 'advanced', kind: 'value', label: 'Outline hover fill', control: 'object', advanced: true,
