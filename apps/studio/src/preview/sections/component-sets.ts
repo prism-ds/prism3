@@ -29,15 +29,11 @@ export const SETS_COPY = {
   web: 'Building sets needs the Figma plugin.',
   /** #2909 (Q2909.5 A): in the plugin, sets are added from Update file's checklist. DRAFT (Q2909.10 A). */
   plugin: 'Sets not in this file are added from Update file.',
-  buildSet: (name: string): string => `Build ${name}`,
-  busy: 'Building…',
-  buildHint: "Builds any set it contains first, then switches Figma to the set's page.",
   built: 'Built just now',
   problems: 'Built with problems',
   failed: 'Build failed',
   notBuilt: 'Not built in this session',
   spacingAt: (density: string): string => `Spacing at ${density} density, in px.`,
-  picker: 'Set to build',
 } as const;
 
 export type SetEntryView = {
