@@ -6679,6 +6679,36 @@ if (runs('18')) {
     ok(false, `#3339 Controls sit on: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 } // 18-interactive-ground
+// #3346 PR 2b (owner E4 A, E7 A; the label, options and default are decided, the tip is DRAFT): Color › Interactive ›
+// Interactive settings › Outline edge. Two chips, Bold checked on a brand without the setting; Subtle writes
+// `interactiveBorder: 'subtle'`, Bold writes 'bold'. The labels are literals from the decision; ACTUAL is the persisted brand and the DOM.
+if (runs('19')) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await goPlace(page, 'color-interactive');
+    const read = () => page.evaluate(() => {
+      const b = document.querySelector('[data-p3="levers-pane"] [data-p3="lever-interactive-border"]');
+      return {
+        section: b?.closest('.p3-lsec')?.querySelector('.p3-lsec-title')?.textContent ?? null,
+        chips: [...(b?.querySelectorAll('[data-p3^="interactive-border-chips-"]') ?? [])].map((n) => [n.textContent, n.getAttribute('aria-checked')]),
+      };
+    });
+    const r0 = await read();
+    ok(r0.section === 'Interactive settings' && JSON.stringify(r0.chips) === JSON.stringify([['Bold', 'true'], ['Subtle', 'false']]),
+      `#3346: Interactive settings holds Outline edge's chips, Bold checked on a brand without the setting (${JSON.stringify(r0)})`);
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="interactive-border-chips-subtle"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="levers-pane"] [data-p3="interactive-border-chips-subtle"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+    const sub = await persisted(page);
+    ok(sub?.interactiveBorder === 'subtle' && (await read()).chips[1]?.[1] === 'true', `#3346: Subtle writes interactiveBorder: subtle (${sub?.interactiveBorder})`);
+    await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="interactive-border-chips-bold"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="levers-pane"] [data-p3="interactive-border-chips-bold"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+    const bold = await persisted(page);
+    ok(bold?.interactiveBorder === 'bold', `#3346: Bold writes interactiveBorder: bold (${bold?.interactiveBorder})`);
+    ok(errors.length === 0, `#3346 Outline edge: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#3346 Outline edge: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+} // 19-outline-edge
 // =============================================================================================
 // S4d owner copy (2026-10-02): "subtle" not "muted" (Q57), "fill" not "band" (Q58), and every control on Surfaces &
 // fills read-only in a derived mode, the Unpair button included (Q56, Q59)
@@ -7601,7 +7631,7 @@ const EXPECT_INTERACTIVE_SPECIMENS = ['Interactive', 'Links', 'Disabled'];   // 
 // #3335 (Q3335.2 A): the button sets lever draws no block of its own (its heading and ⓘ went); it is the set cards and Add
 // button set, so its hook is the add row's. `outlineWash` (Q3335.3 A) is one block, under its hover key.
 // #5480 (owner decision, option 1): Text button hover moved here from Components › Button, into the settings card.
-const INTERACTIVE_LEVERS = [...['actionPalette', 'outlineInteraction', 'outlineWash.hover', 'buttonTextHover', 'neutralEmphasis',
+const INTERACTIVE_LEVERS = [...['actionPalette', 'outlineInteraction', 'interactiveBorder', 'outlineWash.hover', 'buttonTextHover', 'neutralEmphasis',
   'linkPalette', 'linkStateRungs'].map((k) => [k, `[data-p3="${kebabHook(k)}"]`]), ['interactivePalettes', '[data-p3="column-add"]']];
 /** Whether the default theme draws an outline wash: false since #4604 entry 2 (the owner's Hover fill → None), typed
  *  from that entry and never read off the brand. Under None the overlay rows, the Wash opacity lever and the band
@@ -8122,7 +8152,7 @@ const EXPECT_INTERACTIVE_SECTIONS = [
 ];
 /** Which section each lever sits in (Q51), by hook. */
 const EXPECT_PREVIEW_SECTIONS = ['Interactive', 'Links', 'Disabled'];   // #5428: Disabled pairs with Disabled colors
-const EXPECT_LEVER_SECTION = [['actionPalette', 'Primary interactive colors'], ['outlineInteraction', 'Interactive settings'], ['outlineWash.hover', 'Interactive settings'],
+const EXPECT_LEVER_SECTION = [['actionPalette', 'Primary interactive colors'], ['outlineInteraction', 'Interactive settings'], ['interactiveBorder', 'Interactive settings'], ['outlineWash.hover', 'Interactive settings'],
   ['neutralEmphasis', 'Neutral interactive colors'], ['linkPalette', 'Links'], ['linkStateRungs', 'Links']];
 /** #4804 (the owner's decision of 2026-12-02): Color › Contrast's lever sections, in the owner's order, each with the
  *  copy it carried on its old page (Disabled's as #4805's copy pass reworded it, I2); the preview's sections they
