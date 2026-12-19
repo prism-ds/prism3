@@ -11,8 +11,8 @@
  *     Each must build and clear EVERY mode contract — the real robustness test.
  * Exits non-zero on any failure.
  */
-import { rgbToOklch, oklchToRgb, hex, hexToRgb, contrast, luminance, maxChroma, inGamut, deltaE2000, dualContrastWindow, composite, RGB, storedOklch, formatRatio, floorRatio } from './color';
-import { generateRamp, autoPlaceStep, STEP_NUMS } from './ramp';
+import { rgbToOklch, oklchToRgb, hex, hexToRgb, contrast, luminance, maxChroma, inGamut, deltaE2000, dualContrastWindow, composite, RGB, storedOklch, formatRatio, floorRatio, lstar } from './color';
+import { generateRamp, autoPlaceStep, STEP_NUMS, placePins, snapStep, PinRefusalError } from './ramp';
 import { radiusScale, ICON_SIZES, ICON_PAIRED, sizeRefPx, componentSizes, controlSizes, dimensionGrid, spaceScale, densitySpace, SPACE_BASE, GRID_BASE, MIN_TARGET_PX, AAA_TARGET_PX, STROKE_WEIGHT_PX } from './scale';
 import { codeOnlyText } from './code-only-register';
 import { codeSyntaxFor, shippedPaths } from './code-syntax';
@@ -1505,6 +1505,84 @@ ok(autoPlaceStep(0.9) < autoPlaceStep(0.3), 'autoPlaceStep: lighter < darker');
   // A literal, not a fragment: the note is approved copy (#1883), so a change to it shows up here as a diff.
   ok(mkTheme(oog).notes.includes("anchor 'x' (oklch 0.55 0.32 145) is outside the sRGB gamut — sRGB shows at most 0.173 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.173 ships exactly."), 'M-03: brandTheme surfaces an out-of-gamut anchor in the decisions log (not silent)');
   ok(!mkTheme({ l: 0.5, c: 0.04, h: 200 }).notes.some((n) => n.includes('outside the sRGB gamut')), 'M-03: an all-in-gamut brand produces no gamut warning');
+}
+{
+  // #5534: more than one pin per palette. Extra pins snap by CIE L* to the Univers targets and are pinned
+  // exactly; the ramp bends through them. Every expected value below is a literal: the "before" ramps were
+  // captured from generateRamp on main at 431fc60e (before pins existed), and the messages are the DRAFT
+  // messages in the #5534 spike report. Neither is derived from the code under test (docs/34).
+  const ok5534 = (h: string) => storedOklch(rgbToOklch(hexToRgb(h)));
+  const baseOpts = (base: string, extras: string[], palette = 'primary') => {
+    const b = ok5534(base);
+    return { hue: b.h, chroma: b.c, anchor: { oklch: b, stepNum: autoPlaceStep(b.l) }, pins: extras.map(ok5534), palette };
+  };
+  const hexes = (r: ReturnType<typeof generateRamp>) => r.map((s) => s.hex).join(' ');
+  const BEFORE: [string, Parameters<typeof generateRamp>[0], string][] = [
+    ['grey #767676', baseOpts('#767676', []), '#f7f7f7 #e9e9e9 #dcdcdc #cecece #c1c1c1 #b4b4b4 #a7a7a7 #9b9b9b #8e8e8e #828282 #767676 #696969 #5c5c5c #505050 #444444 #383838 #2d2d2d #222222 #171717 #0d0d0d'],
+    ['blue #0057B8', baseOpts('#0057B8', []), '#f3f7fd #e3eaf3 #d2ddec #c1d0e5 #afc3e0 #9db6da #8baad5 #799dd0 #6690cb #5383c7 #4076c2 #2767bd #0057b8 #004ba1 #00408b #003475 #002a60 #001f4b #001538 #000c26'],
+    ['red #D6002A', baseOpts('#D6002A', []), '#fef4f3 #f7e4e2 #f3d2cf #f0c0bc #edada9 #ea9a95 #e78581 #e3706c #df5858 #db3b42 #d6002a #c00024 #aa001f #95001a #800015 #6c0010 #58000b #460007 #340004 #230002'],
+    ['unanchored neutral', { hue: 250, chroma: 0.008 }, '#f6f7f7 #e8e9ea #dbdcdd #cdced0 #bfc1c3 #b2b4b6 #a5a7aa #989b9d #8b8e91 #7f8285 #72767a #65696d #595c60 #4d5053 #414447 #36383b #2b2d2f #202223 #161719 #0c0d0e'],
+    ['unanchored arc', { hue: 145, chroma: 0.2, peakL: 0.62 }, '#f3f9f3 #e0ede0 #cbe2cb #b5d8b5 #9dce9e #84c486 #69ba6d #4ab052 #16a632 #009727 #008923 #007a1e #006c19 #005e15 #005010 #00430c #003608 #002a05 #001e03 #001301'],
+  ];
+  for (const [name, opts, want] of BEFORE) {
+    ok(hexes(generateRamp(opts)) === want, `#5534 byte-identical: ${name} with no extra pins is the ramp main built before pins`);
+    ok(hexes(generateRamp({ ...opts, pins: [] })) === want, `#5534 byte-identical: ${name} with an empty pin list is the ramp main built before pins`);
+  }
+
+  // The snap rule: the article's worked example, #C1C1C1 at L* 78.07 → target 80 → weight 200.
+  ok(lstar(hexToRgb('#C1C1C1')).toFixed(2) === '78.07' && snapStep(lstar(hexToRgb('#C1C1C1'))) === 200, '#5534 snap: #C1C1C1 is L* 78.07 and snaps to step 200');
+
+  // The spike's three sets, three extras each: accepted, each pin exact at its step, the ramp in order.
+  const SETS: [string, string, [string, number][]][] = [
+    ['neutral', '#767676', [['#EDEAE4', 50], ['#B5B9BF', 250], ['#3E3A35', 750]]],
+    ['primary', '#0057B8', [['#D6E6F7', 100], ['#5B9BE0', 350], ['#003B7A', 750]]],
+    ['primary', '#D6002A', [['#FAD2D8', 100], ['#F0687D', 400], ['#8A0019', 700]]],
+  ];
+  for (const [palette, base, extras] of SETS) {
+    const opts = baseOpts(base, extras.map(([h]) => h), palette);
+    ok(placePins(opts).refusals.length === 0, `#5534 accepted: ${base} with three extra pins is placed without a refusal`);
+    const ramp = generateRamp(opts);
+    for (const [h, step] of extras)
+      ok(ramp.find((s) => s.num === step)?.hex === h.toLowerCase(), `#5534 exact: ${h} is pinned verbatim at step ${step} in the ${base} ramp`);
+    ok(ramp.every((s, i) => i === 0 || s.oklch.l <= ramp[i - 1]!.oklch.l + 1e-9), `#5534 exact: the ${base} ramp stays light to dark through its pins`);
+  }
+
+  // One refusal per code, each with the report's DRAFT message.
+  const refusal = (name: string, opts: Parameters<typeof generateRamp>[0], code: string, message: string) => {
+    const got = placePins(opts).refusals;
+    ok(got.length === 1 && got[0]!.code === code && got[0]!.message === message, `#5534 refusal ${code}: ${name} (got ${JSON.stringify(got)})`);
+    let thrown: unknown;
+    try { generateRamp(opts); } catch (e) { thrown = e; }
+    ok(thrown instanceof PinRefusalError && thrown.refusals[0]?.code === code, `#5534 refusal ${code}: generateRamp throws PinRefusalError for ${name}`);
+  };
+  refusal('a fourth extra pin', baseOpts('#0057B8', ['#D6E6F7', '#5B9BE0', '#003B7A', '#1A2F5A']), 'cap',
+    'primary: 4 additional colors, and a palette takes at most 3 beside its base. Remove 1, or make one its own palette.');
+  refusal('a teal in a blue palette', baseOpts('#0057B8', ['#00A3A1']), 'hue',
+    "primary: #00A3A1 is too far from the palette's hue to place (ΔE 24.9 from the palette's own color at that lightness; the limit is 10). Add it as its own palette instead.");
+  refusal('two pins on step 350', baseOpts('#0057B8', ['#6FA8DC', '#73A5E0']), 'same-step',
+    'primary: #6FA8DC and #73A5E0 both land on step 350 (L* 66.9 and 66.5). Keep one, or move one to a lighter or darker color.');
+  refusal("an extra on the base's step", baseOpts('#0057B8', ['#0A5BB5']), 'same-step',
+    'primary: #0057B8 and #0A5BB5 both land on step 600 (L* 38.3 and 39.4). Keep one, or move one to a lighter or darker color.');
+  refusal('a pin on 500 outside the pivot', baseOpts('#0057B8', ['#4B7BBE']), 'role-500',
+    'primary: #4B7BBE lands on step 500, which must read at 4.5:1 on both white and black; it reads 4.31 on white and 4.88 on black. Use a color between L* 48.9 and 49.9 for 500, or one that lands on 450 or 550.');
+  refusal('an extra at 550 lighter than the base at 500', baseOpts('#D6002A', ['#DC1030']), 'order',
+    'primary: #DC1030 at step 550 is not darker than #D6002A at step 500, so the steps would run out of order.');
+  refusal('a pin nearest black', baseOpts('#767676', ['#050505'], 'neutral'), 'no-step',
+    "neutral: #050505 (L* 1.4) is closest to black (999), which is not a palette step. Use the palette's 950 or pick a lighter color.");
+  refusal('a pin nearest white', baseOpts('#767676', ['#FEFEFE'], 'neutral'), 'no-step',
+    "neutral: #FEFEFE (L* 99.7) is closest to white (000), which is not a palette step. Use the palette's 025 or pick a darker color.");
+  refusal('an OKLCH pin outside sRGB', { ...baseOpts('#0057B8', []), pins: [{ l: 0.6, c: 0.3, h: 255 }] }, 'gamut',
+    'primary: oklch(0.600 0.300 255.0) is outside sRGB; at most 0.198 chroma shows at that lightness and hue. Lower the chroma to pin it exactly.');
+  // A pin on 500 inside the pivot window is accepted and replaces the role knot.
+  ok(placePins(baseOpts('#0057B8', ['#5577A8'])).refusals.length === 0 && generateRamp(baseOpts('#0057B8', ['#5577A8'])).find((s) => s.num === 500)?.hex === '#5577a8',
+    '#5534 accepted: #5577A8 on 500 inside the pivot is pinned there');
+  // An extra pin on an end step takes the endpoint knot's place (review of #5539): pinned exactly, no refusal.
+  for (const [h, step] of [['#F5F9FF', 25], ['#00122B', 950]] as const) {
+    const opts = baseOpts('#0057B8', [h]);
+    const got = placePins(opts).refusals;
+    ok(got.length === 0 && generateRamp(opts).find((s) => s.num === step)?.hex === h.toLowerCase(),
+      `#5534 end step: ${h} is pinned exactly at step ${String(step).padStart(3, '0')} with no refusal (got ${JSON.stringify(got)})`);
+  }
 }
 {
   // #4211: the ratio floor must not lose a step to float error. `4.6 * 100` is 459.99999999999994, so a bare
