@@ -467,26 +467,26 @@ const FIXED_GLYPH: Record<string, { glyph: string; at: Record<string, readonly s
     why: 'the success mark: a circled check, on the same 20px ring `status-danger` draws. Deliberately the outline form and not `status-success-solid` — the reference asks for "a stroked outline glyph at the same optical weight as the text", and every glyph in this set is a filled path, so outline here means a ring with a hole rather than a stroke',
   },
   // Banner (#2579): FieldMessage's mark per status, so a danger banner and an errored field show one shape (#5123:
-  // the circle for danger, the triangle for warning).
+  // the circle for danger, the triangle for warning), drawn in the solid form (#2925, owner decision Q2 A).
   'banner.infoGlyph': {
-    glyph: 'status-info',
+    glyph: 'status-info-solid',
     at: { tone: ['info'] },
-    why: 'the info mark: an i in a circle, the ring `status-danger` and `status-success` share with the bar and dot swapped. `glyph: \'{tone}\'` would ask the vocabulary for a glyph named `info`, which it does not hold',
+    why: 'the info mark: an i in a circle, in the solid form (#2925), the ring `status-danger-solid` and `status-success-solid` share with the bar and dot swapped. `glyph: \'{tone}\'` would ask the vocabulary for a glyph named `info`, which it does not hold',
   },
   'banner.successGlyph': {
-    glyph: 'status-success',
+    glyph: 'status-success-solid',
     at: { tone: ['success'] },
-    why: 'the success mark: a circled check, outline, as FieldMessage\'s success status draws it',
+    why: 'the success mark: a circled check, in the solid form (#2925); FieldMessage\'s success status draws the same shape as an outline',
   },
   'banner.warningGlyph': {
-    glyph: 'status-warning',
+    glyph: 'status-warning-solid',
     at: { tone: ['warning'] },
-    why: 'the warning mark: an exclamation in a TRIANGLE, FieldMessage\'s warning glyph, the one enclosure that is not a circle, so warning is told apart from danger by shape',
+    why: 'the warning mark: an exclamation in a TRIANGLE, FieldMessage\'s warning shape in the solid form (#2925), the one enclosure that is not a circle, so warning is told apart from danger by shape',
   },
   'banner.dangerGlyph': {
-    glyph: 'status-danger',
+    glyph: 'status-danger-solid',
     at: { tone: ['danger'] },
-    why: 'the danger mark: an exclamation in a CIRCLE, FieldMessage\'s error glyph (#5123, owner decision Q-N3 B)',
+    why: 'the danger mark: an exclamation in a CIRCLE, FieldMessage\'s error shape in the solid form (#5123, owner decision Q-N3 B; #2925)',
   },
   // #2668 (owner call 3 A): the Toast's success glyph, the same circled check FieldMessage draws; neutral draws none.
   'toast.successGlyph': {

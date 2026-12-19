@@ -8828,7 +8828,7 @@ arm: {
     const TONES = ['info', 'success', 'warning', 'danger', 'neutral'];
     // Q-BN3.3 A: the neutral tone shows no glyph.
     // #5123 (owner decision Q-N3 B): the triangle is warning and the circle is danger, each under its tone's name.
-    const GLYPH: Record<string, string | null> = { info: 'icon/status-info', success: 'icon/status-success', warning: 'icon/status-warning', danger: 'icon/status-danger', neutral: null };
+    const GLYPH: Record<string, string | null> = { info: 'icon/status-info-solid', success: 'icon/status-success-solid', warning: 'icon/status-warning-solid', danger: 'icon/status-danger-solid', neutral: null };
     // #3225 (Q-BN3.1 A): the neutral edge is border.tertiary; every status tone's edge is its own border role.
     const EDGE = (t: string): string => (t === 'neutral' ? 'border.tertiary' : `border.${t}`);
     const CORNER: Record<string, string> = { contained: 'radius/md', 'full-bleed': 'radius/none' };
@@ -50943,15 +50943,15 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     return plan ? find(plan.root)?.nestTarget : undefined;
   };
   const STATUS: [string, Record<string, string>, string, string][] = [
-    ['banner', { tone: 'danger' }, 'dangerGlyph', 'icon/status-danger'],
-    ['banner', { tone: 'warning' }, 'warningGlyph', 'icon/status-warning'],
+    ['banner', { tone: 'danger' }, 'dangerGlyph', 'icon/status-danger-solid'],
+    ['banner', { tone: 'warning' }, 'warningGlyph', 'icon/status-warning-solid'],
     ['field-message', { status: 'error' }, 'errorGlyph', 'icon/status-danger'],
     ['field-message', { status: 'warning' }, 'warningGlyph', 'icon/status-warning'],
     ['step-item', { status: 'error' }, 'errorGlyph', 'icon/status-danger'],
   ];
   for (const [id, coord, part, want] of STATUS) {
     const got = glyphAt(id, coord, part);
-    ok(got === want, `#5123 Q-N3 B: ${id} at ${JSON.stringify(coord)} draws ${want} (${want.endsWith('danger') ? 'the circle' : 'the triangle'}) (got ${got})`);
+    ok(got === want, `#5123 Q-N3 B: ${id} at ${JSON.stringify(coord)} draws ${want} (${want.includes('danger') ? 'the circle' : 'the triangle'}) (got ${got})`);
   }
   // THE PLACEHOLDER: every icon swap's default, and still never offered as a pick (#4164).
   ok(ICON_PLACEHOLDER === 'icon/placeholder', `#5123 the swap placeholder is icon/placeholder (got ${ICON_PLACEHOLDER})`);
@@ -51027,7 +51027,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(JSON.stringify(gotMirrored) === JSON.stringify(MIRRORED), `#5123 step 4: icon-slots.json marks exactly the eleven left-right icons to mirror (got ${gotMirrored.join(', ')})`);
   // usedBy, for the icons a component draws, holds or sets on a nested button: typed from the defs as read.
   const USED_BY: Record<string, string[]> = {
-    'status-danger': ['banner', 'field-message', 'step-item'],
+    'status-danger': ['field-message', 'step-item'],
+    'status-info-solid': ['banner'], 'status-success-solid': ['banner'], 'status-warning-solid': ['banner'], 'status-danger-solid': ['banner'],
     clear: ['search-field'],
     close: ['banner', 'dialog', 'popover', 'switch-control', 'tag', 'toast'],
     minus: ['_accordion-indicator', 'checkbox-control', 'counter'],
@@ -51041,7 +51042,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     'search-field.trailingVisual': { kind: 'slot', default: 'clear' },
     'button.leadingVisual': { kind: 'slot', default: 'placeholder', mirror: 'per-glyph' },
     'banner.close': { kind: 'nested', glyph: 'close', nests: 'flush-icon-button-neutral' },
-    'banner.warningGlyph': { kind: 'drawn', glyph: 'status-warning', mirror: 'never' },
+    'banner.warningGlyph': { kind: 'drawn', glyph: 'status-warning-solid', mirror: 'never' },
   };
   for (const [key, want] of Object.entries(SLOTS)) {
     const got = slotsDoc.slots?.[key] ?? {};

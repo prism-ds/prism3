@@ -379,14 +379,14 @@ Keyed by `tone`, `edge`.
 
 ### Nesting and properties
 
-- `container/infoGlyph` nests `icon/status-info`
+- `container/infoGlyph` nests `icon/status-info-solid`
 - `container/content/bodyRow/link` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`
 - `container/content/richBody` is a slot
 - `container/content/actions/action` nests `button` at `appearance=text, size=small, surface=default, inset=default, state=rest, leading icon=false, trailing icon=false`
 - `container/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=default, state=rest`
-- `container/successGlyph` nests `icon/status-success`
-- `container/warningGlyph` nests `icon/status-warning`
-- `container/dangerGlyph` nests `icon/status-danger`
+- `container/successGlyph` nests `icon/status-success-solid`
+- `container/warningGlyph` nests `icon/status-warning-solid`
+- `container/dangerGlyph` nests `icon/status-danger-solid`
 
 | Property | Type | Default |
 | --- | --- | --- |

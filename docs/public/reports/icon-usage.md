@@ -16,10 +16,10 @@ Generated from the component definitions and the emission by `packages/engine/em
 |  | slashGlyph | `slash` | icon set | drawn | type: slash |
 | avatar | organizationGlyph | `organization` | icon set | drawn | type: icon; shape: square |
 |  | personGlyph | `person` | icon set | drawn | type: icon; shape: circular |
-| banner | dangerGlyph | `status-danger` | icon set | drawn | tone: danger |
-|  | infoGlyph | `status-info` | icon set | drawn | tone: info |
-|  | successGlyph | `status-success` | icon set | drawn | tone: success |
-|  | warningGlyph | `status-warning` | icon set | drawn | tone: warning |
+| banner | dangerGlyph | `status-danger-solid` | icon set | drawn | tone: danger |
+|  | infoGlyph | `status-info-solid` | icon set | drawn | tone: info |
+|  | successGlyph | `status-success-solid` | icon set | drawn | tone: success |
+|  | warningGlyph | `status-warning-solid` | icon set | drawn | tone: warning |
 | breadcrumbs | backGlyph | `chevron-left` | icon set | drawn | path: parent |
 | checkbox-control | checkGlyph | `check` | icon set | drawn | selection: checked |
 |  | dashGlyph | `minus` | icon set | drawn | selection: indeterminate |
@@ -112,17 +112,20 @@ Parts that take any icon from the set. The file nominates the default unless the
 | `search` | search-field |
 | `slash` | _breadcrumb-separator |
 | `spinner` | spinner |
-| `status-danger` | banner, field-message, step-item |
-| `status-info` | banner |
-| `status-success` | banner, field-message, toast |
-| `status-warning` | banner, field-message |
+| `status-danger` | field-message, step-item |
+| `status-danger-solid` | banner |
+| `status-info-solid` | banner |
+| `status-success` | field-message, toast |
+| `status-success-solid` | banner |
+| `status-warning` | field-message |
+| `status-warning-solid` | banner |
 | `tooltip-arrow-down` | tooltip |
 | `tooltip-arrow-end` | tooltip |
 | `tooltip-arrow-start` | tooltip |
 | `tooltip-arrow-up` | tooltip |
 
-## Glyphs no component names (44)
+## Glyphs no component names (41)
 
 Each is still reachable through Icon and through every icon slot.
 
-`arrow-down`, `arrow-down-left`, `arrow-down-right`, `arrow-left`, `arrow-right`, `arrow-up`, `arrow-up-left`, `arrow-up-right`, `bag`, `calendar`, `cart`, `chevron-double-left`, `chevron-double-right`, `copy`, `delete`, `download`, `drag-handle`, `edit`, `external-link`, `favorite`, `filter`, `help`, `hide`, `home`, `image`, `link`, `location`, `mail`, `menu`, `more-vertical`, `notification`, `pause`, `placeholder`, `play`, `rating`, `settings`, `share`, `show`, `sort`, `status-danger-solid`, `status-info-solid`, `status-success-solid`, `status-warning-solid`, `upload`
+`arrow-down`, `arrow-down-left`, `arrow-down-right`, `arrow-left`, `arrow-right`, `arrow-up`, `arrow-up-left`, `arrow-up-right`, `bag`, `calendar`, `cart`, `chevron-double-left`, `chevron-double-right`, `copy`, `delete`, `download`, `drag-handle`, `edit`, `external-link`, `favorite`, `filter`, `help`, `hide`, `home`, `image`, `link`, `location`, `mail`, `menu`, `more-vertical`, `notification`, `pause`, `placeholder`, `play`, `rating`, `settings`, `share`, `show`, `sort`, `status-info`, `upload`
