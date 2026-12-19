@@ -29,7 +29,7 @@ import { TAXONOMY, NEST_PREFIX, assertCoverage, assertPartPages, consumersOf, EX
 import { applyComponentPlan } from './src/write-components';
 import type { CompPageTarget, CompNode } from './src/write-components';
 import { figmaAnatomySet, fieldLabel, componentDefs } from '@prism3/engine/components';
-import { emptiedLine, pageMovesDue, relocateSets, stayingOn } from './src/page-moves';
+import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, relocateSets, removeEmptyFormerPages, stayingOn } from './src/page-moves';
 import { makeShim } from './component-shim';
 
 let failures = 0;
@@ -839,6 +839,87 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
       ok(r.moved.length === 3 && r.emptied.length === 0, `flush/${tag}: the sets move, and a page still holding a ${tag} is not named as safe to delete (${JSON.stringify(r.emptied)})`);
     }
   }
+  // #5392 (owner decision 2026-12-17): CLEAN UP OFFERS AN EMPTY FORMER PAGE, ONLY WHEN TRULY EMPTY. The pages and the
+  // copy are typed here. Mutations this fails by name: `trulyEmpty` reading a page with anything on it as empty →
+  // `#5392 pages/only truly empty`; the header not counted as empty → `#5392 pages/header-only listed`; the
+  // `FORMER_PAGES` name test dropped → `#5392 pages/only former pages`; the re-read at removal dropped (the list from the
+  // check trusted) → `#5392 pages/filled since`; the open page removed → `#5392 pages/open page stays`; the hold
+  // ignored → `#5392 pages/held stays`.
+  {
+    const w = await world();
+    ok(JSON.stringify(emptyFormerPages(w.children)) === '[]', `#5392 pages/not before the move: a former page still holding its sets is not offered (${JSON.stringify(emptyFormerPages(w.children))})`);
+    await relocateSets(w.api, TAXONOMY);
+    const FLUSH_PAGE = `${NEST_PREFIX}Flush Icon Button`;
+    // A page made here, its nodes read as Figma's `children`, as `pageOf` does.
+    const pg = (name: string): ShimPage => { const q = w.api.createPage() as ShimPage; q.name = name; Object.defineProperty(q, 'children', { get() { return q._kids; } }); return q; };
+    ok(JSON.stringify(emptyFormerPages(w.children)) === JSON.stringify([FLUSH_PAGE]),
+      `#5392 pages/header-only listed: the page the move left holding only its own header is offered (${JSON.stringify(emptyFormerPages(w.children))})`);
+    // A former page with nothing at all on it, a page of another name with nothing on it, and a divider named as a former page.
+    const bare = pg(`${NEST_PREFIX}Code Cell`);
+    const mine = pg(`${NEST_PREFIX}My empty page`);
+    const div = pg(`${NEST_PREFIX}Brand marks`); Object.defineProperty(div, 'isPageDivider', { value: true });
+    ok(JSON.stringify(emptyFormerPages(w.children)) === JSON.stringify([FLUSH_PAGE, `${NEST_PREFIX}Code Cell`]),
+      `#5392 pages/only former pages: an empty page of any other name, or a divider, is never offered (${JSON.stringify(emptyFormerPages(w.children))})`);
+    // Then a designer's note on the Code Cell page: it leaves the list. Anything on the page keeps it.
+    (bare as unknown as { _kids: unknown[] })._kids.push({ id: 'n9', name: 'My notes', type: 'FRAME', x: 0, y: 0, width: 10, height: 10, getSharedPluginData: () => '' });
+    ok(JSON.stringify(emptyFormerPages(w.children)) === JSON.stringify([FLUSH_PAGE]),
+      `#5392 pages/only truly empty: a former page holding a designer's note is not offered (${JSON.stringify(emptyFormerPages(w.children))})`);
+    (bare as unknown as { _kids: unknown[] })._kids.length = 0;
+    // Removal: the open page stays, named; a held page stays; one filled since the check stays; the rest go.
+    const held = pg(`${NEST_PREFIX}Image Placeholder`);
+    const open = pg(`${NEST_PREFIX}Breadcrumb Item`);
+    ok(emptyFormerPages(w.children).length === 4, `#5392 pages/premise: four empty former pages before the removal (${JSON.stringify(emptyFormerPages(w.children))})`);
+    (bare as unknown as { _kids: unknown[] })._kids.push({ id: 'n10', name: 'Placed since', type: 'FRAME', x: 0, y: 0, width: 10, height: 10, getSharedPluginData: () => '' });
+    w.removed.length = 0;
+    const out = removeEmptyFormerPages(w.children, open, [held.name]);
+    ok(JSON.stringify(w.removed) === JSON.stringify([FLUSH_PAGE]) && JSON.stringify(out.removed) === JSON.stringify([FLUSH_PAGE]) && !w.children.includes(w.old),
+      `#5392 pages/removed: the header-only page goes, its header with it (${JSON.stringify(out)}; removed ${JSON.stringify(w.removed)})`);
+    ok(w.children.includes(bare) && !out.removed.includes(bare.name), `#5392 pages/filled since: a page something was placed on after the check stays (${JSON.stringify(out)})`);
+    ok(w.children.includes(open) && JSON.stringify(out.open) === JSON.stringify([open.name]), `#5392 pages/open page stays: the page open in Figma stays, named (${JSON.stringify(out)})`);
+    ok(w.children.includes(held) && !out.removed.includes(held.name), `#5392 pages/held stays: a page Clean up held stays (${JSON.stringify(out)})`);
+    ok(w.children.includes(mine), '#5392 pages/other page untouched: the empty page of another name stays');
+    // A removal that throws is reported, and the next still goes.
+    const boom = pg(`${NEST_PREFIX}Code Cell`);
+    (bare as unknown as { _kids: unknown[] })._kids.length = 0;
+    boom.remove = () => { throw new Error('host refused'); };
+    const out2 = removeEmptyFormerPages(w.children, null);
+    ok(JSON.stringify(out2.failed) === JSON.stringify([boom.name]) && out2.removed.includes(bare.name) && !w.children.includes(bare),
+      `#5392 pages/each on its own: a page whose removal throws is reported, and the others still go (${JSON.stringify(out2)})`);
+  }
+  // Two pages may share a name in Figma (#5546 review, must-fix 1), on a fresh file after the move. An empty Brand marks
+  // page, one holding a designer's frame, and a divider by the same name: the name is offered once, and only the empty
+  // page goes. Mutation: the removal trusting the offered name (each page not tested itself) → `#5392 pages/same name`.
+  {
+    const w = await world();
+    await relocateSets(w.api, TAXONOMY);
+    const pg = (name: string): ShimPage => { const q = w.api.createPage() as ShimPage; q.name = name; Object.defineProperty(q, 'children', { get() { return q._kids; } }); return q; };
+    const BM = `${NEST_PREFIX}Brand marks`;
+    const div = pg(BM); Object.defineProperty(div, 'isPageDivider', { value: true });
+    const twin = pg(BM);
+    const full = pg(BM);
+    (full as unknown as { _kids: unknown[] })._kids.push({ id: 'n11', name: 'My frame', type: 'FRAME', x: 0, y: 0, width: 10, height: 10, getSharedPluginData: () => '' });
+    const twin2 = pg(BM);
+    ok(emptyFormerPages(w.children).filter((n) => n === BM).length === 1,
+      `#5392 pages/name once: two empty pages by one name are one offer (${JSON.stringify(emptyFormerPages(w.children))})`);
+    const out = removeEmptyFormerPages(w.children, null, [`${NEST_PREFIX}Flush Icon Button`]);
+    ok(!w.children.includes(twin) && !w.children.includes(twin2) && w.children.includes(full) && w.children.includes(div)
+      && JSON.stringify(out.removed) === JSON.stringify([BM, BM]),
+      `#5392 pages/same name: the empty pages by a shared name go; the one with a frame and the divider stay (${JSON.stringify(out)})`);
+    // A page with no remove is reported, never counted removed.
+    const noRm = pg(`${NEST_PREFIX}Code Cell`);
+    Object.defineProperty(noRm, 'remove', { value: undefined });
+    const out2 = removeEmptyFormerPages(w.children, null, [`${NEST_PREFIX}Flush Icon Button`]);
+    ok(JSON.stringify(out2.failed) === JSON.stringify([noRm.name]) && !out2.removed.includes(noRm.name) && w.children.includes(full),
+      `#5392 pages/no remove: a page that can't be removed is reported, not counted removed (${JSON.stringify(out2)})`);
+  }
+  // #5392: the copy, typed here. DRAFT, the owner's to approve.
+  ok(formerPagesPruneText([`${NEST_PREFIX}Flush Icon Button`], false) === 'Flush Icon Button is an empty page a move left behind. Removing it touches nothing else.'
+    && formerPagesPruneText([`${NEST_PREFIX}Code Cell`, `${NEST_PREFIX}Brand marks`], false) === 'Code Cell, Brand marks are empty pages a move left behind. Removing them touches nothing else.'
+    && formerPagesPruneText([`${NEST_PREFIX}Code Cell`], true) === 'Removed the empty page Code Cell.'
+    && formerPagesPruneText([`${NEST_PREFIX}Code Cell`, `${NEST_PREFIX}Brand marks`], true) === 'Removed 2 empty pages Code Cell, Brand marks.'
+    && formerPagesPruneText([], true) === '' && formerPageOpenText([]) === ''
+    && formerPageOpenText([`${NEST_PREFIX}Code Cell`]) === "Code Cell stayed: Figma can't remove the page you have open. Open another page and run Clean up again.",
+    '#5392 pages/copy: the preview, the removal and the open page each say the page by name');
 }
 
 console.log(`${failures === 0 ? '\nfile-setup: all assertions pass' : `\nfile-setup: ${failures} FAILED`} — ${executed} assertions executed`);
