@@ -3897,8 +3897,8 @@ it03: {
   // could not have derived from it:
   type ControlRow = { height: number; width: number; dot: number; track: number; thumb: number; inset: number };
   const EXPECTED_CONTROL: Record<string, Record<string, ControlRow>> = {
-    compact:     { sm: { height: 12, dot: 6,  track: 16, thumb: 14, width: 32, inset: 1 }, md: { height: 16, dot: 8,  track: 24, thumb: 22, width: 48, inset: 1 }, lg: { height: 20, dot: 10, track: 32, thumb: 28, width: 64, inset: 2 } },
-    comfortable: { sm: { height: 16, dot: 8,  track: 24, thumb: 22, width: 48, inset: 1 }, md: { height: 20, dot: 10, track: 32, thumb: 28, width: 64, inset: 2 }, lg: { height: 24, dot: 12, track: 40, thumb: 36, width: 80, inset: 2 } },
+    compact:     { sm: { height: 12, dot: 6,  track: 16, thumb: 12, width: 32, inset: 2 }, md: { height: 16, dot: 8,  track: 24, thumb: 20, width: 48, inset: 2 }, lg: { height: 20, dot: 10, track: 32, thumb: 28, width: 64, inset: 2 } },
+    comfortable: { sm: { height: 16, dot: 8,  track: 24, thumb: 20, width: 48, inset: 2 }, md: { height: 20, dot: 10, track: 32, thumb: 28, width: 64, inset: 2 }, lg: { height: 24, dot: 12, track: 40, thumb: 36, width: 80, inset: 2 } },
     spacious:    { sm: { height: 20, dot: 10, track: 32, thumb: 28, width: 64, inset: 2 }, md: { height: 24, dot: 12, track: 40, thumb: 36, width: 80, inset: 2 }, lg: { height: 28, dot: 14, track: 48, thumb: 42, width: 96, inset: 3 } },
   };
   const CONTROL_RUNG_NAMES = ['sm', 'md', 'lg'];
@@ -4179,10 +4179,17 @@ it03: {
     // 2026-12-08; 1px at 16, 2px at 40 and 3px at 48, decided 2026-12-09 (Q4). Typed here, read off the resolved px,
     // so a mutation of `SWITCH_INSET_RUNGS` fails here by name. Every track a density shows must be one the owner
     // set, so a new rung cannot slip past unasserted.
-    const ownerInset = { 16: 1, 24: 1, 32: 2, 40: 2, 48: 3 } as Record<number, number>;
+    const ownerInset = { 16: 2, 24: 2, 32: 2, 40: 2, 48: 3 } as Record<number, number>;
     const offOwner = CONTROL_RUNG_NAMES.filter((n) => { const t = px(grp, n, 'track') ?? NaN; return !(t in ownerInset) || px(grp, n, 'inset') !== ownerInset[t]; });
-    ok(offOwner.length === 0, `#5185 ${density}: the switch inset is the owner's, 1px on a 16 or 24px track, 2px on a 32 or 40px track and 3px on a 48px track`
+    ok(offOwner.length === 0, `#5185/#5471 ${density}: the switch inset is the owner's, 2px on a 16, 24, 32 or 40px track and 3px on a 48px track (the 16 and 24px tracks were 1px until #5471)`
       + (offOwner.length ? ` — OFF: ${offOwner.map((n) => `${n} track ${px(grp, n, 'track')} inset ${px(grp, n, 'inset')}`).join(', ')}` : ''));
+    // #5471 (owner option B, 2026-12-18): the Off stroke is 1px (#5472) and sits inside the track's edge, so the gap between
+    // thumb and stroke is the inset less 1. Typed as the literal 1px; every rung must leave at least 1px, and the 16 and
+    // 24px thumbs are 12 and 20px. A revert to inset 1 on those tracks fails here by name.
+    const STROKE_PX = 1;
+    const touching = CONTROL_RUNG_NAMES.filter((n) => (px(grp, n, 'inset') ?? 0) - STROKE_PX < 1);
+    ok(touching.length === 0, `#5471 ${density}: the switch thumb clears the 1px track stroke by at least 1px at every rung`
+      + (touching.length ? ` — TOUCHING: ${touching.map((n) => `${n} track ${px(grp, n, 'track')} inset ${px(grp, n, 'inset')}`).join(', ')}` : ''));
     const thumbs = CONTROL_RUNG_NAMES.map((n) => px(grp, n, 'thumb') ?? NaN);
     ok(thumbs.every((t) => Number.isInteger(t)), `#1425 ${density}: every switch \`thumb\` is a whole px — a half-px thumb cannot be centred on the grid (${thumbs.join('/')})`);
     const thumbRatios = CONTROL_RUNG_NAMES.map((n) => (px(grp, n, 'thumb') ?? NaN) / (px(grp, n, 'track') ?? NaN));

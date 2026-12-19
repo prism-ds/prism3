@@ -526,12 +526,27 @@ const SWITCH_TRACK_RUNGS = [16, 24, 32, 40, 48];
  *  of the track close to the comfortable rungs' (0.875–0.917): 16 → 1, 40 → 2, 48 → 3. Those three are this
  *  build's recommendation, held for the owner in #5185.
  *
+ *  #5471 (owner option B, 2026-12-18): the Off stroke is 1px (#5472), drawn inside the track's edge, so an inset of 1 left
+ *  the thumb touching it. The 16 and 24px tracks take inset 2, so their thumbs are 12 and 20px with a 1px gap. The 32 and
+ *  40px tracks already had inset 2, and the 48px track inset 3. The Slider disc reads the same `thumb` field.
+ *
  *  It replaced a 0.75 thumb (Prism 2's 24-in-32, #1425), whose inset was derived back out as (track − thumb) / 2:
  *  4px at medium, which read as a small thumb floating in its track. */
-const SWITCH_INSET_RUNGS = [1, 1, 2, 2, 3];
+const SWITCH_INSET_RUNGS = [2, 2, 2, 2, 3];
+/** The inset ladder before #5471 (owner, 2026-12-18, option B): 1px on the 16 and 24px tracks, where the 1px border
+ *  left the thumb no gap. Kept only so the thumbs it produced (14 and 22px) stay fed to the dimension grid
+ *  (`formerSwitchThumbs`): `core.dimension.22` is guaranteed (CONTRACT 17.1.0) and no token reads 22 any more. */
+const SWITCH_INSET_RUNGS_BEFORE_5471 = [1, 1, 2, 2, 3];
 /** The thumb a centered inset leaves: `track − 2 × inset`. Every track is a multiple of 8 and every inset an integer,
  *  so the thumb is an even integer at every rung. */
 const switchThumb = (track: number, inset: number): number => track - 2 * inset;
+/** The thumbs the switch drew before #5471 at a density's three rungs (`track − 2 × former inset`). Fed to the dimension
+ *  grid and read by no token, so a guaranteed primitive does not leave when the inset moves (#1631). */
+export const formerSwitchThumbs = (density: Density): number[] =>
+  CONTROL_NAMES.map((_, i) => {
+    const at = DENSITY_START[density] + i;
+    return switchThumb(must(SWITCH_TRACK_RUNGS[at], `switch track rung ${at}`), must(SWITCH_INSET_RUNGS_BEFORE_5471[at], `switch inset rung ${at}`));
+  });
 
 /* WHY THE INSET IS A TOKEN (#997). `switch`'s thumb is a flow child of a fixed-size track, positioned by
  *  `positionWhen` onto the track's main-axis distribution (MIN/MAX). With no padding on the track, MIN and MAX put

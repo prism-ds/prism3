@@ -906,12 +906,12 @@
     },
     "_slider-thumb": {
       "members": 15,
-      "sha256": "edf881996e358609f3c1b7d24c901a2810fbe706a811766ac541a1e4f3e769d5",
+      "sha256": "eed6ba9f8bf3a027b452fe4060f7ab711d1db43f129b316a241639fd47b89efc",
       "properties": []
     },
     "slider": {
       "members": 120,
-      "sha256": "55119e72b29ff0692f273028c6270a721baf40ce93ba6ba345600bf5fb881a3f",
+      "sha256": "232154c65521234366d112be5a20ff65a2a079cbf582a20a5b372442dfcbf2ca",
       "properties": [
         "inputs:BOOLEAN",
         "message:BOOLEAN",
