@@ -390,7 +390,8 @@ export const toggleIconButton: ComponentDef = {
 
   props: [
     { name: 'icon', type: 'slot', required: true, description: 'The single icon. Rendered aria-hidden: the button carries the name.' },
-    { name: 'aria-label', type: 'string', required: true, description: 'Required accessible name, a verb or noun naming the action or mode ("Bold", "Mute"). It stays the same in both states: the selected state is carried by the pressed state.' },
+    { name: 'aria-label', type: 'string', requiredOneOf: 'name', description: 'The accessible name when no Tooltip names the button, a verb or noun naming the action or mode ("Bold", "Mute"). A name is required at the type level: this or aria-labelledby, never both. It stays the same in both states: the selected state is carried by the pressed state.' },
+    { name: 'aria-labelledby', type: 'string', requiredOneOf: 'name', description: 'The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both.' },
     ...SELECTION_PROPS,
     { name: 'appearance', type: "enum: 'outline' | 'ghost'", values: ['outline', 'ghost'], default: 'outline', required: false, description: 'outline = a neutral border, for a toggle on its own; ghost = no border at rest, for a row of toggles in a toolbar. There is no filled appearance, so selected stays the strongest look.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Square control, as on IconButton: the height drives both dimensions.' },
@@ -467,7 +468,7 @@ export const toggleIconButton: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
-          'aria-label — the required accessible name, enforced at the type level in code. Figma cannot hold "required", and an empty text property would read as a name that had been provided. A tooltip may show the same words.',
+          'aria-label or aria-labelledby — the required accessible name, exactly one of the two, enforced at the type level in code. Figma cannot hold "required", and an empty text property would read as a name that had been provided. A Tooltip in label mode is the name, through aria-labelledby.',
       },
       // The code-tier rules both toggles carry from the brief (§6, §9, §11), inline so the plugin build can cut each
       // description to its subject. None leads with an axis or state name.
@@ -526,17 +527,17 @@ export const toggleIconButton: ComponentDef = {
       '1.4.11 Non-text Contrast (the glyph, the 2px outline and the focus ring at 3:1)',
       '2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed)',
       '2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge)',
-      '2.5.3 Label in Name (a visible tooltip and the aria-label carry the same words)',
+      '2.5.3 Label in Name (a visible tooltip and the accessible name carry the same words)',
       '1.4.13 Content on Hover or Focus (only where a tooltip is attached)',
       '2.5.8 Target Size (Minimum) (24×24 — the small square is 36px, 28px at compact density)',
     ],
     keyboard: 'Native `<button>`: Space and Enter both toggle. Each toggle is its own tab stop. (A Switch takes Space only.)',
     focus: 'IconButton\'s `:focus-visible` ring, offset from the edge, never suppressed, and kept through inactive.',
-    aria: 'aria-label is the accessible name (required), the same in both states. Set aria-pressed="true" or "false", never aria-checked, aria-selected or role="switch". A tooltip may show the name on hover and focus. A row of independent toggles goes in a container with role="group" and an accessible label. Under RTL, only a directional glyph flips.',
+    aria: 'The accessible name is required, the same in both states, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Set aria-pressed="true" or "false", never aria-checked, aria-selected or role="switch". A tooltip shows the name on hover and focus; in label mode it is the name, and the button carries no aria-label. A row of independent toggles goes in a container with role="group" and an accessible label. Under RTL, only a directional glyph flips.',
   },
 
   content: {
-    labelPattern: 'The accessible name is a short verb or noun naming the action or mode ("Bold", "Mute", "Pin"), the same in both states — never the glyph\'s shape.',
+    labelPattern: 'The accessible name is a short verb or noun naming the action or mode ("Bold", "Mute", "Pin"), the same in both states — never the glyph\'s shape. A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`.',
   },
 
   docs: {
@@ -553,7 +554,7 @@ export const toggleIconButton: ComponentDef = {
       'Use a row of toggles where exactly one can be on — use SegmentedControl',
       'Put `role="switch"` or `aria-checked` on a toggle button',
     ],
-    contentGuidelines: 'The accessible name is a short verb or noun naming the action or mode, constant across both states. A tooltip, where one is attached, shows the same words.',
+    contentGuidelines: 'The accessible name is a short verb or noun naming the action or mode, constant across both states. A tooltip, where one is attached, shows the accessible name: in label mode it is the name, and the button carries no `aria-label`.',
   },
 
   ai: {

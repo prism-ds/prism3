@@ -862,9 +862,15 @@ export const CONTRACT_VERSION = '18.0.0';
  * 5.6.0 (the contract, MINOR): Dialog's `title` variant axis added (#5475, owner decision Q5475.2 A of 2026-12-16),
  *   `title | both | description | none`, in place of its `show title` and `description` switches in Figma. No prop
  *   moves: `hideTitle` and `description` stay the code API.
+ * 5.7.0 (the contract, MINOR): an icon-only button's name becomes a required choice (#4250, owner decision Q4250.1
+ *   A): `aria-label` or `aria-labelledby`, never both, on IconButton, FlushIconButton and ToggleIconButton and their
+ *   siblings. `aria-labelledby` is added; `aria-label` is no longer required alone. A consumer who set `aria-label`
+ *   still meets the requirement, so nothing breaks.
+ * 1.10.0 (the schema, MINOR): `prism3-component-defs/1.10`, a prop's optional `requiredOneOf` added (#4250, owner
+ *   decision Q4250.1 A): the required choice it belongs to, of which a consumer sets exactly one prop.
  */
-export const COMPONENT_SCHEMA_VERSION = '1.9.0';
-export const COMPONENT_CONTRACT_VERSION = '5.6.0';
+export const COMPONENT_SCHEMA_VERSION = '1.10.0';
+export const COMPONENT_CONTRACT_VERSION = '5.7.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

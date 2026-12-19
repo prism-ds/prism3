@@ -272,9 +272,11 @@ ok(u2?.ok === true && f2?.due?.['radio-control']?.state === 'current' && ringBou
   `main/overwrite chosen: Overwrite chosen for the kept set alone replaces its edits: the 12 rings Prism3 binds to the indicator hold it, and the set reads current (${JSON.stringify({ headline: u2?.headline, state: f2?.due?.['radio-control']?.state, ringBound })})`);
 
 // 6. #3870 — USAGE PANELS ADDED MID-RUN (#4809: the switch's "on" is now Docs' add): usage panels not added, tag checked
-// and updated, and the panels added while the update runs (`doc-settings-save` is never guarded). The run drew no panel for tag, so the
-// entry it writes must not claim today's panel format: tag reads due for its panel, as it does when the switch turns on
-// after the run. Before the fix, `ledgerNow` read the switch a second time, after the apply, and recorded `panel`.
+// and updated, and Docs' add posted while the update runs. #4541 (owner decision 2026-12-17: refuse): that save is refused
+// while the run holds the file, so the record stays not-added and the host says so once; the same save after the run is
+// kept. The run drew no panel for tag, so the entry it writes must not claim today's panel format: tag reads due for its
+// panel. Before #3870's fix, `ledgerNow` read the switch a second time, after the apply, and recorded `panel`; #4541 now
+// closes that race at the door. Mutation: `refusedWhileHeld`'s check dropped from `saveDocs` → `main/docs refused mid-run`.
 // The world: tag's entry carries no panel stamp yet, as a set recorded before its panel was ever checked (the run above
 // stamped one, which `recordSets` keeps through a later run that records none). Written to the root directly: the
 // fixture's state, not a record under test.
@@ -286,7 +288,10 @@ const post = (m: unknown): void => (shim.ui as { onmessage: (m: unknown) => void
 // #4809: nothing un-adds panels, so a Docs save cannot turn them off (`saveDocSettings`). The not-added record is the
 // fixture's state, as a file whose panels were turned off before #4809 holds it, written to the root's shared data
 // directly; the save mid-run below is Docs' add.
-sharedData.set('prism3:prism3:docSettings', JSON.stringify({ panels: false, cover: true, styleGuide: null, panelsAdded: false }));
+const notAdded = JSON.stringify({ panels: false, cover: true, styleGuide: null, panelsAdded: false });
+sharedData.set('prism3:prism3:docSettings', notAdded);
+const notes: string[] = [];
+shim.notify = (message: string) => { notes.push(message); return { cancel: () => undefined }; };
 const cOff = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
 posted.length = 0;
 post({ type: 'update-sets', defs: ['tag'], previewHash: cOff?.previewHash, handEdits: 'overwrite' });
@@ -295,7 +300,13 @@ const midRun = !posted.some((m) => m?.type === 'component-update-result');
 post({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } });
 let uOff: any = null;
 for (const t0 = Date.now(); !uOff && Date.now() - t0 < 120_000; await new Promise((res) => realTimeout(res, 2))) uOff = posted.find((m) => m?.type === 'component-update-result');
-ok(midRun && uOff?.ok === true, `premise: the switch turned on while tag's update ran, and the update answered ok (${JSON.stringify({ midRun, headline: uOff?.headline })})`);
+ok(midRun && uOff?.ok === true, `premise: Docs' add was posted while tag's update ran, and the update answered ok (${JSON.stringify({ midRun, headline: uOff?.headline })})`);
+const docsMid = posted.find((m) => m?.type === 'doc-settings');
+ok(sharedData.get('prism3:prism3:docSettings') === notAdded && notes.length === 1 && / is already running\. Try again when it finishes\.$/.test(notes[0]) && docsMid?.error === undefined && docsMid?.settings?.panels === false,
+  `main/docs refused mid-run: Docs' add while the update holds the file is refused: the record is unchanged, the host says the run is going once, and the panel is answered with the record as kept (${JSON.stringify({ notes, docsMid, record: sharedData.get('prism3:prism3:docSettings') })})`);
+delete shim.notify;
+post({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } });
+await new Promise((res) => realTimeout(res, 0));
 const tagOff = (readLedger(root as never) as Record<string, { panel?: unknown; changed?: unknown }>).tag;
 const fOff = await send({ type: 'file-sets-request' }, ['file-sets']);
 // #4809: tag has no panel, so the read lists it for one (`unpaneled`) and it reads current, not due for a panel it lacks.

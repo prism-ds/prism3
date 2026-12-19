@@ -62,7 +62,7 @@ Use for an icon-only action or mode that stays on until pressed again, usually i
 - **Focus:** IconButton's `:focus-visible` ring, offset from the edge, never suppressed, and kept through inactive.
 - **Screen readers:** button (native `<button>` with `aria-pressed`; never `role="switch"` and never a checkbox)
 
-  aria-label is the accessible name (required), the same in both states. Set aria-pressed="true" or "false", never aria-checked, aria-selected or role="switch". A tooltip may show the name on hover and focus. A row of independent toggles goes in a container with role="group" and an accessible label. Under RTL, only a directional glyph flips.
+  The accessible name is required, the same in both states, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both. Set aria-pressed="true" or "false", never aria-checked, aria-selected or role="switch". A tooltip shows the name on hover and focus; in label mode it is the name, and the button carries no aria-label. A row of independent toggles goes in a container with role="group" and an accessible label. Under RTL, only a directional glyph flips.
 
 ### WCAG
 
@@ -71,7 +71,7 @@ Use for an icon-only action or mode that stays on until pressed again, usually i
 - 1.4.11 Non-text Contrast (the glyph, the 2px outline and the focus ring at 3:1)
 - 2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed)
 - 2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge)
-- 2.5.3 Label in Name (a visible tooltip and the aria-label carry the same words)
+- 2.5.3 Label in Name (a visible tooltip and the accessible name carry the same words)
 - 1.4.13 Content on Hover or Focus (only where a tooltip is attached)
 - 2.5.8 Target Size (Minimum) (24×24 — the small square is 36px, 28px at compact density)
 
@@ -83,9 +83,9 @@ Use for an icon-only action or mode that stays on until pressed again, usually i
 
 ## Content guidelines
 
-The accessible name is a short verb or noun naming the action or mode, constant across both states. A tooltip, where one is attached, shows the same words.
+The accessible name is a short verb or noun naming the action or mode, constant across both states. A tooltip, where one is attached, shows the accessible name: in label mode it is the name, and the button carries no `aria-label`.
 
-- **Labels:** The accessible name is a short verb or noun naming the action or mode ("Bold", "Mute", "Pin"), the same in both states — never the glyph's shape.
+- **Labels:** The accessible name is a short verb or noun naming the action or mode ("Bold", "Mute", "Pin"), the same in both states — never the glyph's shape. A Tooltip in label mode is the name, through `aria-labelledby`, and the button then carries no `aria-label`.
 
 ## Related components
 
@@ -103,7 +103,8 @@ The accessible name is a short verb or noun naming the action or mode, constant 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `icon` | slot | — | yes | The single icon. Rendered aria-hidden: the button carries the name. |
-| `aria-label` | string | — | yes | Required accessible name, a verb or noun naming the action or mode ("Bold", "Mute"). It stays the same in both states: the selected state is carried by the pressed state. |
+| `aria-label` | string | — | one of `aria-label` or `aria-labelledby` | The accessible name when no Tooltip names the button, a verb or noun naming the action or mode ("Bold", "Mute"). A name is required at the type level: this or aria-labelledby, never both. It stays the same in both states: the selected state is carried by the pressed state. |
+| `aria-labelledby` | string | — | one of `aria-label` or `aria-labelledby` | The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both. |
 | `selected` | boolean | `false` | no | Whether the toggle is on, in a controlled toggle. Rendered as aria-pressed. While selected it takes a tint and a 2px outline, so the state never rests on color alone. |
 | `defaultSelected` | boolean | `false` | no | Whether an uncontrolled toggle starts on. |
 | `onSelectedChange` | function | — | no | Called with the new value when the toggle is pressed. A controlled toggle without it never changes. |

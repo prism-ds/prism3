@@ -495,7 +495,7 @@ export const radioRow: ComponentDef = {
   },
 
   accessibility: {
-    role: 'radio (native `<input type="radio">` sharing a name), with `aria-checked`; the group carries `role="radiogroup"`',
+    role: 'radio (native `<input type="radio">` sharing a name), which exposes its own checked state; the group carries `role="radiogroup"`',
     wcag: [
       '1.3.1 Info and Relationships (the group structure is the meaning)',
       '4.1.2 Name Role Value (role and checked)',
