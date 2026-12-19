@@ -57,7 +57,7 @@ import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from 
 import { saveBeforeBuild, saveVersion } from './version-title';
 import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, CHANGED_SINCE_CHECK, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
-import { emptiedLine, pageMovesDue, pageMovesLine, relocateSets, type RelocateOutcome } from './page-moves';
+import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
 import { ensureStyleGuideCells } from './style-guide-cells';
 import type { CellsApi } from './style-guide-cells';
@@ -837,12 +837,21 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
       const t = furniturePruneText(n, applied);
       return t ? ` ${t}` : '';
     };
+    // THE EMPTY FORMER PAGES (#5392, owner decision 2026-12-17): a page a move left with nothing on it, or only its own
+    // header, offered as removable. In the hash by name, so a page emptied or filled since the check moves it.
+    const emptyPages = emptyFormerPages(figma.root.children);
+    const pagesText = (applied: boolean, pages: readonly string[]): string => {
+      const t = formerPagesPruneText(pages, applied);
+      return t ? ` ${t}` : '';
+    };
 
-    const hash = prunePreviewHashOf(plan, staleFurn.map((f) => f.node.id));
-    sink.data({ prunePlan: plan, staleFurniture: staleFurn.map((f) => ({ id: f.node.id, ...f.tag })), previewHash: hash });
+    const hash = prunePreviewHashOf(plan, [...staleFurn.map((f) => f.node.id), ...emptyPages.map((p) => `page:${p}`)]);
+    sink.data({ prunePlan: plan, staleFurniture: staleFurn.map((f) => ({ id: f.node.id, ...f.tag })), emptyPages, previewHash: hash });
     if (!confirm) {
       const n = prunePlanCount(plan);
-      const summary = n === 0 && staleFurn.length ? furniturePruneText(staleFurn.length, false) + keptBrandModesNote(plan) : prunePreviewSummary(plan, brands) + furnText(false, staleFurn.length);
+      const lead = n === 0 && staleFurn.length ? furniturePruneText(staleFurn.length, false) + keptBrandModesNote(plan) : prunePreviewSummary(plan, brands) + furnText(false, staleFurn.length);
+      // Pages alone: their sentence alone, not the empty plan's.
+      const summary = n === 0 && !staleFurn.length && emptyPages.length ? formerPagesPruneText(emptyPages, false) + keptBrandModesNote(plan) : lead + pagesText(false, emptyPages);
       // #4878: and the same items by kind, for Clean up's rows.
       const kinds = collectionValueKinds(cols, vars);
       const groups: PruneGroups = {
@@ -855,8 +864,9 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
         // color, for the row's tile. #5381: and which hold only strings or only booleans, for theirs.
         collectionVars: plan.collections.map((c) => ({ collection: c, names: snapshot.collections.find((x) => x.name === c)?.variableNames ?? [] })),
         colorCollections: kinds.color, stringCollections: kinds.string, booleanCollections: kinds.boolean,
+        pages: emptyPages,
       };
-      sink.post({ type: 'prune-result', ok: true, applied: false, count: n + staleFurn.length, summary, previewHash: hash, groups });
+      sink.post({ type: 'prune-result', ok: true, applied: false, count: n + staleFurn.length + emptyPages.length, summary, previewHash: hash, groups });
       return;
     }
     const refusal = pruneConfirmRefusal({ previewHash: previewHash ?? '', currentHash: hash });
@@ -878,11 +888,20 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     const res = await applyPrunePlan(holdPrunePlan(plan, hold), pruneApi, counts);
     const heldFurn = new Set(hold.furniture ?? []);
     const furnRemoved = pruneFurniture(tagged.filter((t) => !heldFurn.has(t.tag.def)).map((t) => t.node as unknown as XNode), setParent, counts.failed);
+    // #5392: last, each page read again as it goes; the page open in Figma stays, named.
+    const pages = removeEmptyFormerPages(figma.root.children, figma.currentPage, hold.pages ?? []);
     const removed = res.variables + res.collections + res.modes + res.styles;
-    sink.data({ pruneApplied: { ...res, furniture: furnRemoved } });
+    sink.data({ pruneApplied: { ...res, furniture: furnRemoved, pages: pages.removed } });
+    // With no variable, style or mode removed or failed, the furniture and the pages speak alone, as the furniture did
+    // before #5392; with none of those either, the plan's own "Nothing removed".
+    const pageDid = pages.removed.length + pages.open.length + pages.failed.length > 0;
+    const quiet = removed === 0 && !res.failed.length && !res.misses.length && (furnRemoved > 0 || pageDid);
+    const lead = quiet ? (furnRemoved ? furniturePruneText(furnRemoved, true) : '') : pruneAppliedSummary(res) + furnText(true, furnRemoved);
+    const pageText = [formerPagesPruneText(pages.removed, true), formerPageOpenText(pages.open), pages.failed.length ? PRUNE_COPY.failed(pages.failed.length) : '']
+      .filter(Boolean).join(' ');
     // #5356: an old brand mode kept because a layer pins it is said after the removal too, so the run log holds it.
-    const summary = (removed === 0 && furnRemoved && !res.failed.length ? furniturePruneText(furnRemoved, true) : pruneAppliedSummary(res) + furnText(true, furnRemoved)) + keptBrandModesNote(plan);
-    sink.post({ type: 'prune-result', ok: res.misses.length === 0 && res.failed.length === 0, applied: true, count: removed + furnRemoved, summary });
+    const summary = [lead, pageText].filter(Boolean).join(' ') + keptBrandModesNote(plan);
+    sink.post({ type: 'prune-result', ok: res.misses.length === 0 && res.failed.length === 0 && pages.failed.length === 0, applied: true, count: removed + furnRemoved + pages.removed.length, summary });
   } catch (e) {
     // A thrown prune reports rather than crashing the UI — same posture as `applyTheme`'s catch. Once removals began,
     // with the running counts (#3697 R6): a half-pruned file never reads as 0 removed.

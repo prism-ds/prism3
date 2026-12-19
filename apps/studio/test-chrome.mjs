@@ -23392,7 +23392,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
     await settle(page);
     const s2b = await sent();
-    const PRUNE = 'prune:true:{"styles":[],"collections":["size"],"modes":[],"furniture":[]}';
+    const PRUNE = 'prune:true:{"styles":[],"collections":["size"],"modes":[],"furniture":[],"pages":[]}';
     const PANELS = 'panels:true:["s2"]';
     ok(canon(s2b) === canon([PRUNE, PANELS]),
       `${where}: #4927 Clean up rows: opened again while Remove's removals run, it asks for no dry run beside them (${JSON.stringify(s2b)})`);
