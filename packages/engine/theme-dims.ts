@@ -2,7 +2,7 @@
  *
  *  Split out of `theme.ts` (#3698 R5), which re-exports its public names unchanged.
  */
-import { dimensionGrid, spaceScale, radiusScale, componentSizes, type Density, iconSizes, controlSizes, RADIO_DOT_DEFAULT, type RadioDotShare } from './scale';
+import { dimensionGrid, spaceScale, radiusScale, componentSizes, type Density, iconSizes, controlSizes, formerSwitchThumbs, RADIO_DOT_DEFAULT, type RadioDotShare } from './scale';
 import type { Dims } from './theme-types';
 
 /** Exported for `test.ts` only, and for one specific reason (#900): the grid-extras guards below are
@@ -92,7 +92,11 @@ export const buildDims =(baseUnit: number, spaceBase: number, density: Density, 
       // keeps every primitive it held: `core.dimension.3` and `.18` are guaranteed (#1631, "we should not remove
       // dimension tokens"), the same reason the box clearance above is still fed.
       ...[...controlSizes(density), ...(density === 'spacious' ? controlSizes('comfortable') : [])]
-        .flatMap((c) => [c.height, c.width, c.dot, c.inset, c.track, c.thumb, c.track * 0.75, c.track / 8, (c.height - c.dot) / 2])]),
+        .flatMap((c) => [c.height, c.width, c.dot, c.inset, c.track, c.thumb, c.track * 0.75, c.track / 8, (c.height - c.dot) / 2]),
+      // THE THUMBS BEFORE #5471 STAY FED. The 16 and 24px tracks moved to inset 2 (thumbs 12 and 20), so 14 and 22 are
+      // no token's value any more, and `core.dimension.22` is guaranteed (17.1.0): the grid is value-keyed, so unfed it
+      // would drop out. Same reason as the pre-#5185 pair above.
+      ...formerSwitchThumbs(density), ...(density === 'spacious' ? formerSwitchThumbs('comfortable') : [])]),
     space,
     radius: radiusScale(rScale, baseMd, 128, 999),
     sizes: componentSizes(density, spaceBase),

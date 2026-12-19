@@ -6853,8 +6853,8 @@
           },
           "inset": {
             "$type": "dimension",
-            "$value": "{refds.core.dimension.1}",
-            "$description": "`control.size.sm` inset — 1px gap between the thumb and the track's boundary, on every side (the thumb is the 24px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
+            "$value": "{refds.core.dimension.2}",
+            "$description": "`control.size.sm` inset — 2px gap between the thumb and the track's boundary, on every side (the thumb is the 24px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it."
           },
           "track": {
             "$type": "dimension",
@@ -6863,8 +6863,8 @@
           },
           "thumb": {
             "$type": "dimension",
-            "$value": "{refds.core.dimension.22}",
-            "$description": "`control.size.sm` thumb — 22px traveling thumb for a switch (the 24px `track` less the 1px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
+            "$value": "{refds.core.dimension.20}",
+            "$description": "`control.size.sm` thumb — 20px traveling thumb for a switch (the 24px `track` less the 2px `inset` on each side). Larger than a radio's `dot` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it."
           },
           "radius": {
             "$type": "dimension",
