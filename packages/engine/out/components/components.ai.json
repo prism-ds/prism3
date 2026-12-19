@@ -15309,7 +15309,7 @@
             "medium",
             "large"
           ],
-          "description": "The thumb and the track: a 22px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size."
+          "description": "The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size."
         },
         {
           "name": "showValue",

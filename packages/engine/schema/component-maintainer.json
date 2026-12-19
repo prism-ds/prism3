@@ -6843,7 +6843,7 @@
         {
           "class": "live-geometry",
           "disposition": "LOWERED",
-          "description": "Size — small, medium and large set the thumb (control.size.sm/md/lg.thumb: 20, 28, 36px) and the track (border-width.thick, heavy, x-heavy: 2, 4, 6px). The control row stays size.md.min-height and each thumb's hit area stays at least 44×44px at every size, so the small 22px thumb keeps a target well over 24×24px."
+          "description": "Size — small, medium and large set the thumb (control.size.sm/md/lg.thumb: 20, 28, 36px) and the track (border-width.thick, heavy, x-heavy: 2, 4, 6px). The control row stays size.md.min-height and each thumb's hit area stays at least 44×44px at every size, so the small 20px thumb keeps a target well over 24×24px."
         },
         {
           "class": "runtime-behavior",
