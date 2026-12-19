@@ -19,7 +19,7 @@
  * volatile region (ramps or preview), so knob focus is never lost; a failed brand
  * combination is caught and surfaced with the last-good render preserved.
  */
-import { EXAMPLE_DESCRIPTIONS, brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, deref, subNode, numOf, remPxOf, familyOf, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
+import { brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, deref, subNode, numOf, remPxOf, familyOf, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
 import { paced } from './download-pacing';
 import { refusalLine } from './error-bar-line';
 import { componentSpecsFileNames, downloadComponentSpecs } from './state/component-specs-export';
@@ -32,7 +32,8 @@ import { emToPercentLabel } from './em-percent';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
-import { startHostMessage, type StartLend } from './shell/start-area';
+import { setStartAdding, startHostMessage, type StartLend } from './shell/start-area';
+import { fileBrands } from './state/mode-label';
 import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
@@ -53,7 +54,7 @@ import { firstBreakpointFix } from './domains/layout';
 // every file, with the error naming its line (owner decision S7).
 import { HOME_COPY, libraryTitle, type HomeView } from './shell/home';
 import {
-  IMPORT_ACCEPT, guardText, importErrorText, readDesignMdFile, storedInput, validateDesignMd, validatePaste,
+  BLANK_BRAND, guardText, storedInput,
 } from './state/start-input';
 // The Style guide's shared color sections and the helpers they draw with (UI redesign S4a, owner decision Q5):
 // Color › Surfaces & fills draws the same five sections from the same modules.
@@ -93,7 +94,7 @@ import {
 // bindings here: read freely, reassigned only through its setters.
 import {
   BRANDS, brandState, provenance, bootProvenance, theme, lastGoodInput, rp, currentMode, lastError, page,
-  firstRun, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
+  firstRun, setCurrentMode, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
   subscribe, invalidate, postedInput, sessionBrandWords,
   type Mode,
 } from './state/store';
@@ -1199,7 +1200,7 @@ const mountView = (view: RootView): void => {
         // The product mark's logo, `styles.css`'s fixed gradient, lent like the views above.
         logo: () => el('span', 'logo'),
         // S13.1: the top bar's brand menu, Export and the plugin's dialogs, drawn by the shell over this file's state.
-        bar: { read: barRead, exportView, act: barActions, importAccept: IMPORT_ACCEPT },
+        bar: { read: barRead, exportView, act: barActions },
         // #2879: a home's start button opens the start window over it.
         startBrand: () => { home = null; setPage('start'); build(); },
       });
@@ -1274,14 +1275,6 @@ const themeOn = (): 'shadcn' | 'tailwind' | null => (exportArtifact === FORMAT_O
 let exportMetadata = false;   // METADATA_OPTION.def is 'off' by type; test-export-settings holds the two together
 // The only source that exists (#584 unbuilt). Not derived from PRISM3_HOST — see `export-settings.ts`.
 const exportSource: ExportSource = 'generated';
-let importOpen = false;
-let importErr: string | null = null;
-let importText = '';            // M-17: survives re-renders so a failed paste isn't wiped
-/** A14 (#2487): which read of the import box's file picker is current. A read finishing after its box closed, reopened
- *  or took another file loads nothing. Bumped by each read, by the two controls that can reopen the box, and by every
- *  staged load (#2503): a pasted Load or an example chosen while a read is held is the newer choice, so the late read
- *  must not replace the brand a waiting confirm names, or the paste's error. */
-let importGen = 0;
 /** A load waiting on confirm-overwrite (#160 for import; #1033 extends it to the other two writers).
  *
  *  IT CARRIES ITS ORIGIN, and that is the whole reason this is not still `importPending: BrandInput`.
@@ -1361,7 +1354,7 @@ const replaceWorking = (put: () => void): void => {
   if (restoreFailure && restoreFailure.kind !== 'unresolved') restoreFailure = null;
   migratedNote = null;   // #4206: the note is about the brand this load replaces
   try { put(); } finally { loading = false; }
-  brandMenuOpen = false; importOpen = false; importErr = null; importText = ''; pendingLoad = null;
+  brandMenuOpen = false; pendingLoad = null;
   barChanged();
   build();
 };
@@ -1381,7 +1374,7 @@ const loadReplacing = (input: BrandInput, origin: Origin): void => {
  *  (the last Apply) and resets when it answers (`handleHostMessage`, `saved-input`). */
 const resetBrand = (): void => {
   if (!canReset(brandState, provenance, lastApplied)) return;
-  brandMenuOpen = false; importOpen = false; pendingLoad = null;
+  brandMenuOpen = false; pendingLoad = null;
   if (commit.isFigma) { resetAsked = true; barChanged(); commit.requestSavedInput(); }
   else resetWith(null);
 };
@@ -1508,25 +1501,6 @@ const exportComponentSpecs = (): Promise<void> => downloadComponentSpecs(lastGoo
 // design.md import (#160): the check, the file reader and the picker's types live in `state/start-input.ts` (S12), so
 // the brand menu's paste and the start window's paste are held by one check.
 
-/** Post-setup import: validate, then STAGE for confirm-overwrite — loadBrand replaces the working
- *  brand, so we never overwrite current edits without an explicit Replace (#160).
- *
- *  #722: THE CONFIRM IS NOW CONDITIONAL, and that is the model earning its keep. #160 prompted every
- *  time, including over a brand loaded seconds ago with nothing typed into it — and *"This overwrites
- *  your current edits"* was then simply false. A confirmation that fires unconditionally gets clicked
- *  through, at which point it protects nothing on the one occasion it matters (#721). With an origin
- *  and a baseline we can ask whether anything would actually be lost, so the prompt only appears when
- *  it is true, and #160's guarantee is strengthened rather than weakened: it still cannot overwrite
- *  real edits silently. */
-const stageImport = (text: string, from: 'paste' | 'file'): void => {
-  importGen++;                    // #2503: a held file read is now older than this choice, failed paste included
-  importText = text;              // M-17: keep the paste so an error re-render doesn't wipe it
-  const res = from === 'paste' ? validatePaste(text) : validateDesignMd(text);
-  if ('error' in res) { importErr = importErrorText(res.error); pendingLoad = null; barChanged(); return; }
-  importErr = null;
-  stageLoad(res.input, { kind: 'import', label: String(res.input.id ?? 'design.md') });
-};
-
 /**
  * THE GUARD, for every writer that replaces the working brand from the brand menu (#1033).
  *
@@ -1542,7 +1516,6 @@ const stageImport = (text: string, from: 'paste' | 'file'): void => {
  * still an edit the user would be upset to lose.
  */
 const stageLoad = (input: BrandInput, origin: Origin): void => {
-  importGen++;                    // #2503: an example chosen while a file read is held outranks the read
   if (!needsOverwriteConfirm(brandState, provenance)) { loadBrand(input, origin); return; }
   pendingLoad = { input, origin }; barChanged();
 };
@@ -1596,16 +1569,23 @@ const barChanged = (): void => {
   if (heldRestore) syncErrorBar();
 };
 
+/** An added brand's swatch: its primary palette's color, else the file's own primary. The palette's name is the engine's
+ *  naming rule, `brandPaletteName` (`brand-mode.ts`, `<slug>-primary`), which the engine's public entry does not export. */
+const brandSwatch = (slug: string): string =>
+  hex(oklchToRgb(brandState.brandColors?.find((c) => c.name === `${slug}-primary`)?.oklch ?? brandState.primary));
+
 /** The bar's view of this file's state: the brand menu, the import box, the pending load, the dialogs. */
 const barRead = (): BarView => ({
   // #2915: the display name the Brand name field edits, else the id as written.
   brand: { name: shownName(brandState), hex: hex(oklchToRgb(brandState.primary)) },
   menuOpen: brandMenuOpen,
-  // The Examples marker is computed at render, from `brandState.id` (#1075's subject went with the menu's fields).
-  examples: Object.keys(BRANDS).map((name) => ({ name, label: BRANDS[name].name ?? name, hex: hex(oklchToRgb(BRANDS[name].primary)), current: name === brandState.id, desc: EXAMPLE_DESCRIPTIONS[name] ?? '' })),
-  confirm: pendingLoad && (pendingLoad.origin.kind === 'example' || pendingLoad.origin.kind === 'import')
-    ? { at: pendingLoad.origin.kind, text: overwriteText(pendingLoad) } : null,
-  importOpen, importText, importErr,
+  // #5345 step 2: this file's brands. On an empty file no brand has been chosen, so none is listed.
+  brands: firstRun() ? [] : fileBrands(rp.modes as readonly string[], theme.customModes, shownName(brandState)).flatMap((b) => b.mode === null ? [] : [{
+    key: b.mode, label: b.name, current: b.members.includes(currentMode),
+    hex: b.slug ? brandSwatch(b.slug) : hex(oklchToRgb(brandState.primary)),
+    desc: `${b.main ? 'Main brand · ' : ''}${b.modes} ${b.modes === 1 ? 'mode' : 'modes'}`,   // "1 mode" is DRAFT (#5345): the list has "4 modes" and "2 modes"
+  }]),
+  confirm: pendingLoad && pendingLoad.origin.kind === 'new' ? { text: overwriteText(pendingLoad) } : null,
   // #2909: Export is an area, so its content shows for as long as the area is open, whatever else (the brand menu, a
   // download) closes. The one mechanism that holds it open (#2995, nit 4).
   exportOpen: exportMenuOpen || page === 'export',
@@ -1687,27 +1667,14 @@ const barActions: BarActions = {
   // Closing the menu discards a staged load with it (#1033): an unanswered "Replace the current brand?" must not be
   // waiting behind a reopened menu.
   // The export dialog closes as the menu opens; in the plugin the Export area stays drawn (`exportOpen` in `barRead`, #2909).
-  toggleMenu: () => { importGen++; brandMenuOpen = !brandMenuOpen; exportMenuOpen = false; if (!brandMenuOpen) { importOpen = false; pendingLoad = null; } barChanged(); },
-  closeMenu: () => { brandMenuOpen = false; importOpen = false; pendingLoad = null; barChanged(); },
-  // #1033: through the guard, not straight to `loadBrand`. The confirm fires only when there are edits to lose.
-  example: (name) => stageLoad(BRANDS[name], { kind: 'example', id: name }),
-  // BOTH HOSTS reopen the start (#1197), now a window over the studio (UI redesign S12). The working brand and its
-  // origin stay exactly as they are while it is open: nothing is replaced until a path is chosen, and every path asks
-  // first when it would discard edits (owner decision G15 A, the guard in `shell/start-area.ts`). So Close returns to the
-  // brand unchanged with nothing to put back. Until S12 this cleared the origin, which made `needsOverwriteConfirm`
-  // false and let every start path drop unsaved edits without asking (the S12 scoping report, headline 8).
-  newBrand: () => { brandMenuOpen = false; setPage('start'); barChanged(); },
-  toggleImport: () => { importGen++; importOpen = !importOpen; importErr = null; pendingLoad = null; barChanged(); },
-  importText: (text) => { importText = text; },           // a mode-toggle mid-paste won't lose it (M-17)
-  importLoad: (text) => stageImport(text, 'paste'),
-  importFile: (file) => {
-    const mine = ++importGen;
-    void readDesignMdFile(file).then((read) => {
-      if (mine !== importGen || !brandMenuOpen || !importOpen) return;   // A14: the box moved on while the file was read
-      if ('error' in read) { importErr = read.error; pendingLoad = null; barChanged(); return; }
-      stageImport(read.text, 'file');
-    });
-  },
+  toggleMenu: () => { brandMenuOpen = !brandMenuOpen; exportMenuOpen = false; if (!brandMenuOpen) pendingLoad = null; barChanged(); },
+  closeMenu: () => { brandMenuOpen = false; pendingLoad = null; barChanged(); },
+  // #5345 step 2: a pick previews that brand's first appearance, so the Theme tabs write that brand's values (`modeLevers`).
+  brand: (key) => { brandMenuOpen = false; pendingLoad = null; setCurrentMode(key as typeof currentMode); barChanged(); },
+  // "Add a brand…" opens Start in its add mode. The working brand and its origin stay as they are while it is open.
+  addBrand: () => { brandMenuOpen = false; pendingLoad = null; setPage('start'); setStartAdding(true); barChanged(); },
+  // "New project…" replaces what is open with a blank one, through the guard: the confirm fires only when there are edits to lose (#1033).
+  newProject: () => stageLoad(BLANK_BRAND(), { kind: 'new' }),
   replace: () => {
     const p = pendingLoad; if (!p) return; pendingLoad = null;
     // #1037: the file's own brand is not a load the designer chose to look at, so it offers no Undo load.
@@ -1721,7 +1688,7 @@ const barActions: BarActions = {
   saveTokens: () => exportTokens(),
   undoLoad: () => undoLastLoad(),
   reset: () => resetBrand(),
-  toggleExport: () => { exportMenuOpen = !exportMenuOpen; brandMenuOpen = false; importOpen = false; barChanged(); },
+  toggleExport: () => { exportMenuOpen = !exportMenuOpen; brandMenuOpen = false; barChanged(); },
   closeExport: () => { exportMenuOpen = false; barChanged(); },
   artifact: (id) => { exportArtifact = id as ArtifactId; barChanged(); },
   setting: (key, value) => {

@@ -171,12 +171,13 @@ console.log('\nFile types (S6, G12)\n');
 
 console.log('\nOne check for both pastes (the S12 trap)\n');
 {
-  // Source scan: the brand menu (`main.ts`) and Start (`shell/start-area.ts`) each import the shared check and
-  // neither defines one of its own. A browser half (`test:chrome` section 2075) drives Start's box.
+  // Source scan: Start (`shell/start-area.ts`) imports the shared check and neither it nor `main.ts` defines one of its
+  // own. The brand menu's import box left with #5345 step 2, so `main.ts` imports none. A browser half (`test:chrome`
+  // section 2075) drives Start's box.
   const main = readFileSync(join(HERE, 'src/main.ts'), 'utf8');
   const start = readFileSync(join(HERE, 'src/shell/start-area.ts'), 'utf8');
   const importsShared = (src: string): boolean => /import\s*\{[^}]*\bvalidatePaste\b[^}]*\}\s*from\s*'(\.\.?\/)+state\/start-input'/.test(src);
-  ok(importsShared(main), 'the brand menu imports validatePaste from state/start-input');
+  ok(!/\bvalidatePaste\b/.test(main), 'the brand menu has no import box of its own (#5345 step 2): main.ts uses no paste check');
   ok(importsShared(start), 'Start imports validatePaste from state/start-input');
   for (const [name, src] of [['main.ts', main], ['shell/start-area.ts', start]] as const) {
     ok(!/(const|function)\s+(validateDesignMd|validatePaste|parseDesignMd)\b/.test(src), `${name} defines no import check of its own`);

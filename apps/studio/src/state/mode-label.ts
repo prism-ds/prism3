@@ -67,3 +67,20 @@ export const appearanceSegments = (group: ModeGroup, customModes: readonly { nam
     ...extras.map((m): AppearanceSegment => ({ slot: m, label: modeLabel(m), mode: m })),
   ];
 };
+
+/** One brand of this file, as the top bar's menu lists it (#5345 step 2): its name, how many modes it holds, the mode its
+ *  first appearance previews (`null` only for a brand with no mode a segment can choose), and whether it is the file's own
+ *  (main) brand. The slug of an added brand names its palette, which is where the menu reads its swatch from. */
+export type FileBrand = { readonly name: string; readonly slug: string | null; readonly modes: number; readonly mode: string | null; readonly members: readonly string[]; readonly main: boolean };
+/** The brands in this file, in the order their first mode appears (the main brand first): `modeGroups`' groups, or the
+ *  one main brand of a one-brand file. A pick previews `mode`, so the Theme tabs write that brand's values (`modeLevers`,
+ *  no new write path). */
+export const fileBrands = (modes: readonly string[], customModes: readonly { name: string; base: string; brand?: string }[] | undefined,
+  fileBrand: string): FileBrand[] => {
+  const groups = modeGroups(modes, customModes, fileBrand) ?? [{ brand: fileBrand, modes: modes.map((m) => ({ mode: m, label: modeLabel(m) })) }];
+  const owner = new Map((customModes ?? []).filter((c) => c.brand !== undefined).map((c) => [c.name, c.brand!] as const));
+  return groups.map((g) => {
+    const slug = owner.get(g.modes[0]?.mode ?? '') ?? null;
+    return { name: g.brand, slug, modes: g.modes.length, members: g.modes.map((x) => x.mode), mode: appearanceSegments(g, customModes).find((s) => s.mode)?.mode ?? null, main: slug === null };
+  });
+};

@@ -120,6 +120,24 @@ const post = (page, msg) => page.evaluate((m) => window.postMessage({ pluginMess
  * plugin's narrow tier, so a visibility wait would hang at the sizes §5 measures — and would hang
  * *after* the app had booted correctly, reporting a layout fact as a boot failure.
  */
+const waitStartGuard = (page) => page.locator('[data-p3="start-guard-discard"]').waitFor({ timeout: 500 }).then(() => true, () => false);
+/** #5345 step 2: the menu no longer lists examples, so an example is loaded the way a designer does: through Start (the
+ *  menu's "Add a brand…" opens it when it is not already showing), over the overwrite confirm Start raises on edits. */
+const openStartFromMenu = async (page) => {
+  if (await page.locator('[data-p3="start-example"]').count()) return;
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
+  await hooks.need(page, '[data-p3="start-example"]');
+};
+const startExampleLabels = async (page) => { await openStartFromMenu(page); return (await page.locator('[data-p3="start-example"]').allTextContents()).map((t) => t.trim()); };
+const startExample = async (page, n = 0) => {
+  await openStartFromMenu(page);
+  const chip = page.locator('[data-p3="start-example"]').nth(n);
+  const label = ((await chip.textContent()) ?? '').trim();
+  await hooks.click(chip);
+  if (await waitStartGuard(page)) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+  return label;
+};
 const openPanel = async (viewport = { width: 1280, height: 900 }) => {
   const page = await browser.newPage({ viewport });
   await hooks.watch(page);
@@ -287,10 +305,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
   // Late: the designer picks an example first, then the file's brand arrives.
   {
     const { page, errors } = await openPanel();
-    await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
-    const pick = page.locator('[data-p3="brand-menu-example"]').first();
-    const picked = ((await pick.locator('.p3-menu-label').textContent()) ?? '').trim();
-    await hooks.click(pick);
+    const picked = await startExample(page);
     await page.waitForTimeout(150);
     const chosen = (await readStart(page)).brandSel ?? '';
     await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
@@ -334,17 +349,14 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
   {
     const { page, errors } = await openPanel();
     const switcherReads = (want) => page.waitForFunction((w) => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes(w.toLowerCase()), want, { timeout: 4000 }).then(() => true, () => false);
-    await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
     // The example is waited on by name (#4489): the Shape page is opened only once the switcher names it, not after a
     // fixed 150 ms, so a load that lands late cannot redraw the panel under the edit. It is the first example the
     // switcher does not already name (the boot brand is the first example), so the wait cannot pass before the load.
     const bootName = ((await readStart(page)).brandSel ?? '').toLowerCase();
-    await hooks.need(page, '[data-p3="brand-menu-example"]');
-    const labels = await page.locator('[data-p3="brand-menu-example"] .p3-menu-label').allTextContents();
+    const labels = await startExampleLabels(page);
     const pickAt = labels.findIndex((l) => l.trim() !== '' && !bootName.includes(l.trim().toLowerCase()));
-    const example = page.locator('[data-p3="brand-menu-example"]').nth(Math.max(pickAt, 0));
     const exampleName = pickAt < 0 ? '' : labels[pickAt].trim();
-    await hooks.click(example);
+    await startExample(page, Math.max(pickAt, 0));
     const exampleLoaded = exampleName !== '' && await switcherReads(exampleName);
     const chosen = (await readStart(page)).brandSel ?? '';
     await hooks.click(page.locator('[data-p3="tab-shape"]'));
@@ -387,11 +399,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
     const u = await undoDrawn();
     await hooks.click(page.locator('[data-p3="tab-shape"]'));
     const edited = await nudge(page);
-    await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
-    const pick = page.locator('[data-p3="brand-menu-example"]').first();
-    const pickName = ((await pick.locator('.p3-menu-label').textContent()) ?? '').trim();
-    await hooks.click(pick);
-    await hooks.click(page.locator('[data-p3="overwrite-replace"]').first());
+    const pickName = await startExample(page);
     const chosenLoaded = pickName !== '' && await switcherReads(pickName);
     const control = await undoDrawn();
     ok(edited.moved && chosenLoaded && control === 1, `#4245 control: a load the designer chooses over edits draws Undo load once the switcher names it ("${pickName}" loaded: ${chosenLoaded}, undo-load drawn: ${control}, lever ${edited.v0} → ${edited.v1}, moved: ${edited.moved})`);
@@ -404,8 +412,7 @@ console.log('\n3b. a late restore-input after the designer acted is offered, not
   // stays the designer's. Mutation: drop the `apply-result` clear in `handleHostMessage` and this fails by name.
   {
     const { page, errors } = await openPanel();
-    await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
-    await hooks.click(page.locator('[data-p3="brand-menu-example"]').first());
+    await startExample(page);
     await page.waitForTimeout(150);
     const chosen = (await readStart(page)).brandSel ?? '';
     await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
@@ -448,9 +455,9 @@ console.log('\n4. "+ New brand" surfaces the start screen (it used to load a neu
   await waitStart(page, false);
   await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
   await hooks.need(page, '[data-p3="brand-menu"]');
-  const nb = page.locator('[data-p3="brand-menu-new"]');
-  // #3553 Q-UI8 A: the vendored plus icon, then the words; no text "+".
-  ok(await nb.count() > 0 && (await nb.textContent()) === 'New brand' && (await nb.locator('svg[data-icon="plus"]').count()) === 1, 'the brand menu offers New brand, with the plus icon');
+  const nb = page.locator('[data-p3="brand-menu-add"]');
+  // #3553 Q-UI8 A: the vendored plus icon, then the words; no text "+". #5345 step 2: "New brand" became "Add a brand…".
+  ok(await nb.count() > 0 && (await nb.textContent()) === 'Add a brand…' && (await nb.locator('svg[data-icon="plus"]').count()) === 1, 'the brand menu offers Add a brand…, with the plus icon');
   await hooks.click(nb);
   ok(await waitStart(page, true), 'clicking it returns to the start moment');
   const s = await readStart(page);
@@ -468,17 +475,22 @@ console.log('\n4b. "+ New brand" before the host answers, then either answer');
 {
   const { page, errors } = await openPanel();
   await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
-  await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
+  await hooks.click(page.locator('[data-p3="brand-menu-add"]'));   // #5345 step 2: "+ New brand" became "Add a brand…"
   ok(await waitStart(page, true), 'Start opens before the host has answered');
   await post(page, { type: 'restore-input-empty' });
   ok(await waitStart(page, true) && (await readStart(page)).start, 'an empty file then makes it the first run: Start stays (there is no dialog and no X, #5345 1b)');
+  // #5345 step 2: with no brand in the file the menu lists none and offers no "Add a brand…", only New project….
+  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
+  await hooks.need(page, '[data-p3="brand-menu"]');
+  ok(await page.locator('[data-p3="brand-menu-brand"]').count() === 0 && await page.locator('[data-p3="brand-menu-add"]').count() === 0 && await page.locator('[data-p3="brand-menu-new-project"]').count() === 1,
+    '#5345 step 2 plugin: an empty file\'s menu lists no brand and offers no Add a brand…, only New project…');
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
 {
   const { page } = await openPanel();
   await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
-  await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
+  await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
   await waitStart(page, true);
   await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
   ok(await page.waitForFunction(() => /restored-brand/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 4000 }).then(() => true, () => false), 'a file with a brand then loads it: the file\'s brand is the working brand');
@@ -661,10 +673,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await hooks.click(page.locator(reset));
   await page.waitForTimeout(150);
   // Before the host answers: an example, through the replace confirm the edit raises.
-  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
-  await hooks.need(page, '[data-p3="brand-menu-example"]');
-  await hooks.click(page.locator('[data-p3="brand-menu-example"]').first());
-  if (await page.locator('[data-p3="overwrite-replace"]').count()) await hooks.click(page.locator('[data-p3="overwrite-replace"]'));
+  await startExample(page);
   await page.waitForFunction(() => !(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
   const loaded = await switcher();
   await post(page, { type: 'saved-input', input: { ...REF_LEGACY_BRAND, id: 'applied-brand' } });
@@ -759,10 +768,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
   await waitStart(page, false);
   await page.waitForFunction(() => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
-  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
-  await hooks.need(page, '[data-p3="brand-menu-example"]');
-  await hooks.click(page.locator('[data-p3="brand-menu-example"]').first());
-  if (await page.locator('[data-p3="overwrite-replace"]').count()) await hooks.click(page.locator('[data-p3="overwrite-replace"]'));
+  await startExample(page);
   await page.waitForFunction(() => !(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes('restored-brand'), null, { timeout: 4000 }).catch(() => {});
   const example = await switcher();
   await hooks.need(page, reset);
@@ -791,9 +797,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
   const switcher = () => page.locator('[data-p3="brand-switcher"]').first().textContent().then((t) => (t ?? '').trim().toLowerCase());
   await page.evaluate(() => { window.__asks = 0; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'saved-input-request') window.__asks++; }); });
-  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
-  await hooks.need(page, '[data-p3="brand-menu-example"]');
-  await hooks.click(page.locator('[data-p3="brand-menu-example"]').first());
+  await startExample(page);
   await page.waitForTimeout(150);
   const example = await switcher();
   await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
@@ -879,13 +883,8 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   const brandNow = async (page) => ((await readStart(page)).brandSel ?? '');
   const reopenStart = async (page) => {
     await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
-    await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-add"]'));   // #5345 step 2: "New brand" became "Add a brand…"
     await waitStart(page, true);
-  };
-  const openImport = async (page) => {
-    await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
-    await hooks.click(page.locator('[data-p3="brand-menu-import"]'));
-    await hooks.need(page, '[data-p3="import-file"]', { state: 'attached' });
   };
   const booted = async () => {
     const { page, errors } = await openPanel();
@@ -920,191 +919,8 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
     ok(held && /harbor/i.test(b), `A14 control: a held start-window upload released while the window is open loads it — held ${held}, brand "${b}"`);
     await page.close();
   }
-  // The brand menu's import, the menu closed while its upload is read.
-  {
-    const { page, errors } = await booted();
-    await openImport(page);
-    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
-    const held = await heldOne(page);
-    await hooks.click(page.locator('[data-p3="brand-switcher"]').first());   // closes the menu
-    await release(page);
-    const b = await brandNow(page);
-    ok(held && b.includes('restored-brand') && !/harbor/i.test(b),
-      `A14 a brand-menu upload read after the menu closed loads nothing — held ${held}, brand "${b}"`);
-    ok(errors.length === 0, `A14 brand menu: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
-    await page.close();
-  }
-  // Control: released with the import box still open, it loads harbor.
-  {
-    const { page } = await booted();
-    await openImport(page);
-    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
-    const held = await heldOne(page);
-    await release(page);
-    const b = await brandNow(page);
-    ok(held && /harbor/i.test(b), `A14 control: a held brand-menu upload released while the box is open loads it — held ${held}, brand "${b}"`);
-    await page.close();
-  }
-
-  // ── #2503: a choice made while a read is held outranks the late read ──────────────────────────────
-  // With an unsaved edit, a pasted Load (or an example) stages a "Replace the current brand?" confirm and leaves the
-  // import box open, so neither A14 guard (the box closed, another file chosen) fires: until #2503 the held harbor read,
-  // released, swapped the waiting confirm to harbor with nothing to say so. EXPECTED is the brand the person chose,
-  // named here: “aurora” for the paste, "the aurora example" for the example. ACTUAL is the confirm's own text, read
-  // before the release and again after it and every task it queued, and then the brand Replace loads. The failed-paste
-  // arm holds `stageImport`'s bump on its own: a paste that does not validate never reaches `stageLoad`.
-  //
-  // MUTATIONS, each against the built bundle and failing here by name:
-  //   · both `importGen++` lines in `main.ts` removed → `#2503 a pasted Load while a file read is held …` and
-  //     `#2503 an example chosen while a file read is held …` and `#2503 a failed paste while a file read is held …`.
-  //   · `stageLoad`'s bump alone removed → `#2503 an example chosen while a file read is held …`.
-  //   · `stageImport`'s bump alone removed → `#2503 a failed paste while a file read is held …`.
-  const AURORA_MD = readFileSync(resolve(REPO, 'packages/engine/examples/aurora.design.md'), 'utf8');
-  const confirmText = (page) => page.evaluate(() => document.querySelector('[data-p3="overwrite-confirm"]')?.textContent ?? null);
-  // An unsaved edit, so a staged load asks first: the brand's name, committed by leaving the field.
-  const edit = async (page) => {
-    await hooks.click(page.locator('[data-p3="tab-brand"]'));
-    await hooks.need(page, '[data-p3="brand-levers"] [data-p3="brand-name"]');
-    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'edited-brand');
-    await page.press('[data-p3="brand-name"]', 'Tab');
-    await page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
-  };
-  // A pasted Load.
-  {
-    const { page, errors } = await booted();
-    await edit(page);
-    await openImport(page);
-    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
-    const held = await heldOne(page);
-    await hooks.fill(page.locator('[data-p3="import-text"]'), AURORA_MD);
-    await hooks.click(page.locator('[data-p3="import-load"]'));
-    await hooks.need(page, '[data-p3="overwrite-confirm"]');
-    const before = await confirmText(page);
-    await release(page);
-    const after = await confirmText(page);
-    ok(held && /“aurora”/.test(before ?? '') && after === before,
-      `#2503 a pasted Load while a file read is held keeps its confirm naming aurora after the read finishes — held ${held}, before "${before}", after "${after}"`);
-    if (after) await hooks.click(page.locator('[data-p3="overwrite-replace"]'));
-    const b = await brandNow(page);
-    ok(/aurora/i.test(b) && !/harbor/i.test(b), `#2503 Replace then loads the pasted brand, not the late read — brand "${b}"`);
-    ok(errors.length === 0, `#2503 pasted Load: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
-    await page.close();
-  }
-  // An example chosen.
-  {
-    const { page } = await booted();
-    await edit(page);
-    await openImport(page);
-    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
-    const held = await heldOne(page);
-    await hooks.click(page.locator('[data-p3="brand-menu-example"]').filter({ hasText: 'aurora' }));
-    await hooks.need(page, '[data-p3="overwrite-confirm"]');
-    const before = await confirmText(page);
-    await release(page);
-    const after = await confirmText(page);
-    ok(held && /the Aurora example/.test(before ?? '') && after === before,
-      `#2503 an example chosen while a file read is held keeps its confirm naming the aurora example after the read finishes — held ${held}, before "${before}", after "${after}"`);
-    await page.close();
-  }
-  // A paste that fails to validate: its error stays, and the late read loads nothing (no edits, so it would load straight).
-  {
-    const { page } = await booted();
-    await openImport(page);
-    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
-    const held = await heldOne(page);
-    await hooks.fill(page.locator('[data-p3="import-text"]'), 'not a design.md');
-    await hooks.click(page.locator('[data-p3="import-load"]'));
-    await hooks.need(page, '[data-p3="import-error"]');
-    await release(page);
-    const b = await brandNow(page);
-    const err = await page.evaluate(() => document.querySelector('[data-p3="import-error"]')?.textContent ?? null);
-    ok(held && !!err && b.includes('restored-brand') && !/harbor/i.test(b),
-      `#2503 a failed paste while a file read is held keeps its error, and the late read loads nothing — held ${held}, error ${JSON.stringify(err)}, brand "${b}"`);
-    await page.close();
-  }
-
-  // ── #2504: each brand-menu guard on its own ──────────────────────────────────────────────────────
-  // `importFile` drops a late read on either of two guards: the read generation (`mine !== importGen`, bumped by each
-  // read and by the two controls that reopen the box) and the open state (`brandMenuOpen && importOpen`). The A14 arm
-  // above closes the menu through the switcher, which trips both, so either guard alone passed it. These arms each
-  // leave exactly one guard to do the work. Reopened during the read, and a second file chosen during it, the box is
-  // open again when the late read lands: only the generation can drop it. Closed by Escape or by a click outside, the
-  // menu goes through `closeMenu`, which bumps nothing: only the open state can drop it. EXPECTED is the brand the file
-  // already held (`restored-brand`), or for the second file aurora, named here; ACTUAL is the brand switcher.
-  //
-  // MUTATIONS, each against the built bundle and failing here by name:
-  //   · `mine !== importGen ||` removed from `importFile` → `#2504 a brand-menu read across a close and reopen …` and
-  //     `#2504 a second file chosen during a held read …`.
-  //   · `|| !brandMenuOpen || !importOpen` removed → `#2504 a brand-menu read after Escape closed the menu …` and
-  //     `#2504 a brand-menu read after a click outside closed the menu …`.
-  const AURORA_FILE = resolve(REPO, 'packages/engine/examples/aurora.design.md');
-  // Release one held read (the i-th, in the order it was read), and wait for it and every task it queued.
-  const releaseOne = async (page, i, done) => {
-    await page.evaluate((i) => { window.__held[i](); }, i);
-    await page.waitForFunction((n) => window.__readsDone === n, done, { timeout: 4000 }).catch(() => {});
-    await page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
-  };
-  // Closed and reopened while the read is held: the box is open again when it lands.
-  {
-    const { page, errors } = await booted();
-    await openImport(page);
-    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
-    const held = await heldOne(page);
-    await hooks.click(page.locator('[data-p3="brand-switcher"]').first());   // closes the menu
-    await openImport(page);
-    const open = await page.locator('[data-p3="import-file"]').count() === 1;
-    await release(page);
-    const b = await brandNow(page);
-    ok(held && open && b.includes('restored-brand') && !/harbor/i.test(b),
-      `#2504 a brand-menu read across a close and reopen loads nothing, though the box is open again — held ${held}, reopened ${open}, brand "${b}"`);
-    ok(errors.length === 0, `#2504 close and reopen: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
-    await page.close();
-  }
-  // A second file chosen while the first is held: the first, released first, loads nothing; the second loads.
-  {
-    const { page } = await booted();
-    await openImport(page);
-    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
-    const held1 = await heldOne(page);
-    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), AURORA_FILE);
-    const held2 = await page.waitForFunction(() => window.__held.length === 2, null, { timeout: 4000 }).then(() => true, () => false);
-    await releaseOne(page, 0, 1);
-    const b1 = await brandNow(page);
-    await releaseOne(page, 1, 2);
-    const b2 = await brandNow(page);
-    ok(held1 && held2 && b1.includes('restored-brand') && !/harbor/i.test(b1) && /aurora/i.test(b2),
-      `#2504 a second file chosen during a held read outranks it: the first loads nothing, the second loads — held ${held1}/${held2}, after the first "${b1}", after the second "${b2}"`);
-    await page.close();
-  }
-  // Closed by Escape, from inside the menu: `closeMenu`, no bump.
-  {
-    const { page } = await booted();
-    await openImport(page);
-    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
-    const held = await heldOne(page);
-    await page.focus('[data-p3="brand-menu-import"]');
-    await page.keyboard.press('Escape');
-    const closed = await page.evaluate(() => !document.querySelector('[data-p3="import-file"]:not([data-leaving="true"] *)'));   // #3207: a leaving menu reads as closed
-    await release(page);
-    const b = await brandNow(page);
-    ok(held && closed && b.includes('restored-brand') && !/harbor/i.test(b),
-      `#2504 a brand-menu read after Escape closed the menu loads nothing — held ${held}, closed ${closed}, brand "${b}"`);
-    await page.close();
-  }
-  // Closed by a click outside it: `closeMenu`, no bump. The click lands on the levers pane's own padding.
-  {
-    const { page } = await booted();
-    await openImport(page);
-    await hooks.setInputFiles(page.locator('[data-p3="import-file"]'), MD);
-    const held = await heldOne(page);
-    await hooks.click(page.locator('[data-p3="levers-pane"]'), { position: { x: 2, y: 2 } });
-    const closed = await page.evaluate(() => !document.querySelector('[data-p3="import-file"]:not([data-leaving="true"] *)'));   // #3207: a leaving menu reads as closed
-    await release(page);
-    const b = await brandNow(page);
-    ok(held && closed && b.includes('restored-brand') && !/harbor/i.test(b),
-      `#2504 a brand-menu read after a click outside closed the menu loads nothing — held ${held}, closed ${closed}, brand "${b}"`);
-    await page.close();
-  }
+  // #5345 step 2: the brand menu's import box, and with it the menu-upload arms of A14, #2503 and #2504, went (Start takes the
+  // design.md; its own upload read is the A14 arms above). Their subject, `importGen` and the box's open state, is gone.
 }
 
 // ── §6 — the screen holds at plugin dimensions ─────────────────────────────────────────────────
@@ -1646,18 +1462,15 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
   // The brand menu's control BY IDENTITY — the surface #1031's 1.11:1 lived on, in this bundle. A pass that
   // never opens it is a clean report over a corpus that excludes the defect (docs/34 shape 9), which is the
   // first of the two reasons the studio suite missed #1031. UI redesign S3 moved the Name and Namespace fields
-  // to Brand › Identity, so the menu keeps the import textarea, and Brand's two fields are measured on Brand.
-  const BRANDMENU_CONTROLS = ['[data-p3="import-text"]'].map(hooks.role);
+  // to Brand › Identity, and Brand's two fields are measured on Brand. #5345 step 2: the menu's import textarea went, so the
+  // menu is measured open, by its New project… item and the brand it lists (text, not a field).
+  const BRANDMENU_ITEMS = ['brand-menu-brand', 'brand-menu-new-project'];
   const measureBrandMenu = async (page, where) => {
     await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-    await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-import"]');
-    await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-import"]'));
-    await hooks.need(page, '[data-p3="brand-menu"] [data-p3="import-text"]');
-    // Typed into, so the field measures glyphs that are on screen rather than an empty field.
-    await hooks.fill(page.locator('[data-p3="brand-menu"] [data-p3="import-text"]'), 'plugin-brand');
+    for (const hk of BRANDMENU_ITEMS) await hooks.need(page, `[data-p3="brand-menu"] [data-p3="${hk}"]`);
     const m = await measure(page, where);
-    const seen = new Set(m.fields.map((f) => f.hook));
-    for (const want of BRANDMENU_CONTROLS) ok(seen.has(want), `${where}: the "${want}" control is mounted and was measured`);
+    const seenText = m.text.some((r) => /Brands in this file/.test(r.text ?? ''));
+    ok(seenText, `${where}: the menu's "Brands in this file" caption is mounted and was measured`);
   };
   // Brand (S3): Identity's two fields BY IDENTITY, typed into, with the Style guide in the preview beside them.
   const BRAND_CONTROLS = ['[data-p3="brand-name"]', '[data-p3="brand-namespace"]'].map(hooks.role);
@@ -1856,8 +1669,9 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
 {
   // The #1197 guard: a library answer after the designer chose a brand changes nothing.
   const { page } = await openPanel();
-  await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-  await hooks.click(page.locator('[data-p3="brand-menu-example"]').filter({ hasText: 'aurora' }));
+  await openStartFromMenu(page);
+  await hooks.click(page.locator('[data-p3="start-example"][data-example="aurora"]'));   // #5345 step 2: an example is Start's, not the menu's
+  if (await waitStartGuard(page)) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
   await post(page, { type: 'restore-input-reading' });
   await post(page, { type: 'restore-input-library', library: LIB });
   await page.waitForTimeout(200);
@@ -2075,6 +1889,112 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     ok(selects.length === 3 && selects.every((x) => x.ok), `${at}: each of the track panel's selects shows its choice whole, or takes the panel's width (${JSON.stringify(selects)})`);
     ok((await hOverflow(page)) <= 0, `${at}: the preview scrolls no page sideways (${await hOverflow(page)}px)`);
     ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+}
+
+// ── §11 — the top bar names this file's brands (#5345 step 2) ─────────────────────────────────────
+// The brand menu lists the brands in the file (the main brand, then each added brand), "Add a brand…" and "New project…".
+// Examples left it (Start opens one as a new project). Mutations that fail here BY NAME: the "Add a brand…" item removed →
+// `#5345 step 2 plugin: Add a brand… opens Start in its add mode`; an example listed in the menu → `#5345 step 2 plugin: the
+// menu lists no examples`; the added brand left out of the list → `#5345 step 2 plugin: the menu lists this file's brands`.
+console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
+{
+  const HARBOR = { ...REF_LEGACY_BRAND, id: 'multi-main', modes: ['light', 'dark'],
+    brandColors: [{ name: 'harbor-primary', oklch: { l: 0.5, c: 0.14, h: 200 } }],
+    customModes: [{ name: 'harbor-light', base: 'light', brand: 'harbor' }, { name: 'harbor-dark', base: 'dark', brand: 'harbor' }],
+    modePalettes: { 'harbor-light': { primary: 'harbor-primary' }, 'harbor-dark': { primary: 'harbor-primary' } } };
+  const openMenu = async (page) => { await hooks.click(page.locator('[data-p3="brand-switcher"]').first()); await hooks.need(page, '[data-p3="brand-menu"]'); };
+  const items = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-menu-brand"]')].map((b) => ({
+    label: b.querySelector('.p3-menu-label')?.textContent?.trim(), desc: b.querySelector('[data-p3="brand-menu-brand-desc"]')?.textContent?.trim(), current: b.getAttribute('aria-current') === 'true' })));
+  const rename = async (page) => {
+    await hooks.click(page.locator('[data-p3="tab-brand"]'));
+    await hooks.need(page, '[data-p3="brand-levers"] [data-p3="brand-name"]');
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'edited-brand');
+    await page.press('[data-p3="brand-name"]', 'Tab');
+    await page.waitForTimeout(80);
+  };
+  const switcherText = async (page) => ((await page.locator('[data-p3="brand-switcher"]').first().textContent()) ?? '').trim().toLowerCase();
+  {
+    const { page, errors } = await openPanel();
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+    await waitStart(page, false);
+    await openMenu(page);
+    const one = await items(page);
+    ok(one.length === 1 && /^Main brand · 1 mode$/.test(one[0].desc ?? '') && one[0].current,
+      `#5345 step 2 plugin: the menu lists this file's brands — a one-brand file lists its main brand alone, current ${JSON.stringify(one)}`);
+    const menuHooks = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-menu"] *')].map((n) => n.dataset.p3).filter(Boolean));
+    ok(!(await menuHooks()).some((k) => /example|import/.test(k)) && (await menuHooks()).includes('brand-menu-new-project'),
+      '#5345 step 2 plugin: the menu lists no examples, and no import box');
+    await page.keyboard.press('Escape');
+    await post(page, { type: 'restore-input', input: HARBOR });
+    await page.waitForTimeout(200);
+    await openMenu(page);
+    const two = await items(page);
+    ok(two.length === 2 && /^Main brand · 2 modes$/.test(two[0].desc ?? '') && two[1].desc === '2 modes' && two[1].label === 'Harbor' && two[0].current && !two[1].current,
+      `#5345 step 2 plugin: the menu lists this file's brands — an added brand is listed second, "2 modes" ${JSON.stringify(two)}`);
+    ok(!(await menuHooks()).some((k) => /example|import/.test(k)),
+      '#5345 step 2 plugin: the menu lists no examples, with a second brand in the file too');
+    await hooks.click(page.locator('[data-p3="brand-menu-brand"]').nth(1));
+    await page.waitForTimeout(150);
+    const checked = await page.evaluate(() => document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode ?? null);
+    await openMenu(page);
+    const after = await items(page);
+    ok(checked === 'harbor-light' && after[1]?.current && !after[0]?.current,
+      `#5345 step 2 plugin: picking a brand previews its first appearance — mode "${checked}", menu ${JSON.stringify(after)}`);
+    ok(errors.length === 0, `#5345 step 2 plugin: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+  {
+    const { page } = await openPanel();
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+    await waitStart(page, false);
+    await openMenu(page);
+    await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
+    await waitStart(page, true);
+    const r = await page.evaluate(() => ({ title: document.querySelector('[data-p3="review-title"]')?.textContent ?? null, hint: !!document.querySelector('[data-p3="start-add-hint"]') }));
+    ok(r.title === 'Add a brand to this file' && r.hint, `#5345 step 2 plugin: Add a brand… opens Start in its add mode — ${JSON.stringify(r)}`);
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await openMenu(page);
+    await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
+    await waitStart(page, true);
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await page.waitForTimeout(100);
+    const plain = await page.evaluate(() => document.querySelector('[data-p3="start-add-hint"]'));
+    ok(!plain, '#5345 step 2 plugin: leaving Start ends the add mode');
+    await page.close();
+  }
+  {
+    // New project…: through the overwrite confirm when edits would be lost, at once when none would.
+    const { page } = await openPanel();
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+    await waitStart(page, false);
+    await rename(page);
+    await openMenu(page);
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    await hooks.need(page, '[data-p3="brand-menu"] [data-p3="overwrite-confirm"]');
+    const said = ((await page.textContent('[data-p3="overwrite-confirm"]')) ?? '').trim();
+    ok(/^Replace the current brand with a new brand\?/.test(said), `#5345 step 2 plugin: New project… goes through the overwrite confirm — "${said}"`);
+    await hooks.click(page.locator('[data-p3="overwrite-cancel"]'));
+    const kept = await switcherText(page);
+    ok(kept.includes('edited-brand'), `#5345 step 2 plugin: Cancel on the New project… confirm keeps the brand — "${kept}"`);
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    await hooks.click(page.locator('[data-p3="overwrite-replace"]'));
+    await page.waitForTimeout(200);
+    const blank = await switcherText(page);
+    ok(!blank.includes('edited-brand') && !blank.includes('restored-brand'), `#5345 step 2 plugin: Replace on the New project… confirm loads a blank project — "${blank}"`);
+    await page.close();
+  }
+  {
+    const { page } = await openPanel();
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+    await waitStart(page, false);
+    await openMenu(page);
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    await page.waitForTimeout(200);
+    const asked = await page.locator('[data-p3="overwrite-confirm"]').count();
+    const now = await switcherText(page);
+    ok(asked === 0 && !now.includes('restored-brand'), `#5345 step 2 plugin: New project… with no edits loads at once, asking nothing — confirms ${asked}, brand "${now}"`);
     await page.close();
   }
 }
