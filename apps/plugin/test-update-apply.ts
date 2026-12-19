@@ -8579,6 +8579,42 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
   }
 }
 
+section('ambiguous icon — an icon slot whose target two components share keeps the icon it has on Update (#4485)');
+{
+  // The owner's decision A on #4485: a search field updated in place, in a file holding two plain components named
+  // `icon/search`, keeps each member's leading icon instance and names the ambiguity once per member. Before, `fitsHost`
+  // wanted a placeholder FRAME for a target `oneComp` cannot resolve, so the instance was replaced by an empty frame and
+  // its fill had no vector to land on (84 `descendantFills` misses on top of the 84 that name the ambiguity). Read off
+  // the shim's nodes by the TEST (`idsUnder`, the node's type), not off the executor's record. Mutation: the
+  // `twice` clause dropped from `fitsHost` → `ambiguous icon/kept`, `/fills`; the in-place suffix reverted to
+  // `SWAP_PLACEHOLDER` → `ambiguous icon/named`.
+  const ICON = 'icon/search';
+  const w = await world('search-field', plansOf('search-field'), { extraVars: ['space/999'] });
+  const n = membersOf(w.set()).length;
+  const slotOf = (m: Node): Node | undefined => ((m.children as Node[]) ?? []).flatMap(function walk(c: Node): Node[] { return [c, ...(c.type === 'INSTANCE' ? [] : ((c.children as Node[]) ?? []).flatMap(walk))]; }).find((c) => c.name === 'leadingVisual');
+  const before = new Map(membersOf(w.set()).map((m) => [String(m.name), slotOf(m)] as const));
+  ok(n === 84 && [...before.values()].every((s) => s?.type === 'INSTANCE'),
+    `premise: 84 search-field members, each with its leading icon an instance (${n}; ${[...before.values()].filter((s) => s?.type === 'INSTANCE').length} instances)`);
+  // The second `icon/search`: a plain component on the page, as a duplicated glyph is.
+  w.page.children.push({ type: 'COMPONENT', name: ICON, children: [] } as unknown as Node);
+  ok((w.api.root.findAll as (p: (x: { name: string; type: string }) => boolean) => unknown[])((x) => x.name === ICON && x.type === 'COMPONENT').length === 2,
+    `premise: the file holds two plain components named ${ICON}`);
+  // A plan change to write: the container's gap moved to a name no built plan uses (search-field has no top-level `content`).
+  const next = w.plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root.bound as Record<string, string>).itemSpacing = 'space/999'; return q; });
+  const { res } = await confirm(w, [{ def: 'search-field', plans: next }]);
+  const o = res.outcomes[0];
+  const misses = o?.misses ?? [];
+  const after = new Map(membersOf(w.set()).map((m) => [String(m.name), slotOf(m)] as const));
+  const kept = [...before].filter(([name, s]) => after.get(name) === s && after.get(name)?.type === 'INSTANCE' && String(after.get(name)?.id) === String(s?.id));
+  ok(kept.length === 84,
+    `ambiguous icon/kept: every member keeps the leading icon instance it had, same node, same id (${kept.length} of 84; first other: ${[...after].find(([nm, s]) => before.get(nm) !== s)?.[1]?.type ?? 'none'})`);
+  const fills = misses.filter((x) => x.includes('descendantFills'));
+  ok(fills.length === 0, `ambiguous icon/fills: no fill is left with no vector to paint (${fills.length}; ${fills[0] ?? ''})`);
+  const named = misses.filter((x) => x.startsWith(`leadingVisual.swapTarget -> ${ICON} (`));
+  ok(named.length === 84 && named.every((x) => x.includes('found more than one COMPONENT') && x.endsWith('the existing instance was left as it is)')),
+    `ambiguous icon/named: the ambiguity is named once per member, saying the instance was left as it is (${named.length}; ${named[0] ?? ''})`);
+}
+
 void STYLE_FONT; void BASELINE_KEY;
 console.log(`\n${failed ? `❌ ${failed} FAILED` : '✓ all passed'} — ${executed} assertions executed`);
 if (failed) process.exit(1);

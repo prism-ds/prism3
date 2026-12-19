@@ -59,9 +59,9 @@ Do not place this on its own as a form control. It is the box Checkbox.Row nests
 
 - **Keyboard:** None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host's :focus-visible state.
 - **Focus:** The nested focus ring surrounds the square on :focus-visible, offset so an unbroken sliver of background separates the ring from the control's own border (WCAG 1.4.11). Keyboard traversal only, never mouse or touch.
-- **Screen readers:** The visual control only — the accessible checkbox role, name and aria-checked (true/false/mixed) belong to the host input the Row wires. A standalone use must supply role and name itself.
+- **Screen readers:** The visual control only — the accessible checkbox role, name and checked state (the native checked and indeterminate properties) belong to the host input the Row wires. A standalone use must supply role and name itself.
 
-  When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; aria-checked="mixed" carries it, and the host sets it. The danger border at status=error is never the only signal: the host sets aria-invalid (on the row for a standalone choice, on the group for a set) and its message names the error.
+  When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: the host sets aria-invalid (on the row for a standalone choice, on the group for a set) and its message names the error.
 
 ### WCAG
 
@@ -100,7 +100,7 @@ The atom has no copy of its own; all label, description and error text belongs t
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `checked` | boolean | — | no | The filled/checked appearance. Driven by the host row from the group's value array — a bare Checkbox.Control is styled by the coordinate, not wired to state here. |
-| `indeterminate` | boolean | `false` | no | The mixed appearance — the dash glyph. Presentational, for parent/child select-all hierarchy, never a third value a user clicks to; the host carries aria-checked="mixed". |
+| `indeterminate` | boolean | `false` | no | The mixed appearance — the dash glyph. Presentational, for parent/child select-all hierarchy, never a third value a user clicks to; the host sets the input's indeterminate property. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the control square (both axes from one key, square by construction), its corner and its glyph. The host row passes its own size through by follow, so the nested control tracks the row. |
 | `disabled` | boolean | `false` | no | The disabled skin — a contrast-exempt fill/border/glyph treatment. Set on the host, followed here. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The validation status. error draws the danger border on the box at every interaction state; default is neutral. Set by the host row, or by the group around it, and followed here. |

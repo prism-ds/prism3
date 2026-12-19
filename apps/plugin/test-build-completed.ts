@@ -1348,6 +1348,29 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
     `#4185 causes/misses: the miss line itself is in the file's run log, where a maintainer reads it (${JSON.stringify(tagProblems).slice(0, 300)})`);
 }
 
+// #3386 (owner decision A, 2026-11-17): A SET BUILT FIRST WITH MISSES MAKES THE RUN A WARNING. Tag Group nests Tag, and
+// Tag misses its label style in this file (the arm above), while Tag Group binds only its gap, which the file holds. Tag
+// is taken off its page first, so the build makes it again, as the set it builds first. The run reads ⚠ and names Tag as
+// built with problems, as the agent link's `activity` already did. Literal words, typed here. Mutation: the dependency's
+// misses left out of `ok` (main.ts) → `#3386 dep misses/verdict`, `/cause`.
+{
+  const at = pages.find((p) => p.children.some((n) => n.type === 'COMPONENT_SET' && n.name === 'tag'));
+  if (at) at.children.splice(at.children.findIndex((n) => n.type === 'COMPONENT_SET' && n.name === 'tag'), 1);
+  // A set carries a key, as Figma's does: without one, Tag Group's slot cannot prefer Tag and that is a miss of its own.
+  const find = root.findAllWithCriteria as (c?: { types?: string[] }) => Node[];
+  root.findAllWithCriteria = (c?: { types?: string[] }) => find(c).map((n) => { if (n.type === 'COMPONENT_SET' && !n.key) n.key = `SK:${String(n.name)}`; return n; });
+  const r = await build('tag-group');
+  root.findAllWithCriteria = find;
+  const own = r?.causes?.find((c: any) => c.subject === 'tag-group');
+  const dep = r?.causes?.find((c: any) => c.subject === 'tag');
+  ok(!!at && JSON.stringify(r?.alsoBuilt) === '["tag"]' && !own,
+    `#3386 dep misses/premise: Tag Group builds Tag first, and is clean itself (${JSON.stringify({ alsoBuilt: r?.alsoBuilt, own, lines: r?.lines })})`);
+  ok(r?.ok === false && r?.completed === true && String(r?.headline).startsWith('⚠ '),
+    `#3386 dep misses/verdict: the run is a warning, not ✓ (${JSON.stringify({ ok: r?.ok, headline: r?.headline })})`);
+  ok(dep?.kind === 'warn' && dep.what === 'built with problems' && (dep.reasons as string[]).length === 1 && /^⚠ \d+ bindings? Prism3 couldn't make\.$/.test(dep.reasons[0]),
+    `#3386 dep misses/cause: Tag, built first, is named as built with problems, its misses counted in one line (${JSON.stringify(dep)})`);
+}
+
 // #3326 PR 1 review S2: THE INVARIANT, over every verdict this suite's runs posted. A verdict that is not ok says why: at
 // least one cause, each subject an engine def id, or null for the run's own cause. Mutations: any of the build's or the
 // Update's causes dropped → `causes/every verdict`.

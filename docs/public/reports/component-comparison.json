@@ -2054,6 +2054,9 @@
           "name": "aria-label"
         },
         {
+          "name": "aria-labelledby"
+        },
+        {
           "name": "onClick"
         },
         {
@@ -2148,6 +2151,9 @@
           "name": "aria-label"
         },
         {
+          "name": "aria-labelledby"
+        },
+        {
           "name": "onClick"
         },
         {
@@ -2240,6 +2246,9 @@
         },
         {
           "name": "aria-label"
+        },
+        {
+          "name": "aria-labelledby"
         },
         {
           "name": "onClick"
@@ -2564,6 +2573,9 @@
           "name": "aria-label"
         },
         {
+          "name": "aria-labelledby"
+        },
+        {
           "name": "onClick"
         },
         {
@@ -2678,6 +2690,9 @@
           "name": "aria-label"
         },
         {
+          "name": "aria-labelledby"
+        },
+        {
           "name": "onClick"
         },
         {
@@ -2790,6 +2805,9 @@
         },
         {
           "name": "aria-label"
+        },
+        {
+          "name": "aria-labelledby"
         },
         {
           "name": "onClick"
@@ -6108,6 +6126,9 @@
           "name": "aria-label"
         },
         {
+          "name": "aria-labelledby"
+        },
+        {
           "name": "selected",
           "default": false
         },
@@ -7951,6 +7972,29 @@
       },
       {
         "id": "toggle-button"
+      },
+      {
+        "id": "toggle-icon-button"
+      }
+    ],
+    "aria-labelledby": [
+      {
+        "id": "flush-icon-button"
+      },
+      {
+        "id": "flush-icon-button-destructive"
+      },
+      {
+        "id": "flush-icon-button-neutral"
+      },
+      {
+        "id": "icon-button"
+      },
+      {
+        "id": "icon-button-destructive"
+      },
+      {
+        "id": "icon-button-neutral"
       },
       {
         "id": "toggle-icon-button"

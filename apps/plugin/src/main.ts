@@ -1256,17 +1256,22 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // comes out of an expression that does not mention the new field.
       // #3326 PR 1 (Q3326.1 A): why the build is not clean, by the rule its `ok` reads: a miss that is not a skipped or
       // stale member, the stale note once, or no set at all. The template line's causes join in `withTemplateWarning`.
-      const ok = r.set !== null && r.misses.length === r.skipped;
-      const buildCauses = ok ? [] : r.set === null
+      // #3386 (owner decision A, 2026-11-17): a set built first with misses makes the run a warning too, and is a cause of
+      // its own, as the agent link's `activity` below already lists it. Its count joins the headline's.
+      const depMissed = alsoBuilt.filter((d) => d.misses > 0);
+      const own = r.set !== null && r.misses.length === r.skipped;
+      const ok = own && !depMissed.length;
+      const buildCauses = [...(own ? [] : r.set === null
         ? [cause('bad', def.id, CAUSE_WHAT.failed, [head[0], ...(missNote ? [missNote] : [])])]
-        : [cause('warn', def.id, CAUSE_WHAT.built, [...(missNote ? [missNote] : []), ...(r.stale && staleItem ? [staleItem] : [])])];
+        : [cause('warn', def.id, CAUSE_WHAT.built, [...(missNote ? [missNote] : []), ...(r.stale && staleItem ? [staleItem] : [])])]),
+        ...depMissed.map((d) => cause('warn', d.id, CAUSE_WHAT.built, [missesLine(d.misses)]))];
       // A missing furniture template makes the run a warning (Q284.3 A, `withTemplateWarning`); a missing `_Doc-block` is
       // the run's note, with the fix that works on this file (#3467 Q2 A, Q5 A; `fix` is read before the settle, above).
       postVerdict(withTemplateWarning({
         type: 'component-result' as const,
         ok,
         completed: r.set !== null,
-        headline: componentHeadline(r.added, r.skipped, r.misses.length - r.skipped - r.stale, r.stale, r.refsRelinked),
+        headline: componentHeadline(r.added, r.skipped, r.misses.length - r.skipped - r.stale + depMissed.reduce((n, d) => n + d.misses, 0), r.stale, r.refsRelinked),
         ...fromClauses([
           ...head.map((x) => [', ', x] as const), [', ', missNote], ['. ', staleItem],
           ['. ', alsoBuiltItem(alsoBuilt)], ['. ', builtDocBlockItem(docBlock)], ...pageHeaderItems(headers).map((x) => ['. ', x] as const),
@@ -1717,10 +1722,29 @@ const nowYielding = async (now: (def: string) => LedgerEntry | null, ids: readon
 const queueRoot = (): QueueRoot => figma.root as unknown as QueueRoot;
 const queueable = (id: string): boolean => componentDefs.some((d) => d.id === id && !!d.figmaProperties);
 const queuedFor = (present: readonly string[]): string[] => visibleOf(readQueue(queueRoot()), queueable, present);
+/** #4541 (owner decision 2026-12-17: refuse): Documentation's save and the add queue write the file root, so while a run
+ *  holds the file (`guard`, any write, the panel's or an agent's) they are refused and write nothing. The words are the
+ *  busy refusal's (`busyMessage`), naming the run that holds the file. The panel hears them as a host notice, since its
+ *  control goes back to the file's record with the answer; an agent's command fails with them. `null`: nothing holds it.
+ *  Not `guarded`: neither write takes the hold itself, so neither is refused behind the other or announced as a run. */
+const refusedWhileHeld = (sink: ActionSink): string | null => {
+  const held = guard.held();
+  if (!held) return null;
+  const message = busyMessage(held);
+  if (sink === uiSink) { try { figma.notify(message); } catch { /* a host without notices: the control still goes back */ } }
+  return message;
+};
 /** The panel's queue write: set or clear `ids`' keys, then clear the keys a read leaves out (the sets the file holds,
- *  the defs the engine no longer builds), and answer with the queue. It writes no layer, so it saves no version and is
- *  never guarded: a box ticked during a run is kept. An Update file run ends with one carrying no ids. */
+ *  the defs the engine no longer builds), and answer with the queue. It writes no layer, so it saves no version. While a
+ *  run holds the file it is refused (#4541, `refusedWhileHeld`): the answer is the queue as the file holds it, so a box
+ *  ticked during a run goes back. An Update file run ends with one carrying no ids. */
 const addQueue = async (ids: readonly string[], on: boolean, add = false, sink: ActionSink = uiSink): Promise<void> => {
+  const busy = refusedWhileHeld(sink);
+  if (busy) {
+    // No page read behind the run: the sets as last read, else none (a run drops the cache, so this is the queue as kept).
+    sink.post({ type: 'add-queue', ok: false, queued: queuedFor(presentCache ?? []), error: busy });
+    return;
+  }
   let error: string | undefined;
   // #4940: a Components add, kept, is confirmed by the add notice: "again" when the file's queue already held every set it
   // names, else "new" (#4926's rule: new means the queue changed). Read before the write; a refused write shows none.
@@ -2870,10 +2894,18 @@ const setUpdatesOff = async (def: string, off: boolean, sink: ActionSink): Promi
 const setUpdatesOffGuarded = guarded('build-components', setUpdatesOff);
 
 /** #2909 (Q2909.23 A): Documentation's save, kept in the file (`doc-settings-save`), answered through `sink`: the panel's
- *  channel, or an agent's `panels-add` or `style-guide-select` (#4994 PR B), whose verdict the answer is. Never guarded.
+ *  channel, or an agent's `panels-add` or `style-guide-select` (#4994 PR B), whose verdict the answer is. Refused while a
+ *  run holds the file (#4541, `refusedWhileHeld`): nothing is saved and the answer is the record the file holds. The
+ *  panel's answer carries no `error`, which Docs would show as "Couldn't save … Check you can edit this file", since the
+ *  host notice says why; an agent's is `ok: false` with the busy words, so its command fails with them.
  *  #4809 review must-fix 1: never lowering the added state (`saveDocSettings`): Docs saves its whole record on a Cover or
  *  Style guides change, and may still hold "not added" for a file whose first read has not yet decided it. */
 const saveDocs = (settings: unknown, add: AddKind | undefined, sink: ActionSink): void => {
+  const busy = refusedWhileHeld(sink);
+  if (busy) {
+    sink.post(sink === uiSink ? { type: 'doc-settings', settings: docSettingsNow() } : { type: 'doc-settings', ok: false, settings: docSettingsNow(), error: busy });
+    return;
+  }
   try {
     sink.post({ type: 'doc-settings', settings: saveDocSettings(figma.root, settings, legacyHasPanels ?? false) });
     // #4864: a Docs add, kept, is confirmed by the add notice; View updates opens Update file. One at a time.
@@ -2958,7 +2990,7 @@ export const ACTIONS: AgentActions = {
   updateFile: guarded('build-components', updateFile),
   // #4994 PR B: the panel's own writes, for the agent's commands of the same names.
   updatesOff: setUpdatesOffGuarded,
-  // Never guarded, as the panel's: neither writes a layer.
+  // Not `guarded`, as the panel's: none writes a layer or takes the hold; each is refused while a run holds the file (#4541).
   addQueue: agentAddQueue,
   panelsAdd,
   styleGuideSelect,
@@ -3199,7 +3231,7 @@ onUiMessage((msg: UiToMain) => {
       void fileDue(msg.input, msg.seq);
       return;
     case 'add-queue':
-      // #3129 Q833 A: Components' boxes and Update file's Remove, Remove all and Add all. Writes no layer: never guarded.
+      // #3129 Q833 A: Components' boxes and Update file's Remove, Remove all and Add all. Writes no layer and takes no hold; refused while a run holds the file (#4541).
       // #4940: `add` marks Components' own adds, which the add notice confirms.
       void addQueue(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], msg.on === true, msg.add === true, uiSink);
       return;
@@ -3268,7 +3300,7 @@ onUiMessage((msg: UiToMain) => {
       void ACTIONS.drawSpecs(undefined, 'page', uiSink);
       return;
     case 'doc-settings-save':
-      // #2909 (Q2909.23 A): Documentation's settings, kept in the file. A read of nothing else; never guarded.
+      // #2909 (Q2909.23 A): Documentation's settings, kept in the file. Takes no hold; refused while a run holds the file (#4541).
       saveDocs(msg.settings, msg.add, uiSink);
       return;
     case 'apply-theme':

@@ -61,12 +61,12 @@ Use for a self-evident action where space is tight and a text label would be red
 - **Focus:** Same offset `:focus-visible` ring as Button; retained through pending/inactive.
 - **Screen readers:** button (native `<button>`)
 
-  aria-label is the accessible name (required). If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region ("Saving…"), and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron).
+  The accessible name is required, from exactly one source: aria-label, or aria-labelledby pointing at a Tooltip in label mode, never both, so the name is announced once. If it triggers a menu, add aria-haspopup + aria-expanded; aria-pressed only if it is a toggle. While isPending, set aria-busy, keep it focusable, and announce the busy state through a polite live region ("Saving…"), and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement). Do not put a tooltip on a natively-disabled icon button (unreachable) — use isInactive so the reason stays reachable. Under RTL, only a directional glyph flips (a back chevron).
 
 ### WCAG
 
 - 4.1.2 Name/Role/Value (the mandatory accessible name)
-- 2.5.3 Label in Name (a visible tooltip and the aria-label carry the same words)
+- 2.5.3 Label in Name (a visible tooltip and the accessible name carry the same words)
 - 1.4.11 Non-text Contrast (focus ring at 3:1, and the icon glyph itself at 3:1 against its background)
 - 2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed, kept through pending and inactive)
 - 2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge, so a sliver of background separates it from the fill)
@@ -82,9 +82,9 @@ Use for a self-evident action where space is tight and a text label would be red
 
 ## Content guidelines
 
-The accessible name is a verb naming the action ("Close", "More actions"), never the glyph's shape ("X", "three dots"). A tooltip, where one is attached, shows the same words as the accessible name.
+The accessible name is a verb naming the action ("Close", "More actions"), never the glyph's shape ("X", "three dots"). A tooltip, where one is attached, shows the accessible name: in label mode it is the name, and the button carries no `aria-label`.
 
-- **Labels:** The accessible name is a verb naming the action ("Close", "Edit", "More actions") — never the icon's shape ("X", "three dots"). If a tooltip is shown, its text should match the accessible name.
+- **Labels:** The accessible name is a verb naming the action ("Close", "Edit", "More actions") — never the icon's shape ("X", "three dots"). A tooltip shows the accessible name: in label mode it is the name, through `aria-labelledby`, and the button carries no `aria-label`.
 
 ## Related components
 
@@ -104,7 +104,8 @@ The accessible name is a verb naming the action ("Close", "More actions"), never
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `icon` | slot | — | yes | The single icon. Rendered aria-hidden — the IconButton owns the name. |
-| `aria-label` | string | — | yes | Required accessible name (there is no visible text). A verb naming the action ("Close", "More actions"). Enforced at the type level — a missing name is a compile error, not a runtime warning; that requirement is the reason IconButton is a separate component. |
+| `aria-label` | string | — | one of `aria-label` or `aria-labelledby` | The accessible name when no Tooltip names the button, a verb naming the action ("Close", "More actions"). There is no visible text, so a name is required: this or aria-labelledby, never both. Enforced at the type level as a union, so a missing name is a compile error, not a runtime warning; that requirement is the reason IconButton is a separate component. |
+| `aria-labelledby` | string | — | one of `aria-label` or `aria-labelledby` | The id of a Tooltip in label mode that names the button, so the name is announced once. Set this or aria-label, never both. |
 | `onClick` | function | — | no | Action handler. Suppressed while isPending or isInactive. |
 | `type` | enum: 'button' \| 'submit' \| 'reset' | `button` | no | Defaults to 'button', as Button does — the platform default is 'submit', so an icon button inside a form (a clear-field ×, a row delete) would submit it. Set 'submit' explicitly. |
 | `appearance` | enum: 'filled' \| 'outline' \| 'ghost' | `ghost` | no | Default ghost — icon-only actions usually sit in toolbars, not as filled calls to action. The third appearance is ghost (a borderless, fill-less icon action) because an icon-only control has no text; Button keeps text. Emphasis is the appearance axis; the color is the component (IconButton / IconButton.Destructive / IconButton.Neutral). |
