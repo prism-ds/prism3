@@ -27,7 +27,12 @@ import index from '../../../docs/public/releases/index.json';
 import { CONTRACT_VERSION, ENGINE_VERSION } from '@prism3/engine';
 
 export type ReleaseItem = { class: string; area: string; kind: string; component?: string; text: string };
-export type ReleaseEntry = { version: string; from: string; date: string; counts: { breaking: number; new: number; fix: number }; items?: ReleaseItem[] };
+export type ReleaseEntry = {
+  version: string; from: string; date: string; counts: { breaking: number; new: number; fix: number }; items?: ReleaseItem[];
+  /** The new tokens' names, each the first backticked name of its item. Only the bundled index carries it (#5565,
+   *  `slim-release-index.mjs`), in place of the new-token items, which `whatChanged` reads for nothing else. */
+  newTokens?: string[];
+};
 export type ReleaseIndex = { releases: ReleaseEntry[] };
 
 /** The bundled release notes. */
@@ -80,7 +85,7 @@ export const whatChanged = (r: ReleaseEntry): string[] => {
   const breaking = items.filter((i) => i.class === 'breaking').map((i) => `Breaking: ${plain(i.text)}`);
   const sets = items.filter((i) => i.class === 'new' && i.kind === 'set-added' && i.component && !i.component.startsWith('_')).map((i) => i.component!);
   const otherNew = items.filter((i) => i.class === 'new' && i.area === 'figma' && i.kind !== 'set-added').map((i) => plain(i.text));
-  const tokens = items.filter((i) => i.class === 'new' && i.area === 'tokens').map((i) => /`([^`]+)`/.exec(i.text)?.[1] ?? '').filter(Boolean);
+  const tokens = r.newTokens ?? items.filter((i) => i.class === 'new' && i.area === 'tokens').map((i) => /`([^`]+)`/.exec(i.text)?.[1] ?? '').filter(Boolean);
   const rebuilt = items.filter((i) => i.class === 'fix' && i.kind === 'set-rebuilt' && i.component).map((i) => i.component!);
   const otherFix = items.filter((i) => i.class === 'fix' && i.kind !== 'set-rebuilt').map((i) => `Fixed: ${plain(i.text)}`);
   const prefix = sharedPrefix(tokens);

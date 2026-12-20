@@ -18,6 +18,7 @@ import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { maintainerProsePlugin } from './strip-maintainer-prose.mjs';
+import { slimReleaseIndexPlugin } from './slim-release-index.mjs';
 import { findAbsolutePaths } from './absolute-path.mjs';
 import { chromeCss } from '../studio/chrome/esbuild-plugin.mjs';
 import { NO_GIT, behindCheck, behindStamp, commitStamp, composeBuildId, releaseCheck } from './git-stamp.mjs';
@@ -237,7 +238,8 @@ const mainOpts = (id) => ({
   minifyWhitespace: release,
   // #1623 sign-off — a component def's `notes` and `codeOnly` prose are maintainer-only and stay out of
   // `dist/`; see `strip-maintainer-prose.mjs`, and `lint-bundle-prose.ts` for the check.
-  plugins: [maintainerProsePlugin],
+  // #5565: the bundled release index keeps only what `library-about.ts` and `release-summary.ts` read.
+  plugins: [maintainerProsePlugin, slimReleaseIndexPlugin],
   logLevel: 'info',
 });
 
