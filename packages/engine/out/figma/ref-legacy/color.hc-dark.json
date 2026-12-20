@@ -3583,6 +3583,28 @@
       }
     },
     {
+      "name": "refds/color/track/fill",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Control track — 3:1 on background/tertiary",
+      "value": {
+        "r": 0.33725491166114807,
+        "g": 0.364705890417099,
+        "b": 0.3843137323856354,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "refds/core/palette/neutral/600"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-track-fill)"
+      }
+    },
+    {
       "name": "refds/color/inverse/background/primary",
       "resolvedType": "COLOR",
       "scopes": [

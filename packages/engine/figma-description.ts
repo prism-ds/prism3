@@ -207,6 +207,8 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       if (k === 'placeholder') return `Form field placeholder — ${claim}`;
       return fail();
     }
+    case 'track':   // #5196: one leaf, `track.fill`
+      return `Control track — ${claim}`;
     default:
       return fail();
   }
