@@ -2299,11 +2299,12 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // THE PICK. Of the neutral steps that clear all four pairs, the one nearest the page, so the rail stays as light as it
   // can and the ink keeps the most room on it. `against` names the surface it measures lowest on;
   // the ink pair is the role's `alsoAgainst`, measured on the final colors by the sweep at the end of this function.
-  // With no step clearing all four, the lightest that clears the page ships and the sweep names the miss: warn, never block.
+  // With no step clearing all four, the lightest that clears the page ships, the track's contract fails in the sweep and
+  // the CLI exits non-zero (it blocks on any failed mode contract).
   //
   // No inverse twin: the slider is the only binder and has no inverse variant (`inverse-coverage.ts`).
   // Short names on purpose: the plugin bundle keeps identifiers, and its size budget is tight (#4233). `pickMinPass` over
-  // the steps that clear all four is the lightest of them; with none, the lightest that clears the page, and the sweep warns.
+  // the steps that clear all four is the lightest of them; with none, the lightest that clears the page, and the sweep fails the contract.
   const tMin = 3, tI = 'interactive.neutral.indicator.rest';   // the owner's 3:1, in every mode
   const tGs = [tI, 'background.primary', 'background.secondary', 'background.tertiary'].map((n) => [n, asGround(n, rgbByRole.get(n)!)] as const);
   const tOk = ramp.filter((c) => tGs.every(([, g]) => contrast(c.rgb, g) >= tMin));
