@@ -114,6 +114,14 @@ export const updateDefsOf = (t: Ticks, check: ScopeCheck, panelSets: readonly st
     // #3421 (Q39 A): a Kept edits set given Overwrite or Accept as baseline, as the check read it.
     ...keptRunOf(t, kept).filter((id) => check.sets.some((c) => c.def === id && runnable(c, t.theme)))])];
 
+/** #4809, #5006: whether the update's Usage panels wait on the template: usage panels are added (`panels`), the file has
+ *  no `_Doc-block` and lacks some of the sets it is made from (`docBlockLacks`), and the update would draw the Usage
+ *  panels group's sets (`panelDefs`). The panel's Update file then builds those sets first (`panelsFirstOf`); the
+ *  agent's `update-file` runs no sets step, so it leaves the group out and names `build-components` (owner decision,
+ *  2026-12-17). One rule, so the two cannot disagree on when. */
+export const panelsWaitOf = (f: { readonly docBlockLacks?: readonly string[] } | null, panels: boolean, panelDefs: readonly string[]): boolean =>
+  panels && panelDefs.length > 0 && !!f?.docBlockLacks?.length;
+
 /** #3137: the sets the scoped check reads as the checklist opens: the Due sets and, while ticked, the panel sets. */
 export const checkScopeOf = (due: readonly string[], t: Pick<Ticks, 'panels'> & Partial<Pick<Ticks, 'kept'>>, panelSets: readonly string[], kept: readonly string[] = []): string[] =>
   [...new Set([...due, ...(t.panels ? panelSets : []), ...(t.kept ? keptRunOf({ kept: t.kept }, kept) : [])])];
