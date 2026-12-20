@@ -1,0 +1,99 @@
+/**
+ * Start's add mode ends in the file (#5345 step 3), with no DOM: a design.md or a scan, added to the file's own brand as
+ * modes, with the fields a mode cannot hold named and a refusal shown in the engine's words.
+ *
+ *   npx tsx apps/studio/test-start-add.ts
+ *
+ * Arms (each fails by name under a mutation, listed in the PR):
+ *   design.md  a pasted brief lands as `<brand>-light` and `<brand>-dark` beside the file's own modes, the file's own untouched
+ *   scan       a scan's reviewed draft lands the same way
+ *   dropped    each field the modes can't hold is named, one row each, in the words the owner's answer fixed
+ *   refusal    the file's own brand, and a brand the engine refuses to build, come back in the engine's words and the file is unchanged
+ *   the file   the store takes the result as an edit: the brand changes, the origin stays
+ *
+ * INDEPENDENT OF THE SUBJECT (docs/34). Expected mode names, the counts and the row text are typed here from the owner's
+ * answers (Q5345.10-.12 A, 2026-12-20) and docs/47 §2.13 (`<brand>-<appearance>`); the file is a real example brand
+ * and the incoming brands are a typed brief and a real scan of the engine's fixture.
+ */
+import type { BrandInput, FileFactsReport } from '@prism3/engine';
+import { EXAMPLE_BRANDS_JSON as exampleBrands, acceptAll } from '@prism3/engine';
+import { factsPagesSnapshot, scanFileFacts, sourceFromSnapshot } from '@prism3/engine/harness';
+import * as store from './src/state/store';
+import { validateDesignMd } from './src/state/start-input';
+import { addToFile, droppedLines } from './src/state/start-add';
+import { START_COPY, pressUse, reviewOfReport } from './src/state/start-review';
+
+let executed = 0, failed = 0;
+const ok = (cond: boolean, label: string, detail?: unknown): void => {
+  executed++;
+  if (cond) { console.log(`  ✓ ${label}`); return; }
+  failed++;
+  console.error(`  ✗ ${label}${detail === undefined ? '' : `\n      got: ${JSON.stringify(detail)?.slice(0, 500)}`}`);
+};
+const file = (): BrandInput => structuredClone((exampleBrands as Record<string, BrandInput>).prism3);
+const BRIEF = '---\nid: lakeside\nname: Lakeside\nprimary: { l: 0.55, c: 0.15, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\nradiusScale: 1.5\n---\n';
+
+console.log('\n1. design.md: a pasted brief is added as modes beside the file\'s own');
+const parsed = validateDesignMd(BRIEF);
+if (!('input' in parsed)) { console.error('  ✗ the brief imports'); process.exit(1); }
+const before = file();
+const d = addToFile(before, parsed.input);
+if (!('added' in d)) { console.error(`  ✗ the add is taken (${JSON.stringify(d)})`); process.exit(1); }
+ok(JSON.stringify(d.added.modes) === '["lakeside-light","lakeside-dark"]', 'design.md: the brand lands as lakeside-light and lakeside-dark', d.added.modes);
+ok(d.added.name === 'Lakeside', 'design.md: the screen names the brand by its name', d.added.name);
+const cm = (d.added.input.customModes ?? []).map((m) => m.name);
+ok(cm.includes('lakeside-light') && cm.includes('lakeside-dark'), 'design.md: both are custom modes in the file\'s brand', cm);
+ok(JSON.stringify(d.added.input.primary) === JSON.stringify(before.primary) && d.added.input.id === 'prism3', 'design.md: the file\'s own brand is as it was (its primary, its id)');
+ok(JSON.stringify(before) === JSON.stringify(file()), 'design.md: the file passed in is not mutated');
+ok(d.added.updated.length === 0, 'design.md: a first add updates no mode');
+const again = addToFile(d.added.input, parsed.input);
+ok('added' in again && again.added.updated.length === 2 && again.added.modes.length === 2, 'design.md: adding the same brand again updates its two modes in place, never four', 'added' in again ? again.added : again);
+
+console.log('\n2. scan: a scan\'s reviewed draft is added the same way');
+const report = JSON.parse(JSON.stringify(await scanFileFacts(sourceFromSnapshot(factsPagesSnapshot())))) as FileFactsReport;
+const rv = reviewOfReport(report, 'Checkout Redesign');
+if ('error' in rv) { console.error(`  ✗ the scan is reviewed (${rv.error})`); process.exit(1); }
+const used = pressUse(acceptAll(rv.review));
+if (used.act !== 'use') { console.error(`  ✗ the draft is used (${used.act})`); process.exit(1); }
+const s = addToFile(file(), used.input);
+ok('added' in s && JSON.stringify(s.added.modes) === '["checkout-redesign-light","checkout-redesign-dark"]', 'scan: the draft lands as checkout-redesign-light and -dark', 'added' in s ? s.added.modes : s);
+const had = (file().customModes ?? []).map((m) => m.name);
+ok('added' in s && had.length > 0 && JSON.stringify((s.added.input.customModes ?? []).map((m) => m.name).slice(0, had.length)) === JSON.stringify(had) && (s.added.input.customModes ?? []).length === had.length + 2 && s.added.input.id === 'prism3', 'scan: two modes join the file\'s existing ones, which keep their place', 'added' in s ? s.added.input.customModes : s);
+
+console.log('\n3. dropped: each field the modes can\'t hold is named, with what the file kept');
+const rows = droppedLines(d.added);
+ok(rows.length > 0 && rows.length === d.added.dropped.length, 'dropped: one row per dropped field', rows);
+ok(rows.includes('name · the file\'s value'), 'dropped: a field is "‹field› · the file\'s value"', rows);
+ok(rows.some((r) => r.startsWith('shadow.tint · the file\'s tint')), 'dropped: the engine\'s own words for what was kept are shown, not shortened', rows);
+ok(START_COPY.droppedRow('x', 'the file\'s default') === 'x · the file\'s default', 'dropped: a field with no file value reads "the file\'s default"');
+ok(START_COPY.droppedTitle === "A brand's modes can't hold these, so the file kept its own:", 'dropped: the section\'s title');
+ok(!rows.some((r) => /not added|high-contrast/i.test(r)), 'dropped: only dropped fields are named; notAdded is not shown (Q5345.12 A)', rows);
+ok(START_COPY.addedLine('Lakeside', ['lakeside-light', 'lakeside-dark']) === 'Added Lakeside to this file as 2 modes: lakeside-light, lakeside-dark.', 'the result line, two modes');
+ok(START_COPY.addedLine('Lakeside', ['lakeside-light']) === 'Added Lakeside to this file as 1 mode: lakeside-light.', 'the result line, one mode, never "mode(s)"');
+
+console.log('\n4. refusal: the engine\'s own words, and the file as it was');
+const keep = file();
+const own = addToFile(keep, file());
+ok(JSON.stringify(keep) === JSON.stringify(file()), 'refusal: the file is as it was after a refusal');
+ok('refused' in own && own.refused === "'prism3' is the file's own brand, so it can't be added to it as a second brand.", 'refusal: the file\'s own brand is refused in the engine\'s words', own);
+ok(START_COPY.addRefused('why') === 'The engine refused this brand: why', 'refusal: shown behind one line of context');
+const bad = { ...parsed.input, radiusScale: -5 } as BrandInput;
+const nb = addToFile(file(), bad);
+ok('refused' in nb && nb.refused.length > 0, 'refusal: a brand the engine will not build is refused, in words', nb);
+const thrown = addToFile(file(), parsed.input, () => { throw new Error('the engine said no'); });
+ok('refused' in thrown && thrown.refused === 'the engine said no', 'refusal: a throw comes back verbatim', thrown);
+
+console.log('\n5. the file: the store takes the result as an edit');
+store.initSession(file(), { kind: 'example', id: 'prism3' });
+store.rebuild();
+const originBefore = JSON.stringify(store.provenance.origin);
+store.putInput(d.added.input);
+ok((store.brandState.customModes ?? []).some((m) => m.name === 'lakeside-light'), 'the file: the working brand now holds the new modes');
+ok(store.lastError === null, 'the file: the engine builds it, no refusal', store.lastError);
+ok(JSON.stringify(store.provenance.origin) === originBefore, 'the file: the origin stays (an edit, not a new project)');
+store.initSession(file(), { kind: 'example', id: 'prism3' });
+store.rebuild();
+ok(!(store.brandState.customModes ?? []).some((m) => m.name === 'lakeside-light'), 'the file: a refused add put nothing in (the store is untouched until put)');
+
+console.log(`\n${executed} checks, ${failed} failed`);
+process.exit(failed ? 1 : 0);

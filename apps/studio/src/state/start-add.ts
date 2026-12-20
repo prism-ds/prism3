@@ -8,6 +8,7 @@
  */
 import { addBrandAsModes, type BrandInput, type BrandModes } from '@prism3/engine';
 import { assertEngineTakes } from './engine-takes';
+import { START_COPY } from './start-review';
 
 /** What an add did, for the screen that says it. `input` is the file's brand with the new modes in. */
 export type Added = {
@@ -32,3 +33,7 @@ export const addToFile = (
   } catch (e) { return { refused: (e as Error).message }; }
   return { added: { input: r.input, name: incoming.name ?? incoming.id, modes: r.modes.map((m) => m.name), updated: r.updated, dropped: r.dropped } };
 };
+
+/** The result screen's rows for the fields the brand's modes could not hold, one line each, in the engine's order.
+ *  Empty when nothing was dropped (the screen then shows no section). */
+export const droppedLines = (a: Added): string[] => a.dropped.map((d) => START_COPY.droppedRow(d.field, d.kept));

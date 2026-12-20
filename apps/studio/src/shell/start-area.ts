@@ -33,7 +33,7 @@ import {
   BLANK_BRAND, HEX_ERROR, IMPORT_ACCEPT, importErrorText, readDesignMdFile, readHex, seedFromColor, validateDesignMd, validatePaste,
   type GuardText,
 } from '../state/start-input';
-import { addToFile, type Added } from '../state/start-add';
+import { addToFile, droppedLines, type Added } from '../state/start-add';
 import { glyph, h, hook } from './dom';
 
 /** What the Start area needs from the app around it. */
@@ -179,9 +179,9 @@ const addedScreen = (lend: StartLend, a: Added): Node[] => {
   const line = hook(h('p', 'p3-review-line', START_COPY.addedLine(a.name, a.modes)), 'start-added');
   line.setAttribute('role', 'status');
   const out: Node[] = [line];
-  if (a.dropped.length) {
+  if (droppedLines(a).length) {
     const box = hook(h('section', 'p3-review-section'), 'start-dropped');
-    box.append(h('h2', 'p3-review-sectitle', START_COPY.droppedTitle), ...a.dropped.map((d) => hook(h('p', 'p3-review-hint', START_COPY.droppedRow(d.field, d.kept)), 'start-dropped-row')));
+    box.append(h('h2', 'p3-review-sectitle', START_COPY.droppedTitle), ...droppedLines(a).map((l) => hook(h('p', 'p3-review-hint', l), 'start-dropped-row')));
     out.push(box);
   }
   const theme = btn('review-open-theme', START_COPY.themedLink, 'p3-btn p3-btn-primary');
