@@ -55,6 +55,10 @@ export type InverseGap = {
 
 export const INVERSE_GAPS: InverseGap[] = [
   {
+    paths: ['color.track.fill'],
+    reason: 'UNDECIDED, and narrow. The control track (#5196, owner 2026-12-19, family A): the slider rail\'s fill, gated on the PAGE surfaces and the page\'s neutral selection ink. Its only binder, the slider, has no inverse variant, so no band twin was emitted. A twin would be gated on `inverse.background.*` and `inverse.interactive.neutral.indicator.rest`, once a slider gains an inverse variant.',
+  },
+  {
     paths: ['color.interactive.neutral.indicator.halo.hover', 'color.interactive.neutral.indicator.halo.pressed'],
     reason: 'UNDECIDED, and narrow. The slider thumb\'s halo (#5185, owner Option A, 2026-12-09): the disc\'s ink at an opacity step, on the PAGE ground. Its only binder, the slider thumb, has no inverse variant, so no band twin was emitted. A twin would be `inverse.interactive.neutral.indicator.rest` at the same steps, once a slider gains an inverse variant.',
   },

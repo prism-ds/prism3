@@ -529,6 +529,12 @@ brand inks are off by default, so no client developer receives twenty colors no 
   color carries meaning, or `text.tertiary` where it only needs to recede. An override aimed at a subtle ink while the
   input is off is refused rather than dropped, so a brand cannot lose one without a word.
 
+### Additions since 18.0.0 (MINOR)
+
+| `CONTRACT_VERSION` | PR | guaranteed paths added |
+|---|---|---|
+| 18.1.0 | #5196 (owner decision 2026-12-19, family A, one name) | `color.track.fill`, the control track: the slider rail's fill in a new `track` group built like `field`, 3:1 on every `background.*` step and under the neutral selection ink at rest. 1 path |
+
 ## Deprecations
 
 `DEPRECATIONS` in `version.ts` maps a retired path to its replacement and the `CONTRACT_VERSION`

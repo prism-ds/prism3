@@ -51,9 +51,10 @@ const ok = (cond: boolean, label: string): void => {
 // page and the band (`subtle-fill.hover`, 4.5:1 for the control's ink on it), so each mode gates 229.
 // 1045 since #5185 slice B: subtle inks are off by default, so the twenty gated `(inverse.)text|icon.<status>-subtle`
 // roles leave every mode: 229 − 20 = 209 per mode, 5 × 209 = 1045. 1254 since #4472: Brand B is a brand, with a light
-// and a dark mode, so six modes, 6 × 209 = 1254.
-const PRISM3_TOTAL = 1254;
-const PRISM3_PER_MODE = 209;
+// and a dark mode, so six modes, 6 × 209 = 1254. 1260 since #5196: the control track `track.fill` is one more gated
+// role in every mode, 210 per mode, 6 × 210 = 1260.
+const PRISM3_TOTAL = 1260;
+const PRISM3_PER_MODE = 210;
 const PRISM3_MODES = ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'];
 
 const input = (examples as Record<string, BrandInput>).prism3;
@@ -67,7 +68,7 @@ ok(v.fail === 0 && v.modesFailing === 0, `prism3 has no role below its floor (fa
 ok(verdictOf(theme, modes) === v, 'the verdict is cached per theme (one resolve per edit)');
 
 // The copy, verbatim from concept v6.
-ok(verdictLine(v) === 'All 1254 pairs at or above floor', `the bar reads "All 1254 pairs at or above floor" — read "${verdictLine(v)}"`);
+ok(verdictLine(v) === 'All 1260 pairs at or above floor', `the bar reads "All 1260 pairs at or above floor" — read "${verdictLine(v)}"`);
 
 // A failing role is counted. The default theme's own override seam: point a text role at a pale step.
 const bad = structuredClone(input) as BrandInput;
@@ -78,7 +79,7 @@ if (badTheme) {
   const bv = verdictOf(badTheme, resolvePreview(badTheme).modes);
   const light = bv.per.find((m) => m.mode === 'light')!;
   ok(light.f >= 1 && bv.fail >= 1 && bv.modesFailing >= 1, `an override below its floor is counted as a failure (light fails ${light.f}, total fail ${bv.fail})`);
-  ok(/^\d+ of 1254 below floor, \d+ modes?$/.test(verdictLine(bv)), `the failing bar line reads "<n> of 1254 below floor, <m> mode(s)" — read "${verdictLine(bv)}"`);
+  ok(/^\d+ of 1260 below floor, \d+ modes?$/.test(verdictLine(bv)), `the failing bar line reads "<n> of 1260 below floor, <m> mode(s)" — read "${verdictLine(bv)}"`);
 }
 
 // A failing count, exactly (orchestrator review of #1923: `>= 1` let a loosened threshold, a capped
@@ -91,10 +92,10 @@ if (badTheme) {
 // 4.54:1, neutral.450 in Dark at 4.64:1, read once off the engine's resolved record), so it passes as it does
 // with no override, and the explicit icon override wins over the carry.
 // High contrast light and dark are resolved on their own and carry no override. So: 2 failures, 1 in Light
-// and 1 in Dark, 2 modes failing, out of the same 1254.
-const TWO_MODES_LINE = '2 of 1254 below floor, 2 modes';
+// and 1 in Dark, 2 modes failing, out of the same 1260.
+const TWO_MODES_LINE = '2 of 1260 below floor, 2 modes';
 // Per mode, [mode, failing, gated]: the count Health's per-mode lines read until #5095 S2 removed Health.
-const TWO_MODES_PER = [['light', 1, 209], ['dark', 1, 209], ['hc-light', 0, 209], ['hc-dark', 0, 209], ['brand-b-light', 0, 209], ['brand-b-dark', 0, 209]];
+const TWO_MODES_PER = [['light', 1, 210], ['dark', 1, 210], ['hc-light', 0, 210], ['hc-dark', 0, 210], ['brand-b-light', 0, 210], ['brand-b-dark', 0, 210]];
 const two = structuredClone(input) as BrandInput;
 two.overrides = {
   light: { 'text.secondary': { palette: 'neutral', step: '100' }, 'icon.secondary': { palette: 'neutral', step: '550' } },
@@ -114,7 +115,7 @@ if (twoTheme) {
 // below from the engine's own resolved record, never from the verdict module). Nothing else is measured
 // against `text.tertiary`, and no other mode carries an override. Its icon twin is pinned at its own derived step,
 // neutral.450 (3.18:1), for the same reason as above (#1968). So: 1 failure, in Light, 1 mode.
-const NEAR_LINE = '1 of 1254 below floor, 1 mode';
+const NEAR_LINE = '1 of 1260 below floor, 1 mode';
 const near = structuredClone(input) as BrandInput;
 near.overrides = { light: { 'text.tertiary': { palette: 'neutral', step: '400' }, 'icon.tertiary': { palette: 'neutral', step: '450' } } } as BrandInput['overrides'];
 let nearTheme;

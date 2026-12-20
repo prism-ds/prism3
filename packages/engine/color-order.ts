@@ -36,7 +36,7 @@ import { SEMANTICS } from './modes';
 /** The families in the order they read; `inverse` is last and is handled as a prefix, see `colorRoleRank`. */
 export const COLOR_FAMILY_ORDER = [
   'background', 'foreground', 'text', 'border', 'icon', 'interactive',
-  'disabled', 'scrim', 'glass', 'veil', 'field', 'inverse',
+  'disabled', 'scrim', 'glass', 'veil', 'field', 'track', 'inverse',
 ] as const;
 
 const INK_ROLES = [
@@ -69,6 +69,8 @@ const SEGMENT_ORDER: Record<string, string[][]> = {
   glass: [['surface']],
   veil: [['dark', 'light'], ['subtle', 'medium', 'strong', 'clear']],
   field: [['fill', 'border', 'placeholder'], ['rest', 'hover']],
+  // #5196: the control track, built like `field`; one leaf today.
+  track: [['fill']],
 };
 
 /** The rank of every segment of a role key, or why it has none. */

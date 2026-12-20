@@ -85,6 +85,7 @@ const SIGNAL: Record<string, string> = {
 const genMeaning = (group: string, variant: string): string => {
   if (group === 'disabled') return 'Unavailable / inactive state';
   if (group === 'field') return 'Form input / field chrome';
+  if (group === 'track') return 'Control rail chrome';
   if (variant === 'link') return 'Interactivity / navigation';
   if (variant === 'focus') return 'Keyboard focus indication';
   if (SIGNAL[variant]) return SIGNAL[variant];                                  // intent fill/text/icon/border (incl. danger)
@@ -320,6 +321,14 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
       return { when_to_use: `The resting boundary of a transparent-fill field, before focus (SC 1.4.11). ${c.text}`, avoid_when: `Do not use for the focus ring (use \`border.focus\`) or ${validation}.`, ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['field.placeholder'] };
     }
     if (variant === 'placeholder') { const c = surfaceClause(ctx, 'field.placeholder', ctx.min('field.placeholder') || 4.5); return { when_to_use: `Placeholder / hint text inside a field. The fill is transparent, so the ground behind it decides: ${c.text.replace(/^C/, 'c')}`, avoid_when: 'Do not use as a label (placeholder text disappears on input, so the field loses its name) or for the entered value (use `text.primary`).', ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['field.border.rest'] }; }
+  }
+
+  // track — a control's rail (#5196, owner 2026-12-19, family A). One role, built like `field`. It is a FILL with a
+  // boundary contract (3:1 on every page surface step) and carries the neutral selection ink at rest. Hover and pressed
+  // thumbs are momentary and carry no floor on it (owner Q3 A). It is not a pale track, and not for text.
+  if (group === 'track' && variant === 'fill') {
+    const c = surfaceClause(ctx, 'track.fill', ctx.min('track.fill') || 3);
+    return { when_to_use: `A slider's rail. Hover and pressed thumbs carry no floor on it. ${c.text}`, avoid_when: 'Not for a progress track (use `foreground.secondary`), a border, or text.', carries: ['interactive.neutral.indicator.rest'] };
   }
 
   // AI/D-2 (owner decision): the modal over the scrim is a page-polarity surface, never an inverse one. It used to

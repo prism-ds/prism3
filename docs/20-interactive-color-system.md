@@ -432,6 +432,18 @@ the existing gated families (per §15: *the field's interaction states come from
 
 *Delivered:* the four `field.*` roles (incl. the `field.border.rest`/`hover` split) + the three-def field family (`field-label`, `field-message`, `text-field`) validated against two brands + the eval-preview `input` component rebound (default / hover / focus / disabled) + gates.
 
+### The control track, `track.fill` (#5196, owner decision 2026-12-19)
+
+A rail a control's thumb rides gets its own role in a `track` group, built like `field`: page polarity, one leaf
+today. `track.fill` is a **fill** with a boundary contract: it clears **3:1 against every `background.*` step**
+(primary, secondary and tertiary), in every mode, high contrast included, and the neutral selection ink that rides it,
+`interactive.neutral.indicator.rest`, clears **3:1 on it at rest** (its `alsoAgainst`). The pick walks the neutral ramp
+away from the page and takes the first step that clears all four pairs. The Slider rail binds it; it bound
+`field.border.rest` before, a border token in a fill slot that measured 2.78–2.92:1 on `background.tertiary` in every
+light and dark mode. Hover and pressed thumbs are momentary and carry no floor on it (owner Q3 A). Progress and the
+switch Off fill stay pale (`foreground.secondary`), and the switch Off stroke stays `field.border.*`. The leaf path is
+DRAFT until the owner confirms it.
+
 ---
 
 *Cross-refs: `14` (component-data layer + calibration components), `19` (code library / delivery), `10` (Figma materialisation — the interactive family emits like any colour axis). KB: `components/button.md` (the calibration brief this redesign answers), `components/_schema.md` (§15 shape), `03 §7` (component `.ai.json`). Supersedes the ad-hoc scavenged bindings recorded as findings in `components/button.ts`.*

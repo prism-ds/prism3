@@ -14765,6 +14765,68 @@
           }
         }
       },
+      "track": {
+        "fill": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.neutral.500}",
+          "$description": "Control track — 3:1 on page surfaces and under its ink",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "pds3.core.palette.neutral.500",
+              "contrast": 3.29,
+              "against": "background.tertiary",
+              "min": 3,
+              "modes": {
+                "dark": {
+                  "$value": "{pds3.core.palette.neutral.500}",
+                  "aliasOf": "pds3.core.palette.neutral.500",
+                  "contrast": 3.49,
+                  "against": "background.tertiary",
+                  "min": 3
+                },
+                "hc-light": {
+                  "$value": "{pds3.core.palette.neutral.400}",
+                  "aliasOf": "pds3.core.palette.neutral.400",
+                  "contrast": 3.27,
+                  "against": "background.primary",
+                  "min": 3
+                },
+                "hc-dark": {
+                  "$value": "{pds3.core.palette.neutral.600}",
+                  "aliasOf": "pds3.core.palette.neutral.600",
+                  "contrast": 3.13,
+                  "against": "background.primary",
+                  "min": 3
+                },
+                "brand-b-light": {
+                  "$value": "{pds3.core.palette.neutral.500}",
+                  "aliasOf": "pds3.core.palette.neutral.500",
+                  "contrast": 3.29,
+                  "against": "background.tertiary",
+                  "min": 3
+                },
+                "brand-b-dark": {
+                  "$value": "{pds3.core.palette.neutral.500}",
+                  "aliasOf": "pds3.core.palette.neutral.500",
+                  "contrast": 3.49,
+                  "against": "background.tertiary",
+                  "min": 3
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
+        }
+      },
       "inverse": {
         "background": {
           "primary": {
