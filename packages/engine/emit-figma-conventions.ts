@@ -121,7 +121,11 @@ const variantProperties = (names: string[]): Array<{ name: string; values: strin
   return [...axes].map(([name, values]) => ({ name, values }));
 };
 
-const plansOf = new Map(componentDefs.map((d) => [d.id, figmaAnatomySet(d)]));
+/** The swap target the plugin nominates (`apps/plugin/src/main.ts`'s `SWAP_TARGET`). Projecting without one drops
+ *  every icon swap and reorders the list, so the reference would not be the property list the shell builds. */
+const SWAP_TARGET = 'placeholder';
+
+const plansOf = new Map(componentDefs.map((d) => [d.id, figmaAnatomySet(d, { swapTarget: SWAP_TARGET })]));
 
 const component = (d: (typeof componentDefs)[number]) => {
   const plans = plansOf.get(d.id)!;
