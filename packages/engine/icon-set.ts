@@ -179,11 +179,12 @@ export const ICON_SOURCES: Record<string, string> = {
   // The hamburger (owner decision Q253 A, 2026-10-12): Remix's `menu-line`, three 2px bars. `menu`, the plain noun,
   // like `home` and `search`; the owner's file was titled `menu-fill`, which in Remix is the same glyph.
   menu: 'menu-line',
-  // The breadcrumb slash (owner decision Q382 A, 2026-10-16: a separator in two looks, chevron and slash). The one
-  // glyph in the set NOT from Remix: Remix 4.9.1 has no plain slash (only `code-s-slash`, `slash-commands` and
-  // `divide`), so this file is project-authored on Remix's 24px grid, a 2px stroke like `chevron-right`'s, leaning as a
-  // typeset "/". A permanent member of the set (owner decision, 2026-10-22, on #2666): a glyph a component needs and
-  // the library lacks joins the icon set when the component is built. `icons/NOTICE.md` records the provenance.
+  // The breadcrumb slash (owner decision Q382 A, 2026-10-16: a separator in two looks, chevron and slash). Not from
+  // Remix (its record in `icons/provenance.json` says origin `project`): Remix 4.9.1 has no plain slash (only
+  // `code-s-slash`, `slash-commands` and `divide`), so this file is project-authored on Remix's 24px grid, a 2px
+  // stroke like `chevron-right`'s, leaning as a typeset "/". A permanent member of the set (owner decision, 2026-10-22, on #2666): a glyph a component needs and
+  // the library lacks joins the icon set when the component is built. `icons/provenance.json` records the provenance
+  // of every glyph, and `lint-icon-provenance.ts` holds `icons/NOTICE.md`'s non-Remix list to it.
   slash: 'slash-line',
 
   // Landed in #841 concurrently with this file's authoring; mapped here rather than left
@@ -203,7 +204,8 @@ export const ICON_SOURCES: Record<string, string> = {
   // ── placeholder ───────────────────────────────────────────────────────────────────────────────
   // The default glyph — a lettered disc shown wherever a name has not been chosen yet, so an unresolved
   // icon reads as DELIBERATELY unset rather than as a missing asset. It is a real, nameable member of the
-  // vocabulary — `icon/placeholder`, every icon swap's default — not a fallback that lives outside the set.
+  // vocabulary — `icon/placeholder`, every icon swap's default — not a fallback that lives outside the set. Drawn for
+  // this project, not from Remix: its record in `icons/provenance.json` says origin `project`.
   // It was `FPO-default-icon` ("for placement only", owner-named in #2570), the one name outside rule 8's
   // lowercase. It is also the FIRST glyph whose source declares `fill-rule="evenodd"`: the "FPO" letters are
   // knocked out of the disc, which nonzero winding would fill back in solid. That is a real, reusable pipeline
