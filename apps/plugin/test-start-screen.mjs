@@ -1954,6 +1954,34 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
     await waitStart(page, true);
     const r = await page.evaluate(() => ({ title: document.querySelector('[data-p3="review-title"]')?.textContent ?? null, hint: !!document.querySelector('[data-p3="start-add-hint"]') }));
     ok(r.title === 'Add a brand to this file' && r.hint, `#5345 step 2 plugin: Add a brand… opens Start in its add mode — ${JSON.stringify(r)}`);
+    // #5345 step 3: a design.md ends in the file. Expected text is typed here, from the owner's answers (Q5345.10-.12 A).
+    const paste = page.locator('textarea[aria-label="Paste a design.md brief"]');
+    const own = '---\nid: restored-brand\nprimary: { l: 0.55, c: 0.15, h: 262 }\nneutral: { hue: 262, chroma: 0.006 }\n---\n';
+    await hooks.fill(paste, own);
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await page.waitForTimeout(150);
+    const refused = await page.evaluate(() => document.querySelector('[data-p3="start-import-error"]')?.textContent ?? null);
+    ok(/^The engine refused this brand: 'restored-brand' is the file's own brand/.test(refused ?? ''), `#5345 step 3 plugin: the file's own brand is refused in the engine's words — "${refused}"`);
+    ok(!(await page.evaluate(() => !!document.querySelector('[data-p3="start-added"]'))), '#5345 step 3 plugin: a refusal adds nothing and shows no result');
+    const brief = '---\nid: lakeside\nname: Lakeside\nprimary: { l: 0.55, c: 0.15, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\nradiusScale: 1.5\n---\n';
+    await hooks.fill(paste, brief);
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await hooks.need(page, '[data-p3="start-added"]');
+    const done = await page.evaluate(() => ({
+      line: document.querySelector('[data-p3="start-added"]')?.textContent ?? null,
+      rows: [...document.querySelectorAll('[data-p3="start-dropped-row"]')].map((n) => n.textContent),
+      title: document.querySelector('[data-p3="start-dropped"] h2')?.textContent ?? null,
+      another: !!document.querySelector('[data-p3="start-add-another"]'),
+      theme: document.querySelector('[data-p3="review-open-theme"]')?.textContent ?? null,
+    }));
+    ok(done.line === 'Added Lakeside to this file as 2 modes: lakeside-light, lakeside-dark.', `#5345 step 3 plugin: the result names the brand and its two modes — "${done.line}"`);
+    ok(done.rows.includes("name · the file's value") && done.title === "A brand's modes can't hold these, so the file kept its own:",
+      `#5345 step 3 plugin: each dropped field is listed with what the file kept — ${JSON.stringify(done.rows.slice(0, 3))} under "${done.title}"`);
+    ok(done.another && done.theme === 'Open it in Theme', `#5345 step 3 plugin: the result offers Add another brand and Open it in Theme — ${JSON.stringify(done)}`);
+    await openMenu(page);
+    const listed = await page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-menu-brand"]')].map((n) => n.textContent));
+    ok(listed.length === 2 && /Lakeside/.test(listed[1] ?? ''), `#5345 step 3 plugin: the file's brand menu now lists the added brand second — ${JSON.stringify(listed)}`);
+    await page.keyboard.press('Escape');
     await hooks.click(page.locator('[data-p3="rail-theme"]'));
     await openMenu(page);
     await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
