@@ -4,6 +4,7 @@
     { "file": "test-start-input.ts", "floor": 103 },
     { "file": "test-start-review.ts", "floor": 26 },
     { "file": "test-palette-input.ts", "floor": 19 },
+    { "file": "test-add-a-color.ts", "floor": 20 },
     { "file": "test-export-settings.ts", "floor": 230 },
     { "file": "test-download-pacing.ts", "floor": 7 },
     { "file": "test-error-bar-line.ts", "floor": 6 },

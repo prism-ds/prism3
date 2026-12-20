@@ -24,7 +24,7 @@
 import { ACHROMATIC_C } from '@prism3/engine';
 import { brandState, lastError, rebuild, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import {
-  NO_HUE, STATUS_ROLES, addBrandColor, anchorStepFor, autoStatus, hexOf, hueName, removeBrandColor, renameBrandColor, setBrandColor,
+  NO_HUE, PIN_CAP, STATUS_ROLES, addBrandColor, addPin, pinRefusal, pinStepFor, pinsOf, removePin, setPin, anchorStepFor, autoStatus, hexOf, hueName, removeBrandColor, renameBrandColor, setBrandColor,
   neutralHueReadout, setNeutralAnchor, setNeutralChroma, setNeutralFollow, setNeutralHue, setNeutralPinned, setPrimary, setStatusColor,
   removalEffects, setStatusSource, statusSeedHex, statusSource, type StatusRole, type StatusSource,
 } from '../state/palette-input';
@@ -99,7 +99,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
 
   /** The palette an edit to `key` changes, for the Q4 trial (`preview/follow-edit.ts`). */
   const paletteOf = (key: string, name?: string): string | null =>
-    key === 'primary' ? 'primary' : key.startsWith('neutral.') ? 'neutral' : key.startsWith('status.') ? key.slice('status.'.length)
+    key === 'primary' || key === 'primaryPins' ? 'primary' : key.startsWith('neutral.') ? 'neutral' : key.startsWith('status.') ? key.slice('status.'.length)
       : key === 'brandColors' ? name ?? null : null;
   /** A lever whose last edit the engine refused before it reached the brand (a removal while a role still draws from
    *  the color, #3697 M1): the brand is untouched, and the lever says it was refused. */
@@ -115,7 +115,50 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
   const shape = (): string => JSON.stringify([
     advOpen, confirmRemove, (brandState.brandColors ?? []).map((b) => b.name), !!brandState.neutral.auto, !!brandState.neutral.anchor,
     STATUS_ROLES.map(statusSource), (brandState.brandColors ?? []).length,
+    pinsOf('primary').length, pinsOf('neutral').length, (brandState.brandColors ?? []).map((b) => pinsOf(b.name).length),
   ]);
+
+  // ── "Add a color" (#5534) ─────────────────────────────────────────────────────────────────────
+  /** A palette's extra pins: a row per pin (its color, the step it landed on, a remove button), the Add a color button
+   *  below, and the engine's refusal in its own words when it refuses the list. `key` is the lever the edit marks.
+   *  Every user-facing string here is DRAFT (#5534) until the owner sees it on screen: "Add a color" (the manifest's
+   *  label), "Step <n>" and the aria-labels. The refusal is the engine's text, unchanged. */
+  const pinList = (palette: string, key: string): { el: HTMLElement; sync: () => void } => {
+    const el = hook(h('div', 'p3-list'), 'pin-list');
+    const refusal = hook(h('div'), 'pin-refusal');
+    const rowsEl = h('div', 'p3-list');
+    const label = leverOf('primaryPins')!.label;   // DRAFT (#5534): "Add a color"
+    const add = hook(h('button', 'p3-btn p3-addrow'), 'pin-add');
+    add.type = 'button';
+    add.append(glyph('plus'), h('span', 'p3-btn-label', label));
+    add.onclick = () => edit(key, () => { addPin(palette); }, palette);
+    el.append(rowsEl, add, refusal);
+    const syncs: (() => void)[] = [];
+    pinsOf(palette).forEach((_, i) => {
+      const row = hook(h('div', 'p3-list-row'), 'pin-row');
+      const cf = colorField(`p3-pin-${palette}-${i}`, `${label} ${i + 1}`, 'pin', (v) => edit(key, () => setPin(palette, i, v), palette));
+      const rm = hook(h('button', 'p3-btn p3-btn-page p3-btn-icon'), 'pin-remove');
+      rm.type = 'button';
+      rm.setAttribute('aria-label', `Remove ${label} ${i + 1}`);   // DRAFT (#5534)
+      rm.append(glyph('x'));
+      rm.onclick = () => edit(key, () => removePin(palette, i), palette);
+      row.append(cf.el, rm);
+      rowsEl.append(row);
+      syncs.push(() => {
+        const cur = pinsOf(palette)[i];
+        if (!cur) return;
+        const at = pinStepFor(palette, i);
+        // Placed: the step it landed on. Refused: no step, and the refusal below says why.
+        cf.set(hexOf(cur), at === null ? '' : `Step ${pad(at)}`);   // DRAFT (#5534)
+      });
+    });
+    return { el, sync: () => {
+      syncs.forEach((f) => f());
+      add.disabled = pinsOf(palette).length >= PIN_CAP;
+      const why = pinRefusal(palette, lastError);
+      refusal.replaceChildren(...(why ? [hook(stateLine(why, 'warn'), 'pin-refusal-text')] : []));
+    } };
+  };
 
   // ── the rows, by their `ctl` in the page data ─────────────────────────────────────────────────
   const rows: Record<string, (keys: readonly string[]) => Drawn[]> = {
@@ -124,13 +167,17 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
       const cf = colorField('p3-primary-color', leverOf('primary')!.label, 'primary', (v) => edit('primary', () => setPrimary(v)));
       const sub = subLine('');
       b.ctl.append(cf.el, sub);
+      // #5534: the primary's extra pins, in their own "Add a color" block under it.
+      const pb = leverBlock('primaryPins');
+      const pl = pinList('primary', 'primaryPins');
+      pb.ctl.append(pl.el);
       return [{ block: b, keys: ['primary'], sync: () => {
         cf.set(hexOf(brandState.primary), oklchMeta(brandState.primary));
         const steps = theme.palettes.find((p) => p.palette === 'primary')?.steps.length ?? 0;
         const a = anchorStepFor('primary');
         setText(sub, a !== null ? `Pinned at step ${pad(a)} of the primary ramp. The other ${steps - 1} steps are derived.` : '');
         b.setState(warnLines([gamutWarning(theme.notes, 'primary')]));
-      } }];
+      } }, { block: pb, keys: ['primaryPins'], sync: pl.sync }];
     },
 
     brandColors: () => {
@@ -172,7 +219,10 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
         row.append(field, rm);
         list.append(row);
         if (confirmRemove === c.name) list.append(removeConfirm(i, c.name));
-        syncs.push(() => {
+        // #5534: each brand color takes extra pins, drawn under its row.
+        const pl = pinList(c.name, 'brandColors');
+        list.append(pl.el);
+        syncs.push(pl.sync, () => {
           const cur = brandState.brandColors?.[i];
           if (!cur) return;
           if (document.activeElement !== pick && pick.value !== hexOf(cur.oklch)) pick.value = hexOf(cur.oklch);
@@ -237,6 +287,10 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
       // #2206: pinned, the two sliders are the pinned color's readout, drawn disabled. The state line under the hue says
       // so, and it describes both, so a screen reader hears why they are unavailable and what their values are.
       if (pinned) for (const s of [hue.el, ch.el]) s.setAttribute('aria-describedby', PINNED_STATE_ID);
+      // #5534: the neutral's extra pins, in their own "Add a color" block (one neutral palette: owner decision 5).
+      const npb = leverBlock('neutral.pins');
+      const npl = pinList('neutral', 'neutral.pins');
+      npb.ctl.append(npl.el);
       return [
         { block: a, keys: ['neutral.hue'], sync: () => {
           const n = brandState.neutral;
@@ -267,6 +321,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
             : brandState.neutral.auto && brandState.primary.c < ACHROMATIC_C ? 0 : brandState.neutral.chroma;
           ch.set(c0); b.setReadout(sliderReadout(chL, c0));
         } },
+        { block: npb, keys: ['neutral.pins'], sync: npl.sync },
       ];
     },
 

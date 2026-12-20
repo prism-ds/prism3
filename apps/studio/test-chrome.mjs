@@ -2550,7 +2550,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `s12-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}.png`) });
       // Focus rings: every chrome control Tab reaches.
       // 40: the default theme's Brand B (#1729) adds its two brand colors' rows ahead of the preview header's verdict.
-      const rings = await focusRings(page, { max: 40 });
+      // 48 (#5534): and four "Add a color" buttons, one under Primary, one under each of those two colors, one under Neutrals.
+      const rings = await focusRings(page, { max: 48 });
       console.log(`    focus: ${rings.length} controls reached by Tab (lowest ring ${rings.length ? Math.min(...rings.map((r) => r.r)) : NaN}:1)`);
       const reached = new Set(rings.map((r) => r.hook));
       for (const want of FOCUS_STOPS[column]) ok(reached.has(hooks.role(want)), `${where}: Tab reaches ${want} and its ring was measured`);
@@ -2968,12 +2969,8 @@ for (const place of SEARCH_PLACES) {
   // #3553 M1 A: the tab row hides while Search is open, at every width, so the sweep closes it before the next place.
   if (place !== 'components') await hooks.click(page.locator('[data-p3="search-close"]'));
 }
-/** #5534: the levers the engine takes whose Studio control is not built yet (step 3, "Add a color"). Each is held to being
- *  drawn NOWHERE, so the step that draws one fails this sweep until its entry is deleted here. */
-const NOT_DRAWN_YET = { primaryPins: 'the Add a color control (#5534 step 3)', 'neutral.pins': 'the Add a color control (#5534 step 3)' };
 for (const l of levers) {
   const at = foundAt.get(l.key);
-  if (NOT_DRAWN_YET[l.key]) { ok(at.length === 0, `#5534: ${l.key} has no Studio control yet (${NOT_DRAWN_YET[l.key]}), so search shows it on no page; delete its NOT_DRAWN_YET entry once it is drawn (shown on ${at.length ? at.join(', ') : 'no page'})`); continue; }
   const via = SEARCH_STANDS_IN[l.key] ? ` (by ${SEARCH_STANDS_IN[l.key]}'s block, which draws its control)` : '';
   ok(at.length === 1, `#3093: searching "${l.label}" shows ${l.key}'s lever${via} on one page, its home (shown on ${at.length ? at.join(', ') : 'no page'})`);
 }
@@ -4978,6 +4975,7 @@ const PALETTES_LEVERS = [
   ['primary', '[data-p3="lever-primary"]', false], ['brandColors', '[data-p3="lever-brand-colors"]', false],
   ['neutral.hue', '[data-p3="lever-neutral-hue"]', false], ['neutral.chroma', '[data-p3="lever-neutral-chroma"]', false],
   ['neutral.anchor', '[data-p3="lever-neutral-anchor"]', false, 'pinned'],
+  ['primaryPins', '[data-p3="lever-primary-pins"]', false], ['neutral.pins', '[data-p3="lever-neutral-pins"]', false],   // #5534: Add a color
   ['status.success', '[data-p3="lever-status-success"]', true], ['status.warning', '[data-p3="lever-status-warning"]', true],
   ['status.danger', '[data-p3="lever-status-danger"]', true], ['status.info', '[data-p3="lever-status-info"]', true],
 ];
@@ -5062,6 +5060,40 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
   // The field commits one task after `change` (#2487 A2), so the refusal is waited on (bounded) before it is read.
   await page.waitForFunction((w) => document.querySelector('[data-p3="brand-color-name"]')?.value === w, was, { timeout: 5000 }).catch(() => {});
   ok(await page.locator('[data-p3="brand-color-name"]').first().inputValue() === was, `edit: renaming a brand color to "primary" is refused and the name stays "${was}"`);
+  // #5534 "Add a color": add, the cap of three, remove, and the engine's refusal shown. Every string here is DRAFT (#5534).
+  {
+    const pins = page.locator('[data-p3="lever-primary-pins"]');
+    const rowsN = () => pins.locator('[data-p3="pin-row"]').count();
+    const addBtn = pins.locator('[data-p3="pin-add"]');
+    ok(await rowsN() === 0 && await addBtn.isEnabled(), '#5534 add: a brand with no extra pins shows no pin row and an enabled Add a color');
+    await hooks.click(addBtn);
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="lever-primary-pins"] [data-p3="pin-row"]').length === 1, null, { timeout: 5000 }).catch(() => {});
+    const step1 = await pins.locator('[data-p3="pin-row"] .p3-colorfield-meta').first().textContent();
+    ok(await rowsN() === 1 && /^Step \d{3}$/.test(step1 ?? ''), `#5534 add: Add a color adds one pin row that says the step it landed on (${await rowsN()} rows, "${step1}")`);
+    await hooks.click(addBtn);
+    await hooks.click(addBtn);
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="lever-primary-pins"] [data-p3="pin-row"]').length === 3, null, { timeout: 5000 }).catch(() => {});
+    ok(await rowsN() === 3 && await addBtn.isDisabled(), `#5534 cap: three extra pins fill the palette, and Add a color is then disabled (${await rowsN()} rows, disabled ${await addBtn.isDisabled()})`);
+    await addBtn.dispatchEvent('click');   // even a click event sent to the disabled button must add nothing
+    ok(await rowsN() === 3, `#5534 cap: a click on the disabled Add a color adds no fourth pin (${await rowsN()} rows)`);
+    // A refusal: pin 2 set to the primary's opposite color, which the engine cannot place in this palette's hue.
+    const prim = await page.locator('[data-p3="primary-hex"]').inputValue();
+    const opposite = '#' + [1, 3, 5].map((i) => (255 - parseInt(prim.slice(i, i + 2), 16)).toString(16).padStart(2, '0')).join('');
+    const hexField = pins.locator('[data-p3="pin-hex"]').nth(1);
+    await hexField.fill(opposite);
+    await hexField.press('Enter');
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="lever-primary-pins"] [data-p3="pin-refusal-text"]'), null, { timeout: 5000 }).catch(() => {});
+    const why = await pins.locator('[data-p3="pin-refusal-text"]').allTextContents();
+    ok(why.length === 1 && why[0].startsWith('primary: ') && why[0].includes(opposite.toUpperCase()), `#5534 refusal: the engine's refusal of that pin is shown under the control, in its own words (${JSON.stringify(why)})`);
+    const meta2 = await pins.locator('[data-p3="pin-row"] .p3-colorfield-meta').nth(1).textContent();
+    ok(!/Step/.test(meta2 ?? ''), `#5534 refusal: a refused pin shows no step ("${meta2}")`);
+    // Put it back by removing it: the refusal goes and the cap frees.
+    await hooks.click(pins.locator('[data-p3="pin-remove"]').nth(1));
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="lever-primary-pins"] [data-p3="pin-row"]').length === 2, null, { timeout: 5000 }).catch(() => {});
+    ok(await rowsN() === 2 && await pins.locator('[data-p3="pin-refusal-text"]').count() === 0 && await addBtn.isEnabled(), `#5534 remove: removing the refused pin leaves two, clears the refusal and frees Add a color (${await rowsN()} rows)`);
+    while (await rowsN() > 0) { await hooks.click(pins.locator('[data-p3="pin-remove"]').first()); await page.waitForTimeout(50); }
+    ok(await rowsN() === 0, `#5534 remove: every pin removed leaves none (${await rowsN()})`);
+  }
   await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
   // The neutral sliders, as the legacy page had them: only a custom tint edits them. Under Follow primary the
   // chroma is read-only; with a pinned neutral both are read-only and show the anchor's own hue and chroma.
