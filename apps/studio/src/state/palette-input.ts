@@ -118,6 +118,62 @@ export const setBrandColor = (i: number, h: string): void => {
   if (bc) bc.oklch = oklchOf(h);
 };
 
+// ── extra pins: "Add a color" (#5534) ────────────────────────────────────────────────────────
+/** The most extra pins a palette takes beside its base color (owner decision, 2026-12-18). The engine refuses a fourth
+ *  (`PIN_CAP`, ramp.ts); this is the same number, held by `test-add-a-color.ts` against the engine's own refusal. */
+export const PIN_CAP = 3;
+
+/** Where a palette's extra pins live in `b`: the primary's `primaryPins`, the neutral's `neutral.pins`, a brand color's `pins`. */
+const holder = (b: BrandInput, palette: string): [Record<string, unknown> | undefined, string] =>
+  palette === 'primary' ? [b as never, 'primaryPins'] : palette === 'neutral' ? [b.neutral, 'pins'] : [b.brandColors?.find((c) => c.name === palette), 'pins'];
+const pinsIn = (b: BrandInput, palette: string): OKLCH[] | undefined => { const [o, k] = holder(b, palette); return o?.[k] as OKLCH[] | undefined; };
+/** Write them back; an empty list deletes the key, so a brand that takes none back is the brand it was (no `pins: []`). */
+const putPins = (b: BrandInput, palette: string, list: OKLCH[]): void => {
+  const [o, k] = holder(b, palette);
+  if (o) { if (list.length) o[k] = list; else delete o[k]; }
+};
+/** The working brand's extra pins for `palette`, in the order they were added. */
+export const pinsOf = (palette: string): readonly OKLCH[] => pinsIn(brandState, palette) ?? [];
+/** The step pin `i` landed on, read from the LAST-GOOD theme (like `anchorStepFor`, M-16): the ramp step whose color is the
+ *  pin's own, since the engine pins it verbatim. Null while the engine refuses the pin, or when the pin is not in the ramp. */
+export const pinStepFor = (palette: string, i: number): number | null => {
+  const pin = pinsIn(lastGoodInput, palette)?.[i], now = pinsOf(palette)[i];
+  // A pin the person has changed to one the engine refused is not the one the theme was built with: no step.
+  if (!pin || !now || hexOf(pin) !== hexOf(now)) return null;
+  const want = hexOf(pin);
+  return theme.palettes.find((p) => p.palette === palette)?.steps.find((s) => s.hex === want)?.num ?? null;
+};
+/** The steps tried, in order, for the color a new pin starts as: the ramp's own color at a step nothing is pinned near, so
+ *  adding one changes no value until the person picks. */
+const SEED_STEPS = [300, 700, 150, 850, 450, 550, 100, 800];
+/** Add an extra pin to `palette`, atomically (#3697 M1): it starts as the ramp's own color at a free step, so the engine takes
+ *  it and nothing moves. Refused (false, nothing written) at `PIN_CAP`, or when no step takes one. */
+export const addPin = (palette: string): boolean => {
+  const have = pinsOf(palette);
+  if (have.length >= PIN_CAP) return false;
+  const ramp = theme.palettes.find((p) => p.palette === palette)?.steps ?? [];
+  for (const num of SEED_STEPS) {
+    const seed = ramp.find((s) => s.num === num);
+    if (!seed) continue;
+    if (commitAtomic((b) => putPins(b, palette, [...(pinsIn(b, palette) ?? []), structuredClone(seed.oklch)])) === null) return true;
+  }
+  return false;
+};
+/** Set pin `i` from a picked hex. Like every color edit it is written live: a pin the engine refuses stays in the brand and
+ *  `lastError` says why, while the last-good theme keeps the page coherent. */
+export const setPin = (palette: string, i: number, h: string): void => {
+  const list = [...pinsOf(palette)];
+  if (i >= list.length) return;
+  list[i] = oklchOf(h);
+  putPins(brandState, palette, list);
+};
+/** Remove pin `i`. Removing one never makes the engine refuse a list it took, so it is a plain write. */
+export const removePin = (palette: string, i: number): void => putPins(brandState, palette, pinsOf(palette).filter((_, j) => j !== i));
+/** The engine's refusal of `palette`'s pins, in its own words, or null: `lastError` when it names this palette. The engine
+ *  throws `ramp: <palette>: <reason> …`; the `ramp:` prefix is the engine's, and is left off here. */
+export const pinRefusal = (palette: string, lastError: string | null): string | null =>
+  lastError !== null && lastError.startsWith(`ramp: ${palette}: `) ? lastError.slice('ramp: '.length) : null;
+
 // ── neutrals ────────────────────────────────────────────────────────────────────────────────────
 /** Follow primary (the hue tracks the primary live) or a custom tint. Leaving Follow snapshots the hue it
  *  was following, so the custom tint starts where Auto left it, with no jump. A gray primary has no hue to snapshot:
