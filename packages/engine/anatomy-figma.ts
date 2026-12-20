@@ -898,6 +898,7 @@ const resolveGlyph = (
   part: string,
   glyph: string | undefined,
   coord: VariantCoord,
+  mapped?: Record<string, string>,
 ): string | undefined => {
   if (glyph === undefined) return undefined;
   let out = glyph;
@@ -910,8 +911,10 @@ const resolveGlyph = (
     out = out.replace(`{${ph}}`, value);
   }
   // A DEPRECATED ICON NAME (#5123) resolves to the name that replaced it, with a warning, so a def written before the
-  // role rename still draws; any other name is returned as it is, for `glyphPath` to accept or refuse.
-  return resolveIconName(out);
+  // role rename still draws; any other name is returned as it is, for `glyphPath` to accept or refuse. A brand's icon
+  // map that reaches a templated name is carried on the part (`mappedGlyphs`, #2797) and applied to the filled name.
+  const named = resolveIconName(out);
+  return mapped && Object.prototype.hasOwnProperty.call(mapped, named) ? mapped[named] : named;
 };
 
 /**
@@ -2374,7 +2377,7 @@ export const figmaAnatomyPlan = (
     // Two kinds of vector stay inline: a COMPONENT-OWNED glyph (`COMPONENT_GLYPHS`, the spinner, #1670), which
     // is deliberately not in the icon set, and the `icon` def's own glyph, which IS the component instanced
     // here. `glyphPath` runs first so a name outside the vocabulary still throws with its own message.
-    const glyphName = p.kind === 'vector' ? resolveGlyph(def.id, name, p.glyph, paintCoord) : undefined;
+    const glyphName = p.kind === 'vector' ? resolveGlyph(def.id, name, p.glyph, paintCoord, p.mappedGlyphs) : undefined;
     const iconTarget = glyphName !== undefined && !componentGlyph(glyphName) && def.id !== ICON_DEF_ID && def.id !== PROVIDER_LOGO_DEF_ID
       ? (glyphPath(def.id, name, glyphName, def.brandGlyphs), iconComponentName(glyphName))
       : undefined;

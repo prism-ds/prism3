@@ -615,7 +615,7 @@ Type: color. Bound by 6 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | badge | `danger.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: danger · type: status (2 of 50) |
-| banner | `danger.icon` | dangerGlyph | tone: danger (2 of 10) |
+| banner | `danger.icon` | toneGlyph | tone: danger (2 of 10) |
 | field-message | `error.icon` | errorGlyph | status: error (1 of 4) |
 | icon | `tone.danger` | (not drawn) | — |
 | progress | `error.icon`, `error.indicator` | arcGlyph | shape: circular · status: error · type: determinate (2 of 12) |
@@ -630,7 +630,7 @@ Type: color. Bound by 3 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | badge | `info.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: info · type: status (2 of 50) |
-| banner | `info.icon` | infoGlyph | tone: info (2 of 10) |
+| banner | `info.icon` | toneGlyph | tone: info (2 of 10) |
 | icon | `tone.info` | (not drawn) | — |
 
 ### `color.icon.link.default`
@@ -710,7 +710,7 @@ Type: color. Bound by 5 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | badge | `success.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: success · type: status (2 of 50) |
-| banner | `success.icon` | successGlyph | tone: success (2 of 10) |
+| banner | `success.icon` | toneGlyph | tone: success (2 of 10) |
 | field-message | `success.icon` | successGlyph | status: success (1 of 4) |
 | icon | `tone.success` | (not drawn) | — |
 | progress | `complete.icon`, `complete.indicator` | dotGlyph | shape: linear · size: medium · status: complete · type: determinate (1 of 12) |
@@ -734,7 +734,7 @@ Type: color. Bound by 4 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | badge | `warning.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: warning · type: status (2 of 50) |
-| banner | `warning.icon` | warningGlyph | tone: warning (2 of 10) |
+| banner | `warning.icon` | toneGlyph | tone: warning (2 of 10) |
 | field-message | `warning.icon` | warningGlyph | status: warning (1 of 4) |
 | icon | `tone.warning` | (not drawn) | — |
 
@@ -2739,10 +2739,7 @@ Type: dimension. Bound by 28 component(s).
 |  |  | mask | size: small (6 of 30) |
 |  |  | organizationGlyph | shape: square · size: large · type: icon (1 of 30) |
 |  |  | personGlyph | shape: circular · size: large · type: icon (1 of 30) |
-| banner | `glyph-size` | dangerGlyph | tone: danger (2 of 10) |
-|  |  | infoGlyph | tone: info (2 of 10) |
-|  |  | successGlyph | tone: success (2 of 10) |
-|  |  | warningGlyph | tone: warning (2 of 10) |
+| banner | `glyph-size` | toneGlyph | tone: danger, info, success, warning (8 of 10) |
 | button | `size.large.icon` | leadingVisual | leading: true · size: large · state: disabled, focus-visible, hover, pressed, rest (80 of 576) |
 |  |  | spinner | size: large · state: pending (32 of 576) |
 |  |  | trailingVisual | size: large · trailing: true (88 of 576) |

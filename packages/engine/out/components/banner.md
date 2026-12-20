@@ -20,20 +20,17 @@ A message that sits in the page flow and stays until the user dismisses it or th
 Shown on the default member: tone `info`, edge `contained`.
 
 1. **Container** — The banner: the tone's tinted surface (the page color when the brand's Banner style is Outlined) with a 1px edge in the tone's border color, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.
-2. **Info glyph** (optional) — The info glyph, an i in a circle, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color.
-3. **Success glyph** (optional) — The success glyph, a check in a circle, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color.
-4. **Warning glyph** (optional) — The warning glyph, an exclamation in a triangle, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color.
-5. **Danger glyph** (optional) — The danger glyph, an exclamation in a circle, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color.
-6. **Content** — The title, the body and the action, stacked. It fills the row between the glyph and the close button.
-7. **Title box** (optional) — The title's row, padded down so its first line centers on the glyph.
-8. **Title** — The title: a short heading that names the issue. It wraps rather than truncating.
-9. **Body row** (optional) — The body sentence, and the link after its last word. When the line has no room for the link, it moves under the text.
-10. **Body text** — The body: what happened and what to do next. It wraps at the width of the banner's content.
-11. **Link** (optional) — The inline link: a Link, inline, default weight, medium, after the body's last word. Off by default, and never shown with the action.
-12. **Rich body** (optional) — The rich body: an empty slot for content a sentence cannot hold, such as a short list. Off by default; turn the body off when it is on.
-13. **Actions** (optional) — The action's row under the body, so the space above it hides with it. Off by default.
-14. **Action** — The one action, a small text button; a banner holds one action at most.
-15. **Close** (optional) — The close button, a bare close icon with no edge or fill, as on a dialog; off by default.
+2. **Tone glyph** (optional) — The tone glyph, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color. An i in a circle for info, a check in a circle for success, an exclamation in a triangle for warning and in a circle for danger.
+3. **Content** — The title, the body and the action, stacked. It fills the row between the glyph and the close button.
+4. **Title box** (optional) — The title's row, padded down so its first line centers on the glyph.
+5. **Title** — The title: a short heading that names the issue. It wraps rather than truncating.
+6. **Body row** (optional) — The body sentence, and the link after its last word. When the line has no room for the link, it moves under the text.
+7. **Body text** — The body: what happened and what to do next. It wraps at the width of the banner's content.
+8. **Link** (optional) — The inline link: a Link, inline, default weight, medium, after the body's last word. Off by default, and never shown with the action.
+9. **Rich body** (optional) — The rich body: an empty slot for content a sentence cannot hold, such as a short list. Off by default; turn the body off when it is on.
+10. **Actions** (optional) — The action's row under the body, so the space above it hides with it. Off by default.
+11. **Action** — The one action, a small text button; a banner holds one action at most.
+12. **Close** (optional) — The close button, a bare close icon with no edge or fill, as on a dialog; off by default.
 
 ## Styles
 
@@ -46,7 +43,7 @@ Shown on the default member: tone `info`, edge `contained`.
 
 Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button under a longer message, or one that does something ("Retry"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.
 
-**In RTL.** The layout mirrors: the start edge is on the right. The info, success, warning and danger glyphs do not mirror.
+**In RTL.** The layout mirrors: the start edge is on the right. The tone glyph does not mirror.
 
 ### Do
 
@@ -137,7 +134,7 @@ Generated from the plan that builds the design-file component: 10 members. Value
 | Part | Kind | In |
 | --- | --- | --- |
 | `container` | frame | every member |
-| `container/infoGlyph` | instance | tone=info |
+| `container/toneGlyph` | instance | tone=info or success or warning or danger |
 | `container/content` | frame | every member |
 | `container/content/titleBox` | frame | every member |
 | `container/content/titleBox/title` | text | every member |
@@ -148,9 +145,6 @@ Generated from the plan that builds the design-file component: 10 members. Value
 | `container/content/actions` | frame | every member |
 | `container/content/actions/action` | instance | every member |
 | `container/close` | instance | every member |
-| `container/successGlyph` | instance | tone=success |
-| `container/warningGlyph` | instance | tone=warning |
-| `container/dangerGlyph` | instance | tone=danger |
 
 ### Spacing and size
 
@@ -163,7 +157,7 @@ Keyed by `edge`, `tone`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.200` | `space.150` | — | — | `container.min` | build width 480px (literal); radius `radius.md`; stroke `border-width.hairline` |
-| `container/infoGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/toneGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/content` | — | `space.050` | — | — | — | — |
 | `container/content/titleBox` | `space.050` / — / — / — | — | — | — | — | — |
 | `container/content/bodyRow` | — | `space.050` | — | — | — | — |
@@ -175,7 +169,7 @@ Keyed by `edge`, `tone`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.200` | `space.150` | — | — | `container.min` | build width 960px (literal); radius `radius.none`; top stroke `border-width.hairline`; right stroke `border-width.none`; bottom stroke `border-width.hairline`; left stroke `border-width.none` |
-| `container/infoGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/toneGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/content` | — | `space.050` | — | — | — | — |
 | `container/content/titleBox` | `space.050` / — / — / — | — | — | — | — | — |
 | `container/content/bodyRow` | — | `space.050` | — | — | — | — |
@@ -187,7 +181,7 @@ Keyed by `edge`, `tone`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.200` | `space.150` | — | — | `container.min` | build width 480px (literal); radius `radius.md`; stroke `border-width.hairline` |
-| `container/successGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/toneGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/content` | — | `space.050` | — | — | — | — |
 | `container/content/titleBox` | `space.050` / — / — / — | — | — | — | — | — |
 | `container/content/bodyRow` | — | `space.050` | — | — | — | — |
@@ -199,7 +193,7 @@ Keyed by `edge`, `tone`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.200` | `space.150` | — | — | `container.min` | build width 960px (literal); radius `radius.none`; top stroke `border-width.hairline`; right stroke `border-width.none`; bottom stroke `border-width.hairline`; left stroke `border-width.none` |
-| `container/successGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/toneGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/content` | — | `space.050` | — | — | — | — |
 | `container/content/titleBox` | `space.050` / — / — / — | — | — | — | — | — |
 | `container/content/bodyRow` | — | `space.050` | — | — | — | — |
@@ -211,7 +205,7 @@ Keyed by `edge`, `tone`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.200` | `space.150` | — | — | `container.min` | build width 480px (literal); radius `radius.md`; stroke `border-width.hairline` |
-| `container/warningGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/toneGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/content` | — | `space.050` | — | — | — | — |
 | `container/content/titleBox` | `space.050` / — / — / — | — | — | — | — | — |
 | `container/content/bodyRow` | — | `space.050` | — | — | — | — |
@@ -223,7 +217,7 @@ Keyed by `edge`, `tone`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.200` | `space.150` | — | — | `container.min` | build width 960px (literal); radius `radius.none`; top stroke `border-width.hairline`; right stroke `border-width.none`; bottom stroke `border-width.hairline`; left stroke `border-width.none` |
-| `container/warningGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/toneGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/content` | — | `space.050` | — | — | — | — |
 | `container/content/titleBox` | `space.050` / — / — / — | — | — | — | — | — |
 | `container/content/bodyRow` | — | `space.050` | — | — | — | — |
@@ -235,7 +229,7 @@ Keyed by `edge`, `tone`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.200` | `space.150` | — | — | `container.min` | build width 480px (literal); radius `radius.md`; stroke `border-width.hairline` |
-| `container/dangerGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/toneGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/content` | — | `space.050` | — | — | — | — |
 | `container/content/titleBox` | `space.050` / — / — / — | — | — | — | — | — |
 | `container/content/bodyRow` | — | `space.050` | — | — | — | — |
@@ -247,7 +241,7 @@ Keyed by `edge`, `tone`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.200` | `space.150` | — | — | `container.min` | build width 960px (literal); radius `radius.none`; top stroke `border-width.hairline`; right stroke `border-width.none`; bottom stroke `border-width.hairline`; left stroke `border-width.none` |
-| `container/dangerGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/toneGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/content` | — | `space.050` | — | — | — | — |
 | `container/content/titleBox` | `space.050` / — / — / — | — | — | — | — | — |
 | `container/content/bodyRow` | — | `space.050` | — | — | — | — |
@@ -294,7 +288,7 @@ Keyed by `tone`, `edge`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.foreground.info-subtle` | `color.border.info` | — | — |
-| `container/infoGlyph` | — | — | — | `color.icon.info` |
+| `container/toneGlyph` | — | — | — | `color.icon.info` |
 | `container/content/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 
@@ -303,7 +297,7 @@ Keyed by `tone`, `edge`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.foreground.info-subtle` | `color.border.info` | — | — |
-| `container/infoGlyph` | — | — | — | `color.icon.info` |
+| `container/toneGlyph` | — | — | — | `color.icon.info` |
 | `container/content/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 
@@ -312,7 +306,7 @@ Keyed by `tone`, `edge`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.foreground.success-subtle` | `color.border.success` | — | — |
-| `container/successGlyph` | — | — | — | `color.icon.success` |
+| `container/toneGlyph` | — | — | — | `color.icon.success` |
 | `container/content/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 
@@ -321,7 +315,7 @@ Keyed by `tone`, `edge`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.foreground.success-subtle` | `color.border.success` | — | — |
-| `container/successGlyph` | — | — | — | `color.icon.success` |
+| `container/toneGlyph` | — | — | — | `color.icon.success` |
 | `container/content/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 
@@ -330,7 +324,7 @@ Keyed by `tone`, `edge`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.foreground.warning-subtle` | `color.border.warning` | — | — |
-| `container/warningGlyph` | — | — | — | `color.icon.warning` |
+| `container/toneGlyph` | — | — | — | `color.icon.warning` |
 | `container/content/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 
@@ -339,7 +333,7 @@ Keyed by `tone`, `edge`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.foreground.warning-subtle` | `color.border.warning` | — | — |
-| `container/warningGlyph` | — | — | — | `color.icon.warning` |
+| `container/toneGlyph` | — | — | — | `color.icon.warning` |
 | `container/content/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 
@@ -348,7 +342,7 @@ Keyed by `tone`, `edge`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.foreground.danger-subtle` | `color.border.danger` | — | — |
-| `container/dangerGlyph` | — | — | — | `color.icon.danger` |
+| `container/toneGlyph` | — | — | — | `color.icon.danger` |
 | `container/content/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 
@@ -357,7 +351,7 @@ Keyed by `tone`, `edge`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.foreground.danger-subtle` | `color.border.danger` | — | — |
-| `container/dangerGlyph` | — | — | — | `color.icon.danger` |
+| `container/toneGlyph` | — | — | — | `color.icon.danger` |
 | `container/content/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 
@@ -379,14 +373,11 @@ Keyed by `tone`, `edge`.
 
 ### Nesting and properties
 
-- `container/infoGlyph` nests `icon/status-info-solid`
+- `container/toneGlyph` holds `icon/status-info-solid`, `icon/status-success-solid`, `icon/status-warning-solid`, `icon/status-danger-solid`, by member; it is not a swap
 - `container/content/bodyRow/link` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`
 - `container/content/richBody` is a slot
 - `container/content/actions/action` nests `button` at `appearance=text, size=small, surface=default, inset=default, state=rest, leading icon=false, trailing icon=false`
 - `container/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=default, state=rest`
-- `container/successGlyph` nests `icon/status-success-solid`
-- `container/warningGlyph` nests `icon/status-warning-solid`
-- `container/dangerGlyph` nests `icon/status-danger-solid`
 
 | Property | Type | Default |
 | --- | --- | --- |

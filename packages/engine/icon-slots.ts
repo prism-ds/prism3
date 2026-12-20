@@ -23,7 +23,7 @@
  * mirrors) into `out/components/icon-slots.json`, which `emit-component-docs.ts` writes.
  */
 import type { ComponentDef, Mirror, PartDef } from './component-schema';
-import { expandKey } from './component-schema';
+import { drawnAxisValues, expandKey } from './component-schema';
 import { ICON_NAMES } from './icon-glyphs';
 import { RTL_MIRRORED_GLYPHS } from './icon-set';
 
@@ -172,7 +172,7 @@ export const iconSlotManifest = (defs: readonly ComponentDef[]): IconSlotManifes
       const base = { component: def.id, part, ...(p.mirror ? { mirror: p.mirror } : {}), ...(p.presentWhen ? { when: p.presentWhen } : {}) };
       const glyph = p.kind === 'vector' ? p.glyph : undefined;
       if (glyph !== undefined && !/^\{.+\}$/.test(glyph)) {
-        const named = expandKey(glyph, def.variants as Record<string, readonly string[]>);
+        const named = expandKey(glyph, drawnAxisValues(def.variants as Record<string, readonly string[]>, p.presentWhen));
         if (!named.every((g) => core.has(g))) continue;
         for (const g of named) use(g, def.id);
         slots[`${def.id}.${part}`] = { ...base, kind: 'drawn', glyph };

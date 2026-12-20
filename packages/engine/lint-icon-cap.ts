@@ -56,7 +56,7 @@ const SWAP_TARGET = 'icon/placeholder';
 
 /** Each kind of glyph node, represented by one named part (`<def>.<part>`): an instance, a slot, an inset instance, a
  *  density-bound instance, and the set's own glyph. */
-const MUST_MEASURE = ['icon.glyph', 'banner.dangerGlyph', 'button.leadingVisual', 'checkbox-control.glyph', 'switch-control.onGlyph', 'avatar.personGlyph'];
+const MUST_MEASURE = ['icon.glyph', 'banner.toneGlyph', 'button.leadingVisual', 'checkbox-control.glyph', 'switch-control.onGlyph', 'avatar.personGlyph'];
 
 const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
 
