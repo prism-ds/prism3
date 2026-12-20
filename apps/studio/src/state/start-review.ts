@@ -38,6 +38,9 @@ export const START_COPY = {
   examples: 'Explore an example',
   examplesHint: 'Opens in a new project. This file is not changed.',
   importMd: 'Import a design.md',
+  // #5345 step 2, the add mode (the owner's DRAFT list, comment 7795302498, A2): the title and the line under it.
+  addTitle: 'Add a brand to this file',
+  addHint: 'Read a scan or a design.md, review what was found, then add it beside the brands already here.',
   themed: 'This file already has a Prism3 theme.',
   themedLink: 'Open it in Theme',
   reading: 'Reading this file',

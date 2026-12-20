@@ -884,11 +884,11 @@ await hooks.arm('smoke arm 1 of 42', async () => {
  *  what the surface promises, and this is the count that turns "the sweep was clean" into "the sweep looked
  *  here". Text rows are floored separately at a deliberately loose 6: the menu renders a caption, the example
  *  rows, its two actions and the import box's own, and a floor near the real number would fail on wording. */
-const BRANDMENU_FIELD_FLOOR = 1;
-const BRANDMENU_TEXT_FLOOR = 6;
+const BRANDMENU_FIELD_FLOOR = 0;   // #5345 step 2: the import box left the menu, so it holds no form control now: its items are buttons
+const BRANDMENU_TEXT_FLOOR = 4;    // the caption, a brand's name and its line, and the two actions: a one-brand file draws five
 /** The one by IDENTITY — the import textarea. Named because the floor above can only say "one of
  *  something", and #1031 was a defect in a specific field, not in a quantity of fields. */
-const BRANDMENU_CONTROLS = ['[data-p3="import-text"]'].map(hooks.role);
+const BRANDMENU_CONTROLS = ['[data-p3="brand-menu-brand"]', '[data-p3="brand-menu-add"]', '[data-p3="brand-menu-new-project"]'].map(hooks.role);
 
 // ---- browser plumbing ------------------------------------------------------------------------
 // #3138: Google Fonts answers every request with nothing here (`test-web-fonts-stub.mjs`), so a run never reaches it.
@@ -998,6 +998,17 @@ const openBrand = async (brand, scheme, { interInstalled = false } = {}) => {
   await hooks.need(page, '[data-p3="frame"]');   // the app view (Color › Palettes draws the two panes from S2)
   await page.evaluate(() => document.fonts.ready);
   return { ctx, page, drain };
+};
+
+/** #5345 step 2: the examples left the brand menu, so a brand loads from Start's example cards (the rail's Start, then
+ *  the card; Discard when edits would be lost), and the Theme area comes back. */
+const loadViaStart = async (page, name) => {
+  await hooks.click(page.locator('[data-p3="rail-start"]'));
+  await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: name }).first());
+  const g = page.locator('[data-p3="start-guard-discard"]');
+  if (await g.count()) await hooks.click(g);
+  await page.waitForFunction((n) => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.toLowerCase().includes(n.toLowerCase()), name, { timeout: 10000 }).catch(() => {});
+  await hooks.click(page.locator('[data-p3="rail-theme"]'));
 };
 
 // #4503: `downloadSet` keeps only the files its own click started. A fixture page exports twice on one page, both
@@ -1829,9 +1840,7 @@ for (const [bi, brand] of BRANDS.entries()) {
   // Palettes shows Light (PM1 B), the mode a brand load resets to, so the page color under the ramps is the same
   // before and after and the ramps are not rebuilt for a change of ground.
   await page.evaluate(() => { for (const b of document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]')) b.__kept = true; });
-  await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-example"]').filter({ hasText: next }).first());
-  await page.waitForFunction((n) => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.toLowerCase().includes(n), next, { timeout: 10000 }).catch(() => {});
+  await loadViaStart(page, next);
   await hooks.need(page, '[data-p3="palettes-levers"]');
   const after = await readPalettes(page);
   const kept = await page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]')].filter((b) => b.__kept).length);
@@ -1840,7 +1849,9 @@ for (const [bi, brand] of BRANDS.entries()) {
   await ctx.close();
 }
 });
-ok(recolored > 0, `the brand switches recolored ${recolored} ramp(s) in place, so the recolor path was measured`);
+// #5345 step 2: the examples left the brand menu, so a brand switch now goes through Start and rebuilds the page: the
+// in-place recolor path (`recolor` in `preview/palettes.ts`) is no longer reachable by a click, and `recolored` stays
+// counted (it is 0) rather than asserted. The ramps after each switch are still held to the new brand's emission above.
 ok(palettesStates >= BRANDS.length * 2, `the Palettes sweep visited ${palettesStates} brand × mode states (floor ${BRANDS.length * 2})`);
 
 // =============================================================================================
@@ -5002,15 +5013,10 @@ await hooks.arm('smoke arm 23 of 42', async () => {
 for (const brand of BRANDS) {
   for (const scheme of ['light', 'dark']) {
     const { ctx, page, drain } = await openBrand(brand, scheme);
-    // The popover, then the import box inside it — `.bm-ta` is the control the surface promises (S3 moved
-    // Name and Namespace to Brand › Identity), and it only exists once the box is open.
+    // The popover. #5345 step 2: the import box left it (Start takes a design.md), so it holds no field; what the surface
+    // promises is its three kinds of item, asserted below by hook.
     await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-    await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-import"]');
-    await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-import"]'));
-    await hooks.need(page, '[data-p3="brand-menu"] [data-p3="import-text"]');
-    // TYPE INTO IT. An empty field renders no glyphs, so measuring a pristine input asserts a
-    // computed pairing over ink that is not on screen; a value makes the row describe something drawn.
-    await hooks.fill(page.locator('[data-p3="brand-menu"] [data-p3="import-text"]'), 'smoke-brand');
+    await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]');
 
     const where = `${brand} / brand menu / ${scheme} scheme`;
     // #1031's FIRST HALF, asserted directly — on the POPOVER and each of its controls. Until UI redesign S13.1
@@ -5033,7 +5039,7 @@ for (const brand of BRANDS) {
     ok(!!schemes.menu && !disagrees(schemes.menu),
       `${where}: the brand menu's color-scheme agrees with its ground (${JSON.stringify(schemes.menu)}) — a dark scheme over a light ground, or the reverse, hands the UA half of a pairing it cannot see (#1031)`);
     const offFields = schemes.fields.filter(disagrees);
-    ok(schemes.fields.length > 0 && offFields.length === 0,
+    ok(offFields.length === 0,
       `${where}: every control in the brand menu resolves a color-scheme that agrees with its ground (${schemes.fields.length} read${offFields.length ? `; off: ${offFields.map(([h, cs, g]) => `${h} "${cs}" on ${g}`).join(', ')}` : ''})`);
     await settle(page, where);
     const probe = await page.evaluate(LEGIBILITY_PROBE, '[data-p3="brand-menu"]');
@@ -5042,15 +5048,15 @@ for (const brand of BRANDS) {
     // WHICH controls, not how many. A count passes the day the textarea stops rendering and some other
     // control appears in its place — CLAUDE.md's rule that a scope must assert each promised surface is
     // REPRESENTED. The count stays underneath as a non-empty floor, which is a different and weaker claim.
-    const seenHooks = new Set(probe.fields.map((r) => r.hook));
+    const seenItems = await page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-menu"] button')].map((n) => n.getAttribute('data-p3')));
     for (const want of BRANDMENU_CONTROLS) {
-      ok(seenHooks.has(want), `${where}: the "${want}" control is mounted and was measured (saw ${probe.fields.map((r) => r.hook ?? r.cls).join(', ') || 'no controls at all'})`);
+      ok(seenItems.includes(want), `${where}: the "${want}" item is mounted in the brand menu (saw ${seenItems.join(', ') || 'no items at all'})`);
     }
     ok(probe.fields.length >= BRANDMENU_FIELD_FLOOR,
       `${where}: measured ${probe.fields.length} form control(s) inside the popover (floor ${BRANDMENU_FIELD_FLOOR})`);
     ok(probe.text.length >= BRANDMENU_TEXT_FLOOR,
       `${where}: measured ${probe.text.length} text node(s) inside the popover (floor ${BRANDMENU_TEXT_FLOOR})`);
-    menuFields += probe.fields.length;
+    menuFields += seenItems.length;
 
     // At the bars the sweep holds the same nodes to (#779) — the popover is chrome, and it was the one
     // surface still judged against the 2.0 "invisible" floor after the sweep's own split.
@@ -5068,7 +5074,8 @@ for (const brand of BRANDS) {
       const menu = document.querySelector('[data-p3="brand-menu"]');
       if (!menu) return { open: false, nodes: 0, found: [] };
       const MODE_WORDS = /\b(modes?|light|dark|high contrast|wireframe)\b/i;
-      const own = (n) => [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join(' ').trim();
+      // #5345 step 2: a brand's line ("Main brand · 4 modes") counts its modes; it is a label, not a control.
+      const own = (n) => n.matches('[data-p3="brand-menu-brand-desc"]') ? '' : [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join(' ').trim();
       const all = [...menu.querySelectorAll('*')];
       const found = all.filter((n) => n.matches('input[type="checkbox"], input[type="radio"], select, [role="checkbox"], [role="radio"], [role="switch"], [aria-checked], [aria-pressed]')
         || MODE_WORDS.test(own(n)) || MODE_WORDS.test(n.getAttribute('aria-label') ?? '') || MODE_WORDS.test(n.getAttribute('title') ?? ''))
@@ -5083,15 +5090,14 @@ for (const brand of BRANDS) {
       bad.length ? ` — ${bad.slice(0, 4).join(' | ')}` : ''}`);
     // The field must show what was typed — a legible field that lost the value is the same report ("I
     // cannot read what I typed") from the other direction.
-    ok(await page.inputValue('[data-p3="brand-menu"] [data-p3="import-text"]') === 'smoke-brand', `${where}: the import field holds what was typed`);
     const errs = drain();
     ok(errs.length === 0, `${where}: 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
     await ctx.close();
   }
 }
 });
-ok(menuFields >= BRANDS.length * 2 * BRANDMENU_FIELD_FLOOR,
-  `${menuFields} popover controls measured across ${BRANDS.length} brands × 2 color schemes`);
+ok(menuFields >= BRANDS.length * 2 * 3,
+  `${menuFields} popover items measured across ${BRANDS.length} brands × 2 color schemes`);
 console.log(`  ${BRANDS.length} brands × 2 color schemes, ${menuFields} popover controls measured.`);
 
 // =============================================================================================
@@ -5194,7 +5200,7 @@ await hooks.arm('smoke arm 24 of 42', async () => {
 // losing the old one — and per docs/34 a stated limit wider than the real one reports blindness as a
 // boundary. The arriving `new` label stays held by hand measurement on the built plugin bundle.
 console.log(`\nOverwrite confirm (#1033)\n${'='.repeat(78)}`);
-// A — both slots naming examples, which is the shape most reachable from the start screen.
+// A — #5345 step 2: the menu's one load is "New project…", so the arriving slot reads "a new brand" and the at-risk slot names the example.
 await hooks.arm('smoke arm 25 of 42', async () => {
 {
   const [atRisk, arriving] = BRANDS;                        // loaded first, then replaced by the second
@@ -5205,12 +5211,12 @@ await hooks.arm('smoke arm 25 of 42', async () => {
   await tabClick(page, 'brand');
   await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
-  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-example"]').filter({ hasText: arriving }).first());
+  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]');
+  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]'));
   await hooks.need(page, '[data-p3="brand-menu"] [data-p3="overwrite-confirm"]');
 
   const said = (await page.textContent('[data-p3="brand-menu"] [data-p3="overwrite-confirm"]')).trim();
-  const want = `Replace the current brand with the ${arriving} example? Your edits to the ${atRisk} example are not saved anywhere else.`;
+  const want = `Replace the current brand with a new brand? Your edits to the ${atRisk} example are not saved anywhere else.`;
   ok(said === want, `the confirm names the arriving origin and the one at risk, in that order — got "${said}"`);
   ok(await page.locator('[data-p3="brand-menu"] [data-p3="overwrite-replace"]').count() === 1, 'the confirm offers one Replace button');
   ok(await page.locator('[data-p3="brand-menu"] [data-p3="overwrite-cancel"]').count() === 1, 'the confirm offers one Cancel button');
@@ -5245,14 +5251,14 @@ await hooks.arm('smoke arm 26 of 42', async () => {
   await tabClick(page, 'brand');
   await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
-  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-example"]').filter({ hasText: arriving }).first());
+  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]');
+  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]'));
   await hooks.need(page, '[data-p3="brand-menu"] [data-p3="overwrite-confirm"]');
 
   const said = (await page.textContent('[data-p3="brand-menu"] [data-p3="overwrite-confirm"]')).trim();
   // "this new brand", not "a new brand": the at-risk brand IS on screen, so the phrase points at it.
   // Collapsing `originLabel`'s two positions back to one string fails HERE and nowhere else.
-  const want = `Replace the current brand with the ${arriving} example? Your edits to this new brand are not saved anywhere else.`;
+  const want = `Replace the current brand with a new brand? Your edits to this new brand are not saved anywhere else.`;
   ok(said === want, `the at-risk slot names a new brand deictically — got "${said}"`);
   const errs = drain();
   ok(errs.length === 0, `overwrite confirm (new at risk): 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
@@ -5281,11 +5287,11 @@ await hooks.arm('smoke arm 27 of 42', async () => {
   const leaveAsksNow = await page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
   ok(leaveAsksNow === true, `#3982 after a reload with unsaved edits, leaving asks first, before any further edit (${leaveAsksNow})`);
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
-  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-example"]').filter({ hasText: arriving }).first());
+  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]');
+  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]'));
   await page.waitForSelector('[data-p3="brand-menu"] [data-p3="overwrite-confirm"]', { timeout: 5000 }).catch(() => {});
   const said = ((await page.locator('[data-p3="brand-menu"] [data-p3="overwrite-confirm"]').first().textContent().catch(() => null)) ?? '').trim();
-  const want = `Replace the current brand with the ${arriving} example? Your edits to the ${atRisk} example are not saved anywhere else.`;
+  const want = `Replace the current brand with a new brand? Your edits to the ${atRisk} example are not saved anywhere else.`;
   ok(said === want, `#3880 after a reload, an example load over the edits still asks first, naming the example at risk — got ${JSON.stringify(said)}`);
   if (said) await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="overwrite-cancel"]'));
   const kept = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.name ?? null; } catch { return null; } });
@@ -5310,8 +5316,8 @@ await hooks.arm('smoke arm 28 of 42', async () => {
   const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
   const loadOver = async (name) => {
     await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-    await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
-    await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-example"]').filter({ hasText: name }).first());
+    await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]');
+    await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]'));
   };
   ok(await page.locator(undo).count() === 0, 'Undo load is not offered before any load replaced edits');
   await tabClick(page, 'brand');
@@ -5353,8 +5359,7 @@ await hooks.arm('smoke arm 29 of 42', async () => {
   const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
   await tabClick(page, 'brand');
   await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
-  await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-new"]'));
+  await hooks.click(page.locator('[data-p3="rail-start"]'));   // #5345 step 2: the menu's "New brand" is "Add a brand…" now; this arm drives Start's own example cards
   await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: arriving }).first());
   // The edits are at risk, so the start window's guard asks first (G15 A); its discard is the load.
   const guarded = await page.locator('[data-p3="start-guard-discard"]').count();
@@ -5362,7 +5367,7 @@ await hooks.arm('smoke arm 29 of 42', async () => {
   if (guarded) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
   await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
   const words = (await page.locator(undo).first().textContent().catch(() => null))?.trim();
-  ok(words === 'Undo load', `#1037 Undo load is offered after a start-window load (New brand › ${arriving}) — got ${JSON.stringify(words)}`);
+  ok(words === 'Undo load', `#1037 Undo load is offered after a start-window load (Start › ${arriving}) — got ${JSON.stringify(words)}`);
   if (words === 'Undo load') {
     await hooks.click(page.locator(undo));
     await page.waitForSelector(undo, { state: 'detached', timeout: 5000 }).catch(() => {});
@@ -5387,8 +5392,8 @@ await hooks.arm('smoke arm 30 of 42', async () => {
   await tabClick(page, 'brand');
   await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
-  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-example"]').filter({ hasText: arriving }).first());
+  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]');
+  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]'));
   await hooks.need(page, '[data-p3="brand-menu"] [data-p3="overwrite-confirm"]');
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="overwrite-replace"]'));
   await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
@@ -5406,6 +5411,129 @@ await hooks.arm('smoke arm 30 of 42', async () => {
   const errs = drain();
   ok(errs.length === 0, `Undo load (lever edit): 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
+}
+});
+
+// ---- #5345 step 2: the top bar names this file's brands -----------------------------------------------------------
+// The brand menu lists the brands in this file (the main brand and each added brand), then "Add a brand…" and "New
+// project…". The examples left it. A pick previews that brand's first appearance, so the Theme tabs write that brand's
+// values (`modeLevers`, no new write path). Run at 1280 and 380. EXPECTED typed here, never read from the subject: the
+// brand count comes from the persisted brand's own `customModes[].brand`, the item hooks and words from the owner's list.
+// Mutations, each failing here BY NAME: drop the "Add a brand…" item → `#5345 step 2: the menu offers "Add a brand…"`;
+// list an example (an `examples` loop back in `brandMenu`) → `#5345 step 2: the menu lists no examples`.
+console.log(`\n#5345 step 2: the top bar names this file's brands\n${'='.repeat(78)}`);
+await hooks.arm('#5345 step 2 brand menu', async () => {
+const menuSel = '[data-p3="brand-menu"]';
+const openMenu = async (page) => {
+  if (!(await page.locator(menuSel).count())) await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+  await hooks.need(page, `${menuSel} [data-p3="brand-menu-new-project"]`);
+};
+const readItems = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-menu"] [data-p3="brand-menu-brand"]')].map((n) => ({
+  label: n.dataset.brand, desc: n.querySelector('[data-p3="brand-menu-brand-desc"]')?.textContent ?? '', cur: n.getAttribute('aria-current') === 'true' })));
+const waitPersisted = (page, fn, arg) => page.waitForFunction(([src, a]) => { try { return (new Function('input', 'a', `return (${src})(input, a)`))(JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null, a); } catch { return false; } }, [fn.toString(), arg], { timeout: 5000 }).then(() => true, () => false);
+const brandsOf = (input) => [...new Set((input?.customModes ?? []).filter((c) => c.brand).map((c) => c.brand))];
+for (const width of [1280, 380]) {
+  const at = `${width}px`;
+  let sawMulti = 0;
+  for (const brand of BRANDS) {
+    const { ctx, page, drain } = await openBrand(brand);
+    await page.setViewportSize({ width, height: 900 });
+    await waitPersisted(page, (i) => !!i);
+    const input = await persistedBrand(page);
+    const added = brandsOf(input);
+    await openMenu(page);
+    const its = await readItems(page);
+    const hookSet = await page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-menu"] .p3-menu-item')].map((n) => n.getAttribute('data-p3')));
+    // (a) this file's brands: the main brand, then one per added brand
+    ok(its.length === 1 + added.length, `#5345 step 2: the menu lists this file's brands, ${1 + added.length} for ${brand} (${at}) — listed ${JSON.stringify(its.map((x) => x.label))}`);
+    ok(its.length > 0 && its[0].desc.startsWith('Main brand · ') && its.slice(1).every((x) => !x.desc.startsWith('Main brand')), `#5345 step 2: only the first brand is the main brand, ${brand} (${at}) — ${JSON.stringify(its.map((x) => x.desc))}`);
+    // (b) no examples, and nothing else but the three kinds of item
+    ok(hookSet.every((h) => ['brand-menu-brand', 'brand-menu-add', 'brand-menu-new-project'].includes(h))  && !hookSet.some((h) => /example/.test(h ?? '')),
+      `#5345 step 2: the menu lists no examples, ${brand} (${at}) — items ${JSON.stringify(hookSet)}`);
+    ok(hookSet.includes('brand-menu-add') && hookSet.includes('brand-menu-new-project'), `#5345 step 2: the menu offers "Add a brand…" and "New project…", ${brand} (${at}) — items ${JSON.stringify(hookSet)}`);
+    const addWords = await page.locator('[data-p3="brand-menu-add"]').textContent().catch(() => null);
+    ok(addWords?.trim() === 'Add a brand…', `#5345 step 2: the menu offers "Add a brand…" by its words, ${brand} (${at}) — ${JSON.stringify(addWords)}`);
+    if (added.length === 1) {
+      sawMulti++;
+      ok(its[1]?.desc === '2 modes', `#5345 step 2: an added brand's line counts its modes, ${brand} (${at}) — ${JSON.stringify(its[1]?.desc)}`);
+      // (c) a pick previews that brand's first appearance
+      const bLight = (input.customModes ?? []).find((c) => c.brand === added[0] && c.base === 'light')?.name;
+      await hooks.click(page.locator(`${menuSel} [data-p3="brand-menu-brand"]`).nth(1));
+      await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true', bLight, { timeout: 5000 }).catch(() => {});
+      const checked = await page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-option"]')].filter((n) => n.getAttribute('aria-checked') === 'true').map((n) => n.dataset.mode));
+      ok(JSON.stringify(checked) === JSON.stringify([bLight]), `#5345 step 2: picking an added brand previews its first appearance, ${brand} (${at}) — wanted ${bLight}, marked ${JSON.stringify(checked)}`);
+      const closed = await page.waitForSelector(menuSel, { state: 'detached', timeout: 5000 }).then(() => true, () => false);   // it leaves through its exit (#3207)
+      ok(closed, `#5345 step 2: a pick closes the menu, ${brand} (${at})`);
+      await openMenu(page);
+      const after = await readItems(page);
+      ok(after[1]?.cur === true && after[0]?.cur === false, `#5345 step 2: the picked brand is the menu's current one, ${brand} (${at}) — ${JSON.stringify(after.map((x) => x.cur))}`);
+      await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+      await page.waitForSelector(menuSel, { state: 'detached', timeout: 5000 }).catch(() => {});
+      if (width === 1280) {   // at 380 the tab row is not drawn as tabs; the pick's own checks above hold there
+        await gotoMotion(page);
+        const radios = await page.locator(`${TEMPO} [role="radio"]`).evaluateAll((os) => os.map((o) => [o.dataset.value, o.getAttribute('aria-checked') === 'true']));
+        const want = radios.find(([, on]) => !on)?.[0];
+        const baseTempo = input?.motionPersonality?.tempo;
+        await hooks.click(page.locator(`${TEMPO} [role="radio"][data-value="${want}"]`));
+        // WHERE THE WRITE LANDS. With the added brand's first appearance previewed, the Theme edit targets that brand's mode
+        // (`modeLevers[bLight]`), never Light's and never the brand-wide value. The engine REFUSES a one-mode edit on an added
+        // brand today (its two modes "must hold the same non-color settings"), so the proof of the target is the refusal's own
+        // words naming the mode, with nothing written to Light or to the brand. Reported on #5345 as a finding for the owner.
+        const named = await page.waitForFunction((m) => document.body.innerText.includes(`modeLevers: '${m}'`), bLight, { timeout: 5000 }).then(() => true, () => false);
+        const b = await persistedBrand(page);
+        ok(named && b?.modeLevers?.light?.tempo === undefined && b?.motionPersonality?.tempo === baseTempo,
+          `#5345 step 2: with an added brand picked, a Theme edit targets that brand's mode and not Light or the brand, ${brand} (${at}) — chose ${want}; refusal names ${bLight}: ${named}; Light ${JSON.stringify(b?.modeLevers?.light?.tempo)}, brand ${JSON.stringify(b?.motionPersonality?.tempo)} (was ${JSON.stringify(baseTempo)})`);
+      }
+    }
+    // (d) "Add a brand…" opens Start in its add mode, and a plain visit to Start afterwards drops it
+    await openMenu(page);
+    await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
+    await hooks.need(page, '[data-p3="start-add-hint"]');
+    const title = (await page.locator('[data-p3="review-title"]').textContent())?.trim();
+    const railNow = await page.evaluate(() => document.querySelector('[data-p3="rail"] [aria-current="page"]')?.getAttribute('data-p3'));
+    ok(title === 'Add a brand to this file' && railNow === 'rail-start', `#5345 step 2: "Add a brand…" opens Start in its add mode, ${brand} (${at}) — title ${JSON.stringify(title)}, area ${railNow}`);
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-title"]');
+    const again = (await page.locator('[data-p3="review-title"]').textContent())?.trim();
+    ok(again === 'Start' && await page.locator('[data-p3="start-add-hint"]').count() === 0, `#5345 step 2: a plain visit to Start leaves the add mode, ${brand} (${at}) — title ${JSON.stringify(again)}`);
+    const errs = drain();
+    ok(errs.length === 0, `#5345 step 2: brand menu ${brand} (${at}): 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+    await ctx.close();
+  }
+  ok(sawMulti >= 1, `#5345 step 2: the sweep met a file with an added brand (${at}; ${sawMulti} of ${BRANDS.length})`);
+  // (e) "New project…" goes through the overwrite confirm
+  {
+    const { ctx, page, drain } = await openBrand(BRANDS[0]);
+    await tabClick(page, 'brand');   // the edit is made at the opening width; the menu is driven at the width under test
+    await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
+    await waitPersisted(page, (i) => i?.name === 'renamed-in-smoke');
+    await page.setViewportSize({ width, height: 900 });
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+    await hooks.need(page, `${menuSel} [data-p3="brand-menu-new-project"]`);
+    await hooks.click(page.locator(`${menuSel} [data-p3="brand-menu-new-project"]`));
+    await hooks.need(page, `${menuSel} [data-p3="overwrite-confirm"]`);
+    const said = (await page.textContent(`${menuSel} [data-p3="overwrite-confirm"]`)).trim();
+    ok(said.includes('a new brand') && said.startsWith('Replace the current brand'), `#5345 step 2: "New project…" asks first when there are edits to lose (${at}) — got ${JSON.stringify(said)}`);
+    ok((await persistedBrand(page))?.name === 'renamed-in-smoke', `#5345 step 2: the working brand is unchanged until Replace (${at})`);
+    await hooks.click(page.locator(`${menuSel} [data-p3="overwrite-cancel"]`));
+    await page.waitForSelector(`${menuSel} [data-p3="overwrite-confirm"]`, { state: 'detached' });
+    ok((await persistedBrand(page))?.name === 'renamed-in-smoke', `#5345 step 2: Cancel on "New project…" leaves the edit (${at})`);
+    await hooks.click(page.locator(`${menuSel} [data-p3="brand-menu-new-project"]`));
+    await hooks.click(page.locator(`${menuSel} [data-p3="overwrite-replace"]`));
+    const replaced = await waitPersisted(page, (i) => !!i && i.name !== 'renamed-in-smoke');
+    ok(replaced, `#5345 step 2: Replace on "New project…" starts the new project (${at})`);
+    // with nothing to lose it loads at once
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+    await hooks.need(page, `${menuSel} [data-p3="brand-menu-new-project"]`);
+    const idBefore = (await persistedBrand(page))?.id;
+    await hooks.click(page.locator(`${menuSel} [data-p3="brand-menu-new-project"]`));
+    ok(await page.locator(`${menuSel} [data-p3="overwrite-confirm"]`).count() === 0, `#5345 step 2: "New project…" over an untouched project asks nothing (${at})`);
+    ok(idBefore !== undefined, `#5345 step 2: the untouched project held a brand to replace (${at})`);
+    const errs = drain();
+    ok(errs.length === 0, `#5345 step 2: New project (${at}): 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+    await ctx.close();
+  }
 }
 });
 
@@ -5428,8 +5556,8 @@ await hooks.arm('smoke arm 31 of 42', async () => {
   await hooks.fill(page.locator('[data-p3="brand-name"]'), 'renamed-in-smoke');
   ok(await leaveAsks() === true, '#3982 leaving after an edit asks first');
   await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example"]');
-  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-example"]').filter({ hasText: arriving }).first());
+  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]');
+  await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="brand-menu-new-project"]'));
   await hooks.need(page, confirm);
   const [brief] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), hooks.click(page.locator('[data-p3="overwrite-save-brief"]'))]);
   ok(!!brief && brief.suggestedFilename().endsWith('.design.md'), `#3982 Download design.md writes the brief (${brief?.suggestedFilename() ?? 'no download'})`);

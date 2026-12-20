@@ -101,10 +101,10 @@ Two smaller traps worth inheriting rather than rediscovering:
   (`railAreas`). Theme's pages are a tab row: <!-- tabs: row -->Brand, Color (Palettes, Surfaces & fills,
   Interactive, Contrast), Type, Shape & depth, Motion and Layout (`DOMAINS`, `THEME_TABS`). Every lever edit runs the
   engine again, and the preview redraws.
-- ✅ **The brand menu** (`src/shell/bar.ts`) switches between the example brands, starts a
-  **New brand** (which opens the Start area, where a color, a design.md, an example or a scan starts a brand), or opens **Import design.md…**. An import is parsed (`parseDesignMd`) and then
-  built (`brandTheme`) before it loads. If either refuses, the menu shows why and the working brand
-  stays as it was (`validateDesignMd`, `src/state/start-input.ts`).
+- ✅ **The brand menu** (`src/shell/bar.ts`, #5345 step 2) lists the brands in this file (the main brand, then each added brand),
+  then **Add a brand…** (opens the Start area in its add mode) and **New project…** (a blank brand, through the overwrite
+  confirm). Picking a brand previews its first appearance, so the Theme tabs write that brand's values (`modeLevers`). The
+  examples and a design.md come in through Start.
 - ✅ **Theme › Brand** holds the brand's **Identity** (name, and the namespace `root`, checked
   against `^[a-z][a-z0-9-]*$`), its **Personality**, and its **Modes**
   (`src/domains/brand.ts`). Light is always generated. Dark, High contrast light, High contrast

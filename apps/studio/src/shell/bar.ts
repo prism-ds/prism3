@@ -12,15 +12,15 @@
  * area is open) and calls the lent actions, each of which is the body the old control ran. Each action ends by telling
  * the store's `bar` topic, which this subscribes to and repaints from, as the shell repaints from every topic (plan
  * §3.10). So nothing here names a legacy repaint tier, and `test-shell-imports.ts` holds that. It cannot see inside a
- * lent body (its header says so): "+ New brand" is `main.ts`'s, and it reopens S12's start window over the studio
- * (`startReopened`, `syncStart`), leaving the brand and its origin in place until a path is chosen.
+ * lent body (its header says so): "Add a brand…" is `main.ts`'s, and it opens Start in its add mode (#5345 step 2), leaving
+ * the brand and its origin in place until a path is chosen.
  *
  * NOTHING IS LENT AS A NODE. The plugin's Pages menu, the last one, went with the old Style guide page in H12 (#2289,
  * owner PG1 A); the Figma menu, the bar's Apply Theme and its prune review went with #2998, after #2909 moved them into
  * Update file (its Clean up tab holds the prune's preview).
  *
  * KEYBOARD (the brand menu): the switcher opens it on a click, Enter, Space or Arrow Down, with focus on the current
- * example (or the first item); Arrow keys, Home and End move between its items; Escape closes it back to the switcher;
+ * brand (or the first item); Arrow keys, Home and End move between its items; Escape closes it back to the switcher;
  * Tab moves through it in order. The menu holds a form (the import box), so it is a group of controls, not a `menu`
  * role.
  *
@@ -38,13 +38,12 @@ import { afterFrame } from '../ui/next-task';
 export type BarView = {
   readonly brand: { readonly name: string; readonly hex: string };
   readonly menuOpen: boolean;
-  readonly examples: readonly { readonly name: string; readonly label: string; readonly hex: string; readonly current: boolean; readonly desc: string }[];
-  /** A load waiting on the overwrite confirm (#160, #722, #1033): beneath the examples for an example, in place of
-   *  the import box for an import. `text` is `main.ts`'s sentence, which names both origins. */
-  readonly confirm: { readonly at: 'example' | 'import'; readonly text: string } | null;
-  readonly importOpen: boolean;
-  readonly importText: string;
-  readonly importErr: string | null;
+  /** #5345 step 2: the brands in this file (the main brand, then each added brand), `current` the one the previewed mode
+   *  belongs to. Empty on an empty file (no brand has been chosen yet), which lists none and offers no "Add a brand…". */
+  readonly brands: readonly { readonly key: string; readonly label: string; readonly hex: string; readonly current: boolean; readonly desc: string }[];
+  /** A "New project…" waiting on the overwrite confirm (#160, #722, #1033), beneath that item. `text` is `main.ts`'s sentence,
+   *  which names both origins. */
+  readonly confirm: { readonly text: string } | null;
   /** Whether the Export area's content is drawn: while the area is open (`main.ts`). */
   readonly exportOpen: boolean;
   /** #2879: a home shows in place of the studio (`shell/home.ts`). The bar then names it, the library's name with its
@@ -85,13 +84,12 @@ export type ExportView = {
 export type BarActions = {
   readonly toggleMenu: () => void;
   readonly closeMenu: () => void;
-  readonly example: (name: string) => void;
-  readonly newBrand: () => void;
-  readonly toggleImport: () => void;
-  /** The paste, kept across repaints (M-17). Tells no topic: a keystroke redraws nothing. */
-  readonly importText: (text: string) => void;
-  readonly importLoad: (text: string) => void;
-  readonly importFile: (file: File) => void;
+  /** #5345 step 2: preview a brand of this file, at its first appearance (`key` is that mode). */
+  readonly brand: (key: string) => void;
+  /** "Add a brand…": opens Start in its add mode. */
+  readonly addBrand: () => void;
+  /** "New project…": replaces what is open, through the overwrite confirm. */
+  readonly newProject: () => void;
   readonly replace: () => void;
   readonly cancelReplace: () => void;
   /** #3982: the confirm's downloads, the Export area's design.md and token set. Neither closes the confirm. */
@@ -112,8 +110,6 @@ export type BarLend = {
   readonly read: () => BarView;
   readonly exportView: () => ExportView;
   readonly act: BarActions;
-  /** The design.md import's accepted file types. */
-  readonly importAccept: string;
 };
 
 /** The shell's nodes the bar places, the same nodes every time. */
@@ -228,18 +224,15 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     // reset. The import text is left out of the key: typing stores it without a repaint, so the box already shows it,
     // and a text set from elsewhere (an uploaded file) is written into the box in place.
     const ev = v.exportOpen ? lend.exportView() : null;
-    const key = ev ? JSON.stringify([ev, v.importOpen, v.importErr, v.confirm]) : '';
+    const key = ev ? JSON.stringify([ev, v.confirm]) : '';
     if (!ev) { expNode = null; expKey = ''; }
     else if (!expNode || key !== expKey) { expNode = exportPage(ev, v); expKey = key; }
-    else {
-      const ta = expNode.querySelector<HTMLTextAreaElement>('[data-p3="import-text"]');
-      if (ta && ta.value !== v.importText) ta.value = v.importText;
-    }
+    // (No text sets from elsewhere since the menu's import box went with #5345 step 2.)
     // #2909: Export is an area: its content is drawn into the area's page.
     const page = expNode ? [expNode] : [];
     if (page.length !== placed.exportPage.children.length || page.some((n, i) => placed.exportPage.children[i] !== n)) placed.exportPage.replaceChildren(...page);
 
-    // Focus: the menu, back on the control that had it, or, as the menu opens, on its current example.
+    // Focus: the menu, back on the control that had it, or, as the menu opens, on its current brand.
     const justOpened = v.menuOpen && !wasOpen;
     wasOpen = v.menuOpen;
     if (justOpened) {
@@ -258,40 +251,41 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     const menu = hook(h('div', 'p3-menu p3-brandmenu'), 'brand-menu');
     menu.id = 'p3-brand-menu';
     // No Modes section (owner decision 2026-10-01, #1943): Brand › Modes is the one place modes are edited.
-    menu.append(h('div', 'p3-menu-cap', 'Examples'));
-    for (const ex of v.examples) {
-      const b = hook(h('button', 'p3-menu-item'), 'brand-menu-example');
-      b.type = 'button';
-      if (ex.current) b.setAttribute('aria-current', 'true');
-      b.dataset.example = ex.name;
-      const s = h('span', 'p3-swatch p3-swatch-sm');
-      const d = h('span');
-      d.setAttribute('data-content', '');
-      d.style.background = ex.hex;
-      s.append(d);
-      // #3977: the example's few words under its name, muted, in the item's own label block.
-      const label = h('span', 'p3-menu-twoline');
-      // #4191 T3 A: the brand's name; `name` stays the example's id
-      label.append(h('span', 'p3-menu-label', ex.label), hook(h('span', 'p3-menu-desc', ex.desc), 'brand-menu-example-desc'));
-      b.append(s, label);
-      b.onclick = () => act.example(ex.name);
-      menu.append(b);
+    // #5345 step 2: this file's brands, then "Add a brand…" and "New project…". The examples left the menu (Start opens one as
+    // a new project), and so did the design.md import (Start takes it). Every word here is the owner's DRAFT list (comment 7795302498).
+    if (v.brands.length) {
+      menu.append(h('div', 'p3-menu-cap', 'Brands in this file'));
+      for (const br of v.brands) {
+        const b = hook(h('button', 'p3-menu-item'), 'brand-menu-brand');
+        b.type = 'button';
+        if (br.current) b.setAttribute('aria-current', 'true');
+        b.dataset.brand = br.label;
+        const s = h('span', 'p3-swatch p3-swatch-sm');
+        const d = h('span');
+        d.setAttribute('data-content', '');
+        d.style.background = br.hex;
+        s.append(d);
+        const label = h('span', 'p3-menu-twoline');
+        label.append(h('span', 'p3-menu-label', br.label), hook(h('span', 'p3-menu-desc', br.desc), 'brand-menu-brand-desc'));
+        b.append(s, label);
+        b.onclick = () => act.brand(br.key);
+        menu.append(b);
+      }
+      menu.append(h('div', 'p3-menu-div'));
+      // #3553 Q-UI8 A: the vendored icons, not text glyphs ("+", "↑"), as Add brand color draws its plus.
+      const add = hook(h('button', 'p3-menu-item'), 'brand-menu-add');
+      add.append(glyph('plus'), h('span', 'p3-menu-label', 'Add a brand…'));
+      add.type = 'button';
+      add.onclick = () => act.addBrand();
+      menu.append(add);
     }
-    // Beneath the list it belongs to, so the sentence sits where the click was.
-    if (v.confirm?.at === 'example') menu.append(confirmBox(v.confirm.text));
-    menu.append(h('div', 'p3-menu-div'));
-    // #3553 Q-UI8 A: the vendored icons, not text glyphs ("+", "↑"), as Add brand color draws its plus.
-    const nb = hook(h('button', 'p3-menu-item'), 'brand-menu-new');
-    nb.append(glyph('plus'), h('span', 'p3-menu-label', 'New brand'));
-    nb.type = 'button';
-    nb.onclick = () => act.newBrand();
-    const imp = hook(h('button', 'p3-menu-item'), 'brand-menu-import');
-    imp.append(glyph('upload'), h('span', 'p3-menu-label', 'Import design.md…'));
-    imp.type = 'button';
-    imp.setAttribute('aria-expanded', String(v.importOpen));
-    imp.onclick = () => act.toggleImport();
-    menu.append(nb, imp);
-    if (v.importOpen) menu.append(importBox(v));
+    const np = hook(h('button', 'p3-menu-item'), 'brand-menu-new-project');
+    np.append(h('span', 'p3-menu-label', 'New project…'));
+    np.type = 'button';
+    np.onclick = () => act.newProject();
+    menu.append(np);
+    // Beneath the item it belongs to, so the sentence sits where the click was.
+    if (v.confirm) menu.append(confirmBox(v.confirm.text));
     menu.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); act.closeMenu(); sel.focus(); return; }
       if (!(e.target instanceof HTMLElement) || !e.target.matches('.p3-menu-item')) return;
@@ -332,33 +326,6 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     can.type = 'button';
     can.onclick = () => act.cancelReplace();
     row.append(rep, can);
-    box.append(row);
-    return box;
-  };
-
-  /** The design.md import (#160, #722): paste or upload, then the conditional confirm. The brand menu and the export
-   *  dialog draw this same box, over the same state, so a paste survives being reached from either. */
-  const importBox = (v: BarView): HTMLElement => {
-    if (v.confirm?.at === 'import') return confirmBox(v.confirm.text);
-    const box = h('div', 'p3-import');
-    const ta = hook(h('textarea', 'p3-textarea'), 'import-text');
-    ta.placeholder = 'Paste a design.md: YAML front matter between --- lines, then prose';   // #4190 V5 A
-    ta.spellcheck = false;
-    ta.value = v.importText;
-    ta.oninput = () => act.importText(ta.value);
-    box.append(ta);
-    if (v.importErr) box.append(hook(h('p', 'p3-field-err', v.importErr), 'import-error'));
-    const row = h('div', 'p3-import-row');
-    const up = hook(h('label', 'p3-btn p3-btn-page p3-upload'), 'import-upload');
-    const fi = hook(h('input', 'p3-file'), 'import-file');
-    fi.type = 'file';
-    fi.accept = lend.importAccept;
-    fi.onchange = () => { const f = fi.files?.[0]; if (f) act.importFile(f); };
-    up.append(glyph('upload'), h('span', undefined, 'Upload…'), fi);  // #4191 T1 (owner decision 2026-11-19, A): the start window's labels and weight, "Upload…" and the page button "Import".
-    const load = hook(h('button', 'p3-btn p3-btn-page', 'Import'), 'import-load');
-    load.type = 'button';
-    load.onclick = () => act.importLoad(ta.value);
-    row.append(up, load);
     box.append(row);
     return box;
   };

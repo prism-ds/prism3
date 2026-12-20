@@ -2550,7 +2550,8 @@ if (runs('1')) for (const host of ['web', 'figma']) {
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `s12-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}.png`) });
       // Focus rings: every chrome control Tab reaches.
       // 40: the default theme's Brand B (#1729) adds its two brand colors' rows ahead of the preview header's verdict.
-      const rings = await focusRings(page, { max: 40 });
+      // 48 (#5534): and four "Add a color" buttons, one under Primary, one under each of those two colors, one under Neutrals.
+      const rings = await focusRings(page, { max: 48 });
       console.log(`    focus: ${rings.length} controls reached by Tab (lowest ring ${rings.length ? Math.min(...rings.map((r) => r.r)) : NaN}:1)`);
       const reached = new Set(rings.map((r) => r.hook));
       for (const want of FOCUS_STOPS[column]) ok(reached.has(hooks.role(want)), `${where}: Tab reaches ${want} and its ring was measured`);
@@ -2968,12 +2969,8 @@ for (const place of SEARCH_PLACES) {
   // #3553 M1 A: the tab row hides while Search is open, at every width, so the sweep closes it before the next place.
   if (place !== 'components') await hooks.click(page.locator('[data-p3="search-close"]'));
 }
-/** #5534: the levers the engine takes whose Studio control is not built yet (step 3, "Add a color"). Each is held to being
- *  drawn NOWHERE, so the step that draws one fails this sweep until its entry is deleted here. */
-const NOT_DRAWN_YET = { primaryPins: 'the Add a color control (#5534 step 3)', 'neutral.pins': 'the Add a color control (#5534 step 3)' };
 for (const l of levers) {
   const at = foundAt.get(l.key);
-  if (NOT_DRAWN_YET[l.key]) { ok(at.length === 0, `#5534: ${l.key} has no Studio control yet (${NOT_DRAWN_YET[l.key]}), so search shows it on no page; delete its NOT_DRAWN_YET entry once it is drawn (shown on ${at.length ? at.join(', ') : 'no page'})`); continue; }
   const via = SEARCH_STANDS_IN[l.key] ? ` (by ${SEARCH_STANDS_IN[l.key]}'s block, which draws its control)` : '';
   ok(at.length === 1, `#3093: searching "${l.label}" shows ${l.key}'s lever${via} on one page, its home (shown on ${at.length ? at.join(', ') : 'no page'})`);
 }
@@ -4978,6 +4975,7 @@ const PALETTES_LEVERS = [
   ['primary', '[data-p3="lever-primary"]', false], ['brandColors', '[data-p3="lever-brand-colors"]', false],
   ['neutral.hue', '[data-p3="lever-neutral-hue"]', false], ['neutral.chroma', '[data-p3="lever-neutral-chroma"]', false],
   ['neutral.anchor', '[data-p3="lever-neutral-anchor"]', false, 'pinned'],
+  ['primaryPins', '[data-p3="lever-primary-pins"]', false], ['neutral.pins', '[data-p3="lever-neutral-pins"]', false],   // #5534: Add a color
   ['status.success', '[data-p3="lever-status-success"]', true], ['status.warning', '[data-p3="lever-status-warning"]', true],
   ['status.danger', '[data-p3="lever-status-danger"]', true], ['status.info', '[data-p3="lever-status-info"]', true],
 ];
@@ -5062,6 +5060,40 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
   // The field commits one task after `change` (#2487 A2), so the refusal is waited on (bounded) before it is read.
   await page.waitForFunction((w) => document.querySelector('[data-p3="brand-color-name"]')?.value === w, was, { timeout: 5000 }).catch(() => {});
   ok(await page.locator('[data-p3="brand-color-name"]').first().inputValue() === was, `edit: renaming a brand color to "primary" is refused and the name stays "${was}"`);
+  // #5534 "Add a color": add, the cap of three, remove, and the engine's refusal shown. Every string here is DRAFT (#5534).
+  {
+    const pins = page.locator('[data-p3="lever-primary-pins"]');
+    const rowsN = () => pins.locator('[data-p3="pin-row"]').count();
+    const addBtn = pins.locator('[data-p3="pin-add"]');
+    ok(await rowsN() === 0 && await addBtn.isEnabled(), '#5534 add: a brand with no extra pins shows no pin row and an enabled Add a color');
+    await hooks.click(addBtn);
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="lever-primary-pins"] [data-p3="pin-row"]').length === 1, null, { timeout: 5000 }).catch(() => {});
+    const step1 = await pins.locator('[data-p3="pin-row"] .p3-colorfield-meta').first().textContent();
+    ok(await rowsN() === 1 && /^Step \d{3}$/.test(step1 ?? ''), `#5534 add: Add a color adds one pin row that says the step it landed on (${await rowsN()} rows, "${step1}")`);
+    await hooks.click(addBtn);
+    await hooks.click(addBtn);
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="lever-primary-pins"] [data-p3="pin-row"]').length === 3, null, { timeout: 5000 }).catch(() => {});
+    ok(await rowsN() === 3 && await addBtn.isDisabled(), `#5534 cap: three extra pins fill the palette, and Add a color is then disabled (${await rowsN()} rows, disabled ${await addBtn.isDisabled()})`);
+    await addBtn.dispatchEvent('click');   // even a click event sent to the disabled button must add nothing
+    ok(await rowsN() === 3, `#5534 cap: a click on the disabled Add a color adds no fourth pin (${await rowsN()} rows)`);
+    // A refusal: pin 2 set to the primary's opposite color, which the engine cannot place in this palette's hue.
+    const prim = await page.locator('[data-p3="primary-hex"]').inputValue();
+    const opposite = '#' + [1, 3, 5].map((i) => (255 - parseInt(prim.slice(i, i + 2), 16)).toString(16).padStart(2, '0')).join('');
+    const hexField = pins.locator('[data-p3="pin-hex"]').nth(1);
+    await hexField.fill(opposite);
+    await hexField.press('Enter');
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="lever-primary-pins"] [data-p3="pin-refusal-text"]'), null, { timeout: 5000 }).catch(() => {});
+    const why = await pins.locator('[data-p3="pin-refusal-text"]').allTextContents();
+    ok(why.length === 1 && why[0].startsWith('primary: ') && why[0].includes(opposite.toUpperCase()), `#5534 refusal: the engine's refusal of that pin is shown under the control, in its own words (${JSON.stringify(why)})`);
+    const meta2 = await pins.locator('[data-p3="pin-row"] .p3-colorfield-meta').nth(1).textContent();
+    ok(!/Step/.test(meta2 ?? ''), `#5534 refusal: a refused pin shows no step ("${meta2}")`);
+    // Put it back by removing it: the refusal goes and the cap frees.
+    await hooks.click(pins.locator('[data-p3="pin-remove"]').nth(1));
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="lever-primary-pins"] [data-p3="pin-row"]').length === 2, null, { timeout: 5000 }).catch(() => {});
+    ok(await rowsN() === 2 && await pins.locator('[data-p3="pin-refusal-text"]').count() === 0 && await addBtn.isEnabled(), `#5534 remove: removing the refused pin leaves two, clears the refusal and frees Add a color (${await rowsN()} rows)`);
+    while (await rowsN() > 0) { await hooks.click(pins.locator('[data-p3="pin-remove"]').first()); await page.waitForTimeout(50); }
+    ok(await rowsN() === 0, `#5534 remove: every pin removed leaves none (${await rowsN()})`);
+  }
   await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
   // The neutral sliders, as the legacy page had them: only a custom tint edits them. Under Follow primary the
   // chroma is read-only; with a pinned neutral both are read-only and show the anchor's own hue and chroma.
@@ -7515,15 +7547,13 @@ for (const theme of ['light', 'dark']) {
     ok(await page.locator(`${PANE} [data-p3="surface-floor-reset"]`).count() === 0, '#2250: the next edit clears the reset notice');
     ok(!(await engineOnScreen()), '#2250: the engine\'s floor sentence is nowhere on the page after the edits');
     // A brief whose floor is off its grounds, through the brand menu's paste.
-    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-    await hooks.need(page, '[data-p3="brand-menu"]');
-    await hooks.click(page.locator('[data-p3="brand-menu-import"]'));
-    await hooks.need(page, '[data-p3="brand-menu"] [data-p3="import-text"]');
-    await page.fill('[data-p3="import-text"]', '---\nid: floor-off\nprimary: { l: 0.55, c: 0.15, h: 262 }\nneutral: { hue: 262, chroma: 0.006 }\nsurfaces:\n  light: { floorStep: 400 }\n---\n');
-    await hooks.click(page.locator('[data-p3="import-load"]'));
-    await hooks.need(page, '[data-p3="import-error"]');
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="start-paste"]');
+    await page.fill('[data-p3="start-paste"]', '---\nid: floor-off\nprimary: { l: 0.55, c: 0.15, h: 262 }\nneutral: { hue: 262, chroma: 0.006 }\nsurfaces:\n  light: { floorStep: 400 }\n---\n');
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await hooks.need(page, '[data-p3="start-import-error"]');
     const WANT_IMPORT = 'Line 6: This design.md loaded, but the engine refused it: The contrast floor has to match a page background in Light. Choose 050 or 100, or remove floorStep to use Auto.';
-    const imp = await text('[data-p3="import-error"]');
+    const imp = await text('[data-p3="start-import-error"]');
     ok(imp === WANT_IMPORT, `#2250: a pasted brief with floor 400 is refused with the studio sentence, "${WANT_IMPORT}" — read ${JSON.stringify(imp)}`);
     ok(!(await engineOnScreen()), '#2250: the engine\'s floor sentence is nowhere on the page after the refused paste');
     ok(errors.length === 0, `#2250: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -14268,7 +14298,7 @@ const S131_REFUSED = { root: 'rf', modes: ['light'], primary: { l: 0.55, c: 0.15
   id: 'refused-brand', overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } };
 const DARK_GROUND_MAX = 0.2;
 const LIGHT_GROUND_MIN = 0.5;
-const BRAND_MENU_HOOKS = ['[data-p3="brand-menu-example"]', '[data-p3="brand-menu-new"]', '[data-p3="brand-menu-import"]', '[data-p3="import-text"]', '[data-p3="import-load"]'];
+const BRAND_MENU_HOOKS = ['[data-p3="brand-menu-brand"]', '[data-p3="brand-menu-add"]', '[data-p3="brand-menu-new-project"]'];
 // #2909: the Export area's page has no Close and no Cancel (the dialog's went with it, on both hosts since Q2909.9 A).
 const EXPORT_HOOKS = ['[data-p3="export-artifact"]', '[data-p3="dialog-confirm"]'];
 /** The strip, read directly: its ground (composited), its text and glyph against it, and where it sits. */
@@ -14480,32 +14510,21 @@ for (const { w, h } of WIDTHS) {
         ok(tp.shown && tp.under && tp.r[0] >= 0 && tp.r[2] <= tp.vw, `${where}: Contrast's tooltip shows on hover, under it and inside the window (${JSON.stringify(tp)})`);
         await page.mouse.move(w - 1, h - 1);
         if (viaPreview) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
-        // ── the brand menu, the import box open ──
+        // ── the brand menu (#5345 step 2: this file's brands, Add a brand…, New project…; the import box went to Start) ──
         await hooks.click(page.locator('[data-p3="brand-switcher"]'));
         await hooks.need(page, '[data-p3="brand-menu"]');
-        await hooks.click(page.locator('[data-p3="brand-menu-import"]'));
-        await hooks.need(page, '[data-p3="brand-menu"] [data-p3="import-text"]');
-        await page.fill('[data-p3="import-text"]', 'a design.md');
         const mm = await measure(page, `${where} / brand menu`, host, w);
         check(mm, `${where} / brand menu`, column, narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: BRAND_MENU_HOOKS });
-        ok(mm.fields.some((f) => /import-text/.test(f.el)), `${where} / brand menu: the import box's text area is measured as a field (${mm.fields.map((f) => f.el).join(', ')})`);
         const fit = await page.evaluate(() => { const r = document.querySelector('[data-p3="brand-menu"]').getBoundingClientRect(); return { r: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], vw: innerWidth, vh: innerHeight }; });
         ok(fit.r[0] >= 0 && fit.r[2] <= fit.vw && fit.r[3] <= fit.vh, `${where} / brand menu: the open menu stays inside the window (${JSON.stringify(fit.r)} in ${fit.vw} × ${fit.vh})`);
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s131-${host === 'web' ? 'studio' : 'plugin'}-${theme}-${w}-brand-menu.png`) });
-        // The import's error line (#2124 review, finding 3d): a refused paste, its line held to ${TEXT_MIN}:1 on the menu's
-        // ground. Measured at 4.96:1 in dark by a one-off probe before it was held here.
-        await hooks.click(page.locator('[data-p3="import-load"]'));
-        await hooks.need(page, '[data-p3="import-error"]');
-        const ie = await page.evaluate(INK_PROBE, '[data-p3="import-error"]');
-        ok(ie.r >= TEXT_MIN, `${where} / brand menu: import error line contrast ${ie.r}:1, at least ${TEXT_MIN}:1 (ink ${ie.ink}, "${ie.text.slice(0, 40)}")`);
-
-        // ── keyboard: Escape closes it to the switcher; Enter opens it on the current example; arrows, Home, End ──
+        // ── keyboard: Escape closes it to the switcher; Enter opens it on the current brand; arrows, Home, End ──
         await page.keyboard.press('Escape');
         const k0 = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="brand-menu"]'), focus: document.activeElement?.getAttribute('data-p3') }));
         ok(!k0.open && k0.focus === 'brand-switcher', `${where}: keyboard: Escape closes the brand menu back to the switcher (open ${k0.open}, focus on "${k0.focus}")`);
         await page.keyboard.press('Enter');
         const k1 = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="brand-menu"]'), focus: document.activeElement?.getAttribute('data-p3'), current: document.activeElement?.getAttribute('aria-current') }));
-        ok(k1.open && k1.focus === 'brand-menu-example' && k1.current === 'true', `${where}: keyboard: Enter on the brand switcher opens the menu with focus on the current example (open ${k1.open}, focus on "${k1.focus}", current ${k1.current})`);
+        ok(k1.open && k1.focus === 'brand-menu-brand' && k1.current === 'true', `${where}: keyboard: Enter on the brand switcher opens the menu with focus on the current brand (open ${k1.open}, focus on "${k1.focus}", current ${k1.current})`);
         const at = () => page.evaluate(() => { const a = document.activeElement; const items = [...document.querySelectorAll('[data-p3="brand-menu"] .p3-menu-item')]; return { i: items.indexOf(a), n: items.length, hook: a?.getAttribute('data-p3') }; });
         const k2a = await at();
         await page.keyboard.press('ArrowDown');
@@ -14514,7 +14533,7 @@ for (const { w, h } of WIDTHS) {
         const k3 = await at();
         await page.keyboard.press('Home');
         const k4 = await at();
-        ok(k2.i === (k2a.i + 1) % k2.n && k3.i === k3.n - 1 && k3.hook === 'brand-menu-import' && k4.i === 0,
+        ok(k2.i === (k2a.i + 1) % k2.n && k3.i === k3.n - 1 && k3.hook === 'brand-menu-new-project' && k4.i === 0,
           `${where}: keyboard: Arrow Down, End and Home move between the brand menu's items (from ${k2a.i} to ${k2.i}, End ${k3.i} "${k3.hook}" of ${k3.n}, Home ${k4.i})`);
         await page.keyboard.press('Escape');
         const k5 = await page.evaluate(() => ({ open: !!document.querySelector('[data-p3="brand-menu"]'), focus: document.activeElement?.getAttribute('data-p3') }));
@@ -14559,7 +14578,7 @@ for (const { w, h } of WIDTHS) {
           const dirtyAsks = await leaveAsks();
           ok(dirtyAsks === true, `${where} / #3982 leaving a brand with unsaved edits asks first (beforeunload cancelled: ${dirtyAsks})`);
           await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-          await hooks.click(page.locator('[data-p3="brand-menu-example"]').filter({ hasText: 'aurora' }));
+          await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
           await hooks.need(page, '[data-p3="overwrite-confirm"]');
           const mo = await measure(page, `${where} / overwrite confirm`, host, w);
           check(mo, `${where} / overwrite confirm`, column, PLACE_FLOOR, { extra: ['[data-p3="overwrite-save-brief"]', '[data-p3="overwrite-save-tokens"]', '[data-p3="overwrite-replace"]', '[data-p3="overwrite-cancel"]'] });
@@ -15213,7 +15232,7 @@ for (const host of ['web', 'figma']) {
       await page.locator('[data-p3="brand-name"]').press('Enter');
       await one('search', '[data-p3="search-open"]', false);
       await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-      await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
+      await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
       await hooks.need(page, '[data-p3="review-page"]');
       await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: 'aurora' }));
       await hooks.need(page, '[data-p3="start-guard-discard"]');
@@ -22910,24 +22929,24 @@ const MOVED_WITNESS = (() => {
   if (!out.includes('id: moved-witness') || !out.includes('name: Moved witness') || !out.includes('root: movw') || out.includes('weights: { display:') || !out.includes('  families: { display: Instrument Serif,')) throw new Error('#5224: MOVED_WITNESS could not be made from prism3.design.md');
   return out;
 })();
-/** Load a brief through the brand menu's paste, and wait for its name on the switcher. */
+/** Load a brief through Start's paste (#5345: the menu's import box is gone), and wait for its name on the switcher. */
 const loadBrief = async (page, brief, name) => {
-  await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-  await hooks.need(page, '[data-p3="brand-menu"]');
-  await hooks.click(page.locator('[data-p3="brand-menu-import"]'));
-  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="import-text"]');
-  await page.fill('[data-p3="import-text"]', brief);
-  await hooks.click(page.locator('[data-p3="import-load"]'));
+  await hooks.click(page.locator('[data-p3="rail-start"]'));
+  await hooks.need(page, '[data-p3="start-paste"]');
+  await page.fill('[data-p3="start-paste"]', brief);
+  await hooks.click(page.locator('[data-p3="start-import"]'));
+  await page.waitForTimeout(150);
+  if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
   await page.waitForFunction((n) => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.includes(n), name, { timeout: 15000 });
 };
-/** Load CUT_WITNESS through the brand menu's paste, and wait for its name on the switcher. */
+/** Load CUT_WITNESS through Start's paste, and wait for its name on the switcher. */
 const loadCutWitness = async (page) => {
-  await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-  await hooks.need(page, '[data-p3="brand-menu"]');
-  await hooks.click(page.locator('[data-p3="brand-menu-import"]'));
-  await hooks.need(page, '[data-p3="brand-menu"] [data-p3="import-text"]');
-  await page.fill('[data-p3="import-text"]', CUT_WITNESS);
-  await hooks.click(page.locator('[data-p3="import-load"]'));
+  await hooks.click(page.locator('[data-p3="rail-start"]'));
+  await hooks.need(page, '[data-p3="start-paste"]');
+  await page.fill('[data-p3="start-paste"]', CUT_WITNESS);
+  await hooks.click(page.locator('[data-p3="start-import"]'));
+  await page.waitForTimeout(150);
+  if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
   await page.waitForFunction(() => /Cut witness/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 15000 });
 };
 /** No type-sample line and no weight control on the Type page says "cut". */
@@ -25876,7 +25895,8 @@ if (runs('3553-q1')) {
 // Export in #3910); and the start window's Upload… (upload). On a primary button (Download) the icon takes the button's ink, as
 // its words do. MUTATION (after a `wip:` commit): New brand back to the text
 // "+ New brand" → `#3553 Q-UI8 … brand-menu-new draws the plus icon`.
-const ICON_ACTIONS = [['brand-menu-new', 'plus'], ['brand-menu-import', 'upload'], ['import-upload', 'upload'], ['dialog-confirm', 'download'], ['start-upload', 'upload']];
+// #5345 step 2: the menu's New brand became Add a brand… (plus), and its Import design.md… and import box went to Start, whose Upload… is held below. New project… draws no icon.
+const ICON_ACTIONS = [['brand-menu-add', 'plus'], ['dialog-confirm', 'download'], ['start-upload', 'upload']];
 if (runs('3553-icons')) {
   console.log(`\nThe actions draw the vendored icons (#3553 Q-UI8)\n${'='.repeat(78)}`);
   for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
@@ -25895,10 +25915,7 @@ if (runs('3553-icons')) {
     try {
       await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
       await hooks.need(page, '[data-p3="brand-menu"]');
-      for (const hk of ['brand-menu-new', 'brand-menu-import']) seen[hk] = await read(hk);
-      await hooks.click(page.locator('[data-p3="brand-menu-import"]'));
-      await hooks.need(page, '[data-p3="import-upload"]');
-      seen['import-upload'] = await read('import-upload');
+      for (const hk of ['brand-menu-add', 'brand-menu-new-project']) seen[hk] = await read(hk);
       await page.keyboard.press('Escape');
       step = 'export';
       await hooks.click(page.locator('[data-p3="rail-export"]'));
@@ -25906,7 +25923,7 @@ if (runs('3553-icons')) {
       seen['dialog-confirm'] = await read('dialog-confirm');
       step = 'start window';
       await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
-      await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
+      await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
       await hooks.need(page, '[data-p3="start-upload"]');
       seen['start-upload'] = await read('start-upload');
       for (const [hk, icon] of ICON_ACTIONS) {
@@ -25914,6 +25931,8 @@ if (runs('3553-icons')) {
         ok(!!s && s.icons[0] === icon && !/[+↑↓]/.test(s.text) && s.text.length > 0 && s.inkMatch,
           `#3553 Q-UI8 ${where}: ${hk} draws the ${icon} icon first, its words with no text glyph (${JSON.stringify(s)})`);
       }
+      ok(!!seen['brand-menu-new-project'] && seen['brand-menu-new-project'].icons.length === 0 && seen['brand-menu-new-project'].text === 'New project…',
+        `#5345 ${where}: New project… draws words and no icon (${JSON.stringify(seen['brand-menu-new-project'])})`);
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -26381,7 +26400,7 @@ if (runs('focus-audit')) {
       ok(first === 'brand-switcher', `#4216 ${where}: first run, Enter on Start from this color — focus after the load is the brand switcher (${first})`);
       step = 'reopen: New brand, Enter on an example';
       await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-      await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
+      await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
       const ex = page.locator('[data-p3="start-example"]').filter({ hasText: 'aurora' });
       await hooks.need(page, '[data-p3="start-example"]');
       await ex.focus();
@@ -26739,7 +26758,7 @@ if (runs('3977')) {
   /** Each listed example: its name, its line, where the line sits and how it is set. `at` is the list read: the brand
    *  menu's items, whose line is inside the item, or the start window's chips, whose line sits beside the chip. */
   const readLines = (page, at) => page.evaluate((menu) => {
-    const items = menu ? document.querySelectorAll('[data-p3="brand-menu"] [data-p3="brand-menu-example"]') : document.querySelectorAll('[data-p3="start-example"]');
+    const items = document.querySelectorAll('[data-p3="start-example"]');
     // The chrome's secondary text ink, read off a probe in the list's own theme: `.p3-sub`, the muted line under a lever.
     const probe = document.createElement('span');
     probe.className = 'p3-sub';
@@ -26749,7 +26768,7 @@ if (runs('3977')) {
     probe.remove();
     return [...items].filter((n) => n.getClientRects().length > 0).map((item) => {
       const name = menu ? item.querySelector('.p3-menu-label') : item.querySelector('span:not(.p3-start-dot)');
-      const desc = menu ? item.querySelector('[data-p3="brand-menu-example-desc"]') : item.parentElement?.querySelector('[data-p3="start-example-desc"]') ?? null;
+      const desc = item.parentElement?.querySelector('[data-p3="start-example-desc"]') ?? null;
       const nb = name?.getBoundingClientRect(), db = desc?.getBoundingClientRect();
       const ncs = name && getComputedStyle(name), dcs = desc && getComputedStyle(desc);
       return {
@@ -26780,10 +26799,11 @@ if (runs('3977')) {
     let step = 'brand menu';
     try {
       await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
-      await hooks.need(page, '[data-p3="brand-menu"] [data-p3="brand-menu-example-desc"]');
-      hold(where, 'brand menu', await readLines(page, 'brand menu'), { describes: false });
+      // #5345 step 2: the examples left the brand menu, so only Start lists them (its half below is the arm's whole subject now).
+      await hooks.need(page, '[data-p3="brand-menu"]');
+      ok(await page.locator('[data-p3="brand-menu"] .p3-menu-item').filter({ hasText: /aurora|harbor/i }).count() === 0, `#5345 ${where} / brand menu: lists no examples`);
       step = 'start window';
-      await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
+      await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
       await hooks.need(page, '[data-p3="start-example-desc"]');
       hold(where, 'start window', await readLines(page, 'start window'), { describes: true });
       // Owner decision 2026-11-20 (A): the examples' lines must not run together across a row into one sentence (they
@@ -31193,12 +31213,12 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await page.waitForFunction(() => /harbor/i.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, WAIT).catch(() => {});
     const c4 = await page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim());
     ok(/harbor/i.test(c4 ?? ''), `#5345 ${where}: Discard loads the example (${JSON.stringify(c4)})`);
-    // "New brand" on the bar's menu goes to Start, where every source is (the dialog it opened is gone).
+    // "Add a brand…" on the bar's menu goes to Start, where every source is (the dialog it opened is gone).
     await toStart();
     await hooks.click(page.locator('[data-p3="brand-switcher"]'));
-    await hooks.click(page.locator('[data-p3="brand-menu-new"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
     await hooks.need(page, '[data-p3="start-source-examples"]');
-    ok(!(await page.locator('.p3-start, .p3-scrim-start').count()), `#5345 ${where}: "New brand" opens Start and no start dialog`);
+    ok(!(await page.locator('.p3-start, .p3-scrim-start').count()), `#5345 ${where}: "Add a brand…" opens Start and no start dialog`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
