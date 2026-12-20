@@ -146,8 +146,8 @@ export const radioControl: ComponentDef = {
   // no surface/inverse axis (#871).
   // `status` is the fields' validation axis, its first two values only, set by the group (owner Q354, #2751).
   variants: {
-    size: ['medium', 'small', 'large'],
     selection: ['unchecked', 'checked'],
+    size: ['medium', 'small', 'large'],
     status: ['default', 'error'],
   },
   // WHEN each axis changes (#1611): runtime axes are held to one footprint, authoring axes are not.
