@@ -5472,14 +5472,6 @@
         "disabled"
       ],
       "variants": {
-        "size": {
-          "values": [
-            "medium",
-            "small",
-            "large"
-          ],
-          "kind": "authoring"
-        },
         "selection": {
           "values": [
             "unchecked",
@@ -5487,6 +5479,14 @@
             "indeterminate"
           ],
           "kind": "runtime"
+        },
+        "size": {
+          "values": [
+            "medium",
+            "small",
+            "large"
+          ],
+          "kind": "authoring"
         },
         "status": {
           "values": [
@@ -6163,6 +6163,13 @@
         "disabled"
       ],
       "variants": {
+        "selection": {
+          "values": [
+            "unchecked",
+            "checked"
+          ],
+          "kind": "runtime"
+        },
         "size": {
           "values": [
             "medium",
@@ -6170,13 +6177,6 @@
             "large"
           ],
           "kind": "authoring"
-        },
-        "selection": {
-          "values": [
-            "unchecked",
-            "checked"
-          ],
-          "kind": "runtime"
         },
         "status": {
           "values": [
@@ -6821,19 +6821,19 @@
         "disabled"
       ],
       "variants": {
-        "size": {
-          "values": [
-            "medium",
-            "small"
-          ],
-          "kind": "authoring"
-        },
         "selection": {
           "values": [
             "off",
             "on"
           ],
           "kind": "runtime"
+        },
+        "size": {
+          "values": [
+            "medium",
+            "small"
+          ],
+          "kind": "authoring"
         },
         "status": {
           "values": [

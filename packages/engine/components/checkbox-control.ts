@@ -110,13 +110,13 @@ export const checkboxControl: ComponentDef = {
   // #2751): validation is the `status` axis, as on the fields, so an errored box still hovers and focuses.
   states: ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'],
 
-  // `size`, `selection` and `status` — what the box actually varies by. No tone/emphasis (a checkbox is
+  // `selection`, `size` and `status` — what the box actually varies by. No tone/emphasis (a checkbox is
   // neutral), no surface/inverse axis (a control does not ask which ground it stands on, #871). `status` is
   // the fields' validation axis (owner Q354, #2751), its first two values only: a checkbox is valid or not,
   // and has no warning or success look.
   variants: {
-    size: ['medium', 'small', 'large'],
     selection: ['unchecked', 'checked', 'indeterminate'],
+    size: ['medium', 'small', 'large'],
     status: ['default', 'error'],
   },
   // WHEN each axis changes (#1611): runtime axes are held to one footprint, authoring axes are not.

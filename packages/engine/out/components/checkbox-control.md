@@ -17,7 +17,7 @@ The atomic checkbox control — the painted square with its check or dash glyph 
 
 ## Anatomy
 
-Shown on the default member: size `medium`, selection `unchecked`, status `default`.
+Shown on the default member: selection `unchecked`, size `medium`, status `default`.
 
 1. **Control** — The checkbox square; a person clicks the whole labeled row, not the square alone.
 2. **Check glyph** — The check mark, shown when the box is checked.
@@ -28,8 +28,8 @@ Shown on the default member: size `medium`, selection `unchecked`, status `defau
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium`, `small`, `large` | once, when authored | Scales the control square (both axes from one key, square by construction), its corner and its glyph. The host row passes its own size through by follow, so the nested control tracks the row. |
 | `selection` | `unchecked`, `checked`, `indeterminate` | at runtime | — |
+| `size` | `medium`, `small`, `large` | once, when authored | Scales the control square (both axes from one key, square by construction), its corner and its glyph. The host row passes its own size through by follow, so the nested control tracks the row. |
 | `status` | `default`, `error` | at runtime | — |
 
 ### States

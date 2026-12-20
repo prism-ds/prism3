@@ -187,8 +187,8 @@ export const switchControl: ComponentDef = {
   // is uncompromisingly binary. No tone/emphasis, no surface/inverse axis (#871).
   // `status` is the fields' validation axis (owner Q354, #2751), its first two values only.
   variants: {
-    size: ['medium', 'small'],
     selection: ['off', 'on'],
+    size: ['medium', 'small'],
     status: ['default', 'error'],
   },
   // WHEN each axis changes (#1611): runtime axes are held to one footprint, authoring axes are not.
