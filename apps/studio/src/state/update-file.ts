@@ -346,7 +346,7 @@ export const masterOf = (k: number, n: number): 'on' | 'mixed' | 'off' => (n > 0
 
 /** #5198 slice 4: Clean up's groups, in the board's order. A collection is a row in Variables, its stale variables or,
  *  for one no plan writes, the whole collection: the board draws no group of its own for it (asked on #5198). */
-export const CLEAN_GROUPS = ['styles', 'variables', 'modes', 'furniture', 'panels', 'tables'] as const;
+export const CLEAN_GROUPS = ['styles', 'variables', 'modes', 'furniture', 'panels', 'tables', 'pages'] as const;
 export type CleanGroup = typeof CLEAN_GROUPS[number];
 
 /** The checklist's words, DRAFT placeholders until the owner words them (Q2909.10 A). */
@@ -591,7 +591,7 @@ export const UPDATE_COPY = {
   /** #5198 slice 4 (the q5-cleanup and q5-cleanup-drill boards, approved as drawn by the owner, 2026-12-09): Clean up's
    *  checkbox list. The group labels, in `CLEAN_GROUPS` order. */
   cleanKind: { styles: 'Styles', variables: 'Variables', modes: 'Modes', furniture: 'Canvas labels and backdrops',
-    panels: 'Usage panels', tables: 'Style-guide tables' } as Record<CleanGroup, string>,
+    panels: 'Usage panels', tables: 'Style-guide tables', pages: 'Pages' } as Record<CleanGroup, string>,
   styleKind: { paint: 'Color', text: 'Text', effect: 'Effect', grid: 'Grid' } as Record<string, string>,
   /** The master: "Remove" bold, "(18 of 20)" muted. */
   cleanMaster: 'Remove',
@@ -606,7 +606,10 @@ export const UPDATE_COPY = {
   cleanLabelsLine: (n: number): string => (n === 1 ? '1 canvas label Prism3 no longer draws' : `${n} canvas labels Prism3 no longer draws`),
   cleanPanelLine: 'Usage panel · panels are off in Docs',
   cleanTableLine: 'Style-guide table Prism3 no longer draws',
-  cleanWord: { stale: 'Stale', panels: 'Panels off', retired: 'Retired' },
+  /** DRAFT (#5392): an empty former page's second line and status word, and the note under Pages. */
+  cleanPageLine: 'Page a move left empty · its sets are on their new pages',
+  cleanPagesNote: 'A page is listed only while nothing else is on it, and removed only if that is still so.',
+  cleanWord: { stale: 'Stale', panels: 'Panels off', retired: 'Retired', empty: 'Empty' },
   /** A held row's second line, in place of its own. */
   cleanHeld: 'Kept · stays for a later clean-up',
   /** The foot's line. DRAFT (#5198 slice 4): the singular, which the board does not draw. */
@@ -754,13 +757,14 @@ export type CleanHold =
   | { readonly kind: 'mode'; readonly collection: string; readonly mode: string }
   | { readonly kind: 'furniture'; readonly def: string }
   | { readonly kind: 'panel'; readonly set: string }
-  | { readonly kind: 'table'; readonly id: string };
+  | { readonly kind: 'table'; readonly id: string }
+  | { readonly kind: 'page'; readonly name: string };
 /** What a collection's values are, for its tile (#5381): a color, a number, a string or a boolean. */
 export type CollectionKind = 'color' | 'number' | 'string' | 'boolean';
 /** A row's tile: a style kind's, a collection's (by what it holds, #5381), a mode's, a component's own glyph (the set
- *  whose labels are stale), or the Docs rows' drawings. */
+ *  whose labels are stale), the Docs rows' drawings, or, for an empty former page (#5392), Set up file's. */
 export type CleanTile = { readonly style: string } | { readonly collection: CollectionKind } | { readonly mode: true } | { readonly comp: string }
-  | { readonly row: 'usage-panels' | 'style-guides' };
+  | { readonly row: 'usage-panels' | 'style-guides' | 'setup' };
 /**
  * #5198 slice 4 (the q5-cleanup board): one of Clean up's rows. `key` is its hold's identity; `n`, the items Remove takes
  * for it (a style, a mode, a table: 1; a collection: its stale variables; a set: its labels, or its panels); `line` and
@@ -811,6 +815,9 @@ export const cleanItemsOf = (o: {
   }
   for (const t of o.tables) out.push({ key: `table=${t.id}`, group: 'tables', name: t.name, n: 1, word: W.retired,
     line: UPDATE_COPY.cleanTableLine, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id } });
+  // #5392: an empty former page per row, named as the Pages panel names it (no "↳ "), held by its full name.
+  for (const page of g?.pages ?? []) out.push({ key: `page=${page}`, group: 'pages', name: page.replace(/^↳ /, ''), n: 1, word: W.empty,
+    line: UPDATE_COPY.cleanPageLine, tile: { row: 'setup' }, hold: { kind: 'page', name: page } });
   return out;
 };
 
@@ -826,7 +833,7 @@ export const cleanCountsOf = (items: readonly CleanItem[], held: ReadonlySet<str
 export const cleanRemovalOf = (items: readonly CleanItem[], held: ReadonlySet<string>): {
   readonly prune: PruneHold | null; readonly panels: readonly string[] | null; readonly tables: readonly string[] | null } => {
   const of = (kinds: readonly CleanHold['kind'][]): CleanItem[] => items.filter((x) => kinds.includes(x.hold.kind));
-  const pruneRows = of(['style', 'collection', 'mode', 'furniture']);
+  const pruneRows = of(['style', 'collection', 'mode', 'furniture', 'page']);
   const panelRows = of(['panel']);
   const tableRows = of(['table']);
   const heldOf = (rows: readonly CleanItem[]): CleanHold[] => rows.filter((x) => held.has(x.key)).map((x) => x.hold);
@@ -836,6 +843,7 @@ export const cleanRemovalOf = (items: readonly CleanItem[], held: ReadonlySet<st
     collections: ph.flatMap((h) => (h.kind === 'collection' ? [h.name] : [])),
     modes: ph.flatMap((h) => (h.kind === 'mode' ? [{ collection: h.collection, mode: h.mode }] : [])),
     furniture: ph.flatMap((h) => (h.kind === 'furniture' ? [h.def] : [])),
+    pages: ph.flatMap((h) => (h.kind === 'page' ? [h.name] : [])),
   };
   return {
     prune: pruneRows.some((x) => !held.has(x.key)) ? prune : null,

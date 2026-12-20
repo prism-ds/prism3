@@ -249,6 +249,7 @@ npx tsx packages/engine/lint-glyph-geometry.ts      # a `vector` part submits an
 npx tsx packages/engine/lint-icon-count.ts          # the icon def's METADATA PROSE (every field that
 npx tsx packages/engine/lint-icon-cap.ts            # no icon-set glyph is bound or drawn above 56px (#5123,
 npx tsx packages/engine/lint-tile-glyphs.ts         # every component def carries its Queue tile, the
+npx tsx packages/engine/lint-icon-provenance.ts     # every SVG under icons/ has one record in provenance.json (#4311)
 npx tsx packages/engine/lint-mark-provenance.ts     # every provider logo under marks/ has one record in
 npx tsx packages/engine/lint-mark-colors.ts         # a provider logo is NEVER RETINTED (#2343). Fills
 npx tsx packages/engine/lint-mark-slots.ts          # a PAYMENT-TILE SLOT takes card networks only (#2343

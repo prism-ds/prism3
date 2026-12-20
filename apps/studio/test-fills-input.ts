@@ -21,7 +21,8 @@
  *   5. THE NEW ROWS' PALETTES AND WRITES: as (1), for each of them, in light and dark.
  *   6. THE ICON LOCK (Q50): paired, each icon row is locked to its text twin, by the engine's own rule restated
  *      here, and the engine is shown to carry an edit on that twin to the icon (#1968), so "Follows" is true;
- *      Unpair writes `iconContrast: '3:1'` and nothing else, and unlocks every row; re-pairing clears every
+ *      Unpair writes `iconContrast: '3:1'` and nothing else, and unlocks every row, the nineteen the engine carries
+ *      from their text included (#2588, Q271.1 A); re-pairing clears every
  *      icon override (Q52), and the confirm's body is singular for one override, plural otherwise (Q60).
  *   7. THE PAGE PICKER (Q45): each of its choices writes byte for byte what the select's option wrote.
  * S4e (#1972, the engine's #1987) adds:
@@ -452,28 +453,47 @@ reset();
 F.unpairIcons();
 ok(JSON.stringify(store.brandState) === JSON.stringify({ ...prism3, iconContrast: '3:1' }), `Unpair writes iconContrast "3:1" and nothing else (iconContrast ${JSON.stringify(store.brandState.iconContrast)})`);
 store.rebuild();
-// The nineteen icon roles that follow their text under both lever values, so their rows stay locked while
-// unpaired: the seven that keep their text's 4.5:1 floor (#1982), and the twelve whose text is held to the same 3:1
-// floor as an icon, tertiary and the -subtle inks, page and inverse (#2024). A literal typed here, never the
-// module's own set. That leaves 12 rows editable: secondary and the bold status icons, page and inverse.
+// The nineteen icon roles the engine carries from their text under both lever values, so their rows were locked
+// while unpaired until #2588 (Q271.1 A): the seven that keep their text's 4.5:1 floor (#1982), and the twelve whose
+// text is held to the same 3:1 floor as an icon, tertiary and the -subtle inks, page and inverse (#2024). A literal
+// typed here, never the module's own set. Unpaired, all 31 icon rows edit, these nineteen with the other twelve.
 const FOLLOW_ALWAYS = [
   'icon.primary', 'inverse.icon.primary', 'icon.on-brand', 'icon.on-success', 'icon.on-warning', 'icon.on-danger', 'icon.on-info',
   'icon.tertiary', 'inverse.icon.tertiary',
   'icon.brand-subtle', 'icon.success-subtle', 'icon.warning-subtle', 'icon.danger-subtle', 'icon.info-subtle',
   'inverse.icon.brand-subtle', 'inverse.icon.success-subtle', 'inverse.icon.warning-subtle', 'inverse.icon.danger-subtle', 'inverse.icon.info-subtle',
 ];
-const stillLocked = F.ICON_ROWS.filter((r) => !FOLLOW_ALWAYS.includes(r.role) && (F.lockedTo('light', r) !== null || F.lockedTo('dark', r) !== null)).map((r) => r.role);
-ok(!F.iconsPaired() && FOLLOW_ALWAYS.length === 19 && F.ICON_ROWS.length - FOLLOW_ALWAYS.length === 12 && stillLocked.length === 0, `unpaired, every icon row but the nineteen edits (${F.ICON_ROWS.length - FOLLOW_ALWAYS.length} editable)${stillLocked.length ? ` — still locked: ${stillLocked.join(', ')}` : ''}`);
+const stillLocked = F.ICON_ROWS.filter((r) => F.lockedTo('light', r) !== null || F.lockedTo('dark', r) !== null).map((r) => r.role);
+ok(!F.iconsPaired() && FOLLOW_ALWAYS.length === 19 && F.ICON_ROWS.length === 31 && FOLLOW_ALWAYS.every((r) => F.ICON_ROWS.some((x) => x.role === r)) && stillLocked.length === 0,
+  `unpaired, all ${F.ICON_ROWS.length} icon rows edit (#2588)${stillLocked.length ? ` — still locked: ${stillLocked.join(', ')}` : ''}`);
 for (const role of FOLLOW_ALWAYS) {
   const r = F.ICON_ROWS.find((x) => x.role === role);
-  const twin = role.replace(/(^|\.)icon\./, '$1text.');
-  ok(!!r && F.lockedTo('light', r) === twin && F.lockedTo('dark', r) === twin,
-    `#1982/#2024 unpaired, ${role} stays locked as "Follows ${twin}" in Light and Dark (${r && F.lockedTo('light', r)}, ${r && F.lockedTo('dark', r)})`);
+  ok(!!r && F.lockedTo('light', r) === null && F.lockedTo('dark', r) === null,
+    `after unpairing, ${role} is editable in Light and Dark (#2588) (${r && F.lockedTo('light', r)}, ${r && F.lockedTo('dark', r)})`);
 }
-F.setRowOverride('light', F.TEXT_ROWS.find((r) => r.role === 'text.primary')!, '250');
+// And the engine keeps what each row writes: an explicit icon override wins over the text the engine would carry
+// (`withIconTwins`, #2020), for all 31 rows in Light and Dark. The steps are literals, typed here (light 700, dark 300).
 {
-  const all = allModes(), ic = roleIn(all, 'icon.primary', 'light'), tx = roleIn(all, 'text.primary', 'light');
-  ok(!!tx?.path?.endsWith('.250') && ic?.path === tx.path, `#1982 unpaired, a text.primary edit still moves icon.primary (icon ${ic?.path}, text ${tx?.path})`);
+  const AT: Record<string, string> = { light: '700', dark: '300' };
+  const notHonored: string[] = [];
+  for (const row of F.ICON_ROWS) for (const mode of ['light', 'dark']) {
+    reset();
+    F.unpairIcons();
+    store.rebuild();
+    F.setRowOverride(mode, row, AT[mode]);
+    const got = roleIn(allModes(), row.role, mode)?.path ?? 'none';
+    if (!got.endsWith(`.core.palette.${F.paletteOf(row)}.${AT[mode]}`)) notHonored.push(`${row.role} in ${mode} (${got})`);
+  }
+  ok(notHonored.length === 0, `#2588 unpaired, the engine resolves each of the 31 icon rows to the step written, in Light and Dark${notHonored.length ? ` — not honored: ${notHonored.join(', ')}` : ''}`);
+  // The carry still applies to a row with no icon override of its own: a text edit moves the icon (#1982).
+  reset();
+  F.unpairIcons();
+  store.rebuild();
+  F.setRowOverride('light', F.TEXT_ROWS.find((r) => r.role === 'text.primary')!, '250');
+  const all0 = allModes(), ic0 = roleIn(all0, 'icon.primary', 'light'), tx0 = roleIn(all0, 'text.primary', 'light');
+  ok(!!tx0?.path?.endsWith('.250') && ic0?.path === tx0.path, `#1982 unpaired, a text.primary edit still moves icon.primary while it has no override of its own (icon ${ic0?.path}, text ${tx0?.path})`);
+  F.setRowOverride('light', F.ICON_ROWS.find((r) => r.role === 'icon.primary')!, '700');
+  ok(roleIn(allModes(), 'icon.primary', 'light')?.path === `${ROOT}.core.palette.neutral.700`, '#2588 and once icon.primary has its own override, that wins over the text edit');
 }
 reset();
 F.unpairIcons();
@@ -491,11 +511,11 @@ ok(F.lockedTo('light', iconBrand) === null && F.lockedTo('dark', iconBrand) === 
   `paired, an icon row with its own override in Light edits there and stays locked in Dark (${F.lockedTo('light', iconBrand)}, ${F.lockedTo('dark', iconBrand)})`);
 F.setRowOverride('light', F.TEXT_ROWS.find((r) => r.role === 'text.brand')!, '300');
 ok(roleIn(allModes(), 'icon.brand', 'light')?.path === `${ROOT}.core.palette.primary.700`, 'and the engine keeps the explicit icon override over the carried text one');
-// A brand that loads unpaired (aurora, iconContrast "3:1"): only the nineteen are locked.
+// A brand that loads unpaired (aurora, iconContrast "3:1"): no icon row is locked (#2588).
 const aurora = (exampleBrands as Record<string, BrandInput>).aurora;
 reset(aurora);
-ok(aurora.iconContrast === '3:1' && !F.iconsPaired() && F.ICON_ROWS.every((r) => FOLLOW_ALWAYS.includes(r.role) ? F.lockedTo('light', r) !== null : F.lockedTo('light', r) === null),
-  `aurora loads unpaired (iconContrast ${JSON.stringify(aurora.iconContrast)}): every icon row but the nineteen edits, and the nineteen stay locked`);
+ok(aurora.iconContrast === '3:1' && !F.iconsPaired() && F.ICON_ROWS.every((r) => F.lockedTo('light', r) === null),
+  `aurora loads unpaired (iconContrast ${JSON.stringify(aurora.iconContrast)}): every icon row edits, the nineteen included`);
 
 // Re-pair (owner decision Q52): iconContrast back to "text", and every icon override gone, page and inverse, in
 // every mode; every other override kept. The expected brands are literals typed here, never `pairIcons`' own output.
@@ -539,16 +559,17 @@ const labelOf = (role: string): string | undefined => ALL_ROWS.find((r) => r.rol
 ok(labelOf('icon.brand-subtle') === 'Brand, subtle' && labelOf('text.brand-subtle') === 'Brand ink, subtle' && labelOf('inverse.icon.danger-subtle') === 'Danger, subtle',
   `the subtle rows say "subtle" (Q57): ${JSON.stringify([labelOf('icon.brand-subtle'), labelOf('text.brand-subtle'), labelOf('inverse.icon.danger-subtle')])}`);
 
-// ── 6b. #2020: the icons Studio keeps locked while unpaired are the icons the engine carries ──────────────
-// Studio's fixed set (`ALWAYS_FOLLOWS`, read through `lockedTo`, since the set itself is not exported) and the
-// engine's pattern (`ALWAYS_TWINNED`, open-ended over `text.on-*`) are two lists of the same thing. A role one
-// of them names and the other does not is a row that says "Follows" while the engine does not carry it, or one
-// that edits while the engine overrides it from its text. EXPECTED comes from neither list: prism3 under '3:1'
-// with an override on EVERY text role in light and dark, each landing off its icon twin's own derived value,
-// then every page or inverse icon whose resolved value equals its overridden text. The scope is the `icon.` and
-// `inverse.icon.` families by prefix, not the rows, so an engine icon with no row still counts. The interactive
-// glyphs are carried too, but they belong to Color › Interactive, not to this page.
-console.log('\n6b. The icons locked while unpaired are the icons the engine carries under "3:1" (oracle: the engine, #2020)');
+// ── 6b. #2020, #2588: unpaired, no icon row is locked, though the engine still carries these icons from their text ───
+// Until #2588 Studio kept a fixed set of nineteen rows locked while unpaired, matching the engine's pattern
+// (`ALWAYS_TWINNED`, open-ended over `text.on-*`). Now no row is locked while unpaired, so the lock can no longer
+// drift from the engine, but the carry is still real and still ships: a text edit moves these icons unless they hold
+// an override of their own, which is why an unpaired row can show a value it did not write. This block keeps that
+// fact held by name. EXPECTED comes from neither Studio nor the engine's pattern: prism3 under '3:1' with an
+// override on EVERY text role in light and dark, each landing off its icon twin's own derived value, then every page
+// or inverse icon whose resolved value equals its overridden text, compared with the nineteen typed in `FOLLOW_ALWAYS`.
+// The scope is the `icon.` and `inverse.icon.` families by prefix, not the rows, so an engine icon with no row still
+// counts. The interactive glyphs are carried too, but they belong to Color › Interactive, not to this page.
+console.log('\n6b. Unpaired, no icon row is locked, and the icons the engine carries under "3:1" are the nineteen (oracle: the engine, #2020, #2588)');
 {
   const OV_MODES = ['light', 'dark'];
   const input31 = { ...structuredClone(prism3), iconContrast: '3:1' } as BrandInput;
@@ -603,9 +624,10 @@ console.log('\n6b. The icons locked while unpaired are the icons the engine carr
   reset(input31);
   for (const m of OV_MODES) {
     const locked = F.ICON_ROWS.filter((r) => F.lockedTo(m, r) !== null).map((r) => r.role).sort();
-    const onlyEngine = carried[m].filter((r) => !locked.includes(r)), onlyStudio = locked.filter((r) => !carried[m].includes(r));
-    ok(!F.iconsPaired() && carried[m].length > 0 && onlyEngine.length === 0 && onlyStudio.length === 0,
-      `#2020: under '3:1' in ${m}, the icons Studio keeps locked are exactly the icons the engine carries (${carried[m].length} carried, ${locked.length} locked)${onlyEngine.length ? ` — carried but editable: ${onlyEngine.join(', ')}` : ''}${onlyStudio.length ? ` — locked but not carried: ${onlyStudio.join(', ')}` : ''}`);
+    const want = [...FOLLOW_ALWAYS].sort();
+    const extra = carried[m].filter((r) => !want.includes(r)), absent = want.filter((r) => !carried[m].includes(r));
+    ok(!F.iconsPaired() && locked.length === 0 && extra.length === 0 && absent.length === 0,
+      `#2020, #2588: under '3:1' in ${m}, no icon row is locked, and the engine carries exactly the nineteen (${carried[m].length} carried, ${locked.length} locked)${extra.length ? ` — carried, not in the nineteen: ${extra.join(', ')}` : ''}${absent.length ? ` — in the nineteen, not carried: ${absent.join(', ')}` : ''}${locked.length ? ` — locked: ${locked.join(', ')}` : ''}`);
   }
 }
 

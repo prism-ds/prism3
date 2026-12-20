@@ -1241,6 +1241,11 @@ export const GATES: Gate[] = [
     cmd: engine('lint-tile-glyphs.ts'),
   },
   {
+    id: 'lint-icon-provenance',
+    ciStep: 'Every icon file has a provenance record and NOTICE.md agrees with it',
+    cmd: engine('lint-icon-provenance.ts'),
+  },
+  {
     id: 'lint-mark-provenance',
     ciStep: 'Every provider logo has a provenance record and every record a file',
     cmd: engine('lint-mark-provenance.ts'),

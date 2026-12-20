@@ -1,5 +1,5 @@
 /**
- * The start window's decisions, with no DOM (UI redesign S12). The window itself is `shell/start.ts`; what it starts a
+ * The start window's decisions, with no DOM (UI redesign S12). The Start area (`shell/start-area.ts`, since #5345 1b) draws it; what it starts a
  * brand from, how it reads a hex, how it counts what the guard would discard, and the design.md import check live
  * here, so a Node test can hold each of them (`test-start-input.ts`).
  *

@@ -6,8 +6,6 @@
  *     `file-kind.ts` decided it, by a stamp Prism3 wrote). It opens with no dialog: the library, the evidence on this
  *     page, the agent link, and "Set up a brand in this file…", which opens the start window (its X comes back here).
  *     Audit and Rebind are later PRs (Q613 4 and 5).
- *   · THE MINIMAL HOME, where the start window's X lands on a first run (Q613 6 A). No brand is loaded or created, and
- *     nothing is written to the file (Q613 10 A: nothing remembers the X either).
  *   · READING, while the main thread reads the current page (at most 1.5 s, Q613 2 A), so neither the start window nor a
  *     home flashes open and then away.
  *
@@ -25,16 +23,11 @@ import { h, hook } from './dom';
 
 export type HomeView =
   | { readonly kind: 'reading' }
-  | { readonly kind: 'none' }
   | { readonly kind: 'library'; readonly library: LibraryFileView };
 
 /** The wireframe's words (#2879, approved with Q613). */
 export const HOME_COPY = {
   reading: 'Reading this file',
-  noneTitle: 'No brand in this file',
-  noneLine: 'Prism3 writes nothing to this file until a brand starts. The agent link, Theme and Activity work without one.',
-  noneStart: 'Start a brand…',
-  noneBar: 'No brand',
   libraryBadge: 'Library file',
   libraryStart: 'Set up a brand in this file…',
   agentTitle: 'Agent link',
@@ -72,7 +65,7 @@ export type Home = {
   readonly paint: (v: HomeView) => void;
 };
 
-/** Mount the home's region once. `startBrand` opens the start window from either home. */
+/** Mount the home's region once. `startBrand` leaves the library home for Start. */
 export const mountHome = (startBrand: () => void): Home => {
   const node = hook(h('main', 'p3-home'), 'home');
   node.tabIndex = -1;
@@ -106,13 +99,7 @@ export const mountHome = (startBrand: () => void): Home => {
     head.hidden = v.kind === 'reading';
     row.hidden = v.kind === 'reading';
     agentCard.hidden = v.kind !== 'library';
-    if (v.kind === 'none') {
-      title.textContent = HOME_COPY.noneTitle;
-      meta.textContent = HOME_COPY.noneLine;
-      line.hidden = true;
-      start.textContent = HOME_COPY.noneStart;
-      start.className = 'p3-btn p3-btn-primary';
-    } else if (v.kind === 'library') {
+    if (v.kind === 'library') {
       title.textContent = libraryTitle(v.library);
       meta.textContent = libraryMeta(v.library);
       line.hidden = false;

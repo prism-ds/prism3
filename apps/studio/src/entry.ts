@@ -192,10 +192,10 @@ if (refused) {
     row,
   );
   card.append(glyph('warn'), text);
-  // UI redesign S12: a refused brand is always a first run, so the start window is open over the studio, and a notice
-  // above `#app` would sit under its scrim, out of reach. It opens the window's body instead, inside the focus the
-  // window keeps; the window closes only on a load, which dismisses the notice first (below).
-  const startBody = document.querySelector('[data-p3="start-column"]');
+  // A refused brand is always a first run, so the studio opens on Start (#5345 1b, in place of S12's window). The notice
+  // goes at the top of Start's page, the menu page's own node, which Start's redraws leave alone; a load dismisses it
+  // first (below).
+  const startBody = document.querySelector('[data-p3="menu-page"]');
   if (startBody) startBody.prepend(card); else document.body.insertBefore(card, document.getElementById('app'));
   // GONE THE MOMENT A BRAND LOADS (review of #1997). Left mounted, the card outlived the choice: it sat under
   // the frame, first in tab order, and its Clear would have deleted the brand just chosen, whose rebuild

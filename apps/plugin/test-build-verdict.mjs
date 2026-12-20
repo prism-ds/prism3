@@ -2148,10 +2148,10 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     await hooks.click(page.locator('[data-p3="brand-switcher"]'), { timeout: 4000 }).catch(() => {});
     await hooks.click(page.locator('[data-p3="brand-menu-new"]'), { timeout: 4000 }).catch(() => {});
-    await hooks.need(page, '[data-p3="start-screen"]', { timeout: 5000 }).catch(() => {});
+    await hooks.need(page, '[data-p3="review-page"]', { timeout: 5000 }).catch(() => {});
     const onStart = await page.evaluate(() => {
       const b = document.querySelector('[data-p3="error-bar"]');
-      return { start: !!document.querySelector('[data-p3="start-screen"]'), bar: b && b.checkVisibility() ? b.textContent : null };
+      return { start: !!document.querySelector('[data-p3="review-page"]'), bar: b && b.checkVisibility() ? b.textContent : null };
     });
     ok(onStart.start && (onStart.bar ?? '').includes("This file's saved brand didn't resolve"),
       `#2007 New brand: the start screen still says the file's brand did not resolve — "New brand" loads nothing, so the failure stands — start screen ${onStart.start}, bar ${JSON.stringify((onStart.bar ?? '').slice(0, 80))}`);

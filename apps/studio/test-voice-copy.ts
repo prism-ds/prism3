@@ -17,7 +17,8 @@
  * source as it stands. The scan's scope is asserted REPRESENTED (files and literals counted), so a glob that stopped
  * matching fails rather than passing over nothing.
  *
- * Mutations this fails by name: `advancedLabel` without its noun → `#4190 V4 the advanced fold names its settings`;
+ * Mutations this fails by name: the minimal home's `'none'` kind and its paint branch restored in `shell/home.ts` →
+ * `#5562 the homes have no minimal (none) kind`; `advancedLabel` without its noun → `#4190 V4 the advanced fold names its settings`;
  * `sliderReadout` back to " px" → `#4189 a px readout has no space`; `SET_CARD_TITLE` back to Title Case →
  * `#4190 V1 the set card title is sentence case`; the import refusals without their next step (`refusal`'s `step` empty)
  * → `#4193 D an import refusal ends on its next step`.
@@ -115,6 +116,7 @@ const RETIRED: readonly [pattern: RegExp, name: string][] = [
   [/^See Components$/, '#4191 T5 "See Components" (the form is "Set it in …")'],
   [/^Set in Theme/, '#4191 T5 "Set in" (the form is "Set it in …")'],
   [/The overlay that dims/, '#4193 A "overlay" for the scrim'],
+  [/^No brand in this file$|until a brand starts|^Start a brand…$|^No brand$/, '#5562 the minimal home\'s copy (its only way in, the start dialog\'s X, is gone)'],
 ];
 const SRC = fileURLToPath(new URL('./src', import.meta.url));
 const tsFiles = (dir: string): string[] => readdirSync(dir).flatMap((f) => {
@@ -131,6 +133,18 @@ for (const f of files) {
 }
 ok(files.length > 100 && count > 5000, `#4190 scope: apps/studio/src is represented (${files.length} files, ${count} literals)`);
 for (const [, n] of RETIRED) { const h = hits.get(n)!; ok(h.length === 0, `${n} is in no shipped string`, h.slice(0, 6).join('\n      ')); }
+
+// #5562: the minimal "No brand in this file" home is gone with the start dialog's X, its only way in. Its words are
+// retired above; here its branch: the homes' source names no `'none'` kind, and the bar's name for a home reads none.
+{
+  const homeSrc = readFileSync(join(SRC, 'shell', 'home.ts'), 'utf8');
+  const mainSrc = readFileSync(join(SRC, 'main.ts'), 'utf8');
+  const bar = mainSrc.slice(mainSrc.indexOf('const homeBar = '), mainSrc.indexOf('let shownHomeKey'));
+  ok(/readonly kind: 'library'/.test(homeSrc) && !literals(homeSrc).includes('none'),
+    '#5562 the homes have no minimal (none) kind', homeSrc.match(/.*'none'.*/)?.[0] ?? '');
+  ok(bar.length > 0 && bar.length < 600 && /kind === 'library'/.test(bar) && !literals(bar).includes('none'),
+    '#5562 the bar names no minimal home', bar.slice(0, 300));
+}
 
 // #4193 D: an import that loaded but could not be used ends on what to do next. The expected sentence is typed here,
 // not read from `IMPORT_NEXT_STEP`, so a step that changed or went missing fails by name.

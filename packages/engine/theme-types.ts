@@ -652,6 +652,9 @@ export type BrandInput = {
    *  that brand's slug, on each of its modes, so they read as one brand. */
   customModes?: { name: string; base: BuiltinModeName; brand?: string }[];
   primary: OKLCH;                    // the exact brand anchor (palette 'primary')
+  /** Up to three more colors pinned exactly in the primary palette, beside `primary` (#5534). Each snaps to the step
+   *  nearest its CIE L*; one the ramp cannot place is refused with the reason. Omit for none (byte-identical). */
+  primaryPins?: OKLCH[];
   /** The neutral ramp generator. By default the greys are *derived* from a hue + peak
    *  chroma (a small cast toward the brand for cohesion). A brand that ships a
    *  pre-defined neutral instead sets `anchor` — the exact grey, pinned verbatim at its
@@ -661,11 +664,11 @@ export type BrandInput = {
    *  express it as an entry in `brandColors`, not here.) When `auto` is set the neutral hue
    *  *live-follows* the brand `primary` (re-tracking whenever the brand is recoloured) instead
    *  of the frozen stored `hue`; `chroma` still applies, and a set `anchor` (Pinned) wins over it. */
-  neutral: { hue: number; chroma: number; anchor?: OKLCH; auto?: boolean };
+  neutral: { hue: number; chroma: number; anchor?: OKLCH; auto?: boolean; pins?: OKLCH[] };
   /** Additional brand colours — secondary, tertiary, accents. Any number; each
    *  becomes its own ramp and can be pointed at by `actionPalette` (or used
    *  decoratively). This is what makes the palette set open-ended. */
-  brandColors?: { name: string; oklch: OKLCH }[];
+  brandColors?: { name: string; oklch: OKLCH; pins?: OKLCH[] }[];
   /** Which palette drives interactive/action colour. Defaults to 'primary', but
    *  brands whose hero colour is unsuitable for actions name another palette
    *  here (e.g. an accent, or even neutral). The engine FLAGS this decision in
@@ -928,11 +931,12 @@ export type BrandInput = {
  * means you know the value you want.
  */
 export type BrandInputAuthored =
-  Omit<BrandInput, 'primary' | 'neutral' | 'brandColors' | 'radiusScale' | 'shadow' | 'layout'> & {
+  Omit<BrandInput, 'primary' | 'primaryPins' | 'neutral' | 'brandColors' | 'radiusScale' | 'shadow' | 'layout'> & {
     /** An anchor may be authored as a hex color (#4133); `resolveHexAnchors` converts it before anything reads it. */
     primary: OKLCH | string;
-    neutral: { hue: number | string; chroma: number | string; anchor?: OKLCH | string; auto?: boolean };
-    brandColors?: { name: string; oklch: OKLCH | string }[];
+    primaryPins?: (OKLCH | string)[];
+    neutral: { hue: number | string; chroma: number | string; anchor?: OKLCH | string; auto?: boolean; pins?: (OKLCH | string)[] };
+    brandColors?: { name: string; oklch: OKLCH | string; pins?: (OKLCH | string)[] }[];
     radiusScale?: number | string;
     shadow?: { softness?: number | string; tint?: { hue?: number; amount?: number } };
     layout?: { breakpoints?: number[]; columns?: number; containerMax?: number | string; containerNarrow?: number | string; columnOverrides?: Record<string, number>; gutterOverrides?: Record<string, number>; marginOverrides?: Record<string, number> };

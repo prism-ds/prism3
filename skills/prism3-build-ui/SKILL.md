@@ -116,6 +116,14 @@ The brand's density moves every one of those steps one position along the space 
 compact, up at spacious), so read the spec's step and apply the brand's density rather than
 copying a comfortable px value.
 
+**Icon names resolve through the brand's icon map.** Component docs name Prism3's icons (`status-warning`, `clear`,
+`show`). When the brand's `<brand>.ai.json` has an `icons` block, look each name up in the block's `map` before you
+draw it: a name the map holds is drawn as the icon it maps to, and `names` lists the set the brand ships. Read the
+block's `coverage` for which icons carry the brand's own art and which still draw Prism3's default (`empty` for the
+required names, `optionalEmpty` for the optional ones). A brand with no `icons` block draws every icon under its own
+Prism3 name. Use only a name that is in the set (rule 1); what each icon is for is in
+`packages/engine/out/components/icon-slots.json`.
+
 **A medium or large flush text button keeps a 44×44 hit area in code.** `inset=flush` drops a text button's
 inline padding and its minimum width, so its box is only as wide as its label and the label
 lines up with the content edge. At medium and large sizes, the hit area doesn't shrink with

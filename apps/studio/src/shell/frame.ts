@@ -50,7 +50,7 @@
  * narrow tier (#2262, the owner's A), whose rows are its own, only the last step applies: the brand name is cut. See
  * `fitBar`.
  */
-import { currentMode, page, rp, searchHits, searchQuery, setCurrentMode, setPage, setSearch, subscribe } from '../state/store';
+import { currentMode, firstRun, page, rp, searchHits, searchQuery, setCurrentMode, setPage, setSearch, subscribe } from '../state/store';
 import { isDerived } from '../state/verdict';
 import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
 import { glyph, h, hook, linkTile, menuButton, tile } from './dom';
@@ -241,7 +241,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   readonly logo: () => HTMLElement;
   /** The top bar's controls' state and actions (S13.1, `bar.ts`). */
   readonly bar: BarLend;
-  /** #2879: a home's "Start a brand…" or "Set up a brand in this file…": open the start window over it. */
+  /** #2879: the library home's "Set up a brand in this file…": open Start from it. */
   readonly startBrand: () => void;
 }): Frame => {
   const { host } = opts;
@@ -484,6 +484,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   let tokenTarget: string | null = null;
   let lastTheme: PageKey = isMenuPage(page) || page === 'components' ? pageOfTab('brand') : page;
   const goArea = (a: AreaId): void => {
+    if (firstRun() && a !== 'start') return;   // #5345 1b: held until a brand loads
     if (a === 'theme') setPage(lastTheme);
     else if (a === 'components') setPage(pageOfTab('components'));
     else { if (a === 'tokens') tokenTarget = null; setPage(a); }
@@ -702,7 +703,7 @@ export const mountFrame = (app: HTMLElement, opts: {
         mountStart(menuPage, opts.start, menuCleanups);
       }
     }
-    rail.paint(homeView ? null : areaOfPage(page));
+    rail.paint(homeView ? null : areaOfPage(page), firstRun() && !homeView);
     if (layout !== lastLayout) { root.dataset.layout = layout; lastLayout = layout; }
     root.dataset.pane = pane;
     for (const b of paneButtons) b.setAttribute('aria-pressed', String(b === paneButtons[pane === 'settings' ? 0 : 1]));

@@ -288,17 +288,22 @@ export type PruneGroups = {
    *  older host's preview, whose string and boolean collections then draw that tile too. */
   stringCollections?: string[];
   booleanCollections?: string[];
+  /** #5392: the former component pages a move left truly empty (`emptyFormerPages`), by full page name, each its own
+   *  row. Absent from an older host's preview, which offers no page. */
+  pages?: string[];
 };
 
 /** #5198 slice 4: the rows Clean up's checkbox list held out of a delete. One hold is one row: a style (its kind and
  *  name), a collection (its stale variables, or the stranded collection whole: `collections` names both), a mode of a
- *  collection, or one set's canvas labels and backdrops (`furniture`, by the def they were drawn for). Never a single
- *  variable: a collection is kept or removed as a whole. */
+ *  collection, one set's canvas labels and backdrops (`furniture`, by the def they were drawn for), or an empty former
+ *  page (`pages`, #5392). Never a single variable: a collection is kept or removed as a whole. */
 export type PruneHold = {
   styles?: { kind: string; name: string }[];
   collections?: string[];
   modes?: { collection: string; mode: string }[];
   furniture?: string[];
+  /** #5392: an empty former page, by full page name. */
+  pages?: string[];
 };
 
 /** #4481 — those changes counted by what they do to files that use the library (`changeKinds`): break them, retire a
