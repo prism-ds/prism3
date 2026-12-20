@@ -49,7 +49,7 @@
     { "file": "test-run-ended.ts", "floor": 7 },
     { "file": "test-collisions.ts", "floor": 22 },
     { "file": "test-name-refs.ts", "floor": 460 },
-    { "file": "test-voice-copy.ts", "floor": 32 },
+    { "file": "test-voice-copy.ts", "floor": 35 },
     { "file": "test-canonical-names.ts", "floor": 28 },
     { "file": "test-legacy-input.ts", "floor": 23 },
     { "file": "test-error-lines.ts", "floor": 60 }

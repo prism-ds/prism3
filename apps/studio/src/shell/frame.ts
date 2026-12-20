@@ -241,7 +241,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   readonly logo: () => HTMLElement;
   /** The top bar's controls' state and actions (S13.1, `bar.ts`). */
   readonly bar: BarLend;
-  /** #2879: a home's "Start a brand…" or "Set up a brand in this file…": open the start window over it. */
+  /** #2879: the library home's "Set up a brand in this file…": open Start from it. */
   readonly startBrand: () => void;
 }): Frame => {
   const { host } = opts;

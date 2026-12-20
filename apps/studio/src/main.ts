@@ -2616,8 +2616,8 @@ const activityAgain: NonNullable<ActivityLend['again']> = {
 
 // ---- the homes (#2879) ---------------------------------------------------------------------------------
 // The plugin, in a file with no brand: the library home when the file uses a Prism3 library (the host's
-// `restore-input-library`), the minimal home (once reached by the start dialog's X, which #5345 1b removed: nothing opens it now, see #5561), and "Reading this file" while
-// the host decides. Each shows only while no brand has been chosen, so any load ends it with nothing to undo here.
+// `restore-input-library`), and "Reading this file" while the host decides. The minimal "No brand in this file" home went
+// with the start dialog's X, its only way in (#5562). Each shows only while no brand has been chosen, so any load ends it with nothing to undo here.
 /** The home the session holds, or null. */
 let home: HomeView | null = null;
 /** The home the frame shows now, or null for the studio. Reading shows until a choice or an answer; a home shows while
@@ -2627,11 +2627,11 @@ const homeShown = (): HomeView | null => {
   if (home.kind === 'reading') return provenance === bootProvenance ? home : null;
   return firstRun() ? home : null;
 };
-/** The bar's name for the home it shows: the library's with its badge, "No brand", or nothing while reading. */
+/** The bar's name for the home it shows: the library's with its badge, or nothing while reading. */
 const homeBar = (v: HomeView | null): BarView['home'] => {
   if (!v) return null;
   if (v.kind === 'library') return { name: libraryTitle(v.library), badge: HOME_COPY.libraryBadge };
-  return { name: v.kind === 'none' ? HOME_COPY.noneBar : '', badge: null };
+  return { name: '', badge: null };
 };
 let shownHomeKey = 'null';
 
