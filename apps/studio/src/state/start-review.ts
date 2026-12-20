@@ -41,6 +41,13 @@ export const START_COPY = {
   // #5345 step 2, the add mode (the owner's DRAFT list, comment 7795302498, A2): the title and the line under it.
   addTitle: 'Add a brand to this file',
   addHint: 'Read a scan or a design.md, review what was found, then add it beside the brands already here.',
+  // #5345 step 3, the add mode's ending. Every string here is new wording: DRAFT (#5345), asked about on the issue.
+  addUse: 'Add to this file',
+  addedLine: (name: string, modes: readonly string[]): string => `Added ${name} to this file as ${plural(modes.length, 'mode', 'modes')}: ${modes.join(', ')}.`,
+  droppedTitle: "A brand's modes can't hold these, so the file kept its own:",
+  droppedRow: (field: string, kept: string): string => `${field} · ${kept}`,
+  addAnother: 'Add another brand',
+  addRefused: (why: string): string => `The engine refused this brand: ${why}`,
   themed: 'This file already has a Prism3 theme.',
   themedLink: 'Open it in Theme',
   reading: 'Reading this file',

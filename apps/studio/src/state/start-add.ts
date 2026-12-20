@@ -1,0 +1,34 @@
+/**
+ * Start's add mode ends here (#5345 step 3), with no DOM: a source's brand goes into the file's own brand as modes, and
+ * the fields a brand mode cannot hold are named. The engine does the work (`addBrandAsModes`, docs/47 §3 step 2); this
+ * file asks it, compiles the result the way the store will, and hands back words, never a half-added file.
+ *
+ * A REFUSAL IS THE ENGINE'S OWN WORDS. `addBrandAsModes` throws when the brand is the file's own, and `brandTheme` throws
+ * when the result does not compile; either message is returned as it came, behind one line of context (`START_COPY.addRefused`).
+ */
+import { addBrandAsModes, type BrandInput, type BrandModes } from '@prism3/engine';
+import { assertEngineTakes } from './engine-takes';
+
+/** What an add did, for the screen that says it. `input` is the file's brand with the new modes in. */
+export type Added = {
+  readonly input: BrandInput;
+  /** The brand's name as the screen shows it. */
+  readonly name: string;
+  readonly modes: readonly string[];
+  /** Modes of this brand the file already held, updated in place (a second add of the same brand). */
+  readonly updated: readonly string[];
+  /** Each design.md field a brand mode cannot hold, by field, with what the file kept. */
+  readonly dropped: BrandModes['dropped'];
+};
+
+/** Add `incoming` to `file` as modes, or the engine's refusal. `engine` is a seam for a test. */
+export const addToFile = (
+  file: BrandInput, incoming: BrandInput, engine: (f: BrandInput, i: BrandInput) => BrandModes = addBrandAsModes,
+): { readonly added: Added } | { readonly refused: string } => {
+  let r: BrandModes;
+  try {
+    r = engine(file, incoming);
+    assertEngineTakes(r.input);   // as the store asks it: a brand the engine refuses is never put in the file
+  } catch (e) { return { refused: (e as Error).message }; }
+  return { added: { input: r.input, name: incoming.name ?? incoming.id, modes: r.modes.map((m) => m.name), updated: r.updated, dropped: r.dropped } };
+};
