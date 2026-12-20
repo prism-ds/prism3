@@ -62,8 +62,10 @@ A few dozen glyphs of Remix Icon's several thousand, one SVG per name in `icon-s
 portions of it"* threshold §5 attaches its licence-inclusion requirement to. The licence is committed
 anyway: it costs nothing, and it removes the judgment call for whoever reads this next.
 
-Three glyphs are not from Remix Icon. All three were drawn for this project, because the source set has no
-glyph for the need, and all three are covered by this repository's own license, not by `LICENSE` beside this file:
+These glyphs are not from Remix Icon. Each was drawn for this project, because the source set has no
+glyph for the need, and each is covered by this repository's own license, not by `LICENSE` beside this file.
+`provenance.json` beside this file records every glyph's origin, and `lint-icon-provenance.ts` holds this list
+equal to its `project` records:
 
 - `fpo-default-icon.svg`, the `placeholder` icon (named `FPO-default-icon`, "for placement only", until #5123): a disc
   with the letters FPO knocked out of it, shown wherever an icon slot has not been given a real glyph (owner decision

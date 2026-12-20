@@ -1,0 +1,323 @@
+{
+  "_note": [
+    "One record per SVG file in icons/. Authored, never generated: lint-icon-provenance.ts compares it with the folder listing in both directions, and holds the list of glyphs NOTICE.md names as not from Remix Icon equal to the records whose origin is project (#4311, owner decision Q3 A on #5052).",
+    "origin is remix (a Remix Icon glyph, under icons/LICENSE) or project (drawn for this repository, under its own license). A glyph a component needs and Remix lacks joins the set when the component is built (owner decision, 2026-10-22, on #2666): add its file, its record here, and its line in NOTICE.md together."
+  ],
+  "icons": {
+    "add-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "alert-fill.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "alert-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-down-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-down-s-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-left-double-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-left-down-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-left-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-left-s-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-left-up-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-right-double-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-right-down-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-right-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-right-s-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-right-up-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-up-down-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-up-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "arrow-up-s-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "calendar-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "check-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "checkbox-circle-fill.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "checkbox-circle-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "close-fill.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "close-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "delete-bin-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "download-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "draggable.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "error-warning-fill.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "error-warning-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "external-link-fill.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "eye-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "eye-off-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "file-copy-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "filter-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "fpo-default-icon.svg": {
+      "origin": "project",
+      "source": "Drawn for this project: the placeholder icon, a disc with the letters FPO knocked out (owner decision on #2570, 2026-11-19).",
+      "license": "this repository's own license"
+    },
+    "heart-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "home-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "image-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "information-fill.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "information-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "link-m.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "mail-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "map-pin-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "menu-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "more-2-fill.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "more-fill.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "notification-3-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "organization-line.svg": {
+      "origin": "project",
+      "source": "Drawn for this project: the organization icon, Avatar's last fallback (#4110, owner decision OD-A6 A).",
+      "license": "this repository's own license"
+    },
+    "pause-circle-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "pencil-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "person-line.svg": {
+      "origin": "project",
+      "source": "Drawn for this project: the person icon, Avatar's last fallback (#4110, owner decision OD-A6 A).",
+      "license": "this repository's own license"
+    },
+    "play-circle-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "question-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "resize-grip.svg": {
+      "origin": "project",
+      "source": "Drawn for this project: the textarea corner grip, two diagonal bars.",
+      "license": "this repository's own license"
+    },
+    "search-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "settings-3-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "share-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "shopping-bag-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "shopping-cart-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "slash-line.svg": {
+      "origin": "project",
+      "source": "Drawn for this project: the slash icon, first the breadcrumb separator (#2666, owner decision Q382 A). Remix has no plain slash.",
+      "license": "this repository's own license"
+    },
+    "star-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "subtract-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    },
+    "upload-line.svg": {
+      "origin": "remix",
+      "source": "Remix Icon (https://remixicon.com), the glyph of the same filename",
+      "license": "Remix Icon License v1.0 (icons/LICENSE)"
+    }
+  }
+}

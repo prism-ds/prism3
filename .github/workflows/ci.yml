@@ -825,6 +825,11 @@ jobs:
       - name: Every component carries its approved Queue tile
         run: npx tsx packages/engine/lint-tile-glyphs.ts
 
+      # #4311: every SVG under icons/ has a provenance record and every record a file (folder vs provenance.json, both
+      # directions), with origin, source and license; and icons/NOTICE.md's non-Remix list equals the project records.
+      - name: Every icon file has a provenance record and NOTICE.md agrees with it
+        run: npx tsx packages/engine/lint-icon-provenance.ts
+
       # #2343: every provider logo under marks/ has a provenance record, and every record a file (folder vs
       # provenance.json, both directions), with source, rightsHolder, dateRetrieved, terms, usage, colors,
       # allowedForms and placeholder; plus the repository-visibility note (owner decision Q-B1 B).
