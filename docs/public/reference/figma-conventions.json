@@ -678,12 +678,12 @@
           {
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           },
           {
             "name": "↳ swap trailing icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           }
         ],
         "codeOnly": {
@@ -769,12 +769,12 @@
           {
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           },
           {
             "name": "↳ swap trailing icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           }
         ],
         "codeOnly": {
@@ -860,12 +860,12 @@
           {
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           },
           {
             "name": "↳ swap trailing icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           }
         ],
         "codeOnly": {
@@ -1039,7 +1039,7 @@
           {
             "name": "swap icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           }
         ],
         "codeOnly": {
@@ -1104,7 +1104,7 @@
           {
             "name": "swap icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           }
         ],
         "codeOnly": {
@@ -1169,7 +1169,7 @@
           {
             "name": "swap icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           }
         ],
         "codeOnly": {
@@ -1225,7 +1225,7 @@
           {
             "name": "swap icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           }
         ],
         "codeOnly": {
@@ -1281,7 +1281,7 @@
           {
             "name": "swap icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           }
         ],
         "codeOnly": {
@@ -1337,7 +1337,7 @@
           {
             "name": "swap icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           }
         ],
         "codeOnly": {
@@ -1404,7 +1404,7 @@
           {
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           }
         ],
         "codeOnly": {
@@ -1460,7 +1460,7 @@
           {
             "name": "swap icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           }
         ],
         "codeOnly": {
@@ -1607,7 +1607,7 @@
           {
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           },
           {
             "name": "trailing icon",
@@ -1616,7 +1616,7 @@
           {
             "name": "↳ swap trailing icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           },
           {
             "name": "message",
@@ -2115,7 +2115,7 @@
           {
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           },
           {
             "name": "message",
@@ -2402,7 +2402,7 @@
           {
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           },
           {
             "name": "check icon",
@@ -2484,7 +2484,7 @@
           {
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           },
           {
             "name": "count",
@@ -2783,7 +2783,7 @@
           {
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           }
         ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/segmented-control-segment.md"
@@ -2882,7 +2882,7 @@
           {
             "name": "↳ swap trailing icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           }
         ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/link.md"
@@ -3024,7 +3024,7 @@
           {
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           },
           {
             "name": "message",
@@ -3542,7 +3542,7 @@
           {
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           },
           {
             "name": "card mark",
@@ -3901,7 +3901,7 @@
           {
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           },
           {
             "name": "count",
@@ -4131,7 +4131,7 @@
           {
             "name": "↳ swap leading icon",
             "type": "INSTANCE_SWAP",
-            "swapTarget": "placeholder"
+            "swapTarget": "icon/placeholder"
           },
           {
             "name": "description",
