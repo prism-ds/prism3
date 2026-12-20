@@ -126,6 +126,7 @@ const ADMITS: Readonly<Record<string, readonly Kind[]>> = {
   literal: ['box', 'text', 'nest'],
   tileEdge: ['vector'],
   glyph: ['vector'],
+  mappedGlyphs: ['vector'],
   swapDefault: ['slot'],
   glyphScale: ['vector'],
   glyphPx: ['vector'],

@@ -1211,6 +1211,12 @@ export type PartFields = {
    *  naming a glyph that survives the swap is untouched, and every def naming one that does not fails at
    *  projection instead of building an empty square. */
   glyph?: string;
+  /** THE BRAND'S MAP APPLIED TO A TEMPLATED `glyph` (#2797), written ONLY by `applyIconMap` (`icon-map.ts`), never authored.
+   *  A `glyph` of `'status-{tone}-solid'` names one icon per axis value, and a brand's `icons.map` can move any of them,
+   *  so the part carries the moved ones here, keyed by the icon name the template fills to and valued by the name the
+   *  brand maps it to. `resolveGlyph` reads it after it fills the template. Absent on every authored def and for every
+   *  brand whose map reaches none of the template's names. Maintainer data: no emitted shape carries it. */
+  mappedGlyphs?: Record<string, string>;
   /** For a `slot`: the icon-set glyph its swap starts at, in place of the file's nominated default (#2319, owner
    *  decision Q273.3: List's icon marker starts at `check`). The slot keeps its INSTANCE_SWAP property, so a designer
    *  still swaps it; only the property's default and the built instance change, to `icon/<glyph>`, which the plugin
@@ -1739,7 +1745,7 @@ export type NestKey =
   | 'nestPaddingBlock';
 export type VectorKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'paintSlot' | 'inset'
-  | 'glyph' | 'glyphScale' | 'glyphPx' | 'tileEdge' | 'corner' | 'scaleWithParent' | 'stackCentered';
+  | 'glyph' | 'mappedGlyphs' | 'glyphScale' | 'glyphPx' | 'tileEdge' | 'corner' | 'scaleWithParent' | 'stackCentered';
 
 export interface BoxPart extends PartOf<'box', BoxKey> {}
 export interface TextPart extends PartOf<'text', TextKey> {}
@@ -3472,6 +3478,14 @@ export const expandKey = (key: string, axisValues: Record<string, readonly strin
   }
   return out;
 };
+
+/**
+ * A def's axis values narrowed to the ones a part is DRAWN at (#2797): `presentWhen` leaves an axis's other values out, so
+ * a glyph templated on that axis (`'status-{tone}-solid'`, drawn at four of Banner's five tones) names only the glyphs it
+ * can draw. Pass it to `expandKey` in place of `def.variants`.
+ */
+export const drawnAxisValues = (variants: Record<string, readonly string[]>, presentWhen: Record<string, readonly string[]> | undefined): Record<string, readonly string[]> =>
+  Object.fromEntries(Object.entries(variants).map(([axis, values]) => [axis, presentWhen?.[axis] ? values.filter((v) => presentWhen[axis]!.includes(v)) : values]));
 
 /**
  * Fill every `{placeholder}` in a binding-key template from ONE coordinate, or `undefined` if any

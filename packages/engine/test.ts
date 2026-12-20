@@ -50875,6 +50875,36 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // No map, no change: every def comes back as the same object, so every plan is the one component-surface.json pins.
   const same = componentDefs.filter((d) => applyIconMap(d, undefined) !== d || applyIconMap(d, {}) !== d || applyIconMap(d, { map: {}, glyphs: {} }) !== d).map((d) => d.id);
   ok(same.length === 0, `#3076 a brand with no icon map leaves every def as authored (rewrote ${same.join(', ')})`);
+  // #2797 (owner decision Q3 A, 2026-12-20): Banner's tone glyph is ONE part templated on the tone (`status-{tone}-solid`),
+  // and the brand's map follows it per tone. The expected names are typed here; ACTUAL is the projected member's instance.
+  {
+    const bannerDef = componentDefs.find((d) => d.id === 'banner')!;
+    const target = (def: ComponentDef, tone: string): string | undefined => {
+      const plan = figmaAnatomySet(def, { swapTarget: 'icon/placeholder' }).find((p) => p.coord.tone === tone && p.coord.edge === 'contained');
+      const find = (n: any): any => (n.name === 'toneGlyph' ? n : (n.children ?? []).map(find).find(Boolean));
+      return plan ? find(plan.root)?.nestTarget : undefined;
+    };
+    const TONES: Record<string, string> = { info: 'icon/status-info-solid', success: 'icon/status-success-solid', warning: 'icon/status-warning-solid', danger: 'icon/status-danger-solid' };
+    ok(Object.entries(TONES).every(([t, want]) => target(bannerDef, t) === want) && target(bannerDef, 'neutral') === undefined,
+      '#2797 Banner draws each tone\'s own status glyph from one templated part, and the neutral tone draws none');
+    const STATUS_ICONS = { map: { 'status-danger-solid': 'alert-solid' }, glyphs: { 'alert-solid': { path: ADD } } };
+    const brandBanner = applyIconMap(bannerDef, STATUS_ICONS);
+    ok(target(brandBanner, 'danger') === 'icon/alert-solid' && ['info', 'success', 'warning'].every((t) => target(brandBanner, t) === TONES[t]) && target(brandBanner, 'neutral') === undefined,
+      `#2797 a brand map of status-danger-solid reaches Banner's danger member and no other tone (danger: ${target(brandBanner, 'danger')})`);
+    ok(brandBanner.brandGlyphs?.['alert-solid']?.path === ADD, '#2797 the brand art for a mapped tone glyph rides on the Banner def');
+    // The identity: no icons block, or a map that reaches none of the glyph's names, leaves Banner's plans byte-identical.
+    const plansOf = (d: ComponentDef) => JSON.stringify(figmaAnatomySet(d, { swapTarget: 'icon/placeholder' }));
+    ok(applyIconMap(bannerDef, undefined) === bannerDef && plansOf(applyIconMap(bannerDef, { map: { plus: 'add' }, glyphs: { add: { path: ADD } } })) === plansOf(bannerDef),
+      '#2797 a brand with no icons block, or a map that reaches no tone glyph, leaves Banner byte-identical');
+    // Refused by name: an axis the def lacks, and a value whose filled name is no glyph.
+    const refused = (d: ComponentDef): string => { try { applyIconMap(d, STATUS_ICONS); return ''; } catch (e) { return (e as Error).message; } };
+    const part = bannerDef.anatomy!.parts.toneGlyph!;
+    const withPart = (over: Record<string, unknown>): ComponentDef => ({ ...bannerDef, anatomy: { ...bannerDef.anatomy!, parts: { ...bannerDef.anatomy!.parts, toneGlyph: { ...part, ...over } as any } } });
+    const noAxis = refused(withPart({ glyph: 'status-{severity}-solid' }));
+    ok(/banner\.toneGlyph/.test(noAxis) && /no 'severity' axis/.test(noAxis), `#2797 a template naming an axis the def lacks is refused by name (${noAxis || 'no throw'})`);
+    const noGlyph = refused(withPart({ presentWhen: { tone: ['info', 'success', 'warning', 'danger', 'neutral'] } }));
+    ok(/banner\.toneGlyph/.test(noGlyph) && /status-neutral-solid/.test(noGlyph), `#2797 a tone whose filled name is no glyph is refused by name (${noGlyph || 'no throw'})`);
+  }
   // The rules, each refused by name at the choke point every entry path passes through.
   const base = { id: 'icons3076', primary: { l: 0.55, c: 0.15, h: 260 }, neutral: { hue: 260, chroma: 0.01 } } as unknown as BrandInput;
   const refusal = (icons: unknown): string => { try { brandTheme({ ...base, icons } as unknown as BrandInput); return ''; } catch (e) { return (e as Error).message; } };
@@ -51060,8 +51090,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     return plan ? find(plan.root)?.nestTarget : undefined;
   };
   const STATUS: [string, Record<string, string>, string, string][] = [
-    ['banner', { tone: 'danger' }, 'dangerGlyph', 'icon/status-danger-solid'],
-    ['banner', { tone: 'warning' }, 'warningGlyph', 'icon/status-warning-solid'],
+    ['banner', { tone: 'danger' }, 'toneGlyph', 'icon/status-danger-solid'],
+    ['banner', { tone: 'warning' }, 'toneGlyph', 'icon/status-warning-solid'],
     ['field-message', { status: 'error' }, 'errorGlyph', 'icon/status-danger'],
     ['field-message', { status: 'warning' }, 'warningGlyph', 'icon/status-warning'],
     ['step-item', { status: 'error' }, 'errorGlyph', 'icon/status-danger'],
@@ -51159,7 +51189,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     'search-field.trailingVisual': { kind: 'slot', default: 'clear' },
     'button.leadingVisual': { kind: 'slot', default: 'placeholder', mirror: 'per-glyph' },
     'banner.close': { kind: 'nested', glyph: 'close', nests: 'flush-icon-button-neutral' },
-    'banner.warningGlyph': { kind: 'drawn', glyph: 'status-warning-solid', mirror: 'never' },
+    'banner.toneGlyph': { kind: 'drawn', glyph: 'status-{tone}-solid', mirror: 'never' },
   };
   for (const [key, want] of Object.entries(SLOTS)) {
     const got = slotsDoc.slots?.[key] ?? {};
@@ -51168,11 +51198,11 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   }
   ok(!Object.keys(slotsDoc.slots ?? {}).some((k) => k.startsWith('icon.') || k.startsWith('provider-logo.') || k.startsWith('progress.')),
     '#5123 step 4: icon-slots.json lists no slot for the icon set itself, a provider logo or a component-owned glyph');
-  // Every slot, with its kind, typed (#5173 review S1): 34 drawn, 7 nested, 28 slots, 69 in all. A sample would let one
+  // Every slot, with its kind, typed (#5173 review S1): 31 drawn, 7 nested, 28 slots, 66 in all. A sample would let one
   // slot go missing; a count alone would pass a swap of one key for another, so the whole set is compared by key.
   const DRAWN = ['_accordion-indicator.chevronDownGlyph', '_accordion-indicator.chevronUpGlyph', '_accordion-indicator.minusGlyph', '_accordion-indicator.plusGlyph',
     '_breadcrumb-separator.chevronGlyph', '_breadcrumb-separator.slashGlyph', 'avatar.organizationGlyph', 'avatar.personGlyph',
-    'banner.dangerGlyph', 'banner.infoGlyph', 'banner.successGlyph', 'banner.warningGlyph', 'breadcrumbs.backGlyph',
+    'banner.toneGlyph', 'breadcrumbs.backGlyph',
     'checkbox-control.checkGlyph', 'checkbox-control.dashGlyph', 'field-message.errorGlyph', 'field-message.successGlyph', 'field-message.warningGlyph',
     'menu-item.checkGlyph', 'menu-item.chevronGlyph', 'nav-item.collapsedGlyph', 'nav-item.expandedGlyph',
     'pagination-item.gapGlyph', 'pagination-item.nextGlyph', 'pagination-item.previousGlyph', 'select.chevronGlyph',
@@ -51190,8 +51220,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const gotSlots: Record<string, { kind?: string }> = slotsDoc.slots ?? {};
   const slotsMissing = Object.keys(ALL_SLOTS).filter((k) => !(k in gotSlots)), slotsExtra = Object.keys(gotSlots).filter((k) => !(k in ALL_SLOTS));
   const slotsKind = Object.keys(ALL_SLOTS).filter((k) => k in gotSlots && gotSlots[k]!.kind !== ALL_SLOTS[k]).map((k) => `${k}: ${gotSlots[k]!.kind}, not ${ALL_SLOTS[k]}`);
-  ok(Object.keys(ALL_SLOTS).length === 69 && Object.keys(gotSlots).length === 69 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
-    `#5123 step 4: icon-slots.json lists exactly the 69 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
+  ok(Object.keys(ALL_SLOTS).length === 66 && Object.keys(gotSlots).length === 66 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
+    `#5123 step 4: icon-slots.json lists exactly the 66 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
 
   // THE COVERAGE REPORT. A brand that draws close and status-info, and maps plus to its own add.
   const ART = 'M4 4h16v16H4z', ART2 = 'M6 6h12v12H6z';

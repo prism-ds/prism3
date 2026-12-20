@@ -5952,7 +5952,7 @@
             "danger.icon"
           ],
           "parts": {
-            "dangerGlyph": {
+            "toneGlyph": {
               "members": 2,
               "where": {
                 "tone": [
@@ -6088,7 +6088,7 @@
             "info.icon"
           ],
           "parts": {
-            "infoGlyph": {
+            "toneGlyph": {
               "members": 2,
               "where": {
                 "tone": [
@@ -6629,7 +6629,7 @@
             "success.icon"
           ],
           "parts": {
-            "successGlyph": {
+            "toneGlyph": {
               "members": 2,
               "where": {
                 "tone": [
@@ -6784,7 +6784,7 @@
             "warning.icon"
           ],
           "parts": {
-            "warningGlyph": {
+            "toneGlyph": {
               "members": 2,
               "where": {
                 "tone": [
@@ -21643,34 +21643,13 @@
             "glyph-size"
           ],
           "parts": {
-            "dangerGlyph": {
-              "members": 2,
+            "toneGlyph": {
+              "members": 8,
               "where": {
                 "tone": [
-                  "danger"
-                ]
-              }
-            },
-            "infoGlyph": {
-              "members": 2,
-              "where": {
-                "tone": [
-                  "info"
-                ]
-              }
-            },
-            "successGlyph": {
-              "members": 2,
-              "where": {
-                "tone": [
-                  "success"
-                ]
-              }
-            },
-            "warningGlyph": {
-              "members": 2,
-              "where": {
-                "tone": [
+                  "danger",
+                  "info",
+                  "success",
                   "warning"
                 ]
               }

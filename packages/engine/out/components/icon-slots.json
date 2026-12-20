@@ -1006,53 +1006,20 @@
       "glyph": "close",
       "nests": "flush-icon-button-neutral"
     },
-    "banner.dangerGlyph": {
+    "banner.toneGlyph": {
       "component": "banner",
-      "part": "dangerGlyph",
+      "part": "toneGlyph",
       "mirror": "never",
       "when": {
         "tone": [
+          "info",
+          "success",
+          "warning",
           "danger"
         ]
       },
       "kind": "drawn",
-      "glyph": "status-danger-solid"
-    },
-    "banner.infoGlyph": {
-      "component": "banner",
-      "part": "infoGlyph",
-      "mirror": "never",
-      "when": {
-        "tone": [
-          "info"
-        ]
-      },
-      "kind": "drawn",
-      "glyph": "status-info-solid"
-    },
-    "banner.successGlyph": {
-      "component": "banner",
-      "part": "successGlyph",
-      "mirror": "never",
-      "when": {
-        "tone": [
-          "success"
-        ]
-      },
-      "kind": "drawn",
-      "glyph": "status-success-solid"
-    },
-    "banner.warningGlyph": {
-      "component": "banner",
-      "part": "warningGlyph",
-      "mirror": "never",
-      "when": {
-        "tone": [
-          "warning"
-        ]
-      },
-      "kind": "drawn",
-      "glyph": "status-warning-solid"
+      "glyph": "status-{tone}-solid"
     },
     "breadcrumb-item.overflow": {
       "component": "breadcrumb-item",

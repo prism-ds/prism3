@@ -378,7 +378,12 @@ export const componentSpec = (authored: ComponentDef, opts: { def?: ComponentDef
   for (const path of paths) {
     const n = members.find((m) => m.nodes.has(path))!.nodes.get(path)!;
     const partDef = def.anatomy?.parts[n.name];
-    if (n.type === 'NESTED_INSTANCE' && n.nestTarget) {
+    // A nest whose TARGET moves with the member (Banner's one tone glyph, #2797: `icon/status-<tone>-solid`) is `fixed`, as an
+    // instance the build places and a designer does not swap: every component the set uses, in member order.
+    const targets = n.type === 'NESTED_INSTANCE' ? [...new Set(members.flatMap((m) => { const t = m.nodes.get(path)?.nestTarget; return t ? [t] : []; }))] : [];
+    if (targets.length > 1 && !partDef?.nests) {
+      nesting.push({ part: path, kind: 'fixed', components: targets });
+    } else if (n.type === 'NESTED_INSTANCE' && n.nestTarget) {
       const rel = partDef?.nesting;
       const variant = rel && rel.kind !== 'swap' ? { ...rel.variant } : { ...n.nestVariant ?? {} };
       const when = rel && rel.kind !== 'swap' && rel.variantWhen ? (JSON.parse(JSON.stringify(rel.variantWhen)) as Record<string, Record<string, Record<string, string>>>) : undefined;
