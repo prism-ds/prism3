@@ -23,7 +23,9 @@ import { whatChangedLines } from './src/release-summary';
 import { slimReleaseIndex } from './slim-release-index.mjs';
 
 let failed = 0;
+let executed = 0;
 const ok = (cond: boolean, label: string): void => {
+  executed++;
   if (cond) console.log(`  ✓ ${label}`);
   else { failed++; console.error(`  ✗ ${label}`); }
 };
@@ -77,4 +79,4 @@ console.log(`    full ${bytes(full)} B, slim ${bytes(slim)} B`);
 ok(bytes(slim) < bytes(full) * 0.8, 'real/the slim form is under 80% of the full index');
 
 if (failed) { console.error(`\n${failed} failed`); process.exit(1); }
-console.log('\nall passed');
+console.log(`\n✓ all passed — ${executed} assertions executed`);
