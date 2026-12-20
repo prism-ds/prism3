@@ -67,6 +67,7 @@
     "85": ["switch-row"],
     "86": ["banner", "checkbox-row", "dialog", "field-label", "menu-group", "menu-item", "popover", "progress", "radio-row", "search-field", "slider", "switch-row"],
     "87": ["dialog", "scrim"],
-    "88": []
+    "88": [],
+    "89": []
   }
 }

@@ -54,7 +54,7 @@ import { ENGINE_VERSION, colorVariablesOutOfOrder, COMPONENT_RENAMES, coordKey, 
 import { EXECUTOR_REVISION } from './executor-revision';
 import { PACE_MS } from './pace';
 import { reaches } from './executor-reach';
-import { adoptions, descriptionIsOurs, emitCoordValue, engineHalf, memberStamp, planHalf, revHalf, respaceSets, snugSets, STAMP_KEY, type RespaceBox } from './write-components';
+import { adoptions, lifts, descriptionIsOurs, emitCoordValue, engineHalf, memberStamp, planHalf, revHalf, respaceSets, snugSets, STAMP_KEY, type RespaceBox } from './write-components';
 import { FURNITURE_KEY, FURNITURE_NS, furnitureDue, furnitureDueCount, furnitureLayout, hasFurniture, readTag, type FurnitureApi, type FurnitureDue, type XNode } from './canvas-furniture';
 import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
@@ -467,6 +467,14 @@ const movesOf = (plan: AnatomyPlan['root'], node: SnapNode, path: string, edited
     const pc = plan.children!.find((c) => c.name === into)!.children!.find((x) => x.name === g)!;
     if (fits(pc, k)) out.push({ from: at(g), to: `${at(into)}/${g}`, plan: pc, host: k });
   }
+  // #5466 — and each it LIFTS out of a frame the plan removes (`lifts`), to the node itself or into a gained frame.
+  const lf = lifts(plan.children ?? [], kids.map((k) => ({ name: k.name, type: k.type, children: (k.children ?? []).map((g) => ({ name: g.name })) })), edited, path);
+  for (const [old, into] of lf) {
+    const [f, g] = old.split('/');
+    const k = kids.filter((x) => x.name === f).flatMap((x) => x.children ?? []).find((x) => x.name === g);
+    const pc = into === '.' ? plan.children!.find((c) => c.name === g) : plan.children!.find((c) => c.name === into)?.children?.find((x) => x.name === g);
+    if (k && pc && fits(pc, k)) out.push({ from: at(old), to: into === '.' ? at(g) : `${at(into)}/${g}`, plan: pc, host: k });
+  }
   for (const c of plan.children ?? []) {
     const k = kids.find((x) => x.name === c.name);
     if (k && fits(c, k)) movesOf(c, k, at(c.name), edited, out);
@@ -797,11 +805,14 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     const moves: { from: string; to: string; plan: AnatomyPlan['root']; host: SnapNode }[] = [];
     movesOf(plan.root, snap, '.', new Set([...(edit?.changed ?? []), ...(edit?.added ?? []), ...(edit?.removed ?? [])].map((p) => p.replace(/#\d+$/, ''))), moves);
     const divs = diffAnatomy([plan], [snap as unknown as HostNode], () => m.name, ports).filter((d) => d.field !== 'member');
+    // A node moved to a place the file lacks is not added there (#5466): a child lifted up to its parent is the plan's
+    // child the host has not got yet, and the move line says so.
+    const landed = new Set(moves.map((mv) => mv.to));
     const placed = [
-      ...divs.map((d) => ({ d, part: rel(d.path) })),
+      ...divs.filter((d) => !(d.field === 'children' && landed.has(rel(d.path)))).map((d) => ({ d, part: rel(d.path) })),
       ...moves.flatMap((mv) => diffAnatomy([{ ...plan, root: mv.plan }], [mv.host as unknown as HostNode], () => mv.host.name, ports)
         .filter((d) => d.field !== 'member')
-        .map((d) => ({ d, part: `${mv.to.slice(0, mv.to.lastIndexOf('/'))}/${d.path}` }))),
+        .map((d) => ({ d, part: mv.to.includes('/') ? `${mv.to.slice(0, mv.to.lastIndexOf('/'))}/${d.path}` : d.path }))),
     ];
     for (const { d, part } of placed) {
       if (d.field === 'type') {
@@ -822,7 +833,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     }
     for (const mv of moves) {
       touched.add(mv.from.includes('/') ? mv.from.slice(0, mv.from.lastIndexOf('/')) : '.');
-      const into = mv.to.slice(0, mv.to.lastIndexOf('/'));
+      touched.add(mv.to.includes('/') ? mv.to.slice(0, mv.to.lastIndexOf('/')) : '.');
+      const into = mv.to.includes('/') ? mv.to.slice(0, mv.to.lastIndexOf('/')) : '.';
       const k = `${mv.from}\u0000${MOVES}\u0000\u0000${into}`;
       const c = changes.get(k) ?? { part: mv.from, field: MOVES, from: '', to: into, members: 0, sample: [] };
       c.members++;
