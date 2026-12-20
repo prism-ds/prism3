@@ -108,7 +108,11 @@ export type AgentArgs = {
    *  the `updates` sets as the panel's Update file does. `choices` are `update-components`' (default: keep hand edits); a Kept edits
    *  set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the
    *  same `choices` to the check and its confirm. It runs nothing else in the Queue: File, Theme, Components · added and
-   *  Style guides are `file-setup`, `apply-theme`, `build-components` and `style-guide`. */
+   *  Style guides are `file-setup`, `apply-theme`, `build-components` and `style-guide`. #5006: while usage panels are
+   *  added and the file has no `_Doc-block` and lacks sets it is made from, the drawer builds those first; this does not,
+   *  so it leaves the Usage panels group out of `updates` (still listed in `groups.panels`), and its data carries
+   *  `panelsLeftOut` { sets, lacks, run: build-components } and its verdict a line saying so: run `build-components`
+   *  first, then `update-file` again. */
   'update-file': { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs };
   /** #2265: record the as-built baseline on members built before it existed. No `def` means every set. */
   'capture-baseline': { def?: string };
