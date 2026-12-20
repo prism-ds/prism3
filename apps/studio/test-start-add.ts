@@ -95,5 +95,5 @@ store.initSession(file(), { kind: 'example', id: 'prism3' });
 store.rebuild();
 ok(!(store.brandState.customModes ?? []).some((m) => m.name === 'lakeside-light'), 'the file: a refused add put nothing in (the store is untouched until put)');
 
-console.log(`\n${executed} checks, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+if (failed) { console.error(`\n❌ ${failed} of ${executed} failed`); process.exit(1); }
+console.log(`\n✅ ALL PASS — ${executed} assertions executed`);
