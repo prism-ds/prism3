@@ -2019,14 +2019,18 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     return { ...st, file: dl ? dl.suggestedFilename() : null };
   };
   const tokensOff = (t) => t.off === true && t.file === null && (t.note ?? '').includes("these tokens would be the demo brand's");
-  /** Choose an example from the brand menu, answering the overwrite confirm when edits are at risk. */
+  /** Choose an example, through Start (#5345 step 2: the brand menu no longer lists them; its "Add a brand…" opens Start),
+   *  answering Start's overwrite confirm when edits are at risk. */
   const chooseExample = async (page) => {
-    await hooks.click(page.locator('[data-p3="brand-switcher"]'), { timeout: 4000 }).catch(() => {});
-    // #4191 T3: the item shows the brand's name; the example's id, which Update file posts, is its data.
-    const name = await page.locator('[data-p3="brand-menu-example"]').first().getAttribute('data-example').catch(() => null);
-    await hooks.click(page.locator('[data-p3="brand-menu-example"]').first(), { timeout: 4000 }).catch(() => {});
+    if (!(await page.locator('[data-p3="start-example"]').count())) {
+      await hooks.click(page.locator('[data-p3="brand-switcher"]'), { timeout: 4000 }).catch(() => {});
+      await hooks.click(page.locator('[data-p3="brand-menu-add"]'), { timeout: 4000 }).catch(() => {});
+    }
+    // #4191 T3: the chip shows the brand's name; the example's id, which Update file posts, is its data.
+    const name = await page.locator('[data-p3="start-example"]').first().getAttribute('data-example', { timeout: 4000 }).catch(() => null);
+    await hooks.click(page.locator('[data-p3="start-example"]').first(), { timeout: 4000 }).catch(() => {});
     // After a demo edit there are edits to lose, so the choice asks first (#1033); answering it is the load.
-    if (await page.locator('[data-p3="overwrite-replace"]').count()) await hooks.click(page.locator('[data-p3="overwrite-replace"]'), { timeout: 4000 }).catch(() => {});
+    if (await page.locator('[data-p3="start-guard-discard"]').waitFor({ timeout: 800 }).then(() => true, () => false)) await hooks.click(page.locator('[data-p3="start-guard-discard"]'), { timeout: 4000 }).catch(() => {});
     await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden !== false, null, { timeout: 5000 }).catch(() => {});
     return (name ?? '').trim();
   };
@@ -2147,7 +2151,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', modes: ['light', 'bogus'] } });
     await page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     await hooks.click(page.locator('[data-p3="brand-switcher"]'), { timeout: 4000 }).catch(() => {});
-    await hooks.click(page.locator('[data-p3="brand-menu-new"]'), { timeout: 4000 }).catch(() => {});
+    await hooks.click(page.locator('[data-p3="brand-menu-add"]'), { timeout: 4000 }).catch(() => {});   // #5345 step 2: "New brand" became "Add a brand…"
     await hooks.need(page, '[data-p3="review-page"]', { timeout: 5000 }).catch(() => {});
     const onStart = await page.evaluate(() => {
       const b = document.querySelector('[data-p3="error-bar"]');

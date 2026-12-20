@@ -65,6 +65,9 @@ type StartState =
 
 // The review lives for the session, across area changes: leaving Start and coming back keeps it.
 let state: StartState = { phase: 'pick' };
+/** #5345 step 2: Start opened by the top bar's "Add a brand…", the add mode. It lasts while Start is open. Step 3 ends an add in
+ *  the file (`addBrandAsModes`); until then every source still loads as a new project, through the overwrite confirm. */
+let adding = false;
 const listeners = new Set<() => void>();
 /** A choice waiting on the overwrite confirm (#5345): the guard's words and what Discard loads. */
 let waiting: { readonly choice: StartChoice; readonly back: Back; focused: boolean } | null = null;
@@ -73,6 +76,8 @@ type Back = { readonly role: string; readonly example?: string };
 /** Which upload read is current (A14, #2487): bumped by each read and when Start goes away, so a late one loads nothing. */
 let readGen = 0;
 const redraw = (): void => { for (const f of listeners) f(); };
+/** The top bar's "Add a brand…" opens Start in its add mode; any other way to Start leaves it. */
+export const setStartAdding = (on: boolean): void => { if (adding !== on) { adding = on; redraw(); } };
 const set = (next: StartState): void => { state = next; for (const f of listeners) f(); };
 
 /** File names for what Start saves. DRAFT. The scan's is named for the scanned file (`saveScanName`). */
@@ -120,7 +125,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
   into.append(page);
   const draw = (): void => page.replaceChildren(...render(lend));
   listeners.add(draw);
-  cl.push(() => { listeners.delete(draw); waiting = null; readGen++; });
+  cl.push(() => { listeners.delete(draw); waiting = null; readGen++; adding = false; });
   draw();
 };
 
@@ -131,7 +136,9 @@ const btn = (role: string, label: string, cls: 'p3-btn' | 'p3-btn p3-btn-primary
 };
 
 const render = (lend: StartLend): Node[] => {
-  const out: Node[] = [hook(h('h1', 'p3-docs-cardtitle', START_COPY.title), 'review-title')];
+  const out: Node[] = [hook(h('h1', 'p3-docs-cardtitle', adding ? START_COPY.addTitle : START_COPY.title), 'review-title')];
+  // DRAFT (#5345): the add mode's one line, the owner's A2 wording.
+  if (adding && state.phase === 'pick') out.push(hook(h('p', 'p3-review-hint', START_COPY.addHint), 'start-add-hint'));
   if (state.phase === 'pick') out.push(...sources(lend));
   else if (state.phase === 'scanning') {
     const line = hook(h('p', 'p3-review-line', state.reading ? scopeLine(state.reading) : START_COPY.reading), 'review-scope');
