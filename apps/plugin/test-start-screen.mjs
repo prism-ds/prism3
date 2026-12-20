@@ -916,7 +916,9 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
     const held = await heldOne(page);
     await release(page);
     const b = await brandNow(page);
-    ok(held && /harbor/i.test(b), `A14 control: a held start-window upload released while the window is open loads it — held ${held}, brand "${b}"`);
+    // #5345 step 3: Start here is the add mode, so the released upload ends in the file as modes beside its own brand.
+    const added = await page.evaluate(() => document.querySelector('[data-p3="start-added"]')?.textContent ?? '');
+    ok(held && /^Added .*harbor/i.test(added) && b.includes('restored-brand'), `A14 control: a held start-window upload released while Start is open is added to the file — held ${held}, brand "${b}", result "${added}"`);
     await page.close();
   }
   // #5345 step 2: the brand menu's import box, and with it the menu-upload arms of A14, #2503 and #2504, went (Start takes the
@@ -1974,8 +1976,8 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
       another: !!document.querySelector('[data-p3="start-add-another"]'),
       theme: document.querySelector('[data-p3="review-open-theme"]')?.textContent ?? null,
     }));
-    ok(done.line === 'Added Lakeside to this file as 2 modes: lakeside-light, lakeside-dark.', `#5345 step 3 plugin: the result names the brand and its two modes — "${done.line}"`);
-    ok(done.rows.includes("name · the file's value") && done.title === "A brand's modes can't hold these, so the file kept its own:",
+    ok(done.line === 'Added Lakeside to this file as 1 mode: lakeside-light.', `#5345 step 3 plugin: the result names the brand and its one mode (the file is light-only) — "${done.line}"`);
+    ok(done.rows.includes("name · the file's default") && done.rows.includes("neutral · the file's value") && done.title === "A brand's modes can't hold these, so the file kept its own:",
       `#5345 step 3 plugin: each dropped field is listed with what the file kept — ${JSON.stringify(done.rows.slice(0, 3))} under "${done.title}"`);
     ok(done.another && done.theme === 'Open it in Theme', `#5345 step 3 plugin: the result offers Add another brand and Open it in Theme — ${JSON.stringify(done)}`);
     await openMenu(page);
