@@ -3235,7 +3235,7 @@ const main = async (): Promise<void> => {
     ok(failedT.length === 1 && failedT[0].title === 'Accent' && (failedT[0] as Extract<TableOutcome, { status: 'failed' }>).reason === 'Error: Accent refused'
       && r.tables.filter((t) => t.status === 'created').length === 30,
       `28: the Accent table fails with the host's words, and the run goes on to draw the other 30 (${r.tables.map((t) => t.status).filter((x) => x !== 'created').join(', ')}; ${r.tables.filter((t) => t.status === 'created').length} created)`);
-    ok(events[accent * 2] === '3:drawing' && events[accent * 2 + 1] === '3:failed(Error: Accent refused)' && events[accent * 2 + 2] === '4:drawing' && events.length === 60,
+    ok(events[accent * 2] === '3:drawing' && events[accent * 2 + 1] === '3:failed(Error: Accent refused)' && events[accent * 2 + 2] === '4:drawing' && events.length === 62,
       `28: the Accent table's moves read drawing, then failed with its reason, and the next table starts (${events.slice(6, 9).join(', ')})`);
     const v = styleGuideSummary(r);
     ok(!v.ok && v.headline === '⚠ 30 drawn, 1 failed' && v.summary.startsWith('Accent: Error: Accent refused. '),
