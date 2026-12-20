@@ -787,7 +787,12 @@ export const ENGINE_VERSION = '0.240.0';
  * removal with no migration, so MAJOR (709 guaranteed, 729 − 20). No `DEPRECATIONS` entry, the 14.0.0 precedent: there is no
  * one path to point at.
  */
-export const CONTRACT_VERSION = '18.0.0';
+/**
+ * 18.1.0 (#5196, owner decision 2026-12-19, family A, one name): MINOR. The control track, `color.track.fill`, in a new
+ * `track` group built like `field`: the slider rail's fill, gated at 3:1 on every `background.*` step and under the
+ * neutral selection ink at rest. One added path; nothing removed or retyped (710 guaranteed).
+ */
+export const CONTRACT_VERSION = '18.1.0';
 
 /**
  * THE COMPONENT VERSIONS (#1325 Option 3, #1326 decision 3, owner decision Q-CC1 A, 2026-11-18). Two more numbers,

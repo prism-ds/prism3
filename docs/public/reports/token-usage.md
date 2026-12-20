@@ -1,6 +1,6 @@
 # Token usage
 
-Where each token is bound: by which component, on which part, and at which variants and states. 305 of 939 emitted tokens are bound by at least one component.
+Where each token is bound: by which component, on which part, and at which variants and states. 306 of 940 emitted tokens are bound by at least one component.
 
 Two sources feed each entry. **Keys** are the binding keys in the component definition. **Parts** are where the design-file projection draws the token; "where" lists the axis values a part is bound at, leaves out any axis bound at every value, and counts the members. A key marked "not drawn" names the token but no member draws it; another key on the row does.
 
@@ -454,7 +454,7 @@ Type: color. Bound by 10 component(s).
 
 ### `color.field.border.rest`
 
-Type: color. Bound by 12 component(s).
+Type: color. Bound by 11 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -466,7 +466,6 @@ Type: color. Bound by 12 component(s).
 | radio-control | `unchecked.border` | control | selection: unchecked · state: focus-visible, pressed, rest · status: default (9 of 60) |
 | search-field | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
 | select | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
-| slider | `fill` | track | state: focus-visible, hover, pressed, rest (96 of 120) |
 | switch-control | `off.border` | track | selection: off · state: focus-visible, rest · status: default (4 of 40) |
 | text-field | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
 | textarea | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (36 of 336) |
@@ -2264,6 +2263,14 @@ Type: color. Bound by 2 component(s).
 |---|---|---|---|
 | badge | `warning.status.contained.subtle.label`, `warning.status.contained.surface.label` | label | emphasis: subtle, surface · style: contained · tone: warning · type: status (4 of 50) |
 | field-message | `warning.label` | label | status: warning (1 of 4) |
+
+### `color.track.fill`
+
+Type: color. Bound by 1 component(s).
+
+| Component | Keys | Part | Where |
+|---|---|---|---|
+| slider | `fill` | track | state: focus-visible, hover, pressed, rest (96 of 120) |
 
 ### `color.veil.dark.clear`
 
@@ -4598,7 +4605,7 @@ Declared, not drawn: `motion.duration-reduced.fast`, `motion.duration.fast`, `mo
 
 18 token(s); 120 design-file member(s).
 
-`border-width.heavy`, `border-width.thick`, `border-width.x-heavy`, `color.disabled.fill`, `color.disabled.icon`, `color.disabled.text`, `color.field.border.rest`, `color.interactive.neutral.indicator.rest`, `color.text.primary`, `color.text.secondary`, `radius.none`, `radius.round`, `size.md.min-height`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.xs.default`
+`border-width.heavy`, `border-width.thick`, `border-width.x-heavy`, `color.disabled.fill`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.indicator.rest`, `color.text.primary`, `color.text.secondary`, `color.track.fill`, `radius.none`, `radius.round`, `size.md.min-height`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.xs.default`
 
 ### spinner
 

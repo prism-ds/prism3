@@ -2270,6 +2270,12 @@
           "min": "3:1",
           "ratio": 19.44,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "track.fill",
+          "min": "3:1",
+          "ratio": 4.23,
+          "requirement": "MUST clear 3:1 against `track.fill` in every mode."
         }
       ]
     },
@@ -4492,6 +4498,35 @@
           "min": "4.5:1",
           "ratio": 4.59,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        }
+      ]
+    },
+    "track.fill": {
+      "$description": "Control track — 3:1 on page surfaces and under its ink",
+      "meaning": "Control rail chrome",
+      "when_to_use": "A slider's rail. Hover and pressed thumbs carry no floor on it. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
+      "avoid_when": "Not for a progress track (use `foreground.secondary`), a border, or text.",
+      "mode_overrides": {
+        "light": "{refds.core.palette.neutral.500}",
+        "dark": "{refds.core.palette.neutral.500}",
+        "hc-light": "{refds.core.palette.neutral.400}",
+        "hc-dark": "{refds.core.palette.neutral.600}"
+      },
+      "carries": [
+        "interactive.neutral.indicator.rest"
+      ],
+      "contrast_with": [
+        {
+          "token": "background.tertiary",
+          "min": "3:1",
+          "ratio": 3.33,
+          "requirement": "MUST clear 3:1 against `background.tertiary` in every mode."
+        },
+        {
+          "token": "interactive.neutral.indicator.rest",
+          "min": "3:1",
+          "ratio": 4.23,
+          "requirement": "MUST clear 3:1 against `interactive.neutral.indicator.rest` in every mode."
         }
       ]
     },
@@ -12206,7 +12241,10 @@
       "meaning": "neutral ramp — raw step 400",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.track.fill"
+      ]
     },
     "core.palette.neutral.450": {
       "$description": "neutral 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -12257,7 +12295,8 @@
         "color.inverse.field.border.rest",
         "color.inverse.icon.tertiary",
         "color.inverse.text.tertiary",
-        "color.text.secondary"
+        "color.text.secondary",
+        "color.track.fill"
       ]
     },
     "core.palette.neutral.550": {
@@ -12293,7 +12332,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.inverse.border.secondary",
-        "color.inverse.disabled.on-fill"
+        "color.inverse.disabled.on-fill",
+        "color.track.fill"
       ]
     },
     "core.palette.neutral.650": {

@@ -2298,6 +2298,23 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/light/color/track/fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/track/fill in light",
+      "value": {
+        "r": 0.45490196347236633,
+        "g": 0.4627451002597809,
+        "b": 0.47058823704719543,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/500"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/light/color/inverse/background/primary",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -6527,6 +6544,23 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/450"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/track/fill",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/track/fill in dark",
+      "value": {
+        "r": 0.45490196347236633,
+        "g": 0.4627451002597809,
+        "b": 0.47058823704719543,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/500"
       },
       "hiddenFromPublishing": true
     },

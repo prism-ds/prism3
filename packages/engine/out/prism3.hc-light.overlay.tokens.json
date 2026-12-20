@@ -649,6 +649,13 @@
           "$description": "Form field placeholder ink — a readable hint, 7:1 on `background.secondary` behind the transparent fill (not a sub-AA placeholder)"
         }
       },
+      "track": {
+        "fill": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.neutral.400}",
+          "$description": "Control track — 3:1 on page surfaces and under its ink"
+        }
+      },
       "inverse": {
         "background": {
           "primary": {
