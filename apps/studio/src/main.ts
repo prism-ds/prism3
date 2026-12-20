@@ -95,7 +95,7 @@ import {
 import {
   BRANDS, brandState, provenance, bootProvenance, theme, lastGoodInput, rp, currentMode, lastError, page,
   firstRun, setCurrentMode, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
-  subscribe, invalidate, postedInput, sessionBrandWords,
+  subscribe, invalidate, postedInput, sessionBrandWords, putInput,
   type Mode,
 } from './state/store';
 import { brandWords, mergeWords } from './state/report';
@@ -398,6 +398,8 @@ const startLend = (): StartLend => ({
   guardFor: (c) => (needsOverwriteConfirm(brandState, provenance)
     ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline))
     : null),
+  current: () => brandState,
+  put: (input) => { putInput(input); barChanged(); },
   load: (c) => {
     // The first choice on an empty file leaves Start for the page the studio would have opened on (the dialog's close).
     const first = firstRun();

@@ -33,6 +33,7 @@ import {
   BLANK_BRAND, HEX_ERROR, IMPORT_ACCEPT, importErrorText, readDesignMdFile, readHex, seedFromColor, validateDesignMd, validatePaste,
   type GuardText,
 } from '../state/start-input';
+import { addToFile, droppedLines, type Added } from '../state/start-add';
 import { glyph, h, hook } from './dom';
 
 /** What the Start area needs from the app around it. */
@@ -51,6 +52,10 @@ export type StartLend = {
   readonly guardFor: (choice: StartChoice) => GuardText | null;
   /** #5345: load the choice as the working brand, a new project. */
   readonly load: (choice: StartChoice) => void;
+  /** #5345 step 3: the file's working brand, which an add puts the new brand's modes into. */
+  readonly current: () => BrandInput;
+  /** #5345 step 3: put a brand in as the working brand, an edit of the file (the add's result). */
+  readonly put: (input: BrandInput) => void;
 };
 
 /** A source's choice: the brand it loads and where it came from (the start dialog's `StartChoice`, #5345). */
@@ -60,7 +65,9 @@ type Reading = { from: 'selection' | 'current-page'; frames: number; layers: num
 type StartState =
   | { readonly phase: 'pick' }
   | { readonly phase: 'scanning'; readonly reading: Reading | null }
-  | { readonly phase: 'review'; readonly source: 'scan' | 'import'; readonly fileName: string | null; readonly report: FileFactsReport; readonly review: Review; readonly check: DraftCheck | null }
+  | { readonly phase: 'review'; readonly source: 'scan' | 'import'; readonly fileName: string | null; readonly report: FileFactsReport; readonly review: Review; readonly check: DraftCheck | null; readonly refused?: string }
+  /** #5345 step 3: a brand was added to the file; says what it holds and what it could not. */
+  | { readonly phase: 'added'; readonly added: Added }
   | { readonly phase: 'error'; readonly source: 'scan' | 'import'; readonly message: string };
 
 // The review lives for the session, across area changes: leaving Start and coming back keeps it.
@@ -95,7 +102,7 @@ const review = (raw: unknown, source: 'scan' | 'import', fileName: string | null
   if ('error' in r) set({ phase: 'error', source, message: source === 'scan' ? START_COPY.scanFailed(r.error) : START_COPY.notAReport(r.error) });
   else set({ phase: 'review', source, fileName, report: r.report, review: r.review, check: null });
 };
-const edit = (rv: Review): void => { if (state.phase === 'review') set({ ...state, review: rv, check: null }); };
+const edit = (rv: Review): void => { if (state.phase === 'review') set({ ...state, review: rv, check: null, refused: undefined }); };
 
 const hexOf = (o: { l: number; c: number; h: number } | null): string | null => (o ? hex(oklchToRgb(o)) : null);
 const oklchOfHex = (s: string): { l: number; c: number; h: number } | null => {
@@ -140,6 +147,7 @@ const render = (lend: StartLend): Node[] => {
   // DRAFT (#5345): the add mode's one line, the owner's A2 wording.
   if (adding && state.phase === 'pick') out.push(hook(h('p', 'p3-review-hint', START_COPY.addHint), 'start-add-hint'));
   if (state.phase === 'pick') out.push(...sources(lend));
+  else if (state.phase === 'added') out.push(...addedScreen(lend, state.added));
   else if (state.phase === 'scanning') {
     const line = hook(h('p', 'p3-review-line', state.reading ? scopeLine(state.reading) : START_COPY.reading), 'review-scope');
     line.setAttribute('role', 'status');
@@ -153,6 +161,34 @@ const render = (lend: StartLend): Node[] => {
     over.onclick = () => set({ phase: 'pick' });
     out.push(line, row('p3-review-actions', [again, over]));
   } else out.push(...reviewScreen(lend, state));
+  return out;
+};
+
+/** Add `incoming` to the file's brand as modes (#5345 step 3), and say what it did. The engine's refusal comes back as words
+ *  and leaves the file as it was. */
+const addIt = (lend: StartLend, incoming: BrandInput): string | null => {
+  const r = addToFile(lend.current(), incoming);
+  if ('refused' in r) return START_COPY.addRefused(r.refused);
+  lend.put(r.added.input);
+  set({ phase: 'added', added: r.added });
+  return null;
+};
+
+/** What an add did: the modes the brand became, then each field a brand mode cannot hold and what the file kept. */
+const addedScreen = (lend: StartLend, a: Added): Node[] => {
+  const line = hook(h('p', 'p3-review-line', START_COPY.addedLine(a.name, a.modes)), 'start-added');
+  line.setAttribute('role', 'status');
+  const out: Node[] = [line];
+  if (droppedLines(a).length) {
+    const box = hook(h('section', 'p3-review-section'), 'start-dropped');
+    box.append(h('h2', 'p3-review-sectitle', START_COPY.droppedTitle), ...droppedLines(a).map((l) => hook(h('p', 'p3-review-hint', l), 'start-dropped-row')));
+    out.push(box);
+  }
+  const theme = btn('review-open-theme', START_COPY.themedLink, 'p3-btn p3-btn-primary');
+  theme.onclick = () => lend.openTheme();
+  const another = btn('start-add-another', START_COPY.addAnother);
+  another.onclick = () => set({ phase: 'pick' });
+  out.push(row('p3-review-actions', [theme, another]));
   return out;
 };
 
@@ -275,7 +311,7 @@ const choiceSources = (lend: StartLend): Node[] => {
   paste.placeholder = 'Paste a design.md brief';
   paste.setAttribute('aria-label', 'Paste a design.md brief');
   paste.spellcheck = false;
-  const imp = btn('start-import', 'Import');
+  const imp = btn('start-import', adding ? START_COPY.addUse : 'Import');
   imp.classList.add('p3-start-go');
   imp.disabled = true;
   paste.addEventListener('input', () => { imp.disabled = !paste.value.trim(); });
@@ -286,6 +322,7 @@ const choiceSources = (lend: StartLend): Node[] => {
     const r = validatePaste(paste.value);
     if ('error' in r) { showErr(importErrorText(r.error)); return; }
     showErr('');
+    if (adding) { const refused = addIt(lend, r.input); if (refused) showErr(refused); return; }
     pick(lend, { input: r.input, origin: { kind: 'import', label: String(r.input.id ?? 'design.md') } }, { role: 'start-import' });
   };
   file.onchange = async () => {
@@ -299,6 +336,7 @@ const choiceSources = (lend: StartLend): Node[] => {
     if ('error' in read) { showErr(read.error); return; }
     const res = validateDesignMd(read.text);
     if ('error' in res) { showErr(importErrorText(res.error)); return; }
+    if (adding) { const refused = addIt(lend, res.input); if (refused) showErr(refused); return; }
     pick(lend, { input: res.input, origin: { kind: 'import', label: String(res.input.id ?? f.name) } }, { role: 'start-upload' });
   };
   c3.append(head, paste, row('p3-start-row', [imp]), err3);
@@ -372,17 +410,26 @@ const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' 
     fail.append(h('p', 'p3-review-line', START_COPY.checksFailed), ...checkLines(s.check).map((l) => h('p', 'p3-review-hint', l)));
     out.push(fail);
   }
+  if (s.refused) {
+    const fail = hook(h('div', 'p3-review-fail'), 'review-add-refused');
+    fail.setAttribute('role', 'alert');
+    fail.append(h('p', 'p3-review-line', s.refused));
+    out.push(fail);
+  }
   const left = leftToConfirm(rv);
   const count = hook(h('p', 'p3-review-hint', left ? START_COPY.openLeft(left) : ''), 'review-left');
   const all = btn('review-accept-all', START_COPY.acceptAll);
   all.disabled = left === 0;
   all.onclick = () => edit(acceptAll(rv));
-  const use = btn('review-use', START_COPY.use, 'p3-btn p3-btn-primary');
+  const use = btn('review-use', adding ? START_COPY.addUse : START_COPY.use, 'p3-btn p3-btn-primary');
   use.disabled = !canUse(rv);
   use.onclick = () => {
     const r = pressUse(rv);
-    if (r.act === 'use') lend.use(r.input);
-    else if (r.act === 'show') set({ ...s, check: r.check });
+    if (r.act === 'use') {
+      if (!adding) { lend.use(r.input); return; }
+      const refused = addIt(lend, r.input);
+      if (refused) set({ ...s, refused });
+    } else if (r.act === 'show') set({ ...s, check: r.check });
   };
   const exp = btn('review-export', START_COPY.exportDraft);
   exp.onclick = () => {
