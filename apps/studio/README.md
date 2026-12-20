@@ -91,7 +91,7 @@ Two smaller traps worth inheriting rather than rediscovering:
   **8899** until it gated (#1898); two harnesses on one port collide as `EADDRINUSE`, which reads exactly like a test failure and gets debugged as one.
 - **Use a fresh browser context per brand.** The working brand persists to `localStorage`, so a shared
   context carries one brand's state — and any override a probe writes — into the next. A new context
-  also returns the app to its first-run start screen, which is how a brand gets chosen without going
+  also returns the app to its first run, which opens on the Start area with every other area held, which is how a brand gets chosen without going
   through the overwrite-confirm path.
 
 ## Scope (what's here vs. next)
@@ -102,7 +102,7 @@ Two smaller traps worth inheriting rather than rediscovering:
   Interactive, Contrast), Type, Shape & depth, Motion and Layout (`DOMAINS`, `THEME_TABS`). Every lever edit runs the
   engine again, and the preview redraws.
 - ✅ **The brand menu** (`src/shell/bar.ts`) switches between the example brands, starts a
-  **New brand**, or opens **Import design.md…**. An import is parsed (`parseDesignMd`) and then
+  **New brand** (which opens the Start area, where a color, a design.md, an example or a scan starts a brand), or opens **Import design.md…**. An import is parsed (`parseDesignMd`) and then
   built (`brandTheme`) before it loads. If either refuses, the menu shows why and the working brand
   stays as it was (`validateDesignMd`, `src/state/start-input.ts`).
 - ✅ **Theme › Brand** holds the brand's **Identity** (name, and the namespace `root`, checked

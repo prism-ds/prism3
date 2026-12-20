@@ -75,6 +75,7 @@ minimal — read both, they are the reference; the directory also holds a standa
 | `scrimStrength` | `standard` \| `strong` | the brand's **dialogs** sit over a heavy black backdrop, so the page behind stops competing. It sets which step `color.scrim.default` aliases. `standard` (default) is 40% light, 60% dark, 60% hc-light, 70% hc-dark: the page behind stays readable. `strong` is 80% light and dark, 90% in both high-contrast modes. No token name changes; the dialog binds the same token either way |
 | `secondaryTextGround` | `floor` \| `page` | the brand's **secondary copy and placeholders** run as light as the page allows. It sets where `text.secondary` and `icon.secondary` are fitted. `floor` (default) clears 4.5:1 (7:1 in high contrast) on `background.secondary`, so the ink holds on every page tier down to it. `page` clears it on `background.primary` only, the lightest secondary that still passes there, and it may fall below the bar on `background.secondary` and cards on that step; the `.ai.json` per-surface wording says where it holds. `page` applies in light and dark; high contrast and the inverse band keep their floor. No token name changes |
 | `interactiveGround` | `floor` \| `page` | the brand **never puts a control on the secondary or tertiary background**, or on a card on that step, and wants its field borders, disabled text and destructive outline as light as the page allows. It sets the ground every interactive contrast check is measured on. `floor` (default) measures the interactive fills, disabled text and icon, field borders, the destructive outline and the field status borders on the contrast floor, so they hold on every page tier. `page` measures them on `background.primary` (on the inverse band, `inverse.background.primary`), so a field border runs a step lighter and falls below 3:1 on `background.secondary`. It is a commitment: a control on an excluded surface is a defect. Light and dark only; high contrast keeps the floor. Button borders that follow their label do not move. No token name changes (#3339) |
+| `interactiveBorder` | `bold` \| `subtle` | the brand wants **quiet outline edges**: an outline button's or tag's resting edge lighter than its label, like a field edge. It sets `interactive.<c>.border.rest`. `bold` (default) matches the edge to its label, label overrides included. `subtle` uses a lighter step of the same color that still reaches 3:1 wherever a control can sit (the page, the card, the dialog and `background.secondary`). Both match the label on hover and press. Selection marks, such as a selected tab's bar or a checked radio's ring, always match the label. Light and dark only: high contrast and the inverse band stay bold. Drop any hand override of `interactive.<c>.border.rest`, which still wins over the setting. No token name changes (#3346) |
 | `glassRoles` | `{ card: { role: foreground.primary, alpha: 70 } }` | a glass band set on a **card** (or another surface) should read as that surface, not as white glass. Each entry adds `color.glass.<name>`: one color source, `role` (a semantic role's palette color, per mode) or `palette` (one palette color: a ramp name and its step joined by a dot, or `white` or `black`), at `alpha` percent (1–99). The engine emits it as a palette alpha step, so a Figma fill bound to it stays translucent. `color.glass.surface` is unchanged and its name is refused. Brand-dependent: the role exists only for this brand, so bind it in this brand's own designs, not in a shared component |
 | `modes` | a list of `light` \| `dark` \| `hc-light` \| `hc-dark` \| `wireframe` | the brand ships other modes than the default four (light, dark, hc-light, hc-dark). `light` is required; a light-only brand sets `[light]`. `wireframe` is a generated grayscale mode, opt-in only |
 | `density` | `comfortable` \| `compact` \| `spacious` | a dense tool vs a roomy reading product |
@@ -138,11 +139,20 @@ minimal — read both, they are the reference; the directory also holds a standa
    (`primary: "#2f6b4f"`; an 8- or 4-digit hex has its alpha dropped) and records the converted
    value in its notes, but the numbers in the brief are what a reader and a diff can check. Pin the brand's *real* colors —
    the engine reproduces an anchor exactly (ΔE00 ~0) and grows the ramp around it, so
-   fidelity to the brand comes from accurate anchors, not from you placing steps.
+   fidelity to the brand comes from accurate anchors, not from you placing steps. When a
+   palette needs more than one exact color (several brand blues, or several of a client's
+   grays), add up to three more in `primaryPins`, `neutral.pins` or a `brandColors` entry's
+   `pins`, in OKLCH or hex. Each is pinned exactly at the step nearest its lightness (CIE L*),
+   and the ramp bends through it. A color the palette cannot place is refused with the reason
+   (too far from the palette's hue, on a step another color holds, out of order, on step 500
+   outside the contrast pivot, or near white or black); read the message and change the
+   color, or give it its own palette in `brandColors`. Nothing is moved for you.
 2. **Choose the neutral cast.** `neutral: { hue, chroma }` derives a gray with a hint of
    the brand (low chroma — 0.004–0.01). If the brand ships a *specific* gray, pin it with
    `neutral: { hue, chroma, anchor: {l,c,h} }`. `hue` and `chroma` are still required; the
-   anchor overrides them, so set them to the anchor's own hue and chroma.
+   anchor overrides them, so set them to the anchor's own hue and chroma. More than one
+   brand gray goes in `neutral.pins` (up to three more beside the anchor). Warm and cool grays
+   then share one ramp, so its undertone shifts from step to step.
 3. **Decide action.** If the brand's interactive color *is* the hero, do nothing
    (`action` defaults to `primary` — the engine notes it so it stays a confirmed choice).
    A hero far from mid-lightness is placed on its ramp by lightness, and the action fill is a

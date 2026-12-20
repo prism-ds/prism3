@@ -551,6 +551,47 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   (root as any).findAll = () => [];
 }
 
+// #5392 (owner decision 2026-12-17) — CLEAN UP OFFERS AN EMPTY FORMER PAGE, THROUGH main.ts. Four pages: Flush Icon Button
+// holding only its own header, Code Cell with nothing on it, Brand marks holding a designer's frame, and an empty page of
+// a designer's own name. The preview lists the first two, by name, in its groups and its summary, and they are in the
+// hash. The confirm holds Code Cell: Flush Icon Button goes, the rest stay. Then Code Cell, now the open page, stays,
+// named. The pages, the names and the copy are typed here.
+// Mutations: the pages left out of the hash → `#5392 main/pages in the hash`; the hold not passed to the removal →
+// `#5392 main/confirm holds a page`; `removeEmptyFormerPages` given no current page → `#5392 main/open page stays`.
+{
+  const gone: string[] = [];
+  const page = (name: string, kids: unknown[]) => ({ name, type: 'PAGE', isPageDivider: false, children: kids, remove() { gone.push(name); const i = (root.children as unknown[]).indexOf(this); if (i >= 0) (root.children as unknown[]).splice(i, 1); } });
+  const header = { id: 'h1', type: 'INSTANCE', name: '_Section-header', getSharedPluginData: () => '' };
+  const flush = page('↳ Flush Icon Button', [header]);
+  const code = page('↳ Code Cell', []);
+  const marks = page('↳ Brand marks', [{ id: 'f1', type: 'FRAME', name: 'My notes', getSharedPluginData: () => '' }]);
+  const mine = page('↳ My empty page', []);
+  const home = page('Cover', [{ id: 'c1', type: 'FRAME', name: 'Cover', getSharedPluginData: () => '' }]);
+  (root as any).children = [home, flush, code, marks, mine];
+  Object.assign(file, { currentPage: home });
+  const pv = await send({ type: 'prune', input, confirm: false }, ['prune-result']);
+  ok(pv?.applied === false && JSON.stringify(pv.groups?.pages) === JSON.stringify(['↳ Flush Icon Button', '↳ Code Cell'])
+    && String(pv.summary).includes('Flush Icon Button, Code Cell are empty pages a move left behind. Removing them touches nothing else.'),
+    `#5392 main/preview lists the empty former pages: the two truly empty former pages, and no other, by name (${JSON.stringify(pv?.groups?.pages)}; ${JSON.stringify(String(pv?.summary ?? '').slice(-160))})`);
+  const kids = (root as any).children as unknown[];
+  kids.splice(kids.indexOf(code), 1);
+  const pvLess = await send({ type: 'prune', input, confirm: false }, ['prune-result']);
+  kids.splice(2, 0, code);
+  ok(typeof pvLess?.previewHash === 'string' && pvLess.previewHash !== pv?.previewHash,
+    `#5392 main/pages in the hash: a file with one empty page fewer gives another hash (${JSON.stringify([pv?.previewHash, pvLess?.previewHash])})`);
+  const pc = await send({ type: 'prune', input, confirm: true, previewHash: pv?.previewHash, hold: { pages: ['↳ Code Cell'] } }, ['prune-result']);
+  ok(pc?.applied === true && JSON.stringify(gone) === JSON.stringify(['↳ Flush Icon Button']) && kids.includes(code) && kids.includes(marks) && kids.includes(mine)
+    && String(pc.summary).includes('Removed the empty page Flush Icon Button.'),
+    `#5392 main/confirm holds a page: Flush Icon Button goes, the held Code Cell and the pages not offered stay (gone ${JSON.stringify(gone)}; ${JSON.stringify(String(pc?.summary ?? '').slice(-200))})`);
+  Object.assign(file, { currentPage: code });
+  const pv2 = await send({ type: 'prune', input, confirm: false }, ['prune-result']);
+  const pc2 = await send({ type: 'prune', input, confirm: true, previewHash: pv2?.previewHash }, ['prune-result']);
+  ok(JSON.stringify(pv2?.groups?.pages) === '["↳ Code Cell"]' && kids.includes(code) && JSON.stringify(gone) === JSON.stringify(['↳ Flush Icon Button'])
+    && String(pc2?.summary).includes("Code Cell stayed: Figma can't remove the page you have open. Open another page and run Clean up again."),
+    `#5392 main/open page stays: the empty page open in Figma is not removed, and the result says why (gone ${JSON.stringify(gone)}; ${JSON.stringify(String(pc2?.summary ?? '').slice(-200))})`);
+  (root as any).children = [];
+}
+
 console.log = log;
 if (failed) { console.error(`\n${failed} check(s) failed`); process.exit(1); }
 console.log(`\nprune through main.ts: all checks pass — ${executed} assertions executed`);

@@ -465,23 +465,15 @@ export const PAIR_ICONS_CONFIRM = {
   /** #4193 E (DRAFT): the verb names the outcome (voice standard §5, Destructive). */
   action: (n: number): string => `Remove ${n} icon color${n === 1 ? '' : 's'}`,
 } as const;
-/** The icon roles that follow their text under both lever values (#1982): each keeps its text's 4.5:1 floor under
- *  '3:1', so the engine carries a text override to them whether icons are paired or not (`ALWAYS_TWINNED` in
- *  `modes.ts`). Their rows stay locked while unpaired. */
-const ALWAYS_FOLLOWS: ReadonlySet<string> = new Set([
-  'icon.primary', 'inverse.icon.primary',
-  'icon.on-brand', 'icon.on-success', 'icon.on-warning', 'icon.on-danger', 'icon.on-info',
-  // #2024 (owner, 2026-10-03): text held to the same 3:1 floor as an icon follows the engine's carry too.
-  'icon.tertiary', 'inverse.icon.tertiary',
-  'icon.brand-subtle', 'icon.success-subtle', 'icon.warning-subtle', 'icon.danger-subtle', 'icon.info-subtle',
-  'inverse.icon.brand-subtle', 'inverse.icon.success-subtle', 'inverse.icon.warning-subtle', 'inverse.icon.danger-subtle', 'inverse.icon.info-subtle',
-]);
-/** The text role an icon row is locked to in `mode`, or null when the row is editable. Locked while paired, and
- *  always for the `ALWAYS_FOLLOWS` rows, unless the icon carries its own override in that mode: the engine applies
- *  an explicit icon override over the carried text one (#1968), so that row shows the override it has, with
- *  Return to Auto, rather than claim a "Follows" the engine is not doing. */
+/** The text role an icon row is locked to in `mode`, or null when the row is editable. Locked only while icons are
+ *  paired, and then unless the icon carries its own override in that mode: the engine applies an explicit icon
+ *  override over the carried text one (#1968), so that row shows the override it has, with Return to Auto, rather
+ *  than claim a "Follows" the engine is not doing. Unpaired, every icon row edits (#2588, owner decision Q271.1 A):
+ *  the nineteen that the engine carries from their text under either lever value (#1982, #2024) took a lock here
+ *  until #2588, and an explicit icon override on each still wins over that carry (`withIconTwins` in `modes.ts`,
+ *  held by `test-fills-input.ts` §6b for every row). */
 export const lockedTo = (mode: string, row: FillRow): string | null =>
-  row.follows && (iconsPaired() || ALWAYS_FOLLOWS.has(row.role)) && overrideOf(mode, row.role) === undefined ? row.follows : null;
+  row.follows && iconsPaired() && overrideOf(mode, row.role) === undefined ? row.follows : null;
 /** The Fields rows (owner decision Q29, #1962): every `field.*` role the engine emits, on the page and on the
  *  inverse band. The engine derives all eight from the neutral ramp (`modes.ts`: the borders and the
  *  placeholder walk it, the fills default to `core.palette.transparent`), so each row picks neutral steps.

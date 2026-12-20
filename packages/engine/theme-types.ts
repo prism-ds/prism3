@@ -267,6 +267,12 @@ export type SecondaryTextGround = typeof SECONDARY_TEXT_GROUND_VALUES[number];
  *  secondary or tertiary background, or on a card on that step. */
 export const INTERACTIVE_GROUND_VALUES = ['floor', 'page'] as const;
 export type InteractiveGround = typeof INTERACTIVE_GROUND_VALUES[number];
+/** The `interactiveBorder` setting's values (#3346, owner E2 A, E4 A, E5 A; the key is owner P1 A): how
+ *  strongly an outline control's edge, `interactive.<c>.border.rest`, shows at rest. 'bold' (default) is the label's
+ *  ink as resolved, overrides included (E3 A). 'subtle' is the lightest step on the label's own ramp that clears 3:1
+ *  on every surface a control sits on (the field border's contract). Hover and pressed follow the label under both. */
+export const INTERACTIVE_BORDER_VALUES = ['bold', 'subtle'] as const;
+export type InteractiveBorder = typeof INTERACTIVE_BORDER_VALUES[number];
 
 /**
  * A brand-added glass role (#3073, owner Q806, Q807 A): `color.glass.<name>`, a translucent fill beside the shipped
@@ -527,6 +533,11 @@ export type Theme = {
   // today. 'page' measures them on `background.primary` (the inverse band's on `inverse.background.primary`), so they
   // run as light as the page allows. Light and dark only: high contrast keeps the floor. No token name changes.
   interactiveGround?: InteractiveGround;
+  // How strongly an outline control's edge shows at rest (#3346, owner E2 A, E4 A, E5 A). 'bold' (default): the
+  // label's ink as resolved. 'subtle': the lightest step on the label's ramp that clears 3:1 on the page, the card, the
+  // dialog and `background.secondary` (the destructive edge on its own ground). Page band, light and dark only: high
+  // contrast and the inverse band stay bold. Selection marks (`interactive.<c>.indicator.*`) never move with it.
+  interactiveBorder?: InteractiveBorder;
   // Brand-added glass roles (#3073, owner Q806, Q807 A), `color.glass.<name>`, validated by `validGlassRoles`. Unset
   // adds none: the brand ships `color.glass.surface` alone.
   glassRoles?: Record<string, GlassRoleInput>;
@@ -641,6 +652,9 @@ export type BrandInput = {
    *  that brand's slug, on each of its modes, so they read as one brand. */
   customModes?: { name: string; base: BuiltinModeName; brand?: string }[];
   primary: OKLCH;                    // the exact brand anchor (palette 'primary')
+  /** Up to three more colors pinned exactly in the primary palette, beside `primary` (#5534). Each snaps to the step
+   *  nearest its CIE L*; one the ramp cannot place is refused with the reason. Omit for none (byte-identical). */
+  primaryPins?: OKLCH[];
   /** The neutral ramp generator. By default the greys are *derived* from a hue + peak
    *  chroma (a small cast toward the brand for cohesion). A brand that ships a
    *  pre-defined neutral instead sets `anchor` — the exact grey, pinned verbatim at its
@@ -650,11 +664,11 @@ export type BrandInput = {
    *  express it as an entry in `brandColors`, not here.) When `auto` is set the neutral hue
    *  *live-follows* the brand `primary` (re-tracking whenever the brand is recoloured) instead
    *  of the frozen stored `hue`; `chroma` still applies, and a set `anchor` (Pinned) wins over it. */
-  neutral: { hue: number; chroma: number; anchor?: OKLCH; auto?: boolean };
+  neutral: { hue: number; chroma: number; anchor?: OKLCH; auto?: boolean; pins?: OKLCH[] };
   /** Additional brand colours — secondary, tertiary, accents. Any number; each
    *  becomes its own ramp and can be pointed at by `actionPalette` (or used
    *  decoratively). This is what makes the palette set open-ended. */
-  brandColors?: { name: string; oklch: OKLCH }[];
+  brandColors?: { name: string; oklch: OKLCH; pins?: OKLCH[] }[];
   /** Which palette drives interactive/action colour. Defaults to 'primary', but
    *  brands whose hero colour is unsuitable for actions name another palette
    *  here (e.g. an accent, or even neutral). The engine FLAGS this decision in
@@ -764,6 +778,12 @@ export type BrandInput = {
    *  may fall below their bar on `background.secondary`. Light and dark only; high contrast keeps the floor. No token
    *  name changes. */
   interactiveGround?: InteractiveGround;
+  /** How strongly an outline control's edge, `interactive.<c>.border.rest`, shows at rest (#3346, owner E2 A, E4 A,
+   *  E5 A). 'bold' (default): the edge matches its label as resolved, overrides included. 'subtle': the lightest step
+   *  of the label's own color that still clears 3:1 on every surface a control can sit on. Hover and pressed match the
+   *  label under both. Light and dark only, on the page band: high contrast and the inverse band stay bold. Selection
+   *  marks (`interactive.<c>.indicator.*`) never move with it. No token name changes. */
+  interactiveBorder?: InteractiveBorder;
   /** Brand-added glass roles (#3073): `color.glass.<name>`, each a semantic role's palette color (`role`, per mode)
    *  or one palette color (`palette`), at `alpha` percent. `surface` is the shipped glass and cannot be redefined. */
   glassRoles?: Record<string, GlassRoleInput>;
@@ -911,11 +931,12 @@ export type BrandInput = {
  * means you know the value you want.
  */
 export type BrandInputAuthored =
-  Omit<BrandInput, 'primary' | 'neutral' | 'brandColors' | 'radiusScale' | 'shadow' | 'layout'> & {
+  Omit<BrandInput, 'primary' | 'primaryPins' | 'neutral' | 'brandColors' | 'radiusScale' | 'shadow' | 'layout'> & {
     /** An anchor may be authored as a hex color (#4133); `resolveHexAnchors` converts it before anything reads it. */
     primary: OKLCH | string;
-    neutral: { hue: number | string; chroma: number | string; anchor?: OKLCH | string; auto?: boolean };
-    brandColors?: { name: string; oklch: OKLCH | string }[];
+    primaryPins?: (OKLCH | string)[];
+    neutral: { hue: number | string; chroma: number | string; anchor?: OKLCH | string; auto?: boolean; pins?: (OKLCH | string)[] };
+    brandColors?: { name: string; oklch: OKLCH | string; pins?: (OKLCH | string)[] }[];
     radiusScale?: number | string;
     shadow?: { softness?: number | string; tint?: { hue?: number; amount?: number } };
     layout?: { breakpoints?: number[]; columns?: number; containerMax?: number | string; containerNarrow?: number | string; columnOverrides?: Record<string, number>; gutterOverrides?: Record<string, number>; marginOverrides?: Record<string, number> };

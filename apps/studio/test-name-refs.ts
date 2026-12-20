@@ -72,7 +72,7 @@ const FIELDS: Record<string, Seed | Seed[] | string> = {
   modes: { seed: () => {} },            // the fixture ships dark
   customModes: { seed: () => {} },      // the fixture's `promo`
   brandColors: { seed: () => {} },      // the fixture's `acc`
-  primary: 'a color', neutral: 'a color', status: 'keyed by status role, valued by color',
+  primary: 'a color', primaryPins: 'colors (#5534)', neutral: 'a color', status: 'keyed by status role, valued by color',
   actionPalette: { confirms: 1, seed: (b) => { b.actionPalette = 'acc'; delete b.interactivePalettes; } },
   linkPalette: { confirms: 1, seed: (b) => { b.linkPalette = 'acc'; } },
   roleColors: { confirms: 1, seed: (b) => { b.roleColors = { success: 'acc' }; } },
@@ -107,7 +107,7 @@ const FIELDS: Record<string, Seed | Seed[] | string> = {
       promo: { sets: { acc: { hover: 'neutral.100' } } },
     } as BrandInput['outlineHoverFill'];
   } },
-  outlineWash: 'numbers', neutralEmphasis: 'an enum', raisedSurface: 'an enum', scrimStrength: 'an enum', secondaryTextGround: 'an enum', interactiveGround: 'an enum',
+  outlineWash: 'numbers', neutralEmphasis: 'an enum', raisedSurface: 'an enum', scrimStrength: 'an enum', secondaryTextGround: 'an enum', interactiveGround: 'an enum', interactiveBorder: 'an enum',
   glassRoles: [
     { heldOnRemove: true, seed: (b) => { b.glassRoles = { card: { palette: 'acc.100', alpha: 60 } }; } },
     // A semantic role path under the color's column (#3710 review): it names the column, so it follows a rename and

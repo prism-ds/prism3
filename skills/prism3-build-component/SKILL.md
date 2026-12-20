@@ -754,9 +754,11 @@ above; `lint-skills` fails if a row is missing or disagrees with the manifest. A
 | Lever | Kind (structural = different markup, logic or states per option; value = only token values differ) | Why (where not obvious) |
 |---|---|---|
 | `primary` | value |  |
+| `primaryPins` | value |  |
 | `neutral.hue` | value |  |
 | `neutral.chroma` | value |  |
 | `neutral.anchor` | value |  |
+| `neutral.pins` | value |  |
 | `brandColors` | value |  |
 | `actionPalette` | value |  |
 | `linkPalette` | value |  |
@@ -768,6 +770,7 @@ above; `lint-skills` fails if a row is missing or disagrees with the manifest. A
 | `raisedSurface` | value | one token's value moves: `color.foreground.raised`, which Dialog's panel binds, holds the card, the page or white in light |
 | `scrimStrength` | value | one token's value moves: `color.scrim.default`, the dialog's backdrop, aliases a heavier existing `black-alpha` step; no name changes |
 | `interactiveGround` | value | interactive role values move: the fills, disabled text and icon, field borders, the destructive outline and the field status borders are measured on the page instead of the contrast floor, in light and dark; no binding or name changes |
+| `interactiveBorder` | value | the page band's resting outline edge, `interactive.<c>.border.rest`, takes the label's ink (`bold`) or a lighter step of its ramp that holds 3:1 (`subtle`), in light and dark; hover, pressed and the selection marks never move; no binding or name changes |
 | `glassRoles` | value | adds brand-dependent `color.glass.<name>` fills; a def binds `glass.surface`, never a brand's own glass role |
 | `strictInteractiveContrast` | value | swaps the inverse label ink token |
 | `statusSubtleInks` | value | adds or removes the twenty brand-dependent subtle inks, `color.(inverse.)text\|icon.<status>-subtle`; a def binds none of them |

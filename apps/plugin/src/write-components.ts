@@ -2083,7 +2083,9 @@ const writeComponentSet = async (
   const fitsHost = (n: FigmaNodePlan, k: CompNode): boolean => {
     const want = n.type === 'TEXT' ? 'TEXT'
       : n.type === 'NESTED_INSTANCE' ? 'INSTANCE'
-      : n.type === 'INSTANCE_SWAP' ? (n.swapTarget && oneComp(n.swapTarget) ? 'INSTANCE' : 'FRAME')
+      // #4485 — a target two components share keeps the INSTANCE already there (owner decision A): the slot is left as it
+      // is and the ambiguity named, as the nested-instance path does (#1796), rather than replaced by an empty frame.
+      : n.type === 'INSTANCE_SWAP' ? (n.swapTarget && (oneComp(n.swapTarget) || (twice(n.swapTarget) && k.type === 'INSTANCE')) ? 'INSTANCE' : 'FRAME')
       : n.type === 'CONTENT_SLOT' ? 'SLOT'
       : 'FRAME';
     return k.type === want;
@@ -2145,7 +2147,8 @@ const writeComponentSet = async (
       // DIAGNOSE, then report (#1280 PR-C). Was the bare name and nothing else, which said neither what
       // the file holds under it nor what to do about it. The advice names `n.swapTarget` itself rather
       // than relying on this prefix, because misses render concatenated — see `swapMissAdvice`'s header.
-      else if (!target) misses.push(`${n.name}.swapTarget -> ${n.swapTarget} (${swapMissAdvice(swapFound(n.swapTarget), n.swapTarget)}; ${SWAP_PLACEHOLDER})`);
+      // #4485 — in place, an ambiguous target leaves the instance there (`fitsHost`), so the line says so. DRAFT (#4485)
+      else if (!target) misses.push(`${n.name}.swapTarget -> ${n.swapTarget} (${swapMissAdvice(swapFound(n.swapTarget), n.swapTarget)}; ${ex && ex.type === 'INSTANCE' ? 'the existing instance was left as it is' : SWAP_PLACEHOLDER})`);
       if (ex) {
         // IN PLACE: the instance stays and points at the plan's target. A placeholder frame the plan now has a
         // target for never reaches here: `fitsHost` sends it down the replace path, as a type change.

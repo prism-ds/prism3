@@ -41,13 +41,23 @@ export const resolveHexAnchors = (raw: unknown): { input: unknown; notes: string
     notes.push(`${at}: the hex ${v}, converted to OKLCH ${formatAnchor(o)}.`);
     return o;
   };
+  // #5534: a pin list is converted item by item; a list that is not an array is left for the schema to judge.
+  const convertPins = (at: string, v: unknown): unknown => Array.isArray(v) ? v.map((p, i) => convert(`${at}[${i}]`, p)) : v;
   input.primary = convert('primary', input.primary);
   if (input.primary === undefined) delete input.primary;
-  if (input.neutral && typeof input.neutral === 'object' && input.neutral.anchor !== undefined)
-    input.neutral = { ...input.neutral, anchor: convert('neutral.anchor', input.neutral.anchor) };
+  if (input.primaryPins !== undefined) input.primaryPins = convertPins('primaryPins', input.primaryPins);
+  if (input.neutral && typeof input.neutral === 'object') {
+    const n = { ...input.neutral };
+    if (n.anchor !== undefined) n.anchor = convert('neutral.anchor', n.anchor);
+    if (n.pins !== undefined) n.pins = convertPins('neutral.pins', n.pins);
+    input.neutral = n;
+  }
   if (Array.isArray(input.brandColors))
-    input.brandColors = input.brandColors.map((bc: any) => bc && typeof bc === 'object' && 'oklch' in bc
-      ? { ...bc, oklch: convert(`brandColors '${bc.name}'`, bc.oklch) } : bc);
+    input.brandColors = input.brandColors.map((bc: any) => {
+      if (!bc || typeof bc !== 'object') return bc;
+      const out = 'oklch' in bc ? { ...bc, oklch: convert(`brandColors '${bc.name}'`, bc.oklch) } : bc;
+      return bc.pins !== undefined ? { ...out, pins: convertPins(`brandColors '${bc.name}' pins`, bc.pins) } : out;
+    });
   return { input, notes };
 };
 

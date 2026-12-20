@@ -56,10 +56,11 @@ import { localeFreeCompare } from './locale-free-order';
 // 1.7 (#3076): `settings.icons`, the brand icon map and its art.
 // 1.8 (#2857 phase 2): `motion.patterns`, the motion patterns a def plays, by name.
 // 1.9 (#822): `def.contentModel`, what each content-bearing prop holds.
+// 1.10 (#4250): a prop's `requiredOneOf`, the required choice it belongs to (IconButton's name).
 // A raise moves this, the schema's `$id` and `format` const, and COMPONENT_SCHEMA_VERSION together, then records the
 // version: `npx tsx packages/engine/lint-format-history.ts --accept --note "<what it adds>"`. Later rows live in
 // `schema/format-history.json` (#4458, #4330).
-export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/1.9';
+export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/1.10';
 /** The Specs schema version the projection is written against. `packages/tokens/package.json` pins the schema package
  *  `check-specs.mjs` validates with ([PIN]); `test.ts` holds this constant equal to that pin (#4145), so a bump of one
  *  without the other fails by name. */
@@ -292,7 +293,7 @@ const geometryStyles = (values: Partial<Record<string, SpecValue>>, root: string
 };
 
 const specsProp = (p: ReturnType<typeof projectDef>['props'][number]): Json => {
-  const ext = { 'com.prism3': { type: p.type, required: p.required, description: p.description, ...(p.deprecated ? { deprecated: true } : {}) } };
+  const ext = { 'com.prism3': { type: p.type, required: p.required, ...(p.requiredOneOf ? { requiredOneOf: p.requiredOneOf } : {}), description: p.description, ...(p.deprecated ? { deprecated: true } : {}) } };
   const t = p.type.trim().toLowerCase();
   if (p.anyOf || t === 'slot' || t === 'node' || t.startsWith('slot')) {
     return { type: 'slot', ...(p.anyOf ? { anyOf: [...p.anyOf] } : {}), ...(p.minItems === undefined ? {} : { minChildren: p.minItems }), ...(p.maxItems === undefined ? {} : { maxChildren: p.maxItems }), $extensions: ext };

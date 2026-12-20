@@ -7,13 +7,13 @@ Everything in this guide works in both places. Writing the brand to a Figma file
 
 ## Start a brand
 
-The first time Studio opens, a start window offers three ways in. <!-- src: apps/studio/src/shell/start.ts@"const c1 = card('Start".."const c4 = card('Import"#387884c8 -->
+The first time Studio opens, it opens on Start, which offers three ways in (and, on the web, opening a scan). <!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."out.push(c3)"#57d2ea2d -->
 
 | Card | What it does |
 |---|---|
-| **Start from your color** | Takes your primary brand color and fills every other setting with a default you can change. **Start blank** begins from a neutral gray instead. <!-- src: apps/studio/src/shell/start.ts@"const c1 = card('Start".."const blank = button" --> |
-| **Explore an example** | Opens one of the example brands, fully built. A few words under each example say what it is, such as "Muted teal, calm, square." <!-- src: apps/studio/src/shell/start.ts@"const c2 = card('Explore" --> <!-- src: packages/engine/example-registry.ts@"export const EXAMPLES".."] as const satisfies" --> |
-| **Import a design.md** | Loads a whole brand from a `design.md` brief. Paste it into the box and choose **Import**, or choose **Upload…** to pick a file. <!-- src: apps/studio/src/shell/start.ts@"// alternative, and ".."const file = hook(h(" --> |
+| **Start from a color** | Takes your primary brand color and fills every other setting with a default you can change. **Start blank** begins from a neutral gray instead. <!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."const blank = btn(" --> |
+| **Explore an example** | Opens one of the example brands, fully built. A few words under each example say what it is, such as "Muted teal, calm, square." <!-- src: apps/studio/src/state/start-review.ts@"examples: 'Explore an example'" --> <!-- src: packages/engine/example-registry.ts@"export const EXAMPLES".."] as const satisfies" --> |
+| **Import a design.md** | Loads a whole brand from a `design.md` brief. Paste it into the box and choose **Import**, or choose **Upload…** to pick a file. <!-- src: apps/studio/src/shell/start-area.ts@"const c3 = hook(h('div', 'p3-docs-card'), 'start-source-import')".."const file = hook(h(" --> |
 
 To come back to these later, open the brand menu at the left of the top bar and choose **New brand**. The same menu lists the examples, each with its few words, and has **Import design.md…**. <!-- src: apps/studio/src/shell/bar.ts@"menu.append(h('div', 'p3-menu-cap".."nb.onclick = () => act" -->
 After you load an example or import a brief over a brand you had edited, **Undo load** appears beside the brand switcher and puts that brand back, edits included. It stays until your next edit or load. <!-- src: apps/studio/src/shell/bar.ts@"// #1037: Undo load,".."undo.textContent = '" -->

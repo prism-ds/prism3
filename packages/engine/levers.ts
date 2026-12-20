@@ -87,6 +87,10 @@ export const leverManifest: Lever[] = [
   { key: 'primary', group: 'color', kind: 'value', label: 'Primary brand color', control: 'color', required: true,
     tip: 'The brand’s exact color, never shifted. Its shades are built around it.',
     description: 'The exact brand anchor. Pinned, never shifted; the engine places it on the ramp by its lightness.' },
+  // #5534: DRAFT wording (labels, tips, descriptions) until the owner sees it on screen. The decided name is `pins`.
+  { key: 'primaryPins', group: 'color', kind: 'value', label: 'Add a color', control: 'list', itemLabel: 'color (OKLCH or hex)',
+    tip: 'Up to 3 more colors kept exactly in the primary palette, each at its nearest step.',
+    description: 'Optional. Up to 3 more exact colors in the primary palette, beside `primary`. Each takes the step nearest its CIE L*. One the palette cannot place is refused with the reason, never moved.' },
   { key: 'neutral.hue', group: 'color', kind: 'value', label: 'Neutral hue', control: 'slider', required: true, min: 0, max: 360, step: 1, unit: '°',
     tip: 'The hue the grays lean toward, to tie them to the brand.',
     description: 'Hue the grays lean toward (a small chroma tints them to the brand for cohesion).' },
@@ -95,10 +99,13 @@ export const leverManifest: Lever[] = [
     description: 'Peak neutral chroma (~0.004–0.02); tapers to near-0 at the ramp ends. 0 = pure gray.' },
   { key: 'neutral.anchor', group: 'color', kind: 'value', label: 'Pin a neutral', control: 'color',
     tip: 'A brand gray, kept exactly. The other grays are built around it.',
-    description: 'Optional. A pre-defined brand gray, pinned verbatim at its lightness step; the ramp is built around it (hue/chroma from the anchor) instead of the cast. Set for a client that ships their own neutral; omit to derive from hue + chroma.' },
+    description: 'Optional. A pre-defined brand gray, pinned verbatim at its lightness step; the ramp is built around it (hue/chroma from the anchor) instead of the cast. Set for a client that ships their own neutral; omit to derive from hue + chroma. More grays go in `neutral.pins`.' },
+  { key: 'neutral.pins', group: 'color', kind: 'value', label: 'Add a color', control: 'list', itemLabel: 'gray (OKLCH or hex)',
+    tip: 'Up to 3 more grays kept exactly in the neutral palette, each at its nearest step.',
+    description: 'Optional. Up to 3 more exact grays in the neutral palette. Each takes the step nearest its CIE L*. Warm and cool grays share one ramp, so its undertone shifts by step. One the palette cannot place is refused with the reason, never moved.' },
   { key: 'brandColors', group: 'color', kind: 'value', label: 'Additional brand colors', control: 'list', itemLabel: 'brand color (a name and an OKLCH color)',
     tip: 'Secondary and accent colors. Each gets its own shades and can make a button set.',
-    description: 'Secondary / tertiary / accents — any number; each becomes its own ramp and can drive actions.' },
+    description: 'Secondary / tertiary / accents — any number; each becomes its own ramp and can drive actions. An entry takes `pins`, as `primaryPins` does.' },
   // #3365 — the description is a DRAFT for the owner (Q3365.1 on the build PR): it names neutral, which the Studio and
   // the plugin now offer, and says what choosing it leaves alone (held by test.ts's #3365 block).
   { key: 'actionPalette', group: 'color', kind: 'value', label: 'Action palette', control: 'palette-ref', default: 'primary',
@@ -362,6 +369,12 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['overlay-neutral', 'Neutral overlay wash'], ['solid-tint', 'Tinted wash'], ['opaque-fill', 'Solid fill'], ['none', 'No hover fill']),
     tip: 'How outline and text controls show hover: a neutral wash, a tinted wash, a fill, or none.',
     description: 'How outline/text controls express hover/pressed/selected. Overlay = translucent neutral wash (composites over any surface); solid-tint = the control\'s own fill at 20% opacity (30% pressed), stepped down the opacity scale where the label needs more contrast and up where the hover would not show, so a destructive outline hovers red-tinted rather than gray; opaque-fill = a solid palette step you pick (Outline hover fill), with the label and icon kept legible on it, on buttons and icon buttons only, while tags, segmented controls and pagination keep the wash; none = omit.' },
+  // #3346 PR 2b (owner E7 A, 2026-11-03; key P1 A, 2026-12-18): the label, the options and the default are decided;
+  // the description is E7 A's text. The tip is a DRAFT for the owner (on the build PR). Its home is Interactive settings (#3335).
+  { key: 'interactiveBorder', group: 'advanced', kind: 'value', label: 'Outline edge', control: 'enum', default: 'bold',
+    options: enumOpts(['bold', 'Bold'], ['subtle', 'Subtle']),
+    tip: 'How strong an outline edge looks at rest: matching its label, or lighter but still 3:1.',
+    description: 'How strongly an outline control’s edge shows at rest. Bold matches the edge to its label. Subtle uses a lighter step of the same color that still reaches 3:1 wherever a control can sit. Both match the label on hover and press. Selection marks, such as a selected tab’s bar or a checked radio’s ring, always match the label. High-contrast modes stay bold.' },
   // #3071 (owner Q824 A): label and description are a DRAFT for the owner (on the build PR). Read only under 'opaque-fill'.
   { key: 'outlineHoverFill', group: 'advanced', kind: 'value', label: 'Outline hover fill', control: 'object', advanced: true,
     tip: 'The solid hover fill of outline and text buttons, per mode, as a palette step.',

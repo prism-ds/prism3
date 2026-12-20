@@ -81,7 +81,7 @@ import { iconSlotManifest } from './icon-slots';
 /** The sidecar's schema id. `schema/component-docs.schema.json` carries the same `$id`; both move together. */
 // 1.3 (#2857 phase 2): `motion.patterns`, the motion patterns a def plays, by name.
 // 1.4 (#822): `contentModel`, what each content-bearing prop holds, joined with what the def already states.
-export const COMPONENT_DOCS_SCHEMA = 'prism3-component-docs/1.4';
+export const COMPONENT_DOCS_SCHEMA = 'prism3-component-docs/1.5';
 
 // `projectDef` moved to its own I/O-free module (#3425) so a surface can bundle it; re-exported for existing readers.
 export { projectDef };
@@ -253,7 +253,7 @@ export const renderMarkdown = (def: ComponentDef): string => {
           const name = p.deprecated ? `${code(p.name)} (deprecated)` : code(p.name);
           // A slot prop (#2649): what each item may be and how many.
           const items = p.anyOf ? ` of ${p.anyOf.map((x) => code(x)).join(' or ')}, ${p.maxItems !== undefined ? `${p.minItems} to ${p.maxItems}` : `${p.minItems} or more`}` : '';
-          out.push(`| ${name} | ${mdEscape(p.type)}${mdEscape(values)}${mdEscape(items)} | ${p.default === undefined ? '—' : code(String(p.default))} | ${p.required ? 'yes' : 'no'} | ${mdEscape(p.description)} |`);
+          out.push(`| ${name} | ${mdEscape(p.type)}${mdEscape(values)}${mdEscape(items)} | ${p.default === undefined ? '—' : code(String(p.default))} | ${p.required ? 'yes' : p.requiredOneOf ? `one of ${s.props.filter((q) => q.requiredOneOf === p.requiredOneOf).map((q) => code(q.name)).join(' or ')}` : 'no'} | ${mdEscape(p.description)} |`);
         }
         out.push('');
         break;

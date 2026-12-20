@@ -254,8 +254,8 @@ export const STANDALONE_NESTED: Readonly<Record<string, string>> = {
 /**
  * WHERE A SET USED TO BUILD (#2989) — the pages an earlier taxonomy placed a def on, which an existing file can still
  * hold. Update and Set up file move a Prism3 set found on one of these pages onto the page the taxonomy names now
- * (`page-moves.ts`); a set on any other page is where a designer put it, and stays. Pages are never deleted: one left
- * empty is reported as safe to delete.
+ * (`page-moves.ts`); a set on any other page is where a designer put it, and stays. A move never deletes a page: one left
+ * empty is reported as safe to delete, and Clean up offers it as removable while it stays truly empty (#5392).
  */
 export const FORMER_PAGES: readonly { readonly page: string; readonly defs: readonly string[]; readonly by: string }[] = [
   { page: 'Breadcrumb Item', defs: ['_breadcrumb-separator', 'breadcrumb-item'], by: '#2989' },

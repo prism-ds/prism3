@@ -214,6 +214,9 @@ const rgbToLab = ({ r, g, b }: RGB) => {
   return { L: 116 * fy - 16, a: 500 * (fx - fy), b: 200 * (fy - fz) };
 };
 
+/** CIE L* (0..100) of an sRGB color: the lightness the Univers weights are defined in (#5534). */
+export const lstar = (rgb: RGB): number => rgbToLab(rgb).L;
+
 /** CIEDE2000 color difference between two sRGB colors. */
 export const deltaE2000 = (c1: RGB, c2: RGB): number => {
   const { L: L1, a: a1, b: b1 } = rgbToLab(c1);

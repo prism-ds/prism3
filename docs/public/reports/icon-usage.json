@@ -135,7 +135,7 @@
       "glyphs": [
         {
           "part": "dangerGlyph",
-          "glyph": "status-danger",
+          "glyph": "status-danger-solid",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -146,7 +146,7 @@
         },
         {
           "part": "infoGlyph",
-          "glyph": "status-info",
+          "glyph": "status-info-solid",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -157,7 +157,7 @@
         },
         {
           "part": "successGlyph",
-          "glyph": "status-success",
+          "glyph": "status-success-solid",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -168,7 +168,7 @@
         },
         {
           "part": "warningGlyph",
-          "glyph": "status-warning",
+          "glyph": "status-warning-solid",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -905,26 +905,29 @@
       "spinner"
     ],
     "status-danger": [
-      "banner",
       "field-message",
       "step-item"
     ],
-    "status-danger-solid": [],
-    "status-info": [
+    "status-danger-solid": [
       "banner"
     ],
-    "status-info-solid": [],
+    "status-info": [],
+    "status-info-solid": [
+      "banner"
+    ],
     "status-success": [
-      "banner",
       "field-message",
       "toast"
     ],
-    "status-success-solid": [],
+    "status-success-solid": [
+      "banner"
+    ],
     "status-warning": [
-      "banner",
       "field-message"
     ],
-    "status-warning-solid": [],
+    "status-warning-solid": [
+      "banner"
+    ],
     "tooltip-arrow-down": [
       "tooltip"
     ],
@@ -979,10 +982,7 @@
     "share",
     "show",
     "sort",
-    "status-danger-solid",
-    "status-info-solid",
-    "status-success-solid",
-    "status-warning-solid",
+    "status-info",
     "upload"
   ]
 }

@@ -184,10 +184,10 @@ export const DOMAINS = [
       {
         id: 'palettes', label: 'Palettes', home: 'palettes', intro: 'The shades every color comes from. Your colors are kept exactly as entered.',
         sections: [
-          { title: 'Primary', rows: [{ ctl: 'primary', keys: ['primary'] }] },
+          { title: 'Primary', rows: [{ ctl: 'primary', keys: ['primary', 'primaryPins'] }] },
           { title: 'Brand colors', desc: 'Each color becomes a scale of 20 shades.', rows: [{ ctl: 'brandColors', keys: ['brandColors'] }] },
           // #2175 (owner, PN1 B): pinning is the third neutral source, so the pinned neutral lives here, not behind Show advanced.
-          { title: 'Neutrals', rows: [{ ctl: 'neutral', keys: ['neutral.hue', 'neutral.chroma', 'neutral.anchor'] }] },
+          { title: 'Neutrals', rows: [{ ctl: 'neutral', keys: ['neutral.hue', 'neutral.chroma', 'neutral.anchor', 'neutral.pins'] }] },
           {
             title: 'Status colors', advanced: true, rows: [
               { ctl: 'status', keys: ['status.success'] }, { ctl: 'status', keys: ['status.warning'] },
@@ -249,7 +249,6 @@ export const DOMAINS = [
         sections: [
           {
             // #3335 (the owner's Q3335.1 A): the brand-wide settings in a card of their own. DRAFT copy (§4 of the proposal).
-            // Room is left here for #3346 option E's setting, being evaluated separately.
             title: INTERACTIVE_SETTINGS_COPY.title, desc: INTERACTIVE_SETTINGS_COPY.desc, rows: [
               { ctl: 'enum', keys: ['outlineInteraction'], drive: 'action' },
               // #3335 (Q3335.3 A, Q3335.4 A): the wash's opacity, under every method that draws a wash.
@@ -257,6 +256,8 @@ export const DOMAINS = [
               // #5480 (owner decision, option 1): Text button hover, moved here from Components › Button, so the card that
               // draws outline and text hover owns both and its title, lines and preview agree with the one control.
               { ctl: 'enum', keys: ['buttonTextHover'], drive: 'action' },
+              // #3346 PR 2b (owner E7 A): Outline edge, the resting edge of an outline control. Bold is the default. Last, since it is not part of the hover settings above.
+              { ctl: 'enum', keys: ['interactiveBorder'], drive: 'action' },
               // #4804: Strict interactive contrast moved to Color › Contrast.
             ],
           },

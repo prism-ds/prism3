@@ -657,6 +657,7 @@ export const NOT_PROSE: Record<string, string> = {
   'props[].name': 'a prop name',
   'props[].values[]': 'an enum value',
   'props[].anyOf[]': 'a def id a slot accepts',
+  'props[].requiredOneOf': 'a kebab-case group name, validated (#4250)',
   'states[]': 'the closed STATES vocabulary',
   'variants.*.values[]': 'an axis value',
   'variants.*.kind': 'runtime or authoring',

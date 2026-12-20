@@ -82,11 +82,11 @@ export const brandLayerModeName = (brand: BrandRef): string => brand.slug;
 type Fate = 'identity' | 'mode' | 'dropped';
 const FIELD_FATE = {
   id: 'identity', name: 'dropped', root: 'dropped', modes: 'dropped', customModes: 'dropped',
-  primary: 'mode', neutral: 'dropped', brandColors: 'mode', actionPalette: 'mode', linkPalette: 'mode', roleColors: 'mode',
+  primary: 'mode', primaryPins: 'mode', neutral: 'dropped', brandColors: 'mode', actionPalette: 'mode', linkPalette: 'mode', roleColors: 'mode',
   surfaces: 'mode', overrides: 'mode', modeAnchors: 'mode', modeLevers: 'dropped', modePalettes: 'dropped',
   status: 'dropped', disabledStrategy: 'dropped', disabledMin: 'dropped', iconContrast: 'dropped',
   outlineInteraction: 'dropped', outlineHoverFill: 'dropped', outlineWash: 'dropped', neutralEmphasis: 'dropped',
-  raisedSurface: 'dropped', scrimStrength: 'dropped', secondaryTextGround: 'dropped', interactiveGround: 'dropped',
+  raisedSurface: 'dropped', scrimStrength: 'dropped', secondaryTextGround: 'dropped', interactiveGround: 'dropped', interactiveBorder: 'dropped',
   glassRoles: 'dropped', radioDot: 'dropped', strictInteractiveContrast: 'dropped', accentPalette: 'dropped',
   interactivePalettes: 'dropped', actionAnchorStep: 'dropped', destructiveAnchorStep: 'dropped', linkStateRungs: 'dropped',
   motionPersonality: 'mode', typography: 'mode', shadow: 'mode', layout: 'dropped', gradients: 'dropped',
@@ -113,7 +113,7 @@ const MOTION_FATE = {
 export const UNSET_AS: Partial<Record<keyof BrandInput, unknown>> = {
   root: 'prism', disabledStrategy: 'reduced', disabledMin: 3, iconContrast: 'text', outlineInteraction: 'overlay-neutral',
   neutralEmphasis: 'subtle', raisedSurface: 'card', scrimStrength: 'standard', secondaryTextGround: 'floor',
-  interactiveGround: 'floor', radioDot: 50, strictInteractiveContrast: false, baseMd: 4, controlShape: 'rounded',
+  interactiveGround: 'floor', interactiveBorder: 'bold', radioDot: 50, strictInteractiveContrast: false, baseMd: 4, controlShape: 'rounded',
   fieldStyle: 'outline', searchFieldStyle: 'follow', tagStyle: 'pill', dialogTitleSize: 'large', bannerStyle: 'tinted',
   currentIndicator: 'full', radiusHairline: false, buttonIcons: 'attached', buttonContentSize: 'match',
   buttonMinWidthMultiplier: 2.25, buttonLabelWeight: 'emphasis', buttonTextHover: 'text', buttonBorderWeight: 'hairline', statusSubtleInks: false,
@@ -229,11 +229,13 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   // in for, so it is named and not added.
   const hostColors = host.brandColors ?? [];
   const hostColorNames = new Set(hostColors.map((c) => c.name));
-  const added: { name: string; oklch: BrandInput['primary'] }[] = [{ name: brandPaletteName(brand, 'primary'), oklch: incoming.primary }];
+  // #5534: a color's extra pins go with it into its palette in the file, so an added brand's pinned steps stay pinned.
+  const added: { name: string; oklch: BrandInput['primary']; pins?: BrandInput['primary'][] }[] =
+    [{ name: brandPaletteName(brand, 'primary'), oklch: incoming.primary, ...(incoming.primaryPins?.length ? { pins: incoming.primaryPins } : {}) }];
   const swap: Record<string, string> = { primary: brandPaletteName(brand, 'primary') };
   for (const c of incoming.brandColors ?? []) {
     if (hostColorNames.has(c.name)) {
-      added.push({ name: brandPaletteName(brand, c.name), oklch: c.oklch });
+      added.push({ name: brandPaletteName(brand, c.name), oklch: c.oklch, ...(c.pins?.length ? { pins: c.pins } : {}) });
       swap[c.name] = brandPaletteName(brand, c.name);
     } else drop(`brandColors.${c.name}`, "the file's palettes: it has no color by that name to swap");
   }

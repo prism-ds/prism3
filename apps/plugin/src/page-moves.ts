@@ -15,10 +15,11 @@
  * WHAT IS KEPT: the nodes are moved, never rebuilt, so every id, every instance placed from the set, every override and
  * every hand edit (#2956) comes with it.
  *
- * NO PAGE IS EVER DELETED (the owner's standing rule, #2989): a page the move leaves with nothing on it is named in the
- * result, for the owner to delete by hand. So is one left holding only its own page header, the one a build placed
- * there (#5391, owner decision 2026-12-14): the header names a page with nothing under it, and stays until the owner
- * deletes the page.
+ * NO MOVE EVER DELETES A PAGE (the owner's standing rule, #2989): a page the move leaves with nothing on it is named in
+ * the result, for the owner to delete. So is one left holding only its own page header, the one a build placed there
+ * (#5391, owner decision 2026-12-14): the header names a page with nothing under it, and stays until the page goes.
+ * Clean up offers such a page as removable (#5392, owner decision 2026-12-17), opt-in, and only while it is still that
+ * empty (`emptyFormerPages`, `removeEmptyFormerPages`).
  *
  * WHERE IT LANDS: right of everything on the destination page, `SET_GAP` past it, level with the page's top set, so it
  * overlaps nothing. The Update's re-spacing (#2542) then tidies the row where every set on the page is one it reads.
@@ -138,3 +139,53 @@ export const pageMovesLine = (moves: readonly (PageMove | TableMove)[] | undefin
 /** Owner-approved wording (#2989, Q3 A, 2026-10-24): a page the move left empty. The plugin never deletes a page. */
 export const emptiedLine = (pages: readonly string[] | undefined): string =>
   pages?.length ? `${pages.map((p) => p.slice(NEST_PREFIX.length)).join(', ')} ${pages.length === 1 ? 'is' : 'are'} now empty, safe to delete.` : '';
+
+/** A former page as Clean up reads it (#5392): its id, its full name, and what is on it. */
+type FormerPage = PageLike & { readonly id?: string; readonly children?: readonly PNode[]; remove?(): void; readonly removed?: boolean };
+
+/** Truly empty, as the owner put it (#5392, owner decision 2026-12-17): nothing on the page, or only its own page header
+ *  (#5391), the one the build placed and `relocateSets` already reads as empty. Anything else on it, of Prism3's or a
+ *  designer's, keeps the page off the list. */
+const trulyEmpty = (p: FormerPage): boolean => (p.children ?? []).every((n) => isOwnPageHeader(n as never));
+
+const FORMER_NAMES = new Set(FORMER_PAGES.map((f) => NEST_PREFIX + f.page));
+/** One page, tested itself: a former page's name, not a divider, truly empty. */
+const isEmptyFormer = (p: FormerPage): boolean => !p.isPageDivider && FORMER_NAMES.has(p.name) && trulyEmpty(p);
+/** THE FORMER PAGES CLEAN UP OFFERS (#5392): each page a `FORMER_PAGES` entry names that is truly empty, in the file's
+ *  page order, by full page name, each name once. Read only; pages must be loaded. A page of any other name is never offered, empty or
+ *  not: it is not one a move left. */
+export const emptyFormerPages = (children: readonly PageLike[]): string[] =>
+  [...new Set((children as readonly FormerPage[]).filter(isEmptyFormer).map((p) => p.name))];
+
+/** What `removeEmptyFormerPages` did: the pages removed, the one kept because it was open (Figma cannot remove the
+ *  current page), and any whose removal threw, each by full page name. */
+export type FormerPagesOutcome = { removed: string[]; open: string[]; failed: string[] };
+
+/**
+ * REMOVE THE FORMER PAGES CLEAN UP OFFERED (#5392), except those `held`: each page is read again here, itself, and removed only
+ * while it is still an empty former page, so a page something was placed on since the check stays. The page open in Figma
+ * stays too, named. Each removal is tried on its own.
+ */
+export const removeEmptyFormerPages = (children: readonly PageLike[], current: unknown, held: readonly string[] = []): FormerPagesOutcome => {
+  const out: FormerPagesOutcome = { removed: [], open: [], failed: [] };
+  for (const p of [...children] as FormerPage[]) {
+    // Held by name, but each page is tested itself: Figma lets two pages share a name, and one of them may hold work or be
+    // a divider. Only a page that is itself still an empty former page is touched (#5392 review, must-fix 1).
+    if (held.includes(p.name) || !isEmptyFormer(p)) continue;
+    if (p === current) { out.open.push(p.name); continue; }
+    if (typeof p.remove !== 'function') { out.failed.push(p.name); continue; }
+    try { p.remove(); out.removed.push(p.name); } catch { out.failed.push(p.name); }
+  }
+  return out;
+};
+
+const pageNames = (pages: readonly string[]): string => pages.map((p) => p.slice(NEST_PREFIX.length)).join(', ');
+
+/** DRAFT (#5392): Clean up's sentence for the former pages, before and after the removal, and for one kept because it
+ *  was open. Empty when there are none. */
+export const formerPagesPruneText = (pages: readonly string[], applied: boolean): string =>
+  !pages.length ? '' : applied
+    ? `Removed ${pages.length === 1 ? 'the empty page' : `${pages.length} empty pages`} ${pageNames(pages)}.`
+    : `${pageNames(pages)} ${pages.length === 1 ? 'is an empty page' : 'are empty pages'} a move left behind. Removing ${pages.length === 1 ? 'it' : 'them'} touches nothing else.`;
+export const formerPageOpenText = (pages: readonly string[]): string =>
+  pages.length ? `${pageNames(pages)} stayed: Figma can't remove the page you have open. Open another page and run Clean up again.` : '';

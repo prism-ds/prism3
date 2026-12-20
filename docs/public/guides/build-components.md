@@ -53,7 +53,7 @@ The drawer's receipt says how the run went, such as "Sets added" or "File update
 | `⚠ N misses` | Something did not resolve or bind, such as a variable the file is missing. |
 | `✗ nothing built` | Nothing was in the file and nothing could be built. |
 
-A run of several sets is summed up in one line, such as "Built 3 sets" or "Built 2 of 3 sets". <!-- src: apps/studio/src/state/build-queue.ts@"also: (names: readonly".."builtWithProblems: (" -->
+A run of several sets is summed up in one line, such as "Built 3 sets" or "Built 2 of 3 sets". <!-- src: apps/studio/src/state/build-queue.ts@"built: (n: number)".."builtWithProblems: (" -->
 
 A result that isn't clean offers **Show the set in Figma** while the file holds the set. It opens the set's page and zooms to the set. <!-- src: apps/studio/src/shell/activity.ts@"export const SHOW_SET" -->
 

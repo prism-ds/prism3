@@ -252,7 +252,7 @@ console.log('\n5. IA v2 phase 2 (#2909): one home per lever, the Decisions log c
 /** v2's lever-home table on #2909 (Q2909.4 A), literally: each lever's one page. Control shape writes no token, so it
  *  moved to Components; Density, the weights and Outline hover write tokens, so they stay in Theme. */
 const LEVER_HOME: ReadonlyArray<readonly [string, string]> = [
-  ['controlShape', 'components'], ['density', 'shape'], ['typography.weights', 'type'], ['outlineInteraction', 'color/interactive'], ['searchFieldStyle', 'components'],
+  ['controlShape', 'components'], ['density', 'shape'], ['typography.weights', 'type'], ['outlineInteraction', 'color/interactive'], ['interactiveBorder', 'color/interactive'], ['searchFieldStyle', 'components'],
 ];
 for (const [key, page] of LEVER_HOME) {
   const homes = PAGES.filter((p) => p.sections.some((sec) => sec.rows.some((r) => (r.keys ?? []).includes(key)))).map((p) => p.key);

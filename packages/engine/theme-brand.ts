@@ -5,12 +5,12 @@
  */
 import { generateRamp, autoPlaceStep, type Step } from './ramp';
 import { radiusScale, componentSizes, type RadiusStep, type SizeStep, controlSizes, type ControlSizeStep, RADIO_DOT_SHARES, RADIO_DOT_DEFAULT, type RadioDotShare, SPACE_BASE, GRID_BASE } from './scale';
-import { inGamut, maxChroma, deltaE2000, ACHROMATIC_C } from './color';
+import { inGamut, maxChroma, deltaE2000, ACHROMATIC_C, type OKLCH } from './color';
 import type { ModeName } from './modes';
 import { resolveVocabulary } from './vocabulary';
 import { resolveHexAnchors } from './hex-anchors';
 import { currentIconNames, iconMapErrors } from './icon-map';
-import { type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
+import { type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
 import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
@@ -317,6 +317,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     { path: 'scrimStrength', value: input.scrimStrength, options: SCRIM_STRENGTH_VALUES },
     { path: 'secondaryTextGround', value: input.secondaryTextGround, options: SECONDARY_TEXT_GROUND_VALUES },
     { path: 'interactiveGround', value: input.interactiveGround, options: INTERACTIVE_GROUND_VALUES },
+    { path: 'interactiveBorder', value: input.interactiveBorder, options: INTERACTIVE_BORDER_VALUES },
     { path: 'radioDot', value: input.radioDot, options: RADIO_DOT_SHARES },
   ];
   if (input.statusSubtleInks !== undefined && typeof input.statusSubtleInks !== 'boolean')
@@ -399,16 +400,19 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // gray ramp too, so the guard reads the chroma that BUILDS the ramp, the pin's or `neutral.chroma`.
   const neutralRampChroma = nAnchor ? nAnchor.c : neutralChroma;
   const shadowTintDefault = neutralRampChroma < ACHROMATIC_C ? null : neutralRampHue;
+  // #5534: extra pinned colors beside a palette's base. The engine snaps each by CIE L* and refuses one it cannot
+  // place (`PinRefusalError`, its DRAFT messages, each led by the palette name passed here). Absent, nothing changes.
+  const pinsOf = (palette: string, pins?: OKLCH[]): { palette?: string; pins?: OKLCH[] } => pins?.length ? { palette, pins } : {};
   const neutralSteps = nAnchor
-    ? generateRamp({ hue: neutralRampHue, chroma: nAnchor.c, anchor: { oklch: nAnchor, stepNum: autoPlaceStep(nAnchor.l) } })
-    : generateRamp({ hue: neutralRampHue, chroma: neutralChroma });
+    ? generateRamp({ hue: neutralRampHue, chroma: nAnchor.c, anchor: { oklch: nAnchor, stepNum: autoPlaceStep(nAnchor.l) }, ...pinsOf('neutral', input.neutral.pins) })
+    : generateRamp({ hue: neutralRampHue, chroma: neutralChroma, ...pinsOf('neutral', input.neutral.pins) });
   if (nAnchor) notes.push(`neutral: pinned to the brand's gray (lightness ${n4(nAnchor.l)}) at step ${autoPlaceStep(nAnchor.l)} — the ramp is built from that gray, not from a hue and chroma.`);
   else if (input.neutral.auto) notes.push(primaryHueless
     ? `neutral: the grays follow the primary, which has no hue, so they are gray.`
     : `neutral: the grays follow the primary hue (${Math.round(input.primary.h)}) — change the brand color and the grays follow.`);
 
   const palettes: PaletteBuild[] = [
-    { palette: 'primary', role: 'brand', description: 'Brand primary', steps: generateRamp({ hue: input.primary.h, chroma: input.primary.c, anchor: { oklch: input.primary, stepNum: anchorStep } }) },
+    { palette: 'primary', role: 'brand', description: 'Brand primary', steps: generateRamp({ hue: input.primary.h, chroma: input.primary.c, anchor: { oklch: input.primary, stepNum: anchorStep }, ...pinsOf('primary', input.primaryPins) }) },
     { palette: 'neutral', role: 'neutral', description: 'Neutral', steps: neutralSteps },
   ];
 
@@ -426,7 +430,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     seenNames.add(bc.name);
   }
   for (const bc of input.brandColors ?? []) {
-    palettes.push({ palette: bc.name, role: 'brand', description: `Brand ${bc.name}`, steps: generateRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, anchor: { oklch: bc.oklch, stepNum: autoPlaceStep(bc.oklch.l) } }) });
+    palettes.push({ palette: bc.name, role: 'brand', description: `Brand ${bc.name}`, steps: generateRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, anchor: { oklch: bc.oklch, stepNum: autoPlaceStep(bc.oklch.l) }, ...pinsOf(bc.name, bc.pins) }) });
     notes.push(`brand color: '${bc.name}' added (${bc.oklch.c < ACHROMATIC_C ? 'no hue' : `hue ${n2(bc.oklch.h)}`}).`);
   }
 
@@ -1262,6 +1266,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     ...(input.scrimStrength ? { scrimStrength: input.scrimStrength } : {}),
     ...(input.secondaryTextGround ? { secondaryTextGround: input.secondaryTextGround } : {}),
     ...(input.interactiveGround ? { interactiveGround: input.interactiveGround } : {}),
+    ...(input.interactiveBorder ? { interactiveBorder: input.interactiveBorder } : {}),
     ...(glassRoles ? { glassRoles } : {}),
     ...(radioDot !== RADIO_DOT_DEFAULT ? { radioDot } : {}),
     actionAnchorStep: input.actionAnchorStep, destructiveAnchorStep: input.destructiveAnchorStep,

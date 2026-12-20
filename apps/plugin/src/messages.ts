@@ -288,17 +288,22 @@ export type PruneGroups = {
    *  older host's preview, whose string and boolean collections then draw that tile too. */
   stringCollections?: string[];
   booleanCollections?: string[];
+  /** #5392: the former component pages a move left truly empty (`emptyFormerPages`), by full page name, each its own
+   *  row. Absent from an older host's preview, which offers no page. */
+  pages?: string[];
 };
 
 /** #5198 slice 4: the rows Clean up's checkbox list held out of a delete. One hold is one row: a style (its kind and
  *  name), a collection (its stale variables, or the stranded collection whole: `collections` names both), a mode of a
- *  collection, or one set's canvas labels and backdrops (`furniture`, by the def they were drawn for). Never a single
- *  variable: a collection is kept or removed as a whole. */
+ *  collection, one set's canvas labels and backdrops (`furniture`, by the def they were drawn for), or an empty former
+ *  page (`pages`, #5392). Never a single variable: a collection is kept or removed as a whole. */
 export type PruneHold = {
   styles?: { kind: string; name: string }[];
   collections?: string[];
   modes?: { collection: string; mode: string }[];
   furniture?: string[];
+  /** #5392: an empty former page, by full page name. */
+  pages?: string[];
 };
 
 /** #4481 — those changes counted by what they do to files that use the library (`changeKinds`): break them, retire a
@@ -517,8 +522,8 @@ export type MainToUi =
     alsoBuilt?: string[] }
   /** Result of the in-place update's dry run, or of a baseline capture (#2265) — the `{ok, headline, summary}`
    *  shape, its own kind for the one-kind-per-fact reason: "what would an update change" is not "did my build
-   *  land", and must not overwrite the build's verdict on the Components page. Only the agent link sends the
-   *  two commands today; the panel's control for them is held for the owner (PR 2). */
+   *  land", and must not overwrite the build's verdict on the Components page. The agent link sends the dry run
+   *  and the capture; the panel's Update file › Due sends `update-sets`, whose verdict this kind carries too. */
   | { type: 'component-update-result'; ok: boolean; headline: string; summary: string;
     /** The summary's items, one per line (#2177; see `apply-result`): one per set, then each closing line. */
     lines: string[];
