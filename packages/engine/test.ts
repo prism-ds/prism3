@@ -76,7 +76,7 @@ import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
 import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
 import { renderMarkdown } from './emit-component-docs';
-import { figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
+import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
 // One of the two imports this suite makes ACROSS the engine/plugin boundary, and the parity gate (#487 step 5)
@@ -21529,6 +21529,34 @@ arm: {
         });
         ok(members.length > 0 && off.length === 0,
           `#2292/#2266 ${def.id}: on every member the root is built at 320 and the bordered control FILLS it (FIXED + STRETCH) down to its 120 floor (${members.length} members, ${off.length} off — ${off[0] ?? 'none'})`);
+      }
+    }
+    // #2294 — NO SIBLING-CARRIER ARM IN `fillsAxis`. The last arm (a part fills a hugging parent's cross axis when a
+    // sibling holds the floor the parent hugs to) was removed: on every emitted plan the parent is already bounded by
+    // the time a part is asked, so the arm decided nothing (it differed only when `fillsAxis` was called on an
+    // authored def, which no caller does). Expected values are literals authored here (docs/34). First, the removed
+    // behavior stays removed on the predicate: a synthetic hugging column with a floored sibling and a stretching part
+    // does NOT fill. Second, the property that is true: the plans that did fill still fill, on the emitted nodes.
+    {
+      const lay = (direction: 'row' | 'column') => ({ direction, sizing: { x: 'hug', y: 'hug' } });
+      const synth = {
+        id: 'synthetic-2294', anatomy: { root: 'root', parts: {
+          root: { kind: 'box', layout: lay('column'), children: ['anchor', 'carrier'] },
+          anchor: { kind: 'box', layout: lay('row'), minWidth: 100 },
+          carrier: { kind: 'box', layout: lay('row'), crossAxisFill: true },
+        } },
+      } as unknown as ComponentDef;
+      ok(fillsAxis(synth, 'carrier', 'x') === false,
+        '#2294 fillsAxis: under a hugging parent a floored sibling does not make a part fill (no carrier arm)');
+      const findIn = (n: AnatomyPlan['root'], name: string): AnatomyPlan['root'] | undefined => n.name === name ? n : n.children.map((k) => findIn(k, name)).find(Boolean);
+      // Literals authored from the plan a member projects today (the arm removal moved none): where the part
+      // exists it STRETCHes across and its cross-axis sizing is FIXED. Dialog.body is on all 64 members, progress.track on 4 of 12.
+      for (const [id, part, expectPresent] of [['dialog', 'body', 64], ['progress', 'track', 4]] as const) {
+        const d = componentDefs.find((x) => x.id === id)!;
+        const nodes = figmaAnatomySet(d).flatMap((m) => findIn(m.root, part) ?? []);
+        const off = nodes.filter((n) => n.layoutAlign !== 'STRETCH' || n.counterAxisSizingMode !== 'FIXED');
+        ok(nodes.length === expectPresent && off.length === 0,
+          `#2294 no emitted plan changes: ${id}.${part} still STRETCHes with a FIXED cross axis wherever it appears (${nodes.length} of ${expectPresent} expected, ${off.length} off)`);
       }
     }
     // ---- #2266: ONE FIELD SIZING SYSTEM (owner decisions Q84 A, Q101 A, Q99 B) ----

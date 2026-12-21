@@ -1209,9 +1209,11 @@ const VERTICAL_ALIGN: Record<string, 'TOP' | 'CENTER' | 'BOTTOM'> = {
 // hugging parent would size from its other children alone and the floor would overflow it. Such a part
 // keeps hugging, and the floor keeps sizing its parent (the three fields were this case until #2292).
 // A part fills when its parent is BOUNDED on the axis (a fixed size, a
-// `minWidth` floor, or a filled axis of its own), or when the axis is the parent's CROSS axis and a
-// sibling holds the floor the parent hugs to while this part holds none. The root is never filled: it
+// `minWidth` floor, or a filled axis of its own). The root is never filled: it
 // has no parent, and filling a consumer's container is the instance's placement, not the component's.
+// There is no third arm for a hugging parent whose floor a sibling holds (#2294): on every plan this
+// projects, the parent is already bounded by the time a part is asked, so such an arm decided nothing and
+// was removed. A part under a hugging, unbounded parent keeps hugging.
 // A root that must still hold a width until it is placed — because text inside it wraps — declares a
 // `placementWidth` and is BUILT at it (#1757); a host's stretch then overrides it. Such a root is BOUNDED
 // across, so a part under it fills even where it holds a floor (#2292): the three fields build their root at
@@ -1221,19 +1223,6 @@ type Axis = 'x' | 'y';
 const mainAxisOf = (direction: 'row' | 'column'): Axis => (direction === 'row' ? 'x' : 'y');
 const parentsOf = (def: ComponentDef): Map<string, string> =>
   new Map(Object.entries(def.anatomy!.parts).flatMap(([n, p]) => (p.children ?? []).map((c) => [c, n] as [string, string])));
-/** Does this part hold a size floor on `axis` — a fixed size, a `minWidth`, or a descendant (through a
- *  nested def's root, for a `nest`) that holds one? */
-const floored = (def: ComponentDef, name: string, axis: Axis): boolean => {
-  const p = def.anatomy!.parts[name];
-  if (!p) return false;
-  if (p.kind === 'nest' && p.nests) {
-    const nested = componentDefs.find((d) => d.id === p.nests);
-    return !!nested?.anatomy && floored(nested, nested.anatomy.root, axis);
-  }
-  if (p.kind !== 'box') return false;
-  if (p.layout?.sizing[axis] === 'fixed' || (axis === 'x' && p.minWidth !== undefined)) return true;
-  return (p.children ?? []).some((c) => floored(def, c, axis));
-};
 /** A filling nest's own FIXED mode, keyed by the axis name the nested ROOT gives the filled axis. */
 const nestSizingOf = (p: PartDef, axes: readonly Axis[]): NonNullable<FigmaNodePlan['instanceSizing']> => {
   const root = componentDefs.find((d) => d.id === p.nests)?.anatomy;
@@ -1258,8 +1247,7 @@ export const fillsAxis = (def: ComponentDef, name: string, axis: Axis): boolean 
   const bounded = pp.layout.sizing[axis] === 'fixed' || (axis === 'x' && pp.minWidth !== undefined)
     || (axis === 'x' && parent === a.root && pp.placementWidth !== undefined)
     || (axis === 'y' && parent === a.root && pp.placementHeight !== undefined) || fillsAxis(def, parent!, axis);
-  if (bounded) return true;
-  return !onMain && !floored(def, name, axis) && (pp.children ?? []).some((s) => s !== name && floored(def, s, axis));
+  return bounded;
 };
 
 /**
