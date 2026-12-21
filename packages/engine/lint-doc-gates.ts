@@ -129,6 +129,10 @@
  * and the gate's `shards.ids` in `verify.ts`. `shardMapProblems` (in `verify.ts`, beside the list it checks) holds
  * the two to each other and to the shard map, so a shard dropped from or doubled in either fails here by name.
  *
+ * ARM 12 — THE PLUGIN SHIM SHARDS (#3039). The plugin's shim tests run in `ci.yml`'s `plugin-shim` job, one job per shard.
+ * `pluginShardGaps` holds the job's matrix to the shards `apps/plugin/suites.json` declares and its step to passing
+ * `SUITE_SHARD`; which suite is in which shard is `run-suites.ts`'s check over the directory, in every shard.
+ *
  * ARM 9 — A TIME LIMIT ON EVERY STEP THAT CAN HANG (#3044). A CI run sat 74 minutes in the chrome suite's
  * `Shape (S7)` with no output, and its step had no `timeout-minutes`, so it would have held the job for GitHub's six
  * hours. `STEP_TIME_LIMITS` is a literal register of the steps that must carry one, read from the parsed tree
@@ -777,6 +781,42 @@ export const neuteredStepGaps = (tree: YamlValue): string[] => {
       if (!soundCoe(st['continue-on-error'])) problems.push(`"${name}" (\`${k}\`) carries \`continue-on-error: ${String(st['continue-on-error'])}\`, so GitHub reports it as \`success\` when the gate fails`);
       if ('if' in st) problems.push(`"${name}" (\`${k}\`) carries a step-level \`if: ${String(st.if)}\`, so the gate runs only when that holds`);
       if (!soundShell(st.shell)) problems.push(`"${name}" (\`${k}\`) carries \`shell: ${String(st.shell)}\`, so its \`run:\` is handed to that program and the gate passes whatever it says`);
+    }
+  }
+  return problems;
+};
+
+/** ARM 12 (#3039): THE PLUGIN SHIM SHARDS. `ci.yml`'s `plugin-shim` job runs the plugin's shim tests as a matrix, one job per
+ *  shard, and `apps/plugin/suites.json` says how many shards the suites are split into. Held here: the job exists; its
+ *  matrix is exactly the shards 1..N the table declares (a shard dropped from the matrix leaves its suites running in no
+ *  job, which no job result can show); its one `Plugin shim tests` step passes `SUITE_SHARD` the matrix value, and
+ *  nothing else in the workflow sets `SUITE_SHARD` or runs the plugin `test` script beside it (a second whole-chain
+ *  run would not be a gap, but it would be the double the split exists to remove). Which suite is in which shard is
+ *  `run-suites.ts`'s check, read from the directory in every shard; this holds only the other half, what `ci.yml` runs.
+ *  `declared` is the table's `shards`, read from the file by the caller. Empty when sound. */
+export const PLUGIN_SHARD_JOB = 'plugin-shim';
+export const PLUGIN_SHARD_STEP = 'Plugin shim tests';
+export const pluginShardGaps = (tree: YamlValue, declared: unknown): string[] => {
+  const jobs = (tree as { jobs?: Record<string, { strategy?: { matrix?: Record<string, YamlValue> }; steps?: Record<string, YamlValue>[] }> }).jobs ?? {};
+  const problems: string[] = [];
+  if (!Number.isInteger(declared) || (declared as number) < 2) return [`apps/plugin/suites.json declares shards ${JSON.stringify(declared)}, not a count of 2 or more, so the \`${PLUGIN_SHARD_JOB}\` matrix has nothing to be held to`];
+  const want = Array.from({ length: declared as number }, (_, i) => String(i + 1));
+  const job = jobs[PLUGIN_SHARD_JOB];
+  if (!job) return [`no \`${PLUGIN_SHARD_JOB}\` job in ci.yml, so the plugin shim tests run in no shard`];
+  const m = job.strategy?.matrix?.shard;
+  const got = Array.isArray(m) ? m.map(String) : [];
+  if (got.join(',') !== want.join(',')) problems.push(`\`${PLUGIN_SHARD_JOB}\`'s matrix is shard: [${got.join(', ')}], not the ${want.length} shards suites.json declares ([${want.join(', ')}]), so ${want.filter((k) => !got.includes(k)).map((k) => `shard ${k}'s suites run in no CI job`).concat(got.filter((k, i) => got.indexOf(k) !== i).map((k) => `shard ${k} runs twice`)).join(', ') || 'the shards are out of order'}`);
+  const steps = (job.steps ?? []).filter((x) => x.name === PLUGIN_SHARD_STEP);
+  if (steps.length !== 1) problems.push(`\`${PLUGIN_SHARD_JOB}\` has ${steps.length} "${PLUGIN_SHARD_STEP}" step(s), not one`);
+  else {
+    const env = (steps[0].env ?? {}) as Record<string, YamlValue>;
+    if (String(env.SUITE_SHARD ?? '').replace(/\s+/g, '') !== '${{matrix.shard}}') problems.push(`"${PLUGIN_SHARD_STEP}" sets SUITE_SHARD to ${JSON.stringify(env.SUITE_SHARD ?? null)}, not \`\${{ matrix.shard }}\`, so every shard would run the same suites (or all of them)`);
+  }
+  for (const [k, j] of Object.entries(jobs)) {
+    if (k === PLUGIN_SHARD_JOB) continue;
+    for (const st of j.steps ?? []) {
+      if (typeof st.run === 'string' && /npm run (-w|--workspace)[ =]@prism3\/plugin test\s*$/m.test(st.run)) problems.push(`\`${k}\` also runs the plugin shim tests ("${st.name}"), so every suite runs there and in a shard`);
+      if (st.env && typeof st.env === 'object' && 'SUITE_SHARD' in (st.env as object)) problems.push(`\`${k}\` sets SUITE_SHARD ("${st.name}"), which only \`${PLUGIN_SHARD_JOB}\` may`);
     }
   }
   return problems;
@@ -1680,6 +1720,34 @@ jobs:
 }
 
 
+// ARM 12 (#3039) — a matrix that is exactly shards 1..N is clean; a shard dropped, doubled or a wrong env is named.
+{
+  const T = `
+jobs:
+  plugin-shim:
+    strategy:
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Plugin shim tests
+        env:
+          SUITE_SHARD: \${{ matrix.shard }}
+        run: npm run -w @prism3/plugin test
+  plugin:
+    steps:
+      - name: Typecheck plugin
+        run: npm run -w @prism3/plugin typecheck
+`;
+  const gaps = (yaml: string, n: unknown = 3): string[] => pluginShardGaps(parseYamlSubset(yaml), n);
+  if (gaps(T).length) selfFails.push(`arm 12 flags a matrix that is exactly the declared shards: ${gaps(T).join('; ')}`);
+  if (!gaps(T.replace('[1, 2, 3]', '[1, 2]')).some((p) => p.includes("shard 3's suites run in no CI job"))) selfFails.push('arm 12 misses a shard dropped from the matrix (its suites run in no job)');
+  if (!gaps(T.replace('[1, 2, 3]', '[1, 2, 2]')).some((p) => p.includes("shard 3's suites run in no CI job") && p.includes('shard 2 runs twice'))) selfFails.push('arm 12 misses a shard doubled in the matrix');
+  if (!gaps(T, 4).some((p) => p.includes('not the 4 shards'))) selfFails.push('arm 12 misses a table that declares more shards than the matrix has');
+  if (!gaps(T.replace('\${{ matrix.shard }}', '1')).some((p) => p.includes('SUITE_SHARD'))) selfFails.push('arm 12 misses a step that no longer passes the matrix value');
+  if (!gaps(T.replace('  plugin:\n    steps:', '  plugin:\n    steps:\n      - name: Again\n        run: npm run -w @prism3/plugin test')).some((p) => p.includes('also runs the plugin shim tests'))) selfFails.push('arm 12 misses a second job running the whole chain');
+  if (!gaps(T.replace('plugin-shim:', 'plugin-shims:')).some((p) => p.includes('no `plugin-shim` job'))) selfFails.push('arm 12 misses a missing job');
+  if (!gaps(T, 1).some((p) => p.includes('not a count of 2 or more'))) selfFails.push('arm 12 accepts an undeclared shard count');
+}
 // ARM 11 (#4115, #5222 review S2) — the install, one definition: a job that matches is clean, and each way a job can
 // drift from it, or the definition from what `npm ci` reads, is named.
 {
@@ -1948,6 +2016,18 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
     for (const p of problems) console.error(`    ${p}`);
     console.error('\n  The gate is still listed, documented and run by verify.ts, so every check here agrees while CI stays green');
     console.error('  whatever it says. Remove the key. A step that must not block a merge goes in its own non-required job (#888).');
+    process.exit(1);
+  }
+}
+// ARM 12 (#3039), on the real file: the plugin shim matrix is exactly the shards the suite table declares.
+{
+  const declared = (JSON.parse(readFileSync(resolve(repo, 'apps/plugin/suites.json'), 'utf8')) as { shards?: unknown }).shards;
+  const problems = pluginShardGaps(ciTree, declared);
+  console.log(`    plugin shards: \`${PLUGIN_SHARD_JOB}\`'s matrix checked against the ${String(declared)} shards apps/plugin/suites.json declares`);
+  if (problems.length) {
+    console.error(`\n❌ ${problems.length} plugin shard problem(s) in ci.yml (#3039):\n`);
+    for (const p of problems) console.error(`    ${p}`);
+    console.error('\n  A shard missing from the matrix leaves its suites running in no CI job while every other check agrees.');
     process.exit(1);
   }
 }

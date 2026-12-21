@@ -73,14 +73,15 @@ jobs:
   # and an artifact is the only way one job reads another's (it reads a record, never a bundle).
   #   engine    the engine and doc gates, no build and no browser.
   #   studio    the web workspace: typecheck, unit tests, build, then the smoke suite.
-  #   plugin    the plugin workspace: shim tests, both builds, the bundle lints and its three browser suites.
+  #   plugin    the plugin workspace: both builds, the bundle lints and its three browser suites.
+  #   plugin-shim  the plugin's shim tests, in shards (#3039): they read no build, so they run beside `plugin`.
   #   chrome    the chrome suite, which drives both bundles, in shards (#2898).
   #   chrome-shards  every chrome section ran in exactly one shard, then the suite's end-of-run checks over them all.
   #   surfaces  what reads both bundles or TokenPress: export parity, the two exporters, and the two
   #             prose gates that scan both built bundles, so they run after both builds (CLAUDE.md, principle 4).
 
   # #3698 R4 (owner decision 2026-11-12) — THE DOCS-ONLY EXEMPTION, decided once. A pull request whose every changed
-  # file is docs skips the browser jobs (`studio`, `plugin`, `chrome`, `chrome-shards`, `surfaces`): each carries
+  # file is docs skips the browser jobs (`studio`, `plugin`, `plugin-shim`, `chrome`, `chrome-shards`, `surfaces`): each carries
   # `if: needs.changes.outputs.docs_only != 'true'`. It is a NAMED exemption, never a bare skip: `gates` passes a
   # skipped browser job only when this job succeeded and said `true`, and records the exemption by name in its log
   # and the run summary (`all-gates.sh`). The engine job always runs. Which files count as docs, and why every doubt
@@ -1440,11 +1441,6 @@ jobs:
         timeout-minutes: 15
         run: bash .github/scripts/install-chromium.sh
 
-      # write / readback / persist / float / styles shims against an in-memory Figma API shim. After the Chromium install
-      # since #3204: `test-agent-bridge.ts` opens a web page whose sandboxed iframe tries to pose as the plugin.
-      - name: Plugin shim tests
-        run: npm run -w @prism3/plugin test
-
       # The panel's own browser suite (#870) — the SECOND step in this workflow that runs a browser,
       # and it has to be separate from the studio one below. A component build's verdict line is the
       # only place its misses are reported, and a build that ends on a permanent "⋯ Building…" turns a
@@ -1556,6 +1552,88 @@ jobs:
       # after the release build, which builds both.
       - name: Each plugin build reaches only what its manifest allows (#3138)
         run: npx tsx apps/plugin/lint-network-reach.ts
+
+  # #3039: THE PLUGIN SHIM TESTS IN SHARDS. `plugin` was the whole critical path (the shim tests alone ran 1980-2112 s of
+  # its 1709-2716 s, measured over the last ten green runs on main, 2026-12-21), with every other job under 1800 s.
+  # They are about ninety independent `test-*.ts` files that read no build output, so they run as one job per shard,
+  # side by side: shard n runs the suites `apps/plugin/suites.json` marks `shard: n`, balanced by measured time, and
+  # the command is the one `verify.ts` runs whole (`SUITE_SHARD` is an `env:` value, as `CHROME_SHARD` is). No build:
+  # none of them reads `dist/`. Chromium, because `test-agent-bridge.ts` launches it (#3204). A test file in no shard
+  # fails every shard by name (`run-suites.ts` checks the directory, never the shard map), and `lint-doc-gates.ts`
+  # arm 14 holds this matrix to the shards `suites.json` declares. `fail-fast: false`: one shard failing does not
+  # cancel the others' reports. `gates` needs this job, and a matrix job's result is `success` only when every shard
+  # succeeded.
+  plugin-shim:
+    # #3698 R4: skipped on a docs-only pull request, by the named exemption (`changes`, then `gates`).
+    needs: [changes]
+    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Restore the installed workspace (#4115)
+        id: node-modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}
+      - name: Install workspace deps
+        env:
+          RESTORED: ${{ steps.node-modules.outputs.cache-hit }}
+        run: |
+          if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
+      - name: Save the installed workspace (#4115)
+        if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: ${{ steps.node-modules.outputs.cache-primary-key }}
+
+      # Chromium, as in the `plugin` job, whose comment holds the reasons (#2323, #2348, #2951).
+      - name: Resolve the Playwright version (#2323)
+        id: playwright
+        run: |
+          echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Cache the Playwright browser (#2323)
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Cache Chromium's system packages (#2951)
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/prism3-apt/*.deb
+          key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
+          restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
+      - name: "Install Chromium for the browser gates (#2323)"
+        timeout-minutes: 15
+        run: bash .github/scripts/install-chromium.sh
+
+      # write / readback / persist / float / styles shims against an in-memory Figma API shim. After the Chromium install
+      # since #3204: `test-agent-bridge.ts` opens a web page whose sandboxed iframe tries to pose as the plugin.
+      - name: Plugin shim tests
+        env:
+          SUITE_SHARD: ${{ matrix.shard }}
+        run: npm run -w @prism3/plugin test
 
   # #2898: THE CHROME SUITE IN SHARDS. It was the whole critical path after Q503 A (about 24 minutes, against 12 or
   # less for every other job), so it runs as one job per shard, side by side: shard n runs the sections
@@ -1888,7 +1966,7 @@ jobs:
   # (`.github/scripts/all-gates.sh`, tested by `test-all-gates.sh` beside it). `needs` must list every
   # other job in this file; `lint-doc-gates.ts` fails when one is missing.
   gates:
-    needs: [changes, engine, studio, plugin, chrome, chrome-shards, surfaces]
+    needs: [changes, engine, studio, plugin, plugin-shim, chrome, chrome-shards, surfaces]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:

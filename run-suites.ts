@@ -21,6 +21,14 @@
  *      place it runs instead — and every listed file exists. A suite dropped from the chain used to
  *      vanish silently; now it fails by name.
  *
+ * SHARDS (#3039). A table may carry `shards: N` and, on each suite, `shard: 1..N`. With `SUITE_SHARD=k` in the
+ * environment (an env value, not an argument, so the command is the one `verify.ts` runs whole, as `CHROME_SHARD` is for
+ * the chrome suite) only shard k's suites run; without it every suite runs, in order, as before. Check 4 and the
+ * shard check below run in EVERY shard over the whole directory, so a test file in no shard (no `shard` on its row, or a
+ * `shard` beyond `shards`) fails every shard job by name, read from the directory and never from the shard map. A file
+ * in two shards is not expressible (one `shard` per row; a row listed twice fails check 4). That `ci.yml` runs
+ * exactly the shards 1..N is `lint-doc-gates.ts` arm 14's check, read from `ci.yml`.
+ *
  * THE PARSER PROVES ITSELF FIRST (#4197). Every run starts with the self-test below, and a failure stops the run
  * before any suite: a `countOf` that read every count as 99999 certified a collapsed suite, and the self-test that
  * would have caught it ran only behind `--self-test`, which nothing passed. `lint-test-arms.ts` gates its scan the
@@ -43,7 +51,9 @@ import { join, resolve } from 'node:path';
 
 export interface SuiteTable {
   /** In run order. `floor` is the minimum executed-assertion count the suite must report. */
-  readonly suites: ReadonlyArray<{ readonly file: string; readonly floor: number }>;
+  readonly suites: ReadonlyArray<{ readonly file: string; readonly floor: number; readonly shard?: number }>;
+  /** #3039: how many shards the suites are split into, each suite naming its own. Absent: one unsharded chain. */
+  readonly shards?: number;
   /** `test-*.ts` files in the directory that run somewhere else, each with where. */
   readonly elsewhere: Readonly<Record<string, string>>;
 }
@@ -72,6 +82,22 @@ export const tableDefects = (table: SuiteTable, files: readonly string[]): strin
   }
   for (const s of table.suites) {
     if (!Number.isInteger(s.floor) || s.floor < 1) out.push(`${s.file}: floor ${s.floor} — a floor below 1 certifies a suite that ran nothing`);
+  }
+  // #3039: a sharded table puts every suite in exactly one shard 1..N, and no shard is empty (an empty shard job is a
+  // job that certifies nothing). An unsharded table carries no `shard` at all, so a stray one cannot read as a split.
+  const n = table.shards;
+  if (n === undefined) {
+    for (const s of table.suites) if (s.shard !== undefined) out.push(`${s.file}: names shard ${s.shard}, but the table has no "shards" count`);
+  } else {
+    if (!Number.isInteger(n) || n < 2) out.push(`"shards" is ${n} — a split needs at least 2`);
+    else {
+      const used = new Set<number>();
+      for (const s of table.suites) {
+        if (!Number.isInteger(s.shard) || (s.shard as number) < 1 || (s.shard as number) > n) out.push(`${s.file}: shard ${s.shard} — a suite belongs to exactly one shard, 1 to ${n}, so this one runs in no CI job`);
+        else used.add(s.shard as number);
+      }
+      for (let k = 1; k <= n; k++) if (!used.has(k)) out.push(`shard ${k} holds no suite`);
+    }
   }
   return out;
 };
@@ -102,6 +128,13 @@ const selfTest = (quiet = false): number => {
   expect(tableDefects(t, ['test-a.ts', 'test-b.ts', 'test-c.ts'])[0]?.startsWith('test-c.ts: a test file this table does not list') === true, 'an unlisted test file fails by name');
   expect(tableDefects(t, ['test-a.ts'])[0]?.startsWith('test-b.ts: listed, but no such file') === true, 'a listed file that is gone fails by name');
   expect(tableDefects({ suites: [{ file: 'test-a.ts', floor: 0 }], elsewhere: {} }, ['test-a.ts']).length === 1, 'a floor of 0 is refused');
+  const sh = (a: number | undefined, b: number | undefined): SuiteTable => ({ shards: 2, suites: [{ file: 'test-a.ts', floor: 1, shard: a }, { file: 'test-b.ts', floor: 1, shard: b }], elsewhere: {} });
+  const two = ['test-a.ts', 'test-b.ts'];
+  expect(tableDefects(sh(1, 2), two).length === 0, '#3039: a sharded table with every suite in one shard is clean');
+  expect(tableDefects(sh(1, undefined), two).some((d) => d.startsWith('test-b.ts: shard undefined')) === true, '#3039: a suite in no shard fails by name');
+  expect(tableDefects(sh(1, 3), two).some((d) => d.startsWith('test-b.ts: shard 3')) === true, '#3039: a suite in a shard past the count fails by name');
+  expect(tableDefects(sh(1, 1), two).some((d) => d === 'shard 2 holds no suite') === true, '#3039: an empty shard fails by name');
+  expect(tableDefects({ suites: [{ file: 'test-a.ts', floor: 1, shard: 1 }], elsewhere: {} }, ['test-a.ts']).some((d) => d.includes('no "shards" count')) === true, '#3039: a shard on an unsharded table is refused');
   if (bad) console.error(`\n✗ run-suites self-test: ${bad} failed — the count parser or the table check is broken, so no suite was run`);
   else if (!quiet) console.log('\n✓ run-suites self-test: all passed');
   return bad ? 1 : 0;
@@ -122,8 +155,25 @@ const scripts = (JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as 
 for (const f of Object.keys(table.elsewhere)) {
   if (!Object.entries(scripts).some(([k, v]) => k !== 'test' && v.includes(f))) failures.push(`${f}: listed as running elsewhere, but no other script in package.json names it`);
 }
+// #3039: `SUITE_SHARD=k` runs only shard k's suites. The table above was checked whole, so a shard can never narrow it.
+const shardEnv = process.env.SUITE_SHARD;
+let only: number | null = null;
+if (shardEnv !== undefined && shardEnv !== '') {
+  only = Number(shardEnv);
+  if (table.shards === undefined || !Number.isInteger(only) || only < 1 || only > table.shards) {
+    failures.push(`SUITE_SHARD=${shardEnv}: ${table.shards === undefined ? 'this table has no "shards"' : `not a shard from 1 to ${table.shards}`}`);
+    only = null;
+  }
+}
+// A shard job with a defective table stops here, before it spends minutes running suites it will then fail.
+if (only !== null && failures.length) {
+  console.error(`\n✗ ${failures.length} suite defect(s), found before any suite ran:\n${failures.map((f) => `  - ${f}`).join('\n')}`);
+  process.exit(1);
+}
 const rows: string[] = [];
-for (const { file, floor } of table.suites) {
+const run = only === null ? table.suites : table.suites.filter((s) => s.shard === only);
+if (only !== null) console.log(`shard ${only} of ${table.shards}: ${run.length} of ${table.suites.length} suites`);
+for (const { file, floor } of run) {
   if (!existsSync(resolve(dir, file))) continue; // already named by tableDefects
   console.log(`\n▶ ${file}`);
   const r = spawnSync('npx', ['tsx', file], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 30 });
@@ -138,4 +188,4 @@ if (failures.length) {
   console.error(`\n✗ ${failures.length} suite defect(s):\n${failures.map((f) => `  - ${f}`).join('\n')}`);
   process.exit(1);
 }
-console.log(`\n✓ ${table.suites.length} suites, each at or above its floor; every test-*.ts accounted for`);
+console.log(`\n✓ ${run.length} suites${only === null ? '' : ` (shard ${only} of ${table.shards})`}, each at or above its floor; every test-*.ts accounted for`);
