@@ -505,6 +505,8 @@ whose actual value comes from the host, not from the plan.
 
 ## 6. Naming canon — settled, not yours to re-decide
 
+Before a def names a prop, read `docs/public/reports/props-vocabulary.md`: it lists every prop name in use with its types and value sets, so a new prop reuses a name and a value list that already exist.
+
 **Part and layer names (owner decision Q350).** Part keys are the layer names a designer reads in
 Figma, so one job takes one name across every def:
 

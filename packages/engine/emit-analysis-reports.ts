@@ -1,5 +1,5 @@
 /**
- * Prism3 engine — ANALYSIS REPORTS (#2651, part of the docs effort #2637). Four reports read off the
+ * Prism3 engine — ANALYSIS REPORTS (#2651, part of the docs effort #2637). Five reports read off the
  * component definitions and the emission, each as a Markdown page for people and a JSON twin for agents,
  * plus an index for each form.
  *
@@ -7,6 +7,7 @@
  *     → docs/public/reports/token-usage.{md,json}             every token: who binds it, on which part, where
  *     → docs/public/reports/component-dependencies.{md,json}  what nests what, and what a change reaches
  *     → docs/public/reports/component-comparison.{md,json}    states, axes, props, sizes and defaults side by side
+ *     → docs/public/reports/props-vocabulary.{md,json}        every prop name: its components, types and value sets, and where they disagree
  *     → docs/public/reports/icon-usage.{md,json}              which glyphs each component draws
  *     → docs/public/reports/index.{md,json}                   the entry point, linked from docs/public/llms.txt
  *
@@ -471,6 +472,78 @@ const comparison = () => {
 };
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════
+// 3b. PROPS VOCABULARY (#4444)
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════
+
+/** Prop names that mean the same thing when spelled two ways. AUTHORED, never derived: a synonym is a judgment about
+ *  meaning, and a list read off the defs could not disagree with them (docs/34). A pair is reported only when BOTH
+ *  names are declared by some component, so an entry for a name no def uses costs nothing and says nothing. */
+export const PROP_SYNONYMS: readonly (readonly [string, string])[] = [
+  ['label', 'text'], ['title', 'heading'], ['description', 'helpText'], ['intent', 'tone'], ['intent', 'kind'],
+  ['kind', 'tone'], ['open', 'expanded'], ['defaultOpen', 'defaultExpanded'], ['onOpenChange', 'onExpandedChange'],
+  ['loading', 'isPending'], ['disabled', 'isInactive'], ['icon', 'leadingIcon'], ['hideLabel', 'labeled'],
+];
+
+type PropUse = { id: string; type: string; default?: string | number | boolean; values?: string[] };
+
+/** The vocabulary of a list of defs. Takes the list so a test can drive it with a fixture def; `propsVocabularyOfDefs`
+ *  below is the shipped call. It repeats `comparison()`'s per-name reading (which carries no `type`) and adds the type. */
+export const propsVocabulary = (list: readonly ComponentDef[], synonyms: readonly (readonly [string, string])[] = PROP_SYNONYMS) => {
+  const sorted = [...list].sort((a, b) => cmp(a.id, b.id));
+  const names = uniqSorted(sorted.flatMap((d) => d.props.map((p) => p.name)));
+  const props: Record<string, { components: PropUse[]; types: string[]; valueSets: { values: string[]; components: string[] }[] }> = {};
+  const findings: Finding[] = [];
+  for (const n of names) {
+    const components: PropUse[] = sorted.flatMap((d) => d.props.filter((p) => p.name === n).map((p) => ({
+      id: d.id, type: p.type, ...(p.default !== undefined ? { default: p.default } : {}), ...(p.values ? { values: [...p.values] } : {}),
+    })));
+    const sets = new Map<string, string[]>();
+    for (const c of components) if (c.values) { const k = JSON.stringify([...c.values].sort()); sets.set(k, [...(sets.get(k) ?? []), c.id]); }
+    const valueSets = [...sets].map(([k, ids]) => ({ values: JSON.parse(k) as string[], components: ids }))
+      .sort((x, y) => y.components.length - x.components.length || cmp(x.values.join(), y.values.join()));
+    props[n] = { components, types: uniqSorted(components.map((c) => c.type)), valueSets };
+    // A prop with no value list is not an enum there, so it takes no part in the comparison.
+    if (valueSets.length > 1)
+      findings.push({ kind: 'value sets', subject: `prop ${n}`, components: uniqSorted(valueSets.flatMap((s) => s.components)),
+        detail: `${n} takes ${valueSets.length} value sets — ${valueSets.map((s) => `[${s.values.join(', ')}] in ${s.components.join(', ')}`).join('; ')}` });
+  }
+  for (const [a, b] of synonyms) {
+    if (!props[a] || !props[b]) continue;
+    const ids = (n: string) => uniqSorted(props[n].components.map((c) => c.id));
+    findings.push({ kind: 'synonyms', subject: `${a} and ${b}`, components: uniqSorted([...ids(a), ...ids(b)]),
+      detail: `${a} is declared by ${ids(a).join(', ')}; ${b} by ${ids(b).join(', ')}` });
+  }
+  return { props, synonyms: synonyms.map(([a, b]) => [a, b]), findings };
+};
+
+const renderPropsVocabulary = (v: ReturnType<typeof propsVocabulary>) => {
+  const data = {
+    $schema: 'prism3-report/props-vocabulary/1', generated: true, sources: SOURCES.slice(0, 2),
+    note: 'props.<name>: every component that declares the prop (type, default, values), the distinct types, and the distinct value sets with the components on each. synonyms: the authored list of name pairs that read as one concept. findings: where one name takes several value sets, and each synonym pair with both names in use, for the owner to judge. A finding is a difference, not a verdict.',
+    ...v,
+  };
+  const md: string[] = header('Props vocabulary', [
+    'Every prop name the components declare, with the components that declare it, its types and its value sets. Read it before a definition names a prop, so a new prop reuses a name and a value list that already exist.',
+    '',
+    'The findings list where one name takes several value sets, and where two names read as the same concept. A difference can be deliberate; this page reports it and leaves the call to the owner. The synonym pairs are a short authored list in `emit-analysis-reports.ts`, not derived.',
+  ], 'props-vocabulary.json');
+  md.push(`## Findings (${v.findings.length})`, '');
+  for (const k of uniqSorted(v.findings.map((f) => f.kind))) {
+    md.push(`### ${k}`, '');
+    for (const f of v.findings.filter((x) => x.kind === k)) md.push(`- **${f.subject}** — ${f.detail}`);
+    md.push('');
+  }
+  md.push('## Props by name', '', '| Prop | Components | Types | Value sets |', '|---|---|---|---|');
+  for (const [n, p] of Object.entries(v.props)) {
+    const comps = p.components.length > 8 ? `${p.components.length} components` : p.components.map((c) => c.id).join(', ');
+    const sets = p.valueSets.length ? p.valueSets.map((s) => `[${s.values.length > 8 ? `${s.values.length} values` : s.values.join(', ')}] in ${s.components.length > 8 ? `${s.components.length} components` : s.components.join(', ')}`).join('; ') : '—';
+    md.push(`| ${code(n)} | ${cell(comps)} | ${cell(p.types.join('; '))} | ${cell(sets)} |`);
+  }
+  md.push('', 'The full list per component, with each default and value list, is in the JSON twin.', '');
+  return { md: md.join('\n'), json: data };
+};
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════════════
 // 4. ICON USAGE
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════
 const iconUsage = () => {
@@ -667,6 +740,7 @@ export const buildReports = (): Record<string, string> => {
     { file: 'token-usage', title: 'Token usage', about: 'every token: which components, parts, variants and states bind it, the inverse per component, and the tokens no component binds', ...renderTokenUsage(t) },
     { file: 'component-dependencies', title: 'Component dependencies', about: 'what nests what, directly and transitively, and which components a change reaches', ...renderDependencies(dependencies()) },
     { file: 'component-comparison', title: 'Component comparison', about: 'state sets, variant axes, props, size rungs and defaults side by side, with every difference between peers', ...renderComparison(comparison()) },
+    { file: 'props-vocabulary', title: 'Props vocabulary', about: 'every prop name with its components, types and value sets, and where one name takes several value sets or two names read as one concept', ...renderPropsVocabulary(propsVocabulary(defs)) },
     { file: 'icon-usage', title: 'Icon usage', about: 'which glyphs each component draws, and which icon-set glyphs no component names', ...renderIcons(iconUsage()) },
   ];
   const out: Record<string, string> = {};
