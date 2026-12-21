@@ -75,6 +75,7 @@ import { readDocSettings } from './doc-settings';
 import { COVER_NAME, coverDue, coverDueLine, coverIsWork, coverPageOnlyLine, type CoverDue } from './cover-frame';
 import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
+import { offerIcons, type IconOffer } from './icon-retire';
 
 /** One member of a set as the dry run reads it. */
 /** The set's record of the members an update kept and marked deprecated (Q2): a JSON list of member names. */
@@ -91,8 +92,10 @@ const LEADING_MARKS = new RegExp(`^(?:${DEPRECATED_MARK.replace(/[.*+?^${}()|[\]
 /** #5010 — the description a deprecated member carries (Q104 A): the prefix leads, the member's own text follows. Any
  *  run of earlier marks is collapsed to one, which repairs a doubled prefix, and an empty own text stores the prefix
  *  with no dangling space, so what is written is what the host keeps. */
+/** A description without its deprecation marks: the member's own text. */
+export const ownDescription = (description: string): string => description.replace(LEADING_MARKS, '');
 export const deprecatedDescription = (description: string): string => {
-  const own = description.replace(LEADING_MARKS, '');
+  const own = ownDescription(description);
   return own ? DEPRECATED_PREFIX + own : DEPRECATED_MARK;
 };
 /** #5010 — whether a description already carries the mark once, as `deprecatedDescription` writes it: a doubled prefix
@@ -1514,6 +1517,9 @@ export type UpdatePreview = {
    *  the brand's art is one of them (`iconArtDuplicates`). A REPORT, never a blocker: a brand may mean a duplicate, so
    *  nothing refuses the set for it, nothing applies it and it is not in the hash. Absent when none. */
   iconDuplicates?: string[][];
+  /** #4100 — the icons an opted-in delete would act on after the update, and the ones it would leave (`offerIcons`). Not
+   *  in the hash: the apply reads each one again and decides then. Absent when the file holds none to retire. */
+  retire?: IconOffer;
 };
 
 /** How many sets a dry run moves on their pages (#2542). */
@@ -1654,7 +1660,7 @@ const providedNames = (t: UpdateTarget, name: string): string[] =>
  *  every set at the end (the sets' moves, a blocked panel's clearing) is in the check's answer, not here. */
 export type CheckProgress = { done: number; total: number; next: string | null; set?: { def: string; preview: SetPreview | null } };
 
-export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTarget[], breathe?: () => Promise<void>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, keptViews?: KeptViews, progress?: (p: CheckProgress) => void): Promise<UpdatePreview> => {
+export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTarget[], breathe?: () => Promise<void>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, keptViews?: KeptViews, progress?: (p: CheckProgress) => void, retire?: ReadonlySet<string>): Promise<UpdatePreview> => {
   // #3364: before any kept read is looked up, the file's variables as they are now, so an edited value drops them.
   if (keptViews) await keptViews.under(file);
   const kept = keptViews?.view;
@@ -1836,6 +1842,9 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // THE BRAND'S DUPLICATE ICON ART (#3076): read off the icon set's plans, whether or not the file holds the set yet.
   const iconDuplicates = targets.filter((t) => t.def === ICON_SET_DEF).flatMap((t) => iconArtDuplicates(t.plans));
   if (iconDuplicates.length) out.iconDuplicates = iconDuplicates;
+  // THE ICONS NOTHING BUILDS ANY MORE (#4100): read once for the file, whichever sets the targets name.
+  const icons = retire?.size ? await offerIcons(host.root, retire, breathe) : null;
+  if (icons) out.retire = icons;
   return out;
 };
 

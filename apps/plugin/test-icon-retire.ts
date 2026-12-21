@@ -1,0 +1,290 @@
+/**
+ * #4100 (owner decisions #3076 Q4 A, #5052 Q6 A) — THE OPT-IN ICON DELETE, THROUGH THE REAL `main.ts`: Update file's read,
+ * its check, and `update-sets` with and without the icons ticked, each posted as the panel posts it.
+ *
+ *   npx tsx apps/plugin/test-icon-retire.ts
+ *
+ * THE WORLD. A brand whose icon map replaces `plus`, `minus`, `check`, `close` and four more. The file holds the
+ * accordion indicator, built before the map, so its members draw `icon/plus` and `icon/minus`; the brand's own `icon/add`
+ * and `icon/subtract`; and one Prism3 icon for each refusal. `icon/plus-filled` is one of the six #5123 retired. The host
+ * is the shared component shim over real pages, as `test-update-kept-main.ts` builds it, plus `getInstancesAsync`, which
+ * searches the pages for instances of the component each time it is asked, as Figma's does.
+ *
+ * INDEPENDENCE (docs/34): the expected names and reasons are typed here. What was removed is read off the pages, never off
+ * the plugin's answer alone.
+ *
+ * Mutations this fails by name:
+ *   · `retireIcons` not asking `keepReason` → `apply/edited stays`, `apply/published stays`, `apply/no record stays`;
+ *   · `retireIcons` removing with an instance left (`uses.length` dropped) → `apply/gained an instance`;
+ *   · the count taken before `keepReason`, so something is awaited after it → `apply/gained while reading`;
+ *   · a failed count read as none (`?? []`) → `apply/count failed`, `check/count failed`;
+ *   · `stamped` dropped from `isRetired` → `check/unstamped never listed`, `apply/unstamped never removed`;
+ *   · `placedByHand` always false → `check/in use kept`;
+ *   · `retiring` dropped from the apply's early return → `icons alone`, `apply/gained an instance`;
+ *   · the delete run before the sets are written → `apply/after the re-point`, `apply/stopped`;
+ *   · the publish answer ignored → `check/published kept`, `apply/published stays`; the description ignored → `check/edited kept`;
+ *   · `main.ts` retiring what the check offered without the tick → `untouched unless ticked`;
+ *   · the retired six read from a ledger that gained a seventh → `names/the six`.
+ */
+import { makeShim } from './component-shim';
+import type { Node } from './component-shim';
+import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
+import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
+import { SWAP_TARGET } from './src/build-deps';
+import { applyComponentPlan, STAMP_KEY } from './src/write-components';
+import { NS, persistInput } from './src/persist-figma';
+import { BASELINE_KEY } from './src/member-baseline';
+import { DEPRECATED_PREFIX } from './src/update-plan';
+import { RETIRED_ICONS, retireNames } from './src/icon-retire';
+import { parseCommand } from './src/agent-protocol';
+
+let failed = 0;
+let executed = 0;
+const ok = (cond: boolean, label: string): void => { executed++; if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); } };
+const j = JSON.stringify;
+
+/* ── the names ─────────────────────────────────────────────────────────────────────────────────────────────── */
+const SIX = ['eye-filled', 'eye-off-filled', 'minus-filled', 'plus-circle', 'plus-circle-filled', 'plus-filled'];
+ok(j([...RETIRED_ICONS].sort()) === j(SIX), `names/the six: the retired icons are exactly the six the owner named (${[...RETIRED_ICONS].sort().join(', ')})`);
+ok(j([...retireNames(undefined)].sort()) === j(SIX), 'names/no map: a brand with no icon map retires those six and nothing else');
+
+const ART = { path: 'M4 4H20V20H4Z' };
+const MAP: Record<string, string> = { plus: 'add', minus: 'subtract', check: 'checkmark', close: 'cross', search: 'find', menu: 'burger', edit: 'pencil', delete: 'bin', placeholder: 'blank' };
+const brand = { ...(Object.values(exampleBrands)[0] as unknown as BrandInput), icons: { map: MAP, glyphs: Object.fromEntries(Object.values(MAP).map((g, i) => [g, { path: `M4 4H${10 + i}V20H4Z` }])) } } as BrandInput;
+const names = retireNames(brand.icons);
+ok(Object.keys(MAP).every((k) => names.has(k)) && !names.has('add') && !names.has('chevron-down'), `names/map: every mapped icon is one to retire, and no icon the brand still builds is (${names.size})`);
+ok(!retireNames({ glyphs: { 'plus-filled': ART } }).has('plus'), 'names/redrawn: an icon the brand redraws under its Prism3 name is still built, so never retired');
+
+/* ── the file ──────────────────────────────────────────────────────────────────────────────────────────────── */
+type Criteria = { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } };
+const below = (n: { children?: unknown }): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => [c, ...below(c)]);
+const IND = '_accordion-indicator';
+const planOf = (id: string): AnatomyPlan[] => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET });
+const iconPlans = planOf('icon');
+const indPlans = planOf(IND);
+
+const world = async () => {
+  const pages: any[] = [];
+  const detach = (c: any): void => { const kids = c.parent?.children as Node[] | undefined; const i = kids?.indexOf(c) ?? -1; if (i >= 0) kids!.splice(i, 1); };
+  const mkPage = (name: string): any => {
+    const p = {
+      id: `PAGE:${pages.length + 1}`, name, type: 'PAGE', isPageDivider: false, parent: null as unknown, children: [] as Node[],
+      appendChild(c: any) { detach(c); this.children.push(c); c.parent = this; },
+      insertChild(at: number, c: any) { detach(c); c.parent = this; this.children.splice(at, 0, c); },
+      findOne(pred: (n: unknown) => boolean) { return this.children.find(pred) ?? null; },
+      findAllWithCriteria(c: Criteria) {
+        return below(this).filter((n) => (!c.types || c.types.includes(String(n.type)))
+          && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => !!(n as any).getSharedPluginData?.(c.sharedPluginData!.namespace, k))));
+      },
+    };
+    pages.push(p);
+    return p;
+  };
+  const page = mkPage('Components');
+  const all = [...iconPlans, ...indPlans];
+  const opts: Record<string, any> = {
+    liveVars: new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0']),
+    styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
+    page, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, scaleConstrained: true,
+  };
+  const shim = makeShim(opts) as Record<string, any>;
+  const root = shim.root as Record<string, any>;
+  const data = new Map<string, string>();
+  Object.defineProperty(root, 'children', { get: () => pages });
+  Object.assign(root, {
+    name: 'scratch', type: 'DOCUMENT',
+    insertChild: (i: number, c: any) => { pages.splice(pages.indexOf(c), 1); pages.splice(i, 0, c); }, appendChild: (c: any) => { pages.push(c); },
+    getSharedPluginData: (ns: string, k: string) => data.get(`${ns}:${k}`) ?? '', setSharedPluginData: (ns: string, k: string, v: string) => { data.set(`${ns}:${k}`, v); },
+    getPluginData: (k: string) => data.get(k) ?? '', setPluginData: (k: string, v: string) => { data.set(k, v); },
+  });
+  const posted: any[] = [];
+  const empty = async () => [];
+  Object.assign(shim, {
+    showUI: () => undefined, ui: { postMessage: (m: unknown) => { posted.push(m); }, onmessage: null, resize: () => undefined },
+    clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined }, on: () => undefined,
+    createPage: () => { const p = mkPage(''); p.parent = root; return p; }, setCurrentPageAsync: async () => undefined,
+    listAvailableFontsAsync: empty, getLocalPaintStylesAsync: empty, getLocalGridStylesAsync: empty,
+  });
+  const cards = mkPage('Cards');
+  for (const p of pages) p.parent = root;
+  persistInput(root as never, brand);
+
+  // Prism3's own icons, stamped and recorded by the executor; then the brand's, with no stamp.
+  const want = [...Object.keys(MAP), 'chevron-down', 'chevron-up', 'arrow-up', 'arrow-left', 'arrow-down'];
+  const made = await applyComponentPlan(iconPlans.filter((p) => want.includes(String(p.coord.name))), shim as never, { emitAsComponents: true });
+  if (made.misses.length) throw new Error(`premise: icons: ${made.misses[0]}`);
+  const icon = (name: string): any => pages.flatMap((p) => below(p)).find((n) => n.type === 'COMPONENT' && n.name === `icon/${name}`);
+  const own = (name: string): any => { const c = shim.createComponentFromNode(shim.createFrame()); c.name = name; page.appendChild(c); return c; };
+  for (const g of Object.values(MAP)) own(`icon/${g}`);
+  own('icon/plus-circle');
+  const ind = await applyComponentPlan(indPlans, shim as never);
+  if (ind.misses.length) throw new Error(`premise: indicator: ${ind.misses[0]}`);
+  // `getInstancesAsync`, searched afresh each time it is asked.
+  const mainId = (n: any): string => { try { return String(n.mainComponent?.id ?? ''); } catch { return ''; } };
+  const uses = (c: any): Node[] => pages.flatMap((p) => below(p)).filter((n: any) => n.type === 'INSTANCE' && (mainId(n) ? mainId(n) === c.id : n.mainComponent?.name === c.name));
+  for (const c of pages.flatMap((p) => below(p)).filter((n) => n.type === 'COMPONENT' && String(n.name).startsWith('icon/')) as any[]) c.getInstancesAsync = async () => uses(c);
+  const card = (c: any, name = 'Card'): any => {
+    const f = shim.createFrame(); f.name = name; cards.appendChild(f);
+    const i = c.createInstance(); f.appendChild(i); if (!i.parent) i.parent = f;
+    return i;
+  };
+  return { shim, opts, root, pages, posted, page, cards, icon, uses, card, data };
+};
+
+const g = globalThis as Record<string, any>;
+g.__html__ = ''; g.PRISM3_BUILD = '2026-12-21T00:00:00Z tree-test0000';
+const log = console.log;
+console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
+
+const w = await world();
+g.figma = w.shim;
+await import('./src/main');
+const send = async (msg: unknown, kind: string): Promise<any> => {
+  w.posted.length = 0;
+  w.shim.ui.onmessage(msg);
+  for (let i = 0; i < 20_000; i++) {
+    const r = w.posted.find((m) => m?.type === 'refused' || m?.type === kind);
+    if (r) return r;
+    await new Promise((res) => setTimeout(res, 2));
+  }
+  return null;
+};
+/* ── one Prism3 icon for each rule ─────────────────────────────────────────────────────────────────────────── */
+const nameNow = (): string[] => w.pages.flatMap((p) => below(p)).filter((n) => n.type === 'COMPONENT' && String(n.name).startsWith('icon/')).map((n) => String(n.name)).sort();
+const holds = (n: any): boolean => w.pages.some((p) => below(p).includes(n));
+const at = Object.fromEntries([...Object.keys(MAP), 'chevron-down', 'plus-circle'].map((k) => [k, w.icon(k)])) as Record<string, any>;
+// Three of the six #5123 retired, drawn and recorded by the executor under other names, then named as an older file has them.
+for (const [from, to] of [['arrow-up', 'plus-filled'], ['arrow-left', 'plus-circle-filled'], ['arrow-down', 'eye-filled']] as const) { at[to] = w.icon(from); at[to].name = `icon/${to}`; }
+at['plus-circle-filled'].description = `${DEPRECATED_PREFIX}${at['plus-circle-filled'].description ?? ''}`;
+at['eye-filled'].setSharedPluginData(NS, 'description', 'What Prism3 wrote.');
+at['eye-filled'].description = `${DEPRECATED_PREFIX}The team's own note.`;
+at.edit.opacity = 0.5;
+w.shim.publish(at.menu, 'CURRENT');
+w.shim.publish(at.placeholder, 'NOT_AN_ANSWER');
+at.delete.setSharedPluginData(NS, BASELINE_KEY, '');
+at.close.setSharedPluginData(NS, BASELINE_KEY, at.close.getSharedPluginData(NS, BASELINE_KEY).replace(`"id":"${at.close.id}"`, '"id":"N:gone"'));
+at.search.getInstancesAsync = async () => { throw new Error('in getInstancesAsync: no answer'); };
+const checkCard = w.card(at.check);
+ok(!at['plus-circle'].getSharedPluginData?.(NS, STAMP_KEY) && !!at.plus.getSharedPluginData(NS, STAMP_KEY) && w.uses(at.plus).length === 3 && w.uses(at.minus).length === 3 && w.uses(at.check).length === 1,
+  `premise: icon/plus-circle carries no stamp, icon/plus does, and the indicator draws icon/plus and icon/minus (${w.uses(at.plus).length}, ${w.uses(at.minus).length})`);
+
+/* ── the check ─────────────────────────────────────────────────────────────────────────────────────────────── */
+const check = (defs: string[] = []): Promise<any> => send({ type: 'update-check-request', defs }, 'update-check');
+const update = (c: any, defs: string[], retire?: string[]): Promise<any> => send({ type: 'update-sets', defs, previewHash: c.previewHash, handEdits: 'keep', ...(retire ? { retire } : {}) }, 'component-update-result');
+const read = await send({ type: 'file-sets-request' }, 'file-sets');
+ok(read.retired === 12, `read/count: the file's read says how many Prism3 icons nothing builds any more, the unstamped one left out (${read.retired})`);
+const wasNames = j(nameNow());
+const c0 = await check([IND]);
+const why = (n: string, list: any[] = c0.retire.kept): string | undefined => list.find((x) => x.name === `icon/${n}`)?.why;
+ok(j(c0.retire.offer.map((x: any) => x.name).sort()) === j(['icon/minus', 'icon/plus', 'icon/plus-circle-filled', 'icon/plus-filled']),
+  `check/offered: the two the indicator still draws and the two unused retired ones, one of them already marked deprecated (${c0.retire.offer.map((x: any) => x.name).join(', ')})`);
+ok(why('check') === '1 instance still uses it (Card on Cards)', `check/in use kept: an icon a designer placed is listed as kept, with where (${why('check')})`);
+ok(why('edit') === 'edited by hand' && why('eye-filled') === 'edited by hand', `check/edited kept: a changed drawing, and a description someone rewrote (${why('edit')}; ${why('eye-filled')})`);
+ok(why('menu') === 'published, so other files may use it' && why('placeholder') === 'Figma didn’t say whether it is published', `check/published kept: published, or no answer (${why('menu')}; ${why('placeholder')})`);
+ok(why('delete') === 'Prism3 has no record of how it was built' && why('close') === 'a copy of another icon', `check/record kept: no record, or another icon's (${why('delete')}; ${why('close')})`);
+ok(why('search') === 'its instances couldn’t be counted', `check/count failed: a failed count keeps the icon (${why('search')})`);
+ok(!j(c0.retire).includes('"icon/plus-circle"') && !j(c0.retire).includes('chevron'), 'check/unstamped never listed: neither the unstamped icon/plus-circle nor an icon the brand still builds is listed');
+ok(j(nameNow()) === wasNames && w.shim._versions.length === 0, 'check/writes nothing: every icon is there, and no version was saved');
+
+/* ── off unless ticked ─────────────────────────────────────────────────────────────────────────────────────── */
+const c1 = await check();
+const u1 = await update(c1, []);
+ok(j(nameNow()) === wasNames && w.shim._removed.length === 0 && !j(u1).includes('icon/'), `untouched unless ticked: an update with nothing ticked removes no icon and says nothing of them (${u1.headline})`);
+
+/* ── what changes between the check and the write ──────────────────────────────────────────────────────────── */
+const pcf = at['plus-circle-filled'];
+{
+  const c = await check();
+  const inst = w.card(pcf);
+  const u = await update(c, [], [pcf.id]);
+  ok(holds(pcf) && u.ok && u.headline === '✓ no icons removed' && u.lines.includes('Kept icon/plus-circle-filled: 1 instance still uses it (Card on Cards).'),
+    `apply/gained an instance: one placed after the check keeps the icon, named with where (${u.headline}; ${u.lines[0]})`);
+  inst.parent.children.splice(inst.parent.children.indexOf(inst), 1);
+}
+{
+  const c = await check();
+  const real = pcf.getSharedPluginData.bind(pcf);
+  let inst: any = null;
+  pcf.getSharedPluginData = (ns: string, k: string) => { if (k === BASELINE_KEY && !inst) inst = w.card(pcf, 'Late card'); return real(ns, k); };
+  const u = await update(c, [], [pcf.id]);
+  ok(!!inst && holds(pcf) && u.lines.some((l: string) => l.includes('Late card on Cards')), `apply/gained while reading: an instance placed while the delete reads the icon still keeps it, because the count comes last (${u.lines[0]})`);
+  pcf.getSharedPluginData = real;
+  if (inst) inst.parent.children.splice(inst.parent.children.indexOf(inst), 1);
+}
+{
+  const c = await check();
+  const real = pcf.getInstancesAsync;
+  pcf.getInstancesAsync = async () => { throw new Error('in getInstancesAsync: no answer'); };
+  const u = await update(c, [], [pcf.id]);
+  ok(holds(pcf) && u.lines.includes('Kept icon/plus-circle-filled: its instances couldn’t be counted.'), `apply/count failed: a count that throws keeps the icon (${u.lines[0]})`);
+  pcf.getInstancesAsync = async () => undefined;
+  const v = await update(await check(), [], [pcf.id]);
+  ok(holds(pcf) && v.lines.includes('Kept icon/plus-circle-filled: its instances couldn’t be counted.'), `apply/count failed: an answer that is no list keeps it too (${v.lines[0]})`);
+  pcf.getInstancesAsync = real;
+}
+{
+  const c = await check();
+  const real = pcf.remove;
+  pcf.remove = () => { throw new Error('in remove: the host refused'); };
+  const u = await update(c, [], [pcf.id]);
+  ok(holds(pcf) && !u.ok && u.headline === '⚠ no icons removed' && u.causes.length === 1 && u.lines.some((l: string) => l.startsWith('icon/plus-circle-filled could not be removed (')),
+    `apply/refused removal: a host that refuses the delete is a warning with its reason (${u.headline}; ${u.lines[0]})`);
+  pcf.remove = real;
+}
+{
+  w.opts.refuseVersion = true;
+  const u = await update(await check(), [], [pcf.id]);
+  ok(holds(pcf) && !u.ok && u.headline === '✗ update refused', `apply/no version: with no named version saved, no icon goes (${u.headline})`);
+  w.opts.refuseVersion = false;
+}
+
+/* ── the icons alone, then with the sets ───────────────────────────────────────────────────────────────────── */
+{
+  const c = await check();
+  const saved = w.shim._versions.length;
+  let versionsAtRemove = -1;
+  const real = at['plus-filled'].remove.bind(at['plus-filled']);
+  at['plus-filled'].remove = () => { versionsAtRemove = w.shim._versions.length; real(); };
+  const u = await update(c, [], [at['plus-filled'].id]);
+  ok(u.ok && u.headline === '✓ removed 1 unused icon' && !nameNow().includes('icon/plus-filled') && nameNow().length === JSON.parse(wasNames).length - 1,
+    `icons alone: with no set due, the ticked icon goes and nothing else does (${u.headline}; ${u.lines[0]})`);
+  ok(versionsAtRemove === saved + 1, `icons alone/version first: a named version was saved before the removal (${saved} → ${versionsAtRemove})`);
+}
+{
+  // The update stops inside the indicator, so no icon is tried.
+  const c = await check([IND]);
+  const nodes = below(w.page).filter((n) => String(n.name) === IND).flatMap((n) => below(n)) as any[];
+  const reals = nodes.map((n) => n.unlockAspectRatio);
+  let calls = 0;
+  for (const n of nodes) if (n.unlockAspectRatio) { const r = n.unlockAspectRatio; n.unlockAspectRatio = () => { if (++calls === 2) throw new Error('the host stopped'); r.call(n); }; }
+  const u = await update(c, [IND], [pcf.id]);
+  nodes.forEach((n, i) => { if (reals[i]) n.unlockAspectRatio = reals[i]; });
+  ok(holds(pcf) && !u.ok && u.lines.includes('No icons were removed, because the update stopped first.'), `apply/stopped: an update that stops part-way removes no icon (${u.headline})`);
+}
+{
+  const c = await check([IND]);
+  const ids = Object.values(at).filter(holds).map((n) => n.id);
+  const before = nameNow();
+  const u = await update(c, [IND], ids);
+  const gone = before.filter((n) => !nameNow().includes(n));
+  ok(j(gone) === j(['icon/minus', 'icon/plus', 'icon/plus-circle-filled']) && u.ok && u.headline.endsWith(' · removed 3 unused icons'),
+    `apply/after the re-point: the icons the indicator drew go in the run that re-points it, and only those (${gone.join(', ')}; ${u.headline})`);
+  ok(w.uses(w.icon('add')).length === 3 && w.uses(w.icon('subtract')).length === 3, `apply/after the re-point: the indicator draws the brand's own icons (${w.uses(w.icon('add')).length}, ${w.uses(w.icon('subtract')).length})`);
+  const says = (n: string, reason: string): boolean => u.lines.some((l: string) => l.startsWith('Kept ') && l.includes(`icon/${n}`) && l.endsWith(`: ${reason}.`));
+  ok(holds(at.edit) && holds(at['eye-filled']) && says('edit', 'edited by hand') && says('eye-filled', 'edited by hand'), 'apply/edited stays: ticked or not, an icon edited by hand is kept and named');
+  ok(holds(at.menu) && holds(at.placeholder) && says('menu', 'published, so other files may use it') && says('placeholder', 'Figma didn’t say whether it is published'), 'apply/published stays: so is a published one, and one Figma would not answer for');
+  ok(holds(at.delete) && holds(at.close) && says('delete', 'Prism3 has no record of how it was built') && says('close', 'a copy of another icon'), 'apply/no record stays: and one whose record is missing or another icon’s');
+  ok(holds(at.check) && holds(checkCard) && holds(at.search) && says('check', '1 instance still uses it (Card on Cards)') && says('search', 'its instances couldn’t be counted'), 'apply/in use stays: and one in use, or not counted');
+  ok(holds(at['plus-circle']) && holds(at['chevron-down']) && says('plus-circle', 'it changed since the check') && says('chevron-down', 'it changed since the check'),
+    'apply/unstamped never removed: an id for an unstamped icon, or for one the brand still builds, removes nothing');
+}
+
+/* ── the panel alone can ask ───────────────────────────────────────────────────────────────────────────────── */
+{
+  const raw = { v: 1, id: 'a', issuedAt: '2026-12-21T00:00:00Z', cmd: 'update-components', args: { def: IND, confirm: true, previewHash: 'x' } };
+  const good = parseCommand(raw) as any, bad = parseCommand({ ...raw, args: { ...raw.args, choices: { retire: [pcf.id] } } }) as any;
+  ok(good.ok === true && bad.ok === false && bad.error?.code === 'bad-args', `agent/refused: a command that asks for the icon delete is refused, not run without it (${j(bad.error?.code)})`);
+}
+
+console.log(`${executed - failed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
