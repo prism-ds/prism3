@@ -53263,23 +53263,34 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 // it was asked to check. A bare keyword is not a clause: "truncates without a tooltip" has `without` and still fails.
 {
   type Admission = { id: string; sentence: RegExp; reason: string };
+  const GAP_GLYPH = 'the ellipsis is the gap glyph between page numbers, not cut-off text';
   const ADMITTED_TRUNCATION: Admission[] = [
     { id: 'breadcrumb-item', sentence: /stops at a max width with an ellipsis/, reason: 'current-page label stops at a max width with an ellipsis; held for the owner (#5078, approved 2026-12-07); the owner chose to wrap it (#1758 decision B1, 2026-12-21), so this admission goes with that change' },
     { id: 'breadcrumb-item', sentence: /^truncate$/, reason: 'the contentModel overflow word for the same current-page label (B1)' },
     { id: 'breadcrumbs', sentence: /only the current page's label (truncates|stops at a max width)/, reason: 'same current-page rule, stated on the trail (#5078, B1)' },
-    { id: 'pagination', sentence: /^(?!.*truncat)/i, reason: 'the ellipsis is the gap glyph between page numbers, not cut-off text; a sentence that also says truncat is not admitted' },
-    { id: 'pagination-item', sentence: /^(?!.*truncat)/i, reason: 'the ellipsis is the gap glyph between page numbers, not cut-off text; a sentence that also says truncat is not admitted' },
+    ...[
+      /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4/, /^ellipsis$/,
+      /^An ellipsis for pages \d+ (?:and|to) \d+\.$/, /^An ellipsis stands for two or more pages/,
+      /returning the item list \(page, ellipsis, previous/, /aria-hidden="true" on each ellipsis/,
+    ].map((sentence) => ({ id: 'pagination', sentence, reason: GAP_GLYPH })),
+    ...[
+      /^Absent on an ellipsis\.$/, /^enum: 'page' \| 'ellipsis'/, /^ellipsis$/, /^ellipsis: the three-dot icon/,
+      /^The ellipsis in code — an <li/, /the ellipsis is a decorative icon/, /^The ellipsis is skipped\.$/,
+      /on the ellipsis icon and on the chevrons/, /the ellipsis shows the three-dot icon/,
+      /Show one page number, the ellipsis, or previous/, /an ellipsis read aloud as/,
+      /^The ellipsis gets its own text part/, /the ellipsis becomes the decorative more-horizontal icon/,
+    ].map((sentence) => ({ id: 'pagination-item', sentence, reason: GAP_GLYPH })),
     { id: 'textarea', sentence: /\bnative (hard )?maxlength\b/, reason: 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text' },
     { id: 'spinner', sentence: /low-frequency text ellipsis/, reason: 'a text ellipsis as a low-frequency loading indicator, not cut-off text' },
     { id: 'menu-item', sentence: /^Add an ellipsis only when the action opens/, reason: 'a trailing "…" on a label that opens a follow-up step, not cut-off text' },
   ];
   const TRUNC = /truncat|ellipsis/i;
   const WORD = String.raw`(?:truncat\w*|ellips\w*)`;
-  // A clause is a phrase, not a keyword: a negation next to the truncation word ("rather than truncating", "never
-  // truncates", "no ellipsis"), or the full text named as reachable or available in the same sentence.
+  // A clause is a phrase, not a keyword: a negation immediately before the truncation word ("rather than truncating",
+  // "never truncates", "no ellipsis"), with only the listed words between, or the full text named as reachable or
+  // available in the same sentence. A negation elsewhere in the sentence is no clause.
   const CLAUSE = new RegExp(
-    String.raw`\b(?:never|not|no|nor|rather than|instead of)\b[^.;:]{0,40}\b${WORD}` +
-    String.raw`|\b${WORD}\b[^.;:]{0,20}\b(?:never|not)\b` +
+    String.raw`\b(?:never|not|no|nor|rather than|instead of)\s+(?:(?:silently|ever|wraps? or|an?|ending in an?)\s+)?${WORD}` +
     String.raw`|\bfull text\b[^.;:]*\b(?:reachable|available)\b|\b(?:reachable|available)\b[^.;:]*\bfull text\b`, 'i');
   const hitsOf = (id: string, v: unknown, inDont: boolean, out: { id: string; sentence: string }[], clear: { n: number }): void => {
     if (typeof v === 'string') {
@@ -53307,6 +53318,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(planted('The label truncates without a tooltip.') === 1, '#1758 planted: "truncates without a tooltip" is refused (a bare `without` is no clause)');
   ok(planted('The label truncates, and a title attribute shows the rest.') === 1, '#1758 planted: a title is no reveal');
   ok(planted('The label scrolls and truncates.') === 1 && planted('The label is reachable and truncates.') === 1, '#1758 planted: a bare `scrolls` or `reachable` is no clause');
+  ok(planted('The label truncates and is not reachable.') === 1, '#1758 planted: a negation after the truncation word is no clause');
+  ok(planted('When there is no room it truncates with an ellipsis.') === 1, '#1758 planted: a negation of something else before the truncation word is no clause');
+  ok(['pagination', 'pagination-item'].every((id) => scanId(id, { note: 'The page label is cut off with an ellipsis.' }, ADMITTED_TRUNCATION).hits.length === 1),
+    '#1758 planted: the gap-glyph admissions refuse a cut-off page label');
   ok(planted('The label wraps rather than truncating.') === 0, '#1758 planted: "wraps rather than truncating" is accepted');
   ok(planted('The label never truncates.') === 0 && planted('The value scrolls with no ellipsis.') === 0, '#1758 planted: "never truncates" and "no ellipsis" are accepted');
   ok(planted('The label truncates, and the full text is reachable on focus.') === 0, '#1758 planted: a named reveal of the full text is accepted');

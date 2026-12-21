@@ -9,7 +9,7 @@ sentence instead of per def.
 
 **Why / what a diff cannot show.** The old clause was a bare keyword list, so "truncates without a tooltip" passed on
 `without`. A per-def admission also let a new truncating sentence ride in beside an admitted one. The new clause needs
-a negation next to the truncation word, or the full text named as reachable or available. Planted sentences prove it
+a negation immediately before the truncation word, or the full text named as reachable or available. Planted sentences prove it
 fails on a bare `without`, `scrolls` and `reachable`. Skill and test only: no def prose, emitted artifact or contract
 name moves, so there is no change note. Height-as-floor, spacing and reflow bullets for the skill are the next PR in
 the audit's split, after the owner's decision A.

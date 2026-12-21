@@ -499,8 +499,9 @@ def does not already state: `kind` (`text`, `richText`, `url`, `number`, `media`
 "Wrap by default" is a **Prism3 rule, stricter than WCAG** (owner direction on #1757, restated 2026-12-21). WCAG does
 not forbid cut-off text: it accepts it when the full text is available on focus or activation, or on a linked page,
 and something shows that more exists (1.4.4 Resize Text, 1.4.12 Text Spacing). A def's text wraps. An exception is
-cut off, with an ellipsis or otherwise, only where it meets that WCAG condition, and says how. Each rule below carries
-its reason.
+cut off, with an ellipsis or otherwise, only where it meets that WCAG condition, and says how. Shipped defs do not
+truncate or clamp (owner decision D3, 2026-12-21); the current breadcrumb's label is the one current exception, and it
+goes away with the B1 change. Each rule below carries its reason.
 
 - **Wrap by default.** Wrapped text stays whole at every size and needs no second control to read it. Describe the
   wrap in the text part's note and in `codeOnly`, as Tag, Select and Button do.
