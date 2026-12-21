@@ -49,7 +49,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brandTheme } from './theme';
 import { buildTree } from './tree';
@@ -604,7 +604,10 @@ export const leverDefaultFindings = (text: string, rel: string, levers: readonly
  *
  * A pack is reached only through the entry, so a pack the entry does not link is a file no agent opens, and a
  * link to a pack that is not there sends the agent nowhere. Both fail by the pack's name. A link here is a Markdown
- * link to a file in the same folder (`[...](styling.md)`); a backticked name alone is not a link. The two sides are
+ * link to a file inside the skill's folder, as a bare name or a relative path (`[...](styling.md)`, `[...](./styling.md)`,
+ * `[...](refs/notes.md)`); a link that climbs out with `..` is not one, and neither is a backticked name alone.
+ * MCP `skills/get` serves the folder recursively, so a pack in a subfolder is shipped and is listed and scanned like
+ * a top-level one, under its path relative to the folder. The two sides are
  * independent (docs/34): the packs come from listing the folder, the links from the entry's text.
  *
  * WHAT IT CANNOT SEE: whether the entry sends the reader to each pack at the right step. That is prose.
@@ -613,14 +616,23 @@ export const packFindings = (entry: string, packs: readonly string[], dir: strin
   ran.packs++;
   const rel = `skills/${dir}/SKILL.md`;
   const body = entry.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
-  const linked = new Set([...body.matchAll(/\]\(([^()\s#/]+\.md)(?:#[^()\s]*)?\)/g)].map((m) => m[1]));
+  const linked = new Set(
+    [...body.matchAll(/\]\(((?:[^()\s#/]+\/)*[^()\s#/]+\.md)(?:#[^()\s]*)?\)/g)]
+      .map((m) => m[1].replace(/^(\.\/)+/, ''))
+      .filter((l) => !l.split('/').includes('..')),
+  );
   const out: Finding[] = [];
   for (const p of packs) if (!linked.has(p)) out.push({ file: `skills/${dir}/${p}`, kind: 'unlinked pack', detail: `the pack \`${p}\` is not linked from ${rel}, so an agent reading the entry never reaches it. Link it from the entry at the step that reads it` });
   for (const l of linked) if (l !== 'SKILL.md' && !packs.includes(l)) out.push({ file: rel, kind: 'missing pack', detail: `the entry links \`${l}\`, which is not a file in skills/${dir}/` });
   return out;
 };
-/** A skill's packs: every `.md` file in its folder but the entry, read from disk (never from the entry's links). */
-const packsOf = (dir: string): string[] => readdirSync(join(skillsDir, dir)).filter((f) => f.endsWith('.md') && f !== 'SKILL.md').sort();
+/** A skill's packs: every `.md` file under its folder, subfolders included (MCP serves it recursively), but the
+ *  entry, as a `/`-separated path relative to the folder. Read from disk, never from the entry's links. */
+const packsOf = (dir: string): string[] =>
+  (readdirSync(join(skillsDir, dir), { recursive: true }) as string[])
+    .map((f) => f.split(sep).join('/'))
+    .filter((f) => f.endsWith('.md') && f !== 'SKILL.md')
+    .sort();
 /** The entry and its packs as one text, entry first: what the opt-in checks and the owner rules read. */
 const wholeSkill = (dir: string): string => ['SKILL.md', ...packsOf(dir)].map((f) => readFileSync(join(skillsDir, dir, f), 'utf8')).join('\n');
 
@@ -927,6 +939,11 @@ const selfCheck = (): string[] => {
     if (!pk('---\nname: fx\n---\nRead [a](a.md).\n', ['a.md', 'b.md']).includes('unlinked pack:skills/fx/b.md')) bad.push('packs misses a pack the entry does not link');
     if (!pk('---\nname: fx\n---\nRead [a](a.md) and [c](c.md).\n', ['a.md']).includes('missing pack:skills/fx/SKILL.md')) bad.push('packs accepts a link to a pack that is not there');
     if (!pk('---\nname: fx\nsee: "[a](a.md)"\n---\nRead `a.md`, and [the doc](../../docs/a.md).\n', ['a.md']).includes('unlinked pack:skills/fx/a.md')) bad.push('packs reads a backticked name, a front-matter link or a link into another folder as a link to the pack');
+    // Subfolder packs and the `./` form: a linked subfolder pack passes, an unlinked one fails by its path, and a
+    // link that climbs out with `..` does not count as a link to it.
+    if (pk('---\nname: fx\n---\nRead [a](./a.md) and [n](refs/notes.md) and [m](./refs/m.md#x).\n', ['a.md', 'refs/notes.md', 'refs/m.md']).length) bad.push('packs flags a subfolder pack or a ./ link the entry does link');
+    if (!pk('---\nname: fx\n---\nRead [a](a.md).\n', ['a.md', 'refs/notes.md']).includes('unlinked pack:skills/fx/refs/notes.md')) bad.push('packs misses an unlinked pack in a subfolder');
+    if (!pk('---\nname: fx\n---\nRead [n](refs/../notes.md).\n', ['refs/notes.md']).includes('unlinked pack:skills/fx/refs/notes.md')) bad.push('packs reads a link that climbs out with .. as a link to a subfolder pack');
   }
   return bad;
 };
