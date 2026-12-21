@@ -242,12 +242,15 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
   };
   const readLink = (): string => { try { return root.getSharedPluginData(MAILBOX.ns, MAILBOX.link); } catch { return ''; } };
 
+  const INBOX_NEXT_STEP = 'write [ { v, id, cmd, args, issuedAt }, … ] and send again';
+
   /** Inbox entries in send order, plus the ids already claimed. `null` inbox means unreadable. */
   const readQueue = (): { entries: unknown[] | null; claimed: string[]; error: string | null } => {
     const inbox = readJson(root, MAILBOX.inbox);
     const claimed = readJson(root, MAILBOX.claimed);
-    if (!inbox.ok) return { entries: null, claimed: [], error: `the inbox is not JSON (${inbox.error})` };
-    if (inbox.value !== null && !Array.isArray(inbox.value)) return { entries: null, claimed: [], error: 'the inbox is not a JSON array' };
+    // DRAFT (#5320): both messages name what stopped, then the next action (voice-standard §5).
+    if (!inbox.ok) return { entries: null, claimed: [], error: `the inbox is not a JSON array of commands (${inbox.error}); ${INBOX_NEXT_STEP}` };
+    if (inbox.value !== null && !Array.isArray(inbox.value)) return { entries: null, claimed: [], error: `the inbox is not a JSON array of commands; ${INBOX_NEXT_STEP}` };
     return { entries: (inbox.value as unknown[] | null) ?? [], claimed: strings(claimed.ok ? claimed.value : null), error: null };
   };
 

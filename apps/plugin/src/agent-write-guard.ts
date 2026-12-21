@@ -34,7 +34,7 @@
  * `test-agent-writes.ts`), so this file compiles under either tsconfig. NAMES NO BRAND: what a team protects beyond
  * the defaults reaches a command as `protect` data.
  */
-import { PROTECTED_DEFAULTS } from './agent-reads';
+import { PROTECTED_DEFAULTS, KnownThrow } from './agent-reads';
 import type { ReadNode } from './agent-reads';
 import type { ProtectArgs } from './agent-protocol';
 import { saveVersion } from './version-title';
@@ -95,7 +95,7 @@ const specFieldOf = (op: WriteOp): string | null => {
 export const NEVER_CALLED: ReadonlySet<string> = new Set(['remove', 'resetOverrides', 'detachInstance', 'appendChild', 'insertChild']);
 
 /** A guard rule a command broke: a defect in the command, never the agent's to fix. */
-export class GuardBreach extends Error {}
+export class GuardBreach extends KnownThrow {}
 /** The host refused the write itself (a value it does not take). The guard passed it; nothing of it landed. */
 export class HostRefused extends Error {}
 
