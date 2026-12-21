@@ -12,6 +12,6 @@
 
 **Size.** `studio-site-main` measures 435,714 B gzip against its 439,500 B ceiling (+639 B over main's 435,075 B). The ceiling is unchanged.
 
-**Mutations, each failing by name.** `OVERVIEW_GROUPS` without one category: `#5563 overview: only the categories with a raw value, in the owner's order`, and in the chrome suite `#5563 … the overview's legend and bar hold the seven categories`. `overviewOf` counting bound rows as raw: `#5563 overview: a category counts its distinct raw values, their uses and what is already bound`.
+**Mutation, failing by name.** `OVERVIEW_GROUPS` without the corner-radius category fails `#5563 overview: raw uses, distinct values and pages` and `#5563 overview: only the categories with a raw value, in the owner's order`. The chrome suite's `#5563 … the overview's legend and bar hold the seven categories` holds the other six.
 
 **Strings.** Every new string is DRAFT (#5563), pre-approved by the owner; they are `START_COPY.overview*` in `state/start-review.ts` and the category labels in `OVERVIEW_GROUPS`.
