@@ -213,10 +213,10 @@ export const providerLogo: ComponentDef = {
   notes: {
     contested: [
       'social/google-mono ships because the owner asked for the full social set in full color and one color (Q782), while Google publishes no one-color G for sign-in (Q-B2 A). Flagged on PR 3 of #2343; the brand trims the set once it confirms what it uses.',
-      'Where the artwork lives if the repository goes public: committed today (Q-B1 B); refactored to placeholders plus recorded terms (Q-B1 A) before any publication. Recorded in marks/NOTICE.md and marks/provenance.json.',
+      'Whether to keep marks with no recorded permission from their owners: they stay, as standard UI-kit artwork, by owner decision on 2026-12-21 (#5153, Q-PM1 E), which replaces the condition on Q-B1 B. Prism3 claims no rights in them and grants none. This doesn\'t cover payment/generic, which is Prism3\'s own card. Anyone who uses a mark must follow its owner\'s own terms. Recorded in marks/NOTICE.md and marks/provenance.json.',
     ],
     unverified: [
-      'The artwork\'s original sources and their terms are not recorded (owner decision, 2026-10-27): the owner assembled it from several public sources and hand-edited it. It is committed for internal use (Q-B1 B), and the gates check only what provenance.json records.',
+      'The artwork\'s original sources and their terms are not recorded (owner decision, 2026-10-27): the owner assembled it from several public sources and hand-edited it. It is included by owner decision (#5153, Q-PM1 E), and the gates check only what provenance.json records.',
     ],
     evolution: [
       'Proposed on #2343 (2026-10-25) as a second icon type, after #2316 asked for provider marks the core set could not carry. The owner chose two swap routes, by name (Q-B3 A), separate one-color files only where the provider publishes them (Q-B2 A), and committed artwork for internal use (Q-B1 B).',

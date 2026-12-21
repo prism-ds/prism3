@@ -833,7 +833,7 @@ jobs:
 
       # #2343: every provider logo under marks/ has a provenance record, and every record a file (folder vs
       # provenance.json, both directions), with source, rightsHolder, dateRetrieved, terms, usage, colors,
-      # allowedForms and placeholder; plus the repository-visibility note (owner decision Q-B1 B).
+      # allowedForms and placeholder; plus the repository-visibility note (owner decision Q-PM1 E, #5153).
       - name: Every provider logo has a provenance record and every record a file
         run: npx tsx packages/engine/lint-mark-provenance.ts
 
