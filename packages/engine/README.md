@@ -119,6 +119,10 @@ It also serves the shipped skills (`skills/`) over MCP, so an agent connected to
 `skill://<skill>/<path>`. Each is read from its committed `SKILL.md` when the server starts, so restart the server
 after you pull.
 
+On connect it tells a client which call to make first: `initialize` and `server/discover` both carry `instructions`
+("Start with `list_levers`, then `theme_from_brief`. Read `skill://prism3-build-ui/SKILL.md` before writing UI."), and
+a `start-here` prompt (`prompts/list`, `prompts/get`) returns the same text (#5170).
+
 What it doesn't do:
 - It doesn't write to Figma. That goes through the Figma plugin's agent link (`apps/plugin/README.md`).
 - It has no hosted endpoint yet, so a client that can only reach a URL can't connect (#1859).
