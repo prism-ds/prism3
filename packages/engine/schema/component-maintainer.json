@@ -4126,7 +4126,7 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — the label hugs its word and the lines take what is left, so a longer translation shortens both lines equally. In a horizontal divider the lines give way first, at 320 CSS px and at 200% text alike, and the label wraps only when it is still wider than the divider. Keep it to one or two words."
+          "description": "text expansion — the label hugs its word and the lines take what is left, so a longer translation shortens both lines equally. In a horizontal divider the lines give way first, at 320 CSS px and at 200% text alike, and the label wraps only when it no longer fits between the two gaps, which do not shrink. Keep it to one or two words."
         }
       ],
       "notes": {

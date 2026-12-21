@@ -305,7 +305,7 @@ export const divider: ComponentDef = {
         kind: 'text',
         type: 'label.type',
         presentWhen: { labeled: ['true'] },
-        note: 'The short word that breaks the rule, such as Or, in the secondary text color. It hugs its text and never wraps.',
+        note: 'The short word that breaks the rule, such as Or, in the secondary text color. It hugs its text. In a horizontal divider it wraps only when it no longer fits between the two gaps.',
       },
       trailingRule: {
         kind: 'box',
@@ -375,7 +375,7 @@ export const divider: ComponentDef = {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'text expansion — the label hugs its word and the lines take what is left, so a longer translation shortens both lines equally. In a horizontal divider the lines give way first, at 320 CSS px and at 200% text alike, and the label wraps only when it is still wider than the divider. Keep it to one or two words.',
+          'text expansion — the label hugs its word and the lines take what is left, so a longer translation shortens both lines equally. In a horizontal divider the lines give way first, at 320 CSS px and at 200% text alike, and the label wraps only when it no longer fits between the two gaps, which do not shrink. Keep it to one or two words.',
       },
     ],
   },
