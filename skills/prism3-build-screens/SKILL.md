@@ -42,9 +42,11 @@ is short; this skill doesn't cover it yet.
    catalog and each component's page.
 4. **Read the brief against each component's `avoidWhen` before you build.** Raise each conflict
    as an owner question, and build only once it is answered. For example, a brief that asks for
-   settings switches and a Save button conflicts with `switch-row`: its `avoidWhen` says a change
-   committed by a Save button takes a checkbox row. A conflict found after the build costs a
-   rebuild. One conflict is already decided: until #4604 lands, the rule in step 3 that the
+   settings switches and a Save button conflicts with `switch-row` only when that Save button
+   commits these same switches: its `avoidWhen` says a change committed by a Save or Submit button
+   takes a checkbox row. A Save button that commits other fields, beside switches that apply as
+   soon as they are flipped, is no conflict: keep `switch-row`. A conflict found after the build
+   costs a rebuild. One conflict is already decided: until #4604 lands, the rule in step 3 that the
    routine action is neutral beside a destructive one wins over the `avoidWhen` of `button` and
    `button-neutral`, so don't raise it.
 
