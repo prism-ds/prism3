@@ -23,8 +23,8 @@ import {
   type BrandInput, type DraftCheck, type FileFactsReport, type PickKey, type Review, type ReviewPick, type Section,
 } from '@prism3/engine';
 import {
-  DENSITY_STEPS, FAMILY_LABEL, PALETTE_LABEL, PICK_LABEL, RADIUS_STEPS, START_COPY, checkLines, coverageLine, draftInput, fileFonts, leftToConfirm,
-  nameOfScanFile, overviewOf, paletteSwatches, pressUse, previewOf, reviewOfReport, saveScanName, scopeLine, scopeOfReport, shareText,
+  DENSITY_STEPS, FAMILY_LABEL, PALETTE_LABEL, PICK_LABEL, RADIUS_STEPS, START_COPY, candidatesOf, checkLines, coverageLine, draftInput, fileFonts, leftToConfirm,
+  nameOfScanFile, overviewOf, paletteSwatches, pressUse, previewOf, reviewOfReport, saveScanName, scopeLine, scopeOfReport, shareText, type Candidate, type CandidateKey,
 } from '../state/start-review';
 import { EXAMPLE_DESCRIPTIONS } from '@prism3/engine';
 import type { Origin } from '../provenance';
@@ -392,7 +392,7 @@ const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' 
   for (const sec of ['check', 'found', 'default'] as const) {
     const picks = PICK_ORDER.map((k) => rv.picks[k]).filter((p) => p.section === sec);
     if (!picks.length) continue;
-    const rows = picks.map((p) => pickRow(rv, p, fonts));
+    const rows = picks.map((p) => pickRow(rv, p, fonts, candidatesOf(s.report, rv)));
     if (sec === 'default') {
       const d = hook(h('details', 'p3-review-section'), 'review-section-default');
       const sum = h('summary', 'p3-review-sectitle', SECTION_TITLE[sec]);
@@ -510,7 +510,7 @@ const swatch = (role: string, color: string, label: string, pressed: boolean, on
 };
 
 /** One pick: its name, value, band and state, "Why", and its control. */
-const pickRow = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLElement => {
+const pickRow = (rv: Review, p: ReviewPick, fonts: readonly string[], cands: ReturnType<typeof candidatesOf>): HTMLElement => {
   const r = hook(h('div', 'p3-docs-card p3-review-pick'), 'review-pick');
   r.dataset.pick = p.key;
   r.dataset.state = p.state;
@@ -533,7 +533,19 @@ const pickRow = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLEleme
   if (p.evidence.length) for (const e of p.evidence) why.append(hook(h('p', 'p3-review-hint', e.text), 'review-evidence'));
   else why.append(hook(h('p', 'p3-review-hint', NO_EVIDENCE), 'review-evidence'));
   r.append(head, why, control(rv, p, fonts));
+  if (p.key in cands) r.append(candidateList(cands[p.key as CandidateKey]));
   return r;
+};
+
+/** #5563 Track 1, part 2: what the scan found behind a pick, one line each with its layers, so a choice shows what it would
+ *  cover. A color pick's candidates are its swatches above; the rest are listed here, never applied from the list. */
+const candidateList = (cs: readonly Candidate[]): HTMLElement => {
+  const box = hook(h('div', 'p3-review-cands'), 'review-candidates');
+  box.append(h('p', 'p3-review-hint', START_COPY.candidatesTitle));
+  if (!cs.length) return (box.append(hook(h('p', 'p3-review-hint', START_COPY.candidatesNone), 'review-candidates-none')), box);
+  const ul = h('ul', 'p3-review-candlist');
+  for (const c of cs) ul.append(hook(h('li', 'p3-review-hint', `${c.label} · ${layersLabel(c.layers)}`), 'review-candidate-row'));
+  return (box.append(ul), box);
 };
 
 /** The pick's own control (Q-SR7, Q-SR8, Q-SR9 A). Each change confirms the pick (`changePick`). */

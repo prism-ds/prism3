@@ -19,7 +19,7 @@
  * DRAFT strings (`BAND_LABEL`, `EVIDENCE_SOURCE`, `NO_EVIDENCE`, `layersLabel`).
  */
 import {
-  acceptAll, brandTheme, checkDraft, confirmedInput, canUse, formatRatio, idFromName, openPicks, requireFactsFormat, resolveAllModes, reviewFromSeed, seedFromFacts,
+  acceptAll, brandTheme, checkDraft, confirmedInput, canUse, formatRatio, hexToRgb, idFromName, openPicks, requireFactsFormat, resolveAllModes, reviewFromSeed, rgbToOklch, seedFromFacts,
   type ActionPalette, type BrandInput, type DraftCheck, type FileFactsReport, type PickKey, type Review,
 } from '@prism3/engine';
 
@@ -83,6 +83,10 @@ export const START_COPY = {
   overviewBar: 'Raw values by category',
   overviewRow: (distinct: number, uses: number): string => `${plural(distinct, 'value', 'values')} · ${plural(uses, 'use', 'uses')}`,
   overviewBound: (n: number): string => `${n} already bound`,
+  // #5563 Track 1, part 2: the candidates the scan found for each pick. DRAFT (#5563), pre-approved by the owner.
+  candidatesTitle: 'In the file',
+  candidatesNone: 'Nothing in the file to choose from.',
+  radiusRow: (px: number, scale: number): string => `${px} px · scale ${scale}`,
 } as const;
 
 /** DRAFT (Q-SR3 A): each pick's row name. Where a lever names the same setting, its label (`levers.ts`). */
@@ -189,11 +193,43 @@ export const reviewOfReport = (report: unknown, fileName: string | null = null):
 };
 
 /** Every font family the scan saw (usage and text styles), most-used first, for the families' list (Q-SR9 A). */
-export const fileFonts = (r: FileFactsReport): string[] => {
+const fontCounts = (r: FileFactsReport): Map<string, number> => {
   const n = new Map<string, number>();
   for (const row of r.usage.typography.fontFamilies) if (typeof row.value === 'string' && row.value) n.set(row.value, (n.get(row.value) ?? 0) + row.layers);
   for (const s of r.styles.text) if (s.fontFamily) n.set(s.fontFamily, (n.get(s.fontFamily) ?? 0) + s.layers);
-  return [...n].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map(([f]) => f);
+  return n;
+};
+export const fileFonts = (r: FileFactsReport): string[] => [...fontCounts(r)].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map(([f]) => f);
+
+export type Candidate = { label: string; layers: number };
+export type CandidateKey = 'families' | 'density' | 'radiusScale' | 'actionPalette';
+const huesApart = (a: number, b: number): number => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+/** What the scan found behind each pick the review offers beyond a color (#5563 Track 1, part 2), so a choice shows what it would
+ *  cover. Read from the report's usage rows with the seed's own cuts (`file-seed.ts`, DENSITY, RADIUS and ACTION PALETTE):
+ *  families by layers; density by the padding layers that fall under each step (under 8 px compact, over 20 spacious); radius by
+ *  each corner between 1 and 32 px and the scale it would give (a quarter step of 4 px, held to 0 to 2); the action palette by
+ *  the layers of main-action fills in each palette's hue, skipping near-white ink. Empty rows are left out. */
+export const candidatesOf = (r: FileFactsReport, rv: Review): Record<CandidateKey, Candidate[]> => {
+  const use = r.usage, add = (m: Map<string, number>, k: string, n: number): void => { m.set(k, (m.get(k) ?? 0) + n); };
+  const top = (m: Map<string, number>, f: (k: string) => string): Candidate[] => [...m].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k, n]) => ({ label: f(k), layers: n }));
+  const pad = new Map<string, number>(), cor = new Map<string, number>(), pal = new Map<string, number>();
+  for (const x of use.spacing) if (x.property === 'padding' && typeof x.value === 'number') add(pad, x.value < 8 ? 'Compact' : x.value > 20 ? 'Spacious' : 'Comfortable', x.layers);
+  for (const x of use.radii) if (x.value >= 1 && x.value <= 32) add(cor, String(x.value), x.layers);
+  const anchors = { Primary: rv.picks.primary.value, Accent: rv.picks.accent.value };
+  for (const x of use.paints) {
+    if (x.role !== 'button-like' || x.property !== 'fill' || !x.color) continue;
+    const o = rgbToOklch(hexToRgb(x.color.slice(0, 7)));
+    if (o.l > 0.9) continue;
+    const to = o.c < 0.05 ? 'Neutral' : (['Primary', 'Accent'] as const).find((n) => anchors[n]?.h != null && huesApart(o.h as number, anchors[n]!.h as number) <= 15);
+    if (to) add(pal, to, x.layers);
+  }
+  const fam = fontCounts(r);
+  return {
+    families: top(fam, (f) => f),
+    density: top(pad, (d) => d),
+    radiusScale: top(cor, (px) => START_COPY.radiusRow(Number(px), Math.min(2, Math.round(Number(px)) / 4))),
+    actionPalette: top(pal, (p) => p),
+  };
 };
 
 /** The draft input as it stands, open picks and all, for the preview (the review refuses `confirmedInput` until it can
