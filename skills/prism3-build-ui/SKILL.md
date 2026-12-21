@@ -93,6 +93,10 @@ plausible-sounding name. Prism3's naming is deliberate and diverges from generic
 convention in exactly the places guessing fails (e.g. it's `color.foreground.success-subtle`
 for a tinted success surface, not `color.feedback.success.surface`; it's `focus.ring.width`,
 not `focus.ring.size`).
+**Look a name up before you write it, every time.** Find the role in the catalog, the brand's exported
+files or the `.ai.json` first, then write the name you found. A name that merely sounds right is how an
+invented token gets in, and nothing in the browser flags it: a custom property that resolves to nothing
+makes its declaration quietly stop applying, so the page looks wrong with no error to trace.
 
 **2. Reach for the semantic role, not the primitive.**
 Use `color.interactive.primary.fill.rest`, not `core.palette.primary.600`. Use `space.400`, not `core.dimension.16`.
@@ -301,6 +305,14 @@ is promised only on `interactive.<intent>.fill.rest` (read its `sits_on`), and b
 hover and pressed fills may fall below 4.5:1 under it. For the `primary` and `destructive` intents
 they do, in dark mode on every shipped brand (#1626). Don't score those pairs as failures, and don't
 swap the ink.
+
+**A task is not complete until the token check passes.** Run
+`npx tsx packages/engine/cli.ts score-consumption <design.md> <folder>` on your source folder
+(exit 0 means no invented token), or call `score_consumption` if you have the MCP surface. Fix what it
+names and run it again, **at most three token-check passes**. If a name is still flagged after the
+third, stop and list it under **Unsure** in the ledger. The reason for requiring it: saying "done"
+without running the check is how an invented name reaches the consumer unseen. The reason for the
+cap: a name the check can't resolve needs a person's call, and a fourth guess is another invented name.
 
 After the token check, run a companion pass for general web quality against a brand-neutral rule
 set, such as Vercel's Web Interface Guidelines
