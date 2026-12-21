@@ -47,7 +47,7 @@
  * the nodes kept as hand edits, and its prototype reactions against the ones the plan gives it (#2466), unless they
  * were kept as a hand edit. Either failing makes the verdict a failure.
  */
-import { failureDetail } from './apply-summary';
+import { failureDetail, missesLine } from './apply-summary';
 import { diffAnatomy, type HostNode, planComponentName, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
 import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
@@ -1503,6 +1503,10 @@ const unfinishedOf = (o: SetOutcome): { members: string[]; others: string[] } =>
   return { members, others };
 };
 
+/** #4370: each set's raw miss lines the verdict's one line stands for, for the console and the run log. */
+export const otherMisses = (r: ApplyResult): { set: string; lines: string[] }[] =>
+  r.outcomes.map((o) => ({ set: o.set, lines: unfinishedOf(o).others })).filter((x) => x.lines.length);
+
 /** #4068 (DRAFT wording for the owner): a part written in the fallback face its component declares. */
 export const fallbackLine = (set: string, f: FontFallback): string =>
   `${set}: ${f.face} isn't installed, so ${n(f.count, f.part)} ${f.count === 1 ? 'uses' : 'use'} ${f.used}, as the component allows.`;
@@ -1644,7 +1648,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // #2956 point 4 (Q1 A, DRAFT wording for the owner): what the build left because the member is hand-edited, apart
     // from the misses and never ⚠.
     if (o.editedMisses?.length) lines.push(`${o.set}: not written because the variant is hand-edited — ${o.editedMisses.slice(0, 3).join('; ')}${o.editedMisses.length > 3 ? '; …' : ''}.`);
-    if (others.length) lines.push(`${o.set}: ${n(others.length, 'part')} not written as planned — ${others.slice(0, 3).join('; ')}${others.length > 3 ? '; …' : ''}.`);
+    // #4370 (#4185 B, owner decision 2026-11-20 on #4364): the same one line the build shows, counting bindings; the raw
+    // lines go to the console and the run log (`otherMisses`), never the screen.
+    if (others.length) lines.push(`${o.set}: ${missesLine(others.length)}`);
     // The set is not verified by exactly the lines above (identity, content, a member not finished, a part not written).
     if (o.identity.length || o.content.length || o.misses.length) {
       causes.push(cause('warn', o.def, CAUSE_WHAT.notVerified, lines.slice(at).map((l) => l.slice(`${o.set}: `.length))));

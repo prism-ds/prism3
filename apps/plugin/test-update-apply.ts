@@ -307,7 +307,7 @@ import { figmaInstances, fixHostMethods, makeShim, STYLE_FONT, type Node, type P
 import { adoptMembers, causeSink, breakingClause, breakingLine, breakingOf, breaksConsumers, consumerLines, breakingSection, breakingSummary, captureBaselines, checkedSetOf, dryRunSet, hostPorts, previewLine, previewUpdate, previewVerdict, readSetView, readSingleView, type Breaking, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { drawnFaults, faultLine, varsById } from './src/drawn';
 import { BASELINE_V, baselineOf, resetStyleNames, snapshotMember } from './src/member-baseline';
-import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, ledgerAfter, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
+import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
 import { readFileSync } from 'node:fs';
@@ -1408,8 +1408,8 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   ok(pre.sets[0].handEdits.length === 0, `premise: the dry run lists no hand edit (${JSON.stringify(pre.sets[0].handEdits)})`);
   const v = applyVerdict(res);
   const want = `bound ${PLAIN}/dot.width -> DISCARDED (set control/size/md/dot, not retained on the live node)`;
-  ok(!v.ok && v.headline === '⚠ Updated 1 set · 1 to check' && v.lines.some((l) => l.includes('not written as planned') && l.includes(want))
-    && res.outcomes[0].misses.includes(want) && !res.outcomes[0].keptBound && !v.lines[0].includes('hand edit'),
+  ok(!v.ok && v.headline === '⚠ Updated 1 set · 1 to check' && v.lines.some((l) => /^radio-control: ⚠ \d+ bindings? Prism3 couldn't make\.$/.test(l)) && !JSON.stringify(v).includes('DISCARDED')
+    && otherMisses(res).some((x) => x.lines.includes(want)) && res.outcomes[0].misses.includes(want) && !res.outcomes[0].keptBound && !v.lines[0].includes('hand edit'),
     `kept report/real discard: a binding the host dropped on a node no one edited is still a part not written (${JSON.stringify(v)})`);
 }
 {
@@ -1445,7 +1445,7 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   const kept = JSON.stringify((o.keptBound ?? []).map((b) => [b.member, b.part, b.field]).sort());
   ok(o.misses.includes(want) && !o.misses.some((x) => x.includes(`${EDITED}/dot`))
     && kept === JSON.stringify([[EDITED, 'dot', 'height'], [EDITED, 'dot', 'width']])
-    && !v.ok && v.headline === '⚠ Updated 1 set · 1 to check · 1 set kept edits over changes' && v.lines.some((l) => l.includes('not written as planned') && l.includes(want)),
+    && !v.ok && v.headline === '⚠ Updated 1 set · 1 to check · 1 set kept edits over changes' && v.lines.some((l) => /^radio-control: ⚠ \d+ bindings? Prism3 couldn't make\.$/.test(l)) && otherMisses(res).some((x) => x.lines.includes(want)),
     `kept report/two members: ${EDITED}'s kept dot does not hide the binding the host dropped on ${OTHER}'s dot (${JSON.stringify({ misses: o.misses, keptBound: o.keptBound, v })})`);
 }
 
@@ -3014,8 +3014,10 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
     misses: ['label.characters -> DISCARDED (set "Go", reads "")', 'a=3.asBuilt -> NOT RECORDED (the component is not in the file to read)'] };
   const v = applyVerdict({ outcomes: [o], refused: [], missing: [] } as any);
   ok(!v.ok && v.headline === '⚠ Updated 1 set · 1 to check' && v.lines[0] === 'x: 2 updated in place.'
-    && v.lines[1] === 'x: 2 parts not written as planned — label.characters -> DISCARDED (set "Go", reads ""); a=3.asBuilt -> NOT RECORDED (the component is not in the file to read).',
-    `misses/other: any other miss leaves the set not verified, quoted, the updated count as it was (${JSON.stringify(v)})`);
+    && v.lines[1] === "x: ⚠ 2 bindings Prism3 couldn't make."
+    && !JSON.stringify(v).includes('DISCARDED') && !JSON.stringify(v).includes('NOT RECORDED')
+    && JSON.stringify(otherMisses({ outcomes: [o] } as any)) === JSON.stringify([{ set: 'x', lines: o.misses }]),
+    `misses/other: any other miss leaves the set not verified, one line counting bindings and no engine line on screen (#4370), the updated count as it was; the raw lines are the log's (${JSON.stringify(v)})`);
 }
 {
   // #3711 (Q-UF3 A): UNVERIFIED SETS WARN, THEY DON'T STOP. A run that wrote every set and left some to check is
@@ -3030,7 +3032,7 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
   const warn = applyVerdict({ outcomes: [...clean(45), ...toCheck], refused: [], missing: [] } as any);
   ok(!warn.ok && warn.completed === true && warn.headline === '⚠ Updated 47 sets · 2 to check'
     && warn.lines.includes('p: 1 field still differs from what Prism3 expects — a=1.fills: 2 paint(s) (Prism3 expects none).')
-    && warn.lines.includes('q: 1 part not written as planned — label.characters -> DISCARDED (set "Go", reads "").'),
+    && warn.lines.includes("q: ⚠ 1 binding Prism3 couldn't make."),
     `uf3/warn: every set written, 2 to check, is completed, not ok, and says so (${warn.headline}; completed ${warn.completed})`);
   const one = applyVerdict({ outcomes: [toCheck[0]], refused: [], missing: [] } as any);
   ok(one.completed === true && one.headline === '⚠ Updated 1 set · 1 to check', `uf3/one: the count agrees with 1 (${one.headline})`);
@@ -7865,8 +7867,8 @@ section("fallback — a declared font fallback that landed is reported as a fall
     // Each label reports its face twice (the literal's load, then the text write's load of the face it still holds).
     ok(face === 72 && back === 36 && !o.fallbacks,
       `fallback/miss kept: 72 face misses and 36 fallback misses stay misses, no fallback reported (${face}, ${back}, ${JSON.stringify(o.fallbacks)})`);
-    const line = v.lines.find((l) => l.startsWith('sign-in-button: ') && l.includes('not written as planned')) ?? '';
-    ok(Number(line.match(/^sign-in-button: (\d+) parts not written as planned/)?.[1] ?? 0) >= 108
+    const line = v.lines.find((l) => l.startsWith('sign-in-button: ') && l.includes("Prism3 couldn't make")) ?? '';
+    ok(Number(line.match(/^sign-in-button: ⚠ (\d+) bindings Prism3 couldn't make\./)?.[1] ?? 0) >= 108
       && !v.lines.some((l) => l.includes("isn't installed")) && v.headline.startsWith('⚠') && v.lines.includes('To check: sign-in-button. The lines above say what differs on each.'),
       `fallback/miss line: the 108 font misses read as parts not written, the set to check, no fallback line (${v.headline}; ${line.slice(0, 200)})`);
   }
