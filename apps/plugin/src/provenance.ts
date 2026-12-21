@@ -23,12 +23,21 @@
  * of the 600-odd variables on every apply would buy one residual case: a designer's own variable,
  * added inside a Prism3 collection, under a name a later engine version starts writing.
  *
+ * LEDGER MODE MARKS NO STYLE (#1910). The MCP ledger fallback (`mcp-steps.ts`, `hostOf`) wraps only the
+ * shared-data members of the root and of each collection. A style is created through the live host, whose
+ * shared plugin data is the very thing that host refused, so `markOwned` is dropped there and a file built
+ * that way carries no style marks. That is safe: the pre-flight still admits those styles by description
+ * template (`isEngineDescription`), exactly as it reads a style written before this mark existed. What it
+ * does not get is the #1884 protection against a rewritten description. Marking through the ledger is a
+ * behavior change and is tracked on #1910, not made here.
+ *
  * Best-effort both ways, like the mode stamp. A host or shim with no shared plugin data writes nothing
  * and reads "unmarked", which is exactly what a style written before this reads. An apply never fails
  * because a mark could not be written.
  */
 const NS = 'prism3';
-/** The key the mark lives under, on the style. Exported so a test reads the same key by name. */
+/** The key the mark lives under, on the style. The tests type the literal `'prism3/owned'` instead of importing
+ *  this, so a rename of the key fails them by name (docs/34). */
 export const OWNED_KEY = 'owned';
 const OWNED = '1';
 
