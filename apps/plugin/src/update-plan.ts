@@ -245,8 +245,9 @@ export type SetPreview = {
   /** #5466 (owner decision C) — each layer the update rebuilds with a new id, by its path in the file, with how many members
    *  it rebuilds it on: one it replaces for a type change, and one it removes whose name the plan builds again at another
    *  path (`rebuiltIn`). A layer it moves keeps its id, and one it only removes is not built again: neither is here. The
-   *  same members as `replacedLayers`. Absent when none. */
-  rebuiltLayers?: { path: string; members: number }[];
+   *  same members as `replacedLayers`. `ifOverwritten`: how many of those members the update skips whole, rebuilding
+   *  nothing, unless their hand edits are overwritten. Absent when none, or when the set's updates are off. */
+  rebuiltLayers?: { path: string; members: number; ifOverwritten?: number }[];
   blockers: string[];
   /** #3421 — every blocker is a variable or a text or effect style the plans name that the file lacks: what the brand's
    *  Theme writes. Update file runs Theme first, so it checks such a set again after Theme and updates it in the same run.
@@ -382,14 +383,14 @@ const extraChildren = (plan: AnatomyPlan['root'], node: SnapNode, path: string, 
 
 /** #5466 — the names of the plan's parts an update builds fresh: each the file has no node for at its place, everything
  *  under it included, but one a move lands there (`landed`), which keeps its node. A part of another type is a
- *  replacement, listed on its own, so nothing under it is read. */
+ *  replacement, listed on its own, and everything under it is built fresh too. */
 const freshParts = (plan: AnatomyPlan['root'], node: SnapNode | undefined, path: string, landed: ReadonlySet<string>, out: Set<string>): void => {
   for (const c of plan.children ?? []) {
     const p = path === '.' ? c.name : `${path}/${c.name}`;
     if (landed.has(p)) continue;
     const k = node?.children?.find((x) => x.name === c.name);
     if (!k) out.add(c.name);
-    if (!k || fits(c, k)) freshParts(c, k, p, landed, out);
+    freshParts(c, k && fits(c, k) ? k : undefined, p, landed, out);
   }
 };
 /** #5466 — in a layer the update removes, the topmost layers whose part it builds again elsewhere (`freshParts`): rebuilt
@@ -478,19 +479,25 @@ export const slotRepoints = (plan: AnatomyPlan['root'], snap: SnapNode): string[
 /** #2595 — the file's children an update MOVES into a frame the plan inserts, walked as the executor walks: under
  *  every node the file holds for a plan node, by the executor's own rule (`adoptions`), with a node a designer edited
  *  by hand left out as the executor leaves it. Each with its path now, its path after, and the plan node it becomes.
+ *  A moved node is walked too, at its new place (`path`), as the executor configures it there; `file` is its path now.
  *  A moved node of a type the plan cannot configure is not moved: the executor rebuilds it, so it stays a removal. */
 const HOST_TYPE: Record<string, string> = { TEXT: 'TEXT', NESTED_INSTANCE: 'INSTANCE', CONTENT_SLOT: 'SLOT', GLYPH: 'FRAME', FRAME: 'FRAME' };
 const fits = (plan: AnatomyPlan['root'], node: SnapNode): boolean =>
   plan.type === 'INSTANCE_SWAP' ? node.type === 'INSTANCE' || node.type === 'FRAME' : node.type === HOST_TYPE[plan.type];
-const movesOf = (plan: AnatomyPlan['root'], node: SnapNode, path: string, edited: ReadonlySet<string>, out: { from: string; to: string; plan: AnatomyPlan['root']; host: SnapNode }[]): void => {
+const movesOf = (plan: AnatomyPlan['root'], node: SnapNode, path: string, edited: ReadonlySet<string>, out: { from: string; to: string; plan: AnatomyPlan['root']; host: SnapNode }[], file = path): void => {
   if (plan.type === 'GLYPH' || node.type === 'INSTANCE') return;
   const kids = node.children ?? [];
   const at = (name: string): string => (path === '.' ? name : `${path}/${name}`);
+  const was = (name: string): string => (file === '.' ? name : `${file}/${name}`);
+  const move = (from: string, to: string, pc: AnatomyPlan['root'], k: SnapNode): void => {
+    out.push({ from, to, plan: pc, host: k });
+    movesOf(pc, k, to, edited, out, from);
+  };
   const mv = adoptions(plan.children ?? [], kids.map((k) => k.name), edited, path);
   for (const [g, into] of mv) {
     const k = kids.find((x) => x.name === g)!;
     const pc = plan.children!.find((c) => c.name === into)!.children!.find((x) => x.name === g)!;
-    if (fits(pc, k)) out.push({ from: at(g), to: `${at(into)}/${g}`, plan: pc, host: k });
+    if (fits(pc, k)) move(was(g), `${at(into)}/${g}`, pc, k);
   }
   // #5466 — and each it LIFTS out of a frame the plan removes (`lifts`), to the node itself or into a gained frame.
   const lf = lifts(plan.children ?? [], kids.map((k) => ({ name: k.name, type: k.type, children: (k.children ?? []).map((g) => ({ name: g.name })) })), edited, path);
@@ -498,11 +505,11 @@ const movesOf = (plan: AnatomyPlan['root'], node: SnapNode, path: string, edited
     const [f, g] = old.split('/');
     const k = kids.filter((x) => x.name === f).flatMap((x) => x.children ?? []).find((x) => x.name === g);
     const pc = into === '.' ? plan.children!.find((c) => c.name === g) : plan.children!.find((c) => c.name === into)?.children?.find((x) => x.name === g);
-    if (k && pc && fits(pc, k)) out.push({ from: at(old), to: into === '.' ? at(g) : `${at(into)}/${g}`, plan: pc, host: k });
+    if (k && pc && fits(pc, k)) move(was(old), into === '.' ? at(g) : `${at(into)}/${g}`, pc, k);
   }
   for (const c of plan.children ?? []) {
     const k = kids.find((x) => x.name === c.name);
-    if (k && fits(c, k)) movesOf(c, k, at(c.name), edited, out);
+    if (k && fits(c, k)) movesOf(c, k, at(c.name), edited, out, was(c.name));
   }
 };
 
@@ -749,7 +756,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const states: SetPreview['states'] = [];
   const removedLayers = new Map<string, number>();
   const replacedLayers: { member: string; path: string; reason: string }[] = [];
-  const rebuiltLayers = new Map<string, number>();
+  const rebuiltLayers = new Map<string, { members: number; ifOverwritten: number }>();
   const plannedRx = reactionMap(plans.map((p) => planComponentName(p)), plans[0]?.pressState);
   for (const l of matched) {
     const plan = planned.get(l.target)!;
@@ -834,18 +841,25 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // A node moved to a place the file lacks is not added there (#5466): a child lifted up to its parent is the plan's
     // child the host has not got yet, and the move line says so.
     const landed = new Set(moves.map((mv) => mv.to));
+    // `file` is the part's path in the file now, which a move leaves behind.
+    const beside = (path: string, name: string): string => (path.includes('/') ? `${path.slice(0, path.lastIndexOf('/'))}/${name}` : name);
     const placed = [
-      ...divs.filter((d) => !(d.field === 'children' && landed.has(rel(d.path)))).map((d) => ({ d, part: rel(d.path) })),
+      ...divs.map((d) => ({ d, part: rel(d.path), file: rel(d.path) })),
       ...moves.flatMap((mv) => diffAnatomy([{ ...plan, root: mv.plan }], [mv.host as unknown as HostNode], () => mv.host.name, ports)
         .filter((d) => d.field !== 'member')
-        .map((d) => ({ d, part: mv.to.includes('/') ? `${mv.to.slice(0, mv.to.lastIndexOf('/'))}/${d.path}` : d.path }))),
-    ];
-    for (const { d, part } of placed) {
+        .map((d) => ({ d, part: beside(mv.to, d.path), file: beside(mv.from, d.path) }))),
+    ].filter(({ d, part }) => !(d.field === 'children' && landed.has(part)));
+    // THE LAYERS THE UPDATE REBUILDS on this member (#2673), by their paths in the file: each it replaces for a type
+    // change, and each it removes (not moved, so a renamed part is here too). A hand edit at or under one is not kept by
+    // path: the fresh node is built at another path or as another node, and the old one, edit and all, is removed.
+    const rebuilt: string[] = [];
+    for (const { d, part, file } of placed) {
       if (d.field === 'type') {
         replacements.push({ member: m.name, path: part, reason: part === '.'
           ? `the member itself would need replacing (${d.actual} → ${d.expected}); the update refuses this member`
           : `${d.actual} → ${d.expected}` });
         if (!structural) replacedLayers.push({ member: m.name, path: part, reason: `${d.actual} → ${d.expected}` });
+        if (part !== '.') rebuilt.push(file);
         touched.add(part);
         continue;
       }
@@ -870,22 +884,20 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // A slot the plan names another component for (#3076): the apply moves the set's default there.
     for (const part of slotRepoints(plan.root, snap)) touched.add(part);
     const movedFrom = new Set(moves.map((mv) => mv.from));
-    // THE LAYERS THE UPDATE REBUILDS on this member (#2673): each it removes (not moved, so a renamed part is here
-    // too) and each it replaces for a type change. A hand edit at or under one is not kept by path: the fresh node
-    // is built at another path or as another node, and the old one, edit and all, is removed.
-    const rebuilt: string[] = replacements.filter((r) => r.member === m.name && r.path !== '.').map((r) => r.path);
+    const loses = (at: string): boolean => rebuilt.some((r) => at === r || at.startsWith(`${r}/`));
     const extraNodes: { path: string; layer: SnapNode }[] = [];
     extraChildren(plan.root, snap, '.', extraNodes);
-    for (const mv of moves) extraChildren(mv.plan, mv.host, mv.to, extraNodes);
+    for (const mv of moves) extraChildren(mv.plan, mv.host, mv.from, extraNodes);
     const extras = extraNodes.map((x) => x.path);
     // #5466 (owner decision C): the layers this member gets back with a new id. One that would need replacing itself is
     // refused whole, and one with a layer added or removed by hand is skipped whole, so nothing on either is rebuilt.
+    const again = new Set<string>();
     if (!structural && !replacements.some((r) => r.member === m.name && r.path === '.')) {
-      const fresh = new Set<string>(), again = [...rebuilt];
+      const fresh = new Set<string>(), from: string[] = [...rebuilt];
       freshParts(plan.root, snap, '.', landed, fresh);
       for (const mv of moves) freshParts(mv.plan, mv.host, mv.to, landed, fresh);
-      for (const x of extraNodes) rebuiltIn(x.layer, x.path, fresh, movedFrom, again);
-      for (const path of new Set(again)) rebuiltLayers.set(path, (rebuiltLayers.get(path) ?? 0) + 1);
+      for (const x of extraNodes) rebuiltIn(x.layer, x.path, fresh, movedFrom, from);
+      for (const path of from) again.add(path);
     }
     for (const part of extras.filter((x) => !movedFrom.has(x))) {
       rebuilt.push(part);
@@ -941,6 +953,13 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // update leaves the whole member, as it does one with a layer added by hand.
     if (state === 'handEdited' && !structural && (placed.some(({ d, part }) => d.field === 'children' || (d.field === 'type' && part !== '.')) || moves.length > 0 || extras.some((x) => !movedFrom.has(x))))
       states[at] = { ...states[at], restructured: true };
+    // #5466: Keep and Accept leave such a member whole, and one whose edit the update would lose (#2673), so its layers
+    // are rebuilt only if its hand edits are overwritten.
+    const skippable = !!states[at].restructured || (edit?.changed ?? []).some((p) => loses(p.replace(/#\d+$/, '')));
+    for (const path of again) {
+      const r = rebuiltLayers.get(path) ?? { members: 0, ifOverwritten: 0 };
+      rebuiltLayers.set(path, { members: r.members + 1, ifOverwritten: r.ifOverwritten + (skippable ? 1 : 0) });
+    }
     if (state === 'update' && placed.length === 0 && moves.length === 0 && extras.length === 0 && dropped.length === 0 && !(m.drawn ?? []).length && !rxv.differs && !nested.length) {
       counts.reapplied++;
       const k = '.\u0000stamp\u0000\u0000';
@@ -962,7 +981,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       for (const p of [...edit.changed, ...edit.added, ...edit.removed]) {
         const at = p.replace(/#\d+$/, '');
         // AN EDIT THE UPDATE WOULD LOSE (#2673) is a conflict whatever moved: the update rebuilds its layer.
-        const lost = rebuilt.some((r) => at === r || at.startsWith(`${r}/`));
+        const lost = loses(at);
         handEdits.push({ member: m.name, path: p, conflict: lost || (moved && touched.has(at)), structural, ...(lost ? { lost: true as const } : {}) });
       }
     }
@@ -1054,7 +1073,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     ...(removedLayers.size ? { removedLayers: [...removedLayers].map(([path, members]) => ({ path, members })) } : {}),
     // A member that would need replacing itself is refused whole, so none of its layers is replaced either.
     ...(acted.length ? { replacedLayers: acted } : {}),
-    ...(rebuiltLayers.size ? { rebuiltLayers: [...rebuiltLayers].map(([path, members]) => ({ path, members })) } : {}),
+    // Updates off, the apply writes nothing to the set (#2956), so nothing on it is rebuilt.
+    ...(rebuiltLayers.size && !read.updatesOff ? { rebuiltLayers: [...rebuiltLayers].map(([path, r]) => ({ path, members: r.members, ...(r.ifOverwritten ? { ifOverwritten: r.ifOverwritten } : {}) })) } : {}),
     needsChoice,
     ...(adoptClears.length ? { adoptClears } : {}),
     ...(Object.keys(truncated).length ? { truncated } : {}),
@@ -2184,13 +2204,14 @@ const namedLines = (where: string, list: { part: string; field: string; plan: st
 ];
 
 /** #5466 (owner decision C): the layers an update rebuilds with a new id, named on one line, for the check's lines and the
- *  set's row in Update file. Empty when there are none, or the update refuses the set. DRAFT: the sentence is the
- *  owner's, 2026-12-21; the layer list before it is held for the owner. */
+ *  set's row in Update file. Empty when there are none, the update refuses the set, or its updates are off. A layer
+ *  rebuilt only where a hand edit is overwritten says so, since the check runs before that choice and Keep rebuilds
+ *  nothing there. DRAFT: the sentence is the owner's, 2026-12-21; the layer list before it is held for the owner. */
 export const rebuiltLine = (p: Pick<SetPreview, 'rebuiltLayers' | 'blockers'>): string => {
   const l = p.rebuiltLayers;
   if (!l || p.blockers.length) return '';
   const more = l.length - DIFFERENCE_LINES;
-  return `${l.slice(0, DIFFERENCE_LINES).map((x) => `${x.path} (${n(x.members, 'variant')})`).join(', ')}${more > 0 ? ` and ${n(more, 'more layer')}` : ''} · Rebuilt with a new id: overrides on placed instances may reset.`;
+  return `${l.slice(0, DIFFERENCE_LINES).map((x) => `${x.path} (${n(x.members, 'variant')}${!x.ifOverwritten ? '' : x.ifOverwritten === x.members ? ', if overwritten' : `, ${x.ifOverwritten} if overwritten`})`).join(', ')}${more > 0 ? ` and ${n(more, 'more layer')}` : ''} · Rebuilt with a new id: overrides on placed instances may reset.`;
 };
 
 /** DRAFT wording for the owner (#2803, Q379 A): the furniture an update draws, in the line's "N to …" form, and as done.

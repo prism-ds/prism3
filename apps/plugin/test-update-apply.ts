@@ -282,6 +282,9 @@
  *                  rebuilt → `switch5435/rebuild silent`; finding nothing → `switch5435/rebuild warned`.
  *   rebuild/…      which layers warn: one replaced; never one only removed, one lifted or removed beside another of its
  *                  name, nor any on a member or set the update refuses.
+ *   rebuild write/…  the warning against the write: each layer named before a real update is one whose id the write
+ *                  changes, and no other, with the ids read off the shim by the test. A set whose updates are off, a
+ *                  part that changes type, layers inside a moved one, an edited variant under each choice, and the cap.
  *   noop/…         a set already current: no version, no write.
  *   order/…        nested sets are updated first.
  *   views/…        the hand-edit pass's reads the Update check reuses (#3313) are all dropped on a style change, and on
@@ -6479,11 +6482,11 @@ section('switch row — a set built before #5435 (owner decision A) takes the sp
     `switch5435/edited: with content/label edited by hand, the dry run lifts that member's control cell but not its label, and the apply rebuilds the label and keeps the cell by id; the other ${MEMBERS - 1} lift both (edits ${JSON.stringify(eEdits)}; moves ${JSON.stringify(eMoves)}; label ${String(oldLabel.id)} → ${String(nowLabel?.id)}; cell ${String(oldCell.id)} → ${String(childNamed(n0, 'controlCell')?.id)}; others changed ${others.filter((id, i) => id !== labelIds[i]).length})`);
 
   // THE WARNING (#5466, owner decision C): that one label is the only layer rebuilt, and the dry run said so before the
-  // write, naming the set and the layer, in its lines (Activity's and the agent's) and on the set's row. The sentence is the
-  // owner's, typed here. Mutation: `rebuiltIn` finding nothing → `switch5435/rebuild warned`.
-  const WARN = 'content/label (1 variant) · Rebuilt with a new id: overrides on placed instances may reset.';
+  // write, naming the set and the layer, in its lines (Activity's and the agent's) and on the set's row, and that it is
+  // rebuilt only if the edit is overwritten. The sentence is the owner's, typed here. Mutation: `rebuiltIn` finding nothing → `switch5435/rebuild warned`.
+  const WARN = 'content/label (1 variant, if overwritten) · Rebuilt with a new id: overrides on placed instances may reset.';
   const warned = previewVerdict(ePre).lines.filter((l) => /Rebuilt with a new id/.test(l));
-  ok(JSON.stringify(ep.rebuiltLayers) === JSON.stringify([{ path: 'content/label', members: 1 }]) && JSON.stringify(warned) === JSON.stringify([`${ep.set} · ${WARN}`])
+  ok(JSON.stringify(ep.rebuiltLayers) === JSON.stringify([{ path: 'content/label', members: 1, ifOverwritten: 1 }]) && JSON.stringify(warned) === JSON.stringify([`${ep.set} · ${WARN}`])
     && previewVerdict(ePre).summary.includes(WARN) && checkedSetOf(ep, ROW).rebuilds === WARN,
     `switch5435/rebuild warned: the dry run names the one layer the apply rebuilds with a new id, in its lines and on the set's row (${JSON.stringify(ep.rebuiltLayers ?? null)}; ${warned.join(' | ') || 'no line'})`);
 
@@ -6502,6 +6505,139 @@ section('switch row — a set built before #5435 (owner decision A) takes the sp
     ['lifts frame only', lifts(plan, [{ ...box(['a', 'b']), type: 'GROUP' }]), '[]', 'only a FRAME the plan drops gives up its children'],
   ];
   for (const [tag, m, want, says] of cases) ok(got(m) === want, `switch5435/${tag}: ${says} (${got(m)})`);
+}
+
+section('rebuild warning — what the check names is what a real write rebuilds (#5466)');
+// Each case builds a file on the shim, reads the check's warning, applies the update, and compares the warning with the
+// layers whose ids the write changed, read off the shim's nodes by the test and never by the plan code. The plans are
+// Switch.Row's, reshaped per case: 4 members. Expected paths and counts are typed here.
+{
+  const ROW = 'switch-row', ALL = 4;
+  type P = { name: string; type: string; children: P[] } & Record<string, unknown>;
+  const plans = plansOf(ROW);
+  const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+  /** Today's plans, each member's root children replaced by `shape`, which is handed a fresh copy of the row's parts. */
+  const reshape = (shape: (parts: { label: P; description: P; cell: P; control: P; stack: P }, frame: (name: string, children: P[]) => P, text: (name: string) => P) => P[]): AnatomyPlan[] => plans.map((q) => {
+    const c = copy(q);
+    const stack = planChild(c.root, 'textStack') as unknown as P, cell = planChild(c.root, 'controlCell') as unknown as P;
+    const label = stack.children.find((x) => x.name === 'label')!, description = stack.children.find((x) => x.name === 'description')!;
+    const text = (name: string): P => { const t = copy(label); delete t.propertyRef; return { ...t, name }; };
+    (c.root as unknown as P).children = shape({ label, description, cell, control: cell.children[0], stack }, (name, children) => ({ ...copy(stack), name, children }), text);
+    return c;
+  });
+  const fileOf = (file: AnatomyPlan[], next: AnatomyPlan[]) => world(ROW, file, {
+    extraVars: next.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]), extraStyles: next.flatMap((q) => planTextStyles(q.root)),
+    extraComps: next.flatMap((q) => planComps(q.root)) });
+  /** The layers a write rebuilt: each whose id is gone from its member while a layer of its name there has an id it did
+   *  not have, by the path it had, with how many members. A layer under a rebuilt one goes with it. */
+  const rebuiltBy = (before: ReturnType<typeof identityOf>, after: ReturnType<typeof identityOf>): Record<string, number> => {
+    const out: Record<string, number> = {};
+    for (const [name, b] of before.members) {
+      const now = after.members.get(name)!.kids, had = new Set(b.kids.values()), has = new Set(now.values());
+      const leaf = (path: string): string => path.replace(/#\d+$/, '').split('/').pop()!;
+      const fresh = new Set([...now].filter(([, id]) => !had.has(id)).map(([path]) => leaf(path)));
+      const gone = [...b.kids].filter(([path, id]) => !has.has(id) && fresh.has(leaf(path))).map(([path]) => path);
+      for (const path of gone.filter((x) => !gone.some((g) => x.startsWith(`${g}/`)))) { const k = path.replace(/#\d+/g, ''); out[k] = (out[k] ?? 0) + 1; }
+    }
+    return out;
+  };
+  const sorted = (x: Record<string, number>): string => JSON.stringify(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)));
+  const warnedOf = (p: { rebuiltLayers?: { path: string; members: number }[] }): Record<string, number> => Object.fromEntries((p.rebuiltLayers ?? []).map((x) => [x.path, x.members]));
+  const lineOf = (pre: Awaited<ReturnType<typeof previewUpdate>>): string => previewVerdict(pre).lines.filter((l) => /Rebuilt with a new id/.test(l)).join(' | ');
+  const run = async (w: World, next: AnatomyPlan[], handEdits: 'keep' | 'accept' | 'overwrite') => {
+    const t = [{ def: ROW, plans: next }];
+    const before = identityOf(w.set()), pre = await previewUpdate(w.host, t);
+    const res = await applyUpdate(w.host, w.api as any, t, previewHashOf(pre), { choices: { handEdits } });
+    return { pre, p: pre.sets[0], res, did: rebuiltBy(before, identityOf(w.set())), same: JSON.stringify([...identityOf(w.set()).members].map(([k, m]) => [k, m.id, [...m.kids]])) === JSON.stringify([...before.members].map(([k, m]) => [k, m.id, [...m.kids]])) };
+  };
+  const TAIL = ' · Rebuilt with a new id: overrides on placed instances may reset.';
+  const LINE = (layers: string): string => `switch-row · ${layers}${TAIL}`;
+
+  // ---- the shape alone, no hand edit: [tag, the file, the update, what the write rebuilds, what it proves]
+  const cases: [string, AnatomyPlan[], AnatomyPlan[], Record<string, number>, string][] = [
+    // S1. Mutation: `freshParts` skipping a part whose type changes → this arm.
+    ['type change takes a layer in', reshape(({ label, cell }, _f, text) => [text('textStack'), label, cell]), plans, { textStack: ALL, label: ALL },
+      'a part that changes type is rebuilt, and so is the layer it takes in from elsewhere'],
+    // S2. Mutation: `movesOf` not walking a node it moves → these three.
+    ['lifted, gains a frame', reshape(({ label, cell }, f) => [f('content', [label, cell])]), reshape(({ stack, cell, control }, f) => [stack, { ...cell, children: [f('wrap', [control])] }]), {},
+      'a layer inside a lifted one, moved into a frame gained there, keeps its id and is not warned of'],
+    ['lifted, loses a frame', reshape(({ label, cell, control }, f) => [f('content', [label, { ...cell, children: [f('wrap', [control])] }])]), plans, {},
+      'a layer inside a lifted one, lifted out of a frame lost there, keeps its id and is not warned of'],
+    ['moved in, gains a frame', reshape(({ stack, cell }) => [stack, cell]), reshape(({ stack, cell, control }, f) => [stack, f('group', [{ ...cell, children: [f('wrap', [control])] }])]), {},
+      'the same inside a layer moved into a frame the plan inserts'],
+    // THE PATH IS THE FILE'S (S2), and the review's mutation 7: `freshParts` not run over the moved layers → this arm.
+    // Extras inside a moved layer read at its new place → this arm.
+    ['rebuilt inside a lifted layer', reshape(({ label, cell, control }, f) => [f('content', [label, { ...cell, children: [f('outer', [f('inner', [control])])] }])]), plans, { 'content/controlCell/outer/inner/control': ALL },
+      'a layer two levels down in a lifted one is rebuilt, named by its path in the file'],
+    // Mutation: a replaced part inside a moved layer named by its new place → this arm.
+    ['replaced inside a lifted layer', reshape(({ label, cell }, f, text) => [f('content', [label, { ...cell, children: [text('control')] }])]), plans, { 'content/controlCell/control': ALL },
+      'a layer that changes type inside a lifted one is named by its path in the file'],
+  ];
+  for (const [tag, file, next, want, says] of cases) {
+    const r = await run(await fileOf(file, next), next, 'keep');
+    const post = applyVerdict(r.res);
+    ok(post.ok && sorted(r.did) === sorted(want) && sorted(warnedOf(r.p)) === sorted(r.did) && !r.p.rebuiltLayers?.some((x) => x.ifOverwritten),
+      `rebuild write/${tag}: ${says} (the write rebuilt ${sorted(r.did)}; warned ${sorted(warnedOf(r.p))}; ${post.headline})`);
+  }
+
+  // THE MOVE INSIDE A MOVE IS LISTED, by its path in the file, and its new place is not listed as added. Mutations: the
+  // inner move read from its new place → `rebuild write/move listed`; the landing filter kept to the root's own → the same.
+  {
+    const [, file, next] = cases.find(([tag]) => tag === 'lifted, loses a frame')!;
+    const { p } = await run(await fileOf(file, next), next, 'keep');
+    const moved = p.changes.filter((c) => c.field === 'moves into').map((c) => [c.part, c.to, c.members]);
+    const added = p.changes.filter((c) => c.field === 'children' && c.to === 'present').map((c) => c.part);
+    ok(JSON.stringify(moved) === JSON.stringify([['content/label', 'textStack', ALL], ['content/controlCell', '.', ALL], ['content/controlCell/wrap/control', 'controlCell', ALL]]) && !added.includes('controlCell/control'),
+      `rebuild write/move listed: a layer lifted inside a lifted one is listed as a move from its path in the file, not as added (${JSON.stringify(moved)}; added ${JSON.stringify(added)})`);
+  }
+
+  // ---- the cap: 10 layers change type; the line names 8 and counts the other 2. Review's mutation 8: the cap dropped → this arm.
+  {
+    const ten = Array.from({ length: 10 }, (_, i) => `part${i}`);
+    const next = reshape(({ stack, cell }, f) => [stack, cell, ...ten.map((x) => f(x, []))]);
+    const r = await run(await fileOf(reshape(({ stack, cell }, _f, text) => [stack, cell, ...ten.map((x) => text(x))]), next), next, 'keep');
+    ok(sorted(r.did) === sorted(Object.fromEntries(ten.map((x) => [x, ALL]))) && sorted(warnedOf(r.p)) === sorted(r.did)
+      && lineOf(r.pre) === LINE(`${ten.slice(0, 8).map((x) => `${x} (4 variants)`).join(', ')} and 2 more layers`),
+      `rebuild write/cap: the write rebuilds 10 layers; the data names all 10, the line 8 and "2 more layers" (${sorted(r.did)}; ${lineOf(r.pre)})`);
+  }
+
+  // ---- a variant edited by hand (the review's Q2, option B): the check runs before the choice, so it says "if
+  // overwritten", and each choice does what it says. Then the set whose updates the run turned off (M1).
+  const old = reshape(({ label, cell }, f) => [f('content', [label, cell])]);
+  const editLabel = (w: World): string => { const m = membersOf(w.set())[0]; (childNamed(childNamed(m, 'content'), 'label') as unknown as { opacity: number }).opacity = 0.5; return String(m.name); };
+  for (const choice of ['keep', 'accept', 'overwrite'] as const) {
+    const w = await fileOf(old, plans);
+    editLabel(w);
+    const r = await run(w, plans, choice);
+    // Mutations: the "if overwritten" words dropped, or `ifOverwritten` never counted → these arms.
+    ok(lineOf(r.pre) === LINE('content/label (1 variant, if overwritten)') && sorted(r.did) === sorted(choice === 'overwrite' ? { 'content/label': 1 } : {}),
+      `rebuild write/edited, ${choice}: a label edited by hand is warned of as rebuilt only if overwritten, and ${choice === 'overwrite' ? 'is' : 'is not'} (the write rebuilt ${sorted(r.did)}; ${lineOf(r.pre)})`);
+    if (choice !== 'keep') continue;
+    // M1. The run above left the edited variant and turned the set's updates off. The check says so and warns of nothing,
+    // and a run changes no id, whatever its choice. Mutation: the updates-off guard on `rebuiltLayers` dropped → this arm.
+    const again = await run(w, plans, 'overwrite');
+    ok(!!again.p.updatesOff && again.same && lineOf(again.pre) === '' && again.p.rebuiltLayers === undefined && !('rebuilds' in checkedSetOf(again.p, ROW)),
+      `rebuild write/updates off: a set whose updates are off warns of nothing, in its lines, its data or its row, and Overwrite changes no id (updates off: ${String(again.p.updatesOff)}; ids ${again.same ? 'unchanged' : 'changed'}; ${lineOf(again.pre) || 'no line'}; ${JSON.stringify(again.p.rebuiltLayers ?? null)})`);
+  }
+  // One layer rebuilt on every variant, one of them edited by hand: the line counts both.
+  for (const choice of ['keep', 'overwrite'] as const) {
+    const w = await fileOf(reshape(({ stack, cell }, _f, text) => [stack, { ...cell, children: [text('control')] }]), plans);
+    (childNamed(childNamed(membersOf(w.set())[0], 'textStack'), 'label') as unknown as { opacity: number }).opacity = 0.5;
+    const r = await run(w, plans, choice);
+    ok(lineOf(r.pre) === LINE('controlCell/control (4 variants, 1 if overwritten)') && sorted(r.did) === sorted({ 'controlCell/control': choice === 'overwrite' ? 4 : 3 }),
+      `rebuild write/some edited, ${choice}: with 1 of 4 variants edited by hand, the line says so, and the write rebuilds the layer on ${choice === 'overwrite' ? 4 : 3} (the write rebuilt ${sorted(r.did)}; ${lineOf(r.pre)})`);
+  }
+  // A DAMAGED VARIANT reads "to update" though it has a hand edit, and Keep still skips it when the update would lose that
+  // edit (#2673). Mutation: `ifOverwritten` read from the hand-edited state alone → this arm.
+  {
+    const w = await fileOf(old, plans);
+    const name = editLabel(w);
+    const view = await readSetView(w.set() as never), ports = await hostPorts(w.host as unknown as UpdateHost);
+    const odd = { ...view, members: view.members.map((m) => (m.name === name ? { ...m, drawn: [{ part: 'content/controlCell', field: 'height', file: '1', want: '2' }] } : m)) };
+    const p = dryRunSet(ROW, plans, odd as never, ports);
+    ok(p.states.find((x) => x.member === name)?.state === 'update' && JSON.stringify(p.rebuiltLayers) === JSON.stringify([{ path: 'content/label', members: 1, ifOverwritten: 1 }]),
+      `rebuild write/damaged and edited: a damaged variant whose edited label would be lost is rebuilt only if overwritten (${JSON.stringify(p.rebuiltLayers ?? null)}; ${p.states.find((x) => x.member === name)?.state})`);
+  }
 }
 
 /* ── accordion header row (#2594) ────────────────────────────────────────────────────────────────────── */
