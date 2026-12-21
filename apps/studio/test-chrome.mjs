@@ -31117,6 +31117,13 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       `#5563 ${where}: a category names its values, uses and share (${JSON.stringify(ov.groups.slice(0, 3))})`);
     ok(ov.bar === 'Raw values by category' && ov.before, `#5563 ${where}: the bar is labelled and the overview comes before the pinned preview (${JSON.stringify([ov.bar, ov.before])})`);
     ok(ov.shareLine, `#5563 ${where}: every category's share sits on its name's line, even when the meta line wraps`);
+    // #5563 Track 1, part 2: the candidates under each pick that has more than a color to choose. Counted by hand from the fixture's rows: families
+    // Inter 6 + 1 (a style-bound row) + 1 (a text style) = 8 and Noto Sans JP 1 + 1 = 2; padding 16 px (5) is comfortable, the gap (5) is not padding; corners 8 px 6 + 1 = 7 and
+    // 24 px 1, both scale 2 (24 px is 6, held to 2); main-action fills #0066ff (2, the primary's hue) and #e63380 (1, the accent's).
+    // MUTATION: `candidatesOf` returning no families, or leaving the list out of `pickRow` → this arm, by name.
+    const cd = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="review-pick"]')].map((n) => [n.dataset.pick, [...n.querySelectorAll('[data-p3="review-candidate-row"]')].map((r) => r.textContent)])));
+    ok(JSON.stringify([cd.families, cd.density, cd.radiusScale, cd.actionPalette]) === JSON.stringify([['Inter · 8 layers', 'Noto Sans JP · 2 layers'], ['Comfortable · 5 layers'], ['8 px · scale 2 · 7 layers', '24 px · scale 2 · 1 layer'], ['Primary · 2 layers', 'Accent · 1 layer']]) && !cd.primary?.length && !cd.accent?.length,
+      `#5563 ${where}: each pick beyond a color lists what the scan found for it, with layers (${JSON.stringify(cd)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-overview-${host === 'web' ? 'studio' : 'plugin'}-${w}.png`), fullPage: true });
     const order = s3.sections.map(([k]) => k);
     ok(JSON.stringify(order) === JSON.stringify(['review-section-check', 'review-section-found']) || JSON.stringify(order) === JSON.stringify(['review-section-check', 'review-section-found', 'review-section-default']),

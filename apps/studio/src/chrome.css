@@ -2099,6 +2099,8 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-review-leg > .p3-review-legname, .p3-review-leg > .p3-review-pvalue { flex: none; }
 .p3-review-legname { font-weight: var(--p3-fw-strong); }
 .p3-review-leg > .p3-review-pvalue { margin-left: auto; }
+.p3-review-cands { display: grid; gap: var(--p3-space-050); margin-top: var(--p3-space-100); }
+.p3-review-candlist { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .p3-review-key { align-self: center; width: var(--p3-space-100); height: var(--p3-space-100); border-radius: var(--p3-radius-md); }
 .p3-review-seg[data-tone="0"], .p3-review-key[data-tone="0"] { background: color-mix(in srgb, var(--p3-text) 90%, transparent); }
 .p3-review-seg[data-tone="1"], .p3-review-key[data-tone="1"] { background: color-mix(in srgb, var(--p3-text) 75%, transparent); }
