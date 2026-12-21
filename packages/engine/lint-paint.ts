@@ -359,17 +359,17 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
   // StepItem (#3055): its `status` is a place in a sequence, upcoming / current / complete / error, and none of the four
   // names a color family. Each key maps the status to the role the approved proposal names for it.
   'step-item|current.fill':
-    "status `current` maps to the primary interactive fill, the brand color the approved proposal names for the current step's disc; the axis names a place in a sequence, which no color family is named for",
+    "status `current` maps to `color.foreground.brand`, the solid brand surface, for the current step's disc (owner decision D7 on #5564); the axis names a place in a sequence, which no color family is named for",
   'step-item|complete.fill':
     'same mapping as `current.fill`, for the complete step\'s disc, so a complete and a current disc read as one brand color',
   'step-item|upcoming.border':
     "status `upcoming` maps to `color.border.tertiary`, the neutral edge contracted at 3:1 on every ground, for the outlined disc of a step not started yet",
   'step-item|current.body':
-    "status `current` maps to `color.interactive.primary.on-fill`, the ink contracted on the primary fill, for the number in the filled disc",
+    "status `current` maps to `color.text.on-brand`, the text ink contracted on the brand surface, for the number in the filled disc",
   'step-item|upcoming.body':
     "status `upcoming` maps to `color.text.secondary`, the quieter text role, for the number in an outlined disc",
   'step-item|complete.icon':
-    "status `complete` maps to `color.interactive.primary.on-fill`, the ink contracted on the primary fill, for the check in the filled disc (Checkbox.Control's check binds the same role)",
+    "status `complete` maps to `color.icon.on-brand`, the glyph ink contracted on the brand surface, for the check in the filled disc",
   'step-item|error.icon':
     "status `error` maps to the `danger` icon role, the mapping `progress|error.icon` records: the axis names the outcome, `danger` is the token tier's name for its color",
   'step-item|current.label':

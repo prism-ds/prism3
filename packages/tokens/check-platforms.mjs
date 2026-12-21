@@ -22,8 +22,10 @@
  *             gate's CONSUMER-GAP. It fails when a cell moves in EITHER direction, so a Style
  *             Dictionary upgrade that fixes a cell fails too, and whoever upgraded updates the pin.
  *   [VALUE]   literal expected values per brand per platform, typed here by hand: a brand's primary
- *             hex, a px and a rem size, a letter-spacing multiplier, a ms duration, a unitless line height,
- *             a font family. Where
+ *             hex, a translucent black's alpha, a px and a rem size, a letter-spacing multiplier, a ms
+ *             duration, a unitless line height, a font family. In CSS and SCSS the duration is compared as
+ *             a time, not as a string: stock Style Dictionary writes `200ms` as `0.2s` from 5.7.0, and
+ *             either is right (owner decision C1). Where
  *             stock Style Dictionary writes a wrong or uncompilable value, the literal is that
  *             measured value, tagged [GAP #N] with the issue that tracks it — a memory, not an
  *             endorsement.
@@ -68,26 +70,43 @@ ok(isDeepStrictEqual(JSON.parse(JSON.stringify(live)), live), '[RULE] the platfo
 
 /**
  * The literals. One row per brand: its token root, a brand color (path under `core.palette`, hex, and
- * the Swift `UIColor` it should become), its normal duration in ms, and its display typeface (path
- * slug, family name, and the CSS spelling: a family with a space is quoted by the css group).
+ * the Swift `UIColor` it should become), its normal duration in ms, its display typeface (path
+ * slug, family name, and the CSS spelling: a family with a space is quoted by the css group), and the
+ * alpha its 10% black states. That alpha is the 8-bit step, 0x1a / 255 = 0.102, except on Ref Legacy, whose
+ * palette is authored as `rgba(0, 0, 0, 0.1)`. The two together show the alpha is written as stated, not rounded.
  */
 const BRANDS = {
-  'ref-legacy': { root: 'refds', color: ['red.500', '#d53d44', 'UIColor(red: 0.835, green: 0.239, blue: 0.267, alpha: 1)'], ms: 200, face: ['inter', 'Inter', 'Inter'] },
+  'ref-legacy': { root: 'refds', color: ['red.500', '#d53d44', 'UIColor(red: 0.835, green: 0.239, blue: 0.267, alpha: 1)'], ms: 200, face: ['inter', 'Inter', 'Inter'], alpha: 0.1 },
   // #5185 slice E: the #026DFD primary (it was #3d68fc). #5384: DM Sans headings (Instrument Serif before, Playfair Display first).
-  prism3: { root: 'pds3', color: ['primary.500', '#026dfc', 'UIColor(red: 0.008, green: 0.427, blue: 0.988, alpha: 1)'], ms: 200, face: ['dm-sans', 'DM Sans', "'DM Sans'"] },
-  aurora: { root: 'ads', color: ['primary.500', '#7269ca', 'UIColor(red: 0.447, green: 0.412, blue: 0.792, alpha: 1)'], ms: 160, face: ['clash-display', 'Clash Display', "'Clash Display'"] },
-  harbor: { root: 'hds', color: ['primary.500', '#437f7f', 'UIColor(red: 0.263, green: 0.498, blue: 0.498, alpha: 1)'], ms: 260, face: ['inter', 'Inter', 'Inter'] },
-  'ref-standard': { root: 'rsds', color: ['primary.500', '#c8102e', 'UIColor(red: 0.784, green: 0.063, blue: 0.180, alpha: 1)'], ms: 200, face: ['wendysfresh', 'wendysFresh', 'wendysFresh'] },
+  prism3: { root: 'pds3', color: ['primary.500', '#026dfc', 'UIColor(red: 0.008, green: 0.427, blue: 0.988, alpha: 1)'], ms: 200, face: ['dm-sans', 'DM Sans', "'DM Sans'"], alpha: 0.102 },
+  aurora: { root: 'ads', color: ['primary.500', '#7269ca', 'UIColor(red: 0.447, green: 0.412, blue: 0.792, alpha: 1)'], ms: 160, face: ['clash-display', 'Clash Display', "'Clash Display'"], alpha: 0.102 },
+  harbor: { root: 'hds', color: ['primary.500', '#437f7f', 'UIColor(red: 0.263, green: 0.498, blue: 0.498, alpha: 1)'], ms: 260, face: ['inter', 'Inter', 'Inter'], alpha: 0.102 },
+  'ref-standard': { root: 'rsds', color: ['primary.500', '#c8102e', 'UIColor(red: 0.784, green: 0.063, blue: 0.180, alpha: 1)'], ms: 200, face: ['wendysfresh', 'wendysFresh', 'wendysFresh'], alpha: 0.102 },
 };
 
 /** Issues tracking what stock Style Dictionary gets wrong on native platforms (#2426's arc). */
 const GAP = { pxScaled: 2430, unquoted: 2431, androidInteger: 2433, fontSizeDp: 2613 };
 
-/** Expected value per platform for each literal token of one brand. Android values are `<tag>text`. */
-const expected = ({ root, color: [pal, hex, uiColor], ms, face: [slug, family, cssFamily] }) => ({
+/** A CSS time in ms, `200ms` and `0.2s` alike; NaN for anything else, a number with no unit included. */
+const cssMs = (v) => {
+  const m = /^(\d*\.?\d+)(ms|s)$/.exec(String(v));
+  return m ? Math.round(Number(m[1]) * (m[2] === 's' ? 1000 : 1) * 1e6) / 1e6 : NaN;
+};
+
+/**
+ * Expected value per platform for each literal token of one brand. Android values are `<tag>text`. A value
+ * written `{ ms }` is a time, compared in ms whichever unit the file uses; every other value is a string match.
+ */
+const expected = ({ root, color: [pal, hex, uiColor], ms, face: [slug, family, cssFamily], alpha }) => ({
   [`${root}.core.palette.${pal}`]: {
     label: `color ${hex}`,
     css: hex, scss: hex, js: hex, ios: uiColor, android: `<color>#ff${hex.slice(1)}`, compose: `Color(0xff${hex.slice(1)})`,
+  },
+  [`${root}.core.palette.black-alpha.10`]: {
+    // The serialization of an alpha: Style Dictionary 5.5.0 rounded it to two decimals, so 0.102 shipped as 0.1.
+    label: `translucent black, alpha ${alpha}`,
+    css: `rgba(0, 0, 0, ${alpha})`, scss: `rgba(0, 0, 0, ${alpha})`, js: '#0000001a',
+    ios: `UIColor(red: 0.000, green: 0.000, blue: 0.000, alpha: ${alpha})`, android: '<color>#1a000000', compose: 'Color(0x1a000000)',
   },
   [`${root}.core.dimension.16`]: {
     label: 'dimension 16px',
@@ -114,7 +133,7 @@ const expected = ({ root, color: [pal, hex, uiColor], ms, face: [slug, family, c
   },
   [`${root}.motion.duration-ms.${ms}`]: {
     label: `duration ${ms}ms`,
-    css: `${ms}ms`, scss: `${ms}ms`, js: `${ms}ms`, android: `<string>${ms}ms`,
+    css: { ms }, scss: { ms }, js: `${ms}ms`, android: `<string>${ms}ms`,
     // [GAP] no stock Swift or Kotlin transform for a duration; the raw string does not compile.
     ios: `${ms}ms`, compose: `${ms}ms`, gap: { ios: GAP.unquoted, compose: GAP.unquoted },
   },
@@ -134,7 +153,7 @@ const expected = ({ root, color: [pal, hex, uiColor], ms, face: [slug, family, c
 
 /**
  * The verdict pin: per platform, the DTCG types whose worst outcome over every brand's base
- * projection is NOT emitted/transformed. Measured on Style Dictionary 5.4.0, 5.5.0 and 5.6.0 alike
+ * projection is NOT emitted/transformed. Measured alike on every Style Dictionary from 5.4.0 to 5.8.1
  * (`sd-version-matrix.md`). Every type absent from a platform's list must
  * come through usable.
  */
@@ -196,8 +215,9 @@ for (const brand of brands) {
       const tag = exp.gap?.[p] ? ` [GAP #${exp.gap[p]}]` : '';
       const actual = show(p, got);
       const want = p === 'js' ? exp.js : exp[p];
-      const pass = p === 'js' ? JSON.stringify(got) === JSON.stringify(want) : actual === want;
-      ok(pass, `${brand}: [VALUE]${tag} ${exp.label} on ${p} — ${path} = ${actual}${pass ? '' : ` (expected ${p === 'js' ? JSON.stringify(want) : want})`}`);
+      const time = want?.ms !== undefined;
+      const pass = time ? cssMs(actual) === want.ms : p === 'js' ? JSON.stringify(got) === JSON.stringify(want) : actual === want;
+      ok(pass, `${brand}: [VALUE]${tag} ${exp.label} on ${p} — ${path} = ${actual}${pass ? '' : ` (expected ${time ? `${want.ms}ms, in ms or s` : p === 'js' ? JSON.stringify(want) : want})`}`);
     }
   }
 

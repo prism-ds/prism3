@@ -607,6 +607,13 @@
       "title": "the owner's answers to Q-SA1 to Q-SA13",
       "doc": "docs/49-studio-app-and-repo-sync.md",
       "section": "10.1"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 5202,
+      "title": "shipped CSS durations are in seconds, and alphas aren't rounded",
+      "doc": "docs/35-naming-and-packaging.md",
+      "section": "9.5"
     }
   ]
 }

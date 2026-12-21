@@ -737,24 +737,24 @@
       "set": {
         "members": 15,
         "assignments": 21,
-        "sha256": "4c7fdc462460490f0852f22d57709e84412907fe8f17b4d25eede81fd33b01b0"
+        "sha256": "63e77d0beb952535c0e2cdb7eeba5e13d1a2c1ff361d46b5d16fb9af2024c308"
       },
       "grid": {
         "members": 15,
         "assignments": 21,
-        "sha256": "e81f28608e8b9344c4f76a33de0fb9e82ee58f3bf7f4ca9ad253ef4f946bf128"
+        "sha256": "5129bdc07ebc47d188bce3ffee87d3c88edca353e29bb2c10c7cf40a0664f183"
       }
     },
     "slider": {
       "set": {
         "members": 120,
         "assignments": 660,
-        "sha256": "c3d4c6d91ab9b89f87e49786fa38181036986018a205b2bfe8675d7b7609ac89"
+        "sha256": "629405ec231c8262afdbda15556f1ab2e02649399a3f9ab07666dae9d5206053"
       },
       "grid": {
         "members": 120,
         "assignments": 660,
-        "sha256": "fc924b30f906edee0a4307fb13359993298356847b6c802d4edbe61928124d57"
+        "sha256": "233c591e466600dfe44758dd9daa6da51aa6721847f2ffe1cb1f2ac9d33d10a5"
       }
     },
     "code-input-cell": {
@@ -833,12 +833,12 @@
       "set": {
         "members": 16,
         "assignments": 56,
-        "sha256": "4db800e2575caf0877ff9043d16a14b99c96971bb74f57c8ceda607cf2c9c30a"
+        "sha256": "43ba63f38ef60bb883010e33c7d9b7c4afd92bb599d621543279c03f20525348"
       },
       "grid": {
         "members": 16,
         "assignments": 56,
-        "sha256": "46ac72c1f21cc3d80716d6268c93fe6dbfff5052afe2aff1fd1a742fcff21c01"
+        "sha256": "0e2562ef4453b61cc6031b24d82b525595cb200c8ddc7591a9cd2f0e4ba7870c"
       }
     },
     "steps": {
