@@ -273,9 +273,11 @@
  *                  existing `itemSpacing` binding → `rows3173/verdict`, `rows3173/gap`.
  *   switch5435/…   Switch.Row built before #5435 (owner decision A), its row centering one `content` box of [label,
  *                  controlCell], takes one Update: the space-between row of [textStack, controlCell], the text column
- *                  with the hidden description and its two properties; every member and every node outside `content`
- *                  keeps its key and id, and `content`'s subtree is rebuilt (the reflow the owner accepted). Switch.Row
- *                  left `rows3153` and `rows3173` then. Mutation: the row's justify back to start → `switch5435/structure`.
+ *                  with the hidden description and its two properties; every member and every node but the removed
+ *                  `content` frame keeps its key and id, the label and the control cell lifted out of it (#5466), and a
+ *                  label edited by hand rebuilt instead. Switch.Row left `rows3153` and `rows3173` then. Mutations: the
+ *                  row's justify back to start → `switch5435/structure`; `lifts` empty → `switch5435/kept`; its edit
+ *                  rule at the new path → `switch5435/edited`.
  *   noop/…         a set already current: no version, no write.
  *   order/…        nested sets are updated first.
  *   views/…        the hand-edit pass's reads the Update check reuses (#3313) are all dropped on a style change, and on
@@ -295,7 +297,7 @@
 import { applyIconMap, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planStamp, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey, parseDesignMd, type BrandInput } from '@prism3/engine';
 import { createHash } from 'node:crypto';
-import { adoptions, applyComponentPlan, memberStamp, respaceSets, snugSets, STAMP_KEY } from './src/write-components';
+import { adoptions, applyComponentPlan, lifts, memberStamp, respaceSets, snugSets, STAMP_KEY } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
 import { NS } from './src/persist-figma';
 import { dueOf } from './src/as-built-ledger';
@@ -6340,15 +6342,16 @@ for (const [ROW, MEMBERS] of [['checkbox-row', 6], ['radio-row', 6]] as const) {
 }
 
 /* ── switch row's trailing switch and description (#5435) ─────────────────────────────────────────────── */
-section('switch row — a set built before #5435 (owner decision A) takes the space-between root, the text column and the description, every member kept and only content rebuilt');
+section('switch row — a set built before #5435 (owner decision A) takes the space-between root, the text column and the description, every node kept but the removed content frame (#5466)');
 // THE FILE: Switch.Row as main built it before #5435: the row centers one `content` box, which holds [label, controlCell]
 // top-aligned with the gap on itself; no text column, no description, no description properties. Reconstructed from
 // today's def by putting those facts back, so the subject is the real def's projection on both sides. THE UPDATE: today's
 // plans, through one Update file. EXPECTED, typed here: 4 members; the row holding [textStack, controlCell], centered and
 // space-between; the text column [label, description] with the description hidden; the set gaining the description's two
-// properties, off by default; every member and every node outside `content` keeps its id, and `content`'s subtree (the
-// label, the control cell and the nested switch) is rebuilt, the reflow the owner accepted (#5435); the next dry run current.
-// Mutation: the row's justify back to start in the def → `switch5435/structure`.
+// properties, off by default; every member and every node but the removed `content` frame keeps its id, the label and the
+// control cell lifted out of it (#5466); the next dry run current.
+// Mutations: the row's justify back to start in the def → `switch5435/structure`; `lifts` returning an empty map →
+// `switch5435/kept`, `switch5435/dry run lifts`; its edit rule read at the new path → `switch5435/edited`.
 {
   const ROW = 'switch-row', MEMBERS = 4;
   const def = componentDefs.find((x) => x.id === ROW)!;
@@ -6386,16 +6389,25 @@ section('switch row — a set built before #5435 (owner decision A) takes the sp
   const movedMembers = [...before.members].filter(([name, b]) => after.members.get(name)?.key !== b.key || after.members.get(name)?.id !== b.id).map(([n]) => n);
   ok(JSON.stringify(after.set) === JSON.stringify(before.set) && movedMembers.length === 0 && after.members.size === MEMBERS,
     `switch5435/members kept: the set and all ${MEMBERS} members keep their keys and ids (${movedMembers.join('; ') || 'none moved'})`);
-  // REBUILT, AND ONLY THERE: the update path moves a node INTO an inserted frame (#2595) but not up OUT of one, so the
-  // label and the control cell, which leave `content`, are rebuilt with it. The owner accepted the reflow (no placed
-  // consumers yet, #5435); this holds that nothing outside `content`'s subtree is lost, and names what is.
-  const lost: string[] = [], outside: string[] = [];
+  // LIFTED, NOT REBUILT (#5466): the label and the control cell leave `content` with their ids, the label into the text
+  // column the update inserts and the control cell up to the row; the nested switch goes with its cell. Only the removed
+  // `content` frame itself loses its id, once per member. Read off the shim's nodes by id. Mutation: `lifts` returning
+  // an empty map → `switch5435/kept` (the 16 nodes of #5435's reflow rebuilt again).
+  const lost: string[] = [], outside: string[] = [], frames: string[] = [];
   for (const [name, b] of before.members) {
     const now = new Set([...(after.members.get(name)?.kids.values() ?? [])]);
-    for (const [path, id] of b.kids) if (!now.has(id)) (/^content#\d+/.test(path) ? lost : outside).push(`${name}: ${path}`);
+    for (const [path, id] of b.kids) if (!now.has(id)) (/^content#\d+$/.test(path) ? frames : /^content#\d+\//.test(path) ? lost : outside).push(`${name}: ${path}`);
   }
-  ok(outside.length === 0 && lost.length > 0,
-    `switch5435/kept: every node outside content keeps its id; content's subtree (the label, the control cell and the nested switch) is rebuilt, the reflow the owner accepted (outside lost: ${outside.slice(0, 2).join('; ') || 'none'}; rebuilt: ${lost.length})`);
+  ok(outside.length === 0 && lost.length === 0 && frames.length === MEMBERS,
+    `switch5435/kept: every node keeps its id but the removed content frame, once per member; the label, the control cell and the nested switch are lifted out of it (outside lost: ${outside.slice(0, 2).join('; ') || 'none'}; under content lost: ${lost.length}${lost.length ? `, ${lost.slice(0, 3).join('; ')}` : ''}; frames removed: ${frames.length})`);
+  // THE MOVES, as the dry run lists them (#5466): two per member, the label into the text column and the control cell up
+  // to the row, each kept; neither is listed as removed, nor its new place as added. Typed here from the issue.
+  const moveOf = (part: string) => p.changes.find((c) => c.part === part && c.field === 'moves into');
+  const liftLines = [moveOf('content/label'), moveOf('content/controlCell')].map((c) => [c?.to, c?.members]);
+  const addedAt = p.changes.filter((c) => c.field === 'children' && c.to === 'present' && (c.part === 'controlCell' || c.part === 'textStack/label'));
+  const removedUnder = p.changes.filter((c) => /^content\//.test(c.part) && /removed/.test(c.to));
+  ok(JSON.stringify(liftLines) === JSON.stringify([['textStack', MEMBERS], ['.', MEMBERS]]) && !addedAt.length && !removedUnder.length,
+    `switch5435/dry run lifts: the label moves into textStack and the control cell up to the member, on all ${MEMBERS}, none removed and added (${JSON.stringify(p.changes.map((c) => [c.part, c.field, c.to, c.members]))})`);
   const shape = membersOf(w.set()).filter((m) => {
     const t = childNamed(m, 'textStack');
     return !(JSON.stringify(kids(m)) === '["textStack","controlCell"]' && m.counterAxisAlignItems === 'CENTER' && m.primaryAxisAlignItems === 'SPACE_BETWEEN'
@@ -6408,6 +6420,47 @@ section('switch row — a set built before #5435 (owner decision A) takes the sp
   ok(!!bool && bool[1].defaultValue === false && !!text, `switch5435/description: the set gains a description boolean, off by default, and its text property (${JSON.stringify(Object.keys(defs))})`);
   const post = (await previewUpdate(w.host, [{ def: ROW, plans: newPlans }])).sets[0];
   ok(post.counts.current === MEMBERS && post.handEdits.length === 0, `switch5435/current: the next dry run reads all ${MEMBERS} current (${JSON.stringify(post.counts)})`);
+
+  // A LABEL A DESIGNER EDITED IS NOT LIFTED (#5466): the edit rule reads the OLD path, `content/label`, so that member's
+  // label is rebuilt in the text column with `content` (here under Overwrite, which rebuilds as asked) while its control
+  // cell is still lifted, and the other members lift both. The dry run says the same before the apply. Mutation: the
+  // rule read at the new path → `switch5435/edited`.
+  const e = await world(ROW, figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), {
+    extraVars: newPlans.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]),
+    extraStyles: newPlans.flatMap((q) => planTextStyles(q.root)),
+  });
+  const m0 = membersOf(e.set())[0];
+  const oldLabel = childNamed(childNamed(m0, 'content'), 'label'), oldCell = childNamed(childNamed(m0, 'content'), 'controlCell');
+  (oldLabel as unknown as { opacity: number }).opacity = 0.5;
+  const labelIds = membersOf(e.set()).slice(1).map((x) => String(childNamed(childNamed(x, 'content'), 'label').id));
+  const ePre = await previewUpdate(e.host, [{ def: ROW, plans: newPlans }]);
+  const ep = ePre.sets[0];
+  const eMoves = ['content/label', 'content/controlCell'].map((part) => ep.changes.find((c) => c.part === part && c.field === 'moves into')?.members);
+  const eEdits = ep.handEdits.filter((h) => h.member === String(m0.name)).map((h) => h.path);
+  await applyUpdate(e.host, e.api as any, [{ def: ROW, plans: newPlans }], previewHashOf(ePre), { choices: { handEdits: 'overwrite' } });
+  const n0 = membersOf(e.set())[0];
+  const nowLabel = childNamed(childNamed(n0, 'textStack'), 'label');
+  const others = membersOf(e.set()).slice(1).map((x) => String(childNamed(childNamed(x, 'textStack'), 'label')?.id));
+  ok(JSON.stringify(eEdits) === JSON.stringify(['content/label']) && JSON.stringify(eMoves) === JSON.stringify([MEMBERS - 1, MEMBERS])
+    && !!nowLabel && String(nowLabel.id) !== String(oldLabel.id) && ![...idsUnder(n0).values()].includes(String(oldLabel.id))
+    && String(childNamed(n0, 'controlCell')?.id) === String(oldCell.id) && JSON.stringify(others) === JSON.stringify(labelIds),
+    `switch5435/edited: with content/label edited by hand, the dry run lifts that member's control cell but not its label, and the apply rebuilds the label and keeps the cell by id; the other ${MEMBERS - 1} lift both (edits ${JSON.stringify(eEdits)}; moves ${JSON.stringify(eMoves)}; label ${String(oldLabel.id)} → ${String(nowLabel?.id)}; cell ${String(oldCell.id)} → ${String(childNamed(n0, 'controlCell')?.id)}; others changed ${others.filter((id, i) => id !== labelIds[i]).length})`);
+
+  // THE LIFT RULE ITSELF (#5466), on hand-built inputs whose answers are known in advance (docs/34). Each case is one
+  // guard of `lifts`; dropping that guard fails its line by name.
+  const got = (x: Map<string, string>) => JSON.stringify([...x]);
+  const plan = [{ name: 'stack', type: 'FRAME', children: [{ name: 'a', type: 'TEXT' }] }, { name: 'b', type: 'FRAME' }];
+  const box = (kids: string[]) => ({ name: 'box', type: 'FRAME', children: kids.map((k) => ({ name: k })) });
+  const cases: [string, Map<string, string>, string, string][] = [
+    ['lifts', lifts(plan, [box(['a', 'b'])]), '[["box/a","stack"],["box/b","."]]', 'a child the gained frame names moves into it, one the node names moves up'],
+    ['lifts once', lifts(plan, [box(['a', 'b']), { name: 'b', type: 'FRAME' }]), '[["box/a","stack"]]', 'a name the node already holds is not lifted, since picking one would be order deciding'],
+    ['lifts kept frame', lifts([...plan, { name: 'box', type: 'FRAME' }], [box(['a', 'b'])]), '[]', 'a frame the plan still has gives up nothing'],
+    ['lifts claimed', lifts([...plan, { name: 'more', type: 'FRAME', children: [{ name: 'a', type: 'TEXT' }] }], [box(['a', 'b'])]), '[["box/b","."]]', 'a name two plan targets claim stays'],
+    ['lifts swap', lifts([{ name: 's', type: 'INSTANCE_SWAP' }], [box(['s'])]), '[]', 'an INSTANCE_SWAP is never lifted'],
+    ['lifts edited', lifts(plan, [box(['a', 'b'])], new Set(['row/box/a/inner', 'row/b']), 'row'), '[["box/b","."]]', 'an edit under a child\'s old path keeps it out, an edit at its new path does not'],
+    ['lifts frame only', lifts(plan, [{ ...box(['a', 'b']), type: 'GROUP' }]), '[]', 'only a FRAME the plan drops gives up its children'],
+  ];
+  for (const [tag, m, want, says] of cases) ok(got(m) === want, `switch5435/${tag}: ${says} (${got(m)})`);
 }
 
 /* ── accordion header row (#2594) ────────────────────────────────────────────────────────────────────── */

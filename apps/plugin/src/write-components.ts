@@ -705,6 +705,36 @@ export const adoptions = (planKids: readonly { name: string; type: string; child
   return out;
 };
 
+/** #5466 — the reverse of `adoptions`: the children an in-place update LIFTS out of a frame the plan removes, rather
+ *  than rebuilding them with it. Under a node the file already holds (at `path`), a FRAME child the plan has no child
+ *  of its name for is doomed. A child of a doomed frame is lifted when its name is a direct plan child of the node, or a
+ *  child of a plan FRAME the node gains (the frame `adoptions` fills), and that name appears exactly once across the
+ *  node's children and every doomed frame's children and exactly once among those plan targets. Two stay out and are
+ *  rebuilt with the frame, as before: an INSTANCE_SWAP (as in `adoptions`), and one a designer edited by hand at or under
+ *  its OLD path (`<frame>/<name>`). One level deep. A frame the plan renames is renamed by the ledger before this runs
+ *  (`update-apply.ts`, and `renamedSnap` in the dry run), so it is never read as doomed. Returns the old path, relative
+ *  to the node → `.` (the node itself) or the gained frame's name. ONE function, read by the executor and the dry run. */
+export const lifts = (planKids: readonly { name: string; type: string; children?: readonly { name: string; type: string }[] }[], fileKids: readonly { name: string; type?: string; children?: readonly { name: string }[] }[], edited: ReadonlySet<string> = new Set(), path = '.'): Map<string, string> => {
+  const out = new Map<string, string>();
+  const planned = new Set(planKids.map((c) => c.name));
+  const doomed = fileKids.filter((k) => k.type === 'FRAME' && !planned.has(k.name));
+  if (!doomed.length) return out;
+  const names = [...fileKids.map((k) => k.name), ...doomed.flatMap((d) => (d.children ?? []).map((g) => g.name))];
+  const targets = new Map<string, { to: string; type: string }[]>();
+  const aim = (name: string, to: string, type: string): void => { targets.set(name, [...(targets.get(name) ?? []), { to, type }]); };
+  for (const c of planKids) aim(c.name, '.', c.type);
+  for (const c of planKids) if (c.type === 'FRAME' && !fileKids.some((k) => k.name === c.name)) for (const g of c.children ?? []) aim(g.name, c.name, g.type);
+  const at = (name: string): string => (path === '.' ? name : `${path}/${name}`);
+  for (const d of doomed) for (const g of d.children ?? []) {
+    const t = targets.get(g.name);
+    const old = `${d.name}/${g.name}`;
+    if (!t || t.length !== 1 || t[0].type === 'INSTANCE_SWAP' || names.filter((x) => x === g.name).length !== 1) continue;
+    if ([...edited].some((e) => e === at(old) || e.startsWith(`${at(old)}/`))) continue;
+    out.set(old, t[0].to);
+  }
+  return out;
+};
+
 /** The value of a single-axis member coordinate — `name=search` → `search` (#1012). The
  *  `emitAsComponents` mode names each standalone component `<id>/<this>`, and `planComponentName` writes
  *  the coordinate with an `<axis>=` prefix; a coordinate carrying no `=` (defensive) is returned whole. */
@@ -2776,6 +2806,19 @@ const writeComponentSet = async (
     const paired = new Set<Wr>();
     const at$ = (name: string): string => (path === '.' ? name : `${path}/${name}`);
     const moves = ex && pool.length ? adoptions(n.children, pool.map((k) => String(k.name ?? '')), edited, path) : new Map<string, string>();
+    // LIFTED OUT OF A FRAME THE PLAN REMOVES (#5466, `lifts`): each joins the pool, so a direct target is paired by name
+    // and moved up by `insertChild`, and a gained frame's is offered to it as an adopted child is. The emptied frame stays
+    // unpaired and the sweep below removes it, after its children have left it.
+    if (ex && pool.length && !adopt) {
+      const lifted = lifts(n.children, pool.map((k) => ({ name: String(k.name ?? ''), type: String(k.type ?? ''), children: k.type === 'FRAME' ? ((k.children ?? []) as Wr[]).map((g) => ({ name: String(g.name ?? '') })) : [] })), edited, path);
+      for (const [old, to] of lifted) {
+        const [f, g] = old.split('/');
+        const kid = pool.flatMap((k) => (k.name === f ? ((k.children ?? []) as Wr[]) : [])).find((x) => x.name === g);
+        if (!kid) continue;
+        pool.push(kid);
+        if (to !== '.') moves.set(g, to);
+      }
+    }
     let at = 0;
     for (const c of n.children) {
       const cand = pool.find((k) => !paired.has(k) && k.name === c.name);
