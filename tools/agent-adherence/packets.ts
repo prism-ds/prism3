@@ -4,6 +4,7 @@
  *   npx tsx tools/agent-adherence/packets.ts           # write packets/C0.md and packets/C1.md from the pin
  *   npx tsx tools/agent-adherence/packets.ts --check   # exit 1 if either committed packet differs from a rebuild
  *
+ *   · N0: the task alone, the ladder's bare rung (`layers.ts`, #5162).
  *   · C0: the task, the house brand's token NAMES (every leaf of the generated tree, with its `$type`), and the task
  *     components' slice of `components.ai.json`: whole entries for the six components the task needs.
  *   · C1: C0, then `skills/prism3-build-ui/SKILL.md` verbatim. The only difference between the arms is the skill, so
@@ -26,6 +27,10 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const PACKET_DIR = resolve(HERE, 'packets');
 export const ARMS = ['C0', 'C1'] as const;
 export type Arm = (typeof ARMS)[number];
+/** The layer ladder's bare rung (`layers.ts`): the task and nothing else. Not in `ARMS`, so a default plan stays C0 against C1. */
+export const NONE_ARM = 'N0' as const;
+export const ALL_ARMS = [NONE_ARM, ...ARMS] as const;
+export type AnyArm = (typeof ALL_ARMS)[number];
 export const SLICE = ['text-field', 'password-field', 'button', 'banner', 'field-label', 'field-message'];
 
 /**
@@ -82,11 +87,12 @@ const leaves = (tree: any): { path: string; type: string }[] => {
   return out;
 };
 
-export const buildPacket = (arm: Arm): string => {
+export const buildPacket = (arm: AnyArm): string => {
   const tree = JSON.parse(readPinned(TOKEN_TREE, 'packet'));
   const docs = JSON.parse(readPinned(COMPONENTS, 'packet'));
   const names = leaves(tree);
   const slice = { note: docs.note, components: Object.fromEntries(SLICE.map((id) => [id, docs.components[id]])) };
+  if (arm === NONE_ARM) return task(rootOf(tree));
   const parts = [
     task(rootOf(tree)),
     `## Tokens (${names.length} names)\n\nEach line is a token path and its type.\n\n\`\`\`\n${names.map((n) => `${n.path} ${n.type}`).join('\n')}\n\`\`\`\n`,
@@ -96,12 +102,12 @@ export const buildPacket = (arm: Arm): string => {
   return parts.join('\n');
 };
 
-export const packetPath = (arm: Arm): string => resolve(PACKET_DIR, `${arm}.md`);
+export const packetPath = (arm: AnyArm): string => resolve(PACKET_DIR, `${arm}.md`);
 
 if (isEntry(import.meta.url)) {
   const check = process.argv.includes('--check');
   let drift = 0;
-  for (const arm of ARMS) {
+  for (const arm of ALL_ARMS) {
     const text = buildPacket(arm);
     if (check) {
       const committed = readFileSync(packetPath(arm), 'utf8');
