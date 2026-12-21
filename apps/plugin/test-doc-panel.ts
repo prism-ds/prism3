@@ -3320,7 +3320,7 @@ section('code/… — a code span is written without its backticks and drawn in 
   const SHAPES: [string, RegExp][] = [
     ['tag', /<\/?[a-z][a-z0-9]*(?:\s[^<>]*)?>/g], ['aria', /\baria-[a-z]+/g], ['attr', /\b[a-z][\w-]*="[^"]*"/g],
     ['selector', /\b[a-z]+\[[^\]]+\]/g], ['pseudo', /::?(?:focus-visible|focus|before)\b/g],
-    ['prop', /\b(?:htmlFor|onChange|onChangeEnd|readOnly|maxRows|autoComplete|brandName|renderInput|isInactive|buttonIcons|forwardRef|submitOnEnter|showStateLabel)\b/g],
+    ['prop', /\b(?:htmlFor|onChange|onChangeEnd|readOnly|maxRows|autoComplete|brandName|renderInput|isInactive|buttonIcons|forwardRef|submitOnEnter)\b/g],
   ];
   // Left plain on purpose: the Markdown page escapes a `|` inside a code span (`mdEscape`, for table cells), which a
   // list item would print as a backslash.

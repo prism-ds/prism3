@@ -1922,8 +1922,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* A disabled switch: Prism3's own disabled switch (owner Q52 B / DS2 A, SW1 D; #2237), the roles the engine's switch
    definition binds (`packages/engine/components/switch-control.ts`), on and off alike: the track's fill on
    `disabled-fill` (`color.disabled.fill`), its edge on `disabled-edge` (`color.disabled.border`) and the knob on
-   `disabled-ink` (`color.disabled.on-fill`), never the outline button's `disabled-icon`. The engine's thumb glyph and
-   row label have no element here: the chrome's knob is plain, and the lever's name keeps its ink, as every lever name
+   `disabled-ink` (`color.disabled.on-fill`), never the outline button's `disabled-icon`. The engine's row label
+   has no element here: the lever's name keeps its ink, as every lever name
    does in the read-only panel (the owner, 2026-10-08). The knob keeps its side, so on and off still read apart. */
 .p3-switch:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) { cursor: not-allowed; }
 .p3-switch:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) .p3-switch-track { background: var(--p3-disabled-fill); border-color: var(--p3-disabled-edge); }

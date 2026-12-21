@@ -6,7 +6,7 @@
  *
  * OD-T1 A: hover and keyboard focus only, short plain text, never focusable. The "i" button that opens on press is a
  * Toggletip, a Popover recipe (the brief names it), not a Tooltip mode. OD-T2 A: an arrow, on by default, as a
- * boolean over four placement-gated glyph parts (the Switch.Control `state icon` pattern: disjoint gates, one node per
+ * boolean over four placement-gated glyph parts (disjoint gates, one node per
  * member). OD-T3 A: the arrow is centered on every member and `align` is code only. OD-X2 A: logical sides
  * `top | bottom | start | end`, so start and end swap under right-to-left with no rename. OD-T4 A: the show delay on
  * hover, at once on keyboard focus, at once inside the skip window. K6 B (overriding OD-T5's second half): description

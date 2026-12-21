@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+Switch no longer draws a check or an X in its thumb, in any state, disabled included (#5564, owner decision of 2026-12-21, replacing the 2026-09-28 decision to show them by default). This is a breaking component change: the `showStateLabel` prop is removed from Switch.Control and Switch.Row, and the `state icon` property is removed from the Figma set. Off and on differ by thumb position, track color and the stroke, and when disabled by thumb position and the stroke. The native `checked` carries the state to assistive technology. The track, the stroke, the thumb, their sizes and their tokens are unchanged, and no token name moves. `COMPONENT_CONTRACT_VERSION` goes to 6.0.0. To move, delete `showStateLabel` from code and run Update file in Figma, which removes the property and the two layers and keeps each instance's other overrides.

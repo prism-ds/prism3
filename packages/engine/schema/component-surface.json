@@ -510,14 +510,12 @@
     },
     "switch-control": {
       "members": 40,
-      "sha256": "d38fa738e5787997610c21b06772980fadb23727099d689b8e4f2ffab5a281a8",
-      "properties": [
-        "state icon:BOOLEAN"
-      ]
+      "sha256": "1406c1c9bfc1991e80a7262ae9589300c946cf55aee7d033f23c5f5db0e194f3",
+      "properties": []
     },
     "switch-row": {
       "members": 4,
-      "sha256": "65bc8a009f970b49a1e26faec052f25dd777903338cc12f390a2f0f743c1d6ad",
+      "sha256": "fb699d5b488e20da5a6780ccfe3e3bc80fd4d3cb5b4642bb53193966d3fa962a",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",

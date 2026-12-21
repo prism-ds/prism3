@@ -324,9 +324,7 @@ Type: color. Bound by 18 component(s).
 | search-field | `disabled.fill` | control | state: disabled (12 of 84) |
 | select | `disabled.fill` | control | state: disabled (12 of 84) |
 | slider | `disabled.fill` | track | state: disabled (24 of 120) |
-| switch-control | `disabled.fill`, `disabled.icon.on-fill` | offGlyph | selection: off · state: disabled (4 of 40) |
-|  |  | onGlyph | selection: on · state: disabled (4 of 40) |
-|  |  | track | state: disabled (8 of 40) |
+| switch-control | `disabled.fill` | track | state: disabled (8 of 40) |
 | text-field | `disabled.fill` | control | state: disabled (12 of 84) |
 | textarea | `disabled.fill` | control | state: disabled (48 of 336) |
 
@@ -548,8 +546,7 @@ Type: color. Bound by 4 component(s).
 | progress | `fill` | ringGlyph | shape: circular (8 of 12) |
 |  |  | track | shape: linear · size: medium (4 of 12) |
 | segmented-control | `fill` | track | every member (3 of 3) |
-| switch-control | `off.fill`, `off.icon` | offGlyph | selection: off · state: focus-visible, hover, pressed, rest (16 of 40) |
-|  |  | track | selection: off · state: focus-visible, hover, pressed, rest (16 of 40) |
+| switch-control | `off.fill` | track | selection: off · state: focus-visible, hover, pressed, rest (16 of 40) |
 
 ### `color.foreground.success`
 
@@ -1268,8 +1265,7 @@ Type: color. Bound by 3 component(s).
 |---|---|---|---|
 | checkbox-control | `checked.fill`, `indeterminate.fill` | control | selection: checked, indeterminate · state: focus-visible, rest (24 of 90) |
 | radio-control | `checked.indicator` | dot | selection: checked · state: focus-visible, hover, pressed, rest (24 of 60) |
-| switch-control | `on.fill`, `on.icon` | onGlyph | selection: on · state: focus-visible, hover, pressed, rest (16 of 40) |
-|  |  | track | selection: on · state: focus-visible, rest (8 of 40) |
+| switch-control | `on.fill` | track | selection: on · state: focus-visible, rest (8 of 40) |
 
 ### `color.interactive.primary.icon.hover`
 
@@ -2490,9 +2486,7 @@ Type: dimension. Bound by 2 component(s).
 |---|---|---|---|
 | _slider-thumb | `size.medium.thumb` | disc | size: medium (5 of 15) |
 |  |  | frame | size: medium (5 of 15) |
-| switch-control | `size.medium.dot` | offGlyph | selection: off · size: medium (10 of 40) |
-|  |  | onGlyph | selection: on · size: medium (10 of 40) |
-|  |  | thumb | size: medium (20 of 40) |
+| switch-control | `size.medium.dot` | thumb | size: medium (20 of 40) |
 
 ### `control.size.md.track`
 
@@ -2582,9 +2576,7 @@ Type: dimension. Bound by 2 component(s).
 |---|---|---|---|
 | _slider-thumb | `size.small.thumb` | disc | size: small (5 of 15) |
 |  |  | frame | size: small (5 of 15) |
-| switch-control | `size.small.dot` | offGlyph | selection: off · size: small (10 of 40) |
-|  |  | onGlyph | selection: on · size: small (10 of 40) |
-|  |  | thumb | size: small (20 of 40) |
+| switch-control | `size.small.dot` | thumb | size: small (20 of 40) |
 
 ### `control.size.sm.track`
 

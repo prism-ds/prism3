@@ -271,6 +271,10 @@
  *                  `content` gap rebinds to `space/150` (12px) while small and large keep theirs; every key and id kept,
  *                  the text column still beside the cell. Mutation: the executor skipping an in-place rebind of a node's
  *                  existing `itemSpacing` binding → `rows3173/verdict`, `rows3173/gap`.
+ *   sw5564/…       switch-control built before #5564 (a check and an X behind `state icon`) with Switch.Row nesting it,
+ *                  updates in place: the property and the 40 glyph nodes go, every other id, the placed instances'
+ *                  overrides and the row's nested switches stay. Mutation: the glyphs put back in the def →
+ *                  `sw5564/dry run`, `sw5564/glyphs`, `sw5564/property`.
  *   switch5435/…   Switch.Row built before #5435 (owner decision A), its row centering one `content` box of [label,
  *                  controlCell], takes one Update: the space-between row of [textStack, controlCell], the text column
  *                  with the hidden description and its two properties; every member and every node but the removed
@@ -3712,9 +3716,9 @@ section('property rename — each of the ledger\'s property renames renames the 
 // The renames owner decision Q345 A made, typed here rather than read off COMPONENT_RENAMES: the ledger is
 // the subject, so deleting any shipped entry fails this section by its def's name (`docs/34` shape 1). Image
 // placeholder's `Marker` → `marker` left with the boolean itself (#4113, OD-I2 A); the image section holds its drop.
+// Switch's `State icon` → `state icon` left the same way (#5564); the switch glyphs section holds its drop.
 const PROPERTY_RENAMES_Q345: readonly (readonly [def: string, from: string, to: string])[] = [
   ['tag', 'Check icon', 'check icon'],
-  ['switch-control', 'State icon', 'state icon'],
   ['segmented-control', 'Label', 'label'],
 ];
 for (const [def, from, to] of PROPERTY_RENAMES_Q345) {
@@ -6037,6 +6041,105 @@ section('image — a file\'s 7-member Image placeholder set is renamed Image in 
   ok(!props.includes('marker'), `img/property: the marker boolean is gone from the set (${props.join(', ')})`);
   const post = (await previewUpdate(w.host, [{ def: NEW, plans: newPlans }])).sets[0];
   ok(!!post && !post.setRename && post.counts.current === 28 && post.handEdits.length === 0, `img/current: the next dry run finds the set under '${NEW}' and reads all 28 current (${JSON.stringify(post?.counts)})`);
+}
+
+/* ── switch: the thumb glyphs and the state icon switch removed (#5564) ──────────────────────────────── */
+section('switch glyphs — a file built before #5564 drops the check, the X and the `state icon` switch on Update, every other id and override kept');
+// THE FILE: switch-control as main built it before #5564 (a check at on, an X at off, both behind the `state icon`
+// boolean) and Switch.Row nesting it live. Reconstructed from today's def by putting the glyphs back; the row's plans
+// did not move. A designer placed one switch with the icon hidden and one row with its own label, and set the icon off
+// on one row member's nested switch. EXPECTED, typed here from the owner's decision: the property gone, 40 glyph nodes
+// gone (one per member), every member and every other node keeping its id, the placed instances still on their members,
+// and the row set untouched, its nested switches in place.
+// Mutations, each on a `wip:` commit: the glyphs put back in the def → `sw5564/dry run`, `/glyphs`, `/property`; the two
+// `property` entries dropped from COMPONENT_RENAMES → `lint-component-renames`, by name (the update itself removes any
+// property the plan no longer declares, so this section holds without them).
+for (const NAME of ['state icon', 'State icon']) {
+  const CTL = 'switch-control', ROW = 'switch-row', TYPED = 'Airplane mode';
+  const def = componentDefs.find((x) => x.id === CTL)!;
+  const glyph = (g: string, at: string) => ({ kind: 'vector', mirror: 'never', glyph: g, size: 'size.{size}.dot', optional: true, presentWhen: { selection: [at] }, note: 'A thumb glyph.' });
+  const old = {
+    ...def,
+    tokens: { ...def.tokens, 'off.icon': 'color.foreground.secondary', 'on.icon': 'color.interactive.primary.fill.selected', 'disabled.icon.on-fill': 'color.disabled.fill' },
+    anatomy: { ...def.anatomy!, parts: { ...def.anatomy!.parts,
+      thumb: { ...def.anatomy!.parts.thumb, children: ['onGlyph', 'offGlyph'] }, onGlyph: glyph('check', 'on'), offGlyph: glyph('close', 'off') } },
+    figmaProperties: { ...def.figmaProperties!, booleans: { showStateLabel: { part: ['onGlyph', 'offGlyph'], default: true, figmaName: NAME } } },
+  } as unknown as typeof def;
+  const oldCtl = figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), newCtl = plansOf(CTL), row = plansOf(ROW);
+  const all = [...oldCtl, ...newCtl, ...row];
+  const page: Page = { children: [] };
+  const api = makeShim({
+    vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
+    styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))],
+    effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
+    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) => planComps(p.root))])].filter((c) => c !== CTL),
+    page, liveRoot: true, identities: true, scaleConstrained: true, wrapNode: figmaInstances(page),
+  }) as any;
+  const misses = [...(await applyComponentPlan(oldCtl, api)).misses, ...(await applyComponentPlan(row, api)).misses];
+  const file = { ...api, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n) => n.type === 'COMPONENT_SET') : api.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
+  const setOf = (name: string): Node => page.children.find((n) => n.type === 'COMPONENT_SET' && n.name === name) as Node;
+  const isGlyph = (path: string): boolean => /(^|\/)(onGlyph|offGlyph)#/.test(path);
+  const propsOf = (n: Node): string[] => Object.entries((n.componentPropertyDefinitions ?? {}) as Record<string, { type: string }>).filter(([, d]) => d.type !== 'VARIANT').map(([k]) => k);
+  const ctl0 = identityOf(setOf(CTL)), row0 = identityOf(setOf(ROW));
+  const glyphs0 = [...ctl0.members.values()].flatMap((m) => [...m.kids.keys()].filter(isGlyph));
+  const iconKey = propsOf(setOf(CTL)).find((k) => k.split('#')[0] === NAME)!;
+  ok(misses.length === 0 && ctl0.members.size === 40 && glyphs0.length === 40 && !!iconKey && row0.members.size === 4,
+    `sw5564 premise (${NAME}): the file holds 40 switches with one glyph each behind '${NAME}', and 4 rows (${misses[0] ?? 'no miss'}; ${ctl0.members.size}, ${glyphs0.length}, ${propsOf(setOf(CTL)).join(', ')}, ${row0.members.size})`);
+  // The designer's file: a placed switch with its icon hidden and half transparent, a placed row with its own label, and
+  // one row member whose nested switch has the icon off.
+  const comps = api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as { name: string; createInstance: () => Node }[];
+  const onName = 'selection=on, status=default, size=medium, state=rest';
+  const placed = comps.find((c) => c.name === onName)!.createInstance();
+  (placed.setProperties as (p: Record<string, boolean>) => void)({ [iconKey]: false });
+  (placed as unknown as { opacity: number }).opacity = 0.5;
+  const placedRow = comps.find((c) => c.name === String(membersOf(setOf(ROW))[0].name))!.createInstance();
+  const labelKey = Object.keys(placedRow.componentProperties as object).find((k) => k.split('#')[0] === 'label')!;
+  (placedRow.setProperties as (p: Record<string, string>) => void)({ [labelKey]: TYPED });
+  const nested = childNamed(childNamed(membersOf(setOf(ROW))[0], 'controlCell'), 'control');
+  (nested.setProperties as (p: Record<string, boolean>) => void)({ [iconKey]: false });
+  ok((placed.componentProperties as Record<string, { value: unknown }>)[iconKey]?.value === false && (nested.componentProperties as Record<string, { value: unknown }>)[iconKey]?.value === false,
+    `sw5564 premise (${NAME}): the placed switch and the row's nested switch have the icon off`);
+
+  const targets = [{ def: CTL, plans: newCtl }, { def: ROW, plans: row }];
+  const pre = await previewUpdate(file, targets);
+  const pc = pre.sets.find((s) => s.set === CTL)!;
+  ok(JSON.stringify(pc.properties.remove.map((x) => x.name)) === JSON.stringify([NAME]) && !pc.properties.add.length && !pc.properties.rename.length
+    && pc.counts.update === 40 && pc.counts.add === 0 && pc.counts.drop === 0 && !pc.blockers.length && !pc.replacements.length,
+    `sw5564/dry run (${NAME}): '${NAME}' listed as removed, 40 members updated in place, none added, dropped, replaced or refused (${JSON.stringify(pc.properties)}, ${JSON.stringify(pc.counts)}, ${pc.replacements.length} replacements, ${pc.blockers.join('; ') || 'no blockers'})`);
+  const res = await applyUpdate(file, api, targets, previewHashOf(pre));
+  ok(applyVerdict(res).ok, `sw5564/verdict (${NAME}): ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
+  const ctl1 = identityOf(setOf(CTL)), row1 = identityOf(setOf(ROW));
+  const left = [...ctl1.members.values()].flatMap((m) => [...m.kids.keys()].filter(isGlyph));
+  ok(left.length === 0, `sw5564/glyphs (${NAME}): no check or X is left on any member (${left.length} left)`);
+  ok(propsOf(setOf(CTL)).length === 0, `sw5564/property (${NAME}): the set declares no component property (${propsOf(setOf(CTL)).join(', ') || 'none'})`);
+  const lost = [...ctl0.members].flatMap(([name, b]) => {
+    const now = ctl1.members.get(name);
+    const ids = new Set(now?.kids.values() ?? []);
+    return [...(now?.key === b.key && now?.id === b.id ? [] : [name]), ...[...b.kids].filter(([p, id]) => !isGlyph(p) && !ids.has(id)).map(([p]) => `${name}: ${p}`)];
+  });
+  ok(JSON.stringify(ctl1.set) === JSON.stringify(ctl0.set) && ctl1.members.size === 40 && lost.length === 0,
+    `sw5564/ids kept (${NAME}): the set, all 40 members and every node but the glyphs keep their keys and ids (${lost.slice(0, 3).join('; ') || 'none lost'})`);
+  const rowLost = [...row0.members].filter(([name, b]) => JSON.stringify([...(row1.members.get(name)?.kids ?? [])]) !== JSON.stringify([...b.kids]) || row1.members.get(name)?.id !== b.id).map(([n]) => n);
+  const mainOf = (n: Node): string => { const m = n.mainComponent as { name: string; parent: { name: string } }; return `${m.parent.name}/${m.name}`; };
+  const rowMains = membersOf(setOf(ROW)).map((m) => mainOf(childNamed(childNamed(m, 'controlCell'), 'control')));
+  ok(JSON.stringify(row1.set) === JSON.stringify(row0.set) && rowLost.length === 0 && rowMains.length === 4 && rowMains.every((m) => m.startsWith(`${CTL}/selection=off, `)),
+    `sw5564/row kept (${NAME}): the row set, its 4 members and each nested switch keep their ids, still on switch-control (${rowLost.join('; ') || 'none moved'}; ${rowMains[0]})`);
+  ok(mainOf(placed) === `${CTL}/${onName}` && (placed as unknown as { opacity: number }).opacity === 0.5 && Object.keys(placed.componentProperties as object).length === 0,
+    `sw5564/placed switch (${NAME}): still on its member with its own opacity, and '${NAME}' is no longer on it (${mainOf(placed)}, ${JSON.stringify(placed.componentProperties)})`);
+  ok((placedRow.componentProperties as Record<string, { value: unknown }>)[labelKey]?.value === TYPED,
+    `sw5564/placed row (${NAME}): the row still reads "${TYPED}" (${String((placedRow.componentProperties as Record<string, { value: unknown }>)[labelKey]?.value)})`);
+  // THE ONE LEFTOVER, stated rather than hidden: the row member whose nested switch had the icon off was a hand edit, and it
+  // still reads as one though the property it was made on is gone. Overwrite clears it. The other 43 members read current.
+  const read = async (): Promise<string> => {
+    const { sets } = await previewUpdate(file, targets);
+    return sets.map((s) => `${s.set} ${s.counts.current}/${s.counts.members} [${s.handEdits.map((h) => h.path).join(', ')}]`).join('; ');
+  };
+  const post = await read();
+  ok(post === 'switch-control 40/40 []; switch-row 3/4 [controlCell/control]',
+    `sw5564/current (${NAME}): the next check reads all 40 switches and 3 rows current, and still lists the one nested icon edit (${post})`);
+  await applyUpdate(file, api, targets, previewHashOf(await previewUpdate(file, targets)), { choices: { handEdits: 'overwrite' } });
+  const cleared = await read();
+  ok(cleared === 'switch-control 40/40 []; switch-row 4/4 []', `sw5564/overwrite (${NAME}): Overwrite clears that edit, and all 44 members read current (${cleared})`);
 }
 
 /* ── inline glyph → icon instance (#2380) ────────────────────────────────────────────────────────────── */
