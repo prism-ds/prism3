@@ -505,6 +505,10 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(bad.isError === true && String(bad.payload?.error ?? '').includes('consumer must be true or false') && names().length === 0,
     `#2553 a non-boolean consumer is refused by name before any write (got ${JSON.stringify(bad.payload).slice(0, 160)})`);
   rmSync(dir, { recursive: true, force: true });
+  // The boolean check covers every tool with a boolean property, not only `consumer`: the text is typed here.
+  const ll = await server.callJson('list_levers', { summary: 'true' });
+  ok(ll.isError === true && String(ll.payload?.error ?? '').includes('summary must be true or false (got string)'),
+    `#2553 list_levers refuses a non-boolean summary with "summary must be true or false (got string)" (got ${JSON.stringify(ll.payload).slice(0, 160)})`);
 }
 
 // ---------------------------------- #5117: the full token CSS for any brand, from the gated stock build
