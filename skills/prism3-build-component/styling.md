@@ -224,6 +224,7 @@ above; `lint-skills` fails if a row is missing or disagrees with the manifest. A
 | `buttonTextHover` | value | Fill only keys the text button's overlay token on hover and pressed; the overlay slot and the states are the same under both options |
 | `buttonBorderWeight` | value | an outline button's edge binds `border-width.thick` instead of `border-width.hairline`; the stroke and its color tokens are the same under both options |
 | `buttonMinWidthMultiplier` | value |  |
+| `componentSizes` | structural | a size turned off builds no member of that component and leaves the brand's component docs; a component that nests a kept size still finds it |
 | `baseMd` | value |  |
 | `typography.typeScale` | value |  |
 | `typography.families` | value |  |
