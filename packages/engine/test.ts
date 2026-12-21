@@ -53230,6 +53230,54 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!/meets WCAG 2\.4\.13/.test(figmaSrc), '#4531 figma-description.ts does not say the focus ring "meets WCAG 2.4.13" (AAA, stated as intent)');
 }
 
+// #1758 No truncation unless the full text is reachable. Every sentence in a def's strings that says `truncat` or
+// `ellipsis` carries a reachability or negation clause, or sits in a `docs.dont` line, or its def is admitted below.
+// The admitted list is typed here, not derived from the defs (docs/34): a derived list would admit whatever it was
+// asked to check.
+{
+  const ADMITTED_TRUNCATION: Record<string, string> = {
+    'breadcrumb-item': 'current-page label stops at a max width with an ellipsis; held for the owner (#5078, approved 2026-12-07)',
+    'breadcrumbs': 'same current-page rule, stated on the trail (#5078)',
+    'pagination': 'the ellipsis is the gap glyph between page numbers, not cut-off text',
+    'pagination-item': 'the ellipsis is the gap glyph between page numbers, not cut-off text',
+    'textarea': 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text',
+    'spinner': 'a text ellipsis as a low-frequency loading indicator, not cut-off text',
+    'menu-item': 'a trailing "…" on a label that opens a follow-up step, not cut-off text',
+  };
+  const TRUNC = /truncat|ellipsis/i;
+  const CLAUSE = /\b(never|rather than|no ellipsis|without|wraps?|scrolls?|reachable)\b/i;
+  const hitsOf = (id: string, v: unknown, inDont: boolean, out: string[], clear: { n: number }): void => {
+    if (typeof v === 'string') {
+      for (const sentence of v.split(/(?<=[.;!?])\s+/)) {
+        if (!TRUNC.test(sentence)) continue;
+        if (inDont || CLAUSE.test(sentence)) clear.n++;
+        else out.push(`${id}: "${sentence.slice(0, 70)}"`);
+      }
+    } else if (Array.isArray(v)) v.forEach((x) => hitsOf(id, x, inDont, out, clear));
+    else if (v && typeof v === 'object') for (const [k, c] of Object.entries(v as Record<string, unknown>)) hitsOf(id, c, inDont || k === 'dont', out, clear);
+  };
+  const scanId = (id: string, def: unknown): { hits: string[]; clear: number } => {
+    const hits: string[] = []; const clear = { n: 0 };
+    hitsOf(id, def, false, hits, clear);
+    return { hits, clear: clear.n };
+  };
+  ok(scanId('x', { note: 'The label truncates with an ellipsis.' }).hits.length === 1, '#1758 planted: "truncates with an ellipsis" is refused');
+  ok(scanId('x', { note: 'The label wraps rather than truncating.' }).hits.length === 0, '#1758 planted: "wraps rather than truncating" is accepted');
+  ok(scanId('x', { docs: { dont: ['Truncate a label with an ellipsis'] } }).hits.length === 0, '#1758 planted: a docs.dont prohibition is accepted');
+  const unadmitted: string[] = []; let clearSeen = 0;
+  const admittedWithHit = new Set<string>();
+  for (const d of componentDefs) {
+    const { hits, clear } = scanId(d.id, d);
+    clearSeen += clear;
+    if (hits.length && ADMITTED_TRUNCATION[d.id]) admittedWithHit.add(d.id);
+    else if (hits.length) unadmitted.push(...hits);
+  }
+  ok(unadmitted.length === 0, `#1758 no def says truncat/ellipsis without a reachability clause (${unadmitted.length}: ${unadmitted.slice(0, 3).join('; ')})`);
+  const staleAdmissions = Object.keys(ADMITTED_TRUNCATION).filter((id) => !admittedWithHit.has(id));
+  ok(staleAdmissions.length === 0, `#1758 every admitted def still has a hit, so no admission outlives its reason (${staleAdmissions.join(', ')})`);
+  ok(clearSeen >= 50, `#1758 the truncation scan read real sentences (${clearSeen} with a clause)`);
+}
+
 // #4530 / #4533 / #4534 / #4535 (prose accuracy, owner-approved DRAFT wording). Every expectation below is typed here, not read
 // from a def, so a def cannot change its own check (docs/34). `has` must appear in the def's whole serialized text and `lacks` must
 // not. Mutation: put any old string back (e.g. "easily confused" in switch-row.ts) or drop a new one → the named line fails.
