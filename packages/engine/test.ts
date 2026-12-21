@@ -39616,6 +39616,35 @@ arm: {
   }
 }
 
+// #4444 — the props vocabulary report finds a planted discordance. EXPECTED SIDE: typed by hand below, never read back
+// from the builder (docs/34): the fixture defs declare `tone` with two value lists and the synonym pair `label`/`text`
+// in two components, and the answers are written out here. The builder is the real `propsVocabulary` the report uses.
+{
+  const ear = await import('./emit-analysis-reports') as Record<string, unknown>;
+  type Voc = { props: Record<string, { components: { id: string; type: string }[]; types: string[]; valueSets: { values: string[]; components: string[] }[] }>; findings: { kind: string; subject: string; components: string[] }[] };
+  const build = ear.propsVocabulary as ((l: unknown[], s?: (readonly [string, string])[]) => Voc) | undefined;
+  ok(typeof build === 'function', '#4444: emit-analysis-reports exports propsVocabulary');
+  if (typeof build === 'function') {
+    const fx = (id: string, props: { name: string; type: string; values?: string[] }[]) => ({ id, name: id, props: props.map((p) => ({ description: 'x', ...p })) });
+    const defsFx = [
+      fx('fx-a', [{ name: 'tone', type: 'enum', values: ['neutral', 'danger'] }, { name: 'label', type: 'string' }]),
+      fx('fx-b', [{ name: 'tone', type: 'enum', values: ['neutral', 'warning'] }, { name: 'text', type: 'string' }]),
+      fx('fx-c', [{ name: 'tone', type: 'enum', values: ['danger', 'neutral'] }]),
+    ];
+    const v = build(defsFx, [['label', 'text'], ['title', 'heading']]);
+    const tone = v.props.tone;
+    ok(tone && tone.valueSets.length === 2, `#4444: one name over two value lists is two value sets (got ${tone?.valueSets.length})`);
+    ok(JSON.stringify(tone?.valueSets) === JSON.stringify([{ values: ['danger', 'neutral'], components: ['fx-a', 'fx-c'] }, { values: ['neutral', 'warning'], components: ['fx-b'] }]),
+      `#4444: the value sets group components by list, order ignored (got ${JSON.stringify(tone?.valueSets)})`);
+    const kinds = v.findings.map((f) => `${f.kind}|${f.subject}|${f.components.join(',')}`).sort();
+    const want = ['synonyms|label and text|fx-a,fx-b', 'value sets|prop tone|fx-a,fx-b,fx-c'];
+    ok(JSON.stringify(kinds) === JSON.stringify(want), `#4444: the planted discordance and the planted synonym pair are the only findings (got ${JSON.stringify(kinds)})`);
+    // A pair with one name unused is silent, and a name with one value list is not a discordance.
+    const calm = build([fx('fx-a', [{ name: 'tone', type: 'enum', values: ['a', 'b'] }]), fx('fx-b', [{ name: 'tone', type: 'enum', values: ['b', 'a'] }])], [['title', 'heading']]);
+    ok(calm.findings.length === 0, `#4444: the same value list in another order, and an unused synonym pair, report nothing (got ${calm.findings.length})`);
+  }
+}
+
 // #4229 — `keysNotDrawn` probes every shared key of a def in ONE projection, not one projection per key. That is the
 // per-key answer only while no projection rule compares two keys' refs, so the two paths are compared here, over every
 // def whose answer is not empty and small enough to probe per key in a test, and over `banner`, whose projection reads
