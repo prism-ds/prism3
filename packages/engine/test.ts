@@ -19428,6 +19428,13 @@ arm: {
   const refsOnly = await runEval(tree, 'prism', async () => pairsJson, { tasks: [{ name: 'card', brief: 'x' }] });
   ok(refsOnly.complianceAggregate === undefined, 'eval-run: no theme → refs-only, no compliance scoring (back-compat)');
 
+  // #5275: a pair written as CSS custom properties reads against the tree, per task and in the aggregate.
+  const cssJson = '{"card": {"refs": [], "pairs": [{"fg":"var(--prism-color-text-primary)","bg":"var(--prism-color-background-primary)","kind":"text"}]}}';
+  const cssRun = await runEval(tree, 'prism', async () => cssJson, { theme, tasks: [{ name: 'card', brief: 'x' }] });
+  const read = (c?: { checked: number; unresolved: string[] }) => !!c && c.checked > 0 && c.unresolved.length === 0;
+  ok(read(cssRun.complianceByTask?.card), 'eval-run #5275: a CSS-spelled pair is resolved in the per-task compliance');
+  ok(read(cssRun.complianceAggregate), 'eval-run #5275: a CSS-spelled pair is resolved in the aggregate compliance');
+
   // guidance arm (the .ai.json metadata differential): the prompt carries when_to_use/avoid_when so the
   // agent can skip contrast checks the raw names can't convey (decorative border / disabled label).
   const guided = buildPrompt(SAMPLE_TASKS, ['color.border.primary'], true, 'border.primary — decorative hairline; avoid_when: NOT a 3:1 target');
