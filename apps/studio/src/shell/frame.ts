@@ -449,7 +449,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   // #3011 (Q121 A): plugin only. The studio runs no write, so it mounts none.
   // #2069, #3524: Report a problem opens from the rail's foot, beside Help, on both hosts since S4, in its own layer.
   const report = opts.report ? mountReport(opts.report, cleanups) : null;
-  const activity = opts.activity ? mountActivity({ lend: opts.activity }, cleanups) : null;
+  const activity = PRISM3_HOST === 'figma' && opts.activity ? mountActivity({ lend: opts.activity }, cleanups) : null;
   // Q731 (the owner, 2026-10-26): the Agent tile's slot sits on the plugin's top bar, where Minimize was; Minimize's is at
   // the rail's foot, where Agent was.
   const agent = host === 'figma' ? hook(h('div', 'p3-agent-slot'), 'bar-agent') : null;
@@ -477,8 +477,8 @@ export const mountFrame = (app: HTMLElement, opts: {
   // #2909: the rail and what it and the reduced bar hold, on both hosts since Q2909.9 A. Minimize's slot sits at the
   // plugin's rail foot (Q731), and the plugin's entry fills it; Update file is the plugin's too. The web has neither (Q2909.9 A).
   const minimize = host === 'figma' ? hook(h('div', 'p3-agent-slot p3-min-slot'), 'rail-minimize') : null;
-  const update = opts.updateFile ? mountUpdateFile(opts.updateFile, cleanups, activity, opts.status?.read ?? null) : null;
-  const collisions = opts.collisions ? mountCollisions(opts.collisions, cleanups) : null;
+  const update = PRISM3_HOST === 'figma' && opts.updateFile ? mountUpdateFile(opts.updateFile, cleanups, activity, opts.status?.read ?? null) : null;
+  const collisions = PRISM3_HOST === 'figma' && opts.collisions ? mountCollisions(opts.collisions, cleanups) : null;
   const exportPage = hook(h('div', 'p3-export-host'), 'export-host');
   /** #5095 S2: the token a Color › Contrast link asked for, read once as the Tokens area mounts. */
   let tokenTarget: string | null = null;
@@ -687,7 +687,7 @@ export const mountFrame = (app: HTMLElement, opts: {
       // as the area is left.
       if (menuFor === 'export' && opts.bar.read().exportOpen) opts.bar.act.closeExport();
       menuFor = want;
-      if (want === 'documentation' && opts.documentation) {
+      if (want === 'documentation' && PRISM3_HOST === 'figma' && opts.documentation) {
         menuCleanups = [];
         mountDocumentation(menuPage, opts.documentation, () => root.dataset.w === 'narrow', menuCleanups);
       } else if (want === 'export' && exportPage) {

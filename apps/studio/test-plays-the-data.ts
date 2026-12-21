@@ -347,12 +347,12 @@ const chooseMode = async (page: Page, mode: string): Promise<void> => {
   const sel = page.locator('[data-p3="mode-select"]');
   if (await sel.isVisible()) await hooks.selectOption(sel, mode);
   else {
-    // #5291: with an added brand the segments are the chosen brand's appearances; choose the brand that has the mode first.
+    // #5291, #5345 step 4: with an added brand the segments are the picked brand's appearances; pick the brand that has the mode
+    // first, in the top bar's menu (the head holds no brand select).
     const seg = page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`);
-    const brandSel = page.locator('[data-p3="mode-brand"]');
-    if (!(await seg.count()) && await brandSel.isVisible()) {
-      const brand = await page.evaluate((m) => [...document.querySelectorAll<HTMLOptionElement>('[data-p3="mode-brand"] option')].find((o) => (o.dataset.modes ?? '').split(' ').includes(m))?.value ?? '', mode);
-      await hooks.selectOption(brandSel, brand);
+    if (!(await seg.count()) && await page.locator('[data-p3="brand-switcher"]').count()) {
+      await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+      await hooks.click(page.locator(`[data-p3="brand-menu-brand"][data-brand="${mode.startsWith('brand-b-') ? 'Brand B' : 'Prism3'}"]`));
       await seg.waitFor({ timeout: 5000 });
     }
     await hooks.click(seg);
@@ -568,8 +568,7 @@ try {
         const sel = document.querySelector<HTMLSelectElement>('[data-p3="mode-select"]');
         const fromSel = sel ? [...sel.options].map((o) => o.value) : [];
         const fromRadios = [...document.querySelectorAll<HTMLElement>('[data-p3="mode-option"]')].map((r) => r.dataset.mode ?? '');
-        const fromBrands = [...document.querySelectorAll<HTMLOptionElement>('[data-p3="mode-brand"] option')].flatMap((o) => (o.dataset.modes ?? '').split(' '));
-        return [...new Set([...fromSel, ...fromBrands, ...fromRadios])].filter(Boolean);
+        return [...new Set([...fromSel, ...fromRadios])].filter(Boolean);
       });
       ok(modes.length >= 2, `${b.label}: the preview offers ${modes.length} modes (${modes.join(', ')})`);
       const pressed = new Set<string>();
