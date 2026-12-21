@@ -21135,7 +21135,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       ok(askedSets.length >= 1 && askedSets.every((m) => canon(m.input) === canon(PANEL_BRAND)) && asked.every((m) => canon(m.input) === canon(PANEL_BRAND)),
         `${where}: Q699 A: the checklist's due read and its check each send the brand the panel holds (${askedSets.length} file-sets-request; ${[...askedSets, ...asked].map((m) => wireDiff(m.input, PANEL_BRAND)).join(', ')})`);
       const sets = [
-        { def: 'button', hash: 'hb', members: 648, update: 12, add: 0, drop: 0, handEdited: 2, noBaseline: 0, blocked: false, upToDate: false, breaks: '1 change affects files that use this library: 1 layer removed, which breaks those files: overrides on it are lost.',
+        { def: 'button', hash: 'hb', members: 648, update: 12, add: 0, drop: 0, handEdited: 2, noBaseline: 0, blocked: false, upToDate: false, rebuilds: 'content/label (2 variants) · Rebuilt with a new id: overrides on placed instances may reset.', breaks: '1 change affects files that use this library: 1 layer removed, which breaks those files: overrides on it are lost.',
           changes: { count: 1, lines: ['Button · content/check · removed from 12 variants — breaks files that use this library: overrides on it are lost.'], kinds: { breaks: 1, retired: 0, leaves: 0 } } },
         { def: 'select', hash: 'hs', members: 30, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: true },
       ];
@@ -21186,6 +21186,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         rows: [...document.querySelectorAll('[data-p3="update-due-row"], [data-p3="update-left-row"]:not([data-id="setup"], [data-id="theme"], [data-id="panels"], [data-id="guides"])')].map((b) => ({ id: b.dataset.id, on: (b.getAttribute('data-p3') === 'update-due-row' ? 'true' : 'false'), why: b.querySelector('[data-p3="update-set-due"]')?.textContent ?? null, badge: b.querySelector('[data-p3="update-hand-badge"]')?.textContent ?? null })),
         lines: [...document.querySelectorAll('[data-p3="update-set-check"]')].map((n) => n.textContent),
         breaks: [...document.querySelectorAll('[data-p3="update-set-breaks"]')].map((n) => [n.closest('.p3-upd-qrow')?.dataset.id ?? null, n.textContent]),
+        rebuilds: [...document.querySelectorAll('[data-p3="update-set-rebuilds"]')].map((n) => [n.closest('.p3-upd-qrow')?.dataset.id ?? null, n.textContent]),
         // #5252 (the owner, 2026-12-10): the hand-edits choice is Button's own select, in its row; the foot holds none.
         hand: (() => { const sl = document.querySelector('[data-p3="update-due-row"][data-id="button"] [data-p3="update-hand-choice"]');
           return sl ? { tag: sl.tagName.toLowerCase(), value: sl.value, options: [...sl.options].map((o) => [o.value, o.textContent]), name: sl.getAttribute('aria-label'),
@@ -21199,6 +21200,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         `${where}: Q2909.8 A, #5198 slice 1, #5252: the due sets are listed, checked; Select with its status word on the right, Button with the "Hand-edited" badge in its place (${JSON.stringify(ck.rows)})`);
       ok(ck.lines[0] === '12 of 648 members change · 2 edited by hand' && ck.lines[1] === 'No member changes', `${where}: Q2909.8 A: each due set says what the check found (${JSON.stringify(ck.lines)})`);
       ok(JSON.stringify(ck.breaks) === JSON.stringify([['button', '1 change affects files that use this library: 1 layer removed, which breaks those files: overrides on it are lost.']]), `${where}: #2831: a published set's consumer-breaking line sits under its row, and only under it (${JSON.stringify(ck.breaks)})`);
+      // #5466 (owner decision C). (mutation: the row's rebuild line dropped → this arm)
+      ok(JSON.stringify(ck.rebuilds) === JSON.stringify([['button', 'content/label (2 variants) · Rebuilt with a new id: overrides on placed instances may reset.']]), `${where}: #5466: the layers an update rebuilds with a new id are named under their set's row, and only under it (${JSON.stringify(ck.rebuilds)})`);
       ok(ck.hand?.value === 'keep', `${where}: Q2909.8 A: the update keeps hand edits by default (${JSON.stringify(ck.hand)})`);
       // #3711 (Q-UF2 A): the change the update passes on to files that use the library is named in a callout directly
       // above the button, and the button carries the count. Since #3712 (Q-UD2) the callout is the foot's last message

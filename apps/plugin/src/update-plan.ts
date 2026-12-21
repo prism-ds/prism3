@@ -242,6 +242,11 @@ export type SetPreview = {
    *  on: one with a layer added or removed by hand, or one that would need replacing itself, is skipped whole, so nothing
    *  on it is replaced. The member itself (path `.`) is not here. Absent when none. Never capped: `breakingOf` counts it. */
   replacedLayers?: { member: string; path: string; reason: string }[];
+  /** #5466 (owner decision C) — each layer the update rebuilds with a new id, by its path in the file, with how many members
+   *  it rebuilds it on: one it replaces for a type change, and one it removes whose name the plan builds again at another
+   *  path (`rebuiltIn`). A layer it moves keeps its id, and one it only removes is not built again: neither is here. The
+   *  same members as `replacedLayers`. Absent when none. */
+  rebuiltLayers?: { path: string; members: number }[];
   blockers: string[];
   /** #3421 — every blocker is a variable or a text or effect style the plans name that the file lacks: what the brand's
    *  Theme writes. Update file runs Theme first, so it checks such a set again after Theme and updates it in the same run.
@@ -364,15 +369,35 @@ const keyOf = (pairs: readonly (readonly [string, string])[]): string =>
 /** Children the host has and the plan does not, walked by name, each as a path relative to the member.
  *  A GLYPH's contents are not walked: they are what Figma's SVG importer made of `glyphSvg`, unnamed and
  *  never in the plan, so every glyph would otherwise read as carrying children the update must remove. */
-const extraChildren = (plan: AnatomyPlan['root'], node: SnapNode, path: string, out: string[]): void => {
+const extraChildren = (plan: AnatomyPlan['root'], node: SnapNode, path: string, out: { path: string; layer: SnapNode }[]): void => {
   if (plan.type === 'GLYPH') return;
   const planned = new Map((plan.children ?? []).map((c) => [c.name, c] as const));
   for (const k of node.children ?? []) {
     const p = path === '.' ? k.name : `${path}/${k.name}`;
     const cp = planned.get(k.name);
-    if (!cp) out.push(p);
+    if (!cp) out.push({ path: p, layer: k });
     else extraChildren(cp, k, p, out);
   }
+};
+
+/** #5466 — the names of the plan's parts an update builds fresh: each the file has no node for at its place, everything
+ *  under it included, but one a move lands there (`landed`), which keeps its node. A part of another type is a
+ *  replacement, listed on its own, so nothing under it is read. */
+const freshParts = (plan: AnatomyPlan['root'], node: SnapNode | undefined, path: string, landed: ReadonlySet<string>, out: Set<string>): void => {
+  for (const c of plan.children ?? []) {
+    const p = path === '.' ? c.name : `${path}/${c.name}`;
+    if (landed.has(p)) continue;
+    const k = node?.children?.find((x) => x.name === c.name);
+    if (!k) out.add(c.name);
+    if (!k || fits(c, k)) freshParts(c, k, p, landed, out);
+  }
+};
+/** #5466 — in a layer the update removes, the topmost layers whose part it builds again elsewhere (`freshParts`): rebuilt
+ *  with a new id. One moved out of it first (`movedFrom`) keeps its id. An instance's own layers are its main's. */
+const rebuiltIn = (node: SnapNode, path: string, fresh: ReadonlySet<string>, movedFrom: ReadonlySet<string>, out: string[]): void => {
+  if (movedFrom.has(path)) return;
+  if (fresh.has(node.name)) { out.push(path); return; }
+  if (node.type !== 'INSTANCE') for (const k of node.children ?? []) rebuiltIn(k, `${path}/${k.name}`, fresh, movedFrom, out);
 };
 
 /** The field a move into a new frame is listed under (#2595). DRAFT wording. */
@@ -724,6 +749,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const states: SetPreview['states'] = [];
   const removedLayers = new Map<string, number>();
   const replacedLayers: { member: string; path: string; reason: string }[] = [];
+  const rebuiltLayers = new Map<string, number>();
   const plannedRx = reactionMap(plans.map((p) => planComponentName(p)), plans[0]?.pressState);
   for (const l of matched) {
     const plan = planned.get(l.target)!;
@@ -848,9 +874,19 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // too) and each it replaces for a type change. A hand edit at or under one is not kept by path: the fresh node
     // is built at another path or as another node, and the old one, edit and all, is removed.
     const rebuilt: string[] = replacements.filter((r) => r.member === m.name && r.path !== '.').map((r) => r.path);
-    const extras: string[] = [];
-    extraChildren(plan.root, snap, '.', extras);
-    for (const mv of moves) extraChildren(mv.plan, mv.host, mv.to, extras);
+    const extraNodes: { path: string; layer: SnapNode }[] = [];
+    extraChildren(plan.root, snap, '.', extraNodes);
+    for (const mv of moves) extraChildren(mv.plan, mv.host, mv.to, extraNodes);
+    const extras = extraNodes.map((x) => x.path);
+    // #5466 (owner decision C): the layers this member gets back with a new id. One that would need replacing itself is
+    // refused whole, and one with a layer added or removed by hand is skipped whole, so nothing on either is rebuilt.
+    if (!structural && !replacements.some((r) => r.member === m.name && r.path === '.')) {
+      const fresh = new Set<string>(), again = [...rebuilt];
+      freshParts(plan.root, snap, '.', landed, fresh);
+      for (const mv of moves) freshParts(mv.plan, mv.host, mv.to, landed, fresh);
+      for (const x of extraNodes) rebuiltIn(x.layer, x.path, fresh, movedFrom, again);
+      for (const path of new Set(again)) rebuiltLayers.set(path, (rebuiltLayers.get(path) ?? 0) + 1);
+    }
     for (const part of extras.filter((x) => !movedFrom.has(x))) {
       rebuilt.push(part);
       const parent = part.includes('/') ? part.slice(0, part.lastIndexOf('/')) : '.';
@@ -1018,6 +1054,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     ...(removedLayers.size ? { removedLayers: [...removedLayers].map(([path, members]) => ({ path, members })) } : {}),
     // A member that would need replacing itself is refused whole, so none of its layers is replaced either.
     ...(acted.length ? { replacedLayers: acted } : {}),
+    ...(rebuiltLayers.size ? { rebuiltLayers: [...rebuiltLayers].map(([path, members]) => ({ path, members })) } : {}),
     needsChoice,
     ...(adoptClears.length ? { adoptClears } : {}),
     ...(Object.keys(truncated).length ? { truncated } : {}),
@@ -1128,9 +1165,9 @@ export const differencesOf = (plan: AnatomyPlan, m: HostMember, ports: ReadPorts
   const out: Difference[] = diffAnatomy([plan], [m.snap as unknown as HostNode], () => m.name, ports)
     .filter((d) => d.field !== 'member')
     .map((d) => ({ part: rel(d.path), field: d.field, plan: d.expected, file: d.actual }));
-  const extras: string[] = [];
+  const extras: { path: string; layer: SnapNode }[] = [];
   extraChildren(plan.root, m.snap, '.', extras);
-  for (const part of extras) out.push({ part, field: 'children', plan: 'absent', file: 'present' });
+  for (const { path: part } of extras) out.push({ part, field: 'children', plan: 'absent', file: 'present' });
   const dropped: { part: string; file: string }[] = [];
   droppedFills(plan.root, m.snap, '.', ports, dropped);
   for (const { part, file } of dropped) out.push({ part, field: 'fill', plan: 'none', file });
@@ -2117,6 +2154,7 @@ export const checkedSetOf = (p: SetPreview, def: string): CheckedSet => ({
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.
   ...(p.blockers.length ? { reasons: [...p.blockers] } : {}),
   ...(p.breaking?.length ? { breaks: breakingSummary(p.breaking, p.set) } : {}),
+  ...(rebuiltLine(p) ? { rebuilds: rebuiltLine(p) } : {}),
   // #3711 (Q-UF2 A): each of those changes named, for the callout above Update file's button, and how many in all.
   ...(p.breaking?.length ? { changes: { count: p.breaking.length, lines: consumerLines(p.set, p.breaking), kinds: changeKinds(p.breaking) } } : {}),
 });
@@ -2144,6 +2182,16 @@ const namedLines = (where: string, list: { part: string; field: string; plan: st
   ...list.slice(0, DIFFERENCE_LINES).map((d) => differenceLine(where, d, d.members)),
   ...(list.length > DIFFERENCE_LINES ? [`${where}: ${list.length - DIFFERENCE_LINES} more differences not listed.`] : []),
 ];
+
+/** #5466 (owner decision C): the layers an update rebuilds with a new id, named on one line, for the check's lines and the
+ *  set's row in Update file. Empty when there are none, or the update refuses the set. DRAFT: the sentence is the
+ *  owner's, 2026-12-21; the layer list before it is held for the owner. */
+export const rebuiltLine = (p: Pick<SetPreview, 'rebuiltLayers' | 'blockers'>): string => {
+  const l = p.rebuiltLayers;
+  if (!l || p.blockers.length) return '';
+  const more = l.length - DIFFERENCE_LINES;
+  return `${l.slice(0, DIFFERENCE_LINES).map((x) => `${x.path} (${n(x.members, 'variant')})`).join(', ')}${more > 0 ? ` and ${n(more, 'more layer')}` : ''} · Rebuilt with a new id: overrides on placed instances may reset.`;
+};
 
 /** DRAFT wording for the owner (#2803, Q379 A): the furniture an update draws, in the line's "N to …" form, and as done.
  *  What is left over to clear is named only when nothing is drawn: a redraw clears the old instances anyway. */
@@ -2359,6 +2407,8 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
     // the file's. `changes` is grouped by part, field and both values, so one engine change over 432 members is one
     // line. A bare re-apply (no field moved) is not a difference and is left to the set's own line.
     ...r.sets.flatMap((p) => [previewLine(p), ...namedLines(p.set, p.changes.filter((c) => c.field !== 'stamp').map((c) => ({ part: c.part, field: c.field, plan: c.to, file: c.from, members: c.members }))),
+      // #5466: the layers rebuilt with a new id, named.
+      ...(rebuiltLine(p) ? [`${p.set} · ${rebuiltLine(p)}`] : []),
       // #2649: the rows moving into the slot, every placed instance named with what moves and what can't carry over.
       ...(p.slotMigration && !p.blockers.length ? migrationLines(p.set, p.slotMigration) : []),
       // #3225: the slot text moving into its property, every carried instance named.

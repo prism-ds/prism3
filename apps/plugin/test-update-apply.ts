@@ -277,7 +277,11 @@
  *                  `content` frame keeps its key and id, the label and the control cell lifted out of it (#5466), and a
  *                  label edited by hand rebuilt instead. Switch.Row left `rows3153` and `rows3173` then. Mutations: the
  *                  row's justify back to start → `switch5435/structure`; `lifts` empty → `switch5435/kept`; its edit
- *                  rule at the new path → `switch5435/edited`.
+ *                  rule at the new path → `switch5435/edited`. The rebuild warning (#5466, owner decision C) is silent
+ *                  while every layer is lifted and names the edited label: `rebuiltIn` reading every layer as
+ *                  rebuilt → `switch5435/rebuild silent`; finding nothing → `switch5435/rebuild warned`.
+ *   rebuild/…      which layers warn: one replaced; never one only removed, one lifted or removed beside another of its
+ *                  name, nor any on a member or set the update refuses.
  *   noop/…         a set already current: no version, no write.
  *   order/…        nested sets are updated first.
  *   views/…        the hand-edit pass's reads the Update check reuses (#3313) are all dropped on a style change, and on
@@ -6408,6 +6412,10 @@ section('switch row — a set built before #5435 (owner decision A) takes the sp
   const removedUnder = p.changes.filter((c) => /^content\//.test(c.part) && /removed/.test(c.to));
   ok(JSON.stringify(liftLines) === JSON.stringify([['textStack', MEMBERS], ['.', MEMBERS]]) && !addedAt.length && !removedUnder.length,
     `switch5435/dry run lifts: the label moves into textStack and the control cell up to the member, on all ${MEMBERS}, none removed and added (${JSON.stringify(p.changes.map((c) => [c.part, c.field, c.to, c.members]))})`);
+  // NOTHING IS REBUILT HERE, SO NOTHING WARNS (#5466, owner decision C): every child of the removed frame is lifted, and
+  // the frame itself is removed for good. Mutation: every layer in a removed frame read as rebuilt → `switch5435/rebuild silent`.
+  ok(p.rebuiltLayers === undefined && !previewVerdict(pre).lines.some((l) => /Rebuilt with a new id/.test(l)) && !('rebuilds' in checkedSetOf(p, ROW)),
+    `switch5435/rebuild silent: with every layer lifted, the dry run warns of no rebuild, in its lines or on the set's row (${JSON.stringify(p.rebuiltLayers ?? null)})`);
   const shape = membersOf(w.set()).filter((m) => {
     const t = childNamed(m, 'textStack');
     return !(JSON.stringify(kids(m)) === '["textStack","controlCell"]' && m.counterAxisAlignItems === 'CENTER' && m.primaryAxisAlignItems === 'SPACE_BETWEEN'
@@ -6437,6 +6445,30 @@ section('switch row — a set built before #5435 (owner decision A) takes the sp
   const ep = ePre.sets[0];
   const eMoves = ['content/label', 'content/controlCell'].map((part) => ep.changes.find((c) => c.part === part && c.field === 'moves into')?.members);
   const eEdits = ep.handEdits.filter((h) => h.member === String(m0.name)).map((h) => h.path);
+  // A NAME IN TWO PLACES (#5466): which layer is rebuilt is read by where it is, not by its name alone. Both read the set
+  // before the write, its records left out so no edit keeps a label from lifting. (1) The plan also builds a second `label`,
+  // deeper in the new text column: the file's label still lifts, so nothing warns. (2) The file holds a second `label`
+  // deeper in the removed frame: it is only removed, since the plan's label is the one lifted. Mutations: `rebuiltIn`
+  // ignoring `movedFrom` → `rebuild/lifted beside a new twin`; `freshParts` ignoring `landed` → `rebuild/removed twin`.
+  const view = await readSetView(e.set() as never), ports = await hostPorts(e.host as unknown as UpdateHost);
+  const bare = { ...view, members: view.members.map((m) => ({ ...m, baseline: null })) };
+  const twinPlans = newPlans.map((q) => {
+    const c = JSON.parse(JSON.stringify(q)) as AnatomyPlan;
+    const stack = planChild(c.root, 'textStack') as unknown as { children: { name: string; children?: unknown[] }[] };
+    stack.children.push({ ...JSON.parse(JSON.stringify(stack)), name: 'inner', children: [JSON.parse(JSON.stringify(stack.children.find((x) => x.name === 'label')))] });
+    return c;
+  });
+  const lifted = (p: { changes: { part: string; field: string; members: number }[] }) => p.changes.find((c) => c.part === 'content/label' && c.field === 'moves into')?.members;
+  const twin = dryRunSet(ROW, twinPlans, bare as never, ports);
+  ok(lifted(twin) === MEMBERS && twin.rebuiltLayers === undefined, `rebuild/lifted beside a new twin: a label the update lifts is not warned of when the plan also builds another of its name (lifted on ${lifted(twin)}; ${JSON.stringify(twin.rebuiltLayers ?? null)})`);
+  const deep = { ...bare, members: bare.members.map((m) => {
+    const snap = JSON.parse(JSON.stringify(m.snap)) as { children: { name: string; children: { name: string }[] }[] };
+    const box = snap.children.find((k) => k.name === 'content')!;
+    box.children.push({ ...JSON.parse(JSON.stringify(box)), name: 'inner', children: [JSON.parse(JSON.stringify(box.children.find((k) => k.name === 'label')))] });
+    return { ...m, snap };
+  }) };
+  const gone = dryRunSet(ROW, newPlans, deep as never, ports);
+  ok(lifted(gone) === MEMBERS && gone.rebuiltLayers === undefined, `rebuild/removed twin: a second label deeper in the removed frame is removed, not rebuilt, when the first is the one lifted (lifted on ${lifted(gone)}; ${JSON.stringify(gone.rebuiltLayers ?? null)})`);
   await applyUpdate(e.host, e.api as any, [{ def: ROW, plans: newPlans }], previewHashOf(ePre), { choices: { handEdits: 'overwrite' } });
   const n0 = membersOf(e.set())[0];
   const nowLabel = childNamed(childNamed(n0, 'textStack'), 'label');
@@ -6445,6 +6477,15 @@ section('switch row — a set built before #5435 (owner decision A) takes the sp
     && !!nowLabel && String(nowLabel.id) !== String(oldLabel.id) && ![...idsUnder(n0).values()].includes(String(oldLabel.id))
     && String(childNamed(n0, 'controlCell')?.id) === String(oldCell.id) && JSON.stringify(others) === JSON.stringify(labelIds),
     `switch5435/edited: with content/label edited by hand, the dry run lifts that member's control cell but not its label, and the apply rebuilds the label and keeps the cell by id; the other ${MEMBERS - 1} lift both (edits ${JSON.stringify(eEdits)}; moves ${JSON.stringify(eMoves)}; label ${String(oldLabel.id)} → ${String(nowLabel?.id)}; cell ${String(oldCell.id)} → ${String(childNamed(n0, 'controlCell')?.id)}; others changed ${others.filter((id, i) => id !== labelIds[i]).length})`);
+
+  // THE WARNING (#5466, owner decision C): that one label is the only layer rebuilt, and the dry run said so before the
+  // write, naming the set and the layer, in its lines (Activity's and the agent's) and on the set's row. The sentence is the
+  // owner's, typed here. Mutation: `rebuiltIn` finding nothing → `switch5435/rebuild warned`.
+  const WARN = 'content/label (1 variant) · Rebuilt with a new id: overrides on placed instances may reset.';
+  const warned = previewVerdict(ePre).lines.filter((l) => /Rebuilt with a new id/.test(l));
+  ok(JSON.stringify(ep.rebuiltLayers) === JSON.stringify([{ path: 'content/label', members: 1 }]) && JSON.stringify(warned) === JSON.stringify([`${ep.set} · ${WARN}`])
+    && previewVerdict(ePre).summary.includes(WARN) && checkedSetOf(ep, ROW).rebuilds === WARN,
+    `switch5435/rebuild warned: the dry run names the one layer the apply rebuilds with a new id, in its lines and on the set's row (${JSON.stringify(ep.rebuiltLayers ?? null)}; ${warned.join(' | ') || 'no line'})`);
 
   // THE LIFT RULE ITSELF (#5466), on hand-built inputs whose answers are known in advance (docs/34). Each case is one
   // guard of `lifts`; dropping that guard fails its line by name.
@@ -7297,6 +7338,9 @@ section('published — on a set in a team library, what breaks consumer files is
     ok(checkedSetOf(p, TAG).breaks === LINE && !('breaks' in checkedSetOf(qp, TAG)),
       `published/checklist set: the checked set posted for the checklist carries the published set's line, and the unpublished set's none (${checkedSetOf(p, TAG).breaks} | ${checkedSetOf(qp, TAG).breaks})`);
     // #3711 (Q-UF2 A): the checked set also carries each change named and the count, for the callout before the run; the
+    // #5466 (owner decision C): a layer removed whose name the plan builds nowhere is not rebuilt, so it is named as
+    // removed and never warned of. Mutation: every removed layer read as rebuilt → `rebuild/removed only`.
+    ok(p.removedLayers?.length === 1 && p.rebuiltLayers === undefined, `rebuild/removed only: a layer the plan no longer names is removed, not warned of as rebuilt (${JSON.stringify(p.rebuiltLayers ?? null)})`);
     // unpublished set carries none. Literal. Mutation: `changes` dropped from `checkedSetOf` → `uf2/checked set`.
     ok(JSON.stringify(checkedSetOf(p, TAG).changes) === JSON.stringify({ count: 1, lines: [`${TAG} · ${CHECK} · removed from 15 variants — breaks files that use this library: overrides on it are lost. If checkGlyph is this layer renamed, declare the rename and the update renames it in place.`], kinds: { breaks: 1, retired: 0, leaves: 0 } })
       && !('changes' in checkedSetOf(qp, TAG)),
@@ -7343,6 +7387,11 @@ section('published — on a set in a team library, what breaks consumer files is
     ok(p.replacements.some((r) => r.member === String(edited.name)) && p.handEdits.some((h) => h.member === String(edited.name) && h.structural)
       && reps.length === 44 && !reps.some((r) => r.member === String(edited.name)),
       `published/replace skipped: a replacement on a member the update skips for a layer added by hand is not listed as breaking (${reps.length} listed; the skipped member ${reps.some((r) => r.member === String(edited.name)) ? 'listed' : 'not listed'})`);
+    // #5466 (owner decision C): a layer whose type changes is replaced, so it warns too, on the 44 members acted on.
+    // Mutation: replacements left out of `rebuiltLayers` → `rebuild/replaced`.
+    const said = previewVerdict({ sets: [p], missing: [], refused: [] }).lines.filter((l) => /Rebuilt with a new id/.test(l));
+    ok(JSON.stringify(said) === JSON.stringify([`${p.set} · content/leadingVisual (44 variants) · Rebuilt with a new id: overrides on placed instances may reset.`]), `rebuild/replaced: a layer replaced for a type change is warned of, on the 44 members the update acts on (${said.join(' | ') || 'no line'})`);
+    ok(!('rebuilds' in checkedSetOf({ ...p, blockers: ['x'] }, TAG)), 'rebuild/blocked: a set the update refuses carries no rebuild line, since nothing on it is rebuilt');
   }
   // A member that would need replacing ITSELF is refused whole, so its layers' replacements are not listed either. Its
   // root read as a text layer, in the view the dry run reads.
@@ -7358,6 +7407,8 @@ section('published — on a set in a team library, what breaks consumer files is
     ok(p.replacements.some((r) => r.member === self && r.path === '.') && p.replacements.some((r) => r.member === self && r.path !== '.')
       && reps.length === 44 && !reps.some((r) => r.member === self),
       `published/replace refused member: a member that would need replacing itself has none of its layers listed as breaking (${reps.length} listed; ${self} ${reps.some((r) => r.member === self) ? 'listed' : 'not listed'})`);
+    // #5466: nor is its layer warned of. Mutation: the refused-member guard on `rebuiltLayers` dropped → `rebuild/refused member`.
+    ok(JSON.stringify(p.rebuiltLayers) === JSON.stringify([{ path: 'content/leadingVisual', members: 44 }]), `rebuild/refused member: a member refused whole adds nothing to the rebuilt layers (${JSON.stringify(p.rebuiltLayers ?? null)})`);
   }
   // NEVER CAPPED. Text Field has 84 members; every layer under the member root changes type (a frame becomes a text
   // layer, anything else a frame), a replacement on each, more than `replacements` keeps (500). Every one is listed.
