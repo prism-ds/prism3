@@ -56,6 +56,7 @@ import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, ne
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
+import { unplacedMiss } from './style-guide';
 import { blockHeadersLines, placeBlockHeaders, type BlockHeaderApi, type BlockHeaderDue } from './page-header';
 import { readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type FurnitureOutcome } from './canvas-furniture';
 import { rerecordSpecPanels } from './spec-panel';
@@ -294,6 +295,9 @@ export type ApplyResult = {
   relocated?: PageMove[];
   /** #3171 — the style-guide tables moved to the page they are drawn on now. Absent when none. */
   relocatedTables?: TableMove[];
+  /** #5144 — the style-guide tables `relocateTables` could not place (`placeAt`, #5136), by name: each stays where it was.
+   *  Named in the verdict with the style-guide run's own wording (`unplacedMiss`). Absent when none. */
+  unplacedTables?: string[];
   emptied?: string[];
   /** #3172 — the block headers placed, or moved from a former page. Absent when none. */
   headers?: BlockHeaderDue[];
@@ -1296,6 +1300,7 @@ export const applyUpdate = async (
   if (retable) {
     const t = await relocateTables(host as unknown as Parameters<typeof relocateTables>[0]);
     if (t.moved.length) res.relocatedTables = t.moved;
+    if (t.unplaced.length) res.unplacedTables = t.unplaced;
   }
   // A MOVED BLOCK'S HEADER GOES WITH IT, and a block with none gets one (#3172), before any set is written: the header is
   // placed over the block where the move left it. Read again here, from the file as the move left it.
@@ -1657,6 +1662,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   if (reordered) lines.push(`Component pages: ${reordered} reordered (${r.reordered!.map(stripNestPrefix).join(', ')}).`);
   // #2989: the sets moved to their pages, and any page the move left empty, for the owner to delete by hand.
   if (relocated || tablesMoved) lines.push(pageMovesLine([...(r.relocated ?? []), ...(r.relocatedTables ?? [])], true));
+  // #5144 (DRAFT wording, pre-approved): a table the move could not place stays where it was, named as the style-guide run names it.
+  const notPlaced = unplacedMiss(r.unplacedTables ?? []);
+  if (notPlaced) { lines.push(`${notPlaced}.`); causes.push(cause('warn', null, CAUSE_WHAT.updated, [`${notPlaced}.`])); }
   lines.push(...blockHeadersLines(r.headers, true));
   if (r.emptied?.length) lines.push(emptiedLine(r.emptied));
   // #3170 Q3170.4 A (DRAFT wording): the stop the person asked for, and the sets it left as they were.
@@ -1727,6 +1735,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   }
   // #4954 review B2: a completed run with a set left to draw is not `ok`, as a run with a set to check is not (#3711):
   // its `⚠` headline reads as a warning, and the run goes on (`completed`).
-  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw;
-  return { ok, completed, headline: `${headline}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breakingClause(r.outcomes)}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written };
+  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw && !notPlaced;
+  // #5144: a table left unplaced is never a bare ✓: the mark turns ⚠ and the clause says how many.
+  const unplacedClause = notPlaced ? ` · ${n(r.unplacedTables!.length, 'table')} not placed` : '';
+  const headMark = notPlaced ? headline.replace(/^✓/u, '⚠') : headline;
+  return { ok, completed, headline: `${headMark}${unplacedClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breakingClause(r.outcomes)}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written };
 };
