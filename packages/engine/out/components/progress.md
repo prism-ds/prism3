@@ -13,7 +13,7 @@ Shows that system work is under way and, when the system can measure it, how far
 
 - **Purpose:** Show that system work is under way and, when it can be measured, how far along it is.
 - **Use when:** An upload, export or batch job that takes more than a few seconds: determinate when the amount is known, indeterminate when it is not. A ring when the space is small, measured or not, for a task that ends in complete or error.
-- **Avoid when:** The wait is short and inside a control (use Spinner), the content is loading for the first time (a placeholder in the layout's shape), the value is a static measurement such as storage used (a meter), it marks a user's place in a multi-step flow (use Steps).
+- **Avoid when:** The wait is short and inside a control (use Spinner), the content is loading for the first time (a placeholder in the layout's shape), the value is a static measurement such as storage used (a meter, not built yet), it marks a user's place in a multi-step flow (use Steps).
 
 ## Anatomy
 
@@ -67,7 +67,7 @@ Use Progress for system work that takes more than a few seconds: a determinate b
 - Fake a value. A bar that creeps toward the end and stops there breaks the contract; use an indeterminate bar
 - Put the label or the value inside the track
 - Use a ring for a short wait inside a control. That is a Spinner
-- Use Progress for a static measurement such as storage used. That is a meter
+- Use Progress for a static measurement such as storage used. That is a meter, which is not built yet
 - Use Progress for a user's place in a multi-step form. That is Steps
 - Show the outcome by color alone
 

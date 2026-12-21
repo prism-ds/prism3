@@ -33,7 +33,7 @@ export const breadcrumbSeparator: ComponentDef = {
   tileGlyph: TILE_GLYPHS['breadcrumb-separator'],
   summary: 'The mark between two breadcrumb steps: a chevron or a slash, in the secondary icon color.',
   description:
-    'The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the secondary icon color, and decorative: it is never read aloud or focused.',
+    'The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the secondary icon color, and decorative: it is never read aloud or focused. It is left out of the published library, so it cannot be placed from the library.',
 
   props: [
     { name: 'type', type: "enum: 'chevron' | 'slash'", values: ['chevron', 'slash'], default: 'chevron', required: false, description: 'chevron: a chevron pointing toward the current page. slash: a forward slash. Set by the Breadcrumbs it sits in, for every step at once.' },

@@ -30,7 +30,7 @@ Shown on the default member: provider `apple`, style `black`, size `medium`.
 | --- | --- | --- | --- |
 | `provider` | `apple`, `google`, `facebook` | once, when authored | Which account the button signs in with. The button calls that provider's own sign-in, which needs the provider's script on the page. |
 | `style` | `black`, `white`, `outline`, `light`, `dark`, `neutral`, `blue` | once, when authored | The provider's color style, from its own list: Apple black, white, outline; Google light, dark, neutral; Facebook blue, white. Unset, the first in the provider's list. A style another provider uses is refused. |
-| `size` | `medium`, `small`, `large` | once, when authored | The height: 36, 44 or 56px. Give every sign-in button in a group the same size. |
+| `size` | `medium`, `small`, `large` | once, when authored | The height: 36, 44 or 56px at the default density. Give every sign-in button in a group the same size. |
 
 ### States
 
@@ -99,7 +99,7 @@ Pick one wording from the provider's list and use it on every button in the stac
 | --- | --- | --- | --- | --- |
 | `provider` | enum: 'apple' \| 'google' \| 'facebook' | — | yes | Which account the button signs in with. The button calls that provider's own sign-in, which needs the provider's script on the page. |
 | `style` | enum: 'black' \| 'white' \| 'outline' \| 'light' \| 'dark' \| 'neutral' \| 'blue' | — | no | The provider's color style, from its own list: Apple black, white, outline; Google light, dark, neutral; Facebook blue, white. Unset, the first in the provider's list. A style another provider uses is refused. |
-| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The height: 36, 44 or 56px. Give every sign-in button in a group the same size. |
+| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The height: 36, 44 or 56px at the default density. Give every sign-in button in a group the same size. |
 | `wording` | string | `continue` | no | The provider's wording, from its own list, translated by the app: Apple continue, sign-in, sign-up; Google continue, sign-in, sign-up; Facebook continue, login. The provider's name is never translated. A wording the provider does not offer is refused. |
 | `fullWidth` | boolean | `false` | no | Fill the column instead of hugging the label. The button never drops under 140px wide. |
 | `onClick` | (event: MouseEvent) => void | — | no | Called before the provider's sign-in starts, for analytics or to set isPending. The sign-in itself is the provider's. Not called while isPending or disabled. |
