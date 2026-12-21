@@ -4522,10 +4522,10 @@ section('page — an update re-spaces the sets Prism3 built on a page as a new b
   const wider = await movesOf();
   ok(JSON.stringify(wider) === JSON.stringify([null, null, null]),
     `page/wider: sets a designer spaced wider than a fresh build (600 apart) stay exactly where they are (${JSON.stringify(wider)})`);
-  // A second row: button-neutral below the first row (its top under the first row's 3480), its x inside button's span.
+  // A second row: button-neutral below the first row (its top under the first row's 4984, 3480 before #1758's hug), its x inside button's span.
   // It has no Prism3 set to its left in its own row, so it stays; button-destructive, 100 from button, still moves.
   // Mutation: the left neighbour taken from any row, not the set's own → this.
-  sets[1].x = 780 + 100; sets[2].x = 300; sets[2].y = 4000;
+  sets[1].x = 780 + 100; sets[2].x = 300; sets[2].y = 8000;
   const rows = await movesOf();
   ok(JSON.stringify(rows) === JSON.stringify([null, { x: 940, y: 0 }, null]),
     `page/second row: a set in a second row below the first stays where it is, never lifted into the first; the too-close set in the first row still moves (${JSON.stringify(rows)})`);

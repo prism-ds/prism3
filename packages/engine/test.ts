@@ -20993,6 +20993,55 @@ arm: {
       ok(floors(2.5) === '96/112/144', `#1667 min width: ref-legacy at 2.5 is 96/112/144 — Ref Legacy's 142 rounded to the grid (got ${floors(2.5)})`);
     }
 
+    // (1b) #1758 — ONE LINE HUGS TO THE OLD HEIGHT. The four text buttons hug above a bound `minHeight` instead of fixing
+    // their height, so a one-line button keeps its height only while everything it stacks fits under the floor: block padding
+    // x 2, the border (in layout since #4599), and the taller of the label's line box and an icon. FLOOR_PX is the height
+    // ladder typed here, not read off `componentSizes`; the padding, icon and text style are the plan's, and the line box is
+    // the brand's emitted `type.label.{rung}.line-box`. Every brand x density x border weight x member. The mode runs the
+    // brand's own density: a mode set denser than its brand keeps the brand's padding (docs/28 §5.4.3) and is not covered.
+    // MUTATION: `size.small.padding-y` to space.150 in `BUTTON_SPACING` fails every def's row at small, by name.
+    {
+      const FLOOR_PX: Record<string, Record<string, number>> = {
+        compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 },
+      };
+      const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
+      const ICON_PX: Record<string, number> = { 'icon/size/xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 };
+      const BORDER_PX = { hairline: 1, thick: 2 } as const;
+      const spacePx = new Map(spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px]));
+      const lineBoxes = BL_BRANDS.map(([bid, t]) => {
+        const tr = buildTree(t).tree as any;
+        const label = tr[Object.keys(tr)[0]!].type.label;
+        return [bid, (style: string | undefined): number => parseFloat(String(label[style?.split('/')[1] ?? '']?.['line-box']?.$value))] as const;
+      });
+      for (const def of [...FAMILY, componentDefs.find((d) => d.id === 'toggle-button')!]) {
+        const bad: string[] = [];
+        let checked = 0;
+        for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const borderWeight of ['hairline', 'thick'] as const) {
+          const set = figmaAnatomySet(applyButtonLayout(applySpacingDensity(def, density), { ...DEFAULT_BUTTON_LAYOUT, borderWeight }, sizeRefPx(componentSizes(density))), { swapTarget: 'placeholder' });
+          for (const p of set) {
+            const r = p.root, size = p.size!, at = `${density} ${borderWeight} ${planComponentName(p)}`;
+            if (r.bound.height !== undefined || r.bound.minHeight !== `size/${RUNG[size]}/height` || r.counterAxisSizingMode !== 'AUTO') {
+              bad.push(`${at}: height ${r.bound.height}, minHeight ${r.bound.minHeight}, ${r.counterAxisSizingMode}`);
+              continue;
+            }
+            // A selected toggle draws its 2px outline out of layout and holds padding + the rest border as a literal (#4599).
+            const block = r.paddingPx?.paddingTop !== undefined ? r.paddingPx.paddingTop + r.paddingPx.paddingBottom!
+              : spacePx.get(r.bound.paddingTop!)! + spacePx.get(r.bound.paddingBottom!)! + (r.strokeInLayout ? 2 * BORDER_PX[borderWeight] : 0);
+            const flow = r.children.filter((c) => c.type === 'TEXT' || c.bound.height !== undefined);
+            const label = flow.find((c) => c.type === 'TEXT');
+            const icons = flow.filter((c) => c.type !== 'TEXT').map((c) => ICON_PX[c.bound.height!] ?? NaN);
+            for (const [bid, lineBox] of lineBoxes) {
+              const hug = block + Math.max(label ? lineBox(label.textStyle) : NaN, ...icons);
+              checked++;
+              if (!(hug <= FLOOR_PX[density]![size]!)) bad.push(`${bid} ${at}: one line needs ${hug}px, the floor is ${FLOOR_PX[density]![size]}px`);
+            }
+          }
+        }
+        ok(checked > 0 && bad.length === 0,
+          `#1758 one-line button height: ${def.id} hugs above a bound minHeight, and one line fits under it at every size, brand and density (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+      }
+    }
+
     // (2) "Attached to label" IS TODAY'S PLAN plus the floor: every member of every family, with the root's
     // `minWidth` set aside, is byte-identical to the unmaterialized def's — hug root, hugging label.
     {
@@ -26972,7 +27021,7 @@ arm: {
 
     // Layout survives the projection as Figma's own vocabulary.
     ok(plain.root.layoutMode === 'HORIZONTAL' && plain.root.counterAxisAlignItems === 'CENTER', 'anatomy: the row projects to horizontal auto-layout, centred on the cross axis');
-    ok(plain.root.primaryAxisSizingMode === 'AUTO' && plain.root.counterAxisSizingMode === 'FIXED', 'anatomy: sizing {x: hug, y: fixed} projects to AUTO/FIXED');
+    ok(plain.root.primaryAxisSizingMode === 'AUTO' && plain.root.counterAxisSizingMode === 'AUTO', 'anatomy: sizing {x: hug, y: hug} projects to AUTO/AUTO');
 
     // Every size projects, and the geometry MOVES with the size — a projection that resolved every
     // size to the same variables would pass every check above while being useless.
@@ -27961,6 +28010,10 @@ arm: {
         const step = /^space\/([0-9]+)$/.exec(name)?.[1];
         if (step !== undefined) return (Number(step) / 100) * 8;
         if (name === 'focus/ring/width') return 2;
+        // THE CONTROL HEIGHTS AT THEIR REAL PX (#1758), the comfortable ladder: Button hugs above one, and against a hashed
+        // floor below its padding the stub would report a button growing with its border, which no host shows at one line.
+        const sizeRung = /^size\/(sm|md|lg)\/height$/.exec(name)?.[1];
+        if (sizeRung !== undefined) return { sm: 36, md: 44, lg: 56 }[sizeRung]!;
         return 8 + ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 7) * 4;
       };
       // PER NAME, not one value for every variable (#801). The ring's coordinate is now the sum of TWO
@@ -28142,9 +28195,9 @@ arm: {
             const litY = (k: string): number => (typeof node[k] === 'number' ? node[k] as number : 0);
             const pad = (bv.paddingTop?.value ?? litY('paddingTop')) + (bv.paddingBottom?.value ?? litY('paddingBottom'));
             const flow = ((node.children as Record<string, unknown>[]) ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE');
-            // Max, not sum: the row is HORIZONTAL, so the cross axis hugs the tallest child. A literal
+            // Max, not sum: the row is HORIZONTAL, so the cross axis hugs the tallest child. A bound or literal
             // `minHeight` (the reserved-lines floor) holds the node at least that tall, as the host does.
-            return Math.max(typeof node.minHeight === 'number' ? node.minHeight : 0, pad + flow.reduce((a, c) => Math.max(a, (c.height as number) || 0), 0) + sideW('strokeTopWeight') + sideW('strokeBottomWeight'));
+            return Math.max(bv.minHeight?.value ?? 0, typeof node.minHeight === 'number' ? node.minHeight : 0, pad + flow.reduce((a, c) => Math.max(a, (c.height as number) || 0), 0) + sideW('strokeTopWeight') + sideW('strokeBottomWeight'));
           },
           // Modeled as a plain settable field, so a payload that never writes it leaves `''` — which is
           // the empty-label set #510 shipped, and the state the read-back has to be able to report.
@@ -31436,12 +31489,12 @@ arm: {
         const [, w1, h1, w2, h2] = /measures (\d+)x(\d+) but .* measures (\d+)x(\d+)/.exec(m)!;
         return [+w1 - +w2, +h1 - +h2];
       });
-      // 2 on the HUG axis, 0 on the FIXED one — which is the #503 finding itself, not just its magnitude.
-      // The button's height is bound, so it absorbs the same 2px in silence; had both axes hugged, the
+      // 2 on the HUG axis, 0 on the FLOORED one — which is the #503 finding itself, not just its magnitude.
+      // The button's height floor (#1758) absorbs the same 2px in silence; had neither axis a floor, the
       // defect would have been symmetric and far easier to spot. Asserting the asymmetry is what keeps
       // this from passing on a stub that grew everything uniformly.
       ok(deltas.length > 0 && deltas.every(([dw, dh]) => dw === 2 && dh === 0),
-        `set properties: the drift is exactly 2px on the HUGGING axis and ZERO on the bound one — the fixed height absorbs the stroke silently, which is why #503's defect was width-only (${JSON.stringify(deltas)})`);
+        `set properties: the drift is exactly 2px on the HUGGING axis and ZERO on the floored one — the minimum height absorbs the stroke silently, which is why #503's defect was width-only (${JSON.stringify(deltas)})`);
 
       // A swap target that does not resolve. `''` and a component key are both REFUSED by Figma, so this
       // is not a property with a blank default — it is a property that cannot be created.
@@ -32073,9 +32126,9 @@ arm: {
         const first = setOf(placePage);
         const box = (n: Record<string, unknown> | undefined) => `${String(n?.width)}x${String(n?.height)}`;
         // 496 since #4599, measured on that branch: the stub resolves `space/*` at its real px (a heavier state's literal
-        // reserve must agree with the bound paddings), and each button lays its border out, as CSS does. The kept-set
-        // fixtures below stay at a literal 504: they are inputs, not measurements.
-        ok(at(first) === '0,0' && box(first) === '496x348',
+        // reserve must agree with the bound paddings), and each button lays its border out, as CSS does. 648 high since #1758: the stub's control heights are the
+        // real 36/44/56, floors the buttons hug above. The kept-set fixtures below stay at a literal 504x348: they are inputs, not measurements.
+        ok(at(first) === '0,0' && box(first) === '496x648',
           `#1809 the first set on an empty page stays at 0,0; its box is pinned as the input to the arms below (${at(first)}, ${box(first)})`);
         // (f) A SECOND DEF ON THE SAME PAGE lands 160 right of the first (#2723's visible gap; neither set has labels here) (496 + 160 = 656), top-aligned. Chunk 2
         // onward append into it and do not move it.
@@ -32125,13 +32178,13 @@ arm: {
         ok(at(setOf(introPage)) === '760,40',
           `#1809 on a page with content and no set, the set lands right of it, top-aligned, at 760,40 (got ${at(setOf(introPage))})`);
 
-        // (i') A NODE WHOLLY BELOW THE ROW DOES NOT PUSH THE SET. A note at x 600..1000, y 400..500, under the
-        // `button` set's 348-high row. Expected: 496 + 160 = 656,0, not the note's 1000 + 160, in both executors.
+        // (i') A NODE WHOLLY BELOW THE ROW DOES NOT PUSH THE SET. A note at x 600..1000, y 700..800, under the
+        // `button` set's 648-high row. Expected: 496 + 160 = 656,0, not the note's 1000 + 160, in both executors.
         const belowPage: StubPage = { children: [] };
         const belowPlug: StubPage = { children: [] };
         for (const pg of [belowPage, belowPlug]) {
           if (pg === belowPage) await paste(btn, pg); else await plug(btn, pg);
-          pg.children.push({ type: 'FRAME', name: 'below', x: 600, y: 400, width: 400, height: 100 });
+          pg.children.push({ type: 'FRAME', name: 'below', x: 600, y: 700, width: 400, height: 100 });
           if (pg === belowPage) await paste(destructive, pg); else await plug(destructive, pg);
         }
         ok(at(setOf(belowPage, 'button-destructive')) === '656,0' && at(setOf(belowPlug, 'button-destructive')) === '656,0',
@@ -32182,27 +32235,27 @@ arm: {
           `#2610 parity: the plugin pushes the set to the same slot (plugin ${at(setOf(pushPlug))}, paste ${at(setOf(pushPage))})`);
 
         // (l) #1856 (owner, 2026-11-20, option 2) — A LATER CHUNK THAT GROWS THE SET OVER A NEIGHBOR REPORTS IT BY NAME, AND
-        // MOVES NOTHING. Chunk 1 places the set by its own height: 9 members, the three `filled` rows, 132 high (pinned
+        // MOVES NOTHING. Chunk 1 places the set by its own height: 9 members, the three `filled` rows, 232 high (pinned
         // below as the input this arm rests on). An `intro` frame at x -560..-160, y 0..40 anchors the row at y 0 and puts
-        // the set 160 right of it, at 0,0. Every other node sits below chunk 1's 132 rows, so chunk 1 does not count it,
-        // against the finished set's 0..496 x 0..348:
+        // the set 160 right of it, at 0,0. Every other node sits below chunk 1's 232 rows, so chunk 1 does not count it,
+        // against the finished set's 0..496 x 0..648:
         //   `caption`    x 100..300, y 250..290 — well inside, so a later chunk grows the set over it: REPORTED;
         //   `one-px-in`  x 495..600, y 300..320 — overlaps the right edge by 1px: REPORTED;
-        //   `edge-right` x 496..600, y 200..240 — touches the right edge only: NOT reported;
-        //   `edge-below` x 100..200, y 348..400 — touches the bottom edge only: NOT reported.
-        // The plugin places once, at the finished height, so it counts every node whose top is above 348 and pushes the
+        //   `edge-right` x 496..600, y 240..280 — touches the right edge only: NOT reported;
+        //   `edge-below` x 100..200, y 648..700 — touches the bottom edge only: NOT reported.
+        // The plugin places once, at the finished height, so it counts every node whose top is above 648 and pushes the
         // set past the rightmost of them: 600 + 160 = 760,0.
         // The miss wording is the owner's (decision B on #5063, 2026-12-07), typed here in full: the set, the node and its
         // position, and the set's finished box.
         const WANT = [
-          "button -> OVERLAPS 'caption' at 100,250 (button now spans 0,0–496x348; nothing was moved: move one of them clear)",
-          "button -> OVERLAPS 'one-px-in' at 495,300 (button now spans 0,0–496x348; nothing was moved: move one of them clear)",
+          "button -> OVERLAPS 'caption' at 100,250 (button now spans 0,0–496x648; nothing was moved: move one of them clear)",
+          "button -> OVERLAPS 'one-px-in' at 495,300 (button now spans 0,0–496x648; nothing was moved: move one of them clear)",
         ];
         const band = () => [
           { type: 'FRAME', name: 'intro', x: -560, y: 0, width: 400, height: 40 },
           { type: 'FRAME', name: 'caption', x: 100, y: 250, width: 200, height: 40 },
-          { type: 'FRAME', name: 'edge-right', x: 496, y: 200, width: 104, height: 40 },
-          { type: 'FRAME', name: 'edge-below', x: 100, y: 348, width: 100, height: 52 },
+          { type: 'FRAME', name: 'edge-right', x: 496, y: 240, width: 104, height: 40 },
+          { type: 'FRAME', name: 'edge-below', x: 100, y: 648, width: 100, height: 52 },
           { type: 'FRAME', name: 'one-px-in', x: 495, y: 300, width: 105, height: 20 },
         ];
         // THE PARTITION IS PINNED, not the default budget's (#2884): the arithmetic above rests on chunk 1 holding 9 members,
@@ -32218,8 +32271,8 @@ arm: {
         };
         const oneChunkPage: StubPage = { children: band() };
         await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: oneChunkPage });
-        ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '472x132',
-          `#1856 fixture: chunk 1 alone places the set at 0,0, 472x132 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
+        ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '472x232',
+          `#1856 fixture: chunk 1 alone places the set at 0,0, 472x232 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
         const overPage: StubPage = { children: band() };
         const overRuns = await paste1856(overPage);
         const overOf = (r: PayloadResult) => r.misses.filter((m) => m.includes(' -> OVERLAPS '));
@@ -32228,8 +32281,8 @@ arm: {
         ok(overRuns.every((r) => !overOf(r).some((m) => m.includes("'edge-right'") || m.includes("'edge-below'"))),
           `#1856 a node that only touches the grown set's right or bottom edge is not an overlap; one 1px inside is (per chunk ${JSON.stringify(overRuns.map(overOf))})`);
         const caption = overPage.children.find((n) => n.name === 'caption');
-        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '496x348' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => m.startsWith("button -> OVERLAPS 'caption' at 100,250 (") || m.startsWith("button -> OVERLAPS 'one-px-in' at 495,300 ("))),
-          `#1856 ...and nothing moves: the set stays at 0,0 at its finished 496x348, the caption at 100,250, and no other node is named in any chunk (an earlier chunk's box is smaller, so only the node and its position are compared there) (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
+        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '496x648' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => m.startsWith("button -> OVERLAPS 'caption' at 100,250 (") || m.startsWith("button -> OVERLAPS 'one-px-in' at 495,300 ("))),
+          `#1856 ...and nothing moves: the set stays at 0,0 at its finished 496x648, the caption at 100,250, and no other node is named in any chunk (an earlier chunk's box is smaller, so only the node and its position are compared there) (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
         // CHUNK 1 DOES NOT CHECK, even when it could report: re-run against the finished set, which now covers the caption,
         // chunk 1 appends (skipping every member by name) rather than placing, and still names nothing.
         const rerun1 = await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: overPage });
@@ -37140,7 +37193,7 @@ arm: {
   // resting on typography alone would read as a duplicate pair. Geometry is what separates them.
   const geom = button.variants.size.map((sz) => {
     const { bound } = figmaAnatomyPlan(button, sz, { leading: true, trailing: true, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: 'rest' }).root;
-    return `${bound.height}|${bound.itemSpacing}`;
+    return `${bound.minHeight}|${bound.itemSpacing}`;
   });
   ok(new Set(geom).size === 3, `#536 item 6: every size is geometrically distinct (${geom.join(' ')}) — live heights 36/44/56, gaps 8/8/12`);
 }
@@ -44545,7 +44598,7 @@ arm: {
           if (sib.root.bound[side] === ZERO) bad.push(`${name}: its default sibling's ${side} is ${ZERO} too`);
         }
         if (p.root.primaryAxisAlignItems !== sib.root.primaryAxisAlignItems) bad.push(`${name}: distributes ${p.root.primaryAxisAlignItems} (sibling ${sib.root.primaryAxisAlignItems})`);
-        if (p.root.bound.height !== sib.root.bound.height || !p.root.bound.height) bad.push(`${name}: height ${p.root.bound.height} vs ${sib.root.bound.height}`);
+        if (p.root.bound.minHeight !== sib.root.bound.minHeight || !p.root.bound.minHeight) bad.push(`${name}: height ${p.root.bound.minHeight} vs ${sib.root.bound.minHeight}`);
         if (p.root.minWidth !== undefined || !(Number(sib.root.minWidth) > 0)) bad.push(`${name}: minWidth ${p.root.minWidth} (sibling ${sib.root.minWidth})`);
       }
       ok(at.length === 48 && bad.length === 0,
@@ -47201,9 +47254,9 @@ arm: {
   const treeOf = (t: any) => t[Object.keys(t).find((k) => !k.startsWith('$'))!];
   const td = componentDefs.find((d) => d.id === 'toast')!;
   const button = componentDefs.find((d) => d.id === 'button')!;
-  // The action's height is the small Button's own bound height, read off Button's plan (the nest's variant), not typed.
+  // The action's height is the small Button's own bound height floor, read off Button's plan (the nest's variant), not typed.
   const actionPlan = figmaAnatomySet(button, { swapTarget: 'placeholder' }).find((p) => p.size === 'small' && (p.coord as Record<string, string>).appearance === 'text');
-  const actionHeightVar = (actionPlan?.root as PN | undefined)?.bound?.height;
+  const actionHeightVar = (actionPlan?.root as PN | undefined)?.bound?.minHeight;
   const EXPECT: Record<string, number> = { compact: 36, comfortable: 44, spacious: 56 };
   const worlds: { brand: string; density: 'compact' | 'comfortable' | 'spacious'; root: any }[] = [];
   const corpus = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
@@ -48082,7 +48135,7 @@ arm: {
         const m = c.nestVariant ? nestVariantMatch(c.nestVariant, btnNames) : null;
         const main = m ? (btnPlans[btnNames.indexOf(m)].root as MN) : undefined;
         if (!main) return NaN;
-        if ((c as MN).layoutAlign !== 'STRETCH') return main.bound?.height ? varPx(main.bound.height) : NaN;
+        if ((c as MN).layoutAlign !== 'STRETCH') return main.bound?.minHeight ? varPx(main.bound.minHeight) : NaN;
         const pad = (k: 'paddingTop' | 'paddingBottom'): number => { const v = (c as MN).bound?.[k] ?? main.bound?.[k]; return v ? varPx(v) : 0; };
         const flow = main.children.filter(inFlow).map((k) => (k.type === 'TEXT' ? (k.textStyle ? lineBox(k.textStyle) : NaN) : (k as MN).bound?.height ? varPx((k as MN).bound!.height) : NaN));
         return pad('paddingTop') + pad('paddingBottom') + Math.max(...flow);
@@ -48673,8 +48726,8 @@ arm: {
   const row = (where: Record<string, string>) => btn.redlines.find((r) => Object.entries(where).every(([a, v]) => r.where[a] === v));
   const pad = (where: Record<string, string>, side: string) => JSON.stringify((row(where)?.parts.find((p) => p.part === 'container')?.values as Record<string, unknown> | undefined)?.[side]);
   const bare = { size: 'medium', leading: 'false', trailing: 'false', inset: 'default' };
-  ok(pad(bare, 'paddingLeft') === '{"token":"space.200"}' && pad(bare, 'paddingTop') === '{"token":"space.100"}' && pad(bare, 'height') === '{"token":"size.md.height"}',
-    `#2830 spec: Button medium pads space.200 inline and space.100 block at size.md.height (${pad(bare, 'paddingLeft')}, ${pad(bare, 'paddingTop')}, ${pad(bare, 'height')})`);
+  ok(pad(bare, 'paddingLeft') === '{"token":"space.200"}' && pad(bare, 'paddingTop') === '{"token":"space.100"}' && pad(bare, 'minHeight') === '{"token":"size.md.height"}',
+    `#2830 spec: Button medium pads space.200 inline and space.100 block above a size.md.height floor (${pad(bare, 'paddingLeft')}, ${pad(bare, 'paddingTop')}, ${pad(bare, 'minHeight')})`);
   ok(pad({ ...bare, leading: 'true' }, 'paddingLeft') === '{"token":"space.150"}' && pad({ ...bare, leading: 'true' }, 'paddingRight') === '{"token":"space.200"}',
     `#2830 spec: Button medium pads space.150 on the icon side (${pad({ ...bare, leading: 'true' }, 'paddingLeft')})`);
   const floors = ['small', 'medium', 'large'].map((size) => (row({ ...bare, size })?.parts[0].values.minWidth as { px?: number; source?: string } | undefined));
