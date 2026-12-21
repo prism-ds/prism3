@@ -332,11 +332,10 @@ Type: color. Bound by 18 component(s).
 
 ### `color.disabled.icon`
 
-Type: color. Bound by 18 component(s).
+Type: color. Bound by 16 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| _slider-thumb | `disabled.indicator` | disc | state: disabled (3 of 15) |
 | button | `disabled.icon` | leadingVisual | appearance: outline, text · leading: true · state: disabled · surface: default (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: disabled · surface: default · trailing: true (18 of 576) |
 | button-destructive | `disabled.icon` | leadingVisual | appearance: outline, text · leading: true · state: disabled · surface: default (18 of 576) |
@@ -355,7 +354,6 @@ Type: color. Bound by 18 component(s).
 | pagination-item | `disabled.icon` | nextGlyph | selection: unselected · state: disabled · style: border · type: next (6 of 87) |
 |  |  | previousGlyph | selection: unselected · state: disabled · style: border · type: previous (6 of 87) |
 | segmented-control-segment | `disabled.icon` | leadingVisual | state: disabled (6 of 30) |
-| slider | `disabled.indicator` | bar | state: disabled (24 of 120) |
 | tab-item | `disabled.icon` | leadingVisual | state: disabled (6 of 30) |
 | tag | `disabled.icon` | checkGlyph | selection: selected · state: disabled · type: select (3 of 45) |
 |  |  | closeGlyph | selection: unselected · state: disabled · type: dismissible (3 of 45) |
@@ -365,10 +363,11 @@ Type: color. Bound by 18 component(s).
 
 ### `color.disabled.on-fill`
 
-Type: color. Bound by 15 component(s).
+Type: color. Bound by 17 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| _slider-thumb | `disabled.indicator` | disc | state: disabled (3 of 15) |
 | button | `disabled.icon.on-fill`, `disabled.label.on-fill` | label | appearance: filled · inset: default · state: disabled · surface: default (12 of 576) |
 |  |  | leadingVisual | appearance: filled · inset: default · leading: true · state: disabled · surface: default (6 of 576) |
 |  |  | trailingVisual | appearance: filled · inset: default · state: disabled · surface: default · trailing: true (6 of 576) |
@@ -395,6 +394,7 @@ Type: color. Bound by 15 component(s).
 | select | `disabled.icon.on-fill`, `disabled.label.on-fill` | chevronGlyph | state: disabled (12 of 84) |
 |  |  | leadingVisual | state: disabled (12 of 84) |
 |  |  | placeholder | state: disabled (12 of 84) |
+| slider | `disabled.indicator` | bar | state: disabled (24 of 120) |
 | switch-control | `disabled.indicator.on-fill` | thumb | state: disabled (8 of 40) |
 | text-field | `disabled.icon.on-fill`, `disabled.label.on-fill` | leadingVisual | state: disabled (12 of 84) |
 |  |  | placeholder | state: disabled (12 of 84) |
@@ -3690,13 +3690,15 @@ Type: dimension. Bound by 1 component(s).
 
 ### `space.550`
 
-Type: dimension. Bound by 4 component(s).
+Type: dimension. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| banner | `action-hit-target` | (not drawn) | — |
 | button | `size.large.hit-target`, `size.medium.hit-target` | (not drawn) | — |
 | button-destructive | `size.large.hit-target`, `size.medium.hit-target` | (not drawn) | — |
 | button-neutral | `size.large.hit-target`, `size.medium.hit-target` | (not drawn) | — |
+| toast | `action-hit-target` | (not drawn) | — |
 | toggle-button | `size.large.hit-target`, `size.medium.hit-target` | (not drawn) | — |
 
 ### `space.600`
@@ -4206,7 +4208,7 @@ Every token each component uses. "Declared, not drawn" names tokens the definiti
 
 15 token(s); 15 design-file member(s).
 
-`border-width.heavy`, `color.border.focus`, `color.disabled.icon`, `color.interactive.neutral.indicator.halo.hover`, `color.interactive.neutral.indicator.halo.pressed`, `color.interactive.neutral.indicator.hover`, `color.interactive.neutral.indicator.pressed`, `color.interactive.neutral.indicator.rest`, `control.size.lg.thumb`, `control.size.md.thumb`, `control.size.sm.thumb`, `focus.ring.offset`, `focus.ring.width`, `radius.round`, `space.050`
+`border-width.heavy`, `color.border.focus`, `color.disabled.on-fill`, `color.interactive.neutral.indicator.halo.hover`, `color.interactive.neutral.indicator.halo.pressed`, `color.interactive.neutral.indicator.hover`, `color.interactive.neutral.indicator.pressed`, `color.interactive.neutral.indicator.rest`, `control.size.lg.thumb`, `control.size.md.thumb`, `control.size.sm.thumb`, `focus.ring.offset`, `focus.ring.width`, `radius.round`, `space.050`
 
 Declared, not drawn: `color.border.focus`
 
@@ -4230,9 +4232,11 @@ Declared, not drawn: `color.border.focus`
 
 ### banner
 
-26 token(s); 10 design-file member(s).
+27 token(s); 10 design-file member(s).
 
-`border-width.hairline`, `border-width.none`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.primary`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `radius.md`, `radius.none`, `space.050`, `space.150`, `space.200`, `type.body.md.default`, `type.label.md.emphasis`
+`border-width.hairline`, `border-width.none`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.primary`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `radius.md`, `radius.none`, `space.050`, `space.150`, `space.200`, `space.550`, `type.body.md.default`, `type.label.md.emphasis`
+
+Declared, not drawn: `space.550`
 
 ### breadcrumb-item
 
@@ -4602,7 +4606,7 @@ Declared, not drawn: `motion.duration-reduced.fast`, `motion.duration.fast`, `mo
 
 18 token(s); 120 design-file member(s).
 
-`border-width.heavy`, `border-width.thick`, `border-width.x-heavy`, `color.disabled.fill`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.indicator.rest`, `color.text.primary`, `color.text.secondary`, `color.track.fill`, `radius.none`, `radius.round`, `size.md.min-height`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.xs.default`
+`border-width.heavy`, `border-width.thick`, `border-width.x-heavy`, `color.disabled.fill`, `color.disabled.on-fill`, `color.disabled.text`, `color.interactive.neutral.indicator.rest`, `color.text.primary`, `color.text.secondary`, `color.track.fill`, `radius.none`, `radius.round`, `size.md.min-height`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.xs.default`
 
 ### spinner
 
@@ -4682,9 +4686,11 @@ Declared, not drawn: `color.border.focus`
 
 ### toast
 
-13 token(s); 2 design-file member(s).
+14 token(s); 2 design-file member(s).
 
-`color.inverse.background.primary`, `color.inverse.icon.success`, `color.inverse.text.primary`, `icon.size.sm`, `radius.xl`, `shadow.lg`, `size.md.height`, `space.050`, `space.100`, `space.150`, `space.200`, `type.body.sm.default`, `type.body.sm.line-box`
+`color.inverse.background.primary`, `color.inverse.icon.success`, `color.inverse.text.primary`, `icon.size.sm`, `radius.xl`, `shadow.lg`, `size.md.height`, `space.050`, `space.100`, `space.150`, `space.200`, `space.550`, `type.body.sm.default`, `type.body.sm.line-box`
+
+Declared, not drawn: `space.550`
 
 ### toggle-button
 
