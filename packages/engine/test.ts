@@ -48908,7 +48908,11 @@ arm: {
 // the CLI or a gate's source, never from the skill it checks.
 {
   const ui = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
-  const bc = readFileSync(resolve(HERE, '../../skills/prism3-build-component/SKILL.md'), 'utf8');
+  // The whole build-component skill: its entry and every pack beside it (#4442), so a section that moves between
+  // packs is still read. §7 sits in `verification.md`, the "Before you finish" list in the entry.
+  const bcDir = resolve(HERE, '../../skills/prism3-build-component');
+  const bc = ['SKILL.md', ...readdirSync(bcDir).filter((f) => f.endsWith('.md') && f !== 'SKILL.md').sort()]
+    .map((f) => readFileSync(resolve(bcDir, f), 'utf8')).join('\n');
   // #4178: the on-fill ink is promised on the rest fill only, so the self-check must not call hover and pressed failures.
   // Every `[inverse.]interactive.<intent>.on-fill` in the sidecar, not primary alone (review S1): each sits on its rest
   // fill only. Then the intents whose hover or pressed label actually fails under it, scored by the engine over every
@@ -49222,7 +49226,8 @@ arm: {
   // agent authoring a def reads the rule in `prism3-build-component`, so the skill names the caret as the exemption,
   // cites the decision and states the ink it keeps. The oracle is the skill's text, independent of the set.
   // MUTATION: delete the skill's caret sentence and this arm fails by name.
-  const skillText = readFileSync(resolve(HERE, '../../skills/prism3-build-component/SKILL.md'), 'utf8').replace(/\s+/g, ' ');
+  // The rule sits in the skill's `styling.md` pack (#4442); read that pack by name, so moving it fails here too.
+  const skillText = readFileSync(resolve(HERE, '../../skills/prism3-build-component/styling.md'), 'utf8').replace(/\s+/g, ' ');
   const caretRule = skillText.match(/The text cursor \(caret\).{0,240}?currentColor/)?.[0] ?? '';
   ok(/#3397/.test(caretRule) && /color\.text\.primary/.test(caretRule) && /caret-color: currentColor/.test(caretRule),
     `#3397 the skill records the caret's exemption from "no shape binds a text role": it keeps color.text.primary, matching caret-color: currentColor (${caretRule ? 'found: ' + caretRule.slice(0, 80) : 'no caret sentence in prism3-build-component'})`);

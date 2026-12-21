@@ -35,6 +35,8 @@
  *        or fails by the rule's id (#5226).
  *   11.  ROUTING check — each prompt in `skill-routing.json` names words that the right skill's front matter says and
  *        the wrong skills' do not (#5226).
+ *   12.  PACK check — a skill split into an entry and pack files beside it has every pack scanned, and every pack
+ *        linked from the entry; an unlinked pack, or a link to a pack that is not there, fails by the pack's name (#4442).
  *
  * Check 4 is the one that fires on the real defect, and it is deliberately opt-in per skill
  * (`documents: brandInput` in the frontmatter) rather than inferred — the same "declare it, don't
@@ -47,7 +49,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brandTheme } from './theme';
 import { buildTree } from './tree';
@@ -282,7 +284,7 @@ type Finding = { file: string; kind: string; detail: string };
 
 /** How many times each scan actually RAN. See the wiring floor at the bottom of this file — the
  *  self-check can prove a scan works without proving anything still calls it. */
-const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0, routing: 0 };
+const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0, routing: 0, packs: 0 };
 
 /**
  * Scan one skill's TEXT. Split out from `scanSkill` so the self-check can drive **this** function
@@ -593,6 +595,47 @@ export const leverDefaultFindings = (text: string, rel: string, levers: readonly
   return out;
 };
 
+/**
+ * 12. PACKS (#4442). A skill may keep `SKILL.md` as a short entry and move its sections into pack files beside it
+ * (`skills/<name>/<pack>.md`), each read at the step that needs it. Every pack is a shipped file like the entry, so
+ * every check here reads it: the reference scan runs over each file under its own name, and the opt-in checks and
+ * the owner rules read the entry and its packs as one text, because the front matter that opts a skill in is the
+ * entry's while the table or the rule it holds may now sit in a pack.
+ *
+ * A pack is reached only through the entry, so a pack the entry does not link is a file no agent opens, and a
+ * link to a pack that is not there sends the agent nowhere. Both fail by the pack's name. A link here is a Markdown
+ * link to a file inside the skill's folder, as a bare name or a relative path (`[...](styling.md)`, `[...](./styling.md)`,
+ * `[...](refs/notes.md)`); a link that climbs out with `..` is not one, and neither is a backticked name alone.
+ * MCP `skills/get` serves the folder recursively, so a pack in a subfolder is shipped and is listed and scanned like
+ * a top-level one, under its path relative to the folder. The two sides are
+ * independent (docs/34): the packs come from listing the folder, the links from the entry's text.
+ *
+ * WHAT IT CANNOT SEE: whether the entry sends the reader to each pack at the right step. That is prose.
+ */
+export const packFindings = (entry: string, packs: readonly string[], dir: string): Finding[] => {
+  ran.packs++;
+  const rel = `skills/${dir}/SKILL.md`;
+  const body = entry.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
+  const linked = new Set(
+    [...body.matchAll(/\]\(((?:[^()\s#/]+\/)*[^()\s#/]+\.md)(?:#[^()\s]*)?\)/g)]
+      .map((m) => m[1].replace(/^(\.\/)+/, ''))
+      .filter((l) => !l.split('/').includes('..')),
+  );
+  const out: Finding[] = [];
+  for (const p of packs) if (!linked.has(p)) out.push({ file: `skills/${dir}/${p}`, kind: 'unlinked pack', detail: `the pack \`${p}\` is not linked from ${rel}, so an agent reading the entry never reaches it. Link it from the entry at the step that reads it` });
+  for (const l of linked) if (l !== 'SKILL.md' && !packs.includes(l)) out.push({ file: rel, kind: 'missing pack', detail: `the entry links \`${l}\`, which is not a file in skills/${dir}/` });
+  return out;
+};
+/** A skill's packs: every `.md` file under its folder, subfolders included (MCP serves it recursively), but the
+ *  entry, as a `/`-separated path relative to the folder. Read from disk, never from the entry's links. */
+const packsOf = (dir: string): string[] =>
+  (readdirSync(join(skillsDir, dir), { recursive: true }) as string[])
+    .map((f) => f.split(sep).join('/'))
+    .filter((f) => f.endsWith('.md') && f !== 'SKILL.md')
+    .sort();
+/** The entry and its packs as one text, entry first: what the opt-in checks and the owner rules read. */
+const wholeSkill = (dir: string): string => ['SKILL.md', ...packsOf(dir)].map((f) => readFileSync(join(skillsDir, dir, f), 'utf8')).join('\n');
+
 /** Read one skill and run every check over it. Thin on purpose: both scans are exported functions so
  *  the self-check exercises exactly what CI does. */
 const scanSkill = (dir: string, findings: Finding[]): void => {
@@ -600,10 +643,15 @@ const scanSkill = (dir: string, findings: Finding[]): void => {
   if (!existsSync(path)) return;
   const text = readFileSync(path, 'utf8');
   const rel = relative(repo, path);
+  const packs = packsOf(dir);
   scanText(text, rel, findings);
-  scanCoverage(text, rel, findings);
-  if (/^documents:\s*brandInput\s*$/m.test(text)) findings.push(...leverDefaultFindings(text, rel, leverManifest, JSON.parse(readFileSync(resolve(repo, 'packages/engine/schema/theme-schema.json'), 'utf8'))));
-  if (CLASSIFIES.test(text.split(/^---\s*$/m)[1] ?? '')) findings.push(...leverKindFindings(text, rel, leverManifest));
+  for (const p of packs) scanText(readFileSync(join(skillsDir, dir, p), 'utf8'), `skills/${dir}/${p}`, findings);
+  findings.push(...packFindings(text, packs, dir));
+  const whole = wholeSkill(dir);
+  const wholeRel = packs.length ? `skills/${dir}/ (SKILL.md and its packs ${packs.join(', ')})` : rel;
+  scanCoverage(whole, wholeRel, findings);
+  if (/^documents:\s*brandInput\s*$/m.test(text)) findings.push(...leverDefaultFindings(whole, wholeRel, leverManifest, JSON.parse(readFileSync(resolve(repo, 'packages/engine/schema/theme-schema.json'), 'utf8'))));
+  if (CLASSIFIES.test(text.split(/^---\s*$/m)[1] ?? '')) findings.push(...leverKindFindings(whole, wholeRel, leverManifest));
 };
 
 // ---- SELF-CHECK: can the gate still see what it claims to? ---------------------------------------
@@ -881,6 +929,21 @@ const selfCheck = (): string[] => {
     if (!dk('| `ident` | string (default `other`) | x |\n').includes('default drift')) bad.push('stated defaults does not hold a non-lever row to the schema default');
     if (!dk('| `free` | x | `any` (default) |\n').includes('unheld default')) bad.push('stated defaults accepts a default no source declares');
     if (dk('| `shape` | x | `square` (Square) cuts; the floor (3–4.5, default 3) |\n').length) bad.push('stated defaults reads a UI label or an unbackticked default as a default mark');
+  }
+  // PACKS (#4442). Both directions through the shipping function: a linked pack passes, an unlinked one and a link
+  // to a missing one fail by name; a backticked name, a link in the front matter and a link into another folder
+  // are not links to a pack.
+  {
+    const pk = (entry: string, packs: string[]) => packFindings(entry, packs, 'fx').map((f) => `${f.kind}:${f.file}`);
+    if (pk('---\nname: fx\n---\nRead [`a.md`](a.md), then [b](b.md#top).\n', ['a.md', 'b.md']).length) bad.push('packs flags an entry that links every pack');
+    if (!pk('---\nname: fx\n---\nRead [a](a.md).\n', ['a.md', 'b.md']).includes('unlinked pack:skills/fx/b.md')) bad.push('packs misses a pack the entry does not link');
+    if (!pk('---\nname: fx\n---\nRead [a](a.md) and [c](c.md).\n', ['a.md']).includes('missing pack:skills/fx/SKILL.md')) bad.push('packs accepts a link to a pack that is not there');
+    if (!pk('---\nname: fx\nsee: "[a](a.md)"\n---\nRead `a.md`, and [the doc](../../docs/a.md).\n', ['a.md']).includes('unlinked pack:skills/fx/a.md')) bad.push('packs reads a backticked name, a front-matter link or a link into another folder as a link to the pack');
+    // Subfolder packs and the `./` form: a linked subfolder pack passes, an unlinked one fails by its path, and a
+    // link that climbs out with `..` does not count as a link to it.
+    if (pk('---\nname: fx\n---\nRead [a](./a.md) and [n](refs/notes.md) and [m](./refs/m.md#x).\n', ['a.md', 'refs/notes.md', 'refs/m.md']).length) bad.push('packs flags a subfolder pack or a ./ link the entry does link');
+    if (!pk('---\nname: fx\n---\nRead [a](a.md).\n', ['a.md', 'refs/notes.md']).includes('unlinked pack:skills/fx/refs/notes.md')) bad.push('packs misses an unlinked pack in a subfolder');
+    if (!pk('---\nname: fx\n---\nRead [n](refs/../notes.md).\n', ['refs/notes.md']).includes('unlinked pack:skills/fx/refs/notes.md')) bad.push('packs reads a link that climbs out with .. as a link to a subfolder pack');
   }
   return bad;
 };
@@ -1659,7 +1722,8 @@ export const ownerRuleFindings = (rule: OwnerRule, skillText: (name: string) => 
 };
 {
   const color = (buildAiMetadata(probe, tree) as { color: Record<string, { avoid_when?: string }> }).color;
-  const read = (s: string) => (existsSync(join(skillsDir, s, 'SKILL.md')) ? readFileSync(join(skillsDir, s, 'SKILL.md'), 'utf8') : undefined);
+  // The entry and its packs (#4442): a rule's section may sit in a pack.
+  const read = (s: string) => (existsSync(join(skillsDir, s, 'SKILL.md')) ? wholeSkill(s) : undefined);
   // Self-check, both directions, through the shipping function: the rule in one bullet passes; the same words
   // split across two bullets, a role that drops the underline, a twin that names the ink but not the rule,
   // metadata without the inverse twins or without any link role, and a tree without
@@ -2011,8 +2075,13 @@ let routingSelfRuns = 0;
 // skill does not need a number updated here — the floor tracks the corpus.
 const optedIn = dirs.filter((d) => /^documents:\s*brandInput\s*$/m.test(readFileSync(join(skillsDir, d, 'SKILL.md'), 'utf8')));
 const wiring: string[] = [];
-if (ran.text - before.text !== dirs.length) {
-  wiring.push(`the reference scan ran ${ran.text - before.text}× over ${dirs.length} skill(s) — it is no longer called for every skill`);
+// Every shipped file, entries and packs (#4442), counted by listing the folders, not by what the scan reported.
+const skillFiles = dirs.reduce((n, d) => n + 1 + packsOf(d).length, 0);
+if (ran.text - before.text !== skillFiles) {
+  wiring.push(`the reference scan ran ${ran.text - before.text}× over ${skillFiles} skill file(s) in ${dirs.length} skill(s) — it is no longer called for every skill and every pack`);
+}
+if (ran.packs - before.packs !== dirs.length) {
+  wiring.push(`the pack check ran ${ran.packs - before.packs}× over ${dirs.length} skill(s) — it is no longer called for every skill (#4442)`);
 }
 // PLACEMENT FLOOR (#1725 review). The self-check proves `placedIn` can read a placement; nothing above proves
 // the REAL skills still carry any. Reformat the build-component gate table (indent its rows, un-backtick a

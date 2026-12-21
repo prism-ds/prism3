@@ -6,7 +6,7 @@
  *
  * The audit on #2706 found the same job named several ways across the defs (a main text called `label`,
  * `text` or `title`; a glyph layer called `mark`, `check` or `dismissGlyph`; one root named for its
- * component). The owner decided the names, wrote them into `skills/prism3-build-component/SKILL.md` §6,
+ * component). The owner decided the names, wrote them into `skills/prism3-build-component` §6 (its `api-and-anatomy.md` pack),
  * and asked for a gate on whatever a script can check. These are the arms, each a rule stated HERE as a
  * literal, never read off a def:
  *
@@ -70,7 +70,7 @@
  * representation floor asserts the walk saw property names, roots, vector parts and a control cell at all,
  * so an empty walk cannot report clean.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { componentDefs } from './components/index';
 import type { ComponentDef } from './component-schema';
 
@@ -241,9 +241,12 @@ for (const id of DECIDED_PRIVATE) {
 // The literals equal the skill's §6, both ways (each list read with a floor, so a reworded table that parses
 // to nothing fails rather than agreeing with nothing). Each rule is read where it first appears, so a second
 // copy further down (two PRs editing the skill in hunks git merges cleanly, #2948) would never be read: the
-// skill must hold each anchor, and the §6 and §7 headings, exactly once, counted over the WHOLE file.
-const SKILL = 'skills/prism3-build-component/SKILL.md';
-const skill = readFileSync(new URL(`../../${SKILL}`, import.meta.url), 'utf8');
+// skill must hold each anchor, and the §6 and §7 headings, exactly once, counted over the WHOLE skill: the entry,
+// `SKILL.md`, and every pack beside it (#4442), so a copy that lands in another pack is counted too.
+const SKILL = 'skills/prism3-build-component';
+const skillDir = new URL(`../../${SKILL}/`, import.meta.url);
+const skill = ['SKILL.md', ...readdirSync(skillDir).filter((f) => f.endsWith('.md') && f !== 'SKILL.md').sort()]
+  .map((f) => readFileSync(new URL(f, skillDir), 'utf8')).join('\n');
 const ticks = (text: string | undefined): string[] => [...(text ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1]);
 const SKILL_RULES: [string, readonly string[], RegExp][] = [
   ['ROOT_ROLES', ROOT_ROLES, /^\| Root part \|([^|]*?)Never/m],
@@ -260,7 +263,10 @@ const skillProblems = (text: string): string[] => {
     const n = count(text, re);
     if (n !== 1) out.push(`skill: ${SKILL} has ${n} ${label} headings, expected 1; the gate reads only the first, so a second copy goes unchecked`);
   }
-  const s6 = text.slice(text.indexOf('\n## 6. '), text.indexOf('\n## 7. '));
+  // §6 runs to the next section heading. §7 no longer follows it in one file (#4442): the packs split them.
+  const at6 = text.indexOf('\n## 6. ');
+  const next = at6 < 0 ? -1 : text.indexOf('\n## ', at6 + 1);
+  const s6 = at6 < 0 ? '' : text.slice(at6, next < 0 ? undefined : next);
   for (const [name, literal, re] of SKILL_RULES) {
     const n = count(text, re);
     if (n > 1) out.push(`skill: ${SKILL} states the ${name} rule ${n} times (anchor ${re.source}), expected once; the gate reads only the first, so a second copy goes unchecked`);
