@@ -219,6 +219,38 @@ await new Promise((r) => setTimeout(r, 3000));
     'conformance: structuredContent and the text block carry identical data');
 }
 
+// ---------------------------------------------------- #5170: orientation on connect
+// A client that connects is told which call to make first. The oracle is the served surface itself: every tool name
+// and skill URI the instructions point at must be one `tools/list` and `skills/list` really serve, and the prompts
+// capability must agree with the method (declared exactly when `prompts/list` answers), on both handshakes.
+{
+  const disco = (await server.reply(server.send('server/discover'))).result;
+  const init = (await server.reply(server.send('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'orient-probe', version: '1' } }))).result;
+  const listedPrompts = (await server.reply(server.send('prompts/list')));
+  const answers = !listedPrompts.error;
+  for (const [label, r] of [['server/discover', disco], ['initialize', init]] as const)
+    ok(!!r?.capabilities?.prompts === answers && answers,
+      `#5170 handshake agreement: ${label} declares the prompts capability exactly when prompts/list answers (declared ${!!r?.capabilities?.prompts}, answers ${answers})`);
+  ok(typeof disco?.instructions === 'string' && disco.instructions.length > 0 && disco.instructions === init?.instructions,
+    '#5170: server/discover and initialize carry the same non-empty instructions');
+  const toolNames: string[] = ((await server.reply(server.send('tools/list'))).result?.tools ?? []).map((t: any) => t.name);
+  const skillUris: string[] = ((await server.reply(server.send('skills/list'))).result?.skills ?? []).map((e: any) => e.uri);
+  const named = [...String(disco?.instructions ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  ok(named.length >= 3, `#5170: the instructions name a first call, a second call and a skill (found ${named.join(', ')})`);
+  for (const n of named) ok(n.startsWith('skill://') ? skillUris.includes(n) : toolNames.includes(n),
+    `#5170: the instructions name ${n}, which the server must serve (tools/list or skills/list)`);
+  ok(named[0] === 'list_levers' && named[1] === 'theme_from_brief' && named.includes('skill://prism3-build-ui/SKILL.md'),
+    '#5170: the instructions name list_levers first, then theme_from_brief, then the build-ui skill');
+  const pl = listedPrompts.result;
+  ok(pl?.resultType === 'complete' && pl.ttlMs > 0 && pl.cacheScope && pl.prompts?.length === 1 && pl.prompts[0].name === 'start-here',
+    '#5170: prompts/list is a complete result with ttlMs + cacheScope and the one start-here prompt');
+  const pg = (await server.reply(server.send('prompts/get', { name: 'start-here' }))).result;
+  ok(pg?.messages?.[0]?.content?.text === disco?.instructions,
+    '#5170: prompts/get start-here returns the same text as the instructions');
+  const bad = await server.reply(server.send('prompts/get', { name: 'nope' }));
+  ok(bad.error?.code === -32602, '#5170: prompts/get of an unknown prompt is -32602');
+}
+
 // ---------------------------------------------------- #4156: llms.txt's example calls run as written
 // `docs/public/llms.txt` is the agent entry point, and its "Use the MCP server" block gives one minimal call per
 // tool. EXPECTED is that block, read from the file as text; ACTUAL is each call's result from a server started the
