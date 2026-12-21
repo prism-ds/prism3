@@ -5897,6 +5897,12 @@ arm: {
     textStyles: ['x'],
   });
   ok(!danglingTypo.ok && !danglingTypo.checks.weightAliasesResolve, 'verifyTypographyReadback: a dangling weight-role alias fails (negative)');
+  // #5642: a family aliases its typeface. Read back whole it passes; with the typeface gone it fails, naming the family.
+  const FAM = { name: 'zzclient/core/font/family/body', scopes: ['FONT_FAMILY'], hidden: true, valuesByMode: { Default: { alias: 'zzclient/core/font/typeface/inter' } } };
+  const TF = { name: 'zzclient/core/font/typeface/inter', scopes: [], hidden: true, valuesByMode: { Default: 'Inter' } };
+  const famTypo = (rows: (typeof FAM | typeof TF)[]) => verifyTypographyReadback({ collections: [], palette: [], color: [], font: { 'core/font': rows as never }, textStyles: ['x'] });
+  ok(famTypo([TF, FAM]).ok && !famTypo([FAM]).ok && JSON.stringify(famTypo([FAM]).details.danglingAliases) === '["zzclient/core/font/family/body @Default -> zzclient/core/font/typeface/inter"]',
+    `#5642 read-back: a family resolves to its typeface, and a missing typeface is named (${JSON.stringify(famTypo([FAM]).details.danglingAliases)})`);
 }
 
 // INVERSE + neutralEmphasis + accentPalette (docs/20 §9/§10/§3, increment 4).
@@ -7537,7 +7543,7 @@ arm: {
   }
 
   // (h) THE SHARED SCALES (owner 2026-11-29, docs/47 §2.14): adding a brand adds no dimension, radius, spacing, motion or
-  // other non-color variable. A new name is allowed only for a color palette (`<brand>-<palette>`) or a font weight. Read
+  // other non-color variable. A new name is allowed only for a color palette (`<brand>-<palette>`), a font weight or a font family's typeface (#5642). Read
   // from the Figma emission of the file with the brand added, against the file's own, over all six example pairs. Motion
   // durations are held to it too since owner Q-BL3 A (2026-12-11): a brand's durations snap to the file's steps.
   // Since phase 5 a `brand` twin is allowed when it feeds a variable the file already had, and nothing else in `brand` is.
@@ -7563,9 +7569,9 @@ arm: {
         return !!m && bare.has(`${m[1]}/${m[2]}`);
       };
       const outside = added.filter((n) => !new RegExp(`^core:[^/]+/core/palette/${slug}-[a-z0-9-]+/[0-9]+$`).test(n)
-        && !/^core:[^/]+\/core\/font\/weight\/[0-9]+$/.test(n) && !feedsExisting(n));
+        && !/^core:[^/]+\/core\/font\/(weight\/[0-9]+|typeface\/[a-z0-9-]+)$/.test(n) && !feedsExisting(n));
       ok(added.length > 0 && outside.length === 0,
-        `#4472 ${hostId} + ${incId} adds no variable outside the shared scales, motion durations included, but its own palettes and font weights (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
+        `#4472 ${hostId} + ${incId} adds no variable outside the shared scales, motion durations included, but its own palettes, font weights and typefaces (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
     }
   }
 
@@ -7792,8 +7798,8 @@ arm: {
     `#4472 an added brand's durations land on the file's own steps: no new motion variable, one motion mode (${JSON.stringify({ motionTwins, motionOff: motionOff.slice(0, 3) })})`);
 
   // (h) Today's collections keep their names and their variables; no internal brand mode is a Figma mode or in any name.
-  // An added brand's palettes and font weights are the new primitives §2.14 allows; arm (h) of phase 2 holds those.
-  const allowed = /\/core\/palette\/|\/core\/font\/weight\/[0-9]+$/;
+  // An added brand's palettes, font weights and typefaces are the new primitives §2.14 allows; arm (h) of phase 2 holds those.
+  const allowed = /\/core\/palette\/|\/core\/font\/(weight\/[0-9]+|typeface\/[a-z0-9-]+)$/;
   const shape = (m: Map<string, F>): string[] => [...new Set([...m.values()].filter((f) => f.$collection !== 'brand' && Array.isArray(f.variables))
     .map((f) => `${f.$collection}: ${f.variables.map((v) => v.name).filter((n) => !allowed.test(n)).join(',')}`))].sort();
   const oneShape = shape(filesOf(prism3));
@@ -16691,8 +16697,9 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
   // floor + a per-slot value check). `docs/34`: a fixture predating a feature does not get to silence it.
   const isCutVar = (n: string) => /(?:^|\/)font\/style\/[^/]+\/[^/]+$/.test(n);
   const missingF = [...fontByName.keys()].filter((n) => !emitByName.has(n));
-  const extraF = [...emitByName.keys()].filter((n) => !fontByName.has(n) && !isCutVar(n));
-  ok(missingF.length === 0 && extraF.length === 0, `figma font: variable names match fixture (${fontFix.variables.length}) modulo the #1485 cut vars` + (missingF.length ? ` — MISSING ${missingF.slice(0, 3).join(',')}` : '') + (extraF.length ? ` — EXTRA ${extraF.slice(0, 3).join(',')}` : ''));
+  // #5642: the typeface variable postdates the fixture too. Named here, so any other new row still fails.
+  const extraF = [...emitByName.keys()].filter((n) => !fontByName.has(n) && !isCutVar(n) && n !== 'refds/core/font/typeface/inter');
+  ok(missingF.length === 0 && extraF.length === 0, `figma font: variable names match fixture (${fontFix.variables.length}) modulo the #1485 cut vars and the #5642 typeface` + (missingF.length ? ` — MISSING ${missingF.slice(0, 3).join(',')}` : '') + (extraF.length ? ` — EXTRA ${extraF.slice(0, 3).join(',')}` : ''));
   // The cut variables ARE emitted (representation floor) — STRING, unscoped (#2602: every `core` row is;
   // the Text Style binds the cut through the API, which scopes do not limit), alias-free, one per
   // distinct (category, weight-role, italic) slot. A mutation that stops emitting them fails HERE.
@@ -16722,7 +16729,9 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
     const wantFS = /\/font\/family\//.test(name) ? '["FONT_FAMILY"]' : /\/font\/weight-role\//.test(name) ? '["FONT_WEIGHT"]' : '[]';
     if (JSON.stringify(ov.scopes) !== wantFS) badFS.push(`${name}=${JSON.stringify(ov.scopes)} (want ${wantFS})`);
     if (fv.value !== ov.value) badFV.push(name);
-    if ((fv.alias ? refLegacyFixName(fv.alias.name) : null) !== (ov.alias?.name ?? null)) badFA.push(name);
+    // #5642: a family aliases its typeface, which the fixture predates. Ref Legacy binds one font, Inter: a literal here.
+    const wantFA = name.startsWith(refLegacyVar('core/font/family/')) ? 'refds/core/font/typeface/inter' : fv.alias ? refLegacyFixName(fv.alias.name) : null;
+    if (wantFA !== (ov.alias?.name ?? null)) badFA.push(name);
     // The fixture's line is `stack: A, B, C`; the Figma register names face A, then B, C… in order, as many
     // as fit (#1623 sign-off). So the emitted fallbacks must be a PREFIX of the fixture's, face first.
     if (name.startsWith(refLegacyVar('core/font/family/'))) {
@@ -16735,7 +16744,7 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
   ok(badFT.length === 0, 'figma font: resolvedType matches fixture' + (badFT.length ? ` — ${badFT.slice(0, 3).join(',')}` : ''));
   ok(badFS.length === 0, 'figma font: fixture size and numeric weight rows are emitted unscoped, family rows FONT_FAMILY, weight-role rows FONT_WEIGHT (#2602, Q334 A)' + (badFS.length ? ` — ${badFS.slice(0, 3).join(',')}` : ''));
   ok(badFV.length === 0, 'figma font: values match fixture' + (badFV.length ? ` — ${badFV.slice(0, 3).join(',')}` : ''));
-  ok(badFA.length === 0, 'figma font: weight-role aliases target the same numeric weight as fixture' + (badFA.length ? ` — ${badFA.slice(0, 3).join(',')}` : ''));
+  ok(badFA.length === 0, 'figma font: weight-role aliases target the same numeric weight as fixture, and each family its typeface (#5642)' + (badFA.length ? ` — ${badFA.slice(0, 3).join(',')}` : ''));
   ok(badFD.length === 0, 'figma font: family descriptions name the fixture face, then its fallback stack in order (fix #4 preserved)' + (badFD.length ? ` — ${badFD.slice(0, 3).join(',')}` : ''));
 
   // (b) font-fluid.{mobile,desktop} — byte-reproduce (10 vars per mode).
@@ -19727,7 +19736,7 @@ arm: {
 // every emitted tree, so a stale one tells a consumer a scope no Figma row has: it named FONT_SIZE and
 // FONT_WEIGHT after #2602 and #2616 had unscoped those rows. Two independent writers are compared, the DTCG tree
 // (`tree.ts`) and the Figma emission (`emit-figma-font.ts`, `core` collection, Default mode), by path, in ref-legacy and
-// every committed brief. A leaf with no Figma row (a `typeface` primitive) is not compared. The family, size and
+// every committed brief. A leaf with no Figma row is not compared. The typeface (a row since #5642), family, size and
 // numeric weight groups must each be REPRESENTED per brand, so an empty match passes over nothing by name.
 {
   const briefs = readdirSync(resolve(HERE, './examples')).filter((f) => f.endsWith('.design.md')).sort();
@@ -19736,7 +19745,7 @@ arm: {
     const std = parseStandardDesignMd(text);
     return brandTheme(isStandardDesignMd(std) ? standardToBrandInput(std).input : parseDesignMd(text).input);
   })])];
-  const GROUPS_2736 = ['family', 'size', 'weight']; // literal
+  const GROUPS_2736 = ['typeface', 'family', 'size', 'weight']; // literal
   const bad: string[] = [], unrepresented: string[] = [];
   let brandsSwept = 0, compared = 0;
   for (const [id, th] of loadedRows(brands)) {
@@ -19764,8 +19773,8 @@ arm: {
     if (missing.length) unrepresented.push(`${id} [${missing.join(', ')}]`);
   }
   ok(brandsSwept >= 5 && compared > 0 && unrepresented.length === 0,
-    `#2736 sweep floor: ${brandsSwept} brand(s) (≥5), ${compared} DTCG font leaves compared to their Figma rows, family/size/weight each represented per brand` + (unrepresented.length ? ` — MISSING: ${unrepresented.slice(0, 4).join('; ')}` : ''));
-  ok(bad.length === 0, `#2736 every DTCG \`core.font\` leaf's figma.scope names the scope its emitted Figma row carries, absent where the row carries none (size and numeric weight), in every brand (${compared} leaves)` + (bad.length ? ` — ${bad.length} wrong: ${bad.slice(0, 3).join('; ')}` : ''));
+    `#2736 sweep floor: ${brandsSwept} brand(s) (≥5), ${compared} DTCG font leaves compared to their Figma rows, typeface/family/size/weight each represented per brand` + (unrepresented.length ? ` — MISSING: ${unrepresented.slice(0, 4).join('; ')}` : ''));
+  ok(bad.length === 0, `#2736 every DTCG \`core.font\` leaf's figma.scope names the scope its emitted Figma row carries, absent where the row carries none (typeface, size and numeric weight), in every brand (${compared} leaves)` + (bad.length ? ` — ${bad.length} wrong: ${bad.slice(0, 3).join('; ')}` : ''));
 }
 
 // ----------------------------------------- component-definition schema (docs/14 §2, DRAFT v0)
@@ -34940,6 +34949,64 @@ arm: {
   ok(passOrder().includes('motion-vars'), 'materialise: motion-vars is in the paste order');
 }
 
+// ── #5642 (owner decision Q2 A, 2026-12-21) — A FONT FAMILY IS A TOKEN IN FIGMA'S ONE `core` SET ─────────────────────
+// One hidden, unscoped `core/font/typeface/<name>` per font the brand's token files name, every family aliasing its own,
+// and every brand's twin aliasing that brand's. Names and fonts are typed from the example briefs (docs/34 shape 1); the
+// name set is also compared with the token tree's, the other writer. Then the CLI paste's font passes RUN against the
+// shared file model, over a file as the engine before this wrote it, and the families must keep their ids.
+// Mutations: a family's alias back to null → `#5642(a) … each family aliases`; one typeface skipped → `#5642(a) … one
+// hidden typeface`; a typeface given a FONT_FAMILY scope → the same; the twins' alias dropped → `#5642(b)`.
+{
+  const LITERAL: Array<[string, Theme, string, Record<string, string>, Record<string, string>]> = [
+    ['harbor', brandTheme(readExampleBrand('./examples/harbor.design.md')), 'hds', { inter: 'Inter' }, {}],
+    ['aurora', brandTheme(readExampleBrand('./examples/aurora.design.md')), 'ads', { 'clash-display': 'Clash Display', inter: 'Inter', 'jetbrains-mono': 'JetBrains Mono' }, { display: 'clash-display', title: 'clash-display', eyebrow: 'clash-display', body: 'inter', caption: 'inter', label: 'inter', code: 'jetbrains-mono' }],
+    ['prism3', brandTheme(readExampleBrand('./examples/prism3.design.md')), 'pds3', { 'dm-sans': 'DM Sans', inter: 'Inter', 'jetbrains-mono': 'JetBrains Mono', 'instrument-serif': 'Instrument Serif' }, {}],
+  ];
+  const sorted = (o: Record<string, unknown>): string => JSON.stringify(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
+  for (const [id, theme, root, faces, families] of LITERAL) {
+    const rows = figmaLayered(theme).font[0].variables;
+    const tf = rows.filter((v) => v.name.startsWith(`${root}/core/font/typeface/`));
+    const got = Object.fromEntries(tf.map((v) => [v.name.split('/').pop()!, v.value]));
+    const inTree = Object.keys((buildTree(theme).tree as any)[root].core.font.typeface).sort().join();
+    ok(sorted(got) === sorted(faces) && Object.keys(got).sort().join() === inTree && tf.every((v) => v.resolvedType === 'STRING' && v.hiddenFromPublishing === true && JSON.stringify(v.scopes) === '[]' && !v.alias),
+      `#5642(a) ${id}: one hidden typeface variable per font, unscoped, the names the token files have (${JSON.stringify(got)}, tree ${inTree})`);
+    if (Object.keys(families).length) {
+      const at = Object.fromEntries(rows.filter((v) => v.name.startsWith(`${root}/core/font/family/`)).map((v) => [v.name.split('/').pop()!, v.alias?.name]));
+      ok(sorted(at) === sorted(Object.fromEntries(Object.entries(families).map(([k, slug]) => [k, `${root}/core/font/typeface/${slug}`]))),
+        `#5642(a) ${id}: each family aliases its typeface (${JSON.stringify(at)})`);
+    }
+  }
+  // (b) THE BRAND LAYER: a family aliases its twin, and the twin aliases each brand's typeface.
+  const layered = figmaLayered(LITERAL[2][1]);
+  const twinAlias = (mode: string, role: string): string | undefined => layered.brand.find((f) => f.$mode === mode)?.variables.find((v) => v.name === `pds3/brand/core/font/family/${role}`)?.alias?.name;
+  ok(layered.font[0].variables.find((v) => v.name === 'pds3/core/font/family/display')?.alias?.name === 'pds3/brand/core/font/family/display'
+    && twinAlias('prism3', 'display') === 'pds3/core/font/typeface/dm-sans' && twinAlias('brand-b', 'display') === 'pds3/core/font/typeface/instrument-serif' && twinAlias('brand-b', 'body') === 'pds3/core/font/typeface/inter',
+    `#5642(b) in a two-brand file the twin aliases each brand's typeface (${JSON.stringify([twinAlias('prism3', 'display'), twinAlias('brand-b', 'display'), twinAlias('brand-b', 'body')])})`);
+  // (c) A PLAIN CUSTOM MODE (Q1, unchanged) re-points the alias in its own mode, and its font is a typeface too.
+  const promo = buildFigmaFont(brandTheme({ id: 'tf', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, typography: { families: { display: 'Inter', body: 'Inter' }, typefaceLibrary: ['Roboto Slab'] }, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { display: 'Georgia' } } } } as unknown as BrandInput));
+  const inMode = (mode: string, name: string) => promo.find((f) => f.$mode === mode)?.variables.find((v) => v.name === `prism/core/font/${name}`);
+  ok(inMode('Default', 'family/display')?.alias?.name === 'prism/core/font/typeface/inter' && inMode('promo', 'family/display')?.alias?.name === 'prism/core/font/typeface/georgia'
+    && inMode('promo', 'typeface/georgia')?.value === 'Georgia' && inMode('Default', 'typeface/georgia')?.value === 'Georgia' && inMode('Default', 'typeface/roboto-slab')?.value === 'Roboto Slab',
+    `#5642(c) a custom mode's own family aliases its typeface there, and a library font no family uses is a typeface too (${JSON.stringify([inMode('Default', 'family/display')?.alias?.name, inMode('promo', 'family/display')?.alias?.name, inMode('Default', 'typeface/roboto-slab')?.value])})`);
+  // (d) THE CLI PASTE, run over a file whose families hold their font as text, as the engine before #5642 wrote them.
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...a: string[]) => (f: unknown) => Promise<{ misses: string[] }>;
+  const shim = new FileShim();
+  const core = shim.createVariableCollection('core');
+  const roles: Record<string, string> = { display: 'clash-display', title: 'clash-display', eyebrow: 'clash-display', body: 'inter', caption: 'inter', label: 'inter', code: 'jetbrains-mono' };
+  const ids = Object.fromEntries(Object.keys(roles).map((r) => { const v = shim.createVariable(`ads/core/font/family/${r}`, core, 'STRING'); v.setValueForMode(core.modes[0].modeId, 'Old'); return [r, v.id]; }));
+  let misses: string[] = ['did not run'];
+  try { misses = (await new AsyncFunction('figma', passJs('aurora', 'font-vars'))(shim)).misses; } catch (e) { misses = [(e as Error).message]; }
+  const vars = shim.vars as unknown as { id: string; name: string; valuesByMode: Record<string, any> }[];
+  const wrong = Object.entries(roles).filter(([r, slug]) => {
+    const held = vars.filter((v) => v.name === `ads/core/font/family/${r}`);
+    const target = vars.find((v) => v.name === `ads/core/font/typeface/${slug}`);
+    return held.length !== 1 || held[0].id !== ids[r] || !target || Object.values(held[0].valuesByMode)[0]?.id !== target.id;
+  }).map(([r]) => r);
+  const heldFaces = Object.fromEntries(vars.filter((v) => v.name.startsWith('ads/core/font/typeface/')).map((v) => [v.name.split('/').pop()!, Object.values(v.valuesByMode)[0]]));
+  ok(misses.length === 0 && !wrong.length && sorted(heldFaces) === sorted(LITERAL[1][3]),
+    `#5642(d) CLI paste: the families keep their ids and alias the typefaces it creates (wrong ${JSON.stringify(wrong)}, misses ${JSON.stringify(misses.slice(0, 2))}, ${JSON.stringify(heldFaces)})`);
+}
+
 // The motion paste pass EXECUTED against the shared file model (#2412 review finding 1). A 0.235.0 file holds
 // `motion` as FLOAT ms. Before this check existed the pass wrote 0.2 into the FLOAT `duration-ms/200` (read as
 // 0.2ms) and then threw on the first TIMING alias, 37 variables in. Seeded with that one FLOAT, the pass must name
@@ -35559,11 +35626,11 @@ arm: {
   // NOTHING here and `fontTargets.size === 5` would be the only thing that noticed.
   // #4741: the alias list is followed by the row's code syntax field (0, 1 or a string), then the row closes.
   for (const m of fontVars.matchAll(/,\["([a-z0-9/\-.]*core\/font\/weight\/\d+)"\],(?:0|1|"[^"]*")\]/g)) fontTargets.add(m[1]);
-  // 58 = 49 pre-#1485 (6 family + 22 size + 5 weight + 5 weight-role + 11 type-sets fluid) + 9 STRING
+  // 59 = 1 typeface (#5642) + 58, and 58 = 49 pre-#1485 (6 family + 22 size + 5 weight + 5 weight-role + 11 type-sets fluid) + 9 STRING
   // cut variables (#1485), one per distinct Ref Legacy (category, weight-role, italic) slot, (label, default) among them,
   // which every brand ships since Q226 A (2026-10-10). 6 families and 9 cuts, not 7 and 10: the reference brand names no
   // code face, so it ships no `font/family/code` and no (code, default) cut (#4806).
-  ok(fontCreated.size === 58, `materialise: font-vars creates all 58 typography variables incl. the 9 #1485 cut vars (${fontCreated.size})`);
+  ok(fontCreated.size === 59 && fontCreated.has('refds/core/font/typeface/inter'), `materialise: font-vars creates all 59 typography variables incl. the 9 #1485 cut vars and the #5642 typeface (${fontCreated.size})`);
   ok(fontTargets.size === 5 && [...fontTargets].every((x) => fontCreated.has(x)),
     `materialise: every weight-role alias target is created by the same pass (${fontTargets.size} roles)`);
 

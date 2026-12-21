@@ -437,7 +437,8 @@ export const verifyTypographyReadback = (snap: ReadbackSnapshot): TypographyRead
   const present = Object.keys(font);
   const coreFontPresent = present.includes('core/font');
 
-  // Weight-role aliases (font/weight-role/* → font/weight/N) resolve within the font collections.
+  // Weight-role aliases (font/weight-role/* → font/weight/N) and family aliases (font/family/* → font/typeface/<name>,
+  // #5642) resolve within the font collections.
   const allFontNames = new Set<string>();
   for (const vars of Object.values(font)) for (const v of vars) allFontNames.add(v.name);
   // A family aliases its `brand` twin in a two-brand file (#4472, Q-BL2 A).

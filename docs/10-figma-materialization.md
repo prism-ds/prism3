@@ -87,6 +87,11 @@ export styles). Two fixture classes:
 | `font.json` | `font` | `Default` | 39 | 5 | family STRING + size/weight FLOAT; weight-roles aliased to numeric |
 | `font-fluid.{desktop,mobile}.json` | `font-fluid` | 2 modes | 10 ea | 0 | FLOAT `FONT_SIZE`, per-mode values |
 
+The font file has gained rows since that fixture. **One is a typeface per font family** (#5642, owner decision Q2 A,
+2026-12-21): `<root>/core/font/typeface/<name>`, a STRING holding the font's name, hidden from publishing with no scopes,
+for each `core.font.typeface.*` token. Every `core/font/family/*` aliases its typeface. In a two-brand file it aliases its
+`brand` twin, and the twin aliases each brand's typeface.
+
 **(b) Reference-with-known-deltas** — `text-styles.json` (36 styles) is the **as-imported
 snapshot**, i.e. the *pre-fix* state: it has the `text/` prefix, line-height in **px**,
 letter-spacing baked px, `fontStyle` baked. `emit-figma` intentionally **differs** here by

@@ -433,6 +433,9 @@ export const figmaTextStyleDescription = (s: { words: string; group: string; var
 export const figmaFluidSizeDescription = (words: string, byMode: Array<[string, number]>): string =>
   `${words} size — ${byMode.map(([m, px]) => `${px}px ${m}`).join(', ')}`;
 
+/** `font/typeface/<name>` (#5642): the face, one per font family. The families that point here carry the fallbacks. */
+export const figmaTypefaceDescription = (face: string): string => `Font family — ${face}`;
+
 /** `font/family/<category>`: the face, then as many fallbacks as fit the register. */
 export const figmaFontFamilyDescription = (category: string, stack: string[]): string => {
   const head = `${cap(category)} font — ${stack[0]}`;
