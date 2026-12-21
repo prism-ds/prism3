@@ -302,7 +302,7 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
   // disabled — cross-cutting (docs/20 §7): one treatment, any intent.
   if (group === 'disabled') {
     if (variant === 'fill') return { when_to_use: 'The fill of any disabled control (button, chip, field), regardless of intent — a disabled control looks disabled.', avoid_when: 'Do not use for enabled controls (use `interactive.*` fills or `foreground.*`).', carries: ['disabled.on-fill'] };
-    if (variant === 'on-fill') return { when_to_use: "The label or icon on a disabled control's fill — muted but legible on it.", avoid_when: 'Do not use on an enabled fill (use `interactive.*` on-fill inks) or on the page (use `disabled.text`).', sits_on: ['disabled.fill'] };
+    if (variant === 'on-fill') return { when_to_use: "The label, icon or mark on a disabled control's fill — muted but legible on it.", avoid_when: 'Do not use on an enabled fill (use `interactive.*` on-fill inks) or on the page (use `disabled.text`).', sits_on: ['disabled.fill'] };
     // #3555 Q-MD17 A: the disabled inks hold a 3:1 contract, so they state the surfaces it holds on, as every other ink does.
     if (variant === 'text') { const c = surfaceClause(ctx, 'disabled.text', ctx.min('disabled.text') || 3); return { when_to_use: `Text of a disabled or inactive element (a disabled outline/text control, disabled body copy). ${c.text}`, avoid_when: 'Do not use for active content (use `text.primary` or `text.secondary`).', ...(c.ok.length ? { sits_on: c.ok } : {}) }; }
     if (variant === 'icon') { const c = surfaceClause(ctx, 'disabled.icon', ctx.min('disabled.icon') || 3); return { when_to_use: `Icon of a disabled or inactive element. ${c.text}`, avoid_when: 'Do not use for active icons (use `icon.primary` or `icon.secondary`).', ...(c.ok.length ? { sits_on: c.ok } : {}) }; }
@@ -392,7 +392,7 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
       : `The fill of a filled ${c} interactive element — buttons, controls, selectable rows${sc(state)}.`;
     return { when_to_use: `${lead}${note}`, avoid_when: `Do not use for ${other}, or for outline/text appearances (use ${q(`interactive.${c}.text.*`)} or ${q(`interactive.${c}.border.*`)}).`, ...(rest ? { carries: [onFill] } : {}) };
   }
-  if (slot === 'on-fill') return { when_to_use: `The label / icon placed on a filled ${c} interactive element.`, avoid_when: `Do not use on the page or on outline controls — use ${q(`interactive.${c}.text.*`)}.`, sits_on: [`interactive.${c}.fill.rest`] };
+  if (slot === 'on-fill') return { when_to_use: `The label, icon or mark placed on a filled ${c} interactive element.`, avoid_when: `Do not use on the page or on outline controls — use ${q(`interactive.${c}.text.*`)}.`, sits_on: [`interactive.${c}.fill.rest`] };
   // text and icon (AI/A-15: the icon slot had no branch and fell through to the generic fallback) —
   // the ink of an outline or text control, with its surface list computed like every other ink's.
   if (slot === 'text' || slot === 'icon') {

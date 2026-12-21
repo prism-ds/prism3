@@ -22484,7 +22484,7 @@ arm: {
       // (2) Q550 a / e: the track. One thickness per size (2 / 4 / 6px) in track.fill (#5196) across the control, the
       // selected bar at the same thickness in neutral ink, square-ended so it meets the disc, in a 44px control row at every
       // size. Single: [bar, thumb, spaceEnd]; range: [spaceStart, thumbMin, bar, thumb, spaceEnd]. Neither paint moves with
-      // the state. Q550 f: disabled dims the bar with the thumb (disabled.icon) and the track to disabled.fill.
+      // the state. Q550 f: disabled dims the bar with the thumb (disabled.on-fill, #5564 D4) and the track to disabled.fill.
       const trackOff: string[] = [];
       const ORDER: Record<string, string[]> = { single: ['bar', 'thumb', 'spaceEnd'], range: ['spaceStart', 'thumbMin', 'bar', 'thumb', 'spaceEnd'] };
       for (const size of SIZES) for (const type of ['single', 'range']) for (const state of STATES5) {
@@ -22499,14 +22499,14 @@ arm: {
         const START = type === 'single' ? 'radius/round' : 'radius/none';
         const barEnds = [bar?.bound?.topLeftRadius, bar?.bound?.bottomLeftRadius, bar?.bound?.topRightRadius, bar?.bound?.bottomRightRadius].join(' ');
         if (barEnds !== `${START} ${START} radius/none radius/none`) trackOff.push(`${size}/${type}/${state}: bar corners ${barEnds}`);
-        if (bar?.bound?.height !== TRACK[size] || bar?.paints?.fills !== (dis ? 'color/disabled/icon' : 'color/interactive/neutral/indicator/rest')) trackOff.push(`${size}/${type}/${state}: bar ${String(bar?.bound?.height)} ${String(bar?.paints?.fills)} radius ${String(bar?.bound?.topLeftRadius)}`);
+        if (bar?.bound?.height !== TRACK[size] || bar?.paints?.fills !== (dis ? 'color/disabled/on-fill' : 'color/interactive/neutral/indicator/rest')) trackOff.push(`${size}/${type}/${state}: bar ${String(bar?.bound?.height)} ${String(bar?.paints?.fills)} radius ${String(bar?.bound?.topLeftRadius)}`);
         for (const n of ['spaceStart', 'spaceEnd']) { const sp = findIn(m.root, n); if (sp && (sp.bound?.height !== TRACK[size] || sp.paints?.fills !== undefined)) trackOff.push(`${size}/${type}/${state}: ${n} ${String(sp.bound?.height)} ${String(sp.paints?.fills)}`); }
         const kids = (track?.children ?? []).map((k) => k.name);
         if (JSON.stringify(kids) !== JSON.stringify(ORDER[type])) trackOff.push(`${size}/${type}/${state}: track holds ${kids.join(', ')}`);
         if (!['bar', 'spaceEnd', ...(type === 'range' ? ['spaceStart'] : [])].every((n) => findIn(m.root, n)?.layoutGrow === 1)) trackOff.push(`${size}/${type}/${state}: a segment does not grow`);
       }
       ok(trackOff.length === 0,
-        `#2669 Q550 a / e the track: one thickness per size (border-width/thick, heavy, x-heavy) in color/track/fill (#5196), the bar at the same thickness in color/interactive/neutral/indicator/rest (the thumb's mark, #3398 A), round at a single bar's start and square where it meets a thumb (#5185), growing segments around the thumbs in a size/md/min-height control row at every size, disabled track color/disabled/fill and bar color/disabled/icon (${trackOff.length} off — ${trackOff.slice(0, 3).join('; ') || 'none'})`);
+        `#2669 Q550 a / e the track: one thickness per size (border-width/thick, heavy, x-heavy) in color/track/fill (#5196), the bar at the same thickness in color/interactive/neutral/indicator/rest (the thumb's mark, #3398 A), round at a single bar's start and square where it meets a thumb (#5185), growing segments around the thumbs in a size/md/min-height control row at every size, disabled track color/disabled/fill and bar color/disabled/on-fill (${trackOff.length} off — ${trackOff.slice(0, 3).join('; ') || 'none'})`);
 
       // Q550 e, in pixels: the three track rungs above resolve to 2 / 4 / 6px in the emitted tree of every corpus brand.
       // The arm above pins which rung each size binds; this pins what the rung is worth, so a regenerated 5px x-heavy
@@ -22634,10 +22634,10 @@ arm: {
       // disc in neutral ink that steps rest → hover → pressed with no ring around it. The halo: the inner 4px band a
       // border-width/heavy stroke at hover only, the outer 4px band (space/050 padding) a fill only pressed, both the disc's
       // ink as a see-through wash, color/interactive/neutral/indicator/halo/{hover,pressed} (#5185, owner Option A 2026-12-09);
-      // none at rest, focus-visible or disabled. Disabled: the disc color/disabled/icon. The focus
+      // none at rest, focus-visible or disabled. Disabled: the disc color/disabled/on-fill (#5564 D4). The focus
       // ring at focus-visible only.
       // #3346 (owner Q1 revised A): the disc is the neutral selection mark, `interactive.neutral.indicator`.
-      const INK: Record<string, string> = { rest: 'color/interactive/neutral/indicator/rest', hover: 'color/interactive/neutral/indicator/hover', pressed: 'color/interactive/neutral/indicator/pressed', 'focus-visible': 'color/interactive/neutral/indicator/rest', disabled: 'color/disabled/icon' };
+      const INK: Record<string, string> = { rest: 'color/interactive/neutral/indicator/rest', hover: 'color/interactive/neutral/indicator/hover', pressed: 'color/interactive/neutral/indicator/pressed', 'focus-visible': 'color/interactive/neutral/indicator/rest', disabled: 'color/disabled/on-fill' };
       const HALO = 'color/interactive/neutral/indicator/halo/hover', WASH = 'color/interactive/neutral/indicator/halo/pressed';
       const thumbOff = SIZES.flatMap((z) => STATES5.flatMap((s) => {
         const r = tOf(z, s)?.root;
@@ -22652,7 +22652,7 @@ arm: {
         const ringOk = s === 'focus-visible' ? ringNode?.nestTarget === 'focus-ring' : !ringNode;
         return frameOk && discOk && outerOk && innerOk && ringOk ? [] : [`${z}/${s}: frame ${String(r.bound?.width)} ${String(r.paints?.fills)}, disc ${String(disc?.paints?.fills)} ${String(disc?.bound?.width)}, outer halo ${String(outer?.paints?.fills)} ${String(outer?.bound?.paddingTop)}, inner halo ${String(inner?.paints?.strokes)} ${String(inner?.bound?.strokeWeight)}, focus ring ${String(ringNode?.nestTarget)}`];
       }));
-      ok(thumbOff.length === 0, `#2669 Q550 a / b / e / f the thumb: a frame the disc's size (control/size/{sm,md,lg}/thumb), the disc in color/interactive/neutral/indicator rest/hover/pressed with no ring, a halo 4px at hover (a color/interactive/neutral/indicator/halo/hover border-width/heavy stroke) and 8px pressed (one color/interactive/neutral/indicator/halo/pressed fill, no stroke, #5185 Option A), color/disabled/icon when disabled, the focus ring at focus-visible only (${thumbOff.length} off — ${thumbOff.slice(0, 2).join('; ') || 'none'})`);
+      ok(thumbOff.length === 0, `#2669 Q550 a / b / e / f the thumb: a frame the disc's size (control/size/{sm,md,lg}/thumb), the disc in color/interactive/neutral/indicator rest/hover/pressed with no ring, a halo 4px at hover (a color/interactive/neutral/indicator/halo/hover border-width/heavy stroke) and 8px pressed (one color/interactive/neutral/indicator/halo/pressed fill, no stroke, #5185 Option A), color/disabled/on-fill when disabled, the focus ring at focus-visible only (${thumbOff.length} off — ${thumbOff.slice(0, 2).join('; ') || 'none'})`);
 
       // (5) Calls 4 A / 7 A, Q550 d, Q345: the panel. Lowercase names; label and value on; milestones, inputs and message
       // off (the message toggle is `message`, as on every field: #3554 Q-CC6 A). No end labels and no ticks: the milestones replace them.
@@ -22704,6 +22704,8 @@ arm: {
       const rest = sOf('medium', 'range', 'rest')!;
       const PAGE = 'background.primary';
       const trackRole = role(findIn(rest.root, 'track')?.paints?.fills);
+      const off = sOf('medium', 'range', 'disabled')!;
+      const offTrackRole = role(findIn(off.root, 'track')?.paints?.fills);
       const PAIRS: [string, string, string, number][] = [
         ['the track', trackRole, PAGE, 3],
         ['the selected bar', role(findIn(rest.root, 'bar')?.paints?.fills), PAGE, 3],
@@ -22716,6 +22718,11 @@ arm: {
         ['the focus ring', ringRole, PAGE, 3],
         ['the value text', role(findIn(rest.root, 'valueRange')?.paints?.fills), PAGE, 4.5],
         ['the milestones', role(findIn(rest.root, 'minLabel')?.paints?.fills), PAGE, 4.5],
+        // #5564 D4 (owner, 2026-12-21): disabled, the bar and the disc stay distinguishable from the disabled track they
+        // lie on. WCAG exempts a disabled control, so this 3:1 is the owner's, not SC 1.4.11's.
+        // MUTATION: put either `disabled.indicator` in slider.ts back on `color.disabled.icon` (2.11 at its lowest).
+        ['the disabled bar against the disabled track', role(findIn(off.root, 'bar')?.paints?.fills), offTrackRole, 3],
+        ['the disabled thumb against the disabled track', role(findIn(tOf('medium', 'disabled')!.root, 'disc')?.paints?.fills), offTrackRole, 3],
       ];
       for (const [what, ink, ground, floor] of PAIRS) {
         const low: string[] = [];
