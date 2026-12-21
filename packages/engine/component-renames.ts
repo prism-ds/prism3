@@ -196,13 +196,13 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'segmented-control', kind: 'property-rename', from: 'Label', to: 'label', issue: 2759 },
   // #3225 (owner decisions 2026-11-01, Q-BN2.1 A and Q-BN2.2 A) — Banner's body. The sentence moves out of the slot into
   // the `body text` property, so an agent can set it; the slot stays for rich content behind `rich body`. The slot layer
-  // is renamed in place (`richBody` then, `body content` since #5577), with its SLOT property, so the `body` boolean can take the name and every placed
+  // is renamed in place (`richBody` then, `body content` since #5577), with its SLOT property (`↳ body content`), so the `body` boolean can take the name and every placed
   // instance keeps what it holds in the slot. The update then carries each instance's body across (`slot-text`).
   // Part entries are one map, not a chain, so a file from before #3225 goes straight to today's layer name.
   { def: 'banner', kind: 'part', from: 'body', to: 'body content', issue: 3225 },
   { def: 'banner', kind: 'part', from: 'richBody', to: 'body content', issue: 5577 },
   { def: 'banner', kind: 'property-rename', from: 'body', to: 'richBody', issue: 3225 },
-  { def: 'banner', kind: 'property-rename', from: 'richBody', to: 'body content', issue: 5577 },
+  { def: 'banner', kind: 'property-rename', from: 'richBody', to: '↳ body content', issue: 5577 },
   { def: 'banner', kind: 'slot-text', slot: 'body', text: 'placeholder', property: '↳ body text', show: 'rich body', hide: 'body', issue: 3225 },
   // #3392 (owner decision 2026-11-04) — Banner's `width` axis is named for what it changes, the corners and which sides
   // are edged: `edge`, with `full` spelled `full-bleed`. The value entry names the NEW axis, since an axis rename applies

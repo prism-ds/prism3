@@ -146,7 +146,7 @@ const INTERACTIVE_SLOT_SCOPES: Record<string, string[]> = {
 };
 // `disabled.<slot>` (docs/20) is also slot-scoped — the same picker-context reasoning
 // as interactive. Without this map the family fell through to fill scopes, so
-// text/icon/border miscased. `on-fill` = label/icon on a disabled fill,
+// text/icon/border miscased. `on-fill` = label, icon or mark on a disabled fill,
 // mirrors interactive `on-fill`.
 const DISABLED_SLOT_SCOPES: Record<string, string[]> = {
   fill: ['FRAME_FILL', 'SHAPE_FILL'],

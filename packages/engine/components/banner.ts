@@ -40,7 +40,7 @@
  * behind the Figma-only `rich body` toggle and holds nothing by default. `body` (on by default) hides the sentence when
  * the slot is used: one Figma boolean cannot invert, so "text or slot" takes two toggles. The slot part is renamed
  * `body content` (#5577, owner; `richBody` until then) so its SLOT property no longer takes the name `body`, which the
- * boolean needs (a set holds one property per name, and a slot's panel name is its layer's name). Update carries placed instances across (`slot-text` in `component-renames.ts`).
+ * boolean needs (a set holds one property per name). The panel shows it as `↳ body content`, under `rich body`. Update carries placed instances across (`slot-text` in `component-renames.ts`).
  *
  * NEUTRAL. A fifth tone, last on the axis so info stays the default: `foreground.primary` fill (the first surface step;
  * `background.secondary` until the owner moved component fills off the page ladder, 2026-12-08, #5185), `border.tertiary`
@@ -147,6 +147,10 @@ export const banner: ComponentDef = {
     // #3225 (DRAFT): the space between the body's last word and the inline link, about one word space. Fixed: it reads
     // as a space in the sentence, not as layout, so density does not move it.
     'link-gap': 'space.050',
+    // ── THE NESTED ACTION'S CODE-SIDE HIT AREA (owner decision C1, #5047): at least 44×44 where the banner leaves room,
+    // stopping at the midpoint of the gap to a neighboring target. Not emitted and not in the token contract;
+    // `lint-hit-target.ts` (NESTED_ACTION_HOSTS) measures the room the banner leaves it at each density.
+    'action-hit-target': 'space.550',
   },
   densitySpacing: ['pad', 'gap', 'actions-gap'],
 
@@ -249,7 +253,7 @@ export const banner: ComponentDef = {
       },
       // The rich body: the native slot, kept for content a sentence cannot hold (a list, a run of links). Off by default
       // and empty: a designer turns it on, turns the body off, and fills it (Q-BN2.1 A). Renamed from `body` (#3225), then
-      // from `richBody` (#5577): the part's name is the layer's, and the layer's is the slot's name in the panel.
+      // from `richBody` (#5577): the part's name is the layer's, and the panel shows the property as `↳ body content`, since `rich body` shows it.
       'body content': {
         kind: 'box',
         role: 'presentation',
@@ -320,7 +324,13 @@ export const banner: ComponentDef = {
         class: 'hit-target',
         disposition: 'unsupported',
         description:
-          'the close target — the small flush FlushIconButton is a 20px glyph; its hit area extends to at least 44×44px in code, as FlushIconButton\'s does. The banner\'s padding (at least 12px at compact) and its gap to the content leave that room, and the action sits below the first line, so the dismiss\'s 24px target circle touches no other target (2.5.8).',
+          'the close target — the small flush FlushIconButton is a 20px glyph; its hit area extends to at least 44×44px in code, as FlushIconButton\'s does. Toward the content column it stops at the midpoint of the gap between them (6px from the glyph at comfortable, 4 at compact), so it never overlaps the link\'s or the action\'s area, and leans outward over the banner\'s padding for the rest of its width: 2px past the banner\'s end edge at comfortable, 8 at compact, and inside it at spacious (owner decision C1, #5047). On a full-bleed banner the end edge is the page\'s edge, so there the area stops at the banner\'s end edge instead: 42×44px at comfortable, 36×44px at compact and 44×44px at spacious (owner decision, 2026-12-21). A 44 centered on the glyph would reach 4px into the content column at compact. The dismiss\'s 24px target circle touches no other target (2.5.8).',
+      },
+      {
+        class: 'hit-target',
+        disposition: 'unsupported',
+        description:
+          'the action\'s hit area — the nested small text Button is extended in code to at least 44×44px where the banner leaves room, through a transparent `::before`, as Password field\'s Show button is (owner decision C1, #5047). It reaches into space that holds no other target. Toward a neighboring target it stops at the midpoint of the gap between them, so the two areas touch and never overlap. Under the body it has the gap above it and the banner\'s padding below, so it is 44×44 at every density, never less than 24. Figma is unchanged: the hit area is code-side only, so the visible size and alignment match code.',
       },
       {
         class: 'responsive-layout',
@@ -351,7 +361,7 @@ export const banner: ComponentDef = {
         class: 'composition',
         disposition: 'refused',
         description:
-          'the inline link — `link` renders an inline Link (default weight, medium) inside the body paragraph, after a space: `<p>{children} <a href>{label}</a></p>`, so it is read as part of the sentence and wraps with it. The prop is typed exclusive with `actions` (a union in which setting one makes the other `never`), so the one-action rule holds at the type level. Tab order: the link, then the dismiss; the banner takes no focus. Its 24px hit area extends in code as Link\'s does, and the content column ends one gap before the dismiss, so the link\'s line never touches the dismiss target.',
+          'the inline link — `link` renders an inline Link (default weight, medium) inside the body paragraph, after a space: `<p>{children} <a href>{label}</a></p>`, so it is read as part of the sentence and wraps with it. The prop is typed exclusive with `actions` (a union in which setting one makes the other `never`), so the one-action rule holds at the type level. Tab order: the link, then the dismiss; the banner takes no focus. Its 24px hit area extends in code as Link\'s does, and the content column ends one gap before the dismiss. The dismiss\'s 24px target circle never touches the link, and its 44×44 hit area stops at the midpoint of that gap, so the link\'s target and the dismiss\'s never overlap.',
       },
       // #3225 (Q-BN3 all A).
       {
@@ -426,7 +436,7 @@ export const banner: ComponentDef = {
       '1.4.11 Non-text Contrast (the edge clears 3:1 against the page and the glyph 3:1 against the fill, measured in every mode of the example brands)',
       '2.4.3 Focus Order (the action or the link is in the tab order, and a dismiss moves focus to a surviving element)',
       '2.4.4 Link Purpose (In Context) (the inline link sits in the sentence that gives it its purpose)',
-      '2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area)',
+      '2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area, which on a full-bleed banner stops at the banner\'s end edge: 42 wide at the default density, 36 at compact)',
       '2.2.1 Timing Adjustable (the reason errors go in a banner, which stays, rather than a toast, which goes away)',
     ],
     keyboard: 'The action or the inline link, then the close button, are ordinary Tab stops in reading order. The banner itself takes no focus.',
@@ -495,7 +505,7 @@ export const banner: ComponentDef = {
     ],
     unverified: [
       'That a live host keeps `layoutWrap: WRAP` together with BASELINE alignment on the body row, and wraps the link under the hugging body text at a narrow width (#3225). The shim reads both fields back; it does not model the second line.',
-      'That a boolean can toggle a native slot\'s visibility on a live host (`rich body`), and that Update\'s property rename carries the SLOT property from richBody to body content in place (#3225, #5577).',
+      'That a boolean can toggle a native slot\'s visibility on a live host (`rich body`), and that Update\'s property rename carries the SLOT property from richBody to ↳ body content in place, with the layer keeping the plain name (#3225, #5577).',
       'That a placed banner with a host narrower than its built width keeps the body inside the banner: the body text hugs at a max width frozen at the built width, as every hugging text does (#1762).',
       'That the native slot keeps a designer\'s body content across a tone or edge switch, as it does across the accordion\'s expansion switch.',
       'Whether the nested buttons\' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466).',

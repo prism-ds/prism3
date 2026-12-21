@@ -16,13 +16,14 @@
  *     children (its group), then the rest.
  *  ── slot switch ──  a switch that shows a native slot is the last property before the slots (#5577), so the slot,
  *     which Figma lists last, sits under it.
+ *  ── slot name ──  a slot a switch shows is listed as `↳ <part>`, and any other slot as its part's plain name (#5577).
  *
  * INDEPENDENCE (docs/34-gate-independence.md). EXPECTED, the parent of each property, is read off the def as authored:
  * its `anatomy.parts` tree (`children`) and its `figmaProperties` entries (`part`, `also`). The projector reads its
  * parents off the node tree it BUILDS (`propertyParents` in `anatomy-figma.ts`), a different structure, after variant
  * pruning, `presentWhen` and nesting have run. SUBJECT is the projected list `planSetProperties` returns. A projector
- * that lost its grouping, or a def that dropped a `↳ `, fails here by name. Slots are left out: Figma places a slot's
- * property where it creates the slot's node, and the slot's panel name is its layer's name.
+ * that lost its grouping, or a def that dropped a `↳ `, fails here by name. Slots are left out of the order: Figma
+ * places a slot's property where it creates the slot's node. Their names are held.
  *
  * Owner rule on existing files (Q5476.5 A): an update renames a property in place (its `property-rename` entry in
  * `component-renames.ts`) and never deletes and re-adds one to move it, so an existing set keeps its order; this gate
@@ -50,6 +51,15 @@ const VARIANT_SHOWN: Readonly<Record<string, readonly string[]>> = {
 export const slotSwitches = (def: ComponentDef): string[] => {
   const parts = (def.anatomy?.parts ?? {}) as Record<string, { contentSlot?: true }>;
   return Object.entries(def.figmaProperties?.booleans ?? {}).filter(([, v]) => booleanPartsOf(v).some((p) => parts[p]?.contentSlot)).map(([k, v]) => booleanFigmaName(k, v));
+};
+
+/** Each native slot whose listed name is not the one its def calls for: `↳ <part>` where a switch shows it, else `<part>`. */
+export const slotNameFailures = (def: ComponentDef, listed: readonly { name: string; type: string }[]): string[] => {
+  const parts = (def.anatomy?.parts ?? {}) as Record<string, { contentSlot?: true }>;
+  const switched = new Set(Object.values(def.figmaProperties?.booleans ?? {}).flatMap((v) => booleanPartsOf(v)));
+  const want = Object.keys(parts).filter((p) => parts[p].contentSlot).map((p) => (switched.has(p) ? `${MARK}${p}` : p));
+  const got = listed.filter((p) => p.type === 'SLOT').map((p) => p.name);
+  return want.filter((n) => !got.includes(n)).map((n) => `${def.id}: the slot '${n}' is not listed under that name (listed: ${got.join(', ') || 'none'})`);
 };
 
 /** Each property's parent switch, by panel name, read off the def's parts tree. */
@@ -121,7 +131,7 @@ if (isEntry(import.meta.url)) {
     sets++;
     const parents = expectedParents(def);
     children += listed.filter((p) => p.type !== 'SLOT' && parents.has(p.name)).length;
-    failures.push(...orderFailures(def.id, listed, parents, slotSwitches(def)));
+    failures.push(...orderFailures(def.id, listed, parents, slotSwitches(def)), ...slotNameFailures(def, listed));
   }
   if (failures.length) {
     console.error(`❌ lint-property-order: ${failures.length} failure(s) (#5476)`);

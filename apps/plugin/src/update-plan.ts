@@ -950,8 +950,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // name and the set has none, is renamed in place, so every instance keeps the value a designer gave it. Its old
     // name is then read as the new one, so it is neither removed nor added below. A rename keeps the type, so a property of
     // another type under an old name is not the one the ledger means: Banner's `body` was the slot, and is a switch (#5577).
+    // A slot property still under its layer's name (a build stopped before it was renamed, #5577) is that same property.
     for (const [name, h] of [...have]) {
-      const to = renameProperty(defId, name, ledger);
+      const to = renameProperty(defId, name, ledger) ?? wanted.find((w) => w.type === 'SLOT' && w.layer === name)?.name ?? null;
       if (to === null || have.has(to) || !wanted.some((w) => w.name === to && w.type === h.type)) continue;
       properties.rename.push({ name: to, type: h.type, from: name, to });
       have.delete(name);

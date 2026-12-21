@@ -191,7 +191,7 @@ const icons = () => {
 /* ── native slots ────────────────────────────────────────────────────────────────────────────────────── */
 
 const nativeSlots = () => ({
-  rule: 'A native slot is a region a designer fills in place on an instance. The set has one SLOT property named for the part. Its default content is a placeholder, and text inside it is literal: Figma accepts no component property on a slot sublayer. Settings left out take Figma\'s defaults: no child limit, any content, default content shown.',
+  rule: 'A native slot is a region a designer fills in place on an instance. The set has one SLOT property named for the part, with a leading ↳ where a switch shows the slot; the layer keeps the plain name. Its default content is a placeholder, and text inside it is literal: Figma accepts no component property on a slot sublayer. Settings left out take Figma\'s defaults: no child limit, any content, default content shown.',
   source: src(SCHEMA_SRC, 'contentSlot?: true'),
   slots: componentDefs.flatMap((d) => planSetProperties(plansOf.get(d.id)!).flatMap((p) => p.type === 'SLOT'
     ? [{ component: d.id, property: p.name, ...(p.slotSettings ? { settings: p.slotSettings } : {}), ...(p.preferred?.length ? { preferred: p.preferred } : {}) }]

@@ -31,7 +31,7 @@
  * FLOOR (docs/34 shape 9). Every arm passes over an empty list, so the run requires at least `MIN_SETS` defs that
  * author properties, and at least one swap held to `SWAP_TARGET`; a file or registry that stops yielding them fails.
  *
- * STATED LIMITS. Slots are left out: their panel name is the layer's, they sit in the file's `nativeSlots`, and
+ * STATED LIMITS. Slots are left out: `lint-property-order.ts` holds their names, they sit in the file's `nativeSlots`, and
  * `figmaProperties` does not author them. The arm does not hold properties the file lists beyond the authored ones
  * (the projector adds none today; a new kind would show up in `emit-figma-conventions --check`'s diff).
  *

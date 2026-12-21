@@ -22484,7 +22484,7 @@ arm: {
       // (2) Q550 a / e: the track. One thickness per size (2 / 4 / 6px) in track.fill (#5196) across the control, the
       // selected bar at the same thickness in neutral ink, square-ended so it meets the disc, in a 44px control row at every
       // size. Single: [bar, thumb, spaceEnd]; range: [spaceStart, thumbMin, bar, thumb, spaceEnd]. Neither paint moves with
-      // the state. Q550 f: disabled dims the bar with the thumb (disabled.icon) and the track to disabled.fill.
+      // the state. Q550 f: disabled dims the bar with the thumb (disabled.on-fill, #5564 D4) and the track to disabled.fill.
       const trackOff: string[] = [];
       const ORDER: Record<string, string[]> = { single: ['bar', 'thumb', 'spaceEnd'], range: ['spaceStart', 'thumbMin', 'bar', 'thumb', 'spaceEnd'] };
       for (const size of SIZES) for (const type of ['single', 'range']) for (const state of STATES5) {
@@ -22499,14 +22499,14 @@ arm: {
         const START = type === 'single' ? 'radius/round' : 'radius/none';
         const barEnds = [bar?.bound?.topLeftRadius, bar?.bound?.bottomLeftRadius, bar?.bound?.topRightRadius, bar?.bound?.bottomRightRadius].join(' ');
         if (barEnds !== `${START} ${START} radius/none radius/none`) trackOff.push(`${size}/${type}/${state}: bar corners ${barEnds}`);
-        if (bar?.bound?.height !== TRACK[size] || bar?.paints?.fills !== (dis ? 'color/disabled/icon' : 'color/interactive/neutral/indicator/rest')) trackOff.push(`${size}/${type}/${state}: bar ${String(bar?.bound?.height)} ${String(bar?.paints?.fills)} radius ${String(bar?.bound?.topLeftRadius)}`);
+        if (bar?.bound?.height !== TRACK[size] || bar?.paints?.fills !== (dis ? 'color/disabled/on-fill' : 'color/interactive/neutral/indicator/rest')) trackOff.push(`${size}/${type}/${state}: bar ${String(bar?.bound?.height)} ${String(bar?.paints?.fills)} radius ${String(bar?.bound?.topLeftRadius)}`);
         for (const n of ['spaceStart', 'spaceEnd']) { const sp = findIn(m.root, n); if (sp && (sp.bound?.height !== TRACK[size] || sp.paints?.fills !== undefined)) trackOff.push(`${size}/${type}/${state}: ${n} ${String(sp.bound?.height)} ${String(sp.paints?.fills)}`); }
         const kids = (track?.children ?? []).map((k) => k.name);
         if (JSON.stringify(kids) !== JSON.stringify(ORDER[type])) trackOff.push(`${size}/${type}/${state}: track holds ${kids.join(', ')}`);
         if (!['bar', 'spaceEnd', ...(type === 'range' ? ['spaceStart'] : [])].every((n) => findIn(m.root, n)?.layoutGrow === 1)) trackOff.push(`${size}/${type}/${state}: a segment does not grow`);
       }
       ok(trackOff.length === 0,
-        `#2669 Q550 a / e the track: one thickness per size (border-width/thick, heavy, x-heavy) in color/track/fill (#5196), the bar at the same thickness in color/interactive/neutral/indicator/rest (the thumb's mark, #3398 A), round at a single bar's start and square where it meets a thumb (#5185), growing segments around the thumbs in a size/md/min-height control row at every size, disabled track color/disabled/fill and bar color/disabled/icon (${trackOff.length} off — ${trackOff.slice(0, 3).join('; ') || 'none'})`);
+        `#2669 Q550 a / e the track: one thickness per size (border-width/thick, heavy, x-heavy) in color/track/fill (#5196), the bar at the same thickness in color/interactive/neutral/indicator/rest (the thumb's mark, #3398 A), round at a single bar's start and square where it meets a thumb (#5185), growing segments around the thumbs in a size/md/min-height control row at every size, disabled track color/disabled/fill and bar color/disabled/on-fill (${trackOff.length} off — ${trackOff.slice(0, 3).join('; ') || 'none'})`);
 
       // Q550 e, in pixels: the three track rungs above resolve to 2 / 4 / 6px in the emitted tree of every corpus brand.
       // The arm above pins which rung each size binds; this pins what the rung is worth, so a regenerated 5px x-heavy
@@ -22634,10 +22634,10 @@ arm: {
       // disc in neutral ink that steps rest → hover → pressed with no ring around it. The halo: the inner 4px band a
       // border-width/heavy stroke at hover only, the outer 4px band (space/050 padding) a fill only pressed, both the disc's
       // ink as a see-through wash, color/interactive/neutral/indicator/halo/{hover,pressed} (#5185, owner Option A 2026-12-09);
-      // none at rest, focus-visible or disabled. Disabled: the disc color/disabled/icon. The focus
+      // none at rest, focus-visible or disabled. Disabled: the disc color/disabled/on-fill (#5564 D4). The focus
       // ring at focus-visible only.
       // #3346 (owner Q1 revised A): the disc is the neutral selection mark, `interactive.neutral.indicator`.
-      const INK: Record<string, string> = { rest: 'color/interactive/neutral/indicator/rest', hover: 'color/interactive/neutral/indicator/hover', pressed: 'color/interactive/neutral/indicator/pressed', 'focus-visible': 'color/interactive/neutral/indicator/rest', disabled: 'color/disabled/icon' };
+      const INK: Record<string, string> = { rest: 'color/interactive/neutral/indicator/rest', hover: 'color/interactive/neutral/indicator/hover', pressed: 'color/interactive/neutral/indicator/pressed', 'focus-visible': 'color/interactive/neutral/indicator/rest', disabled: 'color/disabled/on-fill' };
       const HALO = 'color/interactive/neutral/indicator/halo/hover', WASH = 'color/interactive/neutral/indicator/halo/pressed';
       const thumbOff = SIZES.flatMap((z) => STATES5.flatMap((s) => {
         const r = tOf(z, s)?.root;
@@ -22652,7 +22652,7 @@ arm: {
         const ringOk = s === 'focus-visible' ? ringNode?.nestTarget === 'focus-ring' : !ringNode;
         return frameOk && discOk && outerOk && innerOk && ringOk ? [] : [`${z}/${s}: frame ${String(r.bound?.width)} ${String(r.paints?.fills)}, disc ${String(disc?.paints?.fills)} ${String(disc?.bound?.width)}, outer halo ${String(outer?.paints?.fills)} ${String(outer?.bound?.paddingTop)}, inner halo ${String(inner?.paints?.strokes)} ${String(inner?.bound?.strokeWeight)}, focus ring ${String(ringNode?.nestTarget)}`];
       }));
-      ok(thumbOff.length === 0, `#2669 Q550 a / b / e / f the thumb: a frame the disc's size (control/size/{sm,md,lg}/thumb), the disc in color/interactive/neutral/indicator rest/hover/pressed with no ring, a halo 4px at hover (a color/interactive/neutral/indicator/halo/hover border-width/heavy stroke) and 8px pressed (one color/interactive/neutral/indicator/halo/pressed fill, no stroke, #5185 Option A), color/disabled/icon when disabled, the focus ring at focus-visible only (${thumbOff.length} off — ${thumbOff.slice(0, 2).join('; ') || 'none'})`);
+      ok(thumbOff.length === 0, `#2669 Q550 a / b / e / f the thumb: a frame the disc's size (control/size/{sm,md,lg}/thumb), the disc in color/interactive/neutral/indicator rest/hover/pressed with no ring, a halo 4px at hover (a color/interactive/neutral/indicator/halo/hover border-width/heavy stroke) and 8px pressed (one color/interactive/neutral/indicator/halo/pressed fill, no stroke, #5185 Option A), color/disabled/on-fill when disabled, the focus ring at focus-visible only (${thumbOff.length} off — ${thumbOff.slice(0, 2).join('; ') || 'none'})`);
 
       // (5) Calls 4 A / 7 A, Q550 d, Q345: the panel. Lowercase names; label and value on; milestones, inputs and message
       // off (the message toggle is `message`, as on every field: #3554 Q-CC6 A). No end labels and no ticks: the milestones replace them.
@@ -22704,6 +22704,8 @@ arm: {
       const rest = sOf('medium', 'range', 'rest')!;
       const PAGE = 'background.primary';
       const trackRole = role(findIn(rest.root, 'track')?.paints?.fills);
+      const off = sOf('medium', 'range', 'disabled')!;
+      const offTrackRole = role(findIn(off.root, 'track')?.paints?.fills);
       const PAIRS: [string, string, string, number][] = [
         ['the track', trackRole, PAGE, 3],
         ['the selected bar', role(findIn(rest.root, 'bar')?.paints?.fills), PAGE, 3],
@@ -22716,6 +22718,11 @@ arm: {
         ['the focus ring', ringRole, PAGE, 3],
         ['the value text', role(findIn(rest.root, 'valueRange')?.paints?.fills), PAGE, 4.5],
         ['the milestones', role(findIn(rest.root, 'minLabel')?.paints?.fills), PAGE, 4.5],
+        // #5564 D4 (owner, 2026-12-21): disabled, the bar and the disc stay distinguishable from the disabled track they
+        // lie on. WCAG exempts a disabled control, so this 3:1 is the owner's, not SC 1.4.11's.
+        // MUTATION: put either `disabled.indicator` in slider.ts back on `color.disabled.icon` (2.11 at its lowest).
+        ['the disabled bar against the disabled track', role(findIn(off.root, 'bar')?.paints?.fills), offTrackRole, 3],
+        ['the disabled thumb against the disabled track', role(findIn(tOf('medium', 'disabled')!.root, 'disc')?.paints?.fills), offTrackRole, 3],
       ];
       for (const [what, ink, ground, floor] of PAIRS) {
         const low: string[] = [];
@@ -28692,7 +28699,7 @@ arm: {
           };
           // #2646 — a SLOT property's constraints and preferred values, bounded as `component-shim.ts` bounds them (the
           // typings' rules), and stored as written so the payload's read-back reads what the host kept.
-          set.editComponentProperty = (key: string, edit: { slotSettings?: unknown; preferredValues?: unknown; defaultValue?: unknown }) => {
+          set.editComponentProperty = (key: string, edit: { name?: string; slotSettings?: unknown; preferredValues?: unknown; defaultValue?: unknown }) => {
             const d = defs[key] as Record<string, unknown> | undefined;
             if (!d) throw new Error(`in editComponentProperty: Could not find a component property with name: '${key}'`);
             if (edit.slotSettings !== undefined && d.type !== 'SLOT') throw new Error('in editComponentProperty: slotSettings is only supported for SLOT properties');
@@ -28700,7 +28707,16 @@ arm: {
             if (edit.slotSettings !== undefined) d.slotSettings = { ...(edit.slotSettings as Record<string, unknown>) };
             if (edit.preferredValues !== undefined) d.preferredValues = (edit.preferredValues as Record<string, unknown>[]).map((v) => ({ ...v }));
             if (edit.defaultValue !== undefined) d.defaultValue = edit.defaultValue;
-            return key;
+            if (edit.name === undefined) return key;
+            // A rename keeps the property's id and moves every reference to the new key, as `component-shim.ts` does.
+            const renamed = `${edit.name}#${key.split('#')[1]}`;
+            delete defs[key];
+            defs[renamed] = d as (typeof defs)[string];
+            for (const n of (set.findAll as () => Record<string, unknown>[])()) {
+              const refs = n.componentPropertyReferences as Record<string, string> | null;
+              if (refs) for (const [f, id] of Object.entries(refs)) if (id === key) refs[f] = renamed;
+            }
+            return renamed;
           };
           set.declaredIds = () => Object.keys(defs);
           // Called at RUN time (the payload runs after this whole closure is built), so the reference
@@ -30918,6 +30934,23 @@ arm: {
           && cells.every((n) => (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slotDefs[0][0])
           && cells.every((n) => ((n.children as Record<string, unknown>[]) ?? []).map((c) => String(c.name)).join() === 'closeGlyph'),
           `#2417 paste: the paste executor builds each dismiss cell as a native SLOT holding its glyph, and the set holds one SLOT property they all reference (${cells.length} cells, ${[...new Set(cells.map((n) => n.type))].join('/')}; ${slotDefs.map(([k]) => k).join(', ') || 'no SLOT property'}${run.misses.length ? `; misses ${JSON.stringify(run.misses.slice(0, 2))}` : ''})`);
+        // #5577 — A SLOT A SWITCH SHOWS, through the paste executor: Banner's property takes the arrow and its layers do not.
+        // Mutation: `PAYLOAD_SLOT_NAMES` not shipped → this arm (the property reads `body content`).
+        {
+          const bg = figmaAnatomySet(componentDefs.find((d) => d.id === 'banner')!, { swapTarget: 'placeholder' });
+          const bPage = { children: [] as Record<string, unknown>[] };
+          await runPayload(planSetToPluginJs(bg), {
+            vars: bg.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), styles: bg.flatMap((p) => planTextStyles(p.root)),
+            comps: [...new Set(bg.flatMap((p) => { const walk = (n: { swapTarget?: string; nestTarget?: string; children: unknown[] }): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...(n.children as (typeof n)[]).flatMap(walk)]; return walk(p.root); }))],
+            page: bPage,
+          });
+          const bSet = bPage.children.find((c) => c.type === 'COMPONENT_SET') as Record<string, unknown> | undefined;
+          const bSlots = every(bSet ?? {}).filter((n) => n.type === 'SLOT');
+          const bKeys = Object.entries(((bSet?.componentPropertyDefinitions ?? {}) as Record<string, { type: string }>)).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
+          ok(bKeys.length === 1 && bKeys[0].split('#')[0] === '↳ body content' && bSlots.length === 10
+            && bSlots.every((n) => n.name === 'body content' && (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === bKeys[0]),
+            `#5577 paste: Banner's slot property is '↳ body content', and its ${bSlots.length} slot layers, named 'body content', point at it (${bKeys.join(', ') || 'no SLOT property'})`);
+        }
         // A SLOT'S TEXT IS LITERAL (#2417): Figma refuses a component-property reference on a slot sublayer (measured), so
         // a text part inside a slot carries its own `characters`, and a TEXT property claiming one is refused, as is
         // literal copy anywhere outside a slot. Mutations: the in-slot claim rule dropped → `#2417 validator: a TEXT
@@ -44324,8 +44357,8 @@ arm: {
   const bnText = slotTextMigrationOf('banner');
   ok(!!bnText && bnText.slot === 'body' && bnText.text === 'placeholder' && bnText.property === '↳ body text' && bnText.show === 'rich body' && bnText.hide === 'body' && bnText.issue === 3225
     && partRenames('banner').get('body') === 'body content' && partRenames('banner').get('richBody') === 'body content'
-    && renameProperty('banner', 'body') === 'body content' && renameProperty('banner', 'richBody') === 'body content',
-    `#3225 COMPONENT_RENAMES: Banner's slot text moves into ↳ body text (#5476) (rich body shows the slot, body hides the sentence), and the slot layer and its SLOT property are renamed to body content in place, from body and from richBody (#5577) (${JSON.stringify(bnText)})`);
+    && renameProperty('banner', 'body') === '↳ body content' && renameProperty('banner', 'richBody') === '↳ body content',
+    `#3225 COMPONENT_RENAMES: Banner's slot text moves into ↳ body text (#5476) (rich body shows the slot, body hides the sentence), and the slot layer is renamed to body content and its SLOT property to ↳ body content in place, from body and from richBody (#5577) (${JSON.stringify(bnText)})`);
 }
 
 // #3225 — THE SCHEMA'S NEW LAYOUT FIELDS, refused where they mean nothing (owner Q-BN4.1 A). A wrapping row, and a text
@@ -51473,10 +51506,11 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 
 // #3505 — the dependency-advisory register holds each accepted or awaited `npm audit` advisory with a review date,
 // and `lint-advisory-expiry.ts` is what fails on that date. A row worded so the detector misses it would never come
-// due. EXPECTED is the owner decision's advisories (#3505's four, and #5209's three on the same packages), written here; ACTUAL is the detector's own reading of the
+// due. EXPECTED is the owner decision's advisory still carried, written here; ACTUAL is the detector's own reading of the
 // register, so each row must be a claim the gate sees, and under the section the decision put it in.
 // #4011 retired the esbuild row (GHSA-67mh-4wv8-2f99): esbuild moved to ^0.25.0. The check below reads the lockfile,
 // not the register, so a row deleted while a vulnerable esbuild is still installed fails here by name.
+// style-dictionary 5.8.1 retired the five glob and minimatch rows (#3505, #5209) the same way.
 {
   const { claimsIn } = await import('./lint-advisory-expiry.ts');
   const file = 'docs/dependency-advisories.md';
@@ -51486,9 +51520,6 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const sectionOf = (i: number) => lines.slice(0, i).filter((l) => l.startsWith('## ')).at(-1) ?? '';
   for (const [ghsa, section] of [
     ['GHSA-gcqx-w48m-w2h4', '## Accepted'],
-    ['GHSA-3g3m-2fjr-6pw4', '## Waiting on upstream'], ['GHSA-g3hv-75wg-m249', '## Waiting on upstream'],
-    // #5209: the three further advisories `npm audit --json` lists against the same two packages, which had no row.
-    ['GHSA-qxr8-q827-836c', '## Waiting on upstream'], ['GHSA-c6wh-w8c3-cv3g', '## Waiting on upstream'], ['GHSA-c859-jr93-m5j4', '## Waiting on upstream'],
   ] as const) {
     const i = lines.findIndex((l) => l.startsWith(`| ${ghsa} `));
     ok(i >= 0, `#3505 ${file} has a row for ${ghsa}`);
@@ -51504,6 +51535,19 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const inRange = esbuilds.filter(([, v]) => { const [maj, min] = (v.version ?? '0.0.0').split('.').map(Number); return maj === 0 && min! < 25; });
   ok(!inRange.length, `#4011 no installed esbuild is in GHSA-67mh-4wv8-2f99's range (<= 0.24.2), now that ${file} has no row for it (got ${inRange.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
   ok(!lines.some((l) => l.startsWith('| GHSA-67mh-4wv8-2f99 ')), `#4011 ${file} no longer carries the esbuild row, since no installed esbuild is in its range`);
+  // The five retired glob and minimatch rows. The ranges are the rows' own: every glob 13.x and 14.x before 14.0.6
+  // (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g), and every minimatch 10.x and 11.x before 11.0.8
+  // (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). EXPECTED is typed here; ACTUAL is every copy the lockfile installs.
+  // BY-NAME MUTATION: set node_modules/glob's version to 13.0.6 in package-lock.json → the glob arm.
+  for (const [pkg, major, patched] of [['glob', 13, [14, 0, 6]], ['minimatch', 10, [11, 0, 8]]] as const) {
+    const copies = Object.entries(lock.packages).filter(([k]) => k.endsWith(`node_modules/${pkg}`) && !k.endsWith(`@bundled-es-modules/${pkg}`));
+    ok(copies.length > 0, `#5209 package-lock.json installs ${pkg} somewhere (the scan found none, so it checked nothing)`);
+    const vulnerable = copies.filter(([, v]) => {
+      const [a, b, c] = (v.version ?? '0.0.0').split('.').map(Number) as [number, number, number];
+      return a >= major && (a - patched[0] || b - patched[1] || c - patched[2]) < 0;
+    });
+    ok(!vulnerable.length, `#5209 no installed ${pkg} is in the range of an advisory whose row ${file} retired: ${major}.0.0 up to ${patched.join('.')} (got ${vulnerable.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
+  }
 }
 
 // #3284 (owner decision A, 2026-11-18) — the action note told an unset lever from an explicit `primary` by the
@@ -53284,51 +53328,89 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!/meets WCAG 2\.4\.13/.test(figmaSrc), '#4531 figma-description.ts does not say the focus ring "meets WCAG 2.4.13" (AAA, stated as intent)');
 }
 
-// #1758 No truncation unless the full text is reachable. Every sentence in a def's strings that says `truncat` or
-// `ellipsis` carries a reachability or negation clause, or sits in a `docs.dont` line, or its def is admitted below.
-// The admitted list is typed here, not derived from the defs (docs/34): a derived list would admit whatever it was
-// asked to check.
+// #1758 No truncation unless the full text is available. "Wrap by default" is a Prism3 rule, stricter than WCAG; WCAG
+// itself accepts cut-off text if the full text is available on focus or activation, or on a linked page, with an
+// indication that more exists (1.4.4 Understanding). Every sentence in a def's strings that says `truncat` or `ellipsis`
+// either carries a clause that states the negation or the reveal, or sits in a `docs.dont` line, or is admitted below
+// BY SENTENCE. The admitted list is typed here, not derived from the defs (docs/34): a derived list would admit whatever
+// it was asked to check. A bare keyword is not a clause: "truncates without a tooltip" has `without` and still fails.
 {
-  const ADMITTED_TRUNCATION: Record<string, string> = {
-    'breadcrumb-item': 'current-page label stops at a max width with an ellipsis; held for the owner (#5078, approved 2026-12-07)',
-    'breadcrumbs': 'same current-page rule, stated on the trail (#5078)',
-    'pagination': 'the ellipsis is the gap glyph between page numbers, not cut-off text',
-    'pagination-item': 'the ellipsis is the gap glyph between page numbers, not cut-off text',
-    'textarea': 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text',
-    'spinner': 'a text ellipsis as a low-frequency loading indicator, not cut-off text',
-    'menu-item': 'a trailing "…" on a label that opens a follow-up step, not cut-off text',
-  };
+  type Admission = { id: string; sentence: RegExp; reason: string };
+  const GAP_GLYPH = 'the ellipsis is the gap glyph between page numbers, not cut-off text';
+  const ADMITTED_TRUNCATION: Admission[] = [
+    { id: 'breadcrumb-item', sentence: /stops at a max width with an ellipsis/, reason: 'current-page label stops at a max width with an ellipsis; held for the owner (#5078, approved 2026-12-07); the owner chose to wrap it (#1758 decision B1, 2026-12-21), so this admission goes with that change' },
+    { id: 'breadcrumb-item', sentence: /^truncate$/, reason: 'the contentModel overflow word for the same current-page label (B1)' },
+    { id: 'breadcrumbs', sentence: /only the current page's label (truncates|stops at a max width)/, reason: 'same current-page rule, stated on the trail (#5078, B1)' },
+    ...[
+      /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4/, /^ellipsis$/,
+      /^An ellipsis for pages \d+ (?:and|to) \d+\.$/, /^An ellipsis stands for two or more pages/,
+      /returning the item list \(page, ellipsis, previous/, /aria-hidden="true" on each ellipsis/,
+    ].map((sentence) => ({ id: 'pagination', sentence, reason: GAP_GLYPH })),
+    ...[
+      /^Absent on an ellipsis\.$/, /^enum: 'page' \| 'ellipsis'/, /^ellipsis$/, /^ellipsis: the three-dot icon/,
+      /^The ellipsis in code — an <li/, /the ellipsis is a decorative icon/, /^The ellipsis is skipped\.$/,
+      /on the ellipsis icon and on the chevrons/, /the ellipsis shows the three-dot icon/,
+      /Show one page number, the ellipsis, or previous/, /an ellipsis read aloud as/,
+      /^The ellipsis gets its own text part/, /the ellipsis becomes the decorative more-horizontal icon/,
+    ].map((sentence) => ({ id: 'pagination-item', sentence, reason: GAP_GLYPH })),
+    { id: 'textarea', sentence: /\bnative (hard )?maxlength\b/, reason: 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text' },
+    { id: 'spinner', sentence: /low-frequency text ellipsis/, reason: 'a text ellipsis as a low-frequency loading indicator, not cut-off text' },
+    { id: 'menu-item', sentence: /^Add an ellipsis only when the action opens/, reason: 'a trailing "…" on a label that opens a follow-up step, not cut-off text' },
+  ];
   const TRUNC = /truncat|ellipsis/i;
-  const CLAUSE = /\b(never|rather than|no ellipsis|without|wraps?|scrolls?|reachable)\b/i;
-  const hitsOf = (id: string, v: unknown, inDont: boolean, out: string[], clear: { n: number }): void => {
+  const WORD = String.raw`(?:truncat\w*|ellips\w*)`;
+  // A clause is a phrase, not a keyword: a negation immediately before the truncation word ("rather than truncating",
+  // "never truncates", "no ellipsis"), with only the listed words between, or the full text named as reachable or
+  // available in the same sentence. A negation elsewhere in the sentence is no clause.
+  const CLAUSE = new RegExp(
+    String.raw`\b(?:never|not|no|nor|rather than|instead of)\s+(?:(?:silently|ever|wraps? or|an?|ending in an?)\s+)?${WORD}` +
+    String.raw`|\bfull text\b[^.;:]*\b(?:reachable|available)\b|\b(?:reachable|available)\b[^.;:]*\bfull text\b`, 'i');
+  const hitsOf = (id: string, v: unknown, inDont: boolean, out: { id: string; sentence: string }[], clear: { n: number }): void => {
     if (typeof v === 'string') {
       for (const sentence of v.split(/(?<=[.;!?])\s+/)) {
         if (!TRUNC.test(sentence)) continue;
         if (inDont || CLAUSE.test(sentence)) clear.n++;
-        else out.push(`${id}: "${sentence.slice(0, 70)}"`);
+        else out.push({ id, sentence });
       }
     } else if (Array.isArray(v)) v.forEach((x) => hitsOf(id, x, inDont, out, clear));
     else if (v && typeof v === 'object') for (const [k, c] of Object.entries(v as Record<string, unknown>)) hitsOf(id, c, inDont || k === 'dont', out, clear);
   };
-  const scanId = (id: string, def: unknown): { hits: string[]; clear: number } => {
-    const hits: string[] = []; const clear = { n: 0 };
-    hitsOf(id, def, false, hits, clear);
+  const used = new Set<Admission>();
+  const scanId = (id: string, def: unknown, admissions: Admission[] = []): { hits: string[]; clear: number } => {
+    const raw: { id: string; sentence: string }[] = []; const clear = { n: 0 };
+    hitsOf(id, def, false, raw, clear);
+    const hits: string[] = [];
+    for (const h of raw) {
+      const adm = admissions.find((a) => a.id === h.id && a.sentence.test(h.sentence));
+      if (adm) used.add(adm); else hits.push(`${h.id}: "${h.sentence.slice(0, 70)}"`);
+    }
     return { hits, clear: clear.n };
   };
-  ok(scanId('x', { note: 'The label truncates with an ellipsis.' }).hits.length === 1, '#1758 planted: "truncates with an ellipsis" is refused');
-  ok(scanId('x', { note: 'The label wraps rather than truncating.' }).hits.length === 0, '#1758 planted: "wraps rather than truncating" is accepted');
+  const planted = (note: string, admissions: Admission[] = []) => scanId('x', { note }, admissions).hits.length;
+  ok(planted('The label truncates with an ellipsis.') === 1, '#1758 planted: "truncates with an ellipsis" is refused');
+  ok(planted('The label truncates without a tooltip.') === 1, '#1758 planted: "truncates without a tooltip" is refused (a bare `without` is no clause)');
+  ok(planted('The label truncates, and a title attribute shows the rest.') === 1, '#1758 planted: a title is no reveal');
+  ok(planted('The label scrolls and truncates.') === 1 && planted('The label is reachable and truncates.') === 1, '#1758 planted: a bare `scrolls` or `reachable` is no clause');
+  ok(planted('The label truncates and is not reachable.') === 1, '#1758 planted: a negation after the truncation word is no clause');
+  ok(planted('When there is no room it truncates with an ellipsis.') === 1, '#1758 planted: a negation of something else before the truncation word is no clause');
+  ok(['pagination', 'pagination-item'].every((id) => scanId(id, { note: 'The page label is cut off with an ellipsis.' }, ADMITTED_TRUNCATION).hits.length === 1),
+    '#1758 planted: the gap-glyph admissions refuse a cut-off page label');
+  ok(planted('The label wraps rather than truncating.') === 0, '#1758 planted: "wraps rather than truncating" is accepted');
+  ok(planted('The label never truncates.') === 0 && planted('The value scrolls with no ellipsis.') === 0, '#1758 planted: "never truncates" and "no ellipsis" are accepted');
+  ok(planted('The label truncates, and the full text is reachable on focus.') === 0, '#1758 planted: a named reveal of the full text is accepted');
   ok(scanId('x', { docs: { dont: ['Truncate a label with an ellipsis'] } }).hits.length === 0, '#1758 planted: a docs.dont prohibition is accepted');
+  const planAdm: Admission[] = [{ id: 'x', sentence: /low-frequency/, reason: 'planted' }];
+  ok(planted('A low-frequency ellipsis shows loading.', planAdm) === 0 && planted('A low-frequency ellipsis shows loading. The label truncates with an ellipsis.', planAdm) === 1,
+    '#1758 planted: an admission covers its own sentence, not the rest of the def');
   const unadmitted: string[] = []; let clearSeen = 0;
-  const admittedWithHit = new Set<string>();
   for (const d of componentDefs) {
-    const { hits, clear } = scanId(d.id, d);
+    const { hits, clear } = scanId(d.id, d, ADMITTED_TRUNCATION);
     clearSeen += clear;
-    if (hits.length && ADMITTED_TRUNCATION[d.id]) admittedWithHit.add(d.id);
-    else if (hits.length) unadmitted.push(...hits);
+    unadmitted.push(...hits);
   }
-  ok(unadmitted.length === 0, `#1758 no def says truncat/ellipsis without a reachability clause (${unadmitted.length}: ${unadmitted.slice(0, 3).join('; ')})`);
-  const staleAdmissions = Object.keys(ADMITTED_TRUNCATION).filter((id) => !admittedWithHit.has(id));
-  ok(staleAdmissions.length === 0, `#1758 every admitted def still has a hit, so no admission outlives its reason (${staleAdmissions.join(', ')})`);
+  ok(unadmitted.length === 0, `#1758 no def says truncat/ellipsis without a clause naming the negation or the reveal (${unadmitted.length}: ${unadmitted.slice(0, 3).join('; ')})`);
+  const staleAdmissions = ADMITTED_TRUNCATION.filter((a) => !used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
+  ok(staleAdmissions.length === 0, `#1758 every admitted sentence still has a hit, so no admission outlives its reason (${staleAdmissions.join(', ')})`);
   ok(clearSeen >= 50, `#1758 the truncation scan read real sentences (${clearSeen} with a clause)`);
 }
 

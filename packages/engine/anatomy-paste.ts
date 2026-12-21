@@ -1141,6 +1141,15 @@ let b;try{b=(set.componentPropertyDefinitions||{})[key];}catch(e){b=undefined;}c
 if(JSON.stringify(gk)!==JSON.stringify(pv.map(v=>v.key)))misses.push('property '+p.name+'.preferred -> NOT KEPT (wrote '+pv.length+' icons; the set holds '+gk.length+')');}}}`;
 /** Does any INSTANCE_SWAP in a set prefer the core icons (#4164)? Gates `PAYLOAD_ICON_SWAPS` into a payload. */
 export const hasIconSwaps = (props: readonly FigmaPropertyPlan[]): boolean => props.some((p) => p.type === 'INSTANCE_SWAP' && p.preferIcons === true);
+/** #5577 — the paste twin of the plugin executor's slot rename. Runs BEFORE the declare loop, which then finds the property
+ *  under its planned name. Shipped only in a payload with such a slot, and only once the set's last member has joined. */
+const PAYLOAD_SLOT_NAMES = `// #5577 — Figma names a slot's property for its layer; one the plan names otherwise is renamed in place, after any second one is merged into it.
+for(const p of PROPS){if(p.type!=='SLOT'||!p.layer)continue;let d={};try{d=set.componentPropertyDefinitions||{};}catch(err){}
+const ks=[p.name,p.layer].flatMap(n=>Object.keys(d).filter(k=>d[k].type==='SLOT'&&k.split('#')[0]===n));if(!ks.length)continue;
+try{for(const k of ks.slice(1)){for(const n of set.findAll(x=>x.type==='SLOT'))if((n.componentPropertyReferences||{}).slotContentId===k)n.componentPropertyReferences=Object.assign({},n.componentPropertyReferences,{slotContentId:ks[0]});set.deleteComponentProperty(k);}
+if(ks[0].split('#')[0]!==p.name)set.editComponentProperty(ks[0],{name:p.name});}catch(err){misses.push('property '+p.name+' -> NOT RENAMED from '+p.layer+', REFUSED ('+(err&&err.message?err.message:String(err))+')');}}`;
+/** Does any SLOT property's name differ from its layer's (#5577)? Gates `PAYLOAD_SLOT_NAMES` into a payload. */
+const hasSlotNames = (props: readonly FigmaPropertyPlan[]): boolean => props.some((p) => p.type === 'SLOT' && p.layer !== undefined);
 /** Does any SLOT property in a set declare constraints (#2646)? Gates `PAYLOAD_SLOT_SETTINGS` into a payload. */
 export const hasSlotConstraints = (props: readonly FigmaPropertyPlan[]): boolean =>
   props.some((p) => p.type === 'SLOT' && (p.slotSettings !== undefined || p.preferred !== undefined || p.preferredWhenBuilt !== undefined));
@@ -1408,7 +1417,7 @@ claimDefaults(set,null,'created');
 // grid plus 2×PAD, with every member placed from (PAD,PAD).
 built.forEach((c,i)=>{const {row,col}=PLANS[i];c.x=at(colW,col);c.y=at(rowH,row);});
 set.resize(at(colW,colW.length)-GAP+PAD,at(rowH,rowH.length)-GAP+PAD);
-${PAYLOAD_DECLARE_PROPS}
+${hasSlotNames(props) ? PAYLOAD_SLOT_NAMES + '\n' : ''}${PAYLOAD_DECLARE_PROPS}
 ${hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${PAYLOAD_WIRE_REFS}
 // READ BACK the axes Figma actually derived. A name it cannot parse is dropped silently, so a set can
 // come back with fewer properties than the names claimed — present is not parsed.
@@ -1858,7 +1867,7 @@ ${payloadPreambleFor((slice.length ? slice : specs).some((x) => hasSwapNode(x.ro
 ${payloadBuildFor((slice.length ? slice : specs).map((x) => x.root))}
 ${index === 0 ? PAYLOAD_PLACE_FIRST : PAYLOAD_PLACE_LATER}
 ${PAYLOAD_CHUNK_BODY.replace('__NOT_FOUND__', () => (index === 0 ? '' : PAYLOAD_NOT_FOUND)).replace('__COMBINE__', () => (index === 0 ? PAYLOAD_COMBINE : PAYLOAD_APPEND))}
-${last ? PAYLOAD_DECLARE_PROPS : PAYLOAD_PROPS_IDLE}
+${last && hasSlotNames(props) ? PAYLOAD_SLOT_NAMES + '\n' : ''}${last ? PAYLOAD_DECLARE_PROPS : PAYLOAD_PROPS_IDLE}
 ${last && hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${last && hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${last ? PAYLOAD_WIRE_REFS : ''}
 // RE-READ the definitions, because the read above happened BEFORE the properties existed.
 // The single-shot payload reads once, after declaring, and gets this for free; the chunked one

@@ -339,7 +339,7 @@ Keyed by `type`, `header`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/field/header/valueSingle` | — | — | `color.disabled.text` | — |
 | `container/field/control/track` | `color.disabled.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.on-fill` | — | — | — |
 | `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
@@ -389,7 +389,7 @@ Keyed by `type`, `header`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/field/control/track` | `color.disabled.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.on-fill` | — | — | — |
 | `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
@@ -444,7 +444,7 @@ Keyed by `type`, `header`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/field/header/valueSingle` | — | — | `color.disabled.text` | — |
 | `container/field/control/track` | `color.disabled.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.on-fill` | — | — | — |
 | `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
@@ -494,7 +494,7 @@ Keyed by `type`, `header`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/field/control/track` | `color.disabled.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.on-fill` | — | — | — |
 | `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
@@ -549,7 +549,7 @@ Keyed by `type`, `header`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/field/header/valueRange` | — | — | `color.disabled.text` | — |
 | `container/field/control/track` | `color.disabled.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.on-fill` | — | — | — |
 | `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
@@ -599,7 +599,7 @@ Keyed by `type`, `header`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/field/control/track` | `color.disabled.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.on-fill` | — | — | — |
 | `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
@@ -654,7 +654,7 @@ Keyed by `type`, `header`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/field/header/valueRange` | — | — | `color.disabled.text` | — |
 | `container/field/control/track` | `color.disabled.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.on-fill` | — | — | — |
 | `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |
@@ -704,7 +704,7 @@ Keyed by `type`, `header`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/field/control/track` | `color.disabled.fill` | — | — | — |
-| `container/field/control/track/bar` | `color.disabled.icon` | — | — | — |
+| `container/field/control/track/bar` | `color.disabled.on-fill` | — | — | — |
 | `container/field/milestones/minLabel` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/milestone` | — | — | `color.disabled.text` | — |
 | `container/field/milestones/maxLabel` | — | — | `color.disabled.text` | — |

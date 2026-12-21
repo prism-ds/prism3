@@ -4020,14 +4020,15 @@ for (const [def, renames] of RENAMES_5577) {
   ok(!post.rename.length && !post.add.length && !post.remove.length, `#5577 rename/settled: ${def}: a second dry run lists no property change (${JSON.stringify(post)})`);
 }
 {
-  // BANNER'S SLOT, layer and property, `richBody` → `body content`. Two old names meet here: `body` was the slot before
+  // BANNER'S SLOT: its layer `richBody` → `body content`, its property `richBody` → `↳ body content`. Two old names meet here: `body` was the slot before
   // #3225 and is a switch since, and the ledger's `body` chain now ends at a name the set does not hold yet, so only the
   // type tells the switch from the slot. Mutation: drop the type check in `update-plan.ts` and `#5577 slot/dry run` and
   // `#5577 slot/switch kept` fail.
-  const DEF = 'banner', FROM = 'richBody', TO = 'body content';
+  const DEF = 'banner', FROM = 'richBody', LAYER = 'body content', TO = '↳ body content';
   const planned = plansOf(DEF);
-  const old = planned.map((p) => JSON.parse(JSON.stringify(p).split(JSON.stringify(TO)).join(JSON.stringify(FROM))) as AnatomyPlan);
-  ok(JSON.stringify(planned).includes(`"name":"${TO}"`) && !JSON.stringify(old).includes(TO), `premise: ${DEF}: the plans name the slot '${TO}', and the file was built from plans naming it '${FROM}'`);
+  // The old plans had no property name of their own for a slot: the property was named for the layer.
+  const old = planned.map((p) => JSON.parse(JSON.stringify(p).split(`"slotProp":${JSON.stringify(TO)},`).join('').split(JSON.stringify(LAYER)).join(JSON.stringify(FROM))) as AnatomyPlan);
+  ok(JSON.stringify(planned).includes(`"name":"${LAYER}"`) && JSON.stringify(planned).includes(`"slotProp":"${TO}"`) && !JSON.stringify(old).includes(LAYER) && !JSON.stringify(old).includes('slotProp'), `premise: ${DEF}: the plans name the slot's layer '${LAYER}' and its property '${TO}', and the file was built from plans naming both '${FROM}'`);
   const w = await world(DEF, old, { allowMisses: [] });
   // Figma lists a set's slot properties last; the shim lists them first, as its combine makes them. The order decides
   // which old name the dry run meets first, so the set is read in Figma's.
@@ -4045,6 +4046,10 @@ for (const [def, renames] of RENAMES_5577) {
   const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
   const inst = comps.find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
   (inst.setProperties as (p: Record<string, boolean>) => void)({ [bodyKey]: false, [richKey]: true });
+  // A designer's own layer inside the first member's slot, which the update must leave where it is.
+  const mine = w.api.createText() as unknown as Node;
+  mine.name = 'zz designer note';
+  (slotIn(membersOf(w.set())[0])!.appendChild as (n: Node) => void)(mine);
   const valueOf = (key: string): unknown => Object.entries(inst.componentProperties as Record<string, { value: unknown }>).find(([k]) => k.endsWith(key.slice(key.lastIndexOf('#'))))?.[1].value;
   const before = identityOf(w.set());
   const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
@@ -4056,12 +4061,35 @@ for (const [def, renames] of RENAMES_5577) {
   await applyUpdate(w.host, w.api as any, [{ def: DEF, plans: planned }], previewHashOf(pre));
   const slots = Object.entries(defsOf()).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
   ok(slots.length === 1 && slots[0] === `${TO}${slotKey.slice(slotKey.lastIndexOf('#'))}`, `#5577 slot/in place: one slot property, '${TO}', under the id it had (${slots.join(', ')})`);
-  ok(membersOf(w.set()).every((m, i) => String(slotIn(m)?.id) === slotIds[i] && slotIn(m)?.name === TO), `#5577 slot/layer kept: on all ${slotIds.length} members the slot layer is '${TO}' under the id it had`);
+  ok(membersOf(w.set()).every((m, i) => String(slotIn(m)?.id) === slotIds[i] && slotIn(m)?.name === LAYER), `#5577 slot/layer kept: on all ${slotIds.length} members the slot layer is '${LAYER}', with no arrow, under the id it had`);
+  ok(membersOf(w.set()).every((m) => (slotIn(m)?.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slots[0]), `#5577 slot/reference: every member's slot points at '${slots[0]}'`);
+  ok(((slotIn(membersOf(w.set())[0])?.children as Node[] | undefined) ?? []).some((c) => c === mine && c.name === 'zz designer note'), '#5577 slot/content kept: the layer a designer put in the slot is still in it');
   ok(keyOf('body') === bodyKey && valueOf(bodyKey) === false && valueOf(richKey) === true, `#5577 slot/switch kept: 'body' is still the switch it was, off on the placed banner, and 'rich body' still on (${keyOf('body')}: ${String(valueOf(bodyKey))}, ${String(valueOf(richKey))})`);
   const after = identityOf(w.set());
   ok(after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key), '#5577 slot/keys: the set and every member keep their keys and ids');
   const post = (await previewUpdate(w.host, [{ def: DEF, plans: planned }])).sets[0];
   ok(post.counts.current === post.counts.members && !post.properties.rename.length && !post.properties.add.length && !post.properties.remove.length, `#5577 slot/settled: a second dry run reads every member current (${JSON.stringify(post.counts)})`);
+}
+
+{
+  // A FRESH BUILD gives Banner's slot property the arrow and leaves its layer plain, and a set whose property still has
+  // the layer's name (a build stopped before the rename) is put right by one update, under the id it had. Mutations: the
+  // executor's rename dropped → `#5577 slot/fresh build`; the `layer` clause in `update-plan.ts` dropped → `#5577 slot/half-built`.
+  const DEF = 'banner', LAYER = 'body content', TO = '↳ body content';
+  const planned = plansOf(DEF);
+  const w = await world(DEF, planned, { allowMisses: [] });
+  const slotKeys = (): string[] => Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string }>).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
+  const slotsOf = (n: Node): Node[] => (n.type === 'SLOT' ? [n] : n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(slotsOf));
+  const layers = (): Node[] => membersOf(w.set()).flatMap(slotsOf);
+  const wired = (): boolean => layers().length === planned.length && layers().every((n) => n.name === LAYER && (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slotKeys()[0]);
+  ok(slotKeys().length === 1 && slotKeys()[0].split('#')[0] === TO && wired(), `#5577 slot/fresh build: one slot property '${TO}', which all ${layers().length} layers named '${LAYER}' point at (${slotKeys().join(', ')})`);
+  const id = slotKeys()[0].split('#')[1];
+  (w.set().editComponentProperty as (k: string, e: { name: string }) => string)(slotKeys()[0], { name: LAYER });
+  const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
+  const pr = pre.sets[0].properties;
+  ok(pr.rename.length === 1 && pr.rename[0].to === TO && !pr.add.length && !pr.remove.length, `#5577 slot/half-built, dry run: '${LAYER}' is renamed '${TO}', not removed (${JSON.stringify(pr)})`);
+  await applyUpdate(w.host, w.api as any, [{ def: DEF, plans: planned }], previewHashOf(pre));
+  ok(slotKeys().join() === `${TO}#${id}` && wired(), `#5577 slot/half-built: the property is '${TO}' under the id it had (${slotKeys().join(', ')})`);
 }
 
 /* ── part rename (#2759) ───────────────────────────────────────────────────────────────────────────────── */

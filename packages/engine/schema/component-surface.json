@@ -413,29 +413,29 @@
     },
     "field-label": {
       "members": 24,
-      "sha256": "7ea051794e0e02b8aed8a35389cb52c6356e643418ad14a772aeb76ae936f9a3",
+      "sha256": "30b15e3fcc0a3ec30de71fa59d36586f52e94976865b1c0c900fb3042d2f3f42",
       "properties": [
         "label:TEXT",
         "required:BOOLEAN",
-        "↳ required text:TEXT"
+        "↳ required marker:TEXT"
       ]
     },
     "field-label@body-emphasis": {
       "members": 24,
-      "sha256": "5bb33dc32fe6b27416bd38c26c7c8437a5da2f5fccf703a676105c0a7d78d729",
+      "sha256": "186cadd0609de573a4a3ecec1fa007953dfe159e5add4c01f3c8b6c841684187",
       "properties": [
         "label:TEXT",
         "required:BOOLEAN",
-        "↳ required text:TEXT"
+        "↳ required marker:TEXT"
       ]
     },
     "field-label@body-single": {
       "members": 12,
-      "sha256": "670ebd0bccb81d45b9548ef58877ae2d27f1b8baa283622e3d0cce3e273e294b",
+      "sha256": "191b2a0d2a4107ad3875a7e3086157c7414a38c3e97d4488894de8a8c3fe15b1",
       "properties": [
         "label:TEXT",
         "required:BOOLEAN",
-        "↳ required text:TEXT"
+        "↳ required marker:TEXT"
       ]
     },
     "field-message": {
@@ -447,23 +447,23 @@
     },
     "text-field": {
       "members": 84,
-      "sha256": "e65fd8c52b8524213252e046d077859d6b5dbbdd12121c414ec6ca8ce3e04c2d",
+      "sha256": "a32f7914d30fe5f06cb6e46da071f7de86f48ffe939f2da44c07ae2137e966e1",
       "properties": [
-        "entered text:TEXT",
         "leading icon:BOOLEAN",
         "message:BOOLEAN",
         "placeholder:TEXT",
-        "trailing icon:BOOLEAN"
+        "trailing icon:BOOLEAN",
+        "value:TEXT"
       ]
     },
     "textarea": {
       "members": 336,
-      "sha256": "4a95450e45912ec720051d51460a007a09e6901e072f094e969cd0d44533e97c",
+      "sha256": "1fd3a611a969fa6ee7a09ea35f727ca0463ce6d1eb20be55930fbe7df4f8839d",
       "properties": [
-        "entered text:TEXT",
+        "count:TEXT",
         "placeholder:TEXT",
         "resize handle:BOOLEAN",
-        "↳ count:TEXT"
+        "value:TEXT"
       ]
     },
     "checkbox-control": {
@@ -770,17 +770,17 @@
     },
     "password-field": {
       "members": 84,
-      "sha256": "215961ee2be31db885969dae38cad6fa2812ee1f61d143ac9b183e0b5de5c08a",
+      "sha256": "bc3ac0ccdf0f5a551c2f109152b002749a4f9c0f094d866e740fb0c1b9e3da87",
       "properties": [
-        "entered text:TEXT",
         "leading icon:BOOLEAN",
         "message:BOOLEAN",
-        "placeholder:TEXT"
+        "placeholder:TEXT",
+        "value:TEXT"
       ]
     },
     "toast": {
       "members": 2,
-      "sha256": "3b8fed38c88a82607acf2ef212869d3549b0f9309eb5dd4e69565cfdcb408cf9",
+      "sha256": "00d4ab2a59b409cc96f2c19bb87a36ea7f9e549b4a085e82ad51d816c58b7f01",
       "properties": [
         "action:BOOLEAN",
         "close:BOOLEAN",
@@ -817,29 +817,29 @@
     },
     "pagination-item": {
       "members": 87,
-      "sha256": "e0f49e19c1f5651cd6d48dcf28f875ef68369421547d7b4c2e081cb293f012f7",
+      "sha256": "491ad47165ab66f032834069470d1415f54b9cb95982c33da90e8737a5783a5b",
       "properties": [
         "label:TEXT",
-        "↳ next label:TEXT",
-        "↳ previous label:TEXT"
+        "next label:TEXT",
+        "previous label:TEXT"
       ]
     },
     "pagination-item@outline-solid-tint": {
       "members": 87,
-      "sha256": "eb8ceb6df15a91f4bc074111d484e1eebd90e9fbbf7571f05e9289b128ba60c0",
+      "sha256": "9f92e09e220c83e2afaa9d6b6d044ffa4723b72e5585874fc226d801b608fb85",
       "properties": [
         "label:TEXT",
-        "↳ next label:TEXT",
-        "↳ previous label:TEXT"
+        "next label:TEXT",
+        "previous label:TEXT"
       ]
     },
     "pagination-item@outline-none": {
       "members": 87,
-      "sha256": "64801a5695ec071ae1edadd5aebf1e6c360740732859638d8f78bf6984d85b37",
+      "sha256": "cd579356e73c61336cce6e232229a2bc3a1c941767636bb6058b6dce95deb27e",
       "properties": [
         "label:TEXT",
-        "↳ next label:TEXT",
-        "↳ previous label:TEXT"
+        "next label:TEXT",
+        "previous label:TEXT"
       ]
     },
     "pagination": {
@@ -864,40 +864,40 @@
     },
     "search-field": {
       "members": 84,
-      "sha256": "38615369e85a6f1b1dfdb4dec49ba456de26c063928ddc08e49fd27febefa9ad",
+      "sha256": "23c979799576b8e7173a155500eaa9a7fcf15935a39c15d683afe4ab056ac4f3",
       "properties": [
-        "entered text:TEXT",
         "label:BOOLEAN",
         "leading icon:BOOLEAN",
         "message:BOOLEAN",
         "placeholder:TEXT",
         "trailing icon:BOOLEAN",
+        "value:TEXT",
         "↳ swap leading icon:INSTANCE_SWAP",
         "↳ swap trailing icon:INSTANCE_SWAP"
       ]
     },
     "card-number-field": {
       "members": 84,
-      "sha256": "3f746f2a36603b6821ae72e61f334d37d941eda7b6b94aeb8dbf0108d1fbabaa",
+      "sha256": "0e28a940612ae8d9309a1540fb5b03396e878576d6d572856dac43633bac5e3c",
       "properties": [
         "card mark:BOOLEAN",
-        "entered text:TEXT",
         "leading icon:BOOLEAN",
         "message:BOOLEAN",
         "placeholder:TEXT",
+        "value:TEXT",
         "↳ swap card mark:INSTANCE_SWAP"
       ]
     },
     "banner": {
       "members": 10,
-      "sha256": "c61009a2ebb7fd4cb8ef3d3fdd6bf19e5479c97fcf65fdf232307898dd567f0f",
+      "sha256": "3c3202945b87a9b8eefe8f27dd014b80884c49c2fe74e9acf742c63e6e9c8cb1",
       "properties": [
         "actions:BOOLEAN",
-        "body content:SLOT",
         "body:BOOLEAN",
         "close:BOOLEAN",
         "icon:BOOLEAN",
         "rich body:BOOLEAN",
+        "richBody:SLOT",
         "title:BOOLEAN",
         "↳ body text:TEXT",
         "↳ link:BOOLEAN",
@@ -906,21 +906,21 @@
     },
     "_slider-thumb": {
       "members": 15,
-      "sha256": "eed6ba9f8bf3a027b452fe4060f7ab711d1db43f129b316a241639fd47b89efc",
+      "sha256": "dd2413aff388dce3b7790adaf181d17179907509935bb2243be48224dc01c9c3",
       "properties": []
     },
     "slider": {
       "members": 120,
-      "sha256": "bccc2efe9117e7f6f780166f84d9cf9889163435f5f08bc54a2dbeb663c3146a",
+      "sha256": "8d5ebe2e020218049490bbd1a9fca886899ac6d960c5cefce29d6a51a48c036e",
       "properties": [
         "inputs:BOOLEAN",
         "message:BOOLEAN",
         "milestones:BOOLEAN",
+        "range text:TEXT",
+        "value text:TEXT",
         "↳ max label:TEXT",
         "↳ milestone:TEXT",
-        "↳ min label:TEXT",
-        "↳ range text:TEXT",
-        "↳ value text:TEXT"
+        "↳ min label:TEXT"
       ]
     },
     "code-input-cell": {
