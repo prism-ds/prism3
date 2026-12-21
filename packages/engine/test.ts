@@ -8426,12 +8426,10 @@ arm: {
   // surface-emphasis fill keys ONLY (#2983): it is the ground that label brings with it, and no other key binds it.
   const BADGE_COLOR_FAMILIES = ['color.foreground.', 'color.text.', 'color.border.', 'color.inverse.foreground.', 'color.inverse.text.'];
   const isSurfaceFill = (k: string, r: string) => /^[a-z]+\.status\.contained\.surface\.fill$/.test(k) && r === 'color.background.primary';
-  // The inline style's dot (#3199, owner Q5 A) is a graphic, so it binds the tone's ICON role, and only that key does.
-  const isInlineDot = (k: string, r: string) => /^[a-z]+\.status\.inline\.subtle\.indicator$/.test(k) && r.startsWith('color.icon.');
-  const offFamily = colorRefs.filter(([k, r]) => !BADGE_COLOR_FAMILIES.some((f) => r.startsWith(f)) && !isSurfaceFill(k, r) && !isInlineDot(k, r));
+  const offFamily = colorRefs.filter(([k, r]) => !BADGE_COLOR_FAMILIES.some((f) => r.startsWith(f)) && !isSurfaceFill(k, r));
   // 60 since #3199: the 50 contained refs, and the inline label and dot in each of the 5 tones.
   ok(interactive.length === 0 && offFamily.length === 0 && colorRefs.length === 60,
-    `badge binds no interactive role: all ${colorRefs.length} of 60 color refs are foreground.*, text.* or border.*, or their inverse twins, or the surface emphasis's page fill, or the inline dot's icon role${offFamily.length ? ` — ${offFamily.map(([k, r]) => `${k} → ${r}`).join('; ')}` : ''}`);
+    `badge binds no interactive role: all ${colorRefs.length} of 60 color refs are foreground.*, text.* or border.*, or their inverse twins, or the surface emphasis's page fill${offFamily.length ? ` — ${offFamily.map(([k, r]) => `${k} → ${r}`).join('; ')}` : ''}`);
 
   // THE PAINT TABLE (owner decisions, 2026-09-28), member by member. SUBTLE status: the tone's tint under the
   // tone's text ink, edged in the tone's border role; neutral is the second surface under the primary text,
@@ -8462,15 +8460,15 @@ arm: {
     .filter((slot) => bound(at(m, slot)) !== want[slot]).map((slot) => `${at(m, slot)} → ${bound(at(m, slot)) ?? 'unbound'} (want ${want[slot] ?? 'unbound'})`));
   ok(Object.keys(PAINT).length === 25 && wrongPaint.length === 0,
     `badge: each of the 25 paint members paints its own fill, ink and edge, and a bold member binds no edge${wrongPaint.length ? ` — ${wrongPaint.join('; ')}` : ''}`);
-  // THE INLINE PAINT TABLE (#3199, owner decisions Q3 A and Q5 A), written from the issue: the label is `text.primary`
-  // in every tone, and the dot is the tone's icon role, neutral `icon.secondary`. No fill and no edge: an inline member
+  // THE INLINE PAINT TABLE (#3199 Q3 A, and #5564 D6), written from the owner's calls: the label is `text.primary`
+  // in every tone, and the dot is the `dot` type's role for the tone, neutral `inverse.foreground.tertiary`. No fill and no edge: an inline member
   // that resolved a fill or border key would paint a container the style does not have.
   const INLINE_PAINT: Record<string, { label: string; indicator: string }> = {
-    neutral: { label: 'text.primary', indicator: 'icon.secondary' },
-    info: { label: 'text.primary', indicator: 'icon.info' },
-    success: { label: 'text.primary', indicator: 'icon.success' },
-    warning: { label: 'text.primary', indicator: 'icon.warning' },
-    danger: { label: 'text.primary', indicator: 'icon.danger' },
+    neutral: { label: 'text.primary', indicator: 'inverse.foreground.tertiary' },
+    info: { label: 'text.primary', indicator: 'foreground.info' },
+    success: { label: 'text.primary', indicator: 'foreground.success' },
+    warning: { label: 'text.primary', indicator: 'foreground.warning' },
+    danger: { label: 'text.primary', indicator: 'foreground.danger' },
   };
   const inlineKey = (t: string, slot: string) => `${t}.status.inline.subtle.${slot}`;
   const wrongInline = TONES.flatMap((t) => [
@@ -8478,7 +8476,21 @@ arm: {
     ...['fill', 'border'].filter((slot) => bound(inlineKey(t, slot)) !== undefined).map((slot) => `${inlineKey(t, slot)} → ${bound(inlineKey(t, slot))} (want unbound)`),
   ]);
   ok(Object.keys(INLINE_PAINT).length === 5 && wrongInline.length === 0,
-    `badge inline paint (#3199): each of the 5 tones inks its label text.primary and its dot the tone's icon role (neutral icon.secondary), and binds no fill or edge${wrongInline.length ? ` — ${wrongInline.join('; ')}` : ''}`);
+    `badge inline paint (#3199): each of the 5 tones inks its label text.primary and its dot the dot type's role (neutral inverse.foreground.tertiary), and binds no fill or edge${wrongInline.length ? ` — ${wrongInline.join('; ')}` : ''}`);
+  // ONE TONE, ONE DOT COLOR (#5564 D6): the inline status dot and the `dot` type resolve to the same role. The expected
+  // role is a literal here, not read from either binding (docs/34), so the two moving together still fails.
+  const DOT_ROLE: Record<string, string> = {
+    neutral: 'inverse.foreground.tertiary',
+    info: 'foreground.info',
+    success: 'foreground.success',
+    warning: 'foreground.warning',
+    danger: 'foreground.danger',
+  };
+  for (const [t, want] of Object.entries(DOT_ROLE)) {
+    const status = bound(inlineKey(t, 'indicator')), dot = bound(`${t}.dot.contained.bold.fill`);
+    ok(status === want && dot === want,
+      `badge dots agree (#5564, ${t}): the inline status dot and the dot type both bind ${want} (status ${status ?? 'unbound'}, dot ${dot ?? 'unbound'})`);
+  }
   const surfacePart: any = badgeDef.anatomy!.parts['surface'];
   const slots = Object.values(badgeDef.anatomy!.parts).flatMap((p: any) => p.paintSlots ?? []);
   // The inline dot paints through `indicator` (#3199), its own slot, so it never shares the root's `fill`.
@@ -8766,11 +8778,28 @@ arm: {
     ok(dot.measured === INLINE_CELLS && dot.low.length === 0,
       `badge inline dot contrast (${t}): ${dotInk} clears 3:1 against background.primary, background.secondary, foreground.primary and foreground.raised in all ${dot.measured} of ${INLINE_CELLS} brand × mode × tier cells, as design intent (not required by 1.4.11)${dot.low.length ? ` — ${dot.low.slice(0, 6).join('; ')}` : ''}`);
   }
+  // BOTH DOTS ON THE PAGE (#5564 D6): the inline status dot and the dot type, each measured on what it binds, at 3:1
+  // against background.primary.
+  for (const t of TONES) {
+    const low: string[] = [];
+    let measured = 0;
+    for (const [which, ink] of [['status dot', bound(inlineKey(t, 'indicator'))], ['dot type', bound(`${t}.dot.contained.bold.fill`)]] as const) {
+      for (const [brand, th] of themes) for (const m of resolveAllModes(th)) {
+        const x = m.roles[ink ?? ''], y = m.roles['background.primary'];
+        if (!x?.hex || !y?.hex) { low.push(`${which} ${brand}/${m.mode}: missing`); continue; }
+        const r = contrast(hexToRgb(x.hex), hexToRgb(y.hex));
+        measured++;
+        if (r < 3) low.push(`${which} ${brand}/${m.mode} ${r.toFixed(2)}`);
+      }
+    }
+    ok(measured === CELLS * 2 && low.length === 0,
+      `badge dots on the page (#5564, ${t}): the status dot and the dot type each clear 3:1 against background.primary in all ${measured} of ${CELLS * 2} dot × brand × mode cells${low.length ? ` — ${low.slice(0, 6).join('; ')}` : ''}`);
+  }
   console.log(`  · badge inline (#3199): lowest label ${lowest.label.toFixed(2)}:1, lowest dot ${lowest.dot.toFixed(2)}:1 across ${INLINE_CELLS} brand × mode × tier cells`);
 
   // PROJECTION: every inline member, read off the projected plan against the issue's literal geometry. No padding, no
   // corner, no fill, no edge on the root; the gap per size; a dot cell one LINE BOX tall (fixed) leading the label and
-  // centering an 8px round dot in the tone's icon role; the label in the size's rung and text.primary. A key that
+  // centering an 8px round dot in the dot type's role; the label in the size's rung and text.primary. A key that
   // fell through to the contained member's (its padding, its corner, its subtle tint) fails here by member name.
   // The rungs are owner decision Q93 B on #3475, replacing #3199's body roles: the contained label's rung at each size,
   // at the default weight (`label.sm` at medium, `caption.md` at small), and the cell is that rung's line box.
@@ -8802,7 +8831,7 @@ arm: {
     return JSON.stringify(got) === JSON.stringify(exp) ? [] : [`${name}: ${Object.keys(exp).filter((k) => (got as any)[k] !== (exp as any)[k]).map((k) => `${k} ${(got as any)[k]} (want ${(exp as any)[k]})`).join(', ')}`];
   });
   ok(inlinePlans.length === 10 && wrongInlinePlan.length === 0,
-    `badge inline members (#3199, #3475): all 10 lead with a fixed dot cell one line box tall centering an 8px space/100 dot in the tone's icon role, set the label in the size's contained rung at the default weight and text.primary, and have no padding, corner, fill or edge (got ${inlinePlans.length}${wrongInlinePlan.length ? ` — ${wrongInlinePlan.slice(0, 3).join(' | ')}` : ''})`);
+    `badge inline members (#3199, #3475): all 10 lead with a fixed dot cell one line box tall centering an 8px space/100 dot in the dot type's role, set the label in the size's contained rung at the default weight and text.primary, and have no padding, corner, fill or edge (got ${inlinePlans.length}${wrongInlinePlan.length ? ` — ${wrongInlinePlan.slice(0, 3).join(' | ')}` : ''})`);
   // The line box behind the cell is the label's own: 14px for label.sm at medium in every example brand, and for
   // caption.md at small 15px, 14px on the reference brand, whose caption.md is the 10px step rather than 11px (measured
   // at #3475; caption's cozy leading makes the small line the taller of the two). A cell bound to another rung, or a

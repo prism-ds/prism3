@@ -653,22 +653,22 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
     'tone `warning` inks its count with `text.on-warning`, the ink contracted on the bold `foreground.warning` fill',
   'badge|danger.count.contained.bold.label':
     'tone `danger` inks its count with `text.on-danger`, the ink contracted on the bold `foreground.danger` fill',
-  // THE INLINE STYLE (#3199, owner Q3 A and Q5 A): the label is the primary text in every tone, so it reads as part of
-  // the sentence, and the dot carries the tone in its icon role (`icon.<tone>`, which satisfies the rule on its own).
-  // Neutral's dot is the secondary icon role. The labels at 4.5:1 and the dots at 3:1 against the four page and card
-  // tiers are measured in `test.ts`.
+  // THE INLINE STYLE (#3199, owner Q3 A; #5564 D6): the label is the primary text in every tone, so it reads as part of
+  // the sentence, and the dot carries the tone in the `dot` type's role (`foreground.<tone>`, which satisfies the rule on
+  // its own). Neutral's dot is the inverse tertiary surface, as its dot badge is. The labels at 4.5:1 and the dots at 3:1
+  // against the four page and card tiers are measured in `test.ts`.
   'badge|neutral.status.inline.subtle.label':
     'tone `neutral` at style inline inks with the primary text role `text.primary`, body text in the line — the token tier has no `text.neutral`',
   'badge|info.status.inline.subtle.label':
-    'tone `info` at style inline inks with the primary text role `text.primary`, body text in the line; the dot `icon.info` carries the tone',
+    'tone `info` at style inline inks with the primary text role `text.primary`, body text in the line; the dot `foreground.info` carries the tone',
   'badge|success.status.inline.subtle.label':
-    'tone `success` at style inline inks with the primary text role `text.primary`, body text in the line; the dot `icon.success` carries the tone',
+    'tone `success` at style inline inks with the primary text role `text.primary`, body text in the line; the dot `foreground.success` carries the tone',
   'badge|warning.status.inline.subtle.label':
-    'tone `warning` at style inline inks with the primary text role `text.primary`, body text in the line; the dot `icon.warning` carries the tone',
+    'tone `warning` at style inline inks with the primary text role `text.primary`, body text in the line; the dot `foreground.warning` carries the tone',
   'badge|danger.status.inline.subtle.label':
-    'tone `danger` at style inline inks with the primary text role `text.primary`, body text in the line; the dot `icon.danger` carries the tone',
+    'tone `danger` at style inline inks with the primary text role `text.primary`, body text in the line; the dot `foreground.danger` carries the tone',
   'badge|neutral.status.inline.subtle.indicator':
-    'tone `neutral` at style inline paints its dot with the secondary icon role `icon.secondary` — the token tier has no `icon.neutral`',
+    'tone `neutral` at style inline paints its dot with `inverse.foreground.tertiary`, the role its dot badge fills with — the token tier has no `foreground.neutral`',
 };
 
 /**
