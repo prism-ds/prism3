@@ -120,6 +120,11 @@ The brand's density moves every one of those steps one position along the space 
 compact, up at spacious), so read the spec's step and apply the brand's density rather than
 copying a comfortable px value.
 
+**A control height is a floor in code.** On a box that holds text, write the `size.*` height as
+`min-block-size`, never `height`, so a wrapped label or larger text makes the control taller instead of
+clipping. This is Prism3's rule, stricter than WCAG, which asks that no text is lost at 200% (1.4.4) or with
+the reader's text spacing (1.4.12) and names no technique. A Figma file may draw the height as fixed.
+
 **Icon names resolve through the brand's icon map.** Component docs name Prism3's icons (`status-warning`, `clear`,
 `show`). When the brand's `<brand>.ai.json` has an `icons` block, look each name up in the block's `map` before you
 draw it: a name the map holds is drawn as the icon it maps to, and `names` lists the set the brand ships. Read the
@@ -333,6 +338,14 @@ page scroll sideways, a border or icon that disappears in dark mode, and a compo
 differently from its spec. Fix what is visibly wrong and make the three passes below,
 then write the ledger. If you can't render the build (no browser, or no host to run it in), list
 each view you didn't see under **Unsure** in the ledger.
+
+**Then look at two more views, both WCAG requirements.** One you couldn't make goes under **Unsure**.
+
+- **Text spacing (1.4.12).** Set line height to 1.5, paragraph spacing to 2, letter spacing to 0.12 and word
+  spacing to 0.16 times the font size, all at once. No text clips or overlaps, and every control still works.
+- **Reflow (1.4.10).** View the page at 320 CSS px wide. It doesn't scroll sideways; only a part that needs two
+  dimensions, such as a data table, may scroll inside itself. Then set text to 200%: nothing is
+  lost (1.4.4). Prism3 adds that a one-line row's fallback, such as a tab list that scrolls, engages at both.
 
 **Three passes a screenshot can't make.** Make each one on the rendered build. A pass you couldn't
 make goes under **Unsure** too.
