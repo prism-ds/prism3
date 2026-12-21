@@ -29,7 +29,8 @@
  * never this file, so the two are separate emissions of the same engine run. A mode the leaf does not
  * list takes its base `$value`, which is what an overlay that omits the leaf leaves in place.
  * The comparison ignores spelling, not content or order. Both sides are cut into atoms (a `{a.b}` alias is
- * `var(--pds3-a-b)`, a color is its rounded RGBA however it is written, quotes and `cubic-bezier( )` are
+ * `var(--pds3-a-b)`, a color is its RGBA however it is written, 8-bit channels and alpha to three decimals,
+ * a time is its length in ms whether written `200ms` or `0.2s`, quotes and `cubic-bezier( )` are
  * dropped, and the CSS is split on space, `,` and `/`), and the two lists must be equal IN ORDER. So the
  * engine's side is laid out in the order CSS writes each composite, written down here (`CSS_ORDER`):
  * a cubic-bezier's four numbers as they stand, each shadow layer in turn as `[inset] offsetX offsetY blur
@@ -226,9 +227,14 @@ const specificity = (sel) => {
 const cmpSpec = (x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
 
 /** A value as an ordered list of atoms, so spelling differences fall away and content and order differences stay. */
-const rgba = (r, g, b, a) => `rgba:${[r, g, b].map((x) => Math.round(Number(x))).join('_')}_${Math.round(Number(a) * 100) / 100}`;
+// Alpha to three decimals, the precision an 8-bit alpha needs: 0x1a is 0.102. Two decimals read 0.1 as equal to it, so
+// Style Dictionary 5.5.0's rounded alphas passed.
+const rgba = (r, g, b, a) => `rgba:${[r, g, b].map((x) => Math.round(Number(x))).join('_')}_${Math.round(Number(a) * 1000) / 1000}`;
 const atom = (x) => {
   const t = x.replace(/^['"]|['"]$/g, '');
+  // A time, in ms: the engine writes `200ms` and stock Style Dictionary 5.7.0 and later writes `0.2s` (owner decision C1).
+  const time = /^(\d*\.?\d+)(ms|s)$/i.exec(t);
+  if (time) return `time:${Math.round(Number(time[1]) * (time[2].toLowerCase() === 's' ? 1000 : 1) * 1e6) / 1e6}ms`;
   const h = /^#([0-9a-f]{3,8})$/i.exec(t)?.[1];
   if (!h || ![3, 4, 6, 8].includes(h.length)) return t.toLowerCase();
   const full = h.length <= 4 ? [...h].map((c) => c + c).join('') : h;

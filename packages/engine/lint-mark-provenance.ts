@@ -25,11 +25,12 @@
  * The count of marks is asserted nowhere (owner decision on #2343, Q-B7 amended: the provider list is
  * data). What holds at any size is that the folder and the records describe the same files.
  *
- * ── THE REPOSITORY-VISIBILITY NOTE (owner decision on #2343, Q-B1 B) ────────────────────────────────
+ * ── THE REPOSITORY-VISIBILITY NOTE (owner decision on #5153, Q-PM1 E) ───────────────────────────────
  *
- * The owner's marks are committed because the repository is internal for now; if it goes public, the set is
- * refactored to placeholders plus recorded terms first. That condition is written in `provenance.json`'s
- * `_note` and in `marks/NOTICE.md`, and this gate fails if either loses it, so it is not lost to a tidy-up.
+ * Q-B1 B (#2343) made the marks wait for a refactor before the repository goes public. Q-PM1 E replaced that
+ * condition: the marks stay, and Prism3 claims no rights in them and grants none. Many records still cite the
+ * old condition, so `provenance.json`'s `_note` and `marks/NOTICE.md` each say what became of it, and this
+ * gate fails if either stops naming it. It looks for that one phrase and does not check the rest of the text.
  *
  * ── A CLEAN RUN, PROVEN LIVE (docs/34 shape 9) ──────────────────────────────────────────────────────
  *
@@ -176,10 +177,10 @@ if (files.length === 0) failures.push('marks/ holds no .svg file — the gate wo
 failures.push(...coverageProblems(files, records));
 for (const f of files) if (f in records) failures.push(...recordProblems(f, records[f], today));
 const note = Array.isArray(doc._note) ? doc._note.join(' ') : String(doc._note ?? '');
-if (!VISIBILITY.test(note)) failures.push('marks/provenance.json: its _note no longer states what happens if the repository goes public (owner decision on #2343, Q-B1 B)');
+if (!VISIBILITY.test(note)) failures.push('marks/provenance.json: its _note no longer says what became of the condition on when the repository goes public (owner decision on #5153, Q-PM1 E)');
 let notice = '';
 try { notice = readFileSync(join(marksDir, 'NOTICE.md'), 'utf8'); } catch { notice = ''; }
-if (!VISIBILITY.test(notice)) failures.push('marks/NOTICE.md: no longer states what happens if the repository goes public (owner decision on #2343, Q-B1 B)');
+if (!VISIBILITY.test(notice)) failures.push('marks/NOTICE.md: no longer says what became of the condition on when the repository goes public (owner decision on #5153, Q-PM1 E)');
 
 const placeholders = files.filter((f) => records[f]?.placeholder === true).length;
 console.log(`Mark provenance — ${files.length} file(s) under marks/, ${Object.keys(records).length} record(s); ${placeholders} placeholder(s).`);

@@ -5902,10 +5902,6 @@
           "type": "boolean",
           "default": false
         },
-        "showStateLabel": {
-          "type": "boolean",
-          "default": true
-        },
         "size": {
           "type": "enum",
           "default": "medium",
@@ -5978,10 +5974,6 @@
         "readOnly": {
           "type": "boolean",
           "default": false
-        },
-        "showStateLabel": {
-          "type": "boolean",
-          "default": true
         },
         "size": {
           "type": "enum",

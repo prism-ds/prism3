@@ -876,6 +876,9 @@ export const CONTRACT_VERSION = '18.1.0';
  *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
  * 1.10.0 (the schema, MINOR): `prism3-component-defs/1.10`, a prop's optional `requiredOneOf` added (#4250, owner
  *   decision Q4250.1 A): the required choice it belongs to, of which a consumer sets exactly one prop.
+ * 6.0.0 (the contract, MAJOR): `showStateLabel` removed from Switch.Control and Switch.Row (#5564, owner decision of
+ *   2026-12-21), with the check and X it showed in the thumb. No successor: thumb position, track color and the stroke
+ *   show the state, and the native `checked` carries it to assistive technology. No token name moves.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
 export const COMPONENT_CONTRACT_VERSION = '6.0.0';

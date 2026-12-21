@@ -880,7 +880,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "switch-control",
     "name": "Switch.Control",
     "category": "form",
-    "summary": "Switch track, thumb, state glyph and focus ring. Nested by a switch row; no label.",
+    "summary": "Switch track, thumb and focus ring. Nested by a switch row; no label.",
     "unit": "variants",
     "spacing": [],
     "page": "Switch",
@@ -890,7 +890,6 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 40,
     "nests": [
-      "icon",
       "focus-ring"
     ]
   },

@@ -74,8 +74,7 @@
  * (#2380) placed at 0.8 of that frame, centered, with SCALE constraints so it follows the box when the brand
  * or a mode resizes it. Before #2380 the same 0.8 was a padded glyph artboard (`grid ÷ 0.8`); the ink lands
  * in the same place. A def-local literal, not a token: CONTRACT holds (`token-contract.ts --check`).
- * Switch's own thumb glyph keeps its full-frame inset — Prism 2 sizes that differently (16/24 in the
- * handle), and this is checkbox's calibration alone (#1346), not a corpus-wide re-inset.
+ * This is checkbox's calibration alone (#1346), not a corpus-wide re-inset.
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
