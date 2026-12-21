@@ -53255,51 +53255,74 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!/meets WCAG 2\.4\.13/.test(figmaSrc), '#4531 figma-description.ts does not say the focus ring "meets WCAG 2.4.13" (AAA, stated as intent)');
 }
 
-// #1758 No truncation unless the full text is reachable. Every sentence in a def's strings that says `truncat` or
-// `ellipsis` carries a reachability or negation clause, or sits in a `docs.dont` line, or its def is admitted below.
-// The admitted list is typed here, not derived from the defs (docs/34): a derived list would admit whatever it was
-// asked to check.
+// #1758 No truncation unless the full text is available. "Wrap by default" is a Prism3 rule, stricter than WCAG; WCAG
+// itself accepts cut-off text if the full text is available on focus or activation, or on a linked page, with an
+// indication that more exists (1.4.4 Understanding). Every sentence in a def's strings that says `truncat` or `ellipsis`
+// either carries a clause that states the negation or the reveal, or sits in a `docs.dont` line, or is admitted below
+// BY SENTENCE. The admitted list is typed here, not derived from the defs (docs/34): a derived list would admit whatever
+// it was asked to check. A bare keyword is not a clause: "truncates without a tooltip" has `without` and still fails.
 {
-  const ADMITTED_TRUNCATION: Record<string, string> = {
-    'breadcrumb-item': 'current-page label stops at a max width with an ellipsis; held for the owner (#5078, approved 2026-12-07)',
-    'breadcrumbs': 'same current-page rule, stated on the trail (#5078)',
-    'pagination': 'the ellipsis is the gap glyph between page numbers, not cut-off text',
-    'pagination-item': 'the ellipsis is the gap glyph between page numbers, not cut-off text',
-    'textarea': 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text',
-    'spinner': 'a text ellipsis as a low-frequency loading indicator, not cut-off text',
-    'menu-item': 'a trailing "…" on a label that opens a follow-up step, not cut-off text',
-  };
+  type Admission = { id: string; sentence: RegExp; reason: string };
+  const ADMITTED_TRUNCATION: Admission[] = [
+    { id: 'breadcrumb-item', sentence: /stops at a max width with an ellipsis/, reason: 'current-page label stops at a max width with an ellipsis; held for the owner (#5078, approved 2026-12-07); the owner chose to wrap it (#1758 decision B1, 2026-12-21), so this admission goes with that change' },
+    { id: 'breadcrumb-item', sentence: /^truncate$/, reason: 'the contentModel overflow word for the same current-page label (B1)' },
+    { id: 'breadcrumbs', sentence: /only the current page's label (truncates|stops at a max width)/, reason: 'same current-page rule, stated on the trail (#5078, B1)' },
+    { id: 'pagination', sentence: /^(?!.*truncat)/i, reason: 'the ellipsis is the gap glyph between page numbers, not cut-off text; a sentence that also says truncat is not admitted' },
+    { id: 'pagination-item', sentence: /^(?!.*truncat)/i, reason: 'the ellipsis is the gap glyph between page numbers, not cut-off text; a sentence that also says truncat is not admitted' },
+    { id: 'textarea', sentence: /\bnative (hard )?maxlength\b/, reason: 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text' },
+    { id: 'spinner', sentence: /low-frequency text ellipsis/, reason: 'a text ellipsis as a low-frequency loading indicator, not cut-off text' },
+    { id: 'menu-item', sentence: /^Add an ellipsis only when the action opens/, reason: 'a trailing "…" on a label that opens a follow-up step, not cut-off text' },
+  ];
   const TRUNC = /truncat|ellipsis/i;
-  const CLAUSE = /\b(never|rather than|no ellipsis|without|wraps?|scrolls?|reachable)\b/i;
-  const hitsOf = (id: string, v: unknown, inDont: boolean, out: string[], clear: { n: number }): void => {
+  const WORD = String.raw`(?:truncat\w*|ellips\w*)`;
+  // A clause is a phrase, not a keyword: a negation next to the truncation word ("rather than truncating", "never
+  // truncates", "no ellipsis"), or the full text named as reachable or available in the same sentence.
+  const CLAUSE = new RegExp(
+    String.raw`\b(?:never|not|no|nor|rather than|instead of)\b[^.;:]{0,40}\b${WORD}` +
+    String.raw`|\b${WORD}\b[^.;:]{0,20}\b(?:never|not)\b` +
+    String.raw`|\bfull text\b[^.;:]*\b(?:reachable|available)\b|\b(?:reachable|available)\b[^.;:]*\bfull text\b`, 'i');
+  const hitsOf = (id: string, v: unknown, inDont: boolean, out: { id: string; sentence: string }[], clear: { n: number }): void => {
     if (typeof v === 'string') {
       for (const sentence of v.split(/(?<=[.;!?])\s+/)) {
         if (!TRUNC.test(sentence)) continue;
         if (inDont || CLAUSE.test(sentence)) clear.n++;
-        else out.push(`${id}: "${sentence.slice(0, 70)}"`);
+        else out.push({ id, sentence });
       }
     } else if (Array.isArray(v)) v.forEach((x) => hitsOf(id, x, inDont, out, clear));
     else if (v && typeof v === 'object') for (const [k, c] of Object.entries(v as Record<string, unknown>)) hitsOf(id, c, inDont || k === 'dont', out, clear);
   };
-  const scanId = (id: string, def: unknown): { hits: string[]; clear: number } => {
-    const hits: string[] = []; const clear = { n: 0 };
-    hitsOf(id, def, false, hits, clear);
+  const used = new Set<Admission>();
+  const scanId = (id: string, def: unknown, admissions: Admission[] = []): { hits: string[]; clear: number } => {
+    const raw: { id: string; sentence: string }[] = []; const clear = { n: 0 };
+    hitsOf(id, def, false, raw, clear);
+    const hits: string[] = [];
+    for (const h of raw) {
+      const adm = admissions.find((a) => a.id === h.id && a.sentence.test(h.sentence));
+      if (adm) used.add(adm); else hits.push(`${h.id}: "${h.sentence.slice(0, 70)}"`);
+    }
     return { hits, clear: clear.n };
   };
-  ok(scanId('x', { note: 'The label truncates with an ellipsis.' }).hits.length === 1, '#1758 planted: "truncates with an ellipsis" is refused');
-  ok(scanId('x', { note: 'The label wraps rather than truncating.' }).hits.length === 0, '#1758 planted: "wraps rather than truncating" is accepted');
+  const planted = (note: string, admissions: Admission[] = []) => scanId('x', { note }, admissions).hits.length;
+  ok(planted('The label truncates with an ellipsis.') === 1, '#1758 planted: "truncates with an ellipsis" is refused');
+  ok(planted('The label truncates without a tooltip.') === 1, '#1758 planted: "truncates without a tooltip" is refused (a bare `without` is no clause)');
+  ok(planted('The label truncates, and a title attribute shows the rest.') === 1, '#1758 planted: a title is no reveal');
+  ok(planted('The label scrolls and truncates.') === 1 && planted('The label is reachable and truncates.') === 1, '#1758 planted: a bare `scrolls` or `reachable` is no clause');
+  ok(planted('The label wraps rather than truncating.') === 0, '#1758 planted: "wraps rather than truncating" is accepted');
+  ok(planted('The label never truncates.') === 0 && planted('The value scrolls with no ellipsis.') === 0, '#1758 planted: "never truncates" and "no ellipsis" are accepted');
+  ok(planted('The label truncates, and the full text is reachable on focus.') === 0, '#1758 planted: a named reveal of the full text is accepted');
   ok(scanId('x', { docs: { dont: ['Truncate a label with an ellipsis'] } }).hits.length === 0, '#1758 planted: a docs.dont prohibition is accepted');
+  const planAdm: Admission[] = [{ id: 'x', sentence: /low-frequency/, reason: 'planted' }];
+  ok(planted('A low-frequency ellipsis shows loading.', planAdm) === 0 && planted('A low-frequency ellipsis shows loading. The label truncates with an ellipsis.', planAdm) === 1,
+    '#1758 planted: an admission covers its own sentence, not the rest of the def');
   const unadmitted: string[] = []; let clearSeen = 0;
-  const admittedWithHit = new Set<string>();
   for (const d of componentDefs) {
-    const { hits, clear } = scanId(d.id, d);
+    const { hits, clear } = scanId(d.id, d, ADMITTED_TRUNCATION);
     clearSeen += clear;
-    if (hits.length && ADMITTED_TRUNCATION[d.id]) admittedWithHit.add(d.id);
-    else if (hits.length) unadmitted.push(...hits);
+    unadmitted.push(...hits);
   }
-  ok(unadmitted.length === 0, `#1758 no def says truncat/ellipsis without a reachability clause (${unadmitted.length}: ${unadmitted.slice(0, 3).join('; ')})`);
-  const staleAdmissions = Object.keys(ADMITTED_TRUNCATION).filter((id) => !admittedWithHit.has(id));
-  ok(staleAdmissions.length === 0, `#1758 every admitted def still has a hit, so no admission outlives its reason (${staleAdmissions.join(', ')})`);
+  ok(unadmitted.length === 0, `#1758 no def says truncat/ellipsis without a clause naming the negation or the reveal (${unadmitted.length}: ${unadmitted.slice(0, 3).join('; ')})`);
+  const staleAdmissions = ADMITTED_TRUNCATION.filter((a) => !used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
+  ok(staleAdmissions.length === 0, `#1758 every admitted sentence still has a hit, so no admission outlives its reason (${staleAdmissions.join(', ')})`);
   ok(clearSeen >= 50, `#1758 the truncation scan read real sentences (${clearSeen} with a clause)`);
 }
 
