@@ -53225,6 +53225,36 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!/meets WCAG 2\.4\.13/.test(figmaSrc), '#4531 figma-description.ts does not say the focus ring "meets WCAG 2.4.13" (AAA, stated as intent)');
 }
 
+// #4530 / #4533 / #4534 / #4535 (prose accuracy, owner-approved DRAFT wording). Every expectation below is typed here, not read
+// from a def, so a def cannot change its own check (docs/34). `has` must appear in the def's whole serialized text and `lacks` must
+// not. Mutation: put any old string back (e.g. "easily confused" in switch-row.ts) or drop a new one → the named line fails.
+{
+  const text = (id: string) => JSON.stringify(componentDefs.find((d) => d.id === id) ?? null);
+  const CASES: { id: string; why: string; has?: string[]; lacks?: string[] }[] = [
+    { id: 'text-field', why: '#4530 text-field marks a combobox, a number field and a date picker as not built yet',
+      has: ['(a date picker, not built yet)', '(a number field, not built yet)', 'or a combobox, not built yet)', '(a combobox, not built yet \u2014 the moment'] },
+    { id: 'progress', why: '#4530 progress marks a meter as not built yet', has: ['That is a meter, which is not built yet', '(a meter, not built yet)'] },
+    { id: 'list-item', why: '#4530 list-item names Select for a choice, not an unbuilt listbox', has: ['a choice the user makes (Select)'], lacks: ['a listbox'] },
+    { id: 'textarea', why: '#4530 textarea describes the composer generically', has: ['its own specialization, a message composer'], lacks: ['MessageComposer', 'ChatInput'] },
+    { id: '_slider-thumb', why: '#4533 Slider.Thumb says it is left out of the published library', has: ['left out of the published library, so it cannot be placed from the library'] },
+    { id: '_accordion-indicator', why: '#4533 Accordion.Indicator says it is left out of the published library', has: ['left out of the published library, so it cannot be placed from the library'] },
+    { id: '_breadcrumb-separator', why: '#4533 BreadcrumbSeparator says it is left out of the published library', has: ['left out of the published library, so it cannot be placed from the library'] },
+    { id: 'counter', why: '#4534 counter names the density its heights are at', has: ['36, 44 or 56px at the default density'] },
+    { id: 'flush-icon-button', why: '#4534 flush icon button names the density its round heights are at', has: ['36, 44 or 56px across at the default density'] },
+    { id: 'sign-in-button', why: '#4534 sign-in button names the density its heights are at', has: ['36, 44 or 56px at the default density'] },
+    { id: 'wallet-button', why: '#4534 wallet button names the density its heights are at', has: ['36, 44 or 56px at the default density'] },
+    { id: 'switch-row', why: '#4535 switch-row drops "easily" and the project-internal arc phrase', has: ['Three roles are often confused'], lacks: ['easily confused', 'decomposition arc'] },
+    { id: 'field-label', why: '#4535 field-label reduceMotion carries no brief citation', has: ['The floating-label slide is the one label motion'], lacks: ['text-field brief \u00a78'] },
+  ];
+  for (const c of CASES) {
+    const t = text(c.id);
+    const miss = (c.has ?? []).filter((x) => !t.includes(x));
+    const stale = (c.lacks ?? []).filter((x) => t.includes(x));
+    ok(t !== 'null' && miss.length === 0 && stale.length === 0,
+      `${c.why} (missing: ${miss.join(' | ') || 'none'}; stale: ${stale.join(' | ') || 'none'})`);
+  }
+}
+
 // ------------------------------------------------------------------- report
 // LAST, after every arm (#3960, #4333). It sat ~640 lines up, so a late arm that failed printed
 // `N passed, 0 failed` above its own ❌. The #1268 scan at the top of this file fails by name if an `ok(`
