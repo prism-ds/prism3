@@ -132,8 +132,8 @@ Owner, on §4 question C (PR #4696, comment 7256043709), A: `harbor-light` and `
 Owner, on §4 question D and the clarification that followed (PR #4696, comments 7256180944 and 7256445983). An added
 brand's palettes go into the file's existing primitives, never a collection of their own, named `<brand>-<palette>`
 (`harbor-primary`) by default, which the person can rename at import. A name another color already holds is refused.
-New color palettes and new font family and font weight tokens are allowed ("expected and fine"). In Figma each font
-family is to be a `core` variable (§4.7, not built; until then a brand's family name is text in `brand`, §4.2). New
+New color palettes and new font family and font weight tokens are allowed ("expected and fine"), not required. In Figma each font
+family a brand uses is to be a `core` variable (§4.7, not built; until then a brand's family name is text in `brand`, §4.2). New
 dimension, radius, spacing and motion tokens are to be avoided: an added brand picks from the scales the file already
 has, so the token set doesn't grow without limit. Status palettes are ideally shared, but more than one is allowed. The palette rule lives in
 `brandPaletteName`. `test.ts` #4472 holds the shared scales over the example brands, motion durations included since
@@ -354,7 +354,7 @@ and Studio's Add custom mode becomes adding a brand, the engine change first. So
 **Not built, and it waits for phase 3 (§3).** Until high contrast is generated per brand, a mode turned into a brand would
 show the file's high-contrast colors, the reason §4.4 holds Add a brand. Today a plain custom mode is still a mode on
 `color`, plus one on `radius`, `motion` or `core` where it changes those. When it is built, the next Theme run on a file
-with a plain mode adds the `brand` collection and leaves the old modes for Clean up (§4.9).
+with a plain mode adds the `brand` collection and leaves the old modes for Clean up (§4.5, §4.9).
 
 ### 4.7 Decided (2026-12-21, #5642): a font family is a token in the one `core` set
 

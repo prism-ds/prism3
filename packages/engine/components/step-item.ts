@@ -28,10 +28,10 @@
  * line) beside the label. The rail and the label are top-aligned in both, so the horizontal line needs its cell.
  *
  * PAINT. The disc paints `fill` (complete, current) and `border` (upcoming); the number paints `body`; the glyphs
- * paint `icon`; the label paints `label`. The line paints the box `indicator` slot, a fill: the border roles are
- * scoped to strokes only, and the #933 rule lets no second box claim the disc's `border` slot. So the line takes a
- * fill-scoped role: `color.icon.secondary` at every status, a complete step's line too (owner decision 2026-11-20 on
- * #4341, option 3, chosen from a render beside Progress, Tabs and Breadcrumbs).
+ * paint `icon`; the label paints `label`. The filled disc is `foreground.brand` with its paired inks: it shows a status
+ * and isn't a control, so it takes no interactive role (owner decision D7 on #5564). The line is a STROKE on one side of
+ * a hairline box (`strokeEdges`), in `color.border.tertiary` at every status (owner decision D2 on #5564, which replaces
+ * the `color.icon.secondary` fill of #4341). It paints the `line` slot, because the disc already claims `border`.
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
@@ -88,26 +88,27 @@ export const stepItem: ComponentDef = {
     'rail-gap': 'space.050',
     // THE LINE (DRAFT): a hairline, at a nominal length a host stretches in code.
     'connector-thickness': 'border-width.hairline',
+    'connector-side': 'border-width.none',
     'size.medium.connector': 'space.600',
     'size.small.connector': 'space.400',
 
-    // PAINT, per status. The current and complete discs fill with the brand's primary fill, the number and the check in
-    // its on-fill ink; a step not started yet is an outline in the 3:1 border role with the number in secondary text.
-    'current.fill': 'color.interactive.primary.fill.rest',
-    'complete.fill': 'color.interactive.primary.fill.rest',
+    // PAINT, per status. The current and complete discs fill with the brand color, the number and the check in the inks
+    // paired with it; a step not started yet is an outline in the 3:1 border role with the number in secondary text.
+    'current.fill': 'color.foreground.brand',
+    'complete.fill': 'color.foreground.brand',
     'upcoming.border': 'color.border.tertiary',
-    'current.body': 'color.interactive.primary.on-fill',
+    'current.body': 'color.text.on-brand',
     'upcoming.body': 'color.text.secondary',
-    'complete.icon': 'color.interactive.primary.on-fill',
+    'complete.icon': 'color.icon.on-brand',
     'error.icon': 'color.icon.danger',
     // The name: the current step in primary text, a step not started yet in secondary text, an errored step in primary
     // text. A complete step's name is the nested Link, which paints itself.
     'current.label': 'color.text.primary',
     'upcoming.label': 'color.text.secondary',
     'error.label': 'color.text.primary',
-    // The line: the neutral secondary icon role at every status, the Breadcrumbs chevron's gray (owner decision
-    // 2026-11-20 on #4341, option 3). One status-free key, answered by the `{slot}` template.
-    'indicator': 'color.icon.secondary',
+    // The line: the 3:1 border role at every status (owner decision D2 on #5564). One status-free key, answered by the
+    // `{slot}` template.
+    'line': 'color.border.tertiary',
   },
 
   anatomy: {
@@ -189,21 +190,23 @@ export const stepItem: ComponentDef = {
       connectorH: {
         kind: 'box',
         role: 'presentation',
-        paintSlots: ['indicator'],
+        paintSlots: ['line'],
         paintGroup: 'connector',
         width: 'size.{size}.connector',
         height: 'connector-thickness',
+        strokeEdges: { top: 'connector-thickness', right: 'connector-side', bottom: 'connector-side', left: 'connector-side' },
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'fixed', y: 'fixed' } },
         note: 'The line to the next step, across, neutral at every status.',
       },
       connectorV: {
         kind: 'box',
         role: 'presentation',
-        paintSlots: ['indicator'],
+        paintSlots: ['line'],
         paintGroup: 'connector',
         presentWhen: { orientation: ['vertical'] },
         optional: true,
         width: 'connector-thickness',
+        strokeEdges: { top: 'connector-side', right: 'connector-side', bottom: 'connector-side', left: 'connector-thickness' },
         height: 'size.{size}.connector',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fixed', y: 'fixed' } },
         note: 'The line to the next step, down from the disc, neutral at every status.',
@@ -340,6 +343,7 @@ export const stepItem: ComponentDef = {
     ],
     evolution: [
       '2026-11-19 (#3055): built from the approved proposal, all nine owner decisions as recommended, on Breadcrumbs\' items-slot shape. No KB brief exists (decision 9).',
+      '2026-12-21 (#5564): by owner decision, the line is a one-sided stroke in `color.border.tertiary` and the filled disc binds `color.foreground.brand` with `color.text.on-brand` and `color.icon.on-brand`. The line paints the `line` slot, a second stroke slot, because the disc claims `border`. This replaces the line paint of the entry below.',
       '2026-11-20 (#4341): every line takes `color.icon.secondary`, a complete step\'s line too, by owner decision (option 3). The proposal named the border role, but every `color.border.*` is scoped to strokes only and the disc already claims the `border` slot, so the line paints the box `indicator` slot, a fill. `color.icon.secondary` stays long-term and no dedicated line role is planned (owner decision 2026-11-20, follow-up B), though an icon role is not the ideal type for a line.',
     ],
   },
