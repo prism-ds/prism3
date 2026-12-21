@@ -16,7 +16,7 @@
  * backticked and resolvable, facts in structured fields as well as prose, and a versioned JSON Schema
  * (`schema/ai-metadata.schema.json`, `$id` === `AI_METADATA_SCHEMA`) documenting every field.
  */
-import { brandIconNames, effectiveIcons, iconCoverage } from './icon-map';
+import { brandIconNames, iconCoverage, withIconFallbacks } from './icon-map';
 import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
 import { resolveAllModes, ResolvedRole } from './modes';
@@ -1155,7 +1155,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     // Prism3's default (`iconCoverage`, owner decision 5). Read `out/components/icon-slots.json` for what each icon is for.
     ...(theme.icons ? { icons: {
       note: 'Component docs name Prism3 icons. This brand replaces each icon named in `map` with the icon it maps to; `names` is the icon set the brand ships. `coverage` lists the icons still drawn with Prism3\'s default art; what each icon is for is in components/icon-slots.json.',
-      map: { ...(effectiveIcons(theme.icons)?.map ?? {}) },
+      map: { ...(withIconFallbacks(theme.icons)?.map ?? {}) },
       names: brandIconNames(theme.icons),
       coverage: (({ icons, ...rest }) => ({ ...rest, icons }))(iconCoverage(theme.icons)),
     } } : {}),

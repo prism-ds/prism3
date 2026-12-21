@@ -808,7 +808,7 @@ export const CONTRACT_VERSION = '18.1.0';
  *  - `COMPONENT_CONTRACT_VERSION` — "can my file and my code still resolve the component API they reference?" The
  *                                   guaranteed component-API surface: each def's id and name, its props (name, type,
  *                                   required, default, values), its states, its variant axes and values, its
- *                                   slots, each standalone component's name and the icon set's deprecated aliases
+ *                                   slots, each standalone component's name and any deprecated alias
  *                                   (#5123).
  *
  * Neither is `CONTRACT_VERSION`: a component consumer and a token consumer hold different names, and one number for
@@ -871,11 +871,14 @@ export const CONTRACT_VERSION = '18.1.0';
  *   A): `aria-label` or `aria-labelledby`, never both, on IconButton, FlushIconButton and ToggleIconButton and their
  *   siblings. `aria-labelledby` is added; `aria-label` is no longer required alone. A consumer who set `aria-label`
  *   still meets the requirement, so nothing breaks.
+ * 6.0.0 (the contract, MAJOR): the icon set's 23 deprecated names removed (#5131, owner decision of 2026-12-21). They
+ *   were `aliases` on `icon` since 5.0.0; a brand input or a def that uses one now fails, naming its successor
+ *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
  * 1.10.0 (the schema, MINOR): `prism3-component-defs/1.10`, a prop's optional `requiredOneOf` added (#4250, owner
  *   decision Q4250.1 A): the required choice it belongs to, of which a consumer sets exactly one prop.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '5.7.0';
+export const COMPONENT_CONTRACT_VERSION = '6.0.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

@@ -31,6 +31,7 @@ import { buildAiMetadata } from './ai-metadata';
 import { parseDesignMd } from './design-md';
 import { buildTree, Stats } from './tree';
 import { isEntry } from './entry-point';
+import { iconSuccessor } from './icon-set';
 export { buildTree };
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -138,7 +139,6 @@ export const PATTERN_TAKES: Readonly<Record<string, string>> = {
   '^preset\\.[a-z0-9-]+(\\.exit)?$': 'a motion preset, such as "preset.fade" or "preset.fade.exit"',
   '^(distance\\.[a-z0-9-]+|space\\.[0-9]+)$': 'a motion distance or a space step, such as "distance.nudge" or "space.200"',
   '^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$': 'a pattern name: lowercase slugs joined by slashes, such as "dialog/enter"',
-  '^([a-z0-9]+(-[a-z0-9]+)*|FPO-default-icon)$': 'an icon name of lowercase words joined by single hyphens, or FPO-default-icon, such as "arrow-right"',
   '^\\s*[Mm][MmZzLlHhVvCcSsQqTtAa0-9eE.,\\s+-]*$': 'SVG path data that opens with a move command, such as "M4 12h16"',
 };
 /** #5330: what one FIELD takes, keyed by its path in `theme-schema.json` (the dotted path `test.ts` walks), for a field
@@ -152,6 +152,7 @@ export const FIELD_TAKES: Readonly<Record<string, string>> = {
   'properties.motionPersonality.properties.easingRoles.additionalProperties': 'a curve name: one of the six or a brand curve, such as "standard"',
   'properties.motionPersonality.properties.curves.propertyNames': 'a name for a new curve, not one of the six, such as "brisk"',
   'properties.customModes.items.properties.brand': 'a brand name: lowercase words joined by single hyphens, such as "summer-line"',
+  'properties.icons.properties.map.additionalProperties': 'an icon name: lowercase words joined by single hyphens, such as "arrow-right"',
   'properties.icons.properties.glyphs.propertyNames': 'an icon name: lowercase words joined by single hyphens, such as "arrow-right"',
 };
 /** What a string branch with a `pattern` takes: its `title`, else its field's `FIELD_TAKES` row (by schema path `sp`),
@@ -294,7 +295,9 @@ const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string
   } else if (t === 'string') {
     if (typeof data !== 'string') e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}`);
     else if (schema.pattern && !new RegExp(schema.pattern).test(data))
-      e.push(`${at} is ${shapeOf(data)}; it takes ${patternTakes(schema, sp)}`);
+      // #5131: `FPO-default-icon` is the one removed icon name outside the icon-name shape, so it is refused here, before
+      // `icon-map.ts` can name its successor. DRAFT wording.
+      e.push(`${at} is ${shapeOf(data)}; it takes ${patternTakes(schema, sp)}${sp.startsWith('properties.icons.') && iconSuccessor(data) ? `. That icon is now '${iconSuccessor(data)}'` : ''}`);
   } else if (t === 'boolean') {
     if (typeof data !== 'boolean') e.push(`${at} is ${shapeOf(data)}; it takes true or false`);
   } else if (t === 'null') {

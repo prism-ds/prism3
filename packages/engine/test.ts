@@ -27,7 +27,7 @@ import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './design-md';
 import { readFailure, writeFailure } from './fs-errors';
 import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
-import { applyIconMap, currentIconNames, iconCoverage, mappedIcon } from './icon-map';
+import { applyIconMap, iconCoverage, mappedIcon } from './icon-map';
 import { componentDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
 import { iconArtDuplicates } from './icon-art';
@@ -71,7 +71,7 @@ import { verifyReadback, verifyFloatReadback, verifyTypographyReadback, Readback
 import { tailOf } from './figma-names';
 import { serializeBrandInput, deserializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError } from './persist-input';
 import { rtlNote, withMirrors } from './rtl-mirror';
-import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, ICON_ALIASES, resolveIconName } from './icon-set';
+import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, REMOVED_ICON_NAMES, iconSuccessor } from './icon-set';
 import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
 import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
@@ -51178,58 +51178,34 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(iconArtDuplicates(figmaAnatomySet(iconDef, {})).length === 0, `#3076 duplicate art: Prism3's own duplicates are not the brand's to report (got ${JSON.stringify(iconArtDuplicates(figmaAnatomySet(iconDef, {})))})`);
   ok(iconArtDuplicates(iconPlans).length === 0, `#3076 duplicate art: a brand whose art draws no icon's shape reports nothing (got ${JSON.stringify(iconArtDuplicates(iconPlans))})`);
 
-  // #5123 — A BRAND WRITTEN BEFORE THE ROLE RENAME STILL WORKS. The same brand, its map keyed by the deprecated names as
-  // #3076's own example wrote it, and a Prism3 icon redrawn under its old name. EXPECTED is the current-name brand's
-  // plans, byte for byte, and a warning per old name, each typed here; ACTUAL is the old-name brand through the same
-  // choke point and the same rewrite.
-  const OLD_ICONS = { map: { plus: 'add', 'plus-filled': 'add', minus: 'subtract', 'minus-filled': 'subtract', check: 'checkmark', 'close-filled': 'close' }, glyphs: GLYPHS };
-  ok(refusal(OLD_ICONS) === '', `#5123 a brand map keyed by deprecated names still builds (got ${JSON.stringify(refusal(OLD_ICONS))})`);
-  const heard: string[] = [];
-  currentIconNames(OLD_ICONS, (m) => heard.push(m));
-  ok(['plus-filled', 'minus-filled', 'close-filled'].every((n) => heard.some((m) => m.includes(`'${n}' is deprecated`))) && heard.some((m) => m.includes("use 'clear'")),
-    `#5123 each deprecated name in a brand map warns, naming it and its successor (got ${JSON.stringify(heard)})`);
-  const oldPlans = (d: ComponentDef) => JSON.stringify(figmaAnatomySet(applyIconMap(d, OLD_ICONS), {}));
-  const drift = componentDefs.filter((d) => d.figmaProperties && oldPlans(d) !== JSON.stringify(figmaAnatomySet(applyIconMap(d, ICONS), {}))).map((d) => d.id);
-  ok(drift.length === 0, `#5123 a brand map keyed by deprecated names projects every def exactly as the same map in current names (differs: ${drift.join(', ') || 'none'})`);
-  const WARNING_ART = 'M12 3 22 21H2z';
-  const redrawn = figmaAnatomySet(applyIconMap(componentDefs.find((d) => d.id === 'icon')!, { glyphs: { 'warning-triangle': { path: WARNING_ART } } }), {});
-  ok(JSON.stringify(redrawn.find((p) => planComponentName(p) === 'name=status-warning') ?? null).includes(WARNING_ART) && !redrawn.some((p) => planComponentName(p) === 'name=warning-triangle'),
-    '#5123 art under a deprecated name redraws its successor (warning-triangle → status-warning) and builds no component under the old name');
-  ok(refusal({ map: { clear: 'close', 'close-filled': 'add' }, glyphs: GLYPHS }).includes('icons.map.close-filled'),
-    `#5123 a map naming one icon by both its old and its new name, to two targets, is refused, naming the old entry (got ${JSON.stringify(refusal({ map: { clear: 'close', 'close-filled': 'add' }, glyphs: GLYPHS }))})`);
-  // #5132 review — THE SIDECAR AND THE EXPORT RESOLVE OLD NAMES TOO. The plans arm above never builds `.ai.json` or the
-  // component export, which carry the brand's map as data. The same brand written both ways; EXPECTED is the
-  // current-name brand's documents byte for byte, and the map keys typed here from the rename table; ACTUAL is the
-  // old-name brand through `buildAiMetadata` and `exportComponentDefs`.
-  const OLD_MAP = { map: { 'plus-filled': 'add', 'close-filled': 'close', eye: 'add' }, glyphs: GLYPHS };
-  const NEW_MAP = { map: { plus: 'add', clear: 'close', show: 'add' }, glyphs: GLYPHS };
-  const MAP_KEYS: readonly string[] = ['clear', 'plus', 'show'];
-  const aiOf = (icons: object): any => { const t = brandTheme({ ...base, icons } as BrandInput); return buildAiMetadata(t, buildTree(t).tree); };
-  const aiOld = aiOf(OLD_MAP);
-  ok(JSON.stringify(Object.keys(aiOld.icons?.map ?? {}).sort()) === JSON.stringify(MAP_KEYS),
-    `#5123 .ai.json keys a deprecated-name brand map by the current names (got ${JSON.stringify(aiOld.icons?.map)})`);
-  ok(JSON.stringify(aiOld) === JSON.stringify(aiOf(NEW_MAP)),
-    `#5123 a brand map keyed by deprecated names builds an .ai.json byte-identical to the same map in current names (old icons ${JSON.stringify(aiOld.icons?.map)})`);
-  // Each pass-through is held on its own: the theme's block, and `buildAiMetadata` over a theme that still carries the
-  // block as written (a theme built by any other path), so resolving at one layer cannot hide the other's raw copy.
-  ok(JSON.stringify(brandTheme({ ...base, icons: OLD_MAP } as BrandInput).icons) === JSON.stringify(NEW_MAP),
-    `#5123 the theme carries a deprecated-name brand map resolved to the current names (got ${JSON.stringify(brandTheme({ ...base, icons: OLD_MAP } as BrandInput).icons?.map)})`);
-  const rawTheme = { ...brandTheme({ ...base, icons: NEW_MAP } as BrandInput), icons: OLD_MAP } as Theme;
-  const aiRaw = buildAiMetadata(rawTheme, buildTree(rawTheme).tree) as any;
-  ok(JSON.stringify(aiRaw) === JSON.stringify(aiOf(NEW_MAP)),
-    `#5123 .ai.json resolves a deprecated-name map itself, from a theme that carries it as written (got ${JSON.stringify(aiRaw.icons?.map)})`);
-  const xOf = (icons: object): any => exportComponentDefs(componentDefs, { brand: { ...base, icons } as BrandInput });
-  const xOld = xOf(OLD_MAP);
-  ok(JSON.stringify(Object.keys(xOld.brand?.settings?.icons?.map ?? {}).sort()) === JSON.stringify(MAP_KEYS),
-    `#5123 the component export keys a deprecated-name brand map by the current names (got ${JSON.stringify(xOld.brand?.settings?.icons?.map)})`);
-  ok(JSON.stringify(xOld) === JSON.stringify(xOf(NEW_MAP)),
-    `#5123 a brand map keyed by deprecated names builds a component-defs export byte-identical to the same map in current names (old settings.icons ${JSON.stringify(xOld.brand?.settings?.icons)})`);
+  // #5131 — A BRAND THAT STILL USES A REMOVED ICON NAME IS REFUSED, NAMING THE SUCCESSOR, in every place a block names an
+  // icon: a map key, a map value, a glyph key. The pairs are typed here from the rename table. Mutations: the
+  // `removedIconNameErrors` call dropped from `iconMapErrors`, or from `applyIconMap`, fails an arm below by name.
+  const says = (msg: string, entry: string, was: string, now: string): boolean => msg.includes(`${entry}: `) && msg.includes(`'${was}'`) && msg.includes(`use '${now}'`);
+  const asKey = refusal({ map: { 'close-filled': 'close', 'plus-filled': 'add' }, glyphs: GLYPHS });
+  ok(says(asKey, 'icons.map.close-filled', 'close-filled', 'clear') && says(asKey, 'icons.map.plus-filled', 'plus-filled', 'plus'),
+    `#5131 a map keyed by removed names is refused, each entry naming its successor (got ${JSON.stringify(asKey)})`);
+  const asValue = refusal({ map: { help: 'info-circle' } });
+  ok(says(asValue, 'icons.map.help', 'info-circle', 'status-info'), `#5131 a map value that is a removed name is refused, naming its successor (got ${JSON.stringify(asValue)})`);
+  const asGlyph = refusal({ glyphs: { 'warning-triangle': { path: 'M12 3 22 21H2z' } } });
+  ok(says(asGlyph, 'icons.glyphs.warning-triangle', 'warning-triangle', 'status-warning'), `#5131 art under a removed name is refused, naming the icon it would redraw (got ${JSON.stringify(asGlyph)})`);
+  const ownEye = refusal({ map: { show: 'eye' }, glyphs: { eye: { path: 'M12 3 22 21H2z' } } });
+  ok(ownEye.startsWith('icons.glyphs.eye: ') && !ownEye.includes('icons.map.show'), `#5131 a brand icon of its own under a removed name is refused once, on its art (got ${JSON.stringify(ownEye)})`);
+  // The one removed name outside the icon-name shape fails the schema first, so the schema's message names the successor.
+  for (const [where, icons] of [['icons.map.check', { map: { check: 'FPO-default-icon' } }], ['icons.glyphs.FPO-default-icon', { glyphs: { 'FPO-default-icon': { path: ADD } } }]] as const) {
+    const errs = validateBrandInput({ ...base, icons });
+    ok(errs.some((e) => e.startsWith(where) && e.includes("'placeholder'")), `#5131 theme-schema.json refuses FPO-default-icon at ${where}, naming placeholder (got ${JSON.stringify(errs)})`);
+  }
+  // THE DEF REWRITE REFUSES TOO. The plugin materializes a file's stored brand without `brandTheme` having passed it.
+  let rewrite = '';
+  try { applyIconMap(componentDefs.find((d) => d.id === 'icon')!, { map: { eye: 'add' }, glyphs: GLYPHS }); } catch (e) { rewrite = (e as Error).message; }
+  ok(says(rewrite, 'icons.map.eye', 'eye', 'show'), `#5131 applyIconMap refuses a removed name itself, naming its successor (got ${JSON.stringify(rewrite)})`);
 }
 
 // #5123 — THE ICONS NAMED BY ROLE (owner decisions of 2026-12-07: the research comment's rename table, taken whole).
 // EXPECTED is typed here from that table: 25 names kept, 17 renamed, 6 retired, and which drawing each status name holds.
-// ACTUAL is the vocabulary, the alias resolver, the projection and the component contract. Nothing below reads
-// `ICON_ALIASES` to build what it compares `ICON_ALIASES` with (docs/34 shape 1).
+// ACTUAL is the vocabulary, the removed-name table, the projection and the component contract. Nothing below reads
+// `REMOVED_ICON_NAMES` to build what it compares `REMOVED_ICON_NAMES` with (docs/34 shape 1).
 {
   const KEPT = ['chevron-down', 'chevron-up', 'chevron-left', 'chevron-right', 'arrow-down', 'arrow-up', 'arrow-left', 'arrow-right',
     'arrow-up-left', 'arrow-up-right', 'arrow-down-left', 'arrow-down-right', 'check', 'minus', 'plus', 'close', 'home', 'menu', 'slash',
@@ -51256,24 +51232,30 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const live = [...KEPT, ...Object.values(RENAMED), ...Object.keys(ADDED)].sort();
   ok(JSON.stringify([...ICON_NAMES].sort()) === JSON.stringify(live),
     `#5123 the vocabulary is the 25 kept names, the 17 new ones and the 21 added, 63 in all (extra: ${ICON_NAMES.filter((n) => !live.includes(n)).join(', ') || 'none'}; missing: ${live.filter((n) => !(ICON_NAMES as readonly string[]).includes(n)).join(', ') || 'none'})`);
-  ok(JSON.stringify(Object.entries(ICON_ALIASES).sort()) === JSON.stringify(Object.entries({ ...RENAMED, ...RETIRED }).sort()),
-    `#5123 every replaced name is a deprecated alias of its successor, and nothing else is (got ${JSON.stringify(ICON_ALIASES)})`);
-  // AN OLD NAME RESOLVES ONLY THROUGH ITS ALIAS, AND WARNS. It is no glyph of its own (no path, no member), and the
-  // resolver hands back the typed successor and says so, naming both.
-  for (const [from, to] of Object.entries({ ...RENAMED, ...RETIRED })) {
-    const heard: string[] = [];
-    const got = resolveIconName(from, (m) => heard.push(m));
-    ok(!(ICON_NAMES as readonly string[]).includes(from) && !(from in ICON_PATHS) && got === to && heard.length === 1 && heard[0].includes(`'${from}'`) && heard[0].includes(`'${to}'`),
-      `#5123 '${from}' resolves only through its alias, to '${to}', with one warning naming both (got '${got}', ${JSON.stringify(heard)})`);
+  const REMOVED: Record<string, string> = { ...RENAMED, ...RETIRED };
+  ok(JSON.stringify(Object.entries(REMOVED_ICON_NAMES).sort()) === JSON.stringify(Object.entries(REMOVED).sort()),
+    `#5131 the removed-name table pairs each of the 23 replaced names with its successor, and nothing else (got ${JSON.stringify(REMOVED_ICON_NAMES)})`);
+  // NO OLD NAME IS A GLYPH, AND A BRAND THAT USES ANY OF THEM IS TOLD WHICH NAME TO USE. Each name through the choke
+  // point every brand passes (`brandTheme`), as a map key.
+  for (const [from, to] of Object.entries(REMOVED)) {
+    let msg = '';
+    try { brandTheme({ ...exampleBrands()['aurora'], icons: { map: { [from]: 'plus' } } } as unknown as BrandInput); } catch (e) { msg = (e as Error).message; }
+    ok(!(ICON_NAMES as readonly string[]).includes(from) && !(from in ICON_PATHS) && msg.includes(`icons.map.${from}: `) && msg.includes(`use '${to}'`),
+      `#5131 '${from}' draws nothing and a brand map that uses it is refused, naming '${to}' (got ${JSON.stringify(msg)})`);
   }
-  const quiet: string[] = [];
-  ok(resolveIconName('status-warning', (m) => quiet.push(m)) === 'status-warning' && resolveIconName('constructor', (m) => quiet.push(m)) === 'constructor' && quiet.length === 0,
-    `#5123 a current name, or no icon name at all, resolves to itself with no warning (heard ${JSON.stringify(quiet)})`);
-  // A DEF WRITTEN WITH AN OLD NAME STILL DRAWS: the projector resolves it, so the plan is the one the new name gives.
+  ok(iconSuccessor('status-warning') === undefined && iconSuccessor('constructor') === undefined, '#5131 a current name, or no icon name at all, has no successor');
+  // A DEF THAT USES A REMOVED NAME FAILS ITS PROJECTION, naming the successor, in each of the three fields that name one.
   const toast = componentDefs.find((d) => d.id === 'toast')!;
-  const oldToast = { ...toast, anatomy: { ...toast.anatomy!, parts: { ...toast.anatomy!.parts, successGlyph: { ...toast.anatomy!.parts.successGlyph, glyph: 'check-circle' } } } } as ComponentDef;
-  ok(JSON.stringify(figmaAnatomySet(oldToast, {})) === JSON.stringify(figmaAnatomySet(toast, {})) && JSON.stringify(figmaAnatomySet(toast, {})).includes('"icon/status-success"'),
-    '#5123 a def that still names check-circle projects exactly as status-success does: an instance of icon/status-success');
+  const failsWith = (d: ComponentDef): string => { try { figmaAnatomySet(d, { swapTarget: 'icon/placeholder' }); return ''; } catch (e) { return (e as Error).message; } };
+  const withPart = (d: ComponentDef, part: string, over: object): ComponentDef => ({ ...d, anatomy: { ...d.anatomy!, parts: { ...d.anatomy!.parts, [part]: { ...d.anatomy!.parts[part], ...over } } } } as ComponentDef);
+  const oldGlyph = failsWith(withPart(toast, 'successGlyph', { glyph: 'check-circle' }));
+  ok(oldGlyph.includes("'check-circle'") && oldGlyph.includes("use 'status-success'"), `#5131 a def whose glyph is check-circle fails, naming status-success (got ${JSON.stringify(oldGlyph)})`);
+  const slotted = componentDefs.flatMap((d) => (d.figmaProperties ? Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.kind === 'slot' && p.swapDefault !== undefined && !p.fixedPaint).map(([k]) => [d, k] as const) : []))[0]!;
+  const oldSwap = failsWith(withPart(slotted[0], slotted[1], { swapDefault: 'external-link-filled' }));
+  ok(oldSwap.includes("use 'external-link'"), `#5131 a def whose slot starts at external-link-filled fails, naming external-link (${slotted[0].id}.${slotted[1]}: got ${JSON.stringify(oldSwap)})`);
+  const nesting = componentDefs.flatMap((d) => (d.figmaProperties ? Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.overrides?.swaps).map(([k, p]) => [d, k, p.overrides!] as const) : []))[0]!;
+  const oldNest = failsWith(withPart(nesting[0], nesting[1], { overrides: { ...nesting[2], swaps: Object.fromEntries(Object.keys(nesting[2].swaps!).map((k) => [k, 'eye-off'])) } }));
+  ok(oldNest.includes("use 'hide'"), `#5131 a def that swaps a nested icon to eye-off fails, naming hide (${nesting[0].id}.${nesting[1]}: got ${JSON.stringify(oldNest)})`);
   // THE STATUS PAIR BY DRAWING (Q-N3 B): the triangle is warning, the circled exclamation is danger. Typed from the source
   // files Remix names them by (`alert` is the triangle, `error-warning` the circle), never from the defs.
   ok(ICON_SOURCES['status-warning'] === 'alert-line' && ICON_SOURCES['status-danger'] === 'error-warning-line'
@@ -51297,12 +51279,12 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   }
   // THE PLACEHOLDER: every icon swap's default, and still never offered as a pick (#4164).
   ok(ICON_PLACEHOLDER === 'icon/placeholder', `#5123 the swap placeholder is icon/placeholder (got ${ICON_PLACEHOLDER})`);
-  // THE COMPONENT CONTRACT RECORDS THE PER-GLYPH NAMES (decision 2, the build plan's Q2 B) and the aliases.
+  // THE COMPONENT CONTRACT RECORDS THE PER-GLYPH NAMES (decision 2, the build plan's Q2 B), and no alias since #5131.
   const iconEntry = buildComponentContract().components.icon;
   ok(iconEntry.components?.length === 63 && iconEntry.components.includes('icon/status-warning') && iconEntry.components.includes('icon/placeholder') && !iconEntry.components.some((c) => c.includes('FPO')),
     `#5123 the component contract records each glyph's component name, icon/<glyph> (got ${iconEntry.components?.length}: ${iconEntry.components?.slice(0, 3).join(', ')})`);
-  ok(iconEntry.aliases?.['warning-triangle'] === 'status-warning' && iconEntry.aliases?.['plus-filled'] === 'plus' && Object.keys(iconEntry.aliases ?? {}).length === 23,
-    `#5123 the component contract records the 23 deprecated aliases (got ${Object.keys(iconEntry.aliases ?? {}).length})`);
+  ok(!Object.values(buildComponentContract().components).some((c) => c.aliases) && !JSON.stringify(JSON.parse(readFileSync(resolve(HERE, 'schema', 'component-contract.json'), 'utf8'))).includes('"aliases"'),
+    '#5131 the component contract, built and committed, records no deprecated alias');
   ok(buildComponentContract().components.spinner.components?.includes('spinner/small') === true && buildComponentContract().components.button.components === undefined,
     '#5123 a def built as standalone components records them (spinner/small); a def built as a set records none');
   // A MASS RENAME IS MAJOR ON ITS OWN: the same entry with every component renamed (the naming changed, every value
@@ -51311,11 +51293,12 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const mass = classifyContract({ icon: iconEntry }, { icon: renamedAll });
   ok(mass.level === 'major' && mass.changes.some((c) => c.what === 'icon: component icon/status-warning removed'),
     `#5123 a mass rename of the standalone components is MAJOR, by name (got ${mass.level}: ${mass.changes[0]?.what})`);
-  const { 'plus-filled': _gone, ...fewer } = iconEntry.aliases!;
-  ok(classifyContract({ icon: iconEntry }, { icon: { ...iconEntry, aliases: fewer } }).changes.some((c) => c.level === 'major' && c.what === 'icon: deprecated alias plus-filled removed'),
+  // The alias rule outlives the icon set's own (docs/30): typed entries, since no def has an alias today.
+  const aliased = (aliases?: Record<string, string>) => ({ icon: { ...iconEntry, ...(aliases ? { aliases } : {}) } });
+  ok(classifyContract(aliased({ 'plus-filled': 'plus' }), aliased()).changes.some((c) => c.level === 'major' && c.what === 'icon: deprecated alias plus-filled removed'),
     '#5123 a deprecated alias removed is MAJOR, by name');
-  ok(classifyContract({ icon: iconEntry }, { icon: { ...iconEntry, aliases: { ...iconEntry.aliases, 'plus-filled': 'minus' } } }).level === 'major', '#5123 a deprecated alias pointed elsewhere is MAJOR');
-  ok(classifyContract({ icon: iconEntry }, { icon: { ...iconEntry, aliases: { ...iconEntry.aliases, 'x-old': 'plus' } } }).level === 'minor', '#5123 a deprecated alias added is MINOR');
+  ok(classifyContract(aliased({ 'plus-filled': 'plus' }), aliased({ 'plus-filled': 'minus' })).level === 'major', '#5123 a deprecated alias pointed elsewhere is MAJOR');
+  ok(classifyContract(aliased(), aliased({ 'x-old': 'plus' })).level === 'minor', '#5123 a deprecated alias added is MINOR');
   // THE RENAME LEDGER moves each Figma component in place: typed from the same table, each renamed name a `value` entry
   // on `icon`'s `name` axis and each retired one a `drop`, so an update renames or keeps every component, never rebuilds it.
   for (const [from, to] of Object.entries(RENAMED))
