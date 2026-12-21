@@ -37,6 +37,4 @@ removed-and-added pair. `switch5435/edited`: with `content/label` edited by hand
 guard of the rule on hand-built inputs. Mutations: `lifts` returning an empty map fails `switch5435/kept` and
 `switch5435/dry run lifts`; the edit rule read at the new path fails `switch5435/edited`.
 
-**Not yet checked live.** The premise, as for #2595, is that a node that keeps its id keeps its instance overrides,
-including an exposed nested instance moved out of a frame. One placed Switch.Row with its switch on and its label
-recolored, before and after an Update on a scratch file, is the check; it waits on a local lane.
+**Checked live** (Live check @ 08f7c019: PASS). With this build the label and the nested switch kept their ids. The nested switch kept `selection=on` and the label kept its direct raw-fill override. The control build (no lift) reset both.
