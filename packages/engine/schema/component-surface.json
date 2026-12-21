@@ -556,7 +556,7 @@
     },
     "badge": {
       "members": 50,
-      "sha256": "e43d98773ad7fe3adc354ff825d38887ea8187cb6498d78a43a772d10aa3f19d",
+      "sha256": "a0fd77725552d10783758274805e129c7dd49974c402c2699f81ffe4ba3c3c73",
       "properties": [
         "label:TEXT",
         "value:TEXT"
