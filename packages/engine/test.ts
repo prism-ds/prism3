@@ -39913,7 +39913,7 @@ arm: {
     // one short word that never wraps (divider.ts codeOnly), and the root is exactly one label line box tall. #3143: a
     // vertical labeled divider is a column that hugs the word across, so its two lines center under and over it.
     'divider.container':
-      "a labeled divider's label is one short word that never wraps; across a row the root is one label line box tall, so the two lines center against the only line, and down a column it hugs the word, so the lines center above and below it; the plain rule stretches across and is not moved by it.",
+      "a labeled divider's label is one short word, drawn on one line; across a row the root is one label line box tall, so the two lines center against the only line, and down a column it hugs the word, so the lines center above and below it; the plain rule stretches across and is not moved by it.",
     // `sign-in-button` (#2343 PR 5): the button is one fixed height and its wording is one short line that never wraps
     // (the provider's own words), so the glyph centers against the only line, as Button's icon does.
     'sign-in-button.container':

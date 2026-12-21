@@ -303,7 +303,7 @@ export const navItem: ComponentDef = {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'text expansion — a horizontal item never wraps: the host moves items that do not fit into a More disclosure. A vertical item wraps to two lines at most, then the label is rewritten.',
+          'text expansion — a horizontal item stays on one line: the host first moves items that do not fit into a More disclosure (PageNav wraps whole items onto a second line instead), at 320 CSS px and at 200% text alike. A horizontal label wraps only when its one item is still wider than the row. A vertical item wraps to two lines at most, then the label is rewritten.',
       },
     ],
   },

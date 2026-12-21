@@ -149,7 +149,7 @@ export const tabs: ComponentDef = {
         class: 'responsive-layout',
         disposition: 'unsupported',
         description:
-          'Overflow — a horizontal list never wraps. When the tabs do not fit, it scrolls with a fade at the cut edge, or ends in a "More" menu.',
+          'Overflow — a horizontal list never wraps its tabs onto a second row. When the tabs do not fit, it first scrolls with a fade at the cut edge, or ends in a "More" menu, at 320 CSS px and at 200% text alike. A label wraps only when its one tab is still wider than the list.',
       },
       {
         class: 'right-to-left',
