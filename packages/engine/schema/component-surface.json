@@ -982,7 +982,7 @@
     },
     "step-item": {
       "members": 16,
-      "sha256": "5d3d6ce6e9dc2ee79ddc2a1aa565844ece90880575d55132863c3dfb9b41501f",
+      "sha256": "a9a77a5694b41224a295f5f56a542b5ea172b040017338a2930693bd587b9708",
       "properties": [
         "connector:BOOLEAN",
         "label:TEXT",

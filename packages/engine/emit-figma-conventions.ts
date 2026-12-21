@@ -48,7 +48,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentDefs } from './components/index';
-import { figmaAnatomySet, ICON_PLACEHOLDER, planSetProperties, planComponentName, ICON_DEF_ID, iconComponentName, ICON_INSET_CHILD, CANVAS_FURNITURE } from './anatomy-figma';
+import { figmaAnatomySet, ICON_PLACEHOLDER, planSetProperties, planComponentName, ICON_DEF_ID, iconComponentName, ICON_INSET_CHILD, CANVAS_FURNITURE, standaloneComponentName } from './anatomy-figma';
 import { figmaArtifacts } from './emit-figma';
 import { brandTheme, CORE_TIER } from './theme';
 import { parseDesignMd } from './design-md';
@@ -140,8 +140,9 @@ const component = (d: (typeof componentDefs)[number]) => {
   return {
     id: d.id,
     name: d.name,
-    figmaName: d.emitAsComponents ? `${d.id}/<value>` : d.id,
-    kind: d.emitAsComponents ? 'components' : 'component set',
+    // The flag is on `figmaProperties` (#5477). A standalone def with no axis is named by its id alone (#5436).
+    figmaName: fp?.emitAsComponents && fp.variantAxes.length ? standaloneComponentName(d.id, '<value>') : d.id,
+    kind: fp?.emitAsComponents ? 'components' : 'component set',
     ...(d.id.startsWith('_') ? { private: true } : {}),
     page: placed ? leafPageName(placed.leaf) : null,
     section: placed ? placed.section.header : null,
@@ -154,7 +155,7 @@ const component = (d: (typeof componentDefs)[number]) => {
 };
 
 const components = () => ({
-  rule: 'A component set is named for its def id, and each member for its variant values in Figma\'s `key=value, key=value` form. A def that builds single components names each `<id>/<value>`.',
+  rule: 'A component set is named for its def id, and each member for its variant values in Figma\'s `key=value, key=value` form. A def that builds single components names each `<id>/<value>`, or names its one component `<id>` when it has no variant.',
   source: src(ANATOMY_SRC, 'export const planComponentName'),
   privatePrefix: {
     prefix: '_',
