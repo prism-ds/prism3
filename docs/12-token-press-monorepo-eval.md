@@ -448,7 +448,9 @@ Both reviews agree these are liftable now:
 1. **`DTCGValidator`** (716 lines, TP `utils/dtcg-validator.ts`) — **highest value.** Producer-agnostic
    by construction (validates emitted JSON, not Figma input), imported only by tests in TP, and
    **neither tool validates its emitted output today**. Prism3 gains an output-conformance gate
-   immediately with no coupling to resolve.
+   immediately with no coupling to resolve. *(2026-12-21, #636: copied to
+   `packages/tokens/dtcg-validator.mjs` and run over every committed `*.tokens.json` by
+   `check:dtcg-shape`. TokenPress keeps its own copy.)*
 2. **`token-name-utils.ts`** (222 lines, zero Figma references) — buys identical names and alias strings
    across both tools, so their outputs compose in one SD build. Real interop without an IR.
 3. `font-weight-utils.ts`, `roundToPrecision`, `CUBIC_BEZIER_MAP`, and the `types/dtcg.ts` definitions.
