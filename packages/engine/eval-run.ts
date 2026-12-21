@@ -136,9 +136,9 @@ export const runEval = async (
   if (wantPairs) {
     const { byTask: pairsByTask, all } = extractPairs(output);
     const complianceByTask: Record<string, ContractCompliance> = {};
-    for (const t of tasks) if (pairsByTask[t.name]) complianceByTask[t.name] = scoreContractCompliance(pairsByTask[t.name], opts.theme);
+    for (const t of tasks) if (pairsByTask[t.name]) complianceByTask[t.name] = scoreContractCompliance(pairsByTask[t.name], opts.theme, tree);
     result.complianceByTask = complianceByTask;
-    result.complianceAggregate = scoreContractCompliance(all, opts.theme);
+    result.complianceAggregate = scoreContractCompliance(all, opts.theme, tree);
   }
   return result;
 };

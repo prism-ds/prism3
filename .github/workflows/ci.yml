@@ -319,6 +319,13 @@ jobs:
       - name: Consumability gate (a stock Style Dictionary over the emitted DTCG)
         run: npm run -w @prism3/tokens check:consumability
 
+      # #636 — the step above asks whether Style Dictionary reads the tokens; this asks whether each `$type` and
+      # `$value` has the shape DTCG gives it. The validator is TokenPress's, copied into packages/tokens. It is proven
+      # on authored bad trees first, then on a retyped copy of each committed file, then run over the committed files.
+      # Known findings on the canonical files are pinned by form and printed; any other finding fails naming file and token.
+      - name: DTCG shape gate, every emitted token through a DTCG validator (#636)
+        run: npm run -w @prism3/tokens check:dtcg-shape
+
       # The SHIPPABLE side of packages/tokens (#3408 S1, docs/35 §9.3): `npm pack` builds the house
       # brand's token CSS with the same stock Style Dictionary, the tarball is installed into a temp
       # folder outside the repo, and the installed CSS must define every guaranteed name from
@@ -833,7 +840,7 @@ jobs:
 
       # #2343: every provider logo under marks/ has a provenance record, and every record a file (folder vs
       # provenance.json, both directions), with source, rightsHolder, dateRetrieved, terms, usage, colors,
-      # allowedForms and placeholder; plus the repository-visibility note (owner decision Q-B1 B).
+      # allowedForms and placeholder; plus the repository-visibility note (owner decision Q-PM1 E, #5153).
       - name: Every provider logo has a provenance record and every record a file
         run: npx tsx packages/engine/lint-mark-provenance.ts
 
