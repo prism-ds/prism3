@@ -206,14 +206,14 @@ export type CandidateKey = 'families' | 'density' | 'radiusScale' | 'actionPalet
 const huesApart = (a: number, b: number): number => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 /** What the scan found behind each pick the review offers beyond a color (#5563 Track 1, part 2), so a choice shows what it would
  *  cover. Read from the report's usage rows with the seed's own cuts (`file-seed.ts`, DENSITY, RADIUS and ACTION PALETTE):
- *  families by layers; density by the padding layers that fall under each step (under 8 px compact, over 20 spacious); radius by
+ *  families by layers; density by the padding layers that fall under each step (over 0 and under 8 px compact, over 20 spacious; a 0 padding is no step, as in the seed); radius by
  *  each corner between 1 and 32 px and the scale it would give (a quarter step of 4 px, held to 0 to 2); the action palette by
  *  the layers of main-action fills in each palette's hue, skipping near-white ink. Empty rows are left out. */
 export const candidatesOf = (r: FileFactsReport, rv: Review): Record<CandidateKey, Candidate[]> => {
   const use = r.usage, add = (m: Map<string, number>, k: string, n: number): void => { m.set(k, (m.get(k) ?? 0) + n); };
   const top = (m: Map<string, number>, f: (k: string) => string): Candidate[] => [...m].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k, n]) => ({ label: f(k), layers: n }));
   const pad = new Map<string, number>(), cor = new Map<string, number>(), pal = new Map<string, number>();
-  for (const x of use.spacing) if (x.property === 'padding' && typeof x.value === 'number') add(pad, x.value < 8 ? 'Compact' : x.value > 20 ? 'Spacious' : 'Comfortable', x.layers);
+  for (const x of use.spacing) if (x.property === 'padding' && typeof x.value === 'number' && x.value > 0) add(pad, x.value < 8 ? 'Compact' : x.value > 20 ? 'Spacious' : 'Comfortable', x.layers);
   for (const x of use.radii) if (x.value >= 1 && x.value <= 32) add(cor, String(x.value), x.layers);
   const anchors = { Primary: rv.picks.primary.value, Accent: rv.picks.accent.value };
   for (const x of use.paints) {

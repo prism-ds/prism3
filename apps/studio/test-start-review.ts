@@ -18,6 +18,7 @@
  *     `#2075 use: a draft that fails contrast is blocked, pressed twice`;
  *   · `checkLines` rounding its ratio (`f.ratio.toFixed(2)`) → `#2075 checks: a failed contract prints its ratio floored`;
  *   · `reviewOfReport` ignoring the file name (`seedFromFacts(r, 'untitled')`) → `#2075 id: a named file's draft takes its name`;
+ *   · `candidatesOf` counting a 0 padding (dropping `x.value > 0`) → `#5563 candidates: a padding of 0 is not a density step (50 zero layers do not read Compact)`;
  *   · `candidatesOf` dropping its families (`families: []`) → `#5563 candidates: the file's families with the layers each holds`;
  *   · `reviewOfReport` skipping `requireFactsFormat` → `#2075 import: another format is refused by name`.
  */
@@ -178,6 +179,10 @@ ok(flat(cand.families) === 'Inter:9|Lora:5', '#5563 candidates: the file\'s fami
 ok(flat(cand.density) === 'Compact:6|Comfortable:5|Spacious:1', '#5563 candidates: padding layers under each density step, a gap and auto left out', flat(cand.density));
 ok(flat(cand.radiusScale) === '8 px · scale 2:6|16 px · scale 2:3|6 px · scale 1.5:1', '#5563 candidates: each corner from 1 to 32 px with the scale it would give', flat(cand.radiusScale));
 ok(flat(cand.actionPalette) === 'Primary:5|Neutral:4|Accent:2', '#5563 candidates: main-action fill layers in each palette\'s hue, ink and strays left out', flat(cand.actionPalette));
+// A 0 padding is no density step (the seed's median skips it, `s.value > 0`): 50 layers of padding 0 and 1 layer of padding 12 leave one comfortable layer and no compact one.
+const zero = candidatesOf({ usage: { paints: [], spacing: [{ property: 'padding', value: 0, layers: 50, binding: raw }, { property: 'padding', value: 12, layers: 1, binding: raw }], radii: [], typography: { fontFamilies: [], fontStyles: [], fontWeights: [], fontSizes: [], lineHeights: [] } }, styles: { text: [] } } as unknown as FileFactsReport,
+  { picks: { primary: { value: null }, accent: { value: null } } } as unknown as Parameters<typeof candidatesOf>[1]);
+ok(flat(zero.density) === 'Comfortable:1', '#5563 candidates: a padding of 0 is not a density step (50 zero layers do not read Compact)', flat(zero.density));
 const empty = candidatesOf({ usage: { paints: [], spacing: [], radii: [], typography: { fontFamilies: [], fontStyles: [], fontWeights: [], fontSizes: [], lineHeights: [] } }, styles: { text: [] } } as unknown as FileFactsReport,
   { picks: { primary: { value: null }, accent: { value: null } } } as unknown as Parameters<typeof candidatesOf>[1]);
 ok(Object.values(empty).every((c) => c.length === 0), '#5563 candidates: a file with none of them lists none', empty);
@@ -185,5 +190,5 @@ const realCand = candidatesOf(report, rv);
 ok(realCand.families.map((c) => c.label).join() === 'Inter,Noto Sans JP', '#5563 candidates: over a real scan, the families match the file\'s', realCand.families);
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 49) { console.error(`expected 49 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 50) { console.error(`expected 50 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);

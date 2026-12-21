@@ -388,11 +388,11 @@ const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' 
   const rv = s.review;
   const cov = hook(h('p', 'p3-review-line', `${scopeOfReport(s.report)} · ${coverageLine(s.report)}`), 'review-coverage');
   const out: Node[] = [cov, overview(s.report), preview(rv)];
-  const fonts = fileFonts(s.report);
+  const fonts = fileFonts(s.report), cands = candidatesOf(s.report, rv);
   for (const sec of ['check', 'found', 'default'] as const) {
     const picks = PICK_ORDER.map((k) => rv.picks[k]).filter((p) => p.section === sec);
     if (!picks.length) continue;
-    const rows = picks.map((p) => pickRow(rv, p, fonts, candidatesOf(s.report, rv)));
+    const rows = picks.map((p) => pickRow(rv, p, fonts, cands));
     if (sec === 'default') {
       const d = hook(h('details', 'p3-review-section'), 'review-section-default');
       const sum = h('summary', 'p3-review-sectitle', SECTION_TITLE[sec]);
