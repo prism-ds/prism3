@@ -93,8 +93,8 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
     reason: 'The extra-small control height. Rungs kept for consumers\' own controls; no Prism3 control adds an extra-small size (Q-TC5 A).' },
 
   // ── BY DESIGN: a family emitted whole, so a consumer finds every member of it. ──
-  { match: 'color.inverse.**', count: 107,
-    reason: 'The inverse ladder mirrors every role (`docs/06`: "the inverse form of any role is `inverse.` + its name"), so a consumer\'s own content on an inverse band has the same vocabulary as on the page. Components read the few inverse roles they place on an inverse surface; the rest are the mirror. (120 until #5185 slice E put the house brand on the solid-tint wash, whose inverse fills are read, which made it 117; 107 since #5185 slice B made the ten inverse subtle inks opt-in, off the guaranteed surface.)' },
+  { match: 'color.inverse.**', count: 108,
+    reason: 'The inverse ladder mirrors every role (`docs/06`: "the inverse form of any role is `inverse.` + its name"), so a consumer\'s own content on an inverse band has the same vocabulary as on the page. Components read the few inverse roles they place on an inverse surface; the rest are the mirror. (120 until #5185 slice E put the house brand on the solid-tint wash, whose inverse fills are read, which made it 117; 107 since #5185 slice B made the ten inverse subtle inks opt-in, off the guaranteed surface; 108 since #5564 added the caret\'s inverse twin.)' },
   // The subtle inks, `color.text.*-subtle` and `color.icon.*-subtle`, had entries here until #5185 slice B: they are
   // opt-in now, so they are not guaranteed and this register does not see them.
   { match: 'color.icon.on-*', count: 5,

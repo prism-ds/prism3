@@ -417,7 +417,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.focus` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 
@@ -474,7 +474,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.focus` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 
@@ -534,7 +534,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.focus` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 | `container/body/footer/counterCell/counter` | — | — | `color.text.secondary` | — |
@@ -598,7 +598,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.focus` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 | `container/body/footer/counterCell/counter` | — | — | `color.text.secondary` | — |
@@ -659,7 +659,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.danger` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 
@@ -716,7 +716,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.danger` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 
@@ -776,7 +776,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.danger` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 | `container/body/footer/counterCell/counter` | — | — | `color.text.secondary` | — |
@@ -840,7 +840,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.danger` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 | `container/body/footer/counterCell/counter` | — | — | `color.text.secondary` | — |
@@ -901,7 +901,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.warning` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 
@@ -958,7 +958,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.warning` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 
@@ -1018,7 +1018,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.warning` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 | `container/body/footer/counterCell/counter` | — | — | `color.text.secondary` | — |
@@ -1082,7 +1082,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.warning` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 | `container/body/footer/counterCell/counter` | — | — | `color.text.secondary` | — |
@@ -1143,7 +1143,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.success` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 
@@ -1200,7 +1200,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.success` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 
@@ -1260,7 +1260,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.success` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 | `container/body/footer/counterCell/counter` | — | — | `color.text.secondary` | — |
@@ -1324,7 +1324,7 @@ Keyed by `status`, `footer`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container/body/control` | `color.field.fill` | `color.border.success` | — | — |
-| `container/body/control/caret` | `color.text.primary` | — | — | — |
+| `container/body/control/caret` | `color.field.caret` | — | — | — |
 | `container/body/control/placeholder` | — | — | `color.text.secondary` | — |
 | `container/body/control/gripGlyph` | — | — | — | `color.icon.secondary` |
 | `container/body/footer/counterCell/counter` | — | — | `color.text.secondary` | — |

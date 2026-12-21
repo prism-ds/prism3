@@ -455,7 +455,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.focus` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 
 **status=default, state=focus-visible-filled**
@@ -465,7 +465,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.focus` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 
 **status=default, state=disabled**
 
@@ -513,7 +513,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 
 **status=error, state=focus-visible-filled**
@@ -523,7 +523,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 
 **status=error, state=disabled**
 
@@ -571,7 +571,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 
 **status=warning, state=focus-visible-filled**
@@ -581,7 +581,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 
 **status=warning, state=disabled**
 
@@ -629,7 +629,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 
 **status=success, state=focus-visible-filled**
@@ -639,7 +639,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 
 **status=success, state=disabled**
 

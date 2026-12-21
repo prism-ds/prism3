@@ -125,8 +125,8 @@ new abbreviation). The corpus has a few jobs under two spellings (`pad-x` and `p
   and a brand that quiets its outline edges (`border.*`) leaves it alone. A mark that sits on a fill takes the fill's
   side instead: a switch's on thumb, on the filled track, binds `interactive.<c>.on-fill`, and a checked radio's dot
   is fill-colored (`interactive.<c>.fill.selected`). No shape binds `interactive.<c>.text.*`, even where the values match.
-  The text cursor (caret) is the one shape exempt from that rule, by owner decision (#3397 A): it keeps the field's
-  value ink, `color.text.primary`, matching CSS `caret-color: currentColor`.
+  The text cursor (caret) is a shape too: it binds `color.field.caret` (#5564), a fill role that holds the same value
+  as `color.text.primary`, the field's value ink, matching CSS `caret-color: currentColor`.
 
   **The one exception to the constant weight: a choice between peers in a row** (Tab, the Segmented control's
   segment, Pagination.Item's current page, Q381, and NavItem's current page, #4981 Q4; owner decisions). There the selected label takes the emphasis

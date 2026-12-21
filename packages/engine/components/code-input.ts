@@ -145,7 +145,7 @@ export const codeInputCell: ComponentDef = {
     'error.border.focus-visible': 'color.border.danger',
     'error.border.focus-visible-filled': 'color.border.danger',
     'label': 'color.text.primary',
-    'caret': 'color.text.primary',
+    'caret': 'color.field.caret',
     'disabled.fill': 'color.disabled.fill',
     'disabled.border': 'color.disabled.border',
   },

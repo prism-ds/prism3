@@ -879,6 +879,11 @@
           "$type": "color",
           "$value": "{refds.core.palette.neutral.300}",
           "$description": "Form field placeholder ink — a readable hint, 7:1 on `background.secondary` behind the transparent fill (not a sub-AA placeholder)"
+        },
+        "caret": {
+          "$type": "color",
+          "$value": "{refds.core.palette.white}",
+          "$description": "Form field caret — the text insertion point, the same color as `text.primary`, 15:1 on `background.secondary` behind the transparent fill"
         }
       },
       "track": {
@@ -1647,6 +1652,11 @@
             "$type": "color",
             "$value": "{refds.core.palette.neutral.650}",
             "$description": "Form field placeholder ink on an inverse surface — a readable hint, 7:1 on `inverse.background.secondary` behind the transparent fill"
+          },
+          "caret": {
+            "$type": "color",
+            "$value": "{refds.core.palette.black}",
+            "$description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 15:1 on `inverse.background.secondary` behind the transparent fill"
           }
         }
       }
