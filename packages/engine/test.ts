@@ -53446,6 +53446,20 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!OLD.some((x) => rowDef.includes(x)), '#5624 checkbox-row and switch-control do not restate the "anywhere in the flow" rule');
 }
 
+// ── #5477: figma-conventions.json lists a standalone def as components, not as a component set ──────────
+{
+  const conv = JSON.parse(readFileSync(new URL('../../docs/public/reference/figma-conventions.json', import.meta.url), 'utf8')) as { components: { list: Array<{ id: string; figmaName: string; kind: string }> } };
+  // Typed here, never read from the defs or the emitter: what a designer finds in the file.
+  const STANDALONE: Record<string, string> = { icon: 'icon/<value>', 'provider-logo': 'provider-logo/<value>', spinner: 'spinner/<value>', scrim: 'scrim' };
+  for (const [id, figmaName] of Object.entries(STANDALONE)) {
+    const e = conv.components.list.find((c) => c.id === id);
+    ok(e?.kind === 'components' && e.figmaName === figmaName,
+      `#5477 figma-conventions lists ${id} as components named ${figmaName} (got ${e ? `${e.kind} ${e.figmaName}` : 'no entry'})`);
+  }
+  const others = conv.components.list.filter((c) => c.kind === 'components' && !(c.id in STANDALONE)).map((c) => c.id);
+  ok(others.length === 0, `#5477 figma-conventions lists no other def as components (${others.join(', ') || 'none'})`);
+}
+
 // ------------------------------------------------------------------- report
 // LAST, after every arm (#3960, #4333). It sat ~640 lines up, so a late arm that failed printed
 // `N passed, 0 failed` above its own ❌. The #1268 scan at the top of this file fails by name if an `ok(`
