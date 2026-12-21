@@ -805,7 +805,6 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .sg-hex{appearance:none;background:none;border:0;margin:0;padding:0;font-size:var(--p3-fs-10);font-weight:var(--p3-fw-emphasis);line-height:inherit;color:var(--ink);cursor:pointer;user-select:text}
 .sg-hex:hover{text-decoration:underline;text-underline-offset:2px}
 .sg-tp{font-size:var(--p3-fs-9);line-height:1.6;cursor:pointer;margin:0;text-align:left}
-.sg-hex:focus-visible,.sg-tp:focus-visible{outline:2px solid currentColor;outline-offset:1px;border-radius:3px}
 .sg-hex[data-copied],.sg-tp[data-copied]{position:relative;color:transparent}
 .sg-hex[data-copied]>*,.sg-tp[data-copied]>*{visibility:hidden}
 .sg-hex[data-copied]::after,.sg-tp[data-copied]::after{content:attr(data-copied-text);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;direction:ltr;color:var(--ink);text-decoration:none}

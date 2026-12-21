@@ -1992,9 +1992,21 @@ const readSections = (page, hostSel) => page.evaluate((sel) => {
   const chipsWithBadge = [...(host?.querySelectorAll('.sg-pills') ?? [])].flatMap((w) => [...w.querySelectorAll('[data-p3="token-pill"]')].map((p) => {
     const role = p.textContent.replace(/^color\./, '').replace(/!$/, '');
     let n = p.closest('[data-p3="token-pill-wrap"]') ?? p; n = n.nextElementSibling;
-    return { role, badge: n?.getAttribute('data-p3') === 'ratio-badge' && n.dataset.role === role, section: w.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null };
+    // #5585: the badge now sits on the identity line after the pill, beside the hex, not directly after the pill.
+    const rb = n?.getAttribute('data-p3') === 'color-identity' ? n.querySelector('[data-p3="ratio-badge"]') : n;
+    return { role, badge: rb?.getAttribute('data-p3') === 'ratio-badge' && rb.dataset.role === role, section: w.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null };
   }));
-  return { sections, paint, badges, chipsWithBadge, tcRows };
+  // #5585: each swatch's color identity line, read as the page draws it: the role, the primitive and hex it prints, the hex
+  // button's tag and accessible name, the opacity, whether a ratio badge shares the line, and (in the Text color grid) its column.
+  const idents = [...(host?.querySelectorAll('[data-p3="color-identity"]') ?? [])].map((n) => {
+    const hx = n.querySelector('[data-p3="color-hex"]');
+    const cell = n.closest('.sg-tc'); const grid = cell?.parentElement?.classList.contains('sg-tcg') ? cell.parentElement : null;
+    return { role: n.dataset.role, prim: n.querySelector('[data-p3="color-primitive"]')?.textContent ?? '', hex: hx?.textContent ?? '', tag: hx?.tagName ?? '', label: hx?.getAttribute('aria-label') ?? '',
+      op: n.querySelector('[data-p3="color-opacity"]')?.textContent ?? null, ratio: !!n.querySelector('[data-p3="ratio-badge"]'), col: grid ? [...grid.children].indexOf(cell) % 3 : null,
+      section: n.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null };
+  });
+  const pillButtons = [...(host?.querySelectorAll('[data-p3="token-pill"]') ?? [])].filter((p) => p.closest('.sg-ground')).map((p) => ({ tag: p.tagName, label: p.getAttribute('aria-label') ?? '', text: p.textContent.replace(/!$/, '') }));
+  return { sections, paint, badges, chipsWithBadge, tcRows, idents, pillButtons };
 }, hostSel);
 /** THE TYPE SAMPLE'S ORACLE (#1942), from the brand's COMMITTED emission, never the renderer: the face each
  *  `core.font.family.<type>` resolves to in a mode (the mode's own value where the leaf carries one, its alias
@@ -2250,6 +2262,22 @@ for (const brand of BRANDS) {
     // #1971: Background carries none, held above; every other chip of a graded role carries its badge.
     const noBadge = got.chipsWithBadge.filter((c) => { if (tcTokens.has(c.role) || FILLS_GROUNDS.includes(c.section)) return false; const r = emission?.role(c.role, mode); return r && r.against && r.against !== 'self' && !c.badge; }).map((c) => c.role);
     ok(noBadge.length === 0, `${where}: every chip of a role measured against another carries its ratio badge${noBadge.length ? ` — no badge: ${[...new Set(noBadge)].slice(0, 5).join(', ')}` : ''}`);
+    // #5585 (owner, 2026-12-21): under each swatch, the primitive and its hex, as the previewed mode draws it. The oracle is the
+    // committed emission, never this renderer: each identity's hex is the emission's hex for its role in ITS column's mode (the
+    // Text color grid's second column is the opposite mode), a real button named "Copy <hex>", and every token pill is a
+    // button named "Copy <path>". The primitive is held to its shape, a palette step `<ramp>.<step>`.
+    const offIdent = [];
+    for (const i of got.idents) {
+      const m = i.col === 1 ? opp : mode;
+      const want = emission?.role(i.role, m)?.hex;
+      if (!want) continue;
+      if (i.hex.toLowerCase() !== want) offIdent.push(`${i.role} in ${m}: prints ${i.hex}, the emission has ${want}`);
+      else if (i.tag !== 'BUTTON' || i.label !== `Copy ${i.hex}`) offIdent.push(`${i.role}: hex is a ${i.tag} named "${i.label}"`);
+      else if (!/^[a-z][a-z0-9-]*\.(\d{3}|white|black)$/.test(i.prim)) offIdent.push(`${i.role}: primitive is "${i.prim}"`);
+    }
+    ok(got.idents.length >= 30 && offIdent.length === 0, `${where}: every swatch's identity line prints the primitive and the emitted hex of the previewed mode, as a copy button (${got.idents.length} lines)${offIdent.length ? ` — ${offIdent.slice(0, 3).join(' | ')}` : ''}`);
+    const offPill = got.pillButtons.filter((p) => p.tag !== 'BUTTON' || p.label !== `Copy ${p.text}`).map((p) => `${p.text}: ${p.tag} "${p.label}"`);
+    ok(got.pillButtons.length >= 30 && offPill.length === 0, `${where}: every semantic token path is a button named "Copy <path>" (${got.pillButtons.length})${offPill.length ? ` — ${offPill.slice(0, 3).join(' | ')}` : ''}`);
     // Q46: every text token graded in a column's mode carries exactly one badge in that column, its own, and the
     // token column carries none. Which roles are graded is the emission's (an \`against\` other than itself).
     const graded = (role, m) => { const r = emission?.role(role, m); return !!(r && r.against && r.against !== 'self'); };
@@ -2426,6 +2454,14 @@ for (const brand of BRANDS) {
     }
     ok(JSON.stringify(got.sections.map((x) => x.name)) === JSON.stringify(EXPECT_INTERACTIVE_ROOTS), `${where}: the preview draws exactly ${EXPECT_INTERACTIVE_ROOTS.join(', ')}, in order — drew ${got.sections.map((x) => x.name).join(', ')}`);
     checkSharedMarkers(where, got, EXPECT_INTERACTIVE_MARKER);
+    // #5585 (owner, 2026-12-21): every Rest, Hover and Pressed example carries ONE identity line, its primitive and its hex in
+    // THIS mode, read from the emission. Hand count: the Style guide's Primary, Neutral and Destructive columns, each in six
+    // rows (Filled, Outline, Text, Inverse, Inverse outline, Inverse text) of three states, are 3 x 6 x 3 = 54 examples at the
+    // least; the accent sets and the Disabled rows only add to it.
+    const stateCols = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} [data-p3="style-guide-state"]`)].map((c) => c.querySelectorAll('[data-p3="color-identity"]').length), SG_INTERACTIVE);
+    ok(stateCols.length >= 54 && stateCols.every((n) => n === 1), `${where}: each of the ${stateCols.length} state examples has exactly one identity line (at least 54: 3 columns x 6 rows x 3 states)${stateCols.every((n) => n === 1) ? '' : ` — line counts ${[...new Set(stateCols)].join(', ')}`}`);
+    const offIdI = got.idents.filter((i) => { const w = emission?.role(i.role, mode)?.hex; return w && (i.hex.toLowerCase() !== w || i.tag !== 'BUTTON' || i.label !== `Copy ${i.hex}`); }).map((i) => `${i.role}: ${i.hex}`);
+    ok(got.idents.length >= 54 && offIdI.length === 0, `${where}: every example's hex is the emitted hex of ${mode}, a button named "Copy <hex>" (${got.idents.length} lines)${offIdI.length ? ` — ${offIdI.slice(0, 3).join(' | ')}` : ''}`);
     // The Text row, per column and state, against the emitted ink.
     const text = await page.evaluate(READ_TEXT_ROWS, SG_INTERACTIVE);
     const offText = [];
