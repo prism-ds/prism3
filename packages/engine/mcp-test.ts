@@ -475,6 +475,38 @@ await new Promise((r) => setTimeout(r, 3000));
   rmSync(resolve(HERE, '.mcp-test-4214-out'), { recursive: true, force: true });
 }
 
+// ---------------------------------- #2553: export_theme `consumer: true` writes the handoff set
+// Q256 A, Q-B A (option name DRAFT). Default: the single-file tree beside the base + overlay set, as before. With
+// `consumer: true`: base + overlays only (no `<id>.tokens.json`, no unprefixed `tokens.json` or `ai-metadata.json`),
+// and the sidecar names the base file as its companion. A non-boolean is refused by name.
+// BY-NAME MUTATION: ignore `consumer` in mcp.ts export_theme → "consumer writes base + overlays" fails.
+{
+  const B = JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')).harbor;   // a brand with more than one mode, so overlays exist
+  const rel = 'packages/engine/.mcp-test-2553-out';
+  const dir = resolve(HERE, '.mcp-test-2553-out');
+  const names = (): string[] => (existsSync(dir) ? readdirSync(dir).sort() : []);
+  rmSync(dir, { recursive: true, force: true });
+  const d = await server.callJson('export_theme', { brand: B, outDir: rel, include: ['tokens', 'aiMetadata'] });
+  const dn = names();
+  ok(d.isError !== true && dn.includes(`${B.id}.tokens.json`) && dn.includes('tokens.json') && dn.includes(`${B.id}.base.tokens.json`),
+    `#2553 export_theme without consumer still writes the single-file tree beside the base + overlay set (got ${dn.join(', ')})`);
+  rmSync(dir, { recursive: true, force: true });
+  const c = await server.callJson('export_theme', { brand: B, outDir: rel, include: ['tokens', 'aiMetadata'], consumer: true });
+  const cn = names();
+  const overlays = cn.filter((n) => n.endsWith('.overlay.tokens.json'));
+  const side = existsSync(join(dir, `${B.id}.ai.json`)) ? JSON.parse(readFileSync(join(dir, `${B.id}.ai.json`), 'utf8')) : {};
+  ok(c.isError !== true && cn.includes(`${B.id}.base.tokens.json`) && overlays.length > 0
+    && !cn.includes(`${B.id}.tokens.json`) && !cn.includes('tokens.json') && !cn.includes('ai-metadata.json'),
+    `#2553 consumer writes base + overlays, and no single-file tree or unprefixed copy (got ${cn.join(', ')})`);
+  ok(String(side.note ?? '').includes(`companion to ${B.id}.base.tokens.json`),
+    `#2553 consumer: the sidecar names the base file as its companion (got ${String(side.note ?? '').slice(0, 90)})`);
+  rmSync(dir, { recursive: true, force: true });
+  const bad = await server.callJson('export_theme', { brand: B, outDir: rel, consumer: 'false' });
+  ok(bad.isError === true && String(bad.payload?.error ?? '').includes('consumer must be true or false') && names().length === 0,
+    `#2553 a non-boolean consumer is refused by name before any write (got ${JSON.stringify(bad.payload).slice(0, 160)})`);
+  rmSync(dir, { recursive: true, force: true });
+}
+
 // ---------------------------------- #5117: the full token CSS for any brand, from the gated stock build
 // `export_theme` `include: ["css"]` and `cli.ts --css` each write css/<id>.css for a brand that is not the house brand.
 // EXPECTED: both files byte-identical to what `packages/tokens/sd.ship.mjs --brand harbor` writes from the engine's

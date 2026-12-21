@@ -518,7 +518,9 @@ agent link). Its section 10 says when to run it, how to read the findings and ho
 Call `export_theme` to write the brand's tree (`<brand>.tokens.json`), the base + overlay set
 rule 3 builds from, its metadata sidecar (`<brand>.ai.json`) and its Figma files (`figma/`) to a
 directory (the host must grant file access), then apply everything above. The names are the
-ones `packages/engine/cli.ts --out <dir>` writes. `theme_brand` returns only the contract results and notes unless you
+ones `packages/engine/cli.ts --out <dir>` writes. For a handoff to a client team, pass `consumer: true`: it writes
+the base + overlay set without the single-file tree, and the sidecar names the base file as its companion.
+`theme_brand` returns only the contract results and notes unless you
 ask for the tree with `include`, and the tree is too large to read through a tool result.
 **List, then get, before you compose.** Call `list_components` for every component's id, name, summary and
 status, then `get_component` with the `id` of each one you place. It returns the component's props with their
