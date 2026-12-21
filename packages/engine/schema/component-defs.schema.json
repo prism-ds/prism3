@@ -159,7 +159,7 @@
             "collapse",
             "stack"
           ],
-          "description": "What happens when the content does not fit. Text: `wrap` (more lines), `clamp` (a set number of lines, then an ellipsis), `truncate` (one line, then an ellipsis), `grow` (one line; the component widens). Items: `wrap` (more rows), `scroll`, `collapse` (the middle behind one control), `stack`. Region: `grow` (the component grows taller), `scroll`."
+          "description": "What happens when the content does not fit. Text: `wrap` (more lines), `clamp` (a set number of lines, then an ellipsis), `truncate` (one line, then an ellipsis), `grow` (one line; the component widens), `scroll` (one line, text past the edge not shown, the input scrolls as you type; no ellipsis). Items: `wrap` (more rows), `scroll`, `collapse` (the middle behind one control), `stack`. Region: `grow` (the component grows taller), `scroll`."
         }
       }
     },

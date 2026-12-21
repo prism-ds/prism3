@@ -494,6 +494,28 @@ def does not already state: `kind` (`text`, `richText`, `url`, `number`, `media`
   `NOT_YET_MODELED` in `packages/engine/test.ts`, a list that only shrinks. A new def is modeled, not listed.
 - `max` is advisory, checked only against the Figma placeholder, and a single icon slot is not content.
 
+### Text never truncates unless the full text is reachable (#1758)
+
+A def's text wraps. It is cut off, with an ellipsis or otherwise, only where every user can still reach the full text
+(owner direction on #1757). Each rule below carries its reason.
+
+- **Wrap by default.** Wrapped text stays whole at every size and needs no second control to read it. Describe the
+  wrap in the text part's note and in `codeOnly`, as Tag, Select and Button do.
+- **"Reachable" means keyboard, touch, screen reader and 200% text zoom, all four.** WCAG 1.4.4 Resize Text asks for
+  text that still works at 200%, and 1.4.10 Reflow asks for no sideways scroll at 320 CSS px; at 200% a truncated
+  label can show a couple of characters.
+- **A `title` attribute does not qualify.** It does not open from the keyboard or on touch, so two of the four
+  groups never see the text.
+- **A tooltip qualifies only if it is focusable and dismissable.** 1.4.13 Content on Hover or Focus asks that it can
+  be reached by focus, closed without moving the pointer, and kept open while hovered; a hover-only tooltip fails
+  keyboard and touch.
+- **A native single-line input is exempt.** Its text scrolls with the caret, so it stays reachable and is not
+  truncation. In Figma it clips at the edge with no ellipsis (Text field).
+- **Prose follows the rule.** An `engine-test` arm reads every def's strings and fails on a sentence that says
+  `truncat` or `ellipsis` without a reachability or negation clause ("rather than truncating", "never truncates") or
+  sits in a prohibition (a "don't" line). A def that really truncates states how the full text is reached, or is admitted by
+  hand, with its reason, in the arm's literal list. Reason: a derived list would admit whatever it was asked to check.
+
 ### The `figmaProperties` fields beyond the basics
 
 Most defs need only `variantAxes`, `swaps`, `texts` and `booleans`. Reach for the others when the case

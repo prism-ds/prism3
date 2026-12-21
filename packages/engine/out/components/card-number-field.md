@@ -91,6 +91,15 @@ Label = "Card number", sentence case, no trailing colon. Placeholder = a format 
 - **Errors:** What is wrong and how to fix it: "Enter the card number." · "Check the card number. It doesn't match a valid card." · "This card type isn't accepted. Use Visa, Mastercard or American Express." (the accepted list, from the app).
 - **Empty states:** The label plus an optional format example as the placeholder, "1234 1234 1234 1234", and the generic tile.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `value` | `text` | — | `scroll`: stays on one line, text past the edge is not shown, and the input scrolls as you type; no ellipsis |
+| `placeholder` | `text` | — | `scroll`: stays on one line, text past the edge is not shown, and the input scrolls as you type; no ellipsis |
+
 ## Related components
 
 - **Built from:** `field-label`, `field-message`

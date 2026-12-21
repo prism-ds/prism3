@@ -497,7 +497,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
       // FILE by the caller and its content is the designer's to change, so there is no variant for the
       // def to fix — which is exactly what `swap` says.
       leadingVisual: { kind: 'slot', mirror: 'per-glyph', optional: true, size: 'size.{size}.icon', nesting: { kind: 'swap' }, note: 'Icon / avatar / counter / spinner before the label.' },
-      label: { kind: 'text', optional: false, type: 'size.{size}.{appearance}.type', note: 'Its own node so truncation, wrap and line-height are controllable independently of the row.' },
+      label: { kind: 'text', optional: false, type: 'size.{size}.{appearance}.type', note: 'Its own node so wrap and line-height are controllable independently of the row.' },
       // Maintainer detail, out of the reader caption (#3610): Icon / caret / indicator after the label. Not split
       // into visual + action (docs/28 §5.3): the condition that split rested on — a pending state needing its own
       // slot — is already carried by leadingVisual + isPending.

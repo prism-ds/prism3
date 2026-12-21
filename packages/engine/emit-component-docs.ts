@@ -144,7 +144,7 @@ const list = (xs: readonly string[]) => xs.map(code).join(', ');
 
 /** What each overflow word does, as the page's "What it holds" table says it (#822; the table approved, owner approval 2026-12-07). */
 const OVERFLOW_WORDS: Partial<Record<DocHolds['kind'], Record<string, string>>> = {
-  text: { wrap: 'wraps onto more lines', clamp: 'stops after a set number of lines, with an ellipsis', truncate: 'stays on one line and ends in an ellipsis', grow: 'stays on one line, and the component widens' },
+  text: { wrap: 'wraps onto more lines', clamp: 'stops after a set number of lines, with an ellipsis', truncate: 'stays on one line and ends in an ellipsis', grow: 'stays on one line, and the component widens', scroll: 'stays on one line, text past the edge is not shown, and the input scrolls as you type; no ellipsis' },
   richText: { wrap: 'wraps onto more lines', clamp: 'stops after a set number of lines, with an ellipsis' },
   items: { wrap: 'the items wrap onto more rows', scroll: 'the list scrolls', collapse: 'the middle items collapse behind one button', stack: 'the items stack in a column' },
   region: { grow: 'the component grows taller', scroll: 'the region scrolls' },

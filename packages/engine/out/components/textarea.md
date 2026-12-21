@@ -92,6 +92,16 @@ Counter reads "240 / 280" or "40 characters remaining"; over-limit reads "12 cha
 - **Errors:** What is wrong and how to fix it, with the number: "Description must be under 500 characters. Remove 24 to continue." (SC 3.3.3). May replace the helper text to conserve vertical space, provided it still carries the original constraint.
 - **Empty states:** Label plus an optional placeholder. The placeholder may model the expected shape ("Describe the issue, including steps to reproduce") but still vanishes on the first keystroke — and the recall cost is higher here than on a single-line field, because a user may write several paragraphs, tab away, and come back to a prompt that is long gone. Nothing load-bearing lives in it.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `value` | `text` | — | `wrap`: wraps onto more lines |
+| `placeholder` | `text` | — | `wrap`: wraps onto more lines |
+| `maxLength` | `number` | — | — |
+
 ## Related components
 
 - **Built from:** `field-label`, `field-message`

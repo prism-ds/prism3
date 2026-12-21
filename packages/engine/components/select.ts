@@ -681,6 +681,12 @@ export const select: ComponentDef = {
     aria: 'The host generates ids, ties the label to the control and the message into aria-describedby, and sets aria-invalid on error. The placeholder is not the accessible name. A custom control mirrors the native listbox contract (aria-expanded, aria-activedescendant); prefer the native <select> where its OS menu is acceptable, because it is correct for free.',
   },
 
+  // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). Both wrap and the control grows taller (#1758); no length is stated, so no budget.
+  contentModel: {
+    placeholder: { kind: 'text', overflow: 'wrap' },
+    value: { kind: 'text', overflow: 'wrap' },
+  },
+
   content: {
     labelPattern: 'Noun phrase, sentence case, ≤3 words, no trailing colon; never the placeholder (see field-label).',
     errorPattern: 'What is wrong and how to fix it (SC 3.3.3); icon + text, not color-only (carried by the nested field-message).',

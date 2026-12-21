@@ -473,6 +473,11 @@ export const fieldLabel: ComponentDef = {
     aria: 'Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field with a hidden label — and it still exists in the DOM). The required marker is visual; the field carries required / aria-required, or for a slider, "required" in the thumb\'s accessible name, so the state is not marker-only.',
   },
 
+  // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). The label states ≤3 words in its own prop, so it carries that budget; it wraps beside the marker (hug, #1762). The required marker's `*` is a glyph keyed on a boolean, not content: an admission in the completeness arm.
+  contentModel: {
+    label: { kind: 'text', budget: { unit: 'words', target: 3 }, overflow: 'wrap' },
+  },
+
   content: {
     labelPattern: 'Noun or noun phrase, sentence case, concise, ≤3 words, no trailing colon. Not an instruction — that belongs in helper text.',
   },
