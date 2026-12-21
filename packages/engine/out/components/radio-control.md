@@ -17,7 +17,7 @@ The atomic radio control — the painted circle with its inner selection dot and
 
 ## Anatomy
 
-Shown on the default member: size `medium`, selection `unchecked`, status `default`.
+Shown on the default member: selection `unchecked`, size `medium`, status `default`.
 
 1. **Control** — The radio's outlined ring, which changes color when selected; a person clicks the whole labeled row, not the ring alone.
 2. **Dot** — The inner dot, shown only when the radio is selected.
@@ -27,8 +27,8 @@ Shown on the default member: size `medium`, selection `unchecked`, status `defau
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium`, `small`, `large` | once, when authored | Scales the control circle (both axes from one key, round by construction) and the inner dot. Both read control.size.*, which moves a rung with brand density; icon.size.* would resolve and measure the wrong thing (the glyph artboard ladder). The host row passes its own size through by follow, so the nested control tracks the row. |
 | `selection` | `unchecked`, `checked` | at runtime | — |
+| `size` | `medium`, `small`, `large` | once, when authored | Scales the control circle (both axes from one key, round by construction) and the inner dot. Both read control.size.*, which moves a rung with brand density; icon.size.* would resolve and measure the wrong thing (the glyph artboard ladder). The host row passes its own size through by follow, so the nested control tracks the row. |
 | `status` | `default`, `error` | at runtime | — |
 
 ### States

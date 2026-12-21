@@ -145,7 +145,7 @@ const MUST_COVER = [
   '_accordion-indicator.chevronDownGlyph', '_accordion-indicator.chevronUpGlyph', '_accordion-indicator.plusGlyph', '_accordion-indicator.minusGlyph',
   // Progress's own glyphs (#2670), measured by the RING_GLYPH arm.
   'progress.ringGlyph', 'progress.arcGlyph', 'progress.fullRingGlyph', 'progress.dotGlyph',
-  'banner.infoGlyph', 'banner.successGlyph', 'banner.warningGlyph', 'banner.dangerGlyph',
+  'banner.toneGlyph',
   'toast.successGlyph',
   // Avatar's last fallback (#4110, owner OD-A6 A): the glyph follows the shape.
   'avatar.personGlyph', 'avatar.organizationGlyph',
@@ -466,33 +466,31 @@ const FIXED_GLYPH: Record<string, { glyph: string; at: Record<string, readonly s
     at: { status: ['success'] },
     why: 'the success mark: a circled check, on the same 20px ring `status-danger` draws. Deliberately the outline form and not `status-success-solid` — the reference asks for "a stroked outline glyph at the same optical weight as the text", and every glyph in this set is a filled path, so outline here means a ring with a hole rather than a stroke',
   },
-  // Banner (#2579): FieldMessage's mark per status, so a danger banner and an errored field show one shape (#5123:
-  // the circle for danger, the triangle for warning), drawn in the solid form (#2925, owner decision Q2 A).
-  'banner.infoGlyph': {
-    glyph: 'status-info-solid',
-    at: { tone: ['info'] },
-    why: 'the info mark: an i in a circle, in the solid form (#2925), the ring `status-danger-solid` and `status-success-solid` share with the bar and dot swapped. `glyph: \'{tone}\'` would ask the vocabulary for a glyph named `info`, which it does not hold',
-  },
-  'banner.successGlyph': {
-    glyph: 'status-success-solid',
-    at: { tone: ['success'] },
-    why: 'the success mark: a circled check, in the solid form (#2925); FieldMessage\'s success status draws the same shape as an outline',
-  },
-  'banner.warningGlyph': {
-    glyph: 'status-warning-solid',
-    at: { tone: ['warning'] },
-    why: 'the warning mark: an exclamation in a TRIANGLE, FieldMessage\'s warning shape in the solid form (#2925), the one enclosure that is not a circle, so warning is told apart from danger by shape',
-  },
-  'banner.dangerGlyph': {
-    glyph: 'status-danger-solid',
-    at: { tone: ['danger'] },
-    why: 'the danger mark: an exclamation in a CIRCLE, FieldMessage\'s error shape in the solid form (#5123, owner decision Q-N3 B; #2925)',
-  },
   // #2668 (owner call 3 A): the Toast's success glyph, the same circled check FieldMessage draws; neutral draws none.
   'toast.successGlyph': {
     glyph: 'status-success',
     at: { intent: ['success'] },
     why: "the success mark, FieldMessage's circled check, so success reads the same in a field and in a toast. `glyph: '{intent}'` cannot express it: the vocabulary has no glyph named `success`, and neutral draws nothing (call 3 A)",
+  },
+};
+
+/**
+ * A glyph TEMPLATED ON AN AXIS BEYOND THE BARE `'{axis}'` (#2797): Banner's `'status-{tone}-solid'`. A bare `{axis}` part is
+ * checked against the member's own axis value, which is the icon's name; a template with a prefix or a suffix is not,
+ * so the name each value must draw is TYPED HERE, and the def's template, its gate and every member's instance are held
+ * to it. The expected names are literals, never the template filled in by the projector (docs/34).
+ *
+ *   `banner.toneGlyph`: info → an i in a circle, success → a check in a circle, warning → an exclamation in a TRIANGLE,
+ *   danger → an exclamation in a CIRCLE: FieldMessage's mark per status in the solid form (#2925; #5123, Q-N3 B). The
+ *   four were explicit parts until #2797 (owner decision Q3 A: no value-to-glyph map), one `FIXED_GLYPH` entry each.
+ */
+const TEMPLATED_GLYPH: Record<string, { template: string; axis: string; names: Record<string, string>; at: Record<string, readonly string[]>; why: string }> = {
+  'banner.toneGlyph': {
+    template: 'status-{tone}-solid',
+    axis: 'tone',
+    names: { info: 'status-info-solid', success: 'status-success-solid', warning: 'status-warning-solid', danger: 'status-danger-solid' },
+    at: { tone: ['info', 'success', 'warning', 'danger'] },
+    why: 'the tone mark in the solid form. Neutral draws none (a neutral message carries no status), so the gate lists the four tones and a fifth tone with no `status-<tone>-solid` glyph fails at projection by name. Warning is told apart from danger by shape (a triangle, not a circle), the one place the tones differ other than by color',
   },
 };
 
@@ -1194,8 +1192,16 @@ for (const def of componentDefs as ComponentDef[]) {
     // The axis the glyph template names, read from the DEF. `'{name}'` → `name`; a literal glyph name is
     // a DIFFERENT claim (one shape at every coordinate) and must be recorded in `FIXED_GLYPH` with the
     // name it draws, so a fixed glyph is admitted by decision rather than by the absence of a rule.
-    const axis = /^\{([a-z][a-z0-9-]*)\}$/.exec(part.glyph ?? '')?.[1];
+    const templated = TEMPLATED_GLYPH[key];
+    const axis = /^\{([a-z][a-z0-9-]*)\}$/.exec(part.glyph ?? '')?.[1] ?? templated?.axis;
     const fixed = FIXED_GLYPH[key];
+    if (templated) {
+      if (part.glyph !== templated.template) { failures.push(`${def.id}.${partName}: the def draws glyph '${part.glyph ?? '(none)'}' and TEMPLATED_GLYPH records '${templated.template}'. One of the two moved.`); continue; }
+      if (fixed) { failures.push(`${def.id}.${partName}: recorded in both FIXED_GLYPH and TEMPLATED_GLYPH — a part draws one or the other.`); continue; }
+      if (!sameGate(templated.at, (part.presentWhen ?? {}) as Record<string, readonly string[]>)) { failures.push(`${def.id}.${partName}: the def draws at ${JSON.stringify(part.presentWhen ?? {})} and TEMPLATED_GLYPH records ${JSON.stringify(templated.at)}. One of the two moved.`); continue; }
+      const bad = Object.entries(templated.names).filter(([, n]) => !(ICON_NAMES as readonly string[]).includes(n));
+      if (bad.length) { failures.push(`${def.id}.${partName}: TEMPLATED_GLYPH records ${bad.map(([v, n]) => `${v} → '${n}'`).join(', ')}, which the vocabulary does not define.`); continue; }
+    }
     if (!axis && !fixed) {
       failures.push(`${def.id}.${partName}: glyph is '${part.glyph ?? '(none)'}', not an axis template like '{name}' — a fixed glyph makes every member of the set draw one shape, which is #864's other extreme, so it needs a decision recorded here rather than a pass. Add '${key}' to FIXED_GLYPH in this file with the name it draws and why.`);
       continue;
@@ -1240,7 +1246,7 @@ for (const def of componentDefs as ComponentDef[]) {
       let seenAt = 0;
       for (const plan of set) {
         const coord = plan.coord as Record<string, string | undefined>;
-        const member = axis ? coord[axis] : fixed!.glyph;
+        const member = templated ? templated.names[coord[axis!] ?? ''] : axis ? coord[axis] : fixed!.glyph;
         const at = JSON.stringify(plan.coord);
         const nodes = allNodes(plan).filter((n) => n.name === partName);
         const want = gatedHere(coord) ? 1 : 0;
@@ -1282,7 +1288,7 @@ for (const def of componentDefs as ComponentDef[]) {
       }
       if (!seenAt)
         failures.push(`${def.id}.${partName}: appeared at NONE of the set's ${set.length} members, so the instance arm measured nothing.`);
-      notes.push(`${key}: instance of ${ICON_INSTANCE_PREFIX}${axis ? `{${axis}}` : fixed!.glyph} at ${seenAt}/${set.length} member(s)${scaled ? `, inset ${scaled.scale} of its box` : ''}${part.presentWhen ? `, gated ${JSON.stringify(part.presentWhen)}` : ''}`);
+      notes.push(`${key}: instance of ${ICON_INSTANCE_PREFIX}${templated ? templated.template : axis ? `{${axis}}` : fixed!.glyph} at ${seenAt}/${set.length} member(s)${scaled ? `, inset ${scaled.scale} of its box` : ''}${part.presentWhen ? `, gated ${JSON.stringify(part.presentWhen)}` : ''}`);
       continue;
     }
 
@@ -1491,6 +1497,9 @@ const vectorParts = new Set(
       .filter(([, p]) => (p as { kind?: string }).kind === 'vector')
       .map(([partName]) => `${def.id}.${partName}`)),
 );
+for (const key of Object.keys(TEMPLATED_GLYPH))
+  if (!vectorParts.has(key))
+    failures.push(`STALE TEMPLATED_GLYPH: '${key}' is recorded as a templated glyph, and no def declares a vector part by that name — drop the entry in the PR that removed the part.`);
 for (const key of Object.keys(FIXED_GLYPH))
   if (!vectorParts.has(key))
     failures.push(`STALE FIXED_GLYPH: '${key}' is recorded as drawing a fixed '${FIXED_GLYPH[key].glyph}', and no def declares a vector part by that name. The per-part loop cannot see this — it only ever reads entries for parts that exist — so the exemption would outlive its subject and silently admit the next part to take that name.`);

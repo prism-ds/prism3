@@ -47,6 +47,8 @@ export {
   ACHROMATIC_C, composite, contrast, floorRatio, formatRatio, hex, hexToRgb, oklchToRgb, rgbToOklch, storedOklch,
 } from './color';
 export type { RGB } from './color';
+export { addBrandAsModes } from './brand-mode';
+export type { BrandModes, DroppedField } from './brand-mode';
 export { BUILTIN_MODES, GROUND_INPUT, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
 export type { ModeResult, PrimitiveRef } from './modes';
 export { buildTree, deref, familyOf, numOf, pxOf, remPxOf, subNode } from './tree';

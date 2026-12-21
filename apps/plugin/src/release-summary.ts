@@ -18,7 +18,10 @@ import index from '../../../docs/public/releases/index.json';
 import { ENGINE_VERSION } from '@prism3/engine';
 
 type Highlight = { component: string; class: string; text: string };
-type Index = { releases: { version: string; md: string; highlights: Highlight[] }[] };
+type Item = { class: string; area: string; component?: string; text: string };
+/** `highlights` is absent from the bundled index (#5565, `slim-release-index.mjs`): they are the release's breaking and new
+ *  Figma items, so they are read off `items`, as `release-notes.ts` derives them. */
+type Index = { releases: { version: string; md: string; highlights?: Highlight[]; items?: Item[] }[] };
 
 /** How many items the summary names before it counts the rest. */
 export const WHAT_CHANGED_LINES = 5;
@@ -27,7 +30,8 @@ export const WHAT_CHANGED_LINES = 5;
 export const whatChangedLines = (sets: readonly string[], version: string = ENGINE_VERSION, ix: Index = index as Index): string[] => {
   const entry = ix.releases.find((r) => r.version === version);
   if (!entry) return [];
-  const mine = entry.highlights.filter((h) => sets.includes(h.component))
+  const highlights = entry.highlights ?? (entry.items ?? []).filter((i) => i.area === 'figma' && i.class !== 'fix').map((i) => ({ component: i.component!, class: i.class, text: i.text }));
+  const mine = highlights.filter((h) => sets.includes(h.component))
     .sort((a, b) => (a.class === b.class ? 0 : a.class === 'breaking' ? -1 : 1));
   if (!mine.length) return [];
   const plain = (s: string): string => s.replace(/`/g, '');

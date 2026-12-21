@@ -17,7 +17,7 @@ The atomic switch control — the painted pill track, its traveling thumb, the X
 
 ## Anatomy
 
-Shown on the default member: size `medium`, selection `off`, status `default`.
+Shown on the default member: selection `off`, size `medium`, status `default`.
 
 1. **Track** — The pill-shaped track, twice as wide as it is tall; a person clicks the whole labeled row, not the track alone.
 2. **Thumb** — The thumb, which moves from one end of the track to the other and carries the state icon.
@@ -29,8 +29,8 @@ Shown on the default member: size `medium`, selection `off`, status `default`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium`, `small` | once, when authored | Two rungs, not three: switches rarely warrant a large. Scales the track's height and length and the thumb's diameter. All read control.size.*, which moves a rung with brand density; icon.size.* would measure the wrong thing. The host row passes its own size through by follow. |
 | `selection` | `off`, `on` | at runtime | — |
+| `size` | `medium`, `small` | once, when authored | Two rungs, not three: switches rarely warrant a large. Scales the track's height and length and the thumb's diameter. All read control.size.*, which moves a rung with brand density; icon.size.* would measure the wrong thing. The host row passes its own size through by follow. |
 | `status` | `default`, `error` | at runtime | — |
 
 ### States

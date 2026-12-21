@@ -134,46 +134,16 @@
     "banner": {
       "glyphs": [
         {
-          "part": "dangerGlyph",
-          "glyph": "status-danger-solid",
+          "part": "toneGlyph",
+          "glyph": "status-{tone}-solid",
           "source": "icon set",
           "how": "drawn",
           "when": {
             "tone": [
+              "info",
+              "success",
+              "warning",
               "danger"
-            ]
-          }
-        },
-        {
-          "part": "infoGlyph",
-          "glyph": "status-info-solid",
-          "source": "icon set",
-          "how": "drawn",
-          "when": {
-            "tone": [
-              "info"
-            ]
-          }
-        },
-        {
-          "part": "successGlyph",
-          "glyph": "status-success-solid",
-          "source": "icon set",
-          "how": "drawn",
-          "when": {
-            "tone": [
-              "success"
-            ]
-          }
-        },
-        {
-          "part": "warningGlyph",
-          "glyph": "status-warning-solid",
-          "source": "icon set",
-          "how": "drawn",
-          "when": {
-            "tone": [
-              "warning"
             ]
           }
         }
@@ -908,26 +878,18 @@
       "field-message",
       "step-item"
     ],
-    "status-danger-solid": [
-      "banner"
-    ],
+    "status-danger-solid": [],
     "status-info": [],
-    "status-info-solid": [
-      "banner"
-    ],
+    "status-info-solid": [],
     "status-success": [
       "field-message",
       "toast"
     ],
-    "status-success-solid": [
-      "banner"
-    ],
+    "status-success-solid": [],
     "status-warning": [
       "field-message"
     ],
-    "status-warning-solid": [
-      "banner"
-    ],
+    "status-warning-solid": [],
     "tooltip-arrow-down": [
       "tooltip"
     ],
@@ -982,7 +944,11 @@
     "share",
     "show",
     "sort",
+    "status-danger-solid",
     "status-info",
+    "status-info-solid",
+    "status-success-solid",
+    "status-warning-solid",
     "upload"
   ]
 }

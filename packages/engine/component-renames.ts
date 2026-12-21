@@ -224,6 +224,10 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // Dialog; a placed banner keeps whether it shows and every override on it. Q-CC27 A: a glyph picked by an axis is named
   // by the axis value, so Toast's success glyph is `successGlyph`, as Banner's and FieldMessage's are.
   { def: 'banner', kind: 'part', from: 'dismiss', to: 'close', issue: 3554 },
+  { def: 'banner', kind: 'part', from: 'infoGlyph', to: 'toneGlyph', issue: 2797 },
+  { def: 'banner', kind: 'part', from: 'successGlyph', to: 'toneGlyph', issue: 2797 },
+  { def: 'banner', kind: 'part', from: 'warningGlyph', to: 'toneGlyph', issue: 2797 },
+  { def: 'banner', kind: 'part', from: 'dangerGlyph', to: 'toneGlyph', issue: 2797 },
   { def: 'banner', kind: 'property-rename', from: 'dismiss', to: 'close', issue: 3554 },
   { def: 'toast', kind: 'part', from: 'checkCircleGlyph', to: 'successGlyph', issue: 3554 },
   // #3554 (owner decision Q-CC19 A) — List.Item's TEXT property takes its layer's name, `label` (the layer was renamed

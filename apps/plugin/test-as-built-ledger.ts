@@ -41,6 +41,7 @@ import { LEDGER_KEY, dueOf, entryFor, needsPrint, printOf, quietOf, readLedger, 
 import { materializerFor } from './src/brand-def';
 import { EXECUTOR_REACH, reaches, type ReachTable } from './src/executor-reach';
 import { SWAP_TARGET } from './src/build-deps';
+import { readFileSync } from 'node:fs';
 
 let failed = 0;
 let executed = 0;
@@ -235,6 +236,24 @@ ok(same(dueOf(both, ['button', 'sign-in-button'], nowFor(pill, 43), printNow), {
   recordSets(rr, { dialog: { ...e, panel: 6 } });
   recordSets(rr, { dialog: { ...e, rev: 2 } });
   ok(readLedger(rr).dialog.panel === 6 && readLedger(rr).dialog.rev === 2, 'format due/kept: a write with no format keeps the file\'s');
+}
+
+console.log('\n9. The published conventions name the shell\'s swap target');
+{
+  // Independent of `emit-figma-conventions.ts`: the value read here is the plugin's own literal, not the emitter's constant.
+  const conv = JSON.parse(readFileSync(new URL('../../docs/public/reference/figma-conventions.json', import.meta.url), 'utf8'));
+  const targets: string[] = [];
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') {
+      const o = v as Record<string, unknown>;
+      if (typeof o.swapTarget === 'string' && (o.type === 'INSTANCE_SWAP' || o.swapTarget.startsWith('icon/'))) targets.push(o.swapTarget);
+      Object.values(o).forEach(walk);
+    }
+  };
+  walk(conv);
+  const stale = targets.filter((t) => /^(icon\/)?placeholder$/.test(t) && t !== SWAP_TARGET);
+  ok(targets.length > 0 && stale.length === 0, `conventions/swap target: every placeholder swapTarget equals the plugin's '${SWAP_TARGET}' (${stale.length} stale of ${targets.length})`);
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);

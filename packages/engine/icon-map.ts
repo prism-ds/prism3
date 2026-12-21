@@ -303,9 +303,37 @@ const hasIcons = (icons: BrandIcons | undefined): icons is BrandIcons =>
   !!icons && (Object.keys(icons.map ?? {}).length > 0 || Object.keys(icons.glyphs ?? {}).length > 0);
 
 /**
+ * THE ICON NAMES A TEMPLATED `glyph` FILLS TO (#2797): `'status-{tone}-solid'` on Banner's one tone part is the icon each
+ * tone names. The template is filled at every value of each axis it names (the part's `presentWhen` narrows an axis to the
+ * values it is drawn at), so the brand's map is applied to each name the part can draw, not to the template. `undefined`
+ * for a glyph with no placeholder, for the two defs whose `{name}` axis IS a vocabulary (`icon`, which the rewrite below
+ * handles as the icon set, and `provider-logo`), and for a template of component-owned glyphs (`progress-ring-{size}`),
+ * which the map never reaches. REFUSED BY NAME: an axis the def does not have, and a value whose filled name is no icon.
+ */
+const expandGlyph = (def: ComponentDef, part: string, p: PartDef): string[] | undefined => {
+  const template = p.kind === 'vector' ? p.glyph : undefined;
+  if (template === undefined || !template.includes('{') || def.id === 'icon' || def.id === 'provider-logo') return undefined;
+  const axes = [...new Set([...template.matchAll(/\{([^}]+)\}/g)].map((x) => x[1]!))];
+  let names: string[] = [template];
+  for (const axis of axes) {
+    const all = (def.variants as Record<string, readonly string[]> | undefined)?.[axis];
+    if (!all) throw new Error(`icon map: ${def.id}.${part} names glyph '${template}', but the def has no '${axis}' axis to fill it from`);
+    const gated = p.presentWhen?.[axis];
+    const values = gated ? all.filter((v) => gated.includes(v)) : all;
+    names = names.flatMap((n) => values.map((v) => n.split(`{${axis}}`).join(v)));
+  }
+  if (names.every((n) => componentGlyph(n))) return undefined;
+  for (const n of names)
+    if (!CORE.has(resolveIconName(n)))
+      throw new Error(`icon map: ${def.id}.${part} names glyph '${template}', which fills to '${n}', and the icon set has no such glyph — add the glyph or narrow the part's presentWhen`);
+  return [...new Set(names.map((n) => resolveIconName(n)))];
+};
+
+/**
  * `def` with the brand's icon map applied (see the header). The IDENTITY, the same object, for a brand with no map and
  * no glyphs. A template glyph (`'{name}'`, the `icon` def's own) is left for the projector to fill per member; the
- * `icon` def's `name` axis is what the map reaches there.
+ * `icon` def's `name` axis is what the map reaches there. Any other template (Banner's `'status-{tone}-solid'`, #2797) is
+ * expanded by `expandGlyph` and the map's moves ride on the part as `mappedGlyphs`, which the projector applies.
  */
 export const applyIconMap = (def: ComponentDef, raw: BrandIcons | undefined): ComponentDef => {
   const icons = effectiveIcons(raw);
@@ -322,13 +350,18 @@ export const applyIconMap = (def: ComponentDef, raw: BrandIcons | undefined): Co
     for (const [name, p] of Object.entries(a.parts)) {
       // A part names an icon in one of three fields; each is rewritten through the map, everything else kept.
       const glyph = p.kind === 'vector' && p.glyph !== undefined && !p.glyph.includes('{') ? { glyph: m(p.glyph) } : {};
+      // A TEMPLATED glyph (#2797) is expanded against the axis values the part is drawn at, and the map applied to each name.
+      const expanded = p.kind === 'vector' && p.glyph !== undefined ? expandGlyph(def, name, p) : undefined;
+      const mappedGlyphs = expanded ? Object.fromEntries(expanded.map((n) => [n, m(n)] as const).filter(([n, to]) => n !== to)) : undefined;
+      if (expanded) named.push(...expanded.map(m));
+      if (mappedGlyphs && Object.keys(mappedGlyphs).length > 0) moved = true;
       const swapDefault = p.kind === 'slot' && p.swapDefault !== undefined && !p.fixedPaint ? { swapDefault: m(p.swapDefault) } : {};
       const swaps = p.overrides?.swaps ? Object.fromEntries(Object.entries(p.overrides.swaps).map(([k, v]) => [k, m(v)])) : undefined;
       const overrides = swaps && p.overrides ? { overrides: { ...p.overrides, swaps } } : {};
       named.push(...Object.values(glyph), ...Object.values(swapDefault), ...Object.values(swaps ?? {}));
       if ((p.kind === 'vector' && 'glyph' in glyph && glyph.glyph !== p.glyph) || (p.kind === 'slot' && 'swapDefault' in swapDefault && swapDefault.swapDefault !== p.swapDefault)
         || (swaps && Object.entries(swaps).some(([k, v]) => p.overrides?.swaps?.[k] !== v))) moved = true;
-      parts[name] = { ...p, ...glyph, ...swapDefault, ...overrides } as PartDef;
+      parts[name] = { ...p, ...glyph, ...swapDefault, ...overrides, ...(mappedGlyphs && Object.keys(mappedGlyphs).length > 0 ? { mappedGlyphs } : {}) } as PartDef;
     }
   }
   const isIconSet = def.id === 'icon' && !!def.variants?.name;

@@ -48,7 +48,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentDefs } from './components/index';
-import { figmaAnatomySet, planSetProperties, planComponentName, ICON_DEF_ID, iconComponentName, ICON_INSET_CHILD, CANVAS_FURNITURE } from './anatomy-figma';
+import { figmaAnatomySet, ICON_PLACEHOLDER, planSetProperties, planComponentName, ICON_DEF_ID, iconComponentName, ICON_INSET_CHILD, CANVAS_FURNITURE } from './anatomy-figma';
 import { figmaArtifacts } from './emit-figma';
 import { brandTheme, CORE_TIER } from './theme';
 import { parseDesignMd } from './design-md';
@@ -121,7 +121,12 @@ const variantProperties = (names: string[]): Array<{ name: string; values: strin
   return [...axes].map(([name, values]) => ({ name, values }));
 };
 
-const plansOf = new Map(componentDefs.map((d) => [d.id, figmaAnatomySet(d)]));
+/** The swap target the shell nominates: the emitted icon component's name, `ICON_PLACEHOLDER`, which
+ *  `apps/plugin/src/build-deps.ts`'s `SWAP_TARGET` must equal (`test-write-components.ts` checks that). Projecting
+ *  without one drops every icon swap and reorders the list, so the reference would not be the property list the shell builds. */
+const SWAP_TARGET = ICON_PLACEHOLDER;
+
+const plansOf = new Map(componentDefs.map((d) => [d.id, figmaAnatomySet(d, { swapTarget: SWAP_TARGET })]));
 
 const component = (d: (typeof componentDefs)[number]) => {
   const plans = plansOf.get(d.id)!;

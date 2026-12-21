@@ -295,6 +295,14 @@ export const loadInput = (input: BrandInput, origin: Origin): void => {
   invalidate('page');
 };
 
+/** Put `input` in as the working brand, as an EDIT: the origin and baseline stay, so the file now differs from what it
+ *  loaded and Apply, the overwrite confirm and Reset all see it (#5345 step 3: a brand added to this file as modes). The
+ *  caller has already had the engine take it (`assertEngineTakes`). The view stays where it is. */
+export const putInput = (input: BrandInput): void => {
+  brandState = structuredClone(input);
+  rebuild();
+};
+
 /** What Undo load keeps before a load replaces the working brand (#1037): the live input, its provenance, and the
  *  last-good input behind it, which differs from the live one when the live one holds a refused edit. Here rather than
  *  at the call site so the argument choice is tested (review of f3cca512): `main.ts`'s `loadReplacing` calls this. */

@@ -24,8 +24,8 @@
  *
  * ── PARTS ─────────────────────────────────────────────────────────────────────────────────────────────────
  *
- * The tone glyph (four `presentWhen` vector parts, FieldMessage's shape and FieldMessage's glyph per status, so a
- * danger banner and an errored field show the same mark), a content column (title, the body as a native slot, the
+ * The tone glyph (one vector part templated on the tone, `status-{tone}-solid`: FieldMessage's mark per status in the
+ * solid form, so a danger banner and an errored field show the same shape), a content column (title, the body as a native slot, the
  * action), and a close button (FlushIconButton.Neutral, flush, small, always the `close` glyph with no swap: Q386 on
  * #2808; flush per owner QA 2026-10-19, as Dialog's close). The action is ONE nested text Button, small, off by default
  * (owner QA Q533.1: no second action, no outline button, no Button group; the owner's research found no banner with
@@ -53,18 +53,6 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
-
-/** The tone glyph. One part per tone because `glyph` substitutes the axis VALUE verbatim (FieldMessage's header). */
-const toneGlyph = (tone: string, glyph: string, shape: string) => ({
-  kind: 'vector' as const,
-  // #3986: no tone glyph mirrors in right-to-left text (the def's right-to-left entry).
-  mirror: 'never' as const,
-  glyph,
-  size: 'glyph-size',
-  presentWhen: { tone: [tone] },
-  optional: true,
-  note: `The ${tone} glyph, ${shape}, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color.`,
-});
 
 export const banner: ComponentDef = {
   id: 'banner',
@@ -182,16 +170,28 @@ export const banner: ComponentDef = {
         gap: 'gap',
         radius: 'edge.{edge}.radius',
         strokeEdges: { top: 'border-width', right: 'edge.{edge}.edge-side', bottom: 'border-width', left: 'edge.{edge}.edge-side' },
-        children: ['infoGlyph', 'successGlyph', 'warningGlyph', 'dangerGlyph', 'content', 'close'],
+        children: ['toneGlyph', 'content', 'close'],
         note: 'The banner: the tone\'s tinted surface (the page color when the brand\'s Banner style is Outlined) with a 1px edge in the tone\'s border color, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.',
       },
       // The solid form of FieldMessage's glyph per status (#2925, owner decision Q2 A, 2026-12-19: the banner draws `status-<tone>-solid`; FieldMessage, Toast and Progress stay on the line forms), each named for its tone (#5123): the
       // exclamation in a triangle for a warning and in a circle for danger, the field convention (owner decision Q-N3 B,
       // 2026-12-07). Until #5123 the two were the other way round.
-      infoGlyph: toneGlyph('info', 'status-info-solid', 'an i in a circle'),
-      successGlyph: toneGlyph('success', 'status-success-solid', 'a check in a circle'),
-      warningGlyph: toneGlyph('warning', 'status-warning-solid', 'an exclamation in a triangle'),
-      dangerGlyph: toneGlyph('danger', 'status-danger-solid', 'an exclamation in a circle'),
+      // ONE TEMPLATED PART (#2797, owner decision Q3 A, 2026-12-20: no value-to-glyph map). `resolveGlyph` fills `{tone}`
+      // with the member's tone, and the four tones' glyph names are `status-<tone>-solid`, so the part needs no map and no
+      // part per tone. `presentWhen` leaves neutral without one (a neutral message carries no status): a tone added to it
+      // with no `status-<tone>-solid` glyph fails at projection by the resolver's nearest-name error, and the brand icon
+      // map follows it through `applyIconMap`'s template expansion. FieldMessage keeps its three explicit parts: its
+      // statuses (`error`, `warning`, `success`) are not its glyphs' names, so a template cannot reach them (its note).
+      toneGlyph: {
+        kind: 'vector',
+        // #3986: no tone glyph mirrors in right-to-left text (the def's right-to-left entry).
+        mirror: 'never',
+        glyph: 'status-{tone}-solid',
+        size: 'glyph-size',
+        presentWhen: { tone: ['info', 'success', 'warning', 'danger'] },
+        optional: true,
+        note: 'The tone glyph, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color. An i in a circle for info, a check in a circle for success, an exclamation in a triangle for warning and in a circle for danger.',
+      },
       content: {
         kind: 'box',
         role: 'presentation',
@@ -408,7 +408,7 @@ export const banner: ComponentDef = {
       // in code both are `children`.
       body: { part: 'bodyRow', default: true, figmaName: 'body', figmaOnly: true },
       richBody: { part: 'richBody', default: false, figmaName: 'rich body', figmaOnly: true },
-      icon: { part: ['infoGlyph', 'successGlyph', 'warningGlyph', 'dangerGlyph'], default: true },
+      icon: { part: 'toneGlyph', default: true },
       actions: { part: 'actions', default: false },
       link: { part: 'link', default: false, figmaName: '↳ link' },
       dismissible: { part: 'close', default: false, figmaName: 'close' },

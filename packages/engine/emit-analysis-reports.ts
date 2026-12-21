@@ -46,7 +46,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expandKey, type ComponentDef, type PartDef } from './component-schema';
+import { drawnAxisValues, expandKey, type ComponentDef, type PartDef } from './component-schema';
 import { applyOutlineInteraction, applyWeightIntent, figmaAnatomySet, type FigmaNodePlan } from './anatomy-figma';
 import { parseDesignMd } from './design-md';
 import { brandTheme, weightAvailability } from './theme';
@@ -486,7 +486,7 @@ const iconUsage = () => {
       if (p.glyph) {
         const templated = /^\{.+\}$/.test(p.glyph);
         // A name PART-templated on an axis (Progress's `progress-arc-{size}`, #2670) is one glyph per axis value.
-        const named = templated ? [] : expandKey(p.glyph, def.variants as Record<string, readonly string[]>);
+        const named = templated ? [] : expandKey(p.glyph, drawnAxisValues(def.variants as Record<string, readonly string[]>, p.presentWhen));
         const source = templated ? 'any (prop)' : named.every((g) => iconSet.has(g)) ? 'icon set' : named.every((g) => ownGlyphs.has(g)) ? 'component-owned' : undefined;
         if (!source) throw new Error(`analysis reports: ${def.id}.${part} draws "${p.glyph}", which is neither in the icon set nor a component-owned glyph`);
         glyphs.push({ part, glyph: p.glyph, source, how: 'drawn', ...when });

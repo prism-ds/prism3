@@ -1222,15 +1222,15 @@
         "disabled"
       ],
       "axes": {
-        "size": [
-          "medium",
-          "small",
-          "large"
-        ],
         "selection": [
           "unchecked",
           "checked",
           "indeterminate"
+        ],
+        "size": [
+          "medium",
+          "small",
+          "large"
         ],
         "status": [
           "default",
@@ -4173,14 +4173,14 @@
         "disabled"
       ],
       "axes": {
+        "selection": [
+          "unchecked",
+          "checked"
+        ],
         "size": [
           "medium",
           "small",
           "large"
-        ],
-        "selection": [
-          "unchecked",
-          "checked"
         ],
         "status": [
           "default",
@@ -5244,13 +5244,13 @@
         "disabled"
       ],
       "axes": {
-        "size": [
-          "medium",
-          "small"
-        ],
         "selection": [
           "off",
           "on"
+        ],
+        "size": [
+          "medium",
+          "small"
         ],
         "status": [
           "default",
