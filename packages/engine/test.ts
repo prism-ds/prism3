@@ -75,7 +75,7 @@ import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, ICON_ALIASES, resolveIconName } from
 import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
 import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
-import { figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
+import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
 // One of the two imports this suite makes ACROSS the engine/plugin boundary, and the parity gate (#487 step 5)
@@ -21528,6 +21528,33 @@ arm: {
         });
         ok(members.length > 0 && off.length === 0,
           `#2292/#2266 ${def.id}: on every member the root is built at 320 and the bordered control FILLS it (FIXED + STRETCH) down to its 120 floor (${members.length} members, ${off.length} off — ${off[0] ?? 'none'})`);
+      }
+    }
+    // #2294 — THE SIBLING-CARRIER ARM OF `fillsAxis`. A part fills its hugging parent's CROSS axis when a sibling
+    // holds the floor the parent hugs to and the part holds none. The sweep that filed #2294 found no shipped part
+    // on it; a re-run found 16 (dialog, progress, skeleton), and deleting the arm failed no test. Expected values
+    // are literals authored here (docs/34): a synthetic column that hugs, a floored sibling and a part that stretches,
+    // with a control for each condition, and three shipped parts known to fill only through the arm.
+    {
+      const lay = (direction: 'row' | 'column') => ({ direction, sizing: { x: 'hug', y: 'hug' } });
+      const synth = (anchor: Record<string, unknown>, carrier: Record<string, unknown>) => ({
+        id: 'synthetic-2294', anatomy: { root: 'root', parts: {
+          root: { kind: 'box', layout: lay('column'), children: ['anchor', 'carrier'] },
+          anchor: { kind: 'box', layout: lay('row'), ...anchor },
+          carrier: { kind: 'box', layout: lay('row'), crossAxisFill: true, ...carrier },
+        } },
+      }) as unknown as ComponentDef;
+      ok(fillsAxis(synth({ minWidth: 100 }, {}), 'carrier', 'x') === true,
+        '#2294 fillsAxis: a part with crossAxisFill fills a hugging parent\'s cross axis from a floored sibling (carrier arm)');
+      ok(fillsAxis(synth({}, {}), 'carrier', 'x') === false,
+        '#2294 fillsAxis: with no sibling floor the same part does not fill (carrier arm needs the floor)');
+      ok(fillsAxis(synth({ minWidth: 100 }, { minWidth: 50 }), 'carrier', 'x') === false,
+        '#2294 fillsAxis: a part that holds its own floor does not fill from a sibling (carrier arm)');
+      ok(fillsAxis(synth({ minWidth: 100 }, {}), 'carrier', 'y') === false,
+        '#2294 fillsAxis: the carrier arm is cross-axis only; the parent\'s main axis needs grow');
+      for (const [id, part] of [['dialog', 'body'], ['progress', 'track'], ['skeleton', 'block']] as const) {
+        const d = componentDefs.find((x) => x.id === id)!;
+        ok(fillsAxis(d, part, 'x') === true, `#2294 fillsAxis: shipped ${id}.${part} fills across through a floored sibling (carrier arm)`);
       }
     }
     // ---- #2266: ONE FIELD SIZING SYSTEM (owner decisions Q84 A, Q101 A, Q99 B) ----
