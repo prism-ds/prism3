@@ -20,6 +20,9 @@
         },
         "extensions": {
           "io.modelcontextprotocol/skills": {}
+        },
+        "prompts": {
+          "listChanged": false
         }
       },
       "skills": [
