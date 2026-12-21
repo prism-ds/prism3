@@ -2088,15 +2088,15 @@ details.p3-review-section > summary { cursor: pointer; }
 /* #5563: the overview. Tiles, one stacked bar, a legend. Segments are steps of the text color so the bar stays recessive; the
    legend's order and its shares carry the meaning, never the shade alone. */
 .p3-review-tiles { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
-.p3-review-tile { display: grid; gap: var(--p3-space-025); min-width: 7rem; padding: var(--p3-space-100) var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); }
-.p3-review-tilen { font-size: var(--p3-fs-18); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-compact); }
-.p3-review-bar { display: flex; gap: 1px; height: var(--p3-space-150); overflow: hidden; border-radius: var(--p3-radius-md); background: var(--p3-line-1); }
-.p3-review-seg { min-width: 2px; }
+.p3-review-tile { display: grid; gap: var(--p3-space-025); min-width: var(--p3-space-500); padding: var(--p3-space-100) var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); }
+.p3-review-tilen { font-size: var(--p3-fs-20); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-compact); }
+.p3-review-bar { display: flex; gap: var(--p3-bw-hairline); height: var(--p3-space-150); overflow: hidden; border-radius: var(--p3-radius-md); background: var(--p3-line-1); }
+.p3-review-seg { min-width: var(--p3-bw-thick); }
 .p3-review-legend { display: grid; gap: var(--p3-space-050); margin: 0; padding: 0; list-style: none; }
 .p3-review-leg { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--p3-space-075); }
 .p3-review-legname { font-weight: var(--p3-fw-strong); }
 .p3-review-leg > .p3-review-pvalue { margin-left: auto; }
-.p3-review-key { align-self: center; width: var(--p3-space-100); height: var(--p3-space-100); border-radius: var(--p3-radius-sm); }
+.p3-review-key { align-self: center; width: var(--p3-space-100); height: var(--p3-space-100); border-radius: var(--p3-radius-md); }
 .p3-review-seg[data-tone="0"], .p3-review-key[data-tone="0"] { background: color-mix(in srgb, var(--p3-text) 90%, transparent); }
 .p3-review-seg[data-tone="1"], .p3-review-key[data-tone="1"] { background: color-mix(in srgb, var(--p3-text) 75%, transparent); }
 .p3-review-seg[data-tone="2"], .p3-review-key[data-tone="2"] { background: color-mix(in srgb, var(--p3-text) 60%, transparent); }

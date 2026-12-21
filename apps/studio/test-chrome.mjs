@@ -31093,6 +31093,26 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `2075-${host === 'web' ? 'studio' : 'plugin'}-${w}.png`), fullPage: true });
     const s3 = await readStart(page);
     ok(s3.coverage === 'The whole file · 30 layers read · 14% bound to styles or variables', `#2075 ${where}: the coverage line reads the report's scope and coverage (${s3.coverage})`);
+    // #5563 Track 1, part 1: the overview of what the scan found. Counted by hand from the fixture's raw rows (colors 10
+    // values/24 uses, spacing 2/10, radius 2/7, family 1/6, weight 2/6, size 2/6, line height 2/6; 4 pages), never read back from the code.
+    // MUTATION: `overviewOf` dropping a category from `OVERVIEW_GROUPS` → the groups arm, by name.
+    const ov = await page.evaluate(() => {
+      const q = (k) => document.querySelector(`[data-p3="${k}"]`);
+      return {
+        tiles: ['raw', 'distinct', 'pages'].map((k) => q(`review-overview-${k}`)?.firstChild?.textContent ?? null),
+        groups: [...document.querySelectorAll('[data-p3="review-overview-group"]')].map((n) => [n.dataset.group, n.textContent]),
+        segs: [...document.querySelectorAll('[data-p3="review-overview-seg"]')].map((n) => n.dataset.group),
+        bar: q('review-overview-bar')?.getAttribute('aria-label') ?? null,
+        before: !!(q('review-overview')?.compareDocumentPosition(q('review-preview')) & Node.DOCUMENT_POSITION_FOLLOWING),
+      };
+    });
+    ok(JSON.stringify(ov.tiles) === JSON.stringify(['65', '21', '4']), `#5563 ${where}: the overview tiles read raw uses, distinct values and pages (${JSON.stringify(ov.tiles)})`);
+    ok(JSON.stringify(ov.groups.map(([k]) => k)) === JSON.stringify(['colors', 'spacing', 'radius', 'family', 'weight', 'size', 'leading']) && JSON.stringify(ov.segs) === JSON.stringify(ov.groups.map(([k]) => k)),
+      `#5563 ${where}: the overview's legend and bar hold the seven categories, in order (${JSON.stringify(ov.groups.map(([k]) => k))})`);
+    ok(/^Colors10 values · 24 uses/.test(ov.groups[0]?.[1] ?? '') && /37%$/.test(ov.groups[0]?.[1] ?? '') && /^Corner radius2 values · 7 uses/.test(ov.groups[2]?.[1] ?? ''),
+      `#5563 ${where}: a category names its values, uses and share (${JSON.stringify(ov.groups.slice(0, 3))})`);
+    ok(ov.bar === 'Raw values by category' && ov.before, `#5563 ${where}: the bar is labelled and the overview comes before the pinned preview (${JSON.stringify([ov.bar, ov.before])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-overview-${host === 'web' ? 'studio' : 'plugin'}-${w}.png`), fullPage: true });
     const order = s3.sections.map(([k]) => k);
     ok(JSON.stringify(order) === JSON.stringify(['review-section-check', 'review-section-found']) || JSON.stringify(order) === JSON.stringify(['review-section-check', 'review-section-found', 'review-section-default']),
       `#2075 ${where}: one list, "Check these" then "Found in the file" (Q-SR3 A) (${JSON.stringify(s3.sections)})`);
