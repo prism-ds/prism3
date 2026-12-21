@@ -2005,7 +2005,7 @@ const readSections = (page, hostSel) => page.evaluate((sel) => {
       op: n.querySelector('[data-p3="color-opacity"]')?.textContent ?? null, ratio: !!n.querySelector('[data-p3="ratio-badge"]'), col: grid ? [...grid.children].indexOf(cell) % 3 : null,
       section: n.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null };
   });
-  const pillButtons = [...(host?.querySelectorAll('[data-p3="token-pill"]') ?? [])].filter((p) => p.closest('.sg-ground') && p.closest('.psec')?.querySelector('.psec-t')?.textContent !== 'Background' && p.closest('.psec')?.querySelector('.psec-t')?.textContent !== 'Focus ring').map((p) => ({ tag: p.tagName, label: p.getAttribute('aria-label') ?? '', text: p.textContent.replace(/!$/, '') }));
+  const pillButtons = [...(host?.querySelectorAll('[data-p3="token-pill"]') ?? [])].filter((p) => p.closest('.sg-ground') && p.closest('.psec')?.querySelector('.psec-t')?.textContent !== 'Background' && p.closest('.psec')?.querySelector('.psec-t')?.textContent !== 'Focus ring' && p.textContent.startsWith('color.')).map((p) => ({ tag: p.tagName, label: p.getAttribute('aria-label') ?? '', text: p.textContent.replace(/!$/, '') }));
   return { sections, paint, badges, chipsWithBadge, tcRows, idents, pillButtons };
 }, hostSel);
 /** THE TYPE SAMPLE'S ORACLE (#1942), from the brand's COMMITTED emission, never the renderer: the face each
