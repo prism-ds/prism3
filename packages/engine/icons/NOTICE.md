@@ -12,6 +12,9 @@ licence text is committed beside this file as `LICENSE` — Remix Icon License v
 **Remix Icon is not Apache 2.0.** It was relicensed in January 2026 and most third-party references
 still say otherwise, including the first draft of `docs/40`. Read `LICENSE`, not a summary of it.
 
+The `remixicon` npm package (4.9.1) declares `license: Apache-2.0` in its metadata, while the files it
+ships carry the Remix Icon License v1.0. The metadata field is stale; the bundled `LICENSE` governs.
+
 ## Why our use is permitted, stated from the licence's own text
 
 The relevant clauses are quoted rather than characterized, because the useful thing for whoever
