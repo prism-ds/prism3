@@ -1,6 +1,6 @@
 # Token usage
 
-Where each token is bound: by which component, on which part, and at which variants and states. 306 of 940 emitted tokens are bound by at least one component.
+Where each token is bound: by which component, on which part, and at which variants and states. 309 of 940 emitted tokens are bound by at least one component.
 
 Two sources feed each entry. **Keys** are the binding keys in the component definition. **Parts** are where the design-file projection draws the token; "where" lists the axis values a part is bound at, leaves out any axis bound at every value, and counts the members. A key marked "not drawn" names the token but no member draws it; another key on the row does.
 
@@ -85,12 +85,14 @@ Type: dimension. Bound by 3 component(s).
 
 ### `border-width.none`
 
-Type: dimension. Bound by 2 component(s).
+Type: dimension. Bound by 3 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | banner | `edge.full-bleed.edge-side` | container | edge: full-bleed (5 of 10) |
 | nav-item | `edge-none`, `edge-start.horizontal.selected`, `edge-start.horizontal.unselected`, `edge-start.vertical.unselected` | container | every member (32 of 32) |
+| step-item | `connector-side` | connectorH | orientation: horizontal (8 of 16) |
+|  |  | connectorV | orientation: vertical (8 of 16) |
 
 ### `border-width.thick`
 
@@ -255,7 +257,9 @@ Type: color. Bound by 4 component(s).
 | badge | `neutral.status.contained.subtle.border` | surface | emphasis: subtle · style: contained · tone: neutral · type: status (2 of 50) |
 | banner | `neutral.border` | container | tone: neutral (2 of 10) |
 | divider | `separator.rule.border` | (not drawn) | — |
-| step-item | `upcoming.border` | marker | status: upcoming (4 of 16) |
+| step-item | `line`, `upcoming.border` | connectorH | orientation: horizontal (8 of 16) |
+|  |  | connectorV | orientation: vertical (8 of 16) |
+|  |  | marker | status: upcoming (4 of 16) |
 
 ### `color.border.warning`
 
@@ -485,6 +489,14 @@ Type: color. Bound by 8 component(s).
 | text-field | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | textarea | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (288 of 336) |
 
+### `color.foreground.brand`
+
+Type: color. Bound by 1 component(s).
+
+| Component | Keys | Part | Where |
+|---|---|---|---|
+| step-item | `complete.fill`, `current.fill` | marker | status: complete, current (8 of 16) |
+
 ### `color.foreground.danger`
 
 Type: color. Bound by 1 component(s).
@@ -666,6 +678,14 @@ Type: color. Bound by 1 component(s).
 |---|---|---|---|
 | link | `interactive.icon.pressed` | trailingVisual | state: pressed · style: standalone · surface: default · tone: interactive (8 of 256) |
 
+### `color.icon.on-brand`
+
+Type: color. Bound by 1 component(s).
+
+| Component | Keys | Part | Where |
+|---|---|---|---|
+| step-item | `complete.icon` | checkGlyph | status: complete (4 of 16) |
+
 ### `color.icon.primary`
 
 Type: color. Bound by 9 component(s).
@@ -688,7 +708,7 @@ Type: color. Bound by 9 component(s).
 
 ### `color.icon.secondary`
 
-Type: color. Bound by 7 component(s).
+Type: color. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -699,8 +719,6 @@ Type: color. Bound by 7 component(s).
 | badge | `neutral.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: neutral · type: status (2 of 50) |
 | field-message | `default.icon` | (not drawn) | — |
 | icon | `tone.secondary` | (not drawn) | — |
-| step-item | `indicator` | connectorH | orientation: horizontal (8 of 16) |
-|  |  | connectorV | orientation: vertical (8 of 16) |
 | textarea | `icon` | gripGlyph | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (288 of 336) |
 
 ### `color.icon.success`
@@ -1252,13 +1270,12 @@ Type: color. Bound by 4 component(s).
 
 ### `color.interactive.primary.fill.rest`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `filled.fill` | container | appearance: filled · inset: default · state: focus-visible, pending, rest · surface: default (36 of 576) |
 | icon-button | `filled.fill` | container | appearance: filled · state: focus-visible, pending, rest · surface: default (18 of 216) |
-| step-item | `complete.fill`, `current.fill` | marker | status: complete, current (8 of 16) |
 
 ### `color.interactive.primary.fill.selected`
 
@@ -1353,7 +1370,7 @@ Type: color. Bound by 6 component(s).
 
 ### `color.interactive.primary.on-fill`
 
-Type: color. Bound by 5 component(s).
+Type: color. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -1364,8 +1381,6 @@ Type: color. Bound by 5 component(s).
 | checkbox-control | `checked.icon`, `indeterminate.icon` | glyph | selection: checked, indeterminate · state: focus-visible, hover, pressed, rest (48 of 90) |
 | icon-button | `filled.icon` | icon | appearance: filled · state: focus-visible, hover, pressed, rest · surface: default (24 of 216) |
 |  |  | spinner | appearance: filled · state: pending · surface: default (6 of 216) |
-| step-item | `complete.icon`, `current.body` | checkGlyph | status: complete (4 of 16) |
-|  |  | number | status: current (4 of 16) |
 | switch-control | `on.indicator` | thumb | selection: on · state: focus-visible, hover, pressed, rest (16 of 40) |
 
 ### `color.interactive.primary.subtle-fill.hover`
@@ -2128,6 +2143,14 @@ Type: color. Bound by 1 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | link | `interactive.label.pressed` | label | state: pressed · surface: default · tone: interactive (16 of 256) |
+
+### `color.text.on-brand`
+
+Type: color. Bound by 1 component(s).
+
+| Component | Keys | Part | Where |
+|---|---|---|---|
+| step-item | `current.body` | number | status: current (4 of 16) |
 
 ### `color.text.on-danger`
 
@@ -4614,9 +4637,9 @@ Declared, not drawn: `motion.duration-reduced.spin`, `motion.duration.spin`, `mo
 
 ### step-item
 
-20 token(s); 16 design-file member(s).
+21 token(s); 16 design-file member(s).
 
-`border-width.hairline`, `color.border.tertiary`, `color.icon.danger`, `color.icon.secondary`, `color.interactive.primary.fill.rest`, `color.interactive.primary.on-fill`, `color.text.primary`, `color.text.secondary`, `icon.size.md`, `icon.size.sm`, `icon.size.xs`, `radius.round`, `space.050`, `space.075`, `space.100`, `space.400`, `space.600`, `type.body.md.default`, `type.body.sm.default`, `type.label.sm.emphasis`
+`border-width.hairline`, `border-width.none`, `color.border.tertiary`, `color.foreground.brand`, `color.icon.danger`, `color.icon.on-brand`, `color.text.on-brand`, `color.text.primary`, `color.text.secondary`, `icon.size.md`, `icon.size.sm`, `icon.size.xs`, `radius.round`, `space.050`, `space.075`, `space.100`, `space.400`, `space.600`, `type.body.md.default`, `type.body.sm.default`, `type.label.sm.emphasis`
 
 ### steps
 
@@ -4722,7 +4745,7 @@ Declared, not drawn: `color.border.focus`, `motion.preset.press.duration`, `moti
 
 ## Tokens no component binds
 
-312 semantic token(s) and 322 primitive(s). Primitives (`core.*`) are listed apart — components bind semantic roles, which alias the primitives, so an unbound primitive is expected.
+309 semantic token(s) and 322 primitive(s). Primitives (`core.*`) are listed apart — components bind semantic roles, which alias the primitives, so an unbound primitive is expected.
 
 ### Semantic
 
@@ -4731,12 +4754,12 @@ Declared, not drawn: `color.border.focus`, `motion.preset.press.duration`, `moti
 - **color.background** — `color.background.tertiary`
 - **color.border** — `color.border.brand`
 - **color.field** — `color.field.placeholder`
-- **color.foreground** — `color.foreground.brand`, `color.foreground.brand-subtle`
+- **color.foreground** — `color.foreground.brand-subtle`
 - **color.glass** — `color.glass.surface`
-- **color.icon** — `color.icon.link.visited`, `color.icon.on-brand`, `color.icon.on-danger`, `color.icon.on-info`, `color.icon.on-success`, `color.icon.on-warning`
+- **color.icon** — `color.icon.link.visited`, `color.icon.on-danger`, `color.icon.on-info`, `color.icon.on-success`, `color.icon.on-warning`
 - **color.interactive** — `color.interactive.destructive.fill.focused`, `color.interactive.destructive.fill.selected`, `color.interactive.destructive.indicator.hover`, `color.interactive.destructive.indicator.pressed`, `color.interactive.destructive.indicator.rest`, `color.interactive.destructive.subtle-fill.selected`, `color.interactive.neutral.fill.focused`, `color.interactive.neutral.fill.selected`, `color.interactive.neutral.subtle-fill.selected`, `color.interactive.primary.fill.focused`
 - **color.inverse** — `color.inverse.background.secondary`, `color.inverse.background.tertiary`, `color.inverse.border.brand`, `color.inverse.border.danger`, `color.inverse.border.info`, `color.inverse.border.primary`, `color.inverse.border.success`, `color.inverse.border.tertiary`, `color.inverse.border.warning`, `color.inverse.field.border.hover`, `color.inverse.field.border.rest`, `color.inverse.field.fill`, `color.inverse.field.placeholder`, `color.inverse.foreground.brand`, `color.inverse.foreground.brand-subtle`, `color.inverse.foreground.danger`, `color.inverse.foreground.danger-subtle`, `color.inverse.foreground.info`, `color.inverse.foreground.info-subtle`, `color.inverse.foreground.primary`, `color.inverse.foreground.secondary`, `color.inverse.foreground.success`, `color.inverse.foreground.success-subtle`, `color.inverse.foreground.warning`, `color.inverse.foreground.warning-subtle`, `color.inverse.icon.brand`, `color.inverse.icon.danger`, `color.inverse.icon.info`, `color.inverse.icon.link.visited`, `color.inverse.icon.primary`, `color.inverse.icon.secondary`, `color.inverse.icon.tertiary`, `color.inverse.icon.warning`, `color.inverse.interactive.destructive.fill.focused`, `color.inverse.interactive.destructive.fill.selected`, `color.inverse.interactive.destructive.indicator.hover`, `color.inverse.interactive.destructive.indicator.pressed`, `color.inverse.interactive.destructive.indicator.rest`, `color.inverse.interactive.destructive.subtle-fill.selected`, `color.inverse.interactive.neutral.fill.focused`, `color.inverse.interactive.neutral.fill.selected`, `color.inverse.interactive.neutral.indicator.hover`, `color.inverse.interactive.neutral.indicator.pressed`, `color.inverse.interactive.neutral.indicator.rest`, `color.inverse.interactive.neutral.subtle-fill.selected`, `color.inverse.interactive.primary.fill.focused`, `color.inverse.interactive.primary.fill.selected`, `color.inverse.interactive.primary.indicator.hover`, `color.inverse.interactive.primary.indicator.pressed`, `color.inverse.interactive.primary.indicator.rest`, `color.inverse.interactive.primary.subtle-fill.selected`, `color.inverse.text.brand`, `color.inverse.text.danger`, `color.inverse.text.info`, `color.inverse.text.link.visited`, `color.inverse.text.secondary`, `color.inverse.text.success`, `color.inverse.text.tertiary`, `color.inverse.text.warning`
-- **color.text** — `color.text.brand`, `color.text.link.visited`, `color.text.on-brand`, `color.text.tertiary`
+- **color.text** — `color.text.brand`, `color.text.link.visited`, `color.text.tertiary`
 - **container** — `container.max`
 - **control** — `control.size.lg.inset`, `control.size.lg.track`, `control.size.lg.width`
 - **gradient** — `gradient.brand`, `gradient.glow`

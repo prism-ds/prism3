@@ -15831,7 +15831,18 @@ arm: {
     const INK_RE = /^color\.(interactive\.primary\.(text|icon|border)\.|text\.link\.|icon\.link\.)/;
     const GROUND_RE = /^color\.((background|foreground)\.[a-z-]+)$/;
     const defById = new Map<string, any>(componentDefs.map((d: any) => [d.id, d]));
-    const nestedOf = (d: any): string[] => {
+    // `under` narrows the walk to what sits ON a def's own fill: the subtrees of the boxes that paint `fill`. A nest beside
+    // the filled box is not on it (#5564: Step's Link is beside the disc, never in it). A def whose fill
+    // names no box is walked whole, and so are its props, so a nest this cannot place still counts.
+    const onFillOf = (d: any): any => {
+      const parts: Record<string, any> = d.anatomy?.parts ?? {};
+      const filled = Object.keys(parts).filter((n) => (parts[n].paintSlots ?? []).includes('fill'));
+      if (!filled.length) return d.anatomy;
+      const on = new Set<string>(), queue = [...filled];
+      while (queue.length) { const n = queue.pop()!; if (on.has(n) || !parts[n]) continue; on.add(n); queue.push(...(parts[n].children ?? [])); }
+      return [...on].map((n) => parts[n]);
+    };
+    const nestedOf = (d: any, under: any = d.anatomy): string[] => {
       const out: string[] = [];
       const walk = (o: any): void => {
         if (!o || typeof o !== 'object') return;
@@ -15841,7 +15852,7 @@ arm: {
         if (o.nestItemPrefers && typeof o.nestItemPrefers === 'object') out.push(...(Object.values(o.nestItemPrefers) as string[]));
         for (const v of Object.values(o)) walk(v);
       };
-      walk(d.anatomy); walk(d.props);
+      walk(under); walk(d.props);
       return out.filter((x) => defById.has(x));
     };
     const paintsInk = (d: any) => Object.values(d.tokens ?? {}).some((v) => typeof v === 'string' && INK_RE.test(v));
@@ -15851,7 +15862,7 @@ arm: {
       if (paintsInk(d)) inkedDefs++;
       const grounds = Object.entries(d.tokens ?? {}).flatMap(([k, v]) => (/(^|\.)fill$/.test(k) && typeof v === 'string' && GROUND_RE.test(v) ? [v.replace(/^color\./, '')] : []));
       if (!grounds.length) continue;
-      const seen = new Set<string>(), queue = nestedOf(d);
+      const seen = new Set<string>(), queue = nestedOf(d, onFillOf(d));
       while (queue.length) { const id = queue.pop()!; if (seen.has(id)) continue; seen.add(id); queue.push(...nestedOf(defById.get(id))); }
       const inked = [...seen].filter((id) => paintsInk(defById.get(id)));
       if (inked.length) for (const g of grounds) derived.set(g, [...(derived.get(g) ?? []), `${d.id} (nests ${inked.join(', ')})`]);
@@ -26218,13 +26229,13 @@ arm: {
         && itemDef.states.length === 0 && stepsDef.states.length === 0 && !itemDef.figmaProperties?.stateAxis && !stepsDef.figmaProperties?.stateAxis,
         `#3055 steps/members: StepItem status [upcoming, current, complete, error] × orientation [horizontal, vertical] × size [medium, small] = 16, Steps orientation × size = 4, upcoming / horizontal / medium first, no state axis (got ${itemPlans.length} / ${stepsPlans.length})`);
 
-      // THE MARKER (decisions 2, 4): a round disc one icon rung square; the current step's filled with the number in on-fill
+      // THE MARKER (decisions 2, 4): a round disc one icon rung square; the current step's filled with the brand color (owner D7, #5564), the number in on-brand
       // ink, the upcoming step's outlined in the 3:1 edge with the number in secondary text, the complete step's filled with
       // a check, and an errored step's bare behind the status-danger glyph in the danger icon role.
       const WANT: Record<string, { fill?: string; stroke?: string; number?: string; glyph?: [string, string] }> = {
         upcoming: { stroke: 'color/border/tertiary', number: 'color/text/secondary' },
-        current: { fill: 'color/interactive/primary/fill/rest', number: 'color/interactive/primary/on-fill' },
-        complete: { fill: 'color/interactive/primary/fill/rest', glyph: ['icon/check', 'color/interactive/primary/on-fill'] },
+        current: { fill: 'color/foreground/brand', number: 'color/text/on-brand' },
+        complete: { fill: 'color/foreground/brand', glyph: ['icon/check', 'color/icon/on-brand'] },
         error: { glyph: ['icon/status-danger', 'color/icon/danger'] },
       };
       const markOff = itemPlans.filter((p) => {
@@ -26249,18 +26260,20 @@ arm: {
       ok(nameOff.length === 0, `#3055 steps/name (decision 3): only a complete step's name is a Link (inline, default weight, state exposed); every other name is body text, primary at current and error, secondary at upcoming${nameOff.length ? ` — OFF: ${nameOff.map((p) => `${p.status}/${p.orient}/${p.size}`).join(', ')}` : ''}`);
 
       // THE CONNECTOR (decision 7): a line, never a glyph. Across a row it is the last cell, a hairline in a cell one disc
-      // tall; down a column it sits under the disc in the rail. Every line, at every status, in the neutral secondary icon
-      // role, the Breadcrumbs chevron's gray (owner decision 2026-11-20 on #4341, option 3): a complete step's line too.
-      const LINE = (_s: string) => 'color/icon/secondary';
+      // tall; down a column it sits under the disc in the rail. Every line, at every status, is a stroke on ONE side of its
+      // box, top across and left down, in the 3:1 border role, and the box has no fill (owner decision D2, #5564).
+      const LINE = 'color/border/tertiary';
+      const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
       const lineOff = itemPlans.filter((p) => {
         const h = find(p.root, 'connectorH'), v = find(p.root, 'connectorV'), cell = find(p.root, 'connectorCell'), rail = find(p.root, 'rail');
         const line = p.orient === 'horizontal' ? h : v;
         const placed = p.orient === 'horizontal'
           ? !v && !!cell && p.root.children[p.root.children.length - 1] === cell && cell.bound?.height === DISC[p.size] && line?.bound?.height === 'border-width/hairline'
           : !h && !cell && !!rail && rail.children[1] === v && line?.bound?.width === 'border-width/hairline';
-        return !(placed && line && line.children.length === 0 && line.paints?.fills === LINE(p.status) && !all(p.root).some((n) => /chevron/.test(n.nestTarget ?? '')));
+        return !(placed && line && line.children.length === 0 && line.paints?.strokes === LINE && line.paints?.fills === undefined
+          && SIDES.every((k) => line.bound?.[k] === (k === (p.orient === 'horizontal' ? 'strokeTopWeight' : 'strokeLeftWeight') ? 'border-width/hairline' : 'border-width/none')) && !all(p.root).some((n) => /chevron/.test(n.nestTarget ?? '')));
       });
-      ok(lineOff.length === 0, `#3055 steps/connector (decision 7): one hairline line per step, across in a disc-tall end cell or down under the disc, in color/icon/secondary at every status (a complete step's line too), and no chevron${lineOff.length ? ` — OFF: ${lineOff.map((p) => `${p.status}/${p.orient}/${p.size}`).join(', ')}` : ''}`);
+      ok(lineOff.length === 0, `#3055 steps/connector (decision 7; #5564 D2): one hairline line per step, across in a disc-tall end cell or down under the disc, a one-sided stroke (top across, left down) in color/border/tertiary at every status with no fill, and no chevron${lineOff.length ? ` — OFF: ${lineOff.map((p) => `${p.status}/${p.orient}/${p.size}`).join(', ')}` : ''}`);
 
       // THE ITEMS SLOT: at least two, StepItem only, complete / current / upcoming by default at the indicator's orientation
       // and size, running across or down with the orientation.
@@ -26284,9 +26297,10 @@ arm: {
         && stepsDef.props.find((p) => p.name === 'label')?.required === true && itemDef.props.find((p) => p.name === 'href')?.required === false,
         `#3055 steps/identity (decisions 1, 8): Steps and StepItem, navigation, aliases stepper / step-indicator / progress-steps, a named <nav> with a required label, aria-current="step", the hidden words "Completed", "Current step", "Not started", "Error", and an optional href`);
 
-      // CONTRAST over every committed brand × mode: the names 4.5:1 on the page, the number 4.5:1 on its disc (on-fill on
-      // the primary fill) and on the page (secondary text), the outlined disc and the error glyph 3:1 on the page
-      // (SC 1.4.11). The filled disc is held at 3:1 on the page too. The line is decorative and held to no floor.
+      // CONTRAST over every committed brand × mode: the names 4.5:1 on the page, the number and the check 4.5:1 on their disc (on-brand
+      // on the brand surface) and the number on the page (secondary text), the outlined disc and the error glyph 3:1 on the page
+      // (SC 1.4.11). The filled disc is held at 3:1 on the page too, and the line at 3:1 on
+      // all three page backgrounds (#5564 D2).
       const treeFiles = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f));
       const MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
       const colorOf = (tree: Record<string, any>, root: string, path: string, mode: string, depth = 0): string | null => {
@@ -26303,9 +26317,10 @@ arm: {
       };
       const PAIRS: [string, string, number][] = [
         ['color.text.primary', 'color.background.primary', 4.5], ['color.text.secondary', 'color.background.primary', 4.5],
-        ['color.interactive.primary.on-fill', 'color.interactive.primary.fill.rest', 4.5],
-        ['color.border.tertiary', 'color.background.primary', 3], ['color.icon.danger', 'color.background.primary', 3],
-        ['color.interactive.primary.fill.rest', 'color.background.primary', 3],
+        ['color.text.on-brand', 'color.foreground.brand', 4.5], ['color.icon.on-brand', 'color.foreground.brand', 4.5],
+        ['color.border.tertiary', 'color.background.primary', 3], ['color.border.tertiary', 'color.background.secondary', 3],
+        ['color.border.tertiary', 'color.background.tertiary', 3], ['color.icon.danger', 'color.background.primary', 3],
+        ['color.foreground.brand', 'color.background.primary', 3],
       ];
       const painted = new Set(itemPlans.flatMap((p) => all(p.root)).flatMap((n) => [n.paints?.fills, n.paints?.strokes, n.descendantFills]).filter(Boolean).map((v) => String(v).replace(/\//g, '.')));
       const CELLS = 20;
@@ -26327,7 +26342,41 @@ arm: {
       }
       const unpainted = PAIRS.map(([fg]) => fg).filter((r) => !painted.has(r));
       ok(lows.length === 0 && unpainted.length === 0 && treeFiles.length === 5,
-        `#3055 steps/contrast: the step names 4.5:1 on the page, the number 4.5:1 on its filled disc and on the page, the outlined disc, the error glyph and the filled disc 3:1 on the page, in all ${CELLS} committed brand × mode cells (${treeFiles.length} brands)${unpainted.length ? ` — the projection no longer paints ${unpainted.join(', ')}` : ''}${lows.length ? ` — LOW: ${lows.slice(0, 8).join('; ')}` : ''}`);
+        `#3055 steps/contrast: the step names 4.5:1 on the page, the number and the check 4.5:1 on the filled disc, the number 4.5:1 on the page, the outlined disc, the error glyph and the filled disc 3:1 on the page, the line 3:1 on all three page backgrounds, in all ${CELLS} committed brand × mode cells (${treeFiles.length} brands)${unpainted.length ? ` — the projection no longer paints ${unpainted.join(', ')}` : ''}${lows.length ? ` — LOW: ${lows.slice(0, 8).join('; ')}` : ''}`);
+
+      // The #5564 floors over the whole brand corpus, resolved: the committed brands above are five of its eleven. The roles
+      // are read off the projection, so a line or a disc rebound to a weaker role fails here on its measured ratio.
+      const wide: string[] = [];
+      const rolesAt = (pick: (r: SN) => (string | undefined)[]): string[] => [...new Set(itemPlans.flatMap((p) => pick(p.root)).filter((v): v is string => !!v).map((v) => v.replace(/\//g, '.').replace(/^color\./, '')))];
+      const filled = itemPlans.filter((p) => find(p.root, 'marker')?.paints?.fills);
+      const discs = [...new Set(filled.map((p) => {
+        const m = find(p.root, 'marker')!, mark = m.children[0];
+        return [mark?.paints?.fills ?? mark?.descendantFills, m.paints!.fills].map((v) => String(v).replace(/\//g, '.').replace(/^color\./, '')).join('|');
+      }))].map((x) => x.split('|') as [string, string]);
+      const lines = rolesAt((r) => ['connectorH', 'connectorV'].flatMap((n) => { const l = find(r, n); return l ? [l.paints?.strokes ?? l.paints?.fills ?? 'unpainted'] : []; }));
+      const DRAWN: [string, string, number][] = [
+        ...lines.flatMap((l) => ['background.primary', 'background.secondary', 'background.tertiary'].map((g): [string, string, number] => [l, g, 3])),
+        ...discs.flatMap(([ink, disc]): [string, string, number][] => [[disc, 'background.primary', 3], [ink, disc, 4.5]]),
+      ];
+      let cells = 0;
+      for (const { id, theme } of corpus())
+        for (const m of resolveAllModes(theme)) {
+          cells++;
+          const hexOf = (role: string): string | undefined => (m.roles as Record<string, { hex?: string }>)[role]?.hex;
+          for (const [fg, bg, floor] of DRAWN) {
+            const a = hexOf(fg), b = hexOf(bg);
+            const at = a && b ? contrast(hexToRgb(a), hexToRgb(b)) : 0;
+            if (at < floor) wide.push(`${fg} on ${bg} ${id.split(' ')[0]}/${m.mode} ${at.toFixed(2)}`);
+          }
+        }
+      ok(cells === 44 && filled.length === 8 && discs.length === 2 && lines.length === 1 && wide.length === 0,
+        `#5564 steps/contrast-corpus: the line's painted role is 3:1 on all three page backgrounds, the filled disc's 3:1 on the page, and the number's and the check's 4.5:1 on the disc, in all 44 corpus brand × mode cells (${cells} measured; line ${lines.join(', ')}; disc ${discs.map((d) => d.join(' on ')).join(', ')})${wide.length ? ` — LOW: ${wide.slice(0, 8).join('; ')}` : ''}`);
+
+      // ONE STROKE SLOT PER BOX (#5564): `line` and `border` both reach `strokes`, so a box naming both is refused.
+      const both = structuredClone(itemDef);
+      both.anatomy!.parts.marker.paintSlots = ['fill', 'border', 'line'];
+      ok(validateComponentDef(both).errors.some((x) => /names the stroke slots \[border, line\] together/.test(x)),
+        "#5564 schema: a box naming both stroke slots, 'border' and 'line', is refused by name");
     }
   }
 
