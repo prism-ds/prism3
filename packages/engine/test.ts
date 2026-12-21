@@ -13580,6 +13580,60 @@ arm: {
   try { validateJsonSchema({ type: 'object', maxProperties: 1 }, {}); } catch { threw = true; }
   ok(threw, 'sidecar schema: the validator throws on a keyword it does not implement, rather than ignoring it');
 }
+// #689 — the generic fallback in `ai-metadata.ts` `describe()` is DEAD CODE today and must stay dead. It reads
+// "Use as the <group> <variant> role." — a sentence that carries nothing the key name does not. A role added
+// to the engine without a branch would degrade to it silently, so every role of every example brand is checked
+// against a corpus TYPED HERE (docs/34: the oracle is not `describe()`, whose branches this test must be able to
+// disagree with). The corpus was read once from the committed `out/*.ai.json` of the five example brands and is
+// a literal on purpose: a new role fails "not in the corpus" until a person types it in AND reads its prose.
+// Scope: color roles (`ai.color`), the one tier that runs through `describe()`; depth and `paired_with` stay research (#689, Q-D).
+{
+  const PAGE_ROLES: Record<string, string[]> = {
+    background: ['primary', 'secondary', 'tertiary'],
+    scrim: ['default'],
+    glass: ['card', 'surface'],
+    veil: ['dark.clear', 'dark.medium', 'dark.strong', 'dark.subtle', 'light.clear', 'light.medium', 'light.strong', 'light.subtle'],
+    foreground: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'primary', 'raised', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
+    disabled: ['border', 'fill', 'icon', 'on-fill', 'text'],
+    field: ['border.hover', 'border.rest', 'fill', 'placeholder'],
+    track: ['fill'],
+    text: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
+    icon: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
+    border: ['brand', 'danger', 'focus', 'info', 'primary', 'secondary', 'success', 'tertiary', 'warning'],
+  };
+  const INTERACTIVE_COLORS = ['destructive', 'neutral', 'primary'];
+  // slot → its states ('' is a slot with none)
+  const INTERACTIVE_SLOTS: Record<string, string[]> = {
+    border: ['hover', 'pressed', 'rest'], fill: ['focused', 'hover', 'pressed', 'rest', 'selected'], 'hover-fill': ['hover', 'pressed'],
+    icon: ['hover', 'pressed', 'rest'], indicator: ['hover', 'pressed', 'rest'], 'indicator.halo': ['hover', 'pressed'], 'on-fill': [''],
+    overlay: ['hover', 'pressed', 'selected'], 'subtle-fill': ['hover', 'pressed', 'selected'], text: ['hover', 'pressed', 'rest'],
+  };
+  const expected = new Set<string>();
+  for (const [g, vs] of Object.entries(PAGE_ROLES)) for (const v of vs) expected.add(`${g}.${v}`);
+  for (const c of INTERACTIVE_COLORS) for (const [s, sts] of Object.entries(INTERACTIVE_SLOTS)) for (const st of sts) expected.add(`interactive.${c}.${s}${st ? `.${st}` : ''}`);
+  // The fallback's own shape, spelled here (not imported): both strings are a role-name template with nothing else in them.
+  const GENERIC = (d: any) => /^Use as the \S+ \S+ role\.$/.test(d.when_to_use ?? '') || /^Do not use outside the \S+ role\.$/.test(d.avoid_when ?? '');
+  const generic: string[] = [], unlisted: string[] = [];
+  const seen = new Set<string>();
+  let roles = 0;
+  for (const { id, theme: th } of corpus()) {
+    const ai = buildAiMetadata(th, buildTree(th).tree) as any;
+    for (const [key, d] of Object.entries<any>(ai.color ?? {})) {
+      roles++;
+      const page = key.startsWith('inverse.') ? key.slice('inverse.'.length) : key;
+      seen.add(page);
+      if (GENERIC(d)) generic.push(`${id.split(' ')[0]} ${key}`);
+      if (!expected.has(page)) unlisted.push(`${id.split(' ')[0]} ${key}`);
+    }
+  }
+  const unreached = [...expected].filter((k) => !seen.has(k));
+  ok(roles > 1_000 && generic.length === 0,
+    `#689 no color role of any example brand falls to the generic "Use as the <group> <variant> role." fallback (${roles} roles)` + (generic.length ? ` — GENERIC: ${generic.slice(0, 8).join(', ')}` : ''));
+  ok(unlisted.length === 0,
+    `#689 every color role of every example brand is in the typed corpus (a new role is typed in after its prose is read)` + (unlisted.length ? ` — NOT IN CORPUS: ${unlisted.slice(0, 8).join(', ')}` : ''));
+  ok(unreached.length === 0,
+    `#689 every role in the typed corpus is built by some example brand (the corpus does not rot)` + (unreached.length ? ` — UNREACHED: ${unreached.slice(0, 8).join(', ')}` : ''));
+}
 // (5) STANDARD dialect — the brand-skills / google-labs design.md path (docs/07 §11):
 // the reader + colour-role classifier + x-prism3 levers, on the real ref-standard file.
 arm: {
