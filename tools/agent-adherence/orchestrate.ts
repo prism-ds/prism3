@@ -3,8 +3,8 @@
  * tell a captured output from a stale one.
  *
  *   npx tsx tools/agent-adherence/orchestrate.ts pin <commit>                  # record the pin (pin.json), then rebuild packets
- *   npx tsx tools/agent-adherence/orchestrate.ts plan <runs-dir> [--n 5]       # one SEND.md per run, and plan.json
- *   npx tsx tools/agent-adherence/orchestrate.ts capture <runs-dir> <id> --final <final.md> --transcript <transcript>
+ *   npx tsx tools/agent-adherence/orchestrate.ts plan <runs-dir> [--n 5] [--layers none,docs,skills]   # one SEND.md per run, and plan.json
+ *   npx tsx tools/agent-adherence/orchestrate.ts capture <runs-dir> <id> --final <final.md> --transcript <transcript> [--turns <n>] [--cost <usd>]
  *   npx tsx tools/agent-adherence/score-code.ts <runs-dir>                     # results.json and results.md
  *
  * THE RUN (Q3440.2 A): for each planned run, an orchestrator session starts ONE fresh cloud session with no `source_url`
@@ -27,7 +27,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadPin, sha256, writePin } from './oracle';
-import { ARMS, buildPacket, packetPath } from './packets';
+import { ARMS, buildPacket, packetPath, type AnyArm } from './packets';
+import { DEFAULT_TASK, layerOfArm, resolveLayers } from './layers';
 import { isEntry } from '../../packages/engine/entry-point';
 
 export const CAPTURE_FILES = ['index.html', 'REPORT.md'];
@@ -110,27 +111,32 @@ export const probeContamination = (transcript: string, packet: string): string[]
   return [...found];
 };
 
-const plan = (dir: string, n: number) => {
+/**
+ * Plan the runs. With no `layers` it is C0 against C1, as before; with `layers` (`layers.ts`) it is one arm per rung named,
+ * and a rung with no packet throws by name. Each run records its `layer` and `task` so a baseline can key on them.
+ */
+export const plan = (dir: string, n: number, layers?: string) => {
   const pin = loadPin();
   mkdirSync(dir, { recursive: true });
-  const runs: { id: string; arm: string; packetSha256: string }[] = [];
-  const packets = Object.fromEntries(ARMS.map((a) => {
+  const arms: AnyArm[] = layers ? resolveLayers(layers).map((l) => l.arm!) : [...ARMS];
+  const runs: { id: string; arm: string; layer: string | null; task: string; packetSha256: string }[] = [];
+  const packets = Object.fromEntries(arms.map((a) => {
     const text = buildPacket(a);
     if (readFileSync(packetPath(a), 'utf8') !== text) throw new Error(`packets/${a}.md differs from a rebuild at the pin; run packets.ts`);
     return [a, text];
   }));
-  for (let i = 1; i <= n; i++) for (const a of ARMS) runs.push({ id: `${a}-${i}`, arm: a, packetSha256: sha256(packets[a]) });
+  for (let i = 1; i <= n; i++) for (const a of arms) runs.push({ id: `${a}-${i}`, arm: a, layer: layerOfArm(a), task: DEFAULT_TASK, packetSha256: sha256(packets[a]) });
   for (const r of runs) {
     mkdirSync(resolve(dir, r.id), { recursive: true });
     writeFileSync(resolve(dir, r.id, 'SEND.md'), packets[r.arm]);
   }
-  const capture = 'Save the final assistant message and the whole transcript, then run: orchestrate.ts capture <runs-dir> <id> --final <file> --transcript <file>';
+  const capture = 'Save the final assistant message and the whole transcript, then run: orchestrate.ts capture <runs-dir> <id> --final <file> --transcript <file> [--turns <n>] [--cost <usd>]';
   writeFileSync(resolve(dir, 'plan.json'), JSON.stringify({ pin: pin.commit, n, capture, runs }, null, 2) + '\n');
   console.log(`planned ${runs.length} runs in ${dir} at pin ${pin.commit.slice(0, 8)}, interleaved: ${runs.map((r) => r.id).join(' ')}`);
-  for (const a of ARMS) console.log(`  ${a}: send ${a}-<i>/SEND.md verbatim (${packets[a].length} chars, sha256 ${sha256(packets[a]).slice(0, 12)})`);
+  for (const a of arms) console.log(`  ${a}: send ${a}-<i>/SEND.md verbatim (${packets[a].length} chars, sha256 ${sha256(packets[a]).slice(0, 12)})`);
 };
 
-const capture = (dir: string, id: string, finalFile: string, transcriptFile: string) => {
+const capture = (dir: string, id: string, finalFile: string, transcriptFile: string, usage: { turns?: number; costUsd?: number } = {}) => {
   const p = JSON.parse(readFileSync(resolve(dir, 'plan.json'), 'utf8'));
   const run = p.runs.find((r: any) => r.id === id);
   if (!run) throw new Error(`${id} is not a planned run`);
@@ -143,7 +149,7 @@ const capture = (dir: string, id: string, finalFile: string, transcriptFile: str
   for (const f of CAPTURE_FILES) if (files[f] !== undefined) { writeFileSync(resolve(out, f), files[f]); shas[f] = sha256(files[f]); }
   const contamination = probeContamination(readFileSync(transcriptFile, 'utf8'), packet);
   writeFileSync(resolve(dir, id, 'final.md'), readFileSync(finalFile));
-  writeFileSync(resolve(dir, id, 'record.json'), JSON.stringify({ id, arm: run.arm, pin: p.pin, packetSha256: run.packetSha256, files: shas, contamination, transcriptSha256: sha256(readFileSync(transcriptFile)) }, null, 2) + '\n');
+  writeFileSync(resolve(dir, id, 'record.json'), JSON.stringify({ id, arm: run.arm, pin: p.pin, packetSha256: run.packetSha256, files: shas, contamination, transcriptSha256: sha256(readFileSync(transcriptFile)), ...usage }, null, 2) + '\n');
   console.log(`${id}: captured ${Object.keys(shas).join(', ') || 'no files'}${contamination.length ? `; VOID: ${contamination.join('; ')}` : ''}`);
 };
 
@@ -151,8 +157,11 @@ if (isEntry(import.meta.url)) {
   const [cmd, ...a] = process.argv.slice(2);
   const flag = (k: string) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
   if (cmd === 'pin' && a[0]) { const pin = writePin(a[0]); console.log(`pinned ${pin.commit}; now run packets.ts`); }
-  else if (cmd === 'plan' && a[0]) plan(resolve(a[0]), Number(flag('--n') ?? 5));
+  else if (cmd === 'plan' && a[0]) plan(resolve(a[0]), Number(flag('--n') ?? 5), flag('--layers'));
   else if (cmd === 'capture' && a[0] && a[1] && flag('--final') && flag('--transcript') && existsSync(flag('--final')!) && existsSync(flag('--transcript')!))
-    capture(resolve(a[0]), a[1], flag('--final')!, flag('--transcript')!);
-  else { console.error('usage: orchestrate.ts pin <commit> | plan <runs-dir> [--n 5] | capture <runs-dir> <id> --final <file> --transcript <file>'); process.exit(2); }
+    capture(resolve(a[0]), a[1], flag('--final')!, flag('--transcript')!, {
+      ...(flag('--turns') !== undefined ? { turns: Number(flag('--turns')) } : {}),
+      ...(flag('--cost') !== undefined ? { costUsd: Number(flag('--cost')) } : {}),
+    });
+  else { console.error('usage: orchestrate.ts pin <commit> | plan <runs-dir> [--n 5] [--layers none,docs,skills] | capture <runs-dir> <id> --final <file> --transcript <file> [--turns <n>] [--cost <usd>]'); process.exit(2); }
 }
