@@ -3387,14 +3387,14 @@ for (const theme of ['light', 'dark']) {
   // the appearance segments of the brand the top bar's menu picked, and no brand select of its own. Brand B has Light and Dark
   // only, so its two high-contrast segments are held: disabled, out of the tab order, with no verdict dot, described by the line
   // the owner approved (Q5291.2), typed here.
-  // MUTATION: the brand select restored in `shell/preview.ts` (a `data-p3="mode-brand"` select in the head) → the "holds no
+  // MUTATION: the brand select restored in `shell/preview.ts` (a select beside the segments in the head) → the "holds no
   // brand select" arm below, by name; `applyHold` no longer disabling a segment with no mode (`brandHeld`) → the held-segment
   // assertion, by name; `appearanceSegments` returning no `null` mode → the same; the segments no longer following the viewed
   // mode's brand (`here` always the first group) → the "choosing Brand B in the top bar" arm, by name.
   {
     const HELD_LINE = 'This brand has no high-contrast modes yet';
     const split = () => page.evaluate(() => ({
-      brandSelects: document.querySelectorAll('[data-p3="mode-brand"]').length,
+      brandSelects: [...document.querySelectorAll('.p3-modes-wrap select')].filter((n) => n.dataset.p3 !== 'mode-select').length,
       segs: [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((n) => ({
         mode: n.dataset.mode ?? null, slot: n.dataset.slot ?? null, label: n.querySelector('.p3-mode-name')?.textContent, disabled: n.disabled, tab: n.tabIndex,
         dot: !!n.querySelector('.p3-dot'), checked: n.getAttribute('aria-checked'),
@@ -30226,14 +30226,14 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
 // bar's menu (step 2), and the segments follow it. The section keeps its id ('5368', the shard list names it). Read off the
 // DOM, at 1280 and 380, on the default theme (`prism3.design.md`: Prism3, and Brand B with light and dark) and on a one-brand theme.
 //
-// MUTATION: the brand grouping restored in the preview head (a `data-p3="mode-brand"` select, or `<optgroup>`s in the mode
+// MUTATION: the brand grouping restored in the preview head (a select beside the segments, or `<optgroup>`s in the mode
 // select, in `shell/preview.ts`) → `#5345 step 4 … holds no brand select` or `… no brand grouping`, by name, at both widths.
 if (runs('5368')) {
 console.log(`\n#5345 step 4 — the preview head keeps appearance only\n${'='.repeat(78)}`);
 const headRead = (page) => page.evaluate(() => {
   const sel = document.querySelector('[data-p3="mode-select"]');
   return {
-    brandSelects: document.querySelectorAll('[data-p3="mode-brand"]').length,
+    brandSelects: [...document.querySelectorAll('.p3-modes-wrap select')].filter((n) => n.dataset.p3 !== 'mode-select').length,
     groups: sel ? sel.querySelectorAll('optgroup').length : null,
     segs: [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((n) => n.dataset.mode ?? null),
     label: document.querySelector('[data-p3="mode-control"]')?.getAttribute('aria-label') ?? null,
