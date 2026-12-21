@@ -224,7 +224,7 @@ from the Prism3 spec. Measured at a 16px root, against the hosted brands' medium
 | Component | Stock shadcn/ui | Prism3 spec |
 |---|---|---|
 | Button, default size | 36px high (`h-9`) — Prism3's small | 44px high (`size.md.height`) |
-| Switch, default size | 32 × 18.4px track, 16px thumb (`w-8`, `h-[1.15rem]`, `size-4`) | Track from `control.size.md.track`, thumb from `control.size.md.thumb` |
+| Switch, default size | 32 × 18.4px track, 16px thumb (`w-8`, `h-[1.15rem]`, `size-4`) | Track width from `control.size.md.width`, track height from `control.size.md.track`, thumb from `control.size.md.thumb` |
 
 A brand's density moves the Prism3 values; its `<brand>.tokens.json` holds them. To match the spec, edit the size
 classes in your copy of the component.
