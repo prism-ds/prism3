@@ -1384,6 +1384,14 @@ section('#4558 nested bound paint — a theme that moves its opacity is not a ha
   const rebound = await check();
   ok(rebound.counts.handEdited === 1 && rebound.handEdits[0]?.member === member.name && rebound.handEdits[0]?.path === 'focusRing',
     `#4558/binding still seen: the nested instance's paint rebound to another variable is a hand edit (${JSON.stringify(rebound.handEdits)})`);
+  // An UNBOUND paint's opacity is the designer's: still compared.
+  const bare = (opacity: number) => ({ type: 'SOLID', color: { r: 0, g: 0, b: 1 }, visible: true, opacity, blendMode: 'NORMAL' });
+  nested.strokes = [bare(0.5)];
+  await writeBaseline(member);
+  nested.strokes = [bare(0.2)];
+  const faded = await check();
+  ok(faded.counts.handEdited === 1 && faded.handEdits[0]?.path === 'focusRing',
+    `#4558/unbound opacity still seen: an unbound paint's opacity set on the nested instance is a hand edit (${JSON.stringify(faded.handEdits)})`);
 }
 
 // ── #2650: "What changed in <version>" — the version's breaking and new Figma items, for the sets the check would change ──
