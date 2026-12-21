@@ -98,6 +98,10 @@ export const toast: ComponentDef = {
     'gap': 'space.100',
     'glyph-gap': 'space.150',
     'controls-gap': 'space.050',
+    // ── THE NESTED ACTION'S CODE-SIDE HIT AREA (owner decision C1, #5047): at least 44×44 where the card leaves room,
+    // stopping at the midpoint of the gap to the close. Not emitted and not in the token contract; `lint-hit-target.ts`
+    // (NESTED_ACTION_HOSTS) measures the room the card leaves it at each density.
+    'action-hit-target': 'space.550',
     // ── FLOOR (#3165, Q3165.1 A): the ladder's medium rung, so a one-line toast with no action lands on it.
     'min-height': 'size.md.height',
   },
@@ -244,7 +248,13 @@ export const toast: ComponentDef = {
         class: 'runtime-behavior',
         disposition: 'refused',
         description:
-          'the close button — `aria-label="Dismiss"`. A small FlushIconButton is the bare 20px glyph; its hit area is extended to 44×44px in code, as FlushIconButton records.',
+          'the close button — `aria-label="Dismiss"`. A small FlushIconButton is the bare 20px glyph; its hit area is extended to 44×44px in code, as FlushIconButton records. Toward the action it stops at the midpoint of the 4px gap between them, 2px from the glyph, and leans outward for the rest of its width: 14px past the card\'s end edge at comfortable, 16 at compact and 10 at spacious (owner decision C1, #5047). It keeps its 44 height too, centered on the glyph: inside the card at comfortable and spacious, and 2px past the card above and below at compact, where the card is 40 tall. Only the action\'s area is held inside the card. A 44 centered on the glyph would reach 8px into the action\'s box.',
+      },
+      {
+        class: 'hit-target',
+        disposition: 'unsupported',
+        description:
+          'the action\'s hit area — the nested small text Button is extended in code to at least 44×44px where the toast leaves room, through a transparent `::before`, as Password field\'s Show button is (owner decision C1, #5047). It reaches into space that holds no other target. Toward a neighboring target it stops at the midpoint of the gap between them, so the two areas touch and never overlap: toward the close that is 2px, half the 4px gap. It stays inside the card, and where the card is shorter than 44 it takes the card\'s height, never less than 24: 44×44 at comfortable and spacious, 44×40 at compact. Figma is unchanged: the hit area is code-side only, so the visible size and alignment match code.',
       },
       {
         class: 'keyboard-and-focus',
@@ -301,7 +311,7 @@ export const toast: ComponentDef = {
       '2.1.1 Keyboard (F6 reaches the action and the close button; the action also exists elsewhere on the page)',
       '2.4.3 Focus Order (focus enters the region only when the user moves it there, and Escape returns it)',
       '2.4.11 Focus Not Obscured (Minimum) (the page keeps a focused control clear of the toast)',
-      '2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area)',
+      '2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area; the action\'s code-side hit area is at least 44 wide and never less than 24 tall, and the two areas never overlap)',
     ],
     keyboard: 'F6 moves focus into the notifications region, to the newest toast\'s first control. Tab moves between the action and the close button. Escape or Shift+F6 returns focus to where it was. Enter and Space act on the focused button.',
     focus: 'Showing a toast never moves focus. Focus enters only by F6, and Escape returns it.',

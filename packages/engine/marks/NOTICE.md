@@ -78,12 +78,19 @@ Every provider mark is a trademark of its owner. Its presence here grants no rig
 shown only as its owner's guidelines allow (the record's `usage`), unaltered, and only to identify that
 provider's own service.
 
-## The repository-visibility condition
+## Rights, and why the marks are here
 
-Owner decision on #2343, Q-B1 B (2026-10-26): every mark the owner supplies is committed, because the
-repository is for internal use for now and marks like these are commonplace in the Figma community.
+**The marks belong to their owners. Prism3 claims no rights in them and grants none.** This doesn't
+cover `payment/generic`, which is Prism3's own card and names no provider.
 
-**If the repository goes public, refactor before it does**, to the Q-B1 A model: commit a mark only when
-its source's terms permit this use, recorded in `provenance.json`, and keep a same-name neutral
-placeholder for every other mark. The artwork then stays in the brand's Figma library and in its code,
-where a brand swaps marks by name (`provider-logo` docs).
+The marks are included as standard UI-kit artwork, by owner decision on 2026-12-21 (#5153, Q-PM1 E). That
+is Prism3's decision, not permission from any mark's owner, and no such permission is recorded here.
+
+**Anyone who uses a mark must follow its owner's own terms.** This notice doesn't replace them.
+
+The records in `provenance.json` say what is known about each mark's source. For most marks, the original
+sources and their terms were not recorded, and each of those records says so.
+
+The decision replaces the condition set on 2026-10-26 (#2343, Q-B1 B), which was to refactor the marks to
+neutral placeholders before the repository goes public. Records written under that condition still cite it.
+It no longer applies. What those records say about sources, rights holders and terms still stands.

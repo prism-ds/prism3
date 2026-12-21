@@ -3575,12 +3575,16 @@ export const fillKey = (
  * `indicator` is a de-emphasised suffix. No existing entry expresses "text that belongs to the page, not to the
  * control". A text part asks for it with `paintSlot: 'body'`, and it is a text part's primary paint, as
  * `indicator` is, so it sits in `PRIMARY_PAINT_SLOTS` too.
+ *
+ * `line` (#5564, owner decision D2) passes the test as a ROLE: a rule drawn between things, as opposed to `border`, the
+ * edge of a surface. It is a STROKE slot, the second one (`STROKE_PAINT_SLOTS`), so a line can bind a border role, which
+ * is scoped to strokes only. A Steps connector needs it beside the disc's own `border`, which paints at one status only.
  */
 /** The reserved `presentWhen` key that gates a part on the projected STATE rather than on a variant axis
  *  (owner decision, 2026-09-26). See `PartDef.presentWhen`. */
 export const STATE_GATE = 'state';
 
-export const PAINT_SLOTS = ['fill', 'overlay', 'border', 'label', 'icon', 'indicator', 'caret', 'caret-end', 'body'] as const;
+export const PAINT_SLOTS = ['fill', 'overlay', 'border', 'label', 'icon', 'indicator', 'caret', 'caret-end', 'body', 'line'] as const;
 
 /**
  * The paint slots a SLOT-FREE template is allowed to answer (#758).
@@ -3634,11 +3638,13 @@ export const PRIMARY_PAINT_SLOTS = new Set(['fill', 'label', 'icon', 'indicator'
  * `field-label`'s indicator is unaffected — it is a `text` part reaching `indicator` through the
  * singular `paintSlot`, a different field and a different branch of the projector.
  *
- * Which leaves the three grounds and the one edge, and the split is exhaustive by construction rather
- * than by a list the projector also keeps: `border` is the only edge slot, so it is the only one that
- * reaches `strokes`, and everything else competes for the single `fills` array in declaration order.
+ * Which leaves the three grounds and the one edge, and the split is exhaustive by construction: `STROKE_PAINT_SLOTS`
+ * names the slots that reach `strokes` (`border`, and `line` since #5564), and everything else competes for the single
+ * `fills` array in declaration order. A box takes one stroke slot at most, because a node has one stroke paint.
  */
-export const BOX_PAINT_SLOTS = ['overlay', 'fill', 'border', 'indicator', 'caret', 'caret-end'] as const;
+export const BOX_PAINT_SLOTS = ['overlay', 'fill', 'border', 'line', 'indicator', 'caret', 'caret-end'] as const;
+/** The box slots that reach `strokes`, never `fills`: a surface's edge and a drawn line (#5564). */
+export const STROKE_PAINT_SLOTS: ReadonlySet<string> = new Set(['border', 'line']);
 
 /**
  * The RUNTIME INTERACTION STATES a def may declare (#821, argued in `docs/39` §7(a)).
@@ -6194,6 +6200,10 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       const dupes = p.paintSlots.filter((s, i) => p.paintSlots!.indexOf(s) !== i);
       if (dupes.length)
         e.push(`anatomy part '${n}': paintSlots repeats [${[...new Set(dupes)].join(', ')}] — order is precedence, so a repeat can only ever be unreachable`);
+      // One stroke slot per box (#5564): a node has one stroke paint, so a second would be dropped in silence.
+      const strokes = [...new Set(p.paintSlots.filter((s) => STROKE_PAINT_SLOTS.has(s)))];
+      if (strokes.length > 1)
+        e.push(`anatomy part '${n}': paintSlots names the stroke slots [${strokes.join(', ')}] together — a box has one stroke paint, so only the first would draw`);
     }
     // ---- `gradient`, the BOX kind's directional fill (#1318) ----
     // Every clause is a way the field could validate clean and project nothing: on another kind, or on a box

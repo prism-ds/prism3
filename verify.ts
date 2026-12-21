@@ -1045,6 +1045,12 @@ export const GATES: Gate[] = [
     cmd: ws('@prism3/tokens', 'check:consumability'),
   },
   {
+    // #636 — runs the DTCG validator copied from TokenPress over the committed out/*.tokens.json. Needs no build.
+    id: 'dtcg-shape',
+    ciStep: 'DTCG shape gate, every emitted token through a DTCG validator (#636)',
+    cmd: ws('@prism3/tokens', 'check:dtcg-shape'),
+  },
+  {
     // #3408 S1 — packs @prism3/tokens (its prepack builds the CSS), installs the tarball outside the repo.
     id: 'token-package',
     ciStep: "Token package gate (the packed @prism3/tokens installs and defines the contract's names)",

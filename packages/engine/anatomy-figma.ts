@@ -23,7 +23,7 @@
  * also-pure step (`planBindingErrors`) that takes the emitted Figma variable names as a Set.
  */
 import type { AxisKind, ComponentDef, LiteralEntry, LiteralFont, NestVariantWhen, NestVariantWhere, PartDef } from './component-schema';
-import { axisKindOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, figmaVariantCount, figmaAxisNames, isExcludedCoordinate } from './component-schema';
+import { axisKindOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, STROKE_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, figmaVariantCount, figmaAxisNames, isExcludedCoordinate } from './component-schema';
 import type { ControlShape, FieldStyle, SearchFieldStyle, TagStyle, DialogTitleSize, BannerStyle, CurrentIndicator, ButtonIcons, ButtonContentSize, ButtonLabelWeight, ButtonTextHover, ButtonBorderWeight, Density } from './scale';
 import { buttonMinWidth, CURRENT_INDICATOR_PARTIAL_SHARE, DEFAULT_MIN_WIDTH_MULTIPLIER, densitySpacingStep, ICON_SIZES, ratioMinWidth, spacePx, strokeWeightPx, visibleGapStep } from './scale';
 // #1602 — the weight-role ladder and the default per-category weights, for resolving a component's
@@ -2215,14 +2215,15 @@ export const figmaAnatomyPlan = (
       // and it should be reading its own answer to that rather than inheriting ours.
       let fill: string | undefined;
       for (const slot of declared) {
-        if (slot === 'border') continue; // the one EDGE slot — it reaches `strokes`, never `fills`
+        if (STROKE_PAINT_SLOTS.has(slot)) continue; // an edge or a line reaches `strokes`, never `fills`
         // A FLUSH box paints no wash (#2350, owner Q143 item 2): with no padding it would hug the content, so a
         // flush text button hovers by color only, under "Fill" too.
         if (slot === 'overlay' && isFlush(p)) continue;
         fill = paintOf(slot);
         if (fill) break;
       }
-      const border = declared.includes('border') ? paintOf('border') : undefined;
+      const strokeSlot = declared.find((s) => STROKE_PAINT_SLOTS.has(s)); // one at most, held by `anatomyErrors`
+      const border = strokeSlot ? paintOf(strokeSlot) : undefined;
       // THE GRADIENT FORM OF THE FILL (#1318). At a coordinate whose `gradient.axis` value has an angle, the
       // fill the box would have painted becomes stop 0 and the `fadeTo` role stop 1 — the fill is REPLACED,
       // never joined, so `paints.fills` is left unset there. Every other coordinate falls through to the

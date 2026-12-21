@@ -528,6 +528,14 @@ variables, and it keeps `packages/tokens`' no-custom-code rule. The adherence sc
 instead of stripping it. The `pds3` / `p3-` mismatch with §9.2 is accepted: renaming the token root
 would be a breaking contract change.
 
+### 9.5 Decided (2026-12-21, #5202): shipped CSS durations are in seconds, and alphas aren't rounded
+
+C1. The engine's DTCG keeps durations in ms. Stock Style Dictionary 5.8.1 writes them in the token CSS in
+seconds (`200ms` becomes `0.2s`) and writes a translucent color's alpha as the DTCG states it (`0.102`, where
+5.5.0 wrote `0.1`). Both ship as they come: no custom transform, and no transform group chosen to keep ms. The
+gates compare a duration as a time, in either unit. Whether a name that holds `-ms-` should change (C2) is
+deferred, so `--pds3-motion-duration-ms-200` holds `0.2s`.
+
 ## 10. Where primitives sit in the token tree
 
 ### 10.1 Decided (2026-11-19, #4163): no rename; the primitive placement is recorded, not changed
