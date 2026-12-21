@@ -21530,31 +21530,32 @@ arm: {
           `#2292/#2266 ${def.id}: on every member the root is built at 320 and the bordered control FILLS it (FIXED + STRETCH) down to its 120 floor (${members.length} members, ${off.length} off — ${off[0] ?? 'none'})`);
       }
     }
-    // #2294 — THE SIBLING-CARRIER ARM OF `fillsAxis`. A part fills its hugging parent's CROSS axis when a sibling
-    // holds the floor the parent hugs to and the part holds none. The sweep that filed #2294 found no shipped part
-    // on it; a re-run found 16 (dialog, progress, skeleton), and deleting the arm failed no test. Expected values
-    // are literals authored here (docs/34): a synthetic column that hugs, a floored sibling and a part that stretches,
-    // with a control for each condition, and three shipped parts known to fill only through the arm.
+    // #2294 — NO SIBLING-CARRIER ARM IN `fillsAxis`. The last arm (a part fills a hugging parent's cross axis when a
+    // sibling holds the floor the parent hugs to) was removed: on every emitted plan the parent is already bounded by
+    // the time a part is asked, so the arm decided nothing (it differed only when `fillsAxis` was called on an
+    // authored def, which no caller does). Expected values are literals authored here (docs/34). First, the removed
+    // behavior stays removed on the predicate: a synthetic hugging column with a floored sibling and a stretching part
+    // does NOT fill. Second, the property that is true: the plans that did fill still fill, on the emitted nodes.
     {
       const lay = (direction: 'row' | 'column') => ({ direction, sizing: { x: 'hug', y: 'hug' } });
-      const synth = (anchor: Record<string, unknown>, carrier: Record<string, unknown>) => ({
+      const synth = {
         id: 'synthetic-2294', anatomy: { root: 'root', parts: {
           root: { kind: 'box', layout: lay('column'), children: ['anchor', 'carrier'] },
-          anchor: { kind: 'box', layout: lay('row'), ...anchor },
-          carrier: { kind: 'box', layout: lay('row'), crossAxisFill: true, ...carrier },
+          anchor: { kind: 'box', layout: lay('row'), minWidth: 100 },
+          carrier: { kind: 'box', layout: lay('row'), crossAxisFill: true },
         } },
-      }) as unknown as ComponentDef;
-      ok(fillsAxis(synth({ minWidth: 100 }, {}), 'carrier', 'x') === true,
-        '#2294 fillsAxis: a part with crossAxisFill fills a hugging parent\'s cross axis from a floored sibling (carrier arm)');
-      ok(fillsAxis(synth({}, {}), 'carrier', 'x') === false,
-        '#2294 fillsAxis: with no sibling floor the same part does not fill (carrier arm needs the floor)');
-      ok(fillsAxis(synth({ minWidth: 100 }, { minWidth: 50 }), 'carrier', 'x') === false,
-        '#2294 fillsAxis: a part that holds its own floor does not fill from a sibling (carrier arm)');
-      ok(fillsAxis(synth({ minWidth: 100 }, {}), 'carrier', 'y') === false,
-        '#2294 fillsAxis: the carrier arm is cross-axis only; the parent\'s main axis needs grow');
-      for (const [id, part] of [['dialog', 'body'], ['progress', 'track'], ['skeleton', 'block']] as const) {
+      } as unknown as ComponentDef;
+      ok(fillsAxis(synth, 'carrier', 'x') === false,
+        '#2294 fillsAxis: under a hugging parent a floored sibling does not make a part fill (no carrier arm)');
+      const findIn = (n: AnatomyPlan['root'], name: string): AnatomyPlan['root'] | undefined => n.name === name ? n : n.children.map((k) => findIn(k, name)).find(Boolean);
+      // Literals authored from the plan a member projects today (the arm removal moved none): where the part
+      // exists it STRETCHes across and its cross-axis sizing is FIXED. Dialog.body is on all 64 members, progress.track on 4 of 12.
+      for (const [id, part, expectPresent] of [['dialog', 'body', 64], ['progress', 'track', 4]] as const) {
         const d = componentDefs.find((x) => x.id === id)!;
-        ok(fillsAxis(d, part, 'x') === true, `#2294 fillsAxis: shipped ${id}.${part} fills across through a floored sibling (carrier arm)`);
+        const nodes = figmaAnatomySet(d).flatMap((m) => findIn(m.root, part) ?? []);
+        const off = nodes.filter((n) => n.layoutAlign !== 'STRETCH' || n.counterAxisSizingMode !== 'FIXED');
+        ok(nodes.length === expectPresent && off.length === 0,
+          `#2294 no emitted plan changes: ${id}.${part} still STRETCHes with a FIXED cross axis wherever it appears (${nodes.length} of ${expectPresent} expected, ${off.length} off)`);
       }
     }
     // ---- #2266: ONE FIELD SIZING SYSTEM (owner decisions Q84 A, Q101 A, Q99 B) ----
