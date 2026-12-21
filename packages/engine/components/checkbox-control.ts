@@ -344,8 +344,8 @@ export const checkboxControl: ComponentDef = {
     role: 'The visual control only — the accessible checkbox role, name and checked state (the native checked and indeterminate properties) belong to the host input the Row wires. A standalone use must supply role and name itself.',
     wcag: [
       '1.4.11 Non-text Contrast (the control boundary — border on the empty box, self-bounding fill on the filled one)',
-      '2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 against the adjacent surface and the control edge)',
-      '4.1.2 Name Role Value (carried by the host; this atom is presentational when nested)',
+      '2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 against the adjacent surface and the control edge, as intent)',
+      '4.1.2 Name, Role, Value (carried by the host; this atom is presentational when nested)',
     ],
     keyboard: 'None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host\'s :focus-visible state.',
     focus: 'The nested focus ring surrounds the square on :focus-visible, offset so an unbroken sliver of background separates the ring from the control\'s own border (WCAG 1.4.11). Keyboard traversal only, never mouse or touch.',

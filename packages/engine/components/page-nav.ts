@@ -182,7 +182,7 @@ export const pageNav: ComponentDef = {
       '2.4.4 Link Purpose (each link is its page\'s name)',
       '2.4.7 Focus Visible (each link\'s own focus ring)',
       '2.4.8 Location (the current page is marked)',
-      '2.5.8 Target Size (each item is its own target, at least 44px tall on comfortable and spacious density)',
+      '2.5.8 Target Size (Minimum) (each item is its own target, at least 44px tall on comfortable and spacious density)',
       '4.1.2 Name, Role, Value',
     ],
     keyboard: 'Tab moves from link to link; Enter follows a link. There are no arrow-key moves: each item is a link, not a tab.',

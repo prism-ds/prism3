@@ -65,7 +65,7 @@ Use for a self-evident action where space is tight and a text label would be red
 
 ### WCAG
 
-- 4.1.2 Name/Role/Value (the mandatory accessible name)
+- 4.1.2 Name, Role, Value (the mandatory accessible name)
 - 2.5.3 Label in Name (a visible tooltip and the accessible name carry the same words)
 - 1.4.11 Non-text Contrast (focus ring at 3:1, and the icon glyph itself at 3:1 against its background)
 - 2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed, kept through pending and inactive)

@@ -64,9 +64,9 @@ Use to select any number — zero to many — from a bounded set, where the chan
 - 1.3.1 Info and Relationships (the group structure — role="group" + the shared label — is the meaning)
 - 3.3.2 Labels or Instructions (the group label, announced once for the set)
 - 3.3.1 Error Identification / 3.3.3 Error Suggestion — at the group level, announced once: at status=error every row draws the danger border and the message under the options says what is wrong and how to fix it. The border is never the only signal.
-- 4.1.2 Name Role Value (the group name via aria-labelledby; each row carries its own checked / mixed)
-- 2.4.13 Focus Appearance / 1.4.11 Non-text Contrast (the control boundary and focus indicator, on each row)
-- 2.5.8 Target Size (each row is its own target — the group does not change that)
+- 4.1.2 Name, Role, Value (the group name via aria-labelledby; each row carries its own checked / mixed)
+- 2.4.13 Focus Appearance (as intent) / 1.4.11 Non-text Contrast (the control boundary and focus indicator, on each row)
+- 2.5.8 Target Size (Minimum) (each row is its own target — the group does not change that)
 - 3.3.7 Redundant Entry (repeated consents across a form)
 
 ### Motion

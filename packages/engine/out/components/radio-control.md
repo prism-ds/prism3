@@ -63,8 +63,8 @@ Do not place this on its own. It is the circle Radio.Row nests, so a fix to its 
 ### WCAG
 
 - 1.4.11 Non-text Contrast (the ring border, and the inner dot against the page)
-- 2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 — circular for this round host)
-- 4.1.2 Name Role Value (carried by the host; this atom is presentational when nested)
+- 2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 — circular for this round host, as intent)
+- 4.1.2 Name, Role, Value (carried by the host; this atom is presentational when nested)
 
 ### Motion
 

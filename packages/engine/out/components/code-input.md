@@ -76,7 +76,7 @@ Use for a short, fixed-length code sent by text message, email or an authenticat
 - 4.1.2 Name, Role, Value (one textbox, one name, one value)
 - 1.4.11 Non-text Contrast (targets 3:1 for the cell border)
 - 2.4.13 Focus Appearance (the 2px focus edge on the active cell, as intent)
-- 2.5.8 Target Size (the row of cells is one target)
+- 2.5.8 Target Size (Minimum) (the row of cells is one target)
 
 ### Motion
 

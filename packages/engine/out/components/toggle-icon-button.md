@@ -66,7 +66,7 @@ Use for an icon-only action or mode that stays on until pressed again, usually i
 
 ### WCAG
 
-- 4.1.2 Name/Role/Value (the required accessible name, and aria-pressed carries the state)
+- 4.1.2 Name, Role, Value (the required accessible name, and aria-pressed carries the state)
 - 1.4.1 Use of Color (selected is a tint and a 2px outline, not color alone)
 - 1.4.11 Non-text Contrast (the glyph, the 2px outline and the focus ring at 3:1)
 - 2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed)

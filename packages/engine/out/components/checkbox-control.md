@@ -66,8 +66,8 @@ Do not place this on its own as a form control. It is the box Checkbox.Row nests
 ### WCAG
 
 - 1.4.11 Non-text Contrast (the control boundary — border on the empty box, self-bounding fill on the filled one)
-- 2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 against the adjacent surface and the control edge)
-- 4.1.2 Name Role Value (carried by the host; this atom is presentational when nested)
+- 2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 against the adjacent surface and the control edge, as intent)
+- 4.1.2 Name, Role, Value (carried by the host; this atom is presentational when nested)
 
 ### Motion
 

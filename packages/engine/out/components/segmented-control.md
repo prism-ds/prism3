@@ -69,8 +69,8 @@ Use a segmented control for a choice between two to five short options that chan
 - 1.4.11 Non-text Contrast (icons clear 3:1 on the pill and the track, and the focus ring 3:1 against the track; the pill and the track against the page have no floor, because the labels identify the options)
 - 2.4.7 Focus Visible
 - 2.4.13 Focus Appearance (the shared focus ring, as intent)
-- 2.5.8 Target Size (every option is a full-height cell)
-- 2.5.5 Target Size (targets 44 by 44 at medium on comfortable and spacious density)
+- 2.5.8 Target Size (Minimum) (every option is a full-height cell)
+- 2.5.5 Target Size (Enhanced) (44×44, as intent — medium clears 44px at comfortable and spacious density and misses it at compact; small clears it only at spacious)
 
 ### Motion
 
