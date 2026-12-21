@@ -50,6 +50,8 @@ import type { BrandInput, Theme } from './theme';
 import { at, buildTree, pxOf } from './tree';
 import { CONTRACT_VERSION, ENGINE_VERSION } from './version';
 import { localeFreeCompare } from './locale-free-order';
+import { componentDefs } from './components/index';
+import { applySizePlan, resolveComponentSizes } from './component-sizes';
 
 // 1.5 (#576): `settings.button.borderWeight`, the outline button's border weight.
 // 1.6 (#2778): `def.docs.implementation`, the build rules' own list.
@@ -135,8 +137,12 @@ const leversOf = (input: BrandInput | null, given?: Theme): Levers => {
 export const brandMaterializer = (input: BrandInput | null, theme?: Theme): ((def: ComponentDef) => ComponentDef) => {
   const { settings: s, sizes } = leversOf(input, theme);
   const px = sizeRefPx(sizes);
+  // The Sizes setting (#5556), first, as `materializerFor` applies it: every later step sees the narrowed def. An invalid
+  // setting falls back to every size, as the plugin's read does; the brand build refuses it by name.
+  let plan: ReturnType<typeof resolveComponentSizes> | null = null;
+  if (input?.componentSizes) try { plan = resolveComponentSizes(input.componentSizes, componentDefs); } catch { plan = null; }
   return (def) => applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(def, s.icons), s.controlShape), fieldStyleFor(def, input)), s.tagStyle), s.dialogTitleSize), s.bannerStyle), s.currentIndicator), s.weightAvailability), s.outlineInteraction), s.density),
+    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, plan), s.icons), s.controlShape), fieldStyleFor(def, input)), s.tagStyle), s.dialogTitleSize), s.bannerStyle), s.currentIndicator), s.weightAvailability), s.outlineInteraction), s.density),
     s.button, px), px);
 };
 

@@ -25,6 +25,7 @@ import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './design-md';
+import { componentSizesErrors, resolveComponentSizes, applySizePlan, narrowSizes, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED } from './component-sizes';
 import { readFailure, writeFailure } from './fs-errors';
 import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { applyIconMap, currentIconNames, iconCoverage, mappedIcon } from './icon-map';
@@ -13820,7 +13821,7 @@ arm: {
   // the required field on `Lever` alone would not stop it). STRUCTURAL_LEVERS is the owner-approved
   // structural set, restated here on purpose: it is the oracle, the manifest the subject, so marking a new
   // lever structural, or quietly downgrading one to `value`, is a second edit a reviewer sees.
-  const STRUCTURAL_LEVERS = ['fieldStyle', 'searchFieldStyle', 'tagStyle', 'buttonIcons'];
+  const STRUCTURAL_LEVERS = ['fieldStyle', 'searchFieldStyle', 'tagStyle', 'buttonIcons', 'componentSizes'];
   const noKind = leverManifest.filter((l) => !['value', 'structural'].includes((l as { kind?: unknown }).kind as string)).map((l) => l.key);
   ok(noKind.length === 0, 'lever manifest: every lever declares kind value or structural (#2959)' + (noKind.length ? ` — MISSING: ${noKind.join(', ')}` : ''));
   const structural = leverManifest.filter((l) => l.kind === 'structural').map((l) => l.key);
@@ -53360,6 +53361,77 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     '#5624 switch-row.ts states the same-controls rule in at least three places');
   const rowDef = JSON.stringify(componentDefs.find((d) => d.id === 'checkbox-row') ?? null) + JSON.stringify(componentDefs.find((d) => d.id === 'switch-control') ?? null);
   ok(!OLD.some((x) => rowDef.includes(x)), '#5624 checkbox-row and switch-control do not restate the "anywhere in the flow" rule');
+}
+
+// ---- #5556 (owner decisions 2026-12-21): THE SIZES SETTING, `componentSizes` (component-sizes.ts) ----
+// The oracles are literals: the plan's measured member counts (lg off = -1,524 of 5,203), the owner's table of what
+// each component may turn off, and the nests the plan listed. None is read back from the resolver.
+{
+  const members = (defs: readonly ComponentDef[]): number => defs.reduce((n, d) => n + figmaVariantCount(d), 0);
+  const narrowed = (cs: Record<string, string[]> | undefined): ComponentDef[] => { const p = resolveComponentSizes(cs, componentDefs); return componentDefs.map((d) => applySizePlan(d, p)); };
+  // Every sized def is classified once: a choice, a part, or a derived row.
+  const sized = componentDefs.filter((d) => ((d.variants as Record<string, unknown[] | undefined>).size ?? []).length);
+  const unclassified = sized.filter((d) => [SIZE_CHOICES[d.id], SIZE_PARTS[d.id], SIZE_DERIVED[d.id]].filter(Boolean).length !== 1).map((d) => d.id);
+  ok(unclassified.length === 0, `componentSizes: every sized def is exactly one of a choice, a part or a derived row${unclassified.length ? ` — not: ${unclassified.join(', ')}` : ''}`);
+  // The table's sizes are an independent statement of each def's axis.
+  const drift = Object.entries(SIZE_CHOICES).filter(([id, c]) => { const d = componentDefs.find((x) => x.id === id); return !d || JSON.stringify([...c.sizes].sort()) !== JSON.stringify(((d.variants as Record<string, string[]>).size ?? []).map(String).sort()); }).map(([id]) => id);
+  ok(drift.length === 0, `componentSizes: SIZE_CHOICES lists each component's own sizes${drift.length ? ` — differs: ${drift.join(', ')}` : ''}`);
+  // The owner's table (2026-12-21), restated as literals.
+  const OWNER: Record<string, string[]> = { link: ['large'], 'flush-icon-button-neutral': ['large'], 'switch-control': ['small'], avatar: ['large', 'small', 'x-large', 'x-small'], list: ['large', 'small', 'x-small'], steps: ['small'], breadcrumbs: ['small'], progress: ['small'], 'code-input': ['large', 'small', 'x-large'], button: ['large', 'small'], textarea: ['large', 'small'] };
+  for (const [id, off] of Object.entries(OWNER)) ok(JSON.stringify([...(SIZE_CHOICES[id]?.droppable ?? [])].sort()) === JSON.stringify(off), `componentSizes: ${id} may turn off exactly ${off.join(', ')} (owner, 2026-12-21)`);
+  ok(['badge', 'skeleton', 'spinner', 'field-label'].every((id) => SIZE_DERIVED[id] && !SIZE_CHOICES[id]), 'componentSizes: Badge, Skeleton, Spinner and Field label offer no choice');
+  // Absent: the identity, byte for byte.
+  ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
+  // Member counts against the plan's measurement.
+  const base = members(componentDefs);
+  ok(base === 5203, `componentSizes: the catalog projects 5,203 members (the plan's baseline) — got ${base}`);
+  const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
+  ok(members(narrowed(largeOff)) - base === -1524, `componentSizes: large off everywhere removes 1,524 members — got ${members(narrowed(largeOff)) - base}`);
+  // The nests: a fixed nest keeps its size, and says who for.
+  const allOff = Object.fromEntries(Object.entries(SIZE_CHOICES).map(([id, c]) => [id, c.sizes.filter((x) => !c.droppable.includes(x))]));
+  const plan = resolveComponentSizes(allOff, componentDefs);
+  ok(plan.kept.button?.includes('small') === true && JSON.stringify(plan.keptFor.button?.small) === JSON.stringify(['Banner', 'PasswordField', 'Toast']),
+    `componentSizes: Toast needs Button small — kept for Banner, PasswordField, Toast (got ${JSON.stringify(plan.keptFor.button)})`);
+  ok(JSON.stringify(plan.nestedOnly.button?.small?.appearance) === '["text"]' && !plan.nestedOnly.button?.small?.surface?.includes('x'),
+    `componentSizes: Button small kept for nests keeps only the text appearance (got ${JSON.stringify(plan.nestedOnly.button)})`);
+  ok(plan.kept['flush-icon-button-neutral']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
+    'componentSizes: Flush icon button neutral keeps small; Button neutral, which nothing nests, drops it');
+  const allOffDefs = componentDefs.map((d) => applySizePlan(d, plan));
+  const btn = allOffDefs.find((d) => d.id === 'button')!;
+  ok(figmaVariantCount(btn) === 192 + 96, `componentSizes: Button with small off keeps 192 medium + 96 nested small text members — got ${figmaVariantCount(btn)}`);
+  const bad = allOffDefs.flatMap((d) => [...validateComponentDef(d).errors, ...figmaPropertyErrors(d)].map((e) => `${d.id}: ${e}`));
+  ok(bad.length === 0, `componentSizes: every narrowed def still validates${bad.length ? ` — ${bad.slice(0, 3).join(' · ')}` : ''}`);
+  // A follow nest: a row keeps every size its group keeps, so turning large off on the control alone keeps it, for the row.
+  const follow = resolveComponentSizes({ 'checkbox-control': ['small', 'medium'] }, componentDefs);
+  ok(follow.kept['checkbox-control']?.includes('large') === true && follow.keptFor['checkbox-control']?.large?.includes('Checkbox.Row') === true,
+    `componentSizes: a follow nest keeps the size its parent keeps (Checkbox control large, kept for Checkbox row; got ${JSON.stringify(follow.keptFor)})`);
+  // Field label follows the fields and keeps its own default; a part follows its parent.
+  const fields = resolveComponentSizes(Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([id]) => id !== 'link').map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')])), componentDefs);
+  ok(fields.kept['field-label']?.join() === 'small,medium' && fields.kept['tab-item']?.join() === 'medium,small', `componentSizes: Field label and Tab item follow (got ${fields.kept['field-label']}, ${fields.kept['tab-item']})`);
+  // The fixed nests, as the plan listed them.
+  const nests = sizeNests(componentDefs);
+  ok(JSON.stringify(nests['flush-icon-button-neutral']?.small) === JSON.stringify(['Banner', 'BreadcrumbItem', 'Popover', 'Toast']) && JSON.stringify(nests.button?.medium) === '["Button.Group"]',
+    `componentSizes: the fixed nests are the plan's (got ${JSON.stringify(nests)})`);
+  // Refusals, by name.
+  const refuse = (v: unknown, re: RegExp, what: string): void => { const e = componentSizesErrors(v); ok(e.some((m) => re.test(m)), `componentSizes refuses ${what}${e.length ? '' : ' — accepted'}`); };
+  refuse({ nope: ['medium'] }, /'nope' is not a component with a size choice/, 'an unknown component');
+  refuse({ button: ['medium', 'huge'] }, /"huge" is not a size of 'button'/, 'an unknown size');
+  refuse({ button: [] }, /must list at least one size/, 'an empty list');
+  refuse({ button: ['small'] }, /must keep medium/, 'a list without medium');
+  refuse({ link: ['medium', 'large'] }, /must keep x-small, small; only large can be turned off/, 'a size that cannot go off');
+  refuse({ badge: ['medium'] }, /has no size choice/, 'a component with no choice');
+  refuse({ 'tab-item': ['medium'] }, /part of 'tabs'/, 'a part');
+  let threw = '';
+  try { brandTheme({ ...MINIMAL_BRAND, componentSizes: { link: ['medium'] } } as BrandInput); } catch (e) { threw = (e as Error).message; }
+  ok(/componentSizes\.link: must keep x-small, small/.test(threw), `componentSizes: the brand build refuses an invalid list by name (got ${threw.slice(0, 80) || 'no refusal'})`);
+  ok(validateBrandInput({ ...MINIMAL_BRAND, componentSizes: { button: [] } }).length > 0 && validateBrandInput({ ...MINIMAL_BRAND, componentSizes: { button: ['medium'] } }).length === 0,
+    'componentSizes: the schema takes a map of non-empty size lists');
+  // design.md: the section round-trips.
+  const md = toDesignMd({ ...MINIMAL_BRAND, componentSizes: { button: ['medium', 'large'], 'code-input': ['medium'] } } as BrandInput);
+  ok(JSON.stringify(parseDesignMd(md).input.componentSizes) === JSON.stringify({ button: ['medium', 'large'], 'code-input': ['medium'] }), 'componentSizes: design.md writes and reads the section back');
+  // The prop and narrowSizes: a narrowed def's size prop lists only the kept sizes.
+  const lg = narrowSizes(componentDefs.find((d) => d.id === 'link')!, ['x-small', 'small', 'medium']);
+  ok(JSON.stringify(lg.props.find((p) => p.name === 'size')?.values) === '["x-small","small","medium"]', `componentSizes: a narrowed def's size prop lists only its kept sizes`);
 }
 
 // ------------------------------------------------------------------- report

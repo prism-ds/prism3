@@ -36,3 +36,5 @@ export {
 } from './component-defs-export';
 export { MAINTAINER_REGISTER, NAMES_A_TOOL, docSections, partName } from './component-doc-sections';
 export type { DocSection, DocSectionId } from './component-doc-sections';
+// The Sizes setting (#5556): validate, resolve over the catalog, narrow a def.
+export { componentSizesErrors, resolveComponentSizes, narrowSizes, applySizePlan, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED, type SizePlan, type ComponentSizesInput } from './component-sizes';

@@ -496,6 +496,16 @@
       "description": "The 2px bar along the bottom of the current item in a header or page navigation. Full width spans the whole item; Partial is half the item’s width, centered."
     },
     {
+      "key": "componentSizes",
+      "group": "form",
+      "kind": "structural",
+      "label": "Sizes",
+      "control": "object",
+      "itemLabel": "component id: sizes kept",
+      "tip": "The sizes each component keeps. Medium is always kept; every size token stays.",
+      "description": "The sizes each component keeps, as a list per component. A component not listed keeps every size, and medium is always kept. The other sizes build no design-file member and leave the brand’s component docs; every size token stays. A size another component nests is kept for it, and the result says which."
+    },
+    {
       "key": "radioDot",
       "group": "form",
       "kind": "value",

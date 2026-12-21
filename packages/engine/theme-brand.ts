@@ -10,6 +10,7 @@ import type { ModeName } from './modes';
 import { resolveVocabulary } from './vocabulary';
 import { resolveHexAnchors } from './hex-anchors';
 import { currentIconNames, iconMapErrors } from './icon-map';
+import { componentSizesErrors } from './component-sizes';
 import { type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
 import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
@@ -326,6 +327,10 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (value !== undefined && !(options as readonly unknown[]).includes(value))
       throw new Error(`${path}: ${JSON.stringify(value)} is invalid — must be one of ${options.join('/')}`);
   }
+  // The Sizes setting (#5556): every rule, by name (`component-sizes.ts`). Checked against its own tables, so the brand
+  // build refuses a bad list without reading the component catalog.
+  const sizeErrors = componentSizesErrors(input.componentSizes);
+  if (sizeErrors.length) throw new Error(sizeErrors.join('\n'));
   // The brand icon map (#3076): every rule, by name (`icon-map.ts`). The first broken one stops the build.
   const iconErrors = iconMapErrors(input.icons);
   if (iconErrors.length) throw new Error(iconErrors.join('; '));
