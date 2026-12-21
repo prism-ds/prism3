@@ -19327,6 +19327,40 @@ arm: {
   ok(mixed.rate > 0 && mixed.rate < 1, 'eval: a mix of passing + failing pairs → compliance rate between 0 and 1');
   ok(mixed.unresolved.length === 1 && /made\.up/.test(mixed.unresolved[0]), 'eval: a pair naming a non-colour role is reported unresolved, not scored');
   ok(scoreContractCompliance([], theme).rate === 1 && scoreContractCompliance([], theme).checked === 0, 'eval: no pairs → vacuously compliant (rate 1, checked 0), no NaN');
+
+  // #5163 PR-G: `cli.ts score-consumption <brief> <folder>`, the token check on a consumer's own source. The expectations are
+  // typed here from the fixture files written below, not read from the module. BY-NAME MUTATION: have the command ignore
+  // `var(…)` (drop that branch of the pattern in `scanSource`) → the "var()" arm and the exit-code arm fail.
+  {
+    const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-5163-'));
+    const run = (...a: string[]) => spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), 'score-consumption', resolve(HERE, 'examples', 'harbor.design.md'), ...a], { cwd: HERE, encoding: 'utf8' });
+    try {
+      const src = join(dir, 'src'), clean = join(dir, 'clean'), vars = join(dir, 'vars');
+      for (const d of [src, join(src, 'node_modules', 'x'), clean, vars]) mkdirSync(d, { recursive: true });
+      writeFileSync(join(src, 'a.css'), '.a { color: var(--hds-color-text-primary); }\n.b { color: var(--hds-color-primary); gap: var(--pds3-space-nope-9, 4px); ring: var(--tw-ring); --hds-color-declared-only: 1; }\n');
+      writeFileSync(join(src, 'b.tsx'), 'const c = "{hds.color.nope.nope}", d = "{hds.color.text.primary}";\n');
+      writeFileSync(join(src, 'node_modules', 'x', 'c.css'), '.z { color: var(--hds-from-node-modules); }\n');
+      writeFileSync(join(clean, 'a.css'), '.a { color: var(--hds-color-text-primary); }\n');
+      writeFileSync(join(vars, 'a.css'), '.a { color: var(--hds-color-primary); }\n');
+      const r = run(src);
+      ok(r.status === 1, `score-consumption: a folder with invented tokens exits 1 (got ${r.status}: ${r.stderr.slice(-200)})`);
+      ok(r.stdout.includes('--hds-color-primary') && r.stdout.includes('--pds3-space-nope-9') && r.stdout.includes('color.nope.nope'),
+        'score-consumption: each invented token is named in the report, whichever spelling it was written in');
+      ok(r.stdout.includes('(a.css:2)') && /5 token references/.test(r.stdout),
+        'score-consumption: five references counted (a fallback is dropped, a declaration, the consumer\'s own --tw-ring and node_modules are not), and the first place of a name is given');
+      ok(!r.stdout.includes('from-node-modules') && !r.stdout.includes('--tw-ring') && !r.stdout.includes('declared-only'),
+        'score-consumption: node_modules, a custom property with another prefix and a declaration are not read');
+      const v = run(vars);
+      ok(v.status === 1 && v.stdout.includes('--hds-color-primary'), 'score-consumption: a var(…) reference alone is read (the var() arm)');
+      const c = run(clean);
+      ok(c.status === 0 && c.stdout.includes('No invented token names.'), 'score-consumption: a folder of real tokens exits 0');
+      const j = JSON.parse(run(clean, '--json').stdout);
+      ok(j.canonical['--hds-color-text-primary'] === 'color.text.primary' && j.invented.length === 0, 'score-consumption: --json carries canonical for a real token and an empty invented list');
+      const missing = run(join(dir, 'nope'));
+      ok(missing.status === 2 && /is not a folder/.test(missing.stderr), 'score-consumption: a folder that does not exist exits 2, not 1, with the next step');
+      ok(spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), 'score-consumption'], { cwd: HERE, encoding: 'utf8' }).status === 2, 'score-consumption: no arguments exit 2');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
 }
 
 // -------------------------------------------- consumption-eval harness (docs/17 §3, eval-run.ts)

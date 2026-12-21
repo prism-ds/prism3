@@ -1666,6 +1666,10 @@
         {
           "text": "npx tsx packages/engine/cli.ts <design.md> [--out <dir>] [--fidelity] [--component-specs]",
           "source": "packages/engine/cli.ts#header"
+        },
+        {
+          "text": "npx tsx packages/engine/cli.ts score-consumption <design.md> <folder> [--json]",
+          "source": "packages/engine/cli.ts#header"
         }
       ],
       "flags": [
@@ -1688,6 +1692,10 @@
         {
           "flag": "--help",
           "source": "packages/engine/cli.ts#argv"
+        },
+        {
+          "flag": "--json",
+          "source": "packages/engine/cli.ts#header"
         },
         {
           "flag": "--out",
