@@ -2001,12 +2001,7 @@
             ]
           }
         ],
-        "properties": [
-          {
-            "name": "state icon",
-            "type": "BOOLEAN"
-          }
-        ],
+        "properties": [],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/switch-control.md"
       },
       {

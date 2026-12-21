@@ -600,33 +600,6 @@
       ],
       "iconSlots": []
     },
-    "switch-control": {
-      "glyphs": [
-        {
-          "part": "offGlyph",
-          "glyph": "close",
-          "source": "icon set",
-          "how": "drawn",
-          "when": {
-            "selection": [
-              "off"
-            ]
-          }
-        },
-        {
-          "part": "onGlyph",
-          "glyph": "check",
-          "source": "icon set",
-          "how": "drawn",
-          "when": {
-            "selection": [
-              "on"
-            ]
-          }
-        }
-      ],
-      "iconSlots": []
-    },
     "tab-item": {
       "glyphs": [],
       "iconSlots": [
@@ -775,7 +748,6 @@
       "list-item",
       "menu-item",
       "step-item",
-      "switch-control",
       "tag"
     ],
     "chevron-double-left": [],
@@ -802,7 +774,6 @@
       "search-field"
     ],
     "close": [
-      "switch-control",
       "tag"
     ],
     "copy": [],

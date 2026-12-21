@@ -34248,7 +34248,7 @@ arm: {
       // has its place decided by where the sibling sits. `absolute`/`overlay` are not flow children, which
       // is the carve-out that lets `focusRing` sit inside the track alongside the thumb — asserted by the
       // clean-validation line at the end of this block rather than assumed. A synthetic box sibling gives
-      // the thumb a flow neighbour under the track (the glyphs are the thumb's own children, not siblings).
+      // the thumb a flow neighbour under the track.
       ibBroke('a positioned part sharing its parent\'s flow with a sibling fails', /has 2 flow children/,
         { ...switchControl, anatomy: { ...switchControl.anatomy!, parts: { ...switchControl.anatomy!.parts,
           track: { ...switchControl.anatomy!.parts.track, children: ['thumb', 'sibling', 'focusRing'] },
@@ -34286,7 +34286,7 @@ arm: {
       ibBroke('a box binding `width` while hugging its main axis fails', /binds 'width' but its main-axis sizing is 'hug'/,
         swPart('track', { layout: { ...switchControl.anatomy!.parts.track.layout!, sizing: { x: 'hug', y: 'fixed' } } }));
       ok(validateComponentDef(switchControl, refLegacyTree, refLegacyT.root).errors.length === 0,
-        `nesting gate: and the mechanism VALIDATES as authored — a thumb positioned per selection inside a fixed-width track that also holds an absolute focus ring (and carries the state glyph) is clean, which is the whole of what #990 added and #1354 extended (got [${validateComponentDef(switchControl, refLegacyTree, refLegacyT.root).errors.join('; ')}])`);
+        `nesting gate: and the mechanism VALIDATES as authored — a thumb positioned per selection inside a fixed-width track that also holds an absolute focus ring is clean, which is the whole of what #990 added (got [${validateComponentDef(switchControl, refLegacyTree, refLegacyT.root).errors.join('; ')}])`);
 
       // The STROKE-WIDTH kind rule (#1266; the missing arm was filed as #1275 and this is it). Same shape
       // as `width` above, for a sharper reason: only the `box` branch of the projector reads `strokeWidth`,
@@ -38293,8 +38293,8 @@ arm: {
   // assignments and the census cannot see it either.
   const gatedDefs = componentDefs.filter((d) =>
     d.anatomy && d.figmaProperties && Object.values(d.anatomy.parts).some((p) => p.presentWhen));
-  // #1354: `switch-control` gates its two state glyphs (check/X) on `selection` via `presentWhen`, joining
-  // the set (the old `switch` used `positionWhen`, not `presentWhen` — that arm is below).
+  // `switch-control` LEFT with #5564: its two gated state glyphs are gone, and the thumb moves by `positionWhen`,
+  // not `presentWhen` (that arm is below).
   // #1348: the radio ROW dropped its `presentWhen` part — the selection-gated dot moved to `radio-control`
   // with the painted disc — so `radio` LEAVES this set and `radio-control` joins it, the same swap #1330
   // made for checkbox → checkbox-control.
@@ -38307,7 +38307,7 @@ arm: {
   // `checkbox-group` and `radio-group` since #2751: each gates its nested message on `status=error`.
   // `pagination-item` joins (#2665, Q381, Q404 A): its number and its ellipsis icon are gated on `type`, its underline on
   // `selection` and `style`.
-  const GATED_EXPECTED = ['skeleton', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-group', 'radio-control', 'radio-group', 'switch-control', 'select', 'badge', 'tag', '_accordion-indicator', 'accordion', 'list-item', 'link', 'nav-item', 'button-group', 'dialog', 'password-field', 'progress', 'search-field', 'card-number-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', 'code-input-cell', 'pagination-item', 'pagination', 'slider', 'divider', 'counter', 'avatar', 'step-item', 'menu-item', 'tooltip', 'image'];
+  const GATED_EXPECTED = ['skeleton', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-group', 'radio-control', 'radio-group', 'select', 'badge', 'tag', '_accordion-indicator', 'accordion', 'list-item', 'link', 'nav-item', 'button-group', 'dialog', 'password-field', 'progress', 'search-field', 'card-number-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', 'code-input-cell', 'pagination-item', 'pagination', 'slider', 'divider', 'counter', 'avatar', 'step-item', 'menu-item', 'tooltip', 'image'];
   ok(GATED_EXPECTED.every((n) => gatedDefs.some((d) => d.id === n)) && gatedDefs.length === GATED_EXPECTED.length,
     `#910 the presentWhen projection rule below covers exactly [${GATED_EXPECTED.join(', ')}] — a def gaining a variant-gated part must be represented here, and a def losing one is a stale claim (found: ${gatedDefs.map((d) => d.id).join(', ') || 'none'})`);
   for (const def of gatedDefs) {
@@ -40592,12 +40592,26 @@ arm: {
     '#2715 radio-group chain: radio-row nests radio-control, which nests focus-ring — group → row → control → ring, checkbox-group\'s four-deep chain');
 }
 
+/** THE SWITCH CONTROL AS IT WAS BEFORE #5564, with a check at on and an X at off in the thumb behind one boolean. A
+ *  fixture, typed here: no shipped def has this shape since, and the validator rules #1354 and #1743 added for it (the
+ *  shaped indicator disc, one boolean over disjoint gated parts) are still pinned over it. */
+const switchWithThumbGlyphs = (sc: ComponentDef): ComponentDef => {
+  const glyph = (name: string, at: string) => ({ kind: 'vector', mirror: 'never', glyph: name, size: 'size.{size}.dot', optional: true, presentWhen: { selection: [at] }, note: 'A thumb glyph.' });
+  return { ...sc,
+    tokens: { ...sc.tokens, 'off.icon': 'color.foreground.secondary', 'on.icon': 'color.interactive.primary.fill.selected', 'disabled.icon.on-fill': 'color.disabled.fill' },
+    anatomy: { ...sc.anatomy!, parts: { ...sc.anatomy!.parts,
+      thumb: { ...sc.anatomy!.parts.thumb, children: ['onGlyph', 'offGlyph'] },
+      onGlyph: glyph('check', 'on'), offGlyph: glyph('close', 'off') } },
+    figmaProperties: { ...sc.figmaProperties!, booleans: { showStateLabel: { part: ['onGlyph', 'offGlyph'], default: true, figmaName: 'state icon' } } },
+  } as unknown as ComponentDef;
+};
+
 // ---- #1354: THE SWITCH DECOMPOSITION — four invariants, each pinned independently of the producer ----
 //
-// The switch split into `switch-control` (the painted track/thumb/glyph, carrying selection+size+state) +
-// the `switch` Row (size-only, nest-exposed), the #1226/#1330 mechanism a third time. This block pins the
-// four things #1354 is: the nest-exposed wiring, the 24→2 member collapse, the X/checkmark thumb
-// affordance, and the Prism 2 track styling. Each expectation is derived INDEPENDENTLY of the projector —
+// The switch split into `switch-control` (the painted track/thumb, carrying selection+size+state) +
+// the `switch` Row (size-only, nest-exposed), the #1226/#1330 mechanism a third time. This block pins four
+// things: the nest-exposed wiring, the 24→2 member collapse, the thumb that draws no glyph (#5564), and the
+// track styling. Each expectation is derived INDEPENDENTLY of the projector —
 // a straight multiply of declared cardinalities, the OTHER token the value must equal, a node walk for
 // presence, the bound-variable wire — so reverting the subject fails the NAMED assertion rather than
 // agreeing with it. Selection-control alignment, contrast and the roundtrip/host-truth checks cover the
@@ -40605,17 +40619,14 @@ arm: {
 {
   const sc = componentDefs.find((d) => d.id === 'switch-control')!;
   type PNode = { name?: string; children?: PNode[] };
-  const names = (n: PNode): string[] => [n.name ?? '', ...((n.children ?? []) as PNode[]).flatMap(names)];
-  const planNames = (selection: string): string[] =>
-    names(figmaAnatomyPlan(sc, 'medium', { selection, status: 'default', state: 'rest' }).root as unknown as PNode);
 
   // (1) THE NEST-EXPOSED SPLIT. The Row nests switch-control as nest-exposed, exposing the control's
   // consumer axes and following size. A revert to nest-fixed, or dropping an exposed axis, fails here.
   const ctrl = switchRow.anatomy!.parts.control;
   const rel = ctrl?.nesting as { kind?: string; expose?: readonly string[]; follow?: readonly string[] } | undefined;
   ok(ctrl?.kind === 'nest' && ctrl.nests === 'switch-control' && rel?.kind === 'nest-exposed'
-    && ['selection', 'state', 'showStateLabel'].every((a) => rel!.expose?.includes(a)) && !!rel.follow?.includes('size'),
-    `#1354 the switch ROW nests switch-control nest-exposed, exposing selection+state+showStateLabel and following size (kind=${ctrl?.kind}, nests=${ctrl?.nests}, rel=${rel?.kind}, expose=[${rel?.expose?.join(', ')}], follow=[${rel?.follow?.join(', ')}])`);
+    && JSON.stringify(rel.expose) === JSON.stringify(['selection', 'state']) && !!rel.follow?.includes('size'),
+    `#1354 the switch ROW nests switch-control nest-exposed, exposing exactly selection+state and following size (kind=${ctrl?.kind}, nests=${ctrl?.nests}, rel=${rel?.kind}, expose=[${rel?.expose?.join(', ')}], follow=[${rel?.follow?.join(', ')}])`);
 
   // (2) THE MEMBER COLLAPSE, a multiply INDEPENDENT of the enumeration. The Row is size-only; the atom
   // carries selection×size×state. 24 → 2.
@@ -40628,19 +40639,24 @@ arm: {
   ok(ctlN === ctlProduct && ctlProduct === 40,
     `#1354 switch-control carries the 40 — selection×size×status×state multiplies to ${ctlProduct}, enumerated ${ctlN}`);
 
-  // (3) THE X/CHECKMARK AFFORDANCE is present (read off the PROJECTED PLAN) and bound to the inverse-of-
-  // thumb ink. The glyph's ink is the SAME selection's TRACK fill — derived from the track token, NOT read
-  // off the glyph's own binding — which is what makes a dark check read on the light on-thumb and a light X
-  // on the dark off-thumb. Deleting a glyph, or miswiring its ink, fails here.
-  ok(planNames('on').includes('onGlyph') && !planNames('on').includes('offGlyph'),
-    `#1354 the ON member draws the check in the thumb and not the X (plan nodes: ${planNames('on').join(',')})`);
-  ok(planNames('off').includes('offGlyph') && !planNames('off').includes('onGlyph'),
-    `#1354 the OFF member draws the X in the thumb and not the check (plan nodes: ${planNames('off').join(',')})`);
-  ok(sc.anatomy!.parts.onGlyph?.glyph === 'check' && sc.anatomy!.parts.offGlyph?.glyph === 'close',
-    `#1354 the affordance glyphs are a check (on) and a close/X (off) — Prism 2's checkLine/closeLine (on=${sc.anatomy!.parts.onGlyph?.glyph}, off=${sc.anatomy!.parts.offGlyph?.glyph})`);
-  ok(sc.tokens['on.icon'] === sc.tokens['on.fill'] && sc.tokens['off.icon'] === sc.tokens['off.fill']
-    && sc.tokens['on.icon'] !== sc.tokens['on.indicator'],
-    `#1354 each glyph's ink is its own selection's TRACK fill (the inverse of the thumb) — on.icon=${sc.tokens['on.icon']} vs on.fill=${sc.tokens['on.fill']}; off.icon=${sc.tokens['off.icon']} vs off.fill=${sc.tokens['off.fill']}; and distinct from the thumb it sits on (on.indicator=${sc.tokens['on.indicator']})`);
+  // (3) NO GLYPH IN THE THUMB (owner, 2026-12-21, #5564), read off every projected member, not the def's text: the
+  // thumb draws nothing inside it, no node instances an icon, and the only nodes are the ones typed here. MUTATION:
+  // `withThumbGlyphs` below, the def as it was, fails the same reading, so a glyph that came back would fail here.
+  type GNode = PNode & { nestTarget?: string; type?: string };
+  const glyphed = (d: ComponentDef): string[] => figmaAnatomySet(d).flatMap((p) => {
+    const nodes: GNode[] = [];
+    const walk = (n: GNode): void => { nodes.push(n); ((n.children ?? []) as GNode[]).forEach(walk); };
+    walk(p.root as unknown as GNode);
+    const thumb = nodes.find((n) => n.name === 'thumb');
+    const bad = !thumb || (thumb.children ?? []).length > 0 || nodes.some((n) => (n.nestTarget ?? '').startsWith('icon/') || !['track', 'thumb', 'focusRing'].includes(n.name ?? ''));
+    return bad ? [planComponentName(p)] : [];
+  });
+  ok(ctlN === 40 && glyphed(sc).length === 0,
+    `#5564 no switch-control member draws a glyph: the thumb is empty and the parts are track, thumb and focusRing on all ${ctlN} (off: ${glyphed(sc).slice(0, 3).join('; ') || 'none'})`);
+  const iconKeys = Object.keys(sc.tokens).filter((k) => k.split('.').includes('icon'));
+  ok(iconKeys.length === 0, `#5564 switch-control binds no icon paint (${iconKeys.join(', ') || 'none'})`);
+  const withThumbGlyphs = switchWithThumbGlyphs(sc);
+  ok(glyphed(withThumbGlyphs).length === 40, `#5564 MUTATION: with the two glyph parts put back, the no-glyph reading fails on all 40 members (${glyphed(withThumbGlyphs).length})`);
 
   // (4) THE TRACK STYLING, read off the PROJECTED PLAN's bound variables: a 1px inside border
   // (`border-width/hairline`; Prism 2 drew 2px, and the owner moved it to 1px on 2026-12-18, #5472) and a full pill
@@ -40649,33 +40665,22 @@ arm: {
   ok(trackVars.includes('border-width/hairline') && !trackVars.includes('border-width/thick') && trackVars.includes('radius/round'),
     `#1354/#5472 the track binds a 1px inside border and full pill (${trackVars.filter((v) => v.startsWith('border-width') || v.startsWith('radius')).join(', ') || 'neither present'})`);
 
-  // MUTATION-BY-NAME (docs/34): with the glyph parts removed from the atom, the projection carries NO thumb
-  // glyph at either coordinate — so arm (3)'s presence arms gate the real parts rather than restating the
-  // def. The subject is the def (mutated inline), the oracle is the projection.
-  const noGlyphs = { ...sc, anatomy: { ...sc.anatomy!, parts: Object.fromEntries(
-    Object.entries(sc.anatomy!.parts)
-      .filter(([n]) => n !== 'onGlyph' && n !== 'offGlyph')
-      .map(([n, p]) => [n, n === 'thumb' ? { ...p, children: [] } : p])) } } as typeof sc;
-  const mutNames = names(figmaAnatomyPlan(noGlyphs, 'medium', { selection: 'on', status: 'default', state: 'rest' }).root as unknown as PNode);
-  ok(!mutNames.includes('onGlyph') && !mutNames.includes('offGlyph'),
-    `#1354 MUTATION: with the glyph parts removed the projection carries no thumb glyph — the presence arms above gate the real parts, not the def text (mutant plan nodes: ${mutNames.join(',')})`);
-
   // THE #864/#910 INDICATOR-RULE WIDENING, PINNED (docs/34). This PR LOOSENED a safety refusal —
   // `anatomyErrors` refused an `indicator` box that parents a glyph (#864's fill-behind-a-glyph square),
-  // now exempting a box that binds `size` AND `radius` (a deliberately-shaped filled disc — the switch
-  // thumb). A loosened refusal MUST be pinned by a by-name mutation, or the exemption could silently grow
+  // now exempting a box that binds `size` AND `radius` (a deliberately-shaped filled disc). The switch
+  // thumb was its one user until #5564, so the subject is that def with its glyphs put back. A loosened refusal MUST be pinned by a by-name mutation, or the exemption could silently grow
   // to "always on". The rule's message is the oracle (`INDICATOR_REFUSAL`), and each arm drives
   // `validateComponentDef` over a patched thumb and checks whether THAT named refusal is among the errors
   // — not the failure count (docs/34 §corollary 4).
   const INDICATOR_REFUSAL = /declares paintSlots 'indicator' and has .* child/;
   const patchThumb = (patch: Record<string, unknown>): ComponentDef =>
-    ({ ...sc, anatomy: { ...sc.anatomy!, parts: { ...sc.anatomy!.parts,
-      thumb: { ...sc.anatomy!.parts.thumb, ...patch } } } } as ComponentDef);
-  // (a) POSITIVE — the authored thumb (an indicator disc binding size AND radius, parenting the state
+    ({ ...withThumbGlyphs, anatomy: { ...withThumbGlyphs.anatomy!, parts: { ...withThumbGlyphs.anatomy!.parts,
+      thumb: { ...withThumbGlyphs.anatomy!.parts.thumb, ...patch } } } } as ComponentDef);
+  // (a) POSITIVE — the thumb with its glyphs (an indicator disc binding size AND radius, parenting the state
   // glyph) draws NO indicator refusal. Reverting the widening (`!isShapedDisc` → always refuse) fails THIS
   // arm by name, which is what makes it the pin on the loosening rather than on some unrelated shape.
-  ok(!validateComponentDef(sc).errors.some((e) => INDICATOR_REFUSAL.test(e)),
-    `#1354 the authored thumb — an indicator disc binding size+radius, parenting the check/X — is NOT refused; the #864/#910 widening permits exactly this (errors: ${validateComponentDef(sc).errors.filter((e) => INDICATOR_REFUSAL.test(e)).join('; ') || 'none match'})`);
+  ok(!validateComponentDef(withThumbGlyphs).errors.some((e) => INDICATOR_REFUSAL.test(e)),
+    `#1354 a thumb with glyphs — an indicator disc binding size+radius, parenting the check/X — is NOT refused; the #864/#910 widening permits exactly this (errors: ${validateComponentDef(withThumbGlyphs).errors.filter((e) => INDICATOR_REFUSAL.test(e)).join('; ') || 'none match'})`);
   // (b) NON-EXEMPT still refuses — the ORIGINAL #864 case (an indicator box parenting a glyph while
   // binding NEITHER size nor radius, the SVG-wrapper shape whose fill is an incidental square) stays
   // refused BY NAME. A wrapper frame binds neither, so #864 is intact.
@@ -40957,10 +40962,9 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
 // roles (docs/34). The paint moves for Segmented control, Progress, Avatar, Skeleton and Banner, the switch inset, the
 // field padding and the slider ends are held in those components' own arms, updated in place.
 {
-  // Switch: the off track leaves the page ladder for the surface step `foreground.secondary`, and the off thumb's glyph,
-  // defined as the track's color, follows it.
-  ok(switchControl.tokens['off.fill'] === 'color.foreground.secondary' && switchControl.tokens['off.icon'] === 'color.foreground.secondary',
-    `#5185 switch: the off track and the off-thumb glyph bind color.foreground.secondary (off.fill ${switchControl.tokens['off.fill']}, off.icon ${switchControl.tokens['off.icon']})`);
+  // Switch: the off track leaves the page ladder for the surface step `foreground.secondary`.
+  ok(switchControl.tokens['off.fill'] === 'color.foreground.secondary',
+    `#5185 switch: the off track binds color.foreground.secondary (off.fill ${switchControl.tokens['off.fill']})`);
 
   // THE SHARED SELECTED FILL (owner, 2026-12-08; re-scoped here from slice A on 2026-12-09): a fixed ~10% engine
   // default for every brand, `TINT_NOMINAL.selected` 10, that does NOT follow the brand's `outlineWash` (the wash
@@ -41015,13 +41019,13 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     `#5185 tag: after the label sits only the check (a selected select tag) or the × slot (a dismissible tag) on all ${tagSet.length} members${trailOff.length ? ` — OFF: ${trailOff.slice(0, 3).join(' | ')}` : ''}`);
 }
 
-// ---- #1354 (owner, 2026-09-28): THE LIGHT OFF TRACK + THE `state icon` BOOLEAN ------------------------
+// ---- #1354 (owner, 2026-09-28): THE LIGHT OFF TRACK ------------------------
 //
 // The owner saw the Ref Legacy master theme's switch draw its off and on tracks as the same near-black: the off
 // track borrowed the neutral BUTTON fill, which `neutralEmphasis: 'strong'` darkens (#2D2C2C), beside a
 // brand-neutral on track (#34383D). Decided: the off track reads a light surface step the lever does not
-// move, keeps its dark hairline, and its thumb turns dark; and the thumb glyph becomes ONE Figma BOOLEAN,
-// `state icon`, default on, over both glyph parts. Every expectation below is a LITERAL (hexes and ratios
+// move, keeps its dark hairline, and its thumb turns dark. (The thumb glyph it also put behind a `state icon` boolean is gone
+// since #5564, which arms (5) and (6) hold.) Every expectation below is a LITERAL (hexes and ratios
 // measured once and written down) or a relation computed from RESOLVED hexes — never read back off the def
 // the check is about, so a rebind fails by name rather than agreeing with itself (docs/34).
 arm: {
@@ -41061,20 +41065,17 @@ arm: {
     if (!subtle || !strong) continue;
     const button = (t: Theme) => resolveAllModes(t).find((m) => m.mode === 'light')!.roles['interactive.neutral.fill.rest'].hex;
     ok(button(subtle) !== button(strong), `#1354 ${id}: the neutralEmphasis lever moves the neutral button fill (${button(subtle)} → ${button(strong)}) — the probe is live`);
-    for (const key of ['off.fill', 'off.border', 'off.indicator', 'off.icon'])
+    for (const key of ['off.fill', 'off.border', 'off.indicator'])
       ok(hexAt(subtle, 'light', key) === hexAt(strong, 'light', key),
         `#1354 ${id}: '${key}' does not move with neutralEmphasis (subtle ${hexAt(subtle, 'light', key)} vs strong ${hexAt(strong, 'light', key)})`);
   }
 
-  // (3) THE OFF THUMB IS DARK AND ITS GLYPH INK IS LIGHT, in the Ref Legacy master theme — the brand where the old
-  // thumb ink (`neutral.on-fill`) turned WHITE. Literals: thumb #0e0d0d on track #dcdbdb at 14.05:1, and the
-  // X in the track's own light ink. Leaving the thumb on `neutral.on-fill` paints it #ffffff and fails here.
-  const mThumb = hexAt(master, 'light', 'off.indicator'), mGlyph = hexAt(master, 'light', 'off.icon');
+  // (3) THE OFF THUMB IS DARK, in the Ref Legacy master theme — the brand where the old
+  // thumb ink (`neutral.on-fill`) turned WHITE. Literals: thumb #0e0d0d on track #dcdbdb at 14.05:1. Leaving the thumb on `neutral.on-fill` paints it #ffffff and fails here.
+  const mThumb = hexAt(master, 'light', 'off.indicator');
   ok(mThumb === '#0e0d0d' && luminance(hexToRgb(mThumb)) < luminance(hexToRgb(mOff)),
     `#1354 Ref Legacy master light: the off thumb is the dark #0e0d0d, darker than its track (thumb=${mThumb}, track=${mOff})`);
   ok(ratio(mThumb, mOff) === 15.99, `#1354 Ref Legacy master light: off thumb vs off track is 15.99:1 (got ${ratio(mThumb, mOff)}:1)`);
-  ok(mGlyph === '#e9e9e9' && luminance(hexToRgb(mGlyph)) > luminance(hexToRgb(mThumb)) && ratio(mGlyph, mThumb) === 15.99,
-    `#1354 Ref Legacy master light: the off glyph (the X) is the light #e9e9e9 on the dark thumb, 15.99:1 (glyph=${mGlyph}, thumb=${mThumb})`);
   ok(hexAt(prism3, 'light', 'off.indicator') === '#0d0d0e' && ratio(hexAt(prism3, 'light', 'off.indicator'), pOff) === 16,
     `#1354 prism3 light: off thumb #0d0d0e on the off track at 16:1 (got ${hexAt(prism3, 'light', 'off.indicator')}, ${ratio(hexAt(prism3, 'light', 'off.indicator'), pOff)}:1)`);
 
@@ -41094,13 +41095,11 @@ arm: {
       const need = (label: string, r: number) => { if (r < 3) misses.push(`${id} ${m.mode} ${label} ${r.toFixed(2)}:1`); };
       need('off border vs page', ratio(h('off.border'), page));
       need('off thumb vs off track', ratio(h('off.indicator'), h('off.fill')));
-      need('off glyph vs off thumb', ratio(h('off.icon'), h('off.indicator')));
       need('on track vs page', ratio(h('on.fill'), page));
       need('on thumb vs on track', ratio(h('on.indicator'), h('on.fill')));
-      need('on glyph vs on thumb', ratio(h('on.icon'), h('on.indicator')));
     }
   ok(rows >= 40 && misses.length === 0,
-    `#1354 / #1763 switch contrast: off border, off thumb, off glyph, on track, on thumb and on glyph clear 3:1 in all ${rows} brand×mode rows, dark included — misses: ${misses.join('; ') || 'none'}`);
+    `#1354 / #1763 switch contrast: off border, off thumb, on track and on thumb clear 3:1 in all ${rows} brand×mode rows, dark included — misses: ${misses.join('; ') || 'none'}`);
 
   // (4c) #5472 (owner, 2026-12-18): THE OFF STROKE AND THUMB RESPOND. Every expected binding is a literal typed here from
   // the decision; ACTUAL is the def and the resolved roles (docs/34). MUTATION: bind the stroke back to
@@ -41298,27 +41297,27 @@ arm: {
   ok(tierCells === Object.keys(TIER).length * 3 * 3 && tierWrong.length === 0,
     `#1773 the radio's checked dot, the checkbox's checked box and the switch's on track clear 3:1 on background.primary, .secondary and .tertiary in every mode, at the pinned literals (${tierCells} cells) — wrong: ${tierWrong.slice(0, 6).join('; ') || 'none'}${tierWrong.length > 6 ? ` (+${tierWrong.length - 6})` : ''}`);
 
-  // (4b) THE DISABLED GLYPH IS VISIBLE (#1764, owner-directed 2026-09-28). Disabled is contrast-exempt, so
-  // the bar is visibility, not legibility: the glyph ink must sit > 1.5:1 from the disabled thumb in every
-  // brand×mode row. Literals for the Ref Legacy master theme (#c1c1c0 on #6a6868, 3.07:1) and prism3 light
-  // (#c0c1c2 on #67696b, 3.06:1). Rebinding `disabled.icon.on-fill` to the thumb's `disabled.on-fill`
-  // puts the glyph at 1.00:1 and fails every arm here by name.
-  const disThumb = (t: Theme, mode: string) => hexAt(t, mode, 'disabled.indicator.on-fill');
-  const disGlyph = (t: Theme, mode: string) => hexAt(t, mode, 'disabled.icon.on-fill');
-  ok(disGlyph(master, 'light') === '#c1c1c0' && disThumb(master, 'light') === '#6a6868' && ratio(disGlyph(master, 'light'), disThumb(master, 'light')) === 3.07,
-    `#1764 Ref Legacy master light: the disabled glyph #c1c1c0 reads on the disabled thumb #6a6868 at 3.07:1 (glyph=${disGlyph(master, 'light')}, thumb=${disThumb(master, 'light')}, ${ratio(disGlyph(master, 'light'), disThumb(master, 'light'))}:1)`);
-  ok(disGlyph(prism3, 'light') === '#c0c1c2' && disThumb(prism3, 'light') === '#67696b' && ratio(disGlyph(prism3, 'light'), disThumb(prism3, 'light')) === 3.06,
-    `#1764 prism3 light: the disabled glyph #c0c1c2 reads on the disabled thumb #67696b at 3.06:1 (glyph=${disGlyph(prism3, 'light')}, thumb=${disThumb(prism3, 'light')}, ${ratio(disGlyph(prism3, 'light'), disThumb(prism3, 'light'))}:1)`);
+  // (4b) A DISABLED SWITCH SHOWS ITS STATE BY THUMB POSITION AND STROKE (owner, 2026-12-21, #5564). With no glyph those
+  // are the only cues left, so both are held, read off the projected members: at `disabled` the thumb sits at the start
+  // at off and the end at on, off draws a stroke and on draws none, and the thumb stays visible on the track (> 1.5:1;
+  // disabled is contrast-exempt, so the bar is visibility). MUTATION: drop the thumb's `positionWhen`, or bind a stroke
+  // at on, and this fails by name.
+  const disCue = figmaAnatomySet(sc).filter((p) => p.coord.state === 'disabled' && p.coord.status === 'default').map((p) => {
+    const r = p.root as unknown as { primaryAxisAlignItems?: string; paints?: { strokes?: string } };
+    return `${p.coord.selection}/${/size=(\w+)/.exec(planComponentName(p))?.[1]} ${r.primaryAxisAlignItems} ${r.paints?.strokes ?? 'no stroke'}`;
+  }).sort();
+  ok(JSON.stringify(disCue) === JSON.stringify(['off/medium MIN color/disabled/border', 'off/small MIN color/disabled/border', 'on/medium MAX no stroke', 'on/small MAX no stroke']),
+    `#5564 a disabled switch still tells off from on, by thumb position and stroke (${disCue.join('; ')})`);
   const disMisses: string[] = [];
   let disRows = 0;
   for (const { id, theme } of [...corpus(), { id: 'prism3', theme: prism3 }, { id: 'Ref Legacy master', theme: master }])
     for (const m of resolveAllModes(theme)) {
       disRows++;
-      const r = ratio(m.roles[role('disabled.icon.on-fill')]?.hex ?? '#808080', m.roles[role('disabled.indicator.on-fill')]?.hex ?? '#808080');
+      const r = ratio(m.roles[role('disabled.indicator.on-fill')]?.hex ?? '#808080', m.roles[role('disabled.fill')]?.hex ?? '#808080');
       if (!(r > 1.5)) disMisses.push(`${id} ${m.mode} ${r.toFixed(2)}:1`);
     }
   ok(disRows >= 40 && disMisses.length === 0,
-    `#1764 the disabled glyph sits > 1.5:1 from the disabled thumb in all ${disRows} brand×mode rows — misses: ${disMisses.join('; ') || 'none'}`);
+    `#5564 the disabled thumb sits > 1.5:1 from the disabled track in all ${disRows} brand×mode rows — misses: ${disMisses.join('; ') || 'none'}`);
 
   // (4c) #1626 / #1763 — EVERY `on-fill` MEASURED AGAINST EVERY FILL STATE IT SITS ON. The mode contract
   // gates `interactive.<c>.on-fill` (and its `inverse.` twin) against `fill.rest` only, so the four engaged
@@ -41440,40 +41439,32 @@ arm: {
     }
   }
 
-  // (5) THE FIGMA PLAN: one BOOLEAN `state icon`, default true, on the 24-member set; both glyph nodes
-  // carry it. Removing the boolean (or narrowing it to one glyph) fails here by name.
+  // (5) THE FIGMA PLAN DECLARES NO COMPONENT PROPERTY (#5564). The set held one, the BOOLEAN `state icon`.
   const set = figmaAnatomySet(sc);
   const props = planSetProperties(set);
-  ok(set.length === 40, `#1354 switch-control still projects 40 members (24 before #2751's status axis) — the state icon boolean does not multiply the set (got ${set.length})`);
-  ok(JSON.stringify(props) === JSON.stringify([{ name: 'state icon', type: 'BOOLEAN', default: true }]),
-    `#1354 switch-control's set declares exactly one property, the BOOLEAN 'state icon' defaulting to true (got ${JSON.stringify(props)})`);
+  ok(set.length === 40, `#1354 switch-control still projects 40 members (24 before #2751's status axis) (got ${set.length})`);
+  ok(props.length === 0, `#5564 switch-control's set declares no component property, so \`state icon\` is gone (got ${JSON.stringify(props)})`);
   type GNode = { name: string; visibleProp?: string; visible?: boolean; children: GNode[] };
   const glyphNodes = (n: GNode): GNode[] => [...(n.name === 'onGlyph' || n.name === 'offGlyph' ? [n] : []), ...n.children.flatMap(glyphNodes)];
-  const glyphs = set.flatMap((p) => glyphNodes(p.root as unknown as GNode));
-  const byName = (nm: string) => glyphs.filter((g) => g.name === nm);
-  ok(byName('onGlyph').length === 20 && byName('offGlyph').length === 20
-    && glyphs.every((g) => g.visibleProp === 'state icon' && (g.visible ?? true) === true),
-    `#1354 both glyph nodes (20 checks, 20 X's — one per member) carry visibleProp 'state icon', built visible (on=${byName('onGlyph').length}, off=${byName('offGlyph').length}, props=[${[...new Set(glyphs.map((g) => `${g.visibleProp}/${g.visible ?? true}`))].join(', ')}])`);
 
-  // (6) THE CODE DEFAULT matches the Figma default: `showStateLabel` is `true` on the atom AND on the Row
-  // that exposes it. A literal `true` — the owner's decision, not the boolean's `default` read back.
-  const codeDefault = (d: ComponentDef) => d.props?.find((p) => p.name === 'showStateLabel')?.default;
-  ok(codeDefault(sc) === true && codeDefault(switchRow) === true,
-    `#1354 showStateLabel defaults to true in code on switch-control and switch-row (atom=${codeDefault(sc)}, row=${codeDefault(switchRow)})`);
+  // (6) THE CODE PROP IS GONE from the atom and from the Row that exposed it (#5564). The name is a literal.
+  const withProp = [sc, switchRow].filter((d) => (d.props ?? []).some((p) => p.name === 'showStateLabel')).map((d) => d.id);
+  ok(withProp.length === 0, `#5564 neither switch-control nor switch-row declares \`showStateLabel\` (declared on: ${withProp.join(', ') || 'none'})`);
 
   // (7) THE LOOSENED REFUSAL, PINNED (docs/34). `figmaPropertyErrors` used to refuse ANY boolean on a
   // `presentWhen`-gated part. #1765 admitted a boolean over parts that PARTITION one axis; the #1743 merge
   // reconciled that with Tag's one-part variant gate into one rule: VARIANT gates only, DISJOINT across the
   // targeted parts (no member builds two nodes for the boolean), and at least one member building a node.
-  // Coverage is no longer required. The oracle is each refusal's own message; each arm drives the check over
+  // Coverage is no longer required. The subject is the switch as it was before #5564. The oracle is each refusal's own message; each arm drives the check over
   // a patched def, and the admitted arms are measured on the projection, not on the validator alone.
   const PRESENCE_REFUSAL = /also declares? presentWhen|both build at|no member the set keeps builds/;
   const OVERLAP_REFUSAL = /booleans\.showStateLabel → parts '.*' both build at .* the presence gates of the parts it targets must be disjoint/;
+  const old = switchWithThumbGlyphs(sc);
   const withBool = (part: string | readonly string[], parts?: Record<string, unknown>): ComponentDef =>
-    ({ ...sc, anatomy: { ...sc.anatomy!, parts: { ...sc.anatomy!.parts, ...(parts ?? {}) } },
-      figmaProperties: { ...sc.figmaProperties!, booleans: { showStateLabel: { part, default: true, figmaName: 'state icon' } } } } as ComponentDef);
-  ok(!figmaPropertyErrors(sc).some((e) => PRESENCE_REFUSAL.test(e)),
-    `#1354 the authored state icon boolean over the check and the X is NOT refused (errors: ${figmaPropertyErrors(sc).filter((e) => PRESENCE_REFUSAL.test(e)).join('; ') || 'none'})`);
+    ({ ...old, anatomy: { ...old.anatomy!, parts: { ...old.anatomy!.parts, ...(parts ?? {}) } },
+      figmaProperties: { ...old.figmaProperties!, booleans: { showStateLabel: { part, default: true, figmaName: 'state icon' } } } } as ComponentDef);
+  ok(!figmaPropertyErrors(old).some((e) => PRESENCE_REFUSAL.test(e)),
+    `#1354 one boolean over the check and the X is NOT refused (errors: ${figmaPropertyErrors(old).filter((e) => PRESENCE_REFUSAL.test(e)).join('; ') || 'none'})`);
   // An UNCOVERED value is now admitted: a boolean over the check alone leaves `selection=off` with no node, and
   // that member simply has nothing to toggle. Projected: the check at the 12 `on` members, nothing at the 12 `off`.
   const onlyOn = withBool('onGlyph');
@@ -41484,11 +41475,11 @@ arm: {
     && onlyOnGlyphs.filter((m) => m.sel === 'off').every((m) => m.g.length === 0)
     && onlyOnGlyphs.filter((m) => m.sel === 'on').length === 20 && onlyOnGlyphs.filter((m) => m.sel === 'off').length === 20,
     `#1743 a boolean over ONE presentWhen-gated glyph is admitted — the uncovered selection=off members carry no node and nothing to toggle (errors: ${figmaPropertyErrors(onlyOn).filter((e) => PRESENCE_REFUSAL.test(e)).join('; ') || 'none'})`);
-  ok(figmaPropertyErrors(withBool(['onGlyph', 'offGlyph'], { offGlyph: { ...sc.anatomy!.parts.offGlyph, presentWhen: { selection: ['on'] } } })).some((e) => OVERLAP_REFUSAL.test(e)),
+  ok(figmaPropertyErrors(withBool(['onGlyph', 'offGlyph'], { offGlyph: { ...old.anatomy!.parts.offGlyph, presentWhen: { selection: ['on'] } } })).some((e) => OVERLAP_REFUSAL.test(e)),
     '#1354 MUTATION: two gated glyphs both gated to `selection=on` are refused BY NAME — they overlap there, and the boolean would drive two nodes at one member');
-  ok(figmaPropertyErrors(withBool(['onGlyph', 'offGlyph'], { offGlyph: { ...sc.anatomy!.parts.offGlyph, presentWhen: undefined } })).some((e) => OVERLAP_REFUSAL.test(e)),
+  ok(figmaPropertyErrors(withBool(['onGlyph', 'offGlyph'], { offGlyph: { ...old.anatomy!.parts.offGlyph, presentWhen: undefined } })).some((e) => OVERLAP_REFUSAL.test(e)),
     '#1354 MUTATION: a gated glyph mixed with an ungated one is refused BY NAME — the ungated one builds at every member, so the two overlap at selection=on');
-  ok(figmaPropertyErrors(withBool(['onGlyph', 'offGlyph'], { offGlyph: { ...sc.anatomy!.parts.offGlyph, presentWhen: { selection: ['on', 'off'] } } })).some((e) => OVERLAP_REFUSAL.test(e)),
+  ok(figmaPropertyErrors(withBool(['onGlyph', 'offGlyph'], { offGlyph: { ...old.anatomy!.parts.offGlyph, presentWhen: { selection: ['on', 'off'] } } })).some((e) => OVERLAP_REFUSAL.test(e)),
     '#1354 MUTATION: two gated glyphs that BOTH exist at `selection=on` are refused BY NAME — the gates must be disjoint, so every member builds at most one node');
   // THE `when` REFUSAL. A `when`-gated part under a boolean is refused outright: `present()` returns early
   // for a boolean part with no `presentWhen`, so without this refusal an absolute focus ring (or an
@@ -47435,7 +47426,7 @@ arm: {
   const OWN_PARTS: Record<string, Claim[]> = {
     image: ['hold'],
     'field-label': ['row'], 'field-message': ['row', 'hold'], 'text-field': ['row', 'flip', 'hold'], textarea: ['row'],
-    'checkbox-group': ['row'], 'radio-group': ['row'], 'switch-control': ['row', 'hold'], select: ['row', 'flip', 'hold'],
+    'checkbox-group': ['row'], 'radio-group': ['row'], 'switch-control': ['row'], select: ['row', 'flip', 'hold'],
     badge: ['row'], 'tag-group': ['row'], list: ['row'], menu: ['row'],
   };
   const ownOff = Object.entries(OWN_PARTS).flatMap(([id, claims]) => {
@@ -47470,7 +47461,7 @@ arm: {
   // can lose the fixed glyph's `never` unseen (Select's chevron flipped to `mirrors` with the suite clean). Each fixed
   // glyph this PR reads as `never` is pinned on its own part, as #4113 pins Image's marker. Typed here, never derived.
   const FIXED_GLYPHS: Record<string, string[]> = {
-    select: ['chevronGlyph'], 'field-message': ['errorGlyph', 'warningGlyph', 'successGlyph'], 'switch-control': ['onGlyph', 'offGlyph'],
+    select: ['chevronGlyph'], 'field-message': ['errorGlyph', 'warningGlyph', 'successGlyph'],
   };
   const fixedOff = Object.entries(FIXED_GLYPHS).flatMap(([id, names]) => names
     .filter((n) => rtlById.get(id)?.anatomy?.parts[n]?.mirror !== 'never').map((n) => `${id}.${n}`));
@@ -51182,7 +51173,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const WANT: [string, string][] = [
     ['_accordion-indicator', 'icon/add'], ['_accordion-indicator', 'icon/subtract'],
     ['checkbox-control', 'icon/checkmark'], ['checkbox-control', 'icon/subtract'],
-    ['list-item', 'icon/checkmark'], ['search-field', 'icon/close'], ['switch-control', 'icon/checkmark'], ['tag', 'icon/checkmark'],
+    ['list-item', 'icon/checkmark'], ['search-field', 'icon/close'], ['tag', 'icon/checkmark'],
     ['counter', 'icon/add'], ['counter', 'icon/subtract'],
   ];
   for (const [id, target] of WANT) ok(got.get(target)?.has(id) === true, `#3076 ${id} instances ${target} under the map`);
@@ -51506,7 +51497,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     'status-danger': ['field-message', 'step-item'],
     'status-info-solid': ['banner'], 'status-success-solid': ['banner'], 'status-warning-solid': ['banner'], 'status-danger-solid': ['banner'],
     clear: ['search-field'],
-    close: ['banner', 'dialog', 'popover', 'switch-control', 'tag', 'toast'],
+    close: ['banner', 'dialog', 'popover', 'tag', 'toast'],
     minus: ['_accordion-indicator', 'checkbox-control', 'counter'],
     'more-horizontal': ['breadcrumb-item', 'pagination-item'],
     edit: [],
@@ -51527,7 +51518,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   }
   ok(!Object.keys(slotsDoc.slots ?? {}).some((k) => k.startsWith('icon.') || k.startsWith('provider-logo.') || k.startsWith('progress.')),
     '#5123 step 4: icon-slots.json lists no slot for the icon set itself, a provider logo or a component-owned glyph');
-  // Every slot, with its kind, typed (#5173 review S1): 31 drawn, 7 nested, 28 slots, 66 in all. A sample would let one
+  // Every slot, with its kind, typed (#5173 review S1): 29 drawn, 7 nested, 28 slots, 64 in all. A sample would let one
   // slot go missing; a count alone would pass a swap of one key for another, so the whole set is compared by key.
   const DRAWN = ['_accordion-indicator.chevronDownGlyph', '_accordion-indicator.chevronUpGlyph', '_accordion-indicator.minusGlyph', '_accordion-indicator.plusGlyph',
     '_breadcrumb-separator.chevronGlyph', '_breadcrumb-separator.slashGlyph', 'avatar.organizationGlyph', 'avatar.personGlyph',
@@ -51535,7 +51526,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     'checkbox-control.checkGlyph', 'checkbox-control.dashGlyph', 'field-message.errorGlyph', 'field-message.successGlyph', 'field-message.warningGlyph',
     'menu-item.checkGlyph', 'menu-item.chevronGlyph', 'nav-item.collapsedGlyph', 'nav-item.expandedGlyph',
     'pagination-item.gapGlyph', 'pagination-item.nextGlyph', 'pagination-item.previousGlyph', 'select.chevronGlyph',
-    'step-item.checkGlyph', 'step-item.errorGlyph', 'switch-control.offGlyph', 'switch-control.onGlyph',
+    'step-item.checkGlyph', 'step-item.errorGlyph',
     'tag.checkGlyph', 'tag.closeGlyph', 'textarea.gripGlyph', 'toast.successGlyph'];
   const NESTED = ['banner.close', 'breadcrumb-item.overflow', 'counter.decrement', 'counter.increment', 'dialog.close', 'popover.close', 'toast.close'];
   const HOLDS = ['button-destructive.leadingVisual', 'button-destructive.trailingVisual', 'button-neutral.leadingVisual', 'button-neutral.trailingVisual',
@@ -51549,8 +51540,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const gotSlots: Record<string, { kind?: string }> = slotsDoc.slots ?? {};
   const slotsMissing = Object.keys(ALL_SLOTS).filter((k) => !(k in gotSlots)), slotsExtra = Object.keys(gotSlots).filter((k) => !(k in ALL_SLOTS));
   const slotsKind = Object.keys(ALL_SLOTS).filter((k) => k in gotSlots && gotSlots[k]!.kind !== ALL_SLOTS[k]).map((k) => `${k}: ${gotSlots[k]!.kind}, not ${ALL_SLOTS[k]}`);
-  ok(Object.keys(ALL_SLOTS).length === 66 && Object.keys(gotSlots).length === 66 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
-    `#5123 step 4: icon-slots.json lists exactly the 66 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
+  ok(Object.keys(ALL_SLOTS).length === 64 && Object.keys(gotSlots).length === 64 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
+    `#5123 step 4: icon-slots.json lists exactly the 64 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
 
   // THE COVERAGE REPORT. A brand that draws close and status-info, and maps plus to its own add.
   const ART = 'M4 4h16v16H4z', ART2 = 'M6 6h12v12H6z';
