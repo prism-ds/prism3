@@ -77,7 +77,21 @@ ok(bundle.length > 100_000, `the deployed bundle is a real bundle (${bundle.leng
     all.length ? `${all.length} occurrence(s); first …${bundle.slice(Math.max(0, all[0] - 120), all[0] + 40).replace(/\s+/g, ' ')}…` : '');
 }
 
-const EXPECTED = MARKERS.length + 5 + 3; // + the three /docs files (#2637, #2662)
+// #5565 S1: the plugin-only views never reach the web page. `commit.isFigma` is a run-time flag esbuild cannot prune, so
+// the lends and mounts that reach these modules are gated on the `PRISM3_HOST` define (`main.ts`, `shell/frame.ts`), and
+// the web build drops each module whole (about 43 KB gzip). The oracle is the source map's `sources`, the files esbuild
+// kept, against three paths typed here; each path must still exist, so a rename fails here, not as a clean bundle.
+const PLUGIN_ONLY = ['src/shell/update-file.ts', 'src/shell/collisions.ts', 'src/shell/documentation.ts'];
+{
+  const mapFile = join(HERE, 'public/dist/main.js.map');
+  const kept: string[] = existsSync(mapFile) ? (JSON.parse(readFileSync(mapFile, 'utf8')).sources as string[]) : [];
+  for (const f of PLUGIN_ONLY) {
+    ok(existsSync(join(HERE, f)), `${f} still exists (so its absence from the web bundle is not vacuous)`);
+    ok(kept.length > 0 && !kept.some((k) => k.endsWith(f)), `the deployed bundle (build-site.mjs) carries no ${f}, a plugin-only view`);
+  }
+}
+
+const EXPECTED = MARKERS.length + 5 + 3 + PLUGIN_ONLY.length * 2; // + the three /docs files (#2637, #2662), + the plugin-only views (#5565)
 if (executed !== EXPECTED) { failed++; console.error(`  ✗ ran ${executed} checks, expected ${EXPECTED}`); }
 console.log(failed ? `\n${failed} of ${executed} failed` : `\nprod bundle: ${executed}/${executed} pass`);
 process.exit(failed ? 1 : 0);
