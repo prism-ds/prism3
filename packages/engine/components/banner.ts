@@ -323,7 +323,7 @@ export const banner: ComponentDef = {
         class: 'hit-target',
         disposition: 'unsupported',
         description:
-          'the close target — the small flush FlushIconButton is a 20px glyph; its hit area extends to at least 44×44px in code, as FlushIconButton\'s does. Toward the content column it stops at the midpoint of the gap between them (6px from the glyph at comfortable, 4 at compact), so it never overlaps the link\'s or the action\'s area, and leans outward over the banner\'s padding for the rest of its width: 2px past the banner\'s end edge at comfortable, 8 at compact, and inside it at spacious (owner decision C1, #5047). A 44 centered on the glyph would reach 4px into the content column at compact. The dismiss\'s 24px target circle touches no other target (2.5.8).',
+          'the close target — the small flush FlushIconButton is a 20px glyph; its hit area extends to at least 44×44px in code, as FlushIconButton\'s does. Toward the content column it stops at the midpoint of the gap between them (6px from the glyph at comfortable, 4 at compact), so it never overlaps the link\'s or the action\'s area, and leans outward over the banner\'s padding for the rest of its width: 2px past the banner\'s end edge at comfortable, 8 at compact, and inside it at spacious (owner decision C1, #5047). On a full-bleed banner the end edge is the page\'s edge, so there the area stops at the banner\'s end edge instead: 42×44px at comfortable, 36×44px at compact and 44×44px at spacious (owner decision, 2026-12-21). A 44 centered on the glyph would reach 4px into the content column at compact. The dismiss\'s 24px target circle touches no other target (2.5.8).',
       },
       {
         class: 'hit-target',
@@ -435,7 +435,7 @@ export const banner: ComponentDef = {
       '1.4.11 Non-text Contrast (the edge clears 3:1 against the page and the glyph 3:1 against the fill, measured in every mode of the example brands)',
       '2.4.3 Focus Order (the action or the link is in the tab order, and a dismiss moves focus to a surviving element)',
       '2.4.4 Link Purpose (In Context) (the inline link sits in the sentence that gives it its purpose)',
-      '2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area)',
+      '2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area, which on a full-bleed banner stops at the banner\'s end edge: 42 wide at the default density, 36 at compact)',
       '2.2.1 Timing Adjustable (the reason errors go in a banner, which stays, rather than a toast, which goes away)',
     ],
     keyboard: 'The action or the inline link, then the close button, are ordinary Tab stops in reading order. The banner itself takes no focus.',

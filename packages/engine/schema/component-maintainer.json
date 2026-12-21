@@ -5412,7 +5412,7 @@
         {
           "class": "runtime-behavior",
           "disposition": "REFUSED",
-          "description": "the close button — `aria-label=\"Dismiss\"`. A small FlushIconButton is the bare 20px glyph; its hit area is extended to 44×44px in code, as FlushIconButton records. Toward the action it stops at the midpoint of the 4px gap between them, 2px from the glyph, and leans outward for the rest of its width: 14px past the card's end edge at comfortable, 16 at compact and 10 at spacious (owner decision C1, #5047). A 44 centered on the glyph would reach 8px into the action's box."
+          "description": "the close button — `aria-label=\"Dismiss\"`. A small FlushIconButton is the bare 20px glyph; its hit area is extended to 44×44px in code, as FlushIconButton records. Toward the action it stops at the midpoint of the 4px gap between them, 2px from the glyph, and leans outward for the rest of its width: 14px past the card's end edge at comfortable, 16 at compact and 10 at spacious (owner decision C1, #5047). It keeps its 44 height too, centered on the glyph: inside the card at comfortable and spacious, and 2px past the card above and below at compact, where the card is 40 tall. Only the action's area is held inside the card. A 44 centered on the glyph would reach 8px into the action's box."
         },
         {
           "class": "hit-target",
@@ -6578,7 +6578,7 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
-          "description": "the close target — the small flush FlushIconButton is a 20px glyph; its hit area extends to at least 44×44px in code, as FlushIconButton's does. Toward the content column it stops at the midpoint of the gap between them (6px from the glyph at comfortable, 4 at compact), so it never overlaps the link's or the action's area, and leans outward over the banner's padding for the rest of its width: 2px past the banner's end edge at comfortable, 8 at compact, and inside it at spacious (owner decision C1, #5047). A 44 centered on the glyph would reach 4px into the content column at compact. The dismiss's 24px target circle touches no other target (2.5.8)."
+          "description": "the close target — the small flush FlushIconButton is a 20px glyph; its hit area extends to at least 44×44px in code, as FlushIconButton's does. Toward the content column it stops at the midpoint of the gap between them (6px from the glyph at comfortable, 4 at compact), so it never overlaps the link's or the action's area, and leans outward over the banner's padding for the rest of its width: 2px past the banner's end edge at comfortable, 8 at compact, and inside it at spacious (owner decision C1, #5047). On a full-bleed banner the end edge is the page's edge, so there the area stops at the banner's end edge instead: 42×44px at comfortable, 36×44px at compact and 44×44px at spacious (owner decision, 2026-12-21). A 44 centered on the glyph would reach 4px into the content column at compact. The dismiss's 24px target circle touches no other target (2.5.8)."
         },
         {
           "class": "hit-target",

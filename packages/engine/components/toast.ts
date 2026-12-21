@@ -248,7 +248,7 @@ export const toast: ComponentDef = {
         class: 'runtime-behavior',
         disposition: 'refused',
         description:
-          'the close button — `aria-label="Dismiss"`. A small FlushIconButton is the bare 20px glyph; its hit area is extended to 44×44px in code, as FlushIconButton records. Toward the action it stops at the midpoint of the 4px gap between them, 2px from the glyph, and leans outward for the rest of its width: 14px past the card\'s end edge at comfortable, 16 at compact and 10 at spacious (owner decision C1, #5047). A 44 centered on the glyph would reach 8px into the action\'s box.',
+          'the close button — `aria-label="Dismiss"`. A small FlushIconButton is the bare 20px glyph; its hit area is extended to 44×44px in code, as FlushIconButton records. Toward the action it stops at the midpoint of the 4px gap between them, 2px from the glyph, and leans outward for the rest of its width: 14px past the card\'s end edge at comfortable, 16 at compact and 10 at spacious (owner decision C1, #5047). It keeps its 44 height too, centered on the glyph: inside the card at comfortable and spacious, and 2px past the card above and below at compact, where the card is 40 tall. Only the action\'s area is held inside the card. A 44 centered on the glyph would reach 8px into the action\'s box.',
       },
       {
         class: 'hit-target',

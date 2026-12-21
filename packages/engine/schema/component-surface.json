@@ -780,7 +780,7 @@
     },
     "toast": {
       "members": 2,
-      "sha256": "47303a7c8d642d544a790d71c7ed3076fb4441f2e64e8f2cb6f111056295e81b",
+      "sha256": "00d4ab2a59b409cc96f2c19bb87a36ea7f9e549b4a085e82ad51d816c58b7f01",
       "properties": [
         "action:BOOLEAN",
         "close:BOOLEAN",
@@ -890,7 +890,7 @@
     },
     "banner": {
       "members": 10,
-      "sha256": "fcff24cb075b141e5cc506c8b6bd32739bca90d0d124e20ccece5c605dae0a04",
+      "sha256": "3c3202945b87a9b8eefe8f27dd014b80884c49c2fe74e9acf742c63e6e9c8cb1",
       "properties": [
         "actions:BOOLEAN",
         "body:BOOLEAN",
