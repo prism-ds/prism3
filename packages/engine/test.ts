@@ -15762,7 +15762,7 @@ arm: {
     ['divider separator (decorative=false)', divider, 'separator.rule.border', 'color.border.tertiary'],
     // #3382: the default strength, bold, keeps the decorative rung the divider always painted.
     ['divider decorative default', divider, 'bold.border', 'color.border.secondary'],
-    ['tab hover bar', tab, 'unselected.fill.hover', 'color.border.secondary'],
+    ['tab hover bar', tab, 'unselected.border.hover', 'color.border.secondary'],
   ];
   const wrongBind = BIND_2569.filter(([, def, k, want]) => tokOf(def, k) !== want).map(([what, def, k, want]) => `${what}: ${k} → ${tokOf(def, k) ?? 'unbound'} (want ${want})`);
   ok(wrongBind.length === 0,
@@ -22311,7 +22311,7 @@ arm: {
         tabMembers.find((m) => m.coord.selection === selection && (m.size ?? m.coord.size) === size && m.coord.state === state);
 
       // (1) THE BAR — geometry and color per selection and state (Q178.1 A, Q178.2 B). One 2px box, `indicator`,
-      // at every member; its fill is the selected primary bar, the unselected neutral hover bar, or nothing.
+      // at every member; its stroke (#5564 T1) is the selected primary bar, the unselected neutral hover bar, or nothing.
       const BAR: Record<string, Record<string, string | undefined>> = {
         // #3346 (owner Q1 revised A): the selected bar is the selection mark, `interactive.primary.indicator`.
         selected: { rest: 'color/interactive/primary/indicator/rest', hover: 'color/interactive/primary/indicator/hover', pressed: 'color/interactive/primary/indicator/pressed', 'focus-visible': 'color/interactive/primary/indicator/rest', disabled: 'color/disabled/border' },
@@ -22325,9 +22325,9 @@ arm: {
       for (const selection of ['unselected', 'selected']) for (const size of SIZES) for (const state of STATES5) {
         const m = memberOf(selection, size, state);
         const bar = m && findIn(m.root, 'indicator');
-        const fill = bar?.paints?.fills;
-        if (!bar || bar.bound?.height !== 'border-width/thick' || fill !== BAR[selection][state])
-          barOff.push(`${selection}/${size}/${state}: ${bar ? `height ${String(bar.bound?.height)}, fill ${String(fill)}` : 'no indicator'} (want border-width/thick, ${String(BAR[selection][state])})`);
+        const stroke = bar?.paints?.strokes;
+        if (!bar || bar.bound?.height !== 'border-width/thick' || stroke !== BAR[selection][state])
+          barOff.push(`${selection}/${size}/${state}: ${bar ? `height ${String(bar.bound?.height)}, stroke ${String(stroke)}` : 'no indicator'} (want border-width/thick, ${String(BAR[selection][state])})`);
         const ink = m && findIn(m.root, 'label')?.paints?.fills;
         if (ink !== LABEL[selection][state]) labelOff.push(`${selection}/${size}/${state}: ${String(ink)} (want ${LABEL[selection][state]})`);
       }
@@ -22355,8 +22355,8 @@ arm: {
       // cells are literals. Four brands × four modes, stated, so a missing export fails here.
       const BAR_BRANDS = ['aurora', 'ref-legacy', 'prism3', 'ref-standard'];
       const BAR_MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
-      const hoverBar = findIn(memberOf('unselected', 'medium', 'hover')!.root, 'indicator')?.paints?.fills;
-      const selectedBar = findIn(memberOf('selected', 'medium', 'rest')!.root, 'indicator')?.paints?.fills;
+      const hoverBar = findIn(memberOf('unselected', 'medium', 'hover')!.root, 'indicator')?.paints?.strokes;
+      const selectedBar = findIn(memberOf('selected', 'medium', 'rest')!.root, 'indicator')?.paints?.strokes;
       const toRgb = (c: { r: number; g: number; b: number }): RGB => ({ r: c.r * 255, g: c.g * 255, b: c.b * 255 });
       const cells: { cell: string; ratio: number; selected: number }[] = [];
       const barMissing: string[] = [];
@@ -22435,7 +22435,7 @@ arm: {
           if (n?.visibleProp !== undefined || n?.visible === false) bad.push(`${t} visibleProp ${String(n?.visibleProp)}, visible ${String(n?.visible)}`);
         });
         const base = findIn(m.root, 'baseline');
-        if (base?.paints?.fills !== 'color/border/primary' || base?.bound?.height !== 'border-width/hairline') bad.push(`baseline ${JSON.stringify(base?.paints)} ${JSON.stringify(base?.bound)}`);
+        if (base?.paints?.strokes !== 'color/border/primary' || base?.bound?.height !== 'border-width/hairline') bad.push(`baseline ${JSON.stringify(base?.paints)} ${JSON.stringify(base?.bound)}`);
         return bad.length ? [`${planComponentName(m)}: ${bad.join('; ')}`] : [];
       });
       // 6 since #2518 (owner decision Q222 A): size 3 × alignment 2 (start, center).
@@ -48729,8 +48729,8 @@ arm: {
   ok(linkInks.size === 14 && linkCells.length === 16 * 14 && linkMiss.length === 0 && linkLow.length === 0,
     `#2715 link contrast: the 14 link inks (interactive: 4 states × 2 surfaces; neutral: 3 inks × 2 surfaces, #4981) each clear 4.5:1 on their ground in all 16 brand × mode cells (${linkCells.length} measured, neutral lowest ${neutralLo.toFixed(2)}, ${linkLow.length} under — ${linkLow.slice(0, 3).join('; ') || 'none'}${linkMiss.length ? `; missing ${linkMiss.slice(0, 2).join(', ')}` : ''})`);
 
-  // TABS (#2416, owner decisions Q177, Q178, Q226). (4) The list paints one thing, the baseline: a fill of the
-  // decorative hairline border (color/border/primary), no stroke. The container, the row of tabs and every other
+  // TABS (#2416, owner decisions Q177, Q178, Q226). (4) The list paints one thing, the baseline: a stroke of the
+  // decorative hairline border (color/border/primary), no fill (#5564 T1). The container, the row of tabs and every other
   // Tabs-owned node paint nothing; the tabs nested in it paint themselves.
   const tabs = componentDefs.find((d) => d.id === 'tabs')!;
   const tabsMembers = figmaAnatomySet(tabs, {});
@@ -48738,14 +48738,38 @@ arm: {
   for (const m of tabsMembers) {
     const painted: string[] = [];
     walk(m.root as PN, (n) => { if (!n.nestTarget && Object.keys(n.paints ?? {}).length) painted.push(`${n.name} ${JSON.stringify(n.paints)}`); });
-    if (JSON.stringify(painted) !== JSON.stringify(['baseline {"fills":"color/border/primary"}'])) tabsOff.push(`${planComponentName(m)}: ${painted.join(', ') || 'nothing'}`);
+    if (JSON.stringify(painted) !== JSON.stringify(['baseline {"strokes":"color/border/primary"}'])) tabsOff.push(`${planComponentName(m)}: ${painted.join(', ') || 'nothing'}`);
   }
   ok(tabsMembers.length === 6 && tabsOff.length === 0,
-    `#2715 tabs paint: on all 6 members the only node Tabs paints is the baseline, filled color/border/primary with no stroke (${tabsMembers.length} members, ${tabsOff.length} off — ${tabsOff[0] ?? 'none'})`);
+    `#2715 tabs paint: on all 6 members the only node Tabs paints is the baseline, stroked color/border/primary with no fill (${tabsMembers.length} members, ${tabsOff.length} off — ${tabsOff[0] ?? 'none'})`);
+  // (4b) #5564 T1 — THE LINES ARE BOTTOM STROKES THAT FILL THEIR BOX. On every member of both sets the line's bottom
+  // weight is the width its box's height binds, and the other three sides are 0, so the stroke covers the box the fill
+  // covered. The bar's paint per coordinate is the owner's table on #5564, typed here. Mutation: put the bar back on
+  // `paintSlots: ['fill']` with `fill` keys, or bind its top side to the bar's width → `#5564 tab lines`.
+  const lineOff: string[] = [];
+  const line = (name: string, n: PN | undefined, w: string, stroke: string | undefined): void => {
+    const got = JSON.stringify([n?.bound?.height, n?.bound?.strokeTopWeight, n?.bound?.strokeRightWeight, n?.bound?.strokeBottomWeight, n?.bound?.strokeLeftWeight, n?.paints ?? {}]);
+    const none = 'border-width/none';
+    const want = JSON.stringify([w, none, none, w, none, stroke ? { strokes: stroke } : {}]);
+    if (got !== want) lineOff.push(`${name}: ${got} (want ${want})`);
+  };
+  for (const m of tabsMembers) line(planComponentName(m), findIn(m.root as PN, 'baseline'), 'border-width/hairline', 'color/border/primary');
+  const tabMembers = figmaAnatomySet(componentDefs.find((d) => d.id === 'tab-item')!, {});
+  const SEL = (st: string) => `color/interactive/primary/indicator/${st}`;
+  const BARS: Record<string, string | undefined> = {
+    'selected rest': SEL('rest'), 'selected hover': SEL('hover'), 'selected pressed': SEL('pressed'), 'selected focus-visible': SEL('rest'), 'selected disabled': 'color/disabled/border',
+    'unselected hover': 'color/border/secondary', 'unselected pressed': 'color/border/secondary',
+  };
+  for (const m of tabMembers) {
+    const c = m.coord as Record<string, string>;
+    line(planComponentName(m), findIn(m.root as PN, 'indicator'), 'border-width/thick', BARS[`${c.selection} ${c.state}`]);
+  }
+  ok(tabsMembers.length === 6 && tabMembers.length === 30 && lineOff.length === 0,
+    `#5564 tab lines: the baseline (6 members) and the bar (30) are each a bottom stroke as thick as their box, none on the other sides, no fill, in the owner's roles (${lineOff.length} off — ${lineOff.slice(0, 2).join('; ') || 'none'})`);
   // (5) MEASURED: the baseline is the faint line and the selected bar reads above it. Against the page, the selected
   // bar (color/interactive/primary/indicator/rest, Q226 A, #3346) measures higher contrast than the baseline in every cell, so
   // the underline is never lost in the line it sits on. The baseline's variable is read off the plan, the bar's typed.
-  const baseVar = findIn(tabsMembers[0].root as PN, 'baseline')?.paints?.fills;
+  const baseVar = findIn(tabsMembers[0].root as PN, 'baseline')?.paints?.strokes;
   const BAR = 'color/interactive/primary/indicator/rest';
   const tabsCells: { cell: string; base: number; bar: number }[] = [];
   const tabsMiss: string[] = [];
@@ -49186,7 +49210,7 @@ arm: {
   // (4) THE FIVE MARKS BIND THE INDICATOR (Q1 revised A, E1 A), each key a literal. MUTATION: put any of them back on
   // `interactive.*.border.*` and this arm fails by name.
   const MARKS: [string, string, string][] = [
-    ...STATES3.map((st, i) => ['tab-item', ['selected.fill', 'selected.fill.hover', 'selected.fill.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
+    ...STATES3.map((st, i) => ['tab-item', ['selected.border', 'selected.border.hover', 'selected.border.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['radio-control', ['checked.border', 'checked.border.hover', 'checked.border.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['tag', ['selected.border', 'selected.border.hover', 'selected.border.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['switch-control', ['off.indicator', 'off.indicator.hover', 'off.indicator.pressed'][i], `color.interactive.neutral.indicator.${st}`] as [string, string, string]),

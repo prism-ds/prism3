@@ -3932,6 +3932,7 @@
         "contested": [],
         "unverified": [],
         "evolution": [
+          "2026-12 (#5564, owner decision T1): the bar is drawn as a 2px stroke on the bottom side of its box, inside, where it was a filled box. Same roles, same thickness, same place: a border role paints a stroke, never a fill.",
           "2026-11 (#3346): the selected bar binds `interactive.primary.indicator.*`, the selection mark, which matches the label's color, so a brand's outline-edge setting never reaches it. The hover preview stays on `border.secondary` by decision (Q2 A), and pressed on an unselected tab shows the same bar as hover, with only the label ink stepping (Q3 A); both were held as contested items.",
           "2026-10-10 (Q225 A, Q226 A): the selected label in the emphasis weight and the unselected in the default weight, with every tab held at its bold width by a hidden bold copy of the label, so selecting still never moves the neighbors. Revises Q178.1 A's one weight; its goal stands.",
           "2026-10-09 (#2416): owner decisions Q177 (the nested Tab + Tabs shape, line tabs only, its own page), Q178.1 A (primary label plus a 2px primary bar on a 1px border.primary baseline, one weight), Q178.2 B (no hover wash; a 2px neutral bar previews the selected bar), Q179 A (names Tab and Tabs, S/M/L, the count as a nested Badge, automatic activation). The hover bar's role, border.secondary, was the build PR's technical pick: contracted at 3:1 against the page when picked (#1745), and a decorative ~2:1 rung since #2569 (owner Q259 C), which the bar keeps: a pointer-only preview reads lighter than the selected bar."
@@ -4033,6 +4034,7 @@
         "contested": [],
         "unverified": [],
         "evolution": [
+          "2026-12 (#5564, owner decision T1): the baseline is drawn as a 1px stroke on the bottom side of its box, inside, where it was a filled box. Same role, same thickness, same place.",
           "2026-10-10 (#2518): owner decision Q222 A, a centered alignment beside start. Centered tabs hug their labels and sit centered in a bar that spans its placement; the baseline spans the full width. The Figma member is built 480 wide (DRAFT).",
           "2026-10-09 (#2416): owner decisions Q177 (Tab nested in Tabs, the radio-group pattern for a variable child count; line tabs only; its own page), Q178 (primary label and 2px primary bar on the 1px border.primary baseline; no hover wash) and Q179 A (names, sizes, the count badge, six tabs at most with three shown, automatic activation, vertical and overflow code-only)."
         ],

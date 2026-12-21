@@ -3652,6 +3652,8 @@ export const STROKE_OUTSIDE_LAYOUT: Readonly<Record<string, string>> = {
   'divider/rule': 'a line drawn as a stroke on a frame its row stretches, with no auto layout',
   "divider/leadingRule": "the rule before a labeled divider's text, drawn as divider/rule is",
   "divider/trailingRule": "the rule after a labeled divider's text, drawn as divider/rule is",
+  'tab-item/indicator': "the tab's bar, a line drawn as a bottom stroke on a box pinned across the tab's foot, with no auto layout",
+  'tabs/baseline': "the list's line, drawn as tab-item/indicator is, pinned across the list's foot",
 };
 
 export const figmaAnatomySet = (def: ComponentDef, opts: { swapTarget?: string } = {}): AnatomyPlan[] =>

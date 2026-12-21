@@ -8746,6 +8746,61 @@ section('ambiguous icon — an icon slot whose target two components share keeps
     `ambiguous icon/named: the ambiguity is named once per member, saying the instance was left as it is (${named.length}; ${named[0] ?? ''})`);
 }
 
+section('tab lines — a Tab and a Tabs built with filled lines take the strokes in place (#5564)');
+{
+  // The published sets drew the bar and the baseline as filled boxes. The old plans are today's with that one shape put
+  // back (the stroke's variable on the fill, no side weights), built by the executor, then updated to today's. Read off
+  // the shim's nodes. The bar's roles are typed from the owner's table on #5564. No `EXECUTOR_REVISION` bump: the plan
+  // moved, so the dry run finds the members by itself. Mutation: `claimDefaults`' `set('fills', [])` dropped → `/fill
+  // cleared`; Tab's `strokeEdges` bottom moved to its top → `/stroke written`.
+  const NONE = 'border-width/none';
+  const LINES: { id: string; part: string; count: number; width: string; role: (name: string) => string | undefined }[] = [
+    { id: 'tabs', part: 'baseline', count: 6, width: 'border-width/hairline', role: () => 'color/border/primary' },
+    { id: 'tab-item', part: 'indicator', count: 30, width: 'border-width/thick', role: (name) => {
+      const st = /state=([\w-]+)/.exec(name)![1];
+      if (name.includes('selection=unselected')) return st === 'hover' || st === 'pressed' ? 'color/border/secondary' : undefined;
+      return st === 'disabled' ? 'color/disabled/border' : `color/interactive/primary/indicator/${st === 'focus-visible' ? 'rest' : st}`;
+    } },
+  ];
+  for (const { id, part, count, width, role } of LINES) {
+    const next = plansOf(id);
+    const old = next.map((p) => {
+      const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+      const n = planChild(q.root, part) as PlanNode & { paints?: Record<string, string> };
+      for (const k of ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight']) delete (n.bound as Record<string, string>)[k];
+      if (n.paints?.strokes) { n.paints.fills = n.paints.strokes; delete n.paints.strokes; }
+      return q;
+    });
+    const w = await world(id, old, { extraVars: [NONE] });
+    const nameOf = new Map<string, string>();
+    for (const v of await w.api.variables.getLocalVariablesAsync() as { id: string; name: string }[]) nameOf.set(v.id, v.name);
+    const reads = (varId: string | undefined, want: string | undefined): boolean => (want === undefined ? varId === undefined : varId !== undefined && (nameOf.get(varId) === want || !!nameOf.get(varId)?.endsWith(`/${want}`)));
+    const paints = (n: Node, k: 'fills' | 'strokes') => (n[k] as { boundVariables?: { color?: { id: string } } }[] | undefined) ?? [];
+    const before = identityOf(w.set());
+    const filled = membersOf(w.set()).filter((m) => paints(childNamed(m, part), 'fills').length === 1 && reads(paints(childNamed(m, part), 'fills')[0].boundVariables?.color?.id, role(String(m.name))) && !paints(childNamed(m, part), 'strokes').length).length;
+    const wantFilled = next.filter((p) => (planChild(p.root, part) as { paints?: { strokes?: string } }).paints?.strokes).length;
+    ok(before.members.size === count && filled === wantFilled && filled === (id === 'tabs' ? 6 : 21),
+      `premise: ${id} is built in ${count} members, its ${part} a filled box on ${filled}`);
+    const { pre, res } = await confirm(w, [{ def: id, plans: next }]);
+    const o = res.outcomes[0];
+    ok(pre.sets[0].counts.update === count && applyVerdict(res).ok && !o.misses.length && !o.content.length,
+      `tab lines/${id} update: all ${count} members read out of date and update in place with nothing missed (${JSON.stringify(pre.sets[0].counts)}; ${[...o.misses, ...o.content][0] ?? 'clean'})`);
+    const after = identityOf(w.set());
+    const moved = [...before.members].filter(([name, b]) => { const a = after.members.get(name); return !a || a.key !== b.key || a.id !== b.id || JSON.stringify([...a.kids]) !== JSON.stringify([...b.kids]); });
+    ok(after.members.size === count && moved.length === 0, `tab lines/${id} kept: every member and layer keeps its id, the ${part} among them (${moved.length} moved)`);
+    const stillFilled = membersOf(w.set()).filter((m) => paints(childNamed(m, part), 'fills').length);
+    ok(stillFilled.length === 0, `tab lines/${id} fill cleared: no ${part} keeps its old fill (${stillFilled.length} do)`);
+    const off = membersOf(w.set()).filter((m) => {
+      const n = childNamed(m, part), b = n.boundVariables as Record<string, { id: string }>, s = paints(n, 'strokes'), want = role(String(m.name));
+      return !(s.length === (want ? 1 : 0) && reads(s[0]?.boundVariables?.color?.id, want) && n.strokeAlign === 'INSIDE'
+        && reads(b.strokeBottomWeight?.id, width) && reads(b.height?.id, width) && (['strokeTopWeight', 'strokeRightWeight', 'strokeLeftWeight'] as const).every((k) => reads(b[k]?.id, NONE)));
+    });
+    ok(off.length === 0, `tab lines/${id} stroke written: every ${part} is an inside bottom stroke as thick as its box, in its role, with none on the other sides (${off.length} off — ${off.slice(0, 2).map((m) => m.name).join('; ') || 'none'})`);
+    const post = (await previewUpdate(w.host, [{ def: id, plans: next }])).sets[0];
+    ok(post.counts.current === count, `tab lines/${id} settled: the next dry run reads every member current (${JSON.stringify(post.counts)})`);
+  }
+}
+
 void STYLE_FONT; void BASELINE_KEY;
 console.log(`\n${failed ? `❌ ${failed} FAILED` : '✓ all passed'} — ${executed} assertions executed`);
 if (failed) process.exit(1);
