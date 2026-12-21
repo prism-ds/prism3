@@ -31093,9 +31093,9 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `2075-${host === 'web' ? 'studio' : 'plugin'}-${w}.png`), fullPage: true });
     const s3 = await readStart(page);
     ok(s3.coverage === 'The whole file · 30 layers read · 14% bound to styles or variables', `#2075 ${where}: the coverage line reads the report's scope and coverage (${s3.coverage})`);
-    // #5563 Track 1, part 1: the overview of what the scan found. Counted by hand from the fixture's raw rows (colors 10
-    // values/24 uses, spacing 2/10, radius 2/7, family 1/6, weight 2/6, size 2/6, line height 2/6; 4 pages), never read back from the code.
-    // MUTATION: `overviewOf` dropping a category from `OVERVIEW_GROUPS` → the groups arm, by name.
+    // #5563 Track 1, part 1: the overview of what the scan found. Counted by hand from the fixture's raw rows (colors 8
+    // values/24 uses (10 rows; #ffffff is a background, an icon and a text fill), spacing 2/10, radius 2/7, family 1/6, weight 2/6, size 2/6, line height 2/6; 4 pages), never read back from the code.
+    // MUTATION: `overviewOf` dropping a category from `OVERVIEW_GROUPS` → the groups arm, by name; counting a value per usage row again → the tiles and the category arms (19 → 21, 8 → 10); the legend row's `flex-wrap: wrap` back → the share-line arm at 380 px.
     const ov = await page.evaluate(() => {
       const q = (k) => document.querySelector(`[data-p3="${k}"]`);
       return {
@@ -31103,15 +31103,20 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
         groups: [...document.querySelectorAll('[data-p3="review-overview-group"]')].map((n) => [n.dataset.group, n.textContent]),
         segs: [...document.querySelectorAll('[data-p3="review-overview-seg"]')].map((n) => n.dataset.group),
         bar: q('review-overview-bar')?.getAttribute('aria-label') ?? null,
+        shareLine: [...document.querySelectorAll('[data-p3="review-overview-group"]')].every((n) => {
+          const a = n.querySelector('.p3-review-legname').getBoundingClientRect(), b = n.querySelector('[data-p3="review-overview-share"]').getBoundingClientRect();
+          return Math.abs(a.top - b.top) < a.height;
+        }),
         before: !!(q('review-overview')?.compareDocumentPosition(q('review-preview')) & Node.DOCUMENT_POSITION_FOLLOWING),
       };
     });
-    ok(JSON.stringify(ov.tiles) === JSON.stringify(['65', '21', '4']), `#5563 ${where}: the overview tiles read raw uses, distinct values and pages (${JSON.stringify(ov.tiles)})`);
+    ok(JSON.stringify(ov.tiles) === JSON.stringify(['65', '19', '4']), `#5563 ${where}: the overview tiles read raw uses, distinct values and pages (${JSON.stringify(ov.tiles)})`);
     ok(JSON.stringify(ov.groups.map(([k]) => k)) === JSON.stringify(['colors', 'spacing', 'radius', 'family', 'weight', 'size', 'leading']) && JSON.stringify(ov.segs) === JSON.stringify(ov.groups.map(([k]) => k)),
       `#5563 ${where}: the overview's legend and bar hold the seven categories, in order (${JSON.stringify(ov.groups.map(([k]) => k))})`);
-    ok(/^Colors10 values · 24 uses/.test(ov.groups[0]?.[1] ?? '') && /37%$/.test(ov.groups[0]?.[1] ?? '') && /^Corner radius2 values · 7 uses/.test(ov.groups[2]?.[1] ?? ''),
+    ok(/^Colors8 values · 24 uses/.test(ov.groups[0]?.[1] ?? '') && /37%$/.test(ov.groups[0]?.[1] ?? '') && /^Corner radius2 values · 7 uses/.test(ov.groups[2]?.[1] ?? ''),
       `#5563 ${where}: a category names its values, uses and share (${JSON.stringify(ov.groups.slice(0, 3))})`);
     ok(ov.bar === 'Raw values by category' && ov.before, `#5563 ${where}: the bar is labelled and the overview comes before the pinned preview (${JSON.stringify([ov.bar, ov.before])})`);
+    ok(ov.shareLine, `#5563 ${where}: every category's share sits on its name's line, even when the meta line wraps`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-overview-${host === 'web' ? 'studio' : 'plugin'}-${w}.png`), fullPage: true });
     const order = s3.sections.map(([k]) => k);
     ok(JSON.stringify(order) === JSON.stringify(['review-section-check', 'review-section-found']) || JSON.stringify(order) === JSON.stringify(['review-section-check', 'review-section-found', 'review-section-default']),

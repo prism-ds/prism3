@@ -130,18 +130,22 @@ export type OverviewKey = (typeof OVERVIEW_GROUPS)[number][0];
 export type OverviewGroup = { key: OverviewKey; label: string; distinct: number; uses: number; bound: number; share: number };
 export type Overview = { raw: number; distinct: number; pages: number; groups: OverviewGroup[] };
 
-/** What the scan found, from the report's own usage rows (#5563). A row is one distinct value with one binding; it is
- *  a raw value when its binding is `raw`, and counts its layers as uses. `share` is a whole percent of all raw uses.
+/** What the scan found, from the report's own usage rows (#5563). A row is a value under one binding (colors also by role,
+ *  spacing also by property), so distinct counts values, not rows; a row is raw when its binding is `raw`, and counts its layers as uses. `share` is a whole percent of all raw uses.
  *  Categories with nothing raw are dropped, so the bar and the legend hold only what a designer could still bind. */
 export const overviewOf = (r: FileFactsReport): Overview => {
   const u = r.usage, t = u.typography;
-  const rows: Record<OverviewKey, { binding: { kind: string }; layers: number }[]> = {
+  type Row = { binding: { kind: string }; layers: number; paint?: string; color?: string | null; value?: unknown };
+  const rows: Record<OverviewKey, Row[]> = {
     colors: u.paints, spacing: u.spacing, radius: u.radii, family: t.fontFamilies, weight: t.fontWeights, size: t.fontSizes, leading: t.lineHeights,
   };
   const groups = OVERVIEW_GROUPS.map(([key, label]) => {
     const all = rows[key] ?? [], raw = all.filter((x) => x.binding.kind === 'raw');
     const uses = raw.reduce((n, x) => n + x.layers, 0);
-    return { key, label, distinct: raw.length, uses, bound: all.reduce((n, x) => n + x.layers, 0) - uses, share: 0 };
+    // The scan keys a color row by property, role, paint and binding, and a spacing row by property and binding, so one
+    // value spans several rows; distinct counts the value itself (a color's paint and hex with alpha, a number).
+    const valueOf = (x: Row): string => key === 'colors' ? `${x.paint}|${x.color}` : String(x.value);
+    return { key, label, distinct: new Set(raw.map(valueOf)).size, uses, bound: all.reduce((n, x) => n + x.layers, 0) - uses, share: 0 };
   }).filter((g) => g.uses > 0);
   const raw = groups.reduce((n, g) => n + g.uses, 0);
   for (const g of groups) g.share = Math.round((100 * g.uses) / raw);

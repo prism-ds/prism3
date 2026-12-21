@@ -113,15 +113,15 @@ const noAccent = paletteSwatches(changePick(rv, 'accent', null));
 ok(noAccent.accent === null && !!noAccent.primary, '#2075 palette: with no accent, the accent choice cannot be drawn', noAccent);
 
 // ── the overview of what the scan found (#5563 Track 1, part 1) ──
-// A typed report with hand-counted rows: 3 raw colors (5 + 3 + 2 uses) and 1 bound color (4); 2 raw radii (10 + 5); 1 raw
+// A typed report with hand-counted rows: 3 raw colors, each a distinct hex (5 + 3 + 2 uses) and 1 bound color (4); 2 raw radii (10 + 5); 1 raw
 // size (1 use, under 1%); a bound family only. Expected counts are typed here, never built from `overviewOf`.
 const raw = { kind: 'raw' }, bound = { kind: 'variable' };
 const ov = overviewOf({
   coverage: { pages: 3 },
   usage: {
-    paints: [{ layers: 5, binding: raw }, { layers: 3, binding: raw }, { layers: 2, binding: raw }, { layers: 4, binding: bound }],
-    spacing: [], radii: [{ layers: 10, binding: raw }, { layers: 5, binding: raw }],
-    typography: { fontFamilies: [{ layers: 9, binding: bound }], fontStyles: [], fontWeights: [], fontSizes: [{ layers: 1, binding: raw }], lineHeights: [] },
+    paints: [{ paint: 'SOLID', color: '#111111', layers: 5, binding: raw }, { paint: 'SOLID', color: '#222222', layers: 3, binding: raw }, { paint: 'SOLID', color: '#33333380', layers: 2, binding: raw }, { paint: 'SOLID', color: '#444444', layers: 4, binding: bound }],
+    spacing: [], radii: [{ value: 4, layers: 10, binding: raw }, { value: 8, layers: 5, binding: raw }],
+    typography: { fontFamilies: [{ layers: 9, binding: bound }], fontStyles: [], fontWeights: [], fontSizes: [{ value: 12, layers: 1, binding: raw }], lineHeights: [] },
   },
 } as unknown as FileFactsReport);
 ok(ov.raw === 26 && ov.distinct === 6 && ov.pages === 3, '#5563 overview: raw uses, distinct values and pages', [ov.raw, ov.distinct, ov.pages]);
@@ -131,11 +131,29 @@ ok(colors.distinct === 3 && colors.uses === 10 && colors.bound === 4, '#5563 ove
 ok(colors.share === 38 && radius.share === 58 && size.share === 4, '#5563 overview: each share is a whole percent of all raw uses', [colors.share, radius.share, size.share]);
 ok(START_COPY.overviewRow(3, 10) === '3 values · 10 uses' && START_COPY.overviewRow(1, 1) === '1 value · 1 use', '#5563 overview: one value, two values, never "value(s)"', [START_COPY.overviewRow(3, 10), START_COPY.overviewRow(1, 1)]);
 ok(shareText({ ...size, uses: 1, share: 0 }) === '<1%' && shareText(colors) === '38%', '#5563 overview: a share that rounds to nothing reads <1%', [shareText({ ...size, uses: 1, share: 0 }), shareText(colors)]);
+// One value under several rows: the scan keys paint rows by property, role, paint and color, spacing rows by property and
+// value. Hand-counted: #ffffff as a background (4), an icon (3) and a text fill (2), plus #000000 (1) is 2 colors, 10 uses;
+// 8 as a gap (6) and as padding (2) plus 16 as padding (1) is 2 spacing values, 9 uses. The same hex with another alpha is its own color.
+const multi = overviewOf({
+  coverage: { pages: 1 },
+  usage: {
+    paints: [
+      { property: 'fill', role: 'background', paint: 'SOLID', color: '#ffffff', layers: 4, binding: raw }, { property: 'fill', role: 'icon', paint: 'SOLID', color: '#ffffff', layers: 3, binding: raw },
+      { property: 'fill', role: 'text', paint: 'SOLID', color: '#ffffff', layers: 2, binding: raw }, { property: 'stroke', role: 'icon', paint: 'SOLID', color: '#000000', layers: 1, binding: raw },
+    ],
+    spacing: [{ property: 'gap', value: 8, layers: 6, binding: raw }, { property: 'padding', value: 8, layers: 2, binding: raw }, { property: 'padding', value: 16, layers: 1, binding: raw }],
+    radii: [], typography: { fontFamilies: [], fontStyles: [], fontWeights: [], fontSizes: [], lineHeights: [] },
+  },
+} as unknown as FileFactsReport);
+ok(multi.groups[0].distinct === 2 && multi.groups[0].uses === 10 && multi.groups[1].distinct === 2 && multi.groups[1].uses === 9 && multi.distinct === 4,
+  '#5563 overview: a value used under several roles or properties counts once, not once per row', multi.groups.map((g) => [g.key, g.distinct, g.uses]));
+const alpha = overviewOf({ coverage: { pages: 1 }, usage: { paints: [{ paint: 'SOLID', color: '#ffffff', layers: 1, binding: raw }, { paint: 'SOLID', color: '#ffffff80', layers: 1, binding: raw }], spacing: [], radii: [], typography: { fontFamilies: [], fontStyles: [], fontWeights: [], fontSizes: [], lineHeights: [] } } } as unknown as FileFactsReport);
+ok(alpha.groups[0].distinct === 2, '#5563 overview: the same hex at another alpha is a different color', alpha.groups[0]);
 const none = overviewOf({ coverage: { pages: 1 }, usage: { paints: [{ layers: 4, binding: bound }], spacing: [], radii: [], typography: { fontFamilies: [], fontStyles: [], fontWeights: [], fontSizes: [], lineHeights: [] } } } as unknown as FileFactsReport);
 ok(none.raw === 0 && none.groups.length === 0, '#5563 overview: a file with nothing raw has no categories', none);
 const real = overviewOf(report);
 ok(real.groups.every((g) => g.uses > 0 && g.distinct > 0) && real.raw === real.groups.reduce((n, g) => n + g.uses, 0), '#5563 overview: over a real scan, the categories sum to the raw total', real);
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 41) { console.error(`expected 41 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 43) { console.error(`expected 43 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);

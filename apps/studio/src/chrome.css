@@ -2093,7 +2093,10 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-review-bar { display: flex; gap: var(--p3-bw-hairline); height: var(--p3-space-150); overflow: hidden; border-radius: var(--p3-radius-md); background: var(--p3-line-1); }
 .p3-review-seg { min-width: var(--p3-bw-thick); }
 .p3-review-legend { display: grid; gap: var(--p3-space-050); margin: 0; padding: 0; list-style: none; }
-.p3-review-leg { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--p3-space-075); }
+.p3-review-leg { display: flex; align-items: baseline; gap: var(--p3-space-075); }
+/* At 380 px the meta line wraps inside its own box, so the share stays at the row's end (#5563 review) instead of dropping to its own line. */
+.p3-review-leg > .p3-review-hint { flex: 1 1 0; min-width: 0; }
+.p3-review-leg > .p3-review-legname, .p3-review-leg > .p3-review-pvalue { flex: none; }
 .p3-review-legname { font-weight: var(--p3-fw-strong); }
 .p3-review-leg > .p3-review-pvalue { margin-left: auto; }
 .p3-review-key { align-self: center; width: var(--p3-space-100); height: var(--p3-space-100); border-radius: var(--p3-radius-md); }
