@@ -76,7 +76,7 @@ import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
 import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
 import { renderMarkdown } from './emit-component-docs';
-import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
+import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, EDGE_ADDS_NO_SIZE, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
 // One of the two imports this suite makes ACROSS the engine/plugin boundary, and the parity gate (#487 step 5)
@@ -27790,6 +27790,24 @@ arm: {
       });
       ok(Object.keys(STROKE_OUTSIDE_LAYOUT).length > 0 && off.length === 0,
         `#4599 STROKE_OUTSIDE_LAYOUT: every entry is still a bordered part with no auto layout (${Object.keys(STROKE_OUTSIDE_LAYOUT).join(', ')})${off.length ? ` — off: ${off.join('; ')}` : ''}`);
+    }
+    // `EDGE_ADDS_NO_SIZE` is the opposite list (#5637): bordered parts WITH auto layout whose edge is an inset outline in
+    // code. Its keys are typed here, so a part joins it by a decision and not by an edit to one file; each must still be
+    // laid out by its def and draw its edge on some member and not on another.
+    {
+      const off = Object.keys(EDGE_ADDS_NO_SIZE).flatMap((key) => {
+        const [id, part] = key.split('/') as [string, string];
+        const d = componentDefs.find((x) => x.id === id);
+        const pd = d?.anatomy?.parts[part];
+        if (!d || !pd) return [`${key}: no such part`];
+        if (!('layout' in pd && pd.layout)) return [`${key}: the def gives it no layout`];
+        const walk = (n: AnatomyPlan['root']): AnatomyPlan['root'][] => [n, ...n.children.flatMap(walk)];
+        const nodes = figmaAnatomySet(d).flatMap((m) => walk(m.root).filter((n) => n.name === part));
+        const edged = nodes.filter((n) => !!n.paints?.strokes).length;
+        return edged > 0 && edged < nodes.length ? [] : [`${key}: ${edged} of ${nodes.length} members draw the edge`];
+      });
+      ok(Object.keys(EDGE_ADDS_NO_SIZE).join() === 'badge/surface' && off.length === 0,
+        `#5637 EDGE_ADDS_NO_SIZE: it lists badge/surface alone, an auto-layout part that draws its edge on some members (${Object.keys(EDGE_ADDS_NO_SIZE).join(', ')})${off.length ? ` — off: ${off.join('; ')}` : ''}`);
     }
 
     // A def whose anatomy is structurally broken must FAIL, not warn. Four shapes, each a real
