@@ -1,7 +1,7 @@
 ---
 engine: minor
 ---
-The 23 icon names that the role rename replaced (#5123) no longer work (#5131). This ends the grace period the rename's own note describes: an old name no longer resolves to its successor. A brand input or a component definition that still uses one now fails, and the message names the icon to use. `COMPONENT_CONTRACT_VERSION` is 6.0.0. `CONTRACT_VERSION` is unchanged.
+The 23 icon names that the role rename replaced (#5123) no longer work (#5131). This ends the grace period the rename's own note describes: an old name no longer resolves to its successor. A brand input or a component definition that still uses one now fails, and the message names the icon to use. `COMPONENT_CONTRACT_VERSION` is 7.0.0. `CONTRACT_VERSION` is unchanged.
 
 To migrate, replace each old name in your brand's `icons` block, in the keys and values of `map` and in the keys of `glyphs`, and anywhere your code or notes name an icon:
 
