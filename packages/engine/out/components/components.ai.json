@@ -899,14 +899,14 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Focusable disabled — visually muted, retains tab order, surfaces the blockage reason on focus. Use for a control blocked by satisfiable app state (e.g. submit on an incomplete form)."
+          "description": "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted, kept in the tab order, and the reason shows on focus."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order. Prefer isInactive for anything relevant-but-blocked."
+          "description": "Native disabled, only when the control doesn't apply right now; removes it from the tab order. Use isInactive for a control the user can still unblock."
         },
         {
           "name": "leadingVisual",
@@ -1246,14 +1246,14 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Focusable disabled — visually muted, retains tab order, surfaces the blockage reason on focus. Use for a control blocked by satisfiable app state (e.g. submit on an incomplete form)."
+          "description": "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted, kept in the tab order, and the reason shows on focus."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order. Prefer isInactive for anything relevant-but-blocked."
+          "description": "Native disabled, only when the control doesn't apply right now; removes it from the tab order. Use isInactive for a control the user can still unblock."
         },
         {
           "name": "leadingVisual",
@@ -1592,14 +1592,14 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Focusable disabled — visually muted, retains tab order, surfaces the blockage reason on focus. Use for a control blocked by satisfiable app state (e.g. submit on an incomplete form)."
+          "description": "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted, kept in the tab order, and the reason shows on focus."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order. Prefer isInactive for anything relevant-but-blocked."
+          "description": "Native disabled, only when the control doesn't apply right now; removes it from the tab order. Use isInactive for a control the user can still unblock."
         },
         {
           "name": "leadingVisual",

@@ -52013,6 +52013,19 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const pages = ['button', 'button-neutral', 'button-destructive'].filter((p) => !readFileSync(resolve(HERE, `out/components/${p}.md`), 'utf8').includes(`- ${DECIDED}\n`));
   ok(inDef && pages.length === 0,
     `#4204 Button's inactive/disabled definition reads as decided, with the semicolon (def ${inDef}; pages without it: ${pages.join(', ') || 'none'})`);
+  // #4377 (owner decision on #4363, 2026-11-20, item "rows → A"): Button's isInactive and disabled prop rows reuse the do-line's
+  // definition rather than the old "satisfiable app state" / "fundamentally irrelevant" words. The key phrase is typed here and
+  // must also sit in the do-line, so the rows and the line cannot drift apart. disabled keeps "removes it from the tab order".
+  // Mutation: the old "fundamentally irrelevant" row restored → this arm, by name.
+  {
+    const KEY = 'the user can still unblock';
+    const rowOf = (n: string) => (componentDefs.find((d) => d.id === 'button')?.props ?? []).find((p) => p.name === n)?.description ?? '';
+    const [inactiveRow, disabledRow] = [rowOf('isInactive'), rowOf('disabled')];
+    ok(inDef && DECIDED.includes(KEY) && inactiveRow.includes(KEY) && disabledRow.includes(KEY)
+      && inactiveRow.includes('stays focusable and says why') && disabledRow.includes("doesn't apply right now") && disabledRow.includes('removes it from the tab order')
+      && !/fundamentally irrelevant|satisfiable/.test(inactiveRow + disabledRow),
+      `#4377 Button's isInactive and disabled rows reuse the do-line's definition ("${KEY}"), and disabled keeps "removes it from the tab order" (isInactive: "${inactiveRow.slice(0, 50)}"; disabled: "${disabledRow.slice(0, 50)}")`);
+  }
   // Review of #4363: "inactive" is the code-side word. A Counter anatomy note that tells the designer which state to set
   // names the Figma state, so it must be a value on the nested button's exposed state axis, read from the nested def
   // itself (not a list typed here). Both stepper notes are required to be represented. Mutation: "inactive" put back
