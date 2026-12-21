@@ -69,8 +69,8 @@ makes obvious, and that a third probe will hit on its first run.
   - Each page draws the two panes (levers beside a preview) and carries the **mode control** in its
     preview header (`mode-option` hooks, derived modes hatched), whether or not anything on it is edited
     per mode.
-    A file with an added brand draws it as a brand select (`mode-brand`) over the chosen brand's appearance
-    segments; a segment the brand has no mode for is held (#5291).
+    A file with an added brand draws the appearance segments of the brand the top bar's menu picked, and no brand
+    select of its own: the head keeps appearance only (#5345 step 4); a segment the brand has no mode for is held (#5291).
   - In a **derived** mode (HC light / HC dark / Wireframe), seven pages keep their controls on screen but
     read-only, under an "auto-derived — read-only" state line: <!-- tabs: some -->Surfaces & fills, Interactive,
     Contrast, Type, Shape & depth, Motion and Layout. Each page's derived-mode arm in `test-chrome.mjs` pins it.

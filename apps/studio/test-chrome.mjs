@@ -1441,13 +1441,24 @@ async function modeLook(page, mode, ms = STEP_MS) {
     place: document.querySelector('[data-p3="frame"]')?.dataset.place ?? null })), ms);
   ok(!s.pending, `#3700: choosing ${mode} on ${s.place}, the mode control is read only once the preview header's fit has run${s.pending ? ' — data-fit-pending was still set' : ''}`);
 }
-/** #5291: in a file with an added brand the segments are the chosen brand's appearances; choose the brand that has `mode`
- *  first, so its segment is drawn. A no-op where the segment is there, or the control is a one-brand file's. */
+/** #5345 step 4: the preview head holds no brand select; a brand is picked in the top bar's menu (step 2), and the segments are
+ *  the picked brand's appearances. Pick `label` there, as a user does: open the switcher, choose the brand's item. A no-op
+ *  where the brand is already the current one. Leaves the menu closed (a pick closes it). */
+async function pickBarBrand(page, label) {
+  await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+  await hooks.need(page, '[data-p3="brand-menu"]');
+  const item = page.locator(`[data-p3="brand-menu-brand"][data-brand="${label}"]`);
+  if (await item.getAttribute('aria-current') === 'true') { await page.keyboard.press('Escape'); return; }
+  await hooks.click(item);
+  await page.waitForFunction(() => !document.querySelector('[data-p3="brand-menu"]'));
+}
+/** The brand of the default theme that holds `mode` (the file's own four, then Brand B's two custom modes, #4472). */
+const brandOfMode = (mode) => (mode.startsWith('brand-b-') ? 'Brand B' : 'Prism3');
+/** #5291, #5345 step 4: in a file with an added brand the segments are the picked brand's appearances; pick the brand that
+ *  has `mode` in the top bar first, so its segment is drawn. A no-op where the segment is there, or in a one-brand file. */
 async function brandFor(page, mode) {
-  const sel = page.locator('[data-p3="mode-brand"]');
-  if (!(await sel.isVisible()) || await page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`).count()) return;
-  const brand = await page.evaluate((m) => [...document.querySelectorAll('[data-p3="mode-brand"] option')].find((o) => o.dataset.modes.split(' ').includes(m))?.value, mode);
-  await sel.selectOption(brand);
+  if (await page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`).count() || !(await page.locator('[data-p3="brand-switcher"]').count())) return;
+  await pickBarBrand(page, brandOfMode(mode));
   await page.waitForSelector(`[data-p3="mode-option"][data-mode="${mode}"]`);
 }
 /** Choose a mode in the preview header by whichever control represents it: its radio, or, where the modes do not all
@@ -1458,12 +1469,8 @@ async function pickMode(page, mode) {
   await modeLook(page, mode);
   if (await page.locator('[data-p3="mode-select"]').isVisible()) await page.locator('[data-p3="mode-select"]').selectOption(mode);
   else {
-    // #5291: in a file with an added brand the radios are the chosen brand's appearances; choose the brand that has the mode first.
-    if (await page.locator('[data-p3="mode-brand"]').isVisible() && !(await page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`).count())) {
-      const brand = await page.evaluate((m) => [...document.querySelectorAll('[data-p3="mode-brand"] option')].find((o) => o.dataset.modes.split(' ').includes(m))?.value, mode);
-      await page.locator('[data-p3="mode-brand"]').selectOption(brand);
-      await page.waitForSelector(`[data-p3="mode-option"][data-mode="${mode}"]`);
-    }
+    // #5291, #5345 step 4: in a file with an added brand the radios are the picked brand's appearances; pick the brand that has the mode first (top bar).
+    await brandFor(page, mode);
     await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
   }
   await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true'
@@ -3315,7 +3322,7 @@ if (runs('9')) console.log(`\nThe preview header — the mode control and Inspec
  *  and a custom mode is editable, so not hatched. */
 const EXPECT_MODES = [['light', 'Light', false], ['dark', 'Dark', false], ['hc-light', 'HC light', true], ['hc-dark', 'HC dark', true], ['brand-b-light', 'Brand B Light', false], ['brand-b-dark', 'Brand B Dark', false]];
 /** How many of the mode control's radios and select are held (`disabled` or `aria-disabled`): 0 where it is live. */
-const modeHeld = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-option"], [data-p3="mode-select"], [data-p3="mode-brand"]')]
+const modeHeld = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-option"], [data-p3="mode-select"]')]
   // #5291: a segment the chosen brand has no mode for (`data-held`) is held by the brand, not by the page; it is not the control's hold.
   .filter((n) => n.dataset.held !== 'true' && (n.disabled || n.getAttribute('aria-disabled') === 'true')).length);
 if (runs('9')) {
@@ -3376,33 +3383,35 @@ for (const theme of ['light', 'dark']) {
   const c = await modeState(page);
   const focusMode = await page.evaluate(() => document.activeElement?.dataset.mode);
   ok(c.radios.find((r) => r.mode === 'hc-dark')?.checked === 'true' && focusMode === 'hc-dark', `${where}: ArrowRight on HC light checks and focuses HC dark (checked ${c.radios.filter((r) => r.checked === 'true').map((r) => r.mode)}, focus ${focusMode})`);
-  // #5291 (owner decision Q5291.1 B2): a brand select over the appearance segments. Brand B has Light and Dark only, so its
-  // two high-contrast segments are held: disabled, out of the tab order, with no verdict dot, described by the line the
-  // owner approved (Q5291.2), typed here. MUTATION: `applyHold` in `shell/preview.ts` no longer disabling a segment with no
-  // mode (`brandHeld`) → the held-segment assertion below, by name; `appearanceSegments` returning no `null` mode → the same.
+  // #5291 (owner decision Q5291.1 B2), #5345 step 4: the preview head keeps appearance only. A file with an added brand draws
+  // the appearance segments of the brand the top bar's menu picked, and no brand select of its own. Brand B has Light and Dark
+  // only, so its two high-contrast segments are held: disabled, out of the tab order, with no verdict dot, described by the line
+  // the owner approved (Q5291.2), typed here.
+  // MUTATION: the brand select restored in `shell/preview.ts` (a `data-p3="mode-brand"` select in the head) → the "holds no
+  // brand select" arm below, by name; `applyHold` no longer disabling a segment with no mode (`brandHeld`) → the held-segment
+  // assertion, by name; `appearanceSegments` returning no `null` mode → the same; the segments no longer following the viewed
+  // mode's brand (`here` always the first group) → the "choosing Brand B in the top bar" arm, by name.
   {
     const HELD_LINE = 'This brand has no high-contrast modes yet';
-    const split = () => page.evaluate(() => {
-      const b = document.querySelector('[data-p3="mode-brand"]');
-      return {
-        brands: b ? [...b.options].map((o) => o.textContent) : null, brand: b?.value ?? null, brandVisible: !!b?.getClientRects().length,
-        segs: [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((n) => ({
-          mode: n.dataset.mode ?? null, slot: n.dataset.slot ?? null, label: n.querySelector('.p3-mode-name')?.textContent, disabled: n.disabled, tab: n.tabIndex,
-          dot: !!n.querySelector('.p3-dot'), checked: n.getAttribute('aria-checked'),
-          line: (() => { const id = n.getAttribute('aria-describedby'); return id ? document.getElementById(id)?.textContent ?? null : null; })(), title: n.title })),
-      };
-    });
+    const split = () => page.evaluate(() => ({
+      brandSelects: document.querySelectorAll('[data-p3="mode-brand"]').length,
+      segs: [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((n) => ({
+        mode: n.dataset.mode ?? null, slot: n.dataset.slot ?? null, label: n.querySelector('.p3-mode-name')?.textContent, disabled: n.disabled, tab: n.tabIndex,
+        dot: !!n.querySelector('.p3-dot'), checked: n.getAttribute('aria-checked'),
+        line: (() => { const id = n.getAttribute('aria-describedby'); return id ? document.getElementById(id)?.textContent ?? null : null; })(), title: n.title })),
+      current: document.querySelector('[data-p3="brand-switcher"] + *, [data-p3="brand-switcher"]')?.textContent ?? null,
+    }));
     await goPlace(page, 'color-fills');
     await settleModes(page);
     const own = await split();
-    ok(own.brandVisible && JSON.stringify(own.brands) === '["Prism3","Brand B"]' && own.brand === 'Prism3', `${where}: #5291 the brand select lists the file's two brands, the file's own chosen (${JSON.stringify([own.brands, own.brand])})`);
+    ok(own.brandSelects === 0, `${where}: #5345 step 4 the preview head holds no brand select, in a file with an added brand (${own.brandSelects})`);
     ok(own.segs.length === 4 && own.segs.every((x) => !x.disabled && x.dot && x.mode), `${where}: #5291 the file's own brand has four live segments, each with its verdict dot (${JSON.stringify(own.segs)})`);
     await hooks.click(page.locator('[data-p3="mode-option"][data-mode="light"]'));
-    await page.locator('[data-p3="mode-brand"]').selectOption('Brand B');
+    await pickBarBrand(page, 'Brand B');
     await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"]')?.getAttribute('aria-checked') === 'true');
     const bb = await split();
-    ok(bb.brand === 'Brand B' && JSON.stringify(bb.segs.map((x) => [x.label, x.mode, x.disabled])) === JSON.stringify([['Light', 'brand-b-light', false], ['Dark', 'brand-b-dark', false], ['HC light', null, true], ['HC dark', null, true]]),
-      `${where}: #5291 choosing Brand B keeps Light checked and draws Light and Dark live, HC light and HC dark held (${JSON.stringify(bb.segs)})`);
+    ok(JSON.stringify(bb.segs.map((x) => [x.label, x.mode, x.disabled])) === JSON.stringify([['Light', 'brand-b-light', false], ['Dark', 'brand-b-dark', false], ['HC light', null, true], ['HC dark', null, true]]),
+      `${where}: #5345 step 4 choosing Brand B in the top bar draws its segments, Light and Dark live and HC light and HC dark held, Light checked (${JSON.stringify(bb.segs)})`);
     const held = bb.segs.filter((x) => x.mode === null);
     ok(held.length === 2 && held.every((x) => x.disabled && x.tab === -1 && !x.dot && x.line === HELD_LINE && x.title === HELD_LINE && x.checked === 'false'),
       `${where}: #5291 a held segment is disabled, out of the tab order, has no verdict dot, and says "${HELD_LINE}" (${JSON.stringify(held)})`);
@@ -3412,26 +3421,13 @@ for (const theme of ['light', 'dark']) {
     await page.keyboard.press('ArrowRight');
     const wrapped = await page.evaluate(() => [document.activeElement?.dataset.mode, document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode]);
     ok(JSON.stringify(wrapped) === '["brand-b-light","brand-b-light"]', `${where}: #5291 ArrowRight on Brand B's Dark skips the held segments and wraps to Light (${JSON.stringify(wrapped)})`);
-    // The appearance stays across brands where the brand has it; HC light on the file's own brand falls to Light on Brand B.
+    // A brand picked in the bar previews its first appearance (step 2), from whichever appearance the last brand was in.
     await hooks.click(page.locator('[data-p3="mode-option"][data-mode="brand-b-dark"]'));
-    await page.locator('[data-p3="mode-brand"]').selectOption('Prism3');
-    await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="dark"]')?.getAttribute('aria-checked') === 'true');
-    await hooks.click(page.locator('[data-p3="mode-option"][data-mode="hc-light"]'));
-    await page.locator('[data-p3="mode-brand"]').selectOption('Brand B');
-    await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"]')?.getAttribute('aria-checked') === 'true');
-    const fell = await split();
-    ok(fell.segs.find((x) => x.checked === 'true')?.mode === 'brand-b-light', `${where}: #5291 Dark stays Dark across brands, and HC light, which Brand B lacks, falls to its Light (${JSON.stringify(fell.segs.map((x) => [x.mode, x.checked]))})`);
-    await page.locator('[data-p3="mode-brand"]').selectOption('Prism3');
+    await pickBarBrand(page, 'Prism3');
     await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="light"]')?.getAttribute('aria-checked') === 'true');
-    // HC dark falls to Brand B's Dark, not its first live segment (Light): the `hc-` → base step of `brandSel.onchange`.
-    // MUTATION: that step (`slot.replace(/^hc-/, '')`, `shell/preview.ts`) deleted → this assertion, by name.
-    await hooks.click(page.locator('[data-p3="mode-option"][data-mode="hc-dark"]'));
-    await page.locator('[data-p3="mode-brand"]').selectOption('Brand B');
-    await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"]'));
-    const fellDark = await split();
-    ok(fellDark.segs.find((x) => x.checked === 'true')?.mode === 'brand-b-dark', `${where}: #5291 HC dark, which Brand B lacks, falls to its Dark, not its Light (${JSON.stringify(fellDark.segs.map((x) => [x.mode, x.checked]))})`);
-    await page.locator('[data-p3="mode-brand"]').selectOption('Prism3');
-    await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="dark"]')?.getAttribute('aria-checked') === 'true');
+    const back = await split();
+    ok(back.segs.length === 4 && back.segs.every((x) => !x.disabled && x.mode) && back.segs.find((x) => x.checked === 'true')?.mode === 'light' && back.brandSelects === 0,
+      `${where}: #5345 step 4 choosing Prism3 in the top bar returns the four live segments, Light checked, and still no brand select (${JSON.stringify(back.segs.map((x) => [x.mode, x.checked]))})`);
     await hooks.click(page.locator('[data-p3="mode-option"][data-mode="hc-dark"]'));   // as the section left it
   }
   // #5095 S2: the header holds no Inspect, beside the levers or anywhere (section 8 holds its absence in the document).
@@ -5909,16 +5905,13 @@ const choosable = (page) => page.evaluate(() => {
   const shown = (n) => !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden';
   const g = group?.getBoundingClientRect();
   const radios = shown(group) ? [...group.querySelectorAll('[data-p3="mode-option"]')] : [];
-  // #5291: in a file with an added brand the radios are the chosen brand's appearances, and the brand select lists the brands.
-  // Every mode is choosable when each brand's modes are all in its option and the chosen brand's are all drawn as segments,
-  // each inside the control's box (the segments wrap, so none is cut).
-  const brandSel = document.querySelector('[data-p3="mode-brand"]');
-  if (shown(brandSel)) {
-    const own = [...brandSel.selectedOptions][0]?.dataset.modes.split(' ') ?? [];
+  // #5291, #5345 step 4: in a file with an added brand the radios are the picked brand's appearances (the top bar's menu picks
+  // the brand). The segments wrap, so none is cut: every drawn one sits inside the control's box and the picked brand's modes
+  // are all drawn. The file's whole mode list is the (hidden) select's, which the split never shows.
+  if (group?.parentElement?.dataset.fit === 'split') {
     const drawn = radios.filter((r) => r.dataset.mode);
     const out = (r) => { const b = r.getBoundingClientRect(); return b.left < g.left - 0.5 || b.right > g.right + 0.5; };
-    return { radios: radios.length, clipped: [...own.filter((m) => !drawn.some((r) => r.dataset.mode === m)), ...drawn.filter(out).map((r) => r.dataset.mode)],
-      modes: [...brandSel.options].flatMap((o) => o.dataset.modes.split(' ')), select: false, split: true, selected: null };
+    return { radios: radios.length, clipped: drawn.filter(out).map((r) => r.dataset.mode), modes: sel ? [...sel.options].map((o) => o.value) : [], select: false, split: true, selected: null };
   }
   const whole = radios.filter((r) => { const b = r.getBoundingClientRect(); return b.left >= g.left - 0.5 && b.right <= g.right + 0.5; });
   return { radios: radios.length, clipped: radios.filter((r) => !whole.includes(r)).map((r) => r.dataset.mode),
@@ -11595,12 +11588,8 @@ const chooseModeAny = async (page, mode) => {
   await modeLook(page, mode);
   if (await page.locator('[data-p3="mode-select"]').isVisible()) await page.locator('[data-p3="mode-select"]').selectOption(mode);
   else {
-    // #5291: in a file with an added brand the radios are the chosen brand's appearances; choose the brand that has the mode first.
-    if (await page.locator('[data-p3="mode-brand"]').isVisible() && !(await page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`).count())) {
-      const brand = await page.evaluate((m) => [...document.querySelectorAll('[data-p3="mode-brand"] option')].find((o) => o.dataset.modes.split(' ').includes(m))?.value, mode);
-      await page.locator('[data-p3="mode-brand"]').selectOption(brand);
-      await page.waitForSelector(`[data-p3="mode-option"][data-mode="${mode}"]`);
-    }
+    // #5291, #5345 step 4: in a file with an added brand the radios are the picked brand's appearances; pick the brand that has the mode first (top bar).
+    await brandFor(page, mode);
     await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${mode}"]`));
   }
   await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true'
@@ -15035,11 +15024,11 @@ const FOCUS_SWEEP_NEEDS = {
   web: ['[data-p3="palettes-continue"]', '[data-p3="density-choice-comfortable"]', '[data-p3="brand-name"]', '[data-p3="primary-hex"]',
     // Q2909.9 A: the web's own controls are its rail's tiles (its bar's Export tile went to the rail).
     '[data-p3="tab-color"]', '[data-p3="color-sub-palettes"]', '[data-p3="neutral-chroma-slider"]', '[data-p3="search-open"]',
-    '[data-p3="mode-brand"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],   // #5291: the brand select, the split's first stop
+    '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],
   // #2909: the plugin's own controls are the rail's tiles and the bar's Update file (the Components set box went, Q2909.5 A).
   figma: ['[data-p3="palettes-continue"]', '[data-p3="density-choice-comfortable"]', '[data-p3="brand-name"]', '[data-p3="primary-hex"]',
     '[data-p3="tab-color"]', '[data-p3="color-sub-palettes"]', '[data-p3="neutral-chroma-slider"]', '[data-p3="search-open"]',
-    '[data-p3="mode-brand"]', '[data-p3="update-file"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]',
+    '[data-p3="update-file"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-export"]',
     '[data-p3="agent-toggle"]', '[data-p3="theme-toggle"]', ...B2_RING_NEEDS],
 };
 /** The focused controls photographed for review when a screenshot directory is given: [hook, file name part]. */
@@ -30235,49 +30224,41 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
 }
 }
 
-// #5368 (owner decision 2026-12-14, the multi-brand stop-gap): the mode select groups its modes by brand. Each brand's
-// name heads its modes (`<optgroup>`): the file's own brand by its name, an added brand by its slug read as words, and
-// under it every mode keeps its full label ("Brand B Light", owner decision A: a closed select shows only the chosen
-// option's text, so it has to name the brand). A one-brand file shows no heading. Read off the select
-// itself, whether or not the fit shows it, at 1280 and 380; the expected groups are typed here, from the default
-// theme's brand file (`prism3.design.md`: Prism3, and Brand B with light and dark).
+// #5345 step 4 (owner plan, 2026-12-17): the preview head keeps appearance only. #5368 (2026-12-14, the multi-brand stop-gap)
+// grouped the mode select by brand and #5291 put a brand select over the segments; both are gone. A brand is picked in the top
+// bar's menu (step 2), and the segments follow it. The section keeps its id ('5368', the shard list names it). Read off the
+// DOM, at 1280 and 380, on the default theme (`prism3.design.md`: Prism3, and Brand B with light and dark) and on a one-brand theme.
 //
-// MUTATION: the select drawn flat again (`modeGroups` ignored in `shell/preview.ts`) → `#5368 … groups its modes by
-// brand`, by name, at both widths.
+// MUTATION: the brand grouping restored in the preview head (a `data-p3="mode-brand"` select, or `<optgroup>`s in the mode
+// select, in `shell/preview.ts`) → `#5345 step 4 … holds no brand select` or `… no brand grouping`, by name, at both widths.
 if (runs('5368')) {
-console.log(`\n#5368 — the mode select groups its modes by brand\n${'='.repeat(78)}`);
-const selectGroups = (page) => page.evaluate(() => {
+console.log(`\n#5345 step 4 — the preview head keeps appearance only\n${'='.repeat(78)}`);
+const headRead = (page) => page.evaluate(() => {
   const sel = document.querySelector('[data-p3="mode-select"]');
-  if (!sel) return null;
-  const opt = (o) => [o.value, (o.textContent ?? '').split(' · ')[0]];
-  return { shown: sel.getClientRects().length > 0, groups: [...sel.children].map((c) => (c.tagName === 'OPTGROUP' ? [c.label, [...c.children].map(opt)] : [null, [opt(c)]])) };
+  return {
+    brandSelects: document.querySelectorAll('[data-p3="mode-brand"]').length,
+    groups: sel ? sel.querySelectorAll('optgroup').length : null,
+    segs: [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((n) => n.dataset.mode ?? null),
+    label: document.querySelector('[data-p3="mode-control"]')?.getAttribute('aria-label') ?? null,
+  };
 });
-const TWO_BRANDS = [
-  ['Prism3', [['light', 'Light'], ['dark', 'Dark'], ['hc-light', 'HC light (derived)'], ['hc-dark', 'HC dark (derived)']]],
-  ['Brand B', [['brand-b-light', 'Brand B Light'], ['brand-b-dark', 'Brand B Dark']]],
-];
 for (const w of [1280, 380]) {
-  const where = `#5368 web light ${w}`;
+  const where = `#5345 step 4 web light ${w}`;
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h: 900 });
   let step = 'the default theme';
   try {
     await goPlace(page, 'color-fills');
+    if (w === 380) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await settleModes(page);
-    const two = await selectGroups(page);
-    ok(JSON.stringify(two?.groups) === JSON.stringify(TWO_BRANDS),
-      `${where}: the mode select groups its modes by brand, Prism3 then Brand B, each mode with its full label (${JSON.stringify(two)})`);
-    if (w === 380) {
-      // At 380 the shell shows one pane; the mode control is the Preview pane's, and there the fit draws the select.
-      step = 'the Preview pane at 380';
-      await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
-      await settleModes(page);
-      const narrow = await selectGroups(page);
-      // #5291: in a file with an added brand the header's brand select is what draws the brands (the grouped select stays in
-      // the DOM, hidden, for the legacy fit), so the Preview pane shows the brand select and not the grouped one.
-      const brands = await page.evaluate(() => { const b = document.querySelector('[data-p3="mode-brand"]'); return { shown: !!b?.getClientRects().length, options: b ? [...b.options].map((o) => o.textContent) : null }; });
-      ok(narrow?.groups && JSON.stringify(narrow.groups) === JSON.stringify(TWO_BRANDS) && brands.shown && JSON.stringify(brands.options) === '["Prism3","Brand B"]',
-        `${where}: in the Preview pane the header shows the brand select, Prism3 then Brand B, over the same modes grouped by brand (${JSON.stringify([narrow, brands])})`);
-    }
+    const two = await headRead(page);
+    ok(two.brandSelects === 0, `${where}: the preview head holds no brand select, two brands in the file (${two.brandSelects})`);
+    ok(two.groups === 0, `${where}: the mode select carries no brand grouping (${two.groups} optgroups)`);
+    ok(JSON.stringify(two.segs) === '["light","dark","hc-light","hc-dark"]' && two.label === 'Appearance', `${where}: the segments are the main brand's four appearances, named "Appearance" (${JSON.stringify(two)})`);
+    step = 'Brand B picked in the top bar';
+    await pickBarBrand(page, 'Brand B');
+    await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"]')?.getAttribute('aria-checked') === 'true');
+    const bb = await headRead(page);
+    ok(bb.brandSelects === 0 && JSON.stringify(bb.segs) === '["brand-b-light","brand-b-dark",null,null]', `${where}: choosing Brand B in the top bar draws its segments in the head (${JSON.stringify(bb)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -30285,10 +30266,10 @@ for (const w of [1280, 380]) {
   const one = await open({ host: 'web', theme: 'light', w, h: 900, brand: 'aurora' });
   try {
     await goPlace(one.page, 'color-fills');
+    if (w === 380) await hooks.click(one.page.locator('[data-p3="pane-toggle-preview"]'));
     await settleModes(one.page);
-    const got = await selectGroups(one.page);
-    ok(!!got && got.groups.length > 1 && got.groups.every(([g]) => g === null),
-      `${where}: a one-brand theme's mode select shows no brand heading (${JSON.stringify(got)})`);
+    const got = await headRead(one.page);
+    ok(got.brandSelects === 0 && got.groups === 0 && got.label === 'Preview mode', `${where}: a one-brand theme's head keeps today's control, no brand select or heading (${JSON.stringify(got)})`);
     ok(one.errors.length === 0, `${where} aurora: 0 console errors${one.errors.length ? ` — ${one.errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the one-brand case stopped — ${stopped(e)}`);
