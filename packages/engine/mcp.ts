@@ -127,7 +127,17 @@ export const CAPABILITIES = {
   // file is reached from its skill's entry (`skills/list`), the way the SDK's skills extension serves them.
   resources: { listChanged: false },
   extensions: { 'io.modelcontextprotocol/skills': {} },
+  // #5170: one start-here prompt (`prompts/list`, `prompts/get`). Static, so it never changes.
+  prompts: { listChanged: false },
 };
+
+/** #5170: what a client sees on connect, so it knows which call to make first. DRAFT (#5170): the owner approves this
+ *  wording on the PR. Served as `instructions` by `initialize` and `server/discover`, and as the body of the
+ *  `start-here` prompt, so the three can never disagree. The names it uses are checked against `tools/list` and
+ *  `skills/list` by `mcp-test.ts`. */
+export const INSTRUCTIONS = 'Start with `list_levers`, then `theme_from_brief`. Read `skill://prism3-build-ui/SKILL.md` before writing UI.';
+/** DRAFT (#5170): the prompt's name and description. */
+export const START_PROMPT = { name: 'start-here', description: 'Which call to make first, and which skill to read before writing UI.' } as const;
 
 /**
  * SKILLS OVER MCP (#5293, SEP-2640). The shipped skills an agent reads to work with Prism3, served so a connector user
@@ -1172,7 +1182,7 @@ export const handleRpc = (req: RpcRequest, brandSchema: unknown, io?: ExportIo, 
   switch (req.method) {
     // 2026-07-28 — MUST implement. The up-front version/capability probe that replaces the handshake.
     case 'server/discover':
-      return ok({ protocolVersions: [...PROTOCOL_VERSIONS], capabilities: CAPABILITIES, serverInfo: SERVER_INFO });
+      return ok({ protocolVersions: [...PROTOCOL_VERSIONS], capabilities: CAPABILITIES, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
 
     // 2024-11-05 — removed by the newer revision, kept answering so pinned clients still work.
     // Echoes the client's version when it is a handshake revision we speak. Otherwise it answers
@@ -1180,7 +1190,7 @@ export const handleRpc = (req: RpcRequest, brandSchema: unknown, io?: ExportIo, 
     // supports"; its SHOULD says the latest, which we read as the latest a handshake client can use,
     // because `2026-07-28` has no `initialize` and a client that sent one cannot use that answer.
     case 'initialize': {
-      return ok({ protocolVersion: negotiateHandshakeVersion(req.params?.protocolVersion), capabilities: CAPABILITIES, serverInfo: SERVER_INFO });
+      return ok({ protocolVersion: negotiateHandshakeVersion(req.params?.protocolVersion), capabilities: CAPABILITIES, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
     }
     case 'notifications/initialized':
     case 'initialized':
@@ -1212,6 +1222,14 @@ export const handleRpc = (req: RpcRequest, brandSchema: unknown, io?: ExportIo, 
       const hit = skills.find((s) => s.entry.uri === uri);
       if (!hit) return err(-32602, `No skill is served at ${String(uri)}. skills/list names each skill's uri.`, { uri });
       return ok({ skill: hit.entry, ...SKILLS_CACHE });
+    }
+    // #5170: the one start-here prompt. Same cache hint as the other list results; it is a constant.
+    case 'prompts/list':
+      return ok({ prompts: [START_PROMPT], ...SKILLS_CACHE });
+    case 'prompts/get': {
+      const pname = req.params?.name;
+      if (pname !== START_PROMPT.name) return err(-32602, `No prompt is named ${String(pname)}. prompts/list names each prompt; this server has ${START_PROMPT.name}.`, { name: pname });
+      return ok({ description: START_PROMPT.description, messages: [{ role: 'user', content: { type: 'text', text: INSTRUCTIONS } }] });
     }
     case 'resources/list':
       // The skill files are not listed: a client finds them through `skills/list` (as the SDK's extension serves them).

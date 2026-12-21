@@ -8450,7 +8450,7 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     root: {
       name: 'container', type: 'FRAME', layoutMode: 'HORIZONTAL', primaryAxisAlignItems: 'MIN', counterAxisAlignItems: 'CENTER', primaryAxisSizingMode: 'AUTO', counterAxisSizingMode: 'AUTO',
       bound: { itemSpacing: 'space/0' },
-      children: [{ name: 'link', type: 'NESTED_INSTANCE', nestTarget: 'link', nestVariant: { style: 'standalone', weight: 'default', size, surface: 'default', tone: 'interactive', state: 'rest' }, nestExpose: ['state'], bound: {}, children: [] }],
+      children: [{ name: 'link', type: 'NESTED_INSTANCE', nestTarget: 'link', nestVariant: { style: 'standalone', weight: 'default', size, surface: 'default', selection, state: 'rest' }, nestExpose: ['state'], bound: {}, children: [] }],
     },
   } as unknown as AnatomyPlan);
   const before = ['unselected', 'selected'].flatMap((sel) => ['medium', 'small'].map((size) => oldItem(sel, size)));
@@ -8563,6 +8563,30 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     ok(v2.headline === '⚠ Updated 1 set · 1 to check' && labelOf(pricing) === 'Pricing' && after === `"Pricing": ${STATE_WORDS}`
       && v2.causes.some((c) => c.kind === 'warn' && c.reasons.some((r) => r.endsWith(`: ${STATE_WORDS}`))),
       `nav-item label carry/state apply: ${v2.headline}; the label reads "Pricing" and the state is named after the update and warned (${JSON.stringify(labelOf(pricing))}; ${after})`);
+  }
+
+  // THE HOST REFUSES THE WRITE, OR DOESN'T KEEP IT (#5106 item 1): the fill's two honest failure paths, each a named miss
+  // that says the label did not land, never a carry. The expectation is typed here (miss wording `REFUSED`, `reads …,
+  // expected …`), not read off the executor; the label stays the default the new set shows, so the item is not a ✓.
+  // Mutations, each on a `wip:` commit: the read-back in `fillNestText` dropped → `nav-item label carry/not kept`;
+  // the `try`/`catch` around `setProperties` dropped (a throw escapes the fill) → `nav-item label carry/refused`.
+  for (const mode of ['refused', 'not kept'] as const) {
+    const wm = await world('page-nav-item', before, { componentProps: { link: LINK_PROPS }, extraStyles: [...new Set(next.flatMap((p) => planTextStyles(p.root)))], extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], extraComps: [...new Set(next.flatMap((p) => planComps(p.root)))] });
+    const item = placerOf(wm.set(), `5106 ${mode}`)('selection=selected, size=medium', { label: 'Products' });
+    const real = (item as unknown as { setProperties(p: Record<string, unknown>): void }).setProperties;
+    // The host's write after the update only: before it, the instance is the shim's own, so the dry run reads unchanged.
+    (item as unknown as { setProperties(p: Record<string, unknown>): void }).setProperties = function (this: unknown, q: Record<string, unknown>) {
+      if ((item.mainComponent as Node).name === 'selection=selected, size=medium') return real.call(this, q);
+      if (mode === 'refused') throw new Error('the host refuses this write');
+      // not kept: the call returns, and the value is left as it was
+    };
+    const { res: resm } = await confirm(wm, [{ def: 'nav-item', plans: next }]);
+    const om = resm.outcomes[0];
+    const lab = Object.entries((item.componentProperties ?? {}) as Record<string, { value: unknown }>).find(([k]) => k.split('#')[0] === 'label')?.[1]?.value;
+    const mine = (om?.content ?? []).filter((x) => x.includes('PageNav.Item'));
+    const want = mode === 'refused' ? /^nav-item instance "PageNav\.Item": values -> REFUSED \(.*the host refuses this write.*\)$/ : /^nav-item instance "PageNav\.Item": label reads "Nav item", expected "Products"$/;
+    ok(mine.length === 1 && want.test(mine[0]) && om?.carriedNest?.carried === 0 && lab === 'Nav item' && !applyVerdict(resm).headline.startsWith('✓'),
+      `nav-item label carry/${mode}: a write the host ${mode === 'refused' ? 'refuses' : "doesn't keep"} is one named miss, nothing counted as carried, and the item reads the default, never a ✓ (${mine.join(' | ') || 'no miss'}; carried ${om?.carriedNest?.carried}; label ${JSON.stringify(lab)}; ${applyVerdict(resm).headline})`);
   }
 
   // THE OWNER'S LINES, ONE BY ONE (#5099, owner-approved 2026-12-07), each expectation typed by hand: the summary with

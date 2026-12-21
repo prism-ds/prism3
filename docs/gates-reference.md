@@ -302,6 +302,10 @@ The rationale is in the gate's own header: [`packages/engine/lint-nesting.ts`](.
 
 The rationale is in the gate's own header: [`packages/engine/lint-property-order.ts`](../packages/engine/lint-property-order.ts).
 
+### `npx tsx packages/engine/lint-conventions-properties.ts`
+
+The rationale is in the gate's own header: [`packages/engine/lint-conventions-properties.ts`](../packages/engine/lint-conventions-properties.ts).
+
 ### `npx tsx packages/engine/lint-hit-target.ts`
 
 The rationale is in the gate's own header: [`packages/engine/lint-hit-target.ts`](../packages/engine/lint-hit-target.ts).

@@ -1111,5 +1111,84 @@ section('report — a placed instance\'s name, page and text stay out of Report 
   }
 }
 
+// ---- kept: several sets in one run, an early keep refused or over the bound (#3801 arm 2) ---------------------------
+
+section('kept/several — a run with two sets whose FIRST set\'s keep is refused or over the bound still updates and carries the second (#3801)');
+{
+  // #3796's `kept/bound` arms hold one set. The review's concern was "that set and every set after it": a keep that
+  // stops the run at the first set loses the second set's update and its carry. Here one file holds a Checkbox group and
+  // Tabs, in that order, each with placed instances whose labels the carry must bring through. The first set's keep is
+  // made to fail two ways (the host refuses the write; the capture is over `CARRY_MAX_BYTES`), and the second must be
+  // updated, carried and kept clean either way. Expected labels come from the fixture, never from an outcome. Mutation:
+  // the run ends after a set that names an `unkept` (`if (unkept.length) break;` after `o.unkept = unkept` in
+  // `applyUpdate`) → `kept/several refused|bound outcomes`, `… second set carried` and `… settles`.
+  const targets: UpdateTarget[] = (['checkbox-group', 'tabs'] as const).map((id) => ({ def: id, plans: figmaAnatomySet(defOf(id), { swapTarget: SWAP_TARGET }) }));
+  const labelOf = (x: Model): unknown => (x.componentProperties as Record<string, { value: Val }>)['Label#1:0']?.value;
+  const raw = (set: Node): string => (set.getSharedPluginData as (ns: string, k: string) => string)('prism3', 'slotCarry');
+
+  /** One file, two legacy sets, as `world` builds one: the old plans first, each set's members listing its placed instances. */
+  const twoSets = async (firstLabel: (i: number) => string) => {
+    const olds = [LEGACY['checkbox-group'](), LEGACY.tabs()];
+    const oldSets = olds.map((d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }));
+    const oldPlans = oldSets.flat();
+    const all = [...oldPlans, ...targets.flatMap((t) => t.plans)];
+    const page: Page = { children: [] };
+    const api = makeShim({
+      vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
+      styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))],
+      effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
+      comps: [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) => planComps(p.root))])],
+      page, liveRoot: true, identities: true, scaleConstrained: true,
+    }) as any;
+    const misses: string[] = [];
+    for (const plans of oldSets) misses.push(...(await applyComponentPlan(plans, api)).misses);
+    if (misses.length) throw new Error(`premise: the legacy sets built with ${misses.length} miss(es): ${misses[0]}`);
+    const byId = async (id: string) => [...library.values()].find((m) => m.id === id) ?? (await api.getNodeByIdAsync?.(id)) ?? null;
+    const host = { ...api, getNodeByIdAsync: byId, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n) => n.type === 'COMPONENT_SET') : api.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
+    const sets = page.children.filter((n) => n.type === 'COMPONENT_SET') as Node[];
+    if (sets.length !== 2) throw new Error(`premise: expected two sets in the file, found ${sets.length}`);
+    const [first, second] = sets;
+    const placed: Placed[] = [];
+    for (const m of [...(first.children as Node[]), ...(second.children as Node[])]) (m as Record<string, unknown>).getInstancesAsync = async () => placed.filter((p) => (p as unknown as { _member: Node })._member === m);
+    const put = (p: Placed, member: Node) => { (p as unknown as { _member: Node })._member = member; placed.push(p); return p; };
+    const firstPlaced = (first.children as Node[]).map((m, i) => put(place(`Group ${i + 1}`, m, first, {}, { row1: { props: { 'Label#1:0': firstLabel(i) } } }), m));
+    const m0 = (second.children as Node[])[0];
+    const tabs = put(place('Account tabs', m0, second, {}, { tab1: { props: { 'Label#1:0': 'Profile' } }, tab2: { props: { 'Label#1:0': 'Security' } } }), m0);
+    return { host, api, first, second, firstPlaced, tabs };
+  };
+  const itemLabels = (inst: Placed): unknown[] => (slotOf(inst)?.children ?? []).map(labelOf);
+
+  /** The first set's keep made to fail by `how`; returns the run's outcomes and the file after it. */
+  const scenario = async (how: 'refused' | 'bound') => {
+    const w = await twoSets(how === 'bound' ? (i) => `${i + 1}`.padEnd(20_000, 'x') : (i) => `Email ${i + 1}`);
+    const want = (i: number): string => (how === 'bound' ? `${i + 1}`.padEnd(20_000, 'x') : `Email ${i + 1}`);
+    if (how === 'refused') {
+      const real = w.first.setSharedPluginData as (ns: string, k: string, v: string) => void;
+      (w.first as Record<string, unknown>).setSharedPluginData = (ns: string, k: string, v: string) => { if (k === 'slotCarry' && v) throw new Error('plugin data too large'); real.call(w.first, ns, k, v); };
+    }
+    const pre = await previewUpdate(w.host, targets);
+    let res: Awaited<ReturnType<typeof applyUpdate>> | null = null, threw = '';
+    try { res = await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre)); } catch (e) { threw = (e as Error).message; }
+    const settled = await previewUpdate(w.host, targets);
+    const wrongFirst = w.firstPlaced.filter((p, i) => itemLabels(p)[0] !== want(i)).map((p) => p.name);
+    return { w, pre, res, threw, settled, wrongFirst };
+  };
+
+  for (const how of ['refused', 'bound'] as const) {
+    const s = await scenario(how);
+    const [o1, o2] = s.res?.outcomes ?? [];
+    ok(s.pre.sets.length === 2 && !!s.pre.sets[0].slotMigration && !!s.pre.sets[1].slotMigration,
+      `kept/several ${how} premise: the dry run holds both sets, each with a slot carry to make (${s.pre.sets.map((x) => x.set).join(', ')})`);
+    ok(!!s.res && !s.threw && !s.res.failed && s.res.outcomes.length === 2 && !o1?.stopped && !o2?.stopped,
+      `kept/several ${how} outcomes: the run neither throws nor ends at the first set, and both sets have an outcome (${s.threw || s.res?.failed || `${s.res?.outcomes.length} outcome(s)`})`);
+    ok(s.wrongFirst.length === 0 && o1?.unkept?.length === 1 && o1.unkept[0].kind === 'rows' && (how === 'refused' ? o1.unkept[0].refused === 'Error: plugin data too large' : !o1.unkept[0].refused && o1.unkept[0].bytes > CARRY_MAX_BYTES),
+      `kept/several ${how} first set: filled from memory and names what it could not keep (${JSON.stringify(o1?.unkept)}; wrong: ${s.wrongFirst.join(', ') || 'none'})`);
+    ok(itemLabels(s.w.tabs).slice(0, 2).join('|') === 'Profile|Security' && !!o2?.carried && o2.carried.items >= 2 && o2.carried.misses.length === 0 && !o2.unkept,
+      `kept/several ${how} second set carried: the Tabs set after it is updated and its two edited tabs carried (${JSON.stringify(itemLabels(s.w.tabs).slice(0, 2))}; ${JSON.stringify(o2?.carried)})`);
+    ok(setUpToDate(s.settled.sets[0]) && setUpToDate(s.settled.sets[1]) && raw(s.w.first) === '' && raw(s.w.second) === '',
+      `kept/several ${how} settles: the next dry run reads both sets up to date and neither keeps an entry (${JSON.stringify(s.settled.sets.map((x) => x.counts))}; ${raw(s.w.first).length}/${raw(s.w.second).length} chars left)`);
+  }
+}
+
 console.log(`\n${failed ? `✗ ${failed} of ${executed} failed` : `✓ slot migration: all pass — ${executed} assertions executed`}`);
 if (failed) process.exit(1);

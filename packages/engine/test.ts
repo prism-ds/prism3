@@ -13580,6 +13580,60 @@ arm: {
   try { validateJsonSchema({ type: 'object', maxProperties: 1 }, {}); } catch { threw = true; }
   ok(threw, 'sidecar schema: the validator throws on a keyword it does not implement, rather than ignoring it');
 }
+// #689 — the generic fallback in `ai-metadata.ts` `describe()` is DEAD CODE today and must stay dead. It reads
+// "Use as the <group> <variant> role." — a sentence that carries nothing the key name does not. A role added
+// to the engine without a branch would degrade to it silently, so every role of every example brand is checked
+// against a corpus TYPED HERE (docs/34: the oracle is not `describe()`, whose branches this test must be able to
+// disagree with). The corpus was read once from the committed `out/*.ai.json` of the five example brands and is
+// a literal on purpose: a new role fails "not in the corpus" until a person types it in AND reads its prose.
+// Scope: color roles (`ai.color`), the one tier that runs through `describe()`; depth and `paired_with` stay research (#689, Q-D).
+{
+  const PAGE_ROLES: Record<string, string[]> = {
+    background: ['primary', 'secondary', 'tertiary'],
+    scrim: ['default'],
+    glass: ['card', 'surface'],
+    veil: ['dark.clear', 'dark.medium', 'dark.strong', 'dark.subtle', 'light.clear', 'light.medium', 'light.strong', 'light.subtle'],
+    foreground: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'primary', 'raised', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
+    disabled: ['border', 'fill', 'icon', 'on-fill', 'text'],
+    field: ['border.hover', 'border.rest', 'fill', 'placeholder'],
+    track: ['fill'],
+    text: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
+    icon: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
+    border: ['brand', 'danger', 'focus', 'info', 'primary', 'secondary', 'success', 'tertiary', 'warning'],
+  };
+  const INTERACTIVE_COLORS = ['destructive', 'neutral', 'primary'];
+  // slot → its states ('' is a slot with none)
+  const INTERACTIVE_SLOTS: Record<string, string[]> = {
+    border: ['hover', 'pressed', 'rest'], fill: ['focused', 'hover', 'pressed', 'rest', 'selected'], 'hover-fill': ['hover', 'pressed'],
+    icon: ['hover', 'pressed', 'rest'], indicator: ['hover', 'pressed', 'rest'], 'on-fill': [''],
+    overlay: ['hover', 'pressed', 'selected'], 'subtle-fill': ['hover', 'pressed', 'selected'], text: ['hover', 'pressed', 'rest'],
+  };
+  const expected = new Set<string>(['interactive.neutral.indicator.halo.hover', 'interactive.neutral.indicator.halo.pressed']); // the slider halo (#5185): neutral only
+  for (const [g, vs] of Object.entries(PAGE_ROLES)) for (const v of vs) expected.add(`${g}.${v}`);
+  for (const c of INTERACTIVE_COLORS) for (const [s, sts] of Object.entries(INTERACTIVE_SLOTS)) for (const st of sts) expected.add(`interactive.${c}.${s}${st ? `.${st}` : ''}`);
+  // The fallback's own shape, spelled here (not imported): both strings are a role-name template with nothing else in them.
+  const GENERIC = (d: any) => /^Use as the \S+ \S+ role\.$/.test(d.when_to_use ?? '') || /^Do not use outside the \S+ role\.$/.test(d.avoid_when ?? '');
+  const generic: string[] = [], unlisted: string[] = [];
+  const seen = new Set<string>();
+  let roles = 0;
+  for (const { id, theme: th } of corpus()) {
+    const ai = buildAiMetadata(th, buildTree(th).tree) as any;
+    for (const [key, d] of Object.entries<any>(ai.color ?? {})) {
+      roles++;
+      const page = key.startsWith('inverse.') ? key.slice('inverse.'.length) : key;
+      seen.add(page);
+      if (GENERIC(d)) generic.push(`${id.split(' ')[0]} ${key}`);
+      if (!expected.has(page)) unlisted.push(`${id.split(' ')[0]} ${key}`);
+    }
+  }
+  const unreached = [...expected].filter((k) => !seen.has(k));
+  ok(roles > 1_000 && generic.length === 0,
+    `#689 no color role of any example brand falls to the generic "Use as the <group> <variant> role." fallback (${roles} roles)` + (generic.length ? ` — GENERIC: ${generic.slice(0, 8).join(', ')}` : ''));
+  ok(unlisted.length === 0,
+    `#689 every color role of every example brand is in the typed corpus (a new role is typed in after its prose is read)` + (unlisted.length ? ` — NOT IN CORPUS: ${unlisted.slice(0, 8).join(', ')}` : ''));
+  ok(unreached.length === 0,
+    `#689 every role in the typed corpus is built by some example brand (the corpus does not rot)` + (unreached.length ? ` — UNREACHED: ${unreached.slice(0, 8).join(', ')}` : ''));
+}
 // (5) STANDARD dialect — the brand-skills / google-labs design.md path (docs/07 §11):
 // the reader + colour-role classifier + x-prism3 levers, on the real ref-standard file.
 arm: {
@@ -19273,6 +19327,40 @@ arm: {
   ok(mixed.rate > 0 && mixed.rate < 1, 'eval: a mix of passing + failing pairs → compliance rate between 0 and 1');
   ok(mixed.unresolved.length === 1 && /made\.up/.test(mixed.unresolved[0]), 'eval: a pair naming a non-colour role is reported unresolved, not scored');
   ok(scoreContractCompliance([], theme).rate === 1 && scoreContractCompliance([], theme).checked === 0, 'eval: no pairs → vacuously compliant (rate 1, checked 0), no NaN');
+
+  // #5163 PR-G: `cli.ts score-consumption <brief> <folder>`, the token check on a consumer's own source. The expectations are
+  // typed here from the fixture files written below, not read from the module. BY-NAME MUTATION: have the command ignore
+  // `var(…)` (drop that branch of the pattern in `scanSource`) → the "var()" arm and the exit-code arm fail.
+  {
+    const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-5163-'));
+    const run = (...a: string[]) => spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), 'score-consumption', resolve(HERE, 'examples', 'harbor.design.md'), ...a], { cwd: HERE, encoding: 'utf8' });
+    try {
+      const src = join(dir, 'src'), clean = join(dir, 'clean'), vars = join(dir, 'vars');
+      for (const d of [src, join(src, 'node_modules', 'x'), clean, vars]) mkdirSync(d, { recursive: true });
+      writeFileSync(join(src, 'a.css'), '.a { color: var(--hds-color-text-primary); }\n.b { color: var(--hds-color-primary); gap: var(--pds3-space-nope-9, 4px); ring: var(--tw-ring); --hds-color-declared-only: 1; }\n');
+      writeFileSync(join(src, 'b.tsx'), 'const c = "{hds.color.nope.nope}", d = "{hds.color.text.primary}";\n');
+      writeFileSync(join(src, 'node_modules', 'x', 'c.css'), '.z { color: var(--hds-from-node-modules); }\n');
+      writeFileSync(join(clean, 'a.css'), '.a { color: var(--hds-color-text-primary); }\n');
+      writeFileSync(join(vars, 'a.css'), '.a { color: var(--hds-color-primary); }\n');
+      const r = run(src);
+      ok(r.status === 1, `score-consumption: a folder with invented tokens exits 1 (got ${r.status}: ${r.stderr.slice(-200)})`);
+      ok(r.stdout.includes('--hds-color-primary') && r.stdout.includes('--pds3-space-nope-9') && r.stdout.includes('color.nope.nope'),
+        'score-consumption: each invented token is named in the report, whichever spelling it was written in');
+      ok(r.stdout.includes('(a.css:2)') && /5 token references/.test(r.stdout),
+        'score-consumption: five references counted (a fallback is dropped, a declaration, the consumer\'s own --tw-ring and node_modules are not), and the first place of a name is given');
+      ok(!r.stdout.includes('from-node-modules') && !r.stdout.includes('--tw-ring') && !r.stdout.includes('declared-only'),
+        'score-consumption: node_modules, a custom property with another prefix and a declaration are not read');
+      const v = run(vars);
+      ok(v.status === 1 && v.stdout.includes('--hds-color-primary'), 'score-consumption: a var(…) reference alone is read (the var() arm)');
+      const c = run(clean);
+      ok(c.status === 0 && c.stdout.includes('No invented token names.'), 'score-consumption: a folder of real tokens exits 0');
+      const j = JSON.parse(run(clean, '--json').stdout);
+      ok(j.canonical['--hds-color-text-primary'] === 'color.text.primary' && j.invented.length === 0, 'score-consumption: --json carries canonical for a real token and an empty invented list');
+      const missing = run(join(dir, 'nope'));
+      ok(missing.status === 2 && /is not a folder/.test(missing.stderr), 'score-consumption: a folder that does not exist exits 2, not 1, with the next step');
+      ok(spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), 'score-consumption'], { cwd: HERE, encoding: 'utf8' }).status === 2, 'score-consumption: no arguments exit 2');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
 }
 
 // -------------------------------------------- consumption-eval harness (docs/17 §3, eval-run.ts)

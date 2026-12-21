@@ -1271,6 +1271,11 @@ export const GATES: Gate[] = [
     cmd: engine('lint-property-order.ts'),
   },
   {
+    id: 'lint-conventions-properties',
+    ciStep: 'The conventions file lists each authored property in order, on the plugin\'s swap target',
+    cmd: engine('lint-conventions-properties.ts'),
+  },
+  {
     id: 'lint-hit-target',
     ciStep: 'Interactive controls meet the 44px hit-target floor',
     cmd: engine('lint-hit-target.ts'),

@@ -72,20 +72,17 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
   // A held control writes nothing, whatever reaches its handler (a scripted event reaches a disabled one; #2321).
   select.onchange = () => { if (!select.disabled && currentMode !== select.value) setCurrentMode(select.value as typeof currentMode); };
   selWrap.append(select, glyph('chev'));
-  // #5291 (owner decision Q5291.1 B2): in a file with an added brand the control is a brand select over a segmented
-  // appearance control (`data-fit="split"`); the radios and the select above are what a one-brand file keeps. DRAFT
-  // (#5291): the two accessible names, "Brand" and "Appearance", which the mocks draw with no visible label.
-  const brandWrap = h('div', 'p3-selwrap p3-modes-brand');
-  const brandSel = hook(h('select', 'p3-select'), 'mode-brand');
-  brandSel.setAttribute('aria-label', 'Brand');
-  brandWrap.append(brandSel, glyph('chev'));
+  // #5345 step 4 (on #5291, owner decision Q5291.1 B2): in a file with an added brand the control is the segmented appearance
+  // control alone (`data-fit="split"`), of the brand the top bar's menu picked: the brand is whichever the viewed mode belongs
+  // to, so the bar's pick and the segments cannot disagree, and the head holds no brand select of its own. The radios and the
+  // select above are what a one-brand file keeps. DRAFT (#5291): the accessible name "Appearance".
   /** The line a held segment is described by (Q5291.2, owner-approved wording). Read by assistive technology and shown
    *  as the segment's tooltip; the mocks draw no visible line. */
   const heldLine = h('span', 'p3-modes-held-line', NO_HC_LINE);
   heldLine.id = 'p3-modes-held-line';
   heldLine.hidden = true;
   let split = false;
-  wrap.append(brandWrap, group, selWrap, heldLine);
+  wrap.append(group, selWrap, heldLine);
   wrap.dataset.fit = 'radios';
   /** Radios when every one fits, the select otherwise. #2383: the select is never narrower than its longest option,
    *  so where the title, the select and Inspect do not fit one row, the select takes its own row under the title
@@ -131,11 +128,10 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
   group.setAttribute('aria-label', 'Preview mode');   // "Appearance" in the split (paint), DRAFT (#5291)
   let radios: HTMLButtonElement[] = [];
   let shape = '';
-  let segs: readonly AppearanceSegment[] | null = null;
   let why: string | null = null;
   /** The hold, put on every radio and the select; re-run when the radios are redrawn for a new mode set. */
   const applyHold = (): void => {
-    for (const n of [...radios, select, brandSel]) {
+    for (const n of [...radios, select]) {
       // A segment the brand has no mode for stays held whatever releases the control, and says so.
       const brandHeld = n.dataset.held === 'true';
       const off = why !== null || brandHeld;
@@ -151,8 +147,7 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
     split = groupsNow !== null;
     group.setAttribute('aria-label', split ? 'Appearance' : 'Preview mode');
     const here = groupsNow?.find((g) => g.modes.some((x) => x.mode === currentMode)) ?? groupsNow?.[0];
-    segs = here ? appearanceSegments(here, theme.customModes) : null;
-    const items: readonly AppearanceSegment[] = segs ?? modes.map((m) => ({ slot: m, label: modeLabel(m), mode: m }));
+    const items: readonly AppearanceSegment[] = here ? appearanceSegments(here, theme.customModes) : modes.map((m) => ({ slot: m, label: modeLabel(m), mode: m }));
     const key = `${split ? `split ${here!.brand}|` : ''}${items.map((x) => `${x.slot}=${x.mode ?? ''}`).join(' ')}`;
     if (key !== shape) {
       shape = key;
@@ -198,52 +193,24 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
       b.setAttribute('aria-checked', String(on));
       b.tabIndex = on ? 0 : -1;
     }
-    // The select carries the same modes in the same words (concept v6's `modesel`). #5368 (owner, 2026-12-14): in a
-    // file with more than one brand, each brand's modes sit under its name (`modeGroups`), and every mode keeps its
-    // full label (#5418: the shortened labels were reverted); a one-brand file has no heading.
+    // The select carries the same modes in the same words (concept v6's `modesel`), one flat list: it is drawn only for a
+    // one-brand file, since a file with an added brand takes the segments (#5345 step 4: the brand grouping went with the
+    // head's brand select; the top bar's menu is where a brand is picked).
     const said = (m: string, label: string): string => {
       const f = v.per.find((x) => x.mode === m)?.f ?? 0;
       return `${label}${isDerived(m) ? ' (derived)' : ''} · ${f ? `${f} below floor` : 'all pass'}`;
     };
-    const groups = groupsNow;
-    type Opt = readonly [string, string];
-    const opts: readonly (readonly [string | null, readonly Opt[]])[] = groups
-      ? groups.map((g) => [g.brand, g.modes.map((x): Opt => [x.mode, said(x.mode, x.label)])])
-      : [[null, modes.map((m): Opt => [m, said(m, modeLabel(m))])]];
+    const opts = modes.map((m): readonly [string, string] => [m, said(m, modeLabel(m))]);
     const sig = JSON.stringify(opts);
     if (select.dataset.sig !== sig) {
       select.dataset.sig = sig;
-      const option = ([m, l]: Opt): HTMLOptionElement => { const o = h('option', undefined, l); o.value = m; return o; };
-      select.replaceChildren(...opts.flatMap(([brand, list]) => {
-        if (brand === null) return list.map(option);
-        const g = hook(h('optgroup'), 'mode-group');
-        g.label = brand;
-        g.append(...list.map(option));
-        return [g];
-      }));
+      select.replaceChildren(...opts.map(([m, l]) => { const o = h('option', undefined, l); o.value = m; return o; }));
       // #2383: new words change the select's width, which the header's own size does not show.
       queueMicrotask(fit);
     }
     if (select.value !== currentMode) select.value = currentMode;
-    // The brand select (#5291): each brand, the chosen one the current mode's.
-    const brandSig = groupsNow ? groupsNow.map((g) => `${g.brand}:${g.modes.map((x) => x.mode).join(',')}`).join('|') : '';
-    if (brandSel.dataset.sig !== brandSig) {
-      brandSel.dataset.sig = brandSig;
-      brandSel.replaceChildren(...(groupsNow ?? []).map((g) => { const o = h('option', undefined, g.brand); o.value = g.brand; o.dataset.modes = g.modes.map((x) => x.mode).join(' '); return o; }));
-    }
-    if (here && brandSel.value !== here.brand) brandSel.value = here.brand;
     // A new brand or mode set redraws the radios and the hold on them.
     applyHold();
-  };
-  // Choosing a brand keeps the appearance where the brand has it, else the nearest: HC light falls back to Light.
-  brandSel.onchange = () => {
-    if (brandSel.disabled) return;
-    const target = modeGroups(rp.modes as readonly string[], theme.customModes, shownName(brandState))?.find((g) => g.brand === brandSel.value);
-    if (!target) return;
-    const to = appearanceSegments(target, theme.customModes);
-    const slot = segs?.find((x) => x.mode === currentMode)?.slot ?? currentMode;
-    const pick = to.find((x) => x.slot === slot && x.mode) ?? to.find((x) => x.slot === slot.replace(/^hc-/, '') && x.mode) ?? to.find((x) => x.mode);
-    if (pick?.mode && pick.mode !== currentMode) setCurrentMode(pick.mode as typeof currentMode);
   };
   group.addEventListener('keydown', (e) => {
     const to = stepKey(radios.filter((b) => !b.disabled), e.target as HTMLElement, e.key);
