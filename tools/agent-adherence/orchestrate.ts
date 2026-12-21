@@ -157,7 +157,10 @@ if (isEntry(import.meta.url)) {
   const [cmd, ...a] = process.argv.slice(2);
   const flag = (k: string) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
   if (cmd === 'pin' && a[0]) { const pin = writePin(a[0]); console.log(`pinned ${pin.commit}; now run packets.ts`); }
-  else if (cmd === 'plan' && a[0]) plan(resolve(a[0]), Number(flag('--n') ?? 5), flag('--layers'));
+  else if (cmd === 'plan' && a[0]) {
+    try { plan(resolve(a[0]), Number(flag('--n') ?? 5), flag('--layers')); }
+    catch (e) { console.error(`plan: ${(e as Error).message}`); process.exit(2); }
+  }
   else if (cmd === 'capture' && a[0] && a[1] && flag('--final') && flag('--transcript') && existsSync(flag('--final')!) && existsSync(flag('--transcript')!))
     capture(resolve(a[0]), a[1], flag('--final')!, flag('--transcript')!, {
       ...(flag('--turns') !== undefined ? { turns: Number(flag('--turns')) } : {}),

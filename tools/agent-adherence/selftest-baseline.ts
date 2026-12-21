@@ -11,13 +11,14 @@
  * regression is the subject's input, not its output: a baseline of five passing runs, then five runs of which three fail.
  *
  * BY-NAME MUTATIONS (proven red in the PR): `compare` made to return `same` for every moved cell, or `moved`'s sign flipped
- * → `regression flagged`, `improvement flagged`.
+ * → `regression flagged`, `improvement flagged`. `cellRuns` reading `rec.turn` for `rec.turns`, or keying the layer by the raw arm
+ * name → `cellRuns/usage`, `cellRuns/layer-from-arm`.
  */
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runPassed, summarize, compare, moved, saveBaseline, loadBaseline, report, type CellRun } from './baseline';
+import { runPassed, summarize, compare, moved, saveBaseline, loadBaseline, report, cellRuns, type CellRun } from './baseline';
 import { plan } from './orchestrate';
 import { LAYERS, resolveLayers, layerOfArm } from './layers';
 import { buildPacket, ALL_ARMS, ARMS } from './packets';
@@ -100,6 +101,39 @@ console.log('\nregression flagged — a baseline saved, then a planted regressio
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 function writeBad(file: string): void { writeFileSync(file, '{"version":2}'); }
+
+console.log('\nthe run records — cellRuns');
+{
+  // Planted record.json fixtures; every expected value below is typed here, not read back through cellRuns.
+  const dir = mkdtempSync(resolve(realpathSync(tmpdir()), 'p3-cellruns-'));
+  try {
+    const rec = (id: string, body: unknown) => { mkdirSync(resolve(dir, id), { recursive: true }); writeFileSync(resolve(dir, id, 'record.json'), JSON.stringify(body)); };
+    rec('C0-1', { turns: 12, costUsd: 0.75 });
+    rec('C1-1', { turns: 7, costUsd: 0.25 });
+    rec('N0-1', { turns: 'many', costUsd: '1' });
+    const sc = (id: string) => ({ id, status: 'scored', score: score() }) as any;
+    const planned = { runs: [
+      { id: 'C0-1', arm: 'C0', layer: 'docs', task: 'signin' },
+      { id: 'C1-1', arm: 'C1', task: 'signin' },
+      { id: 'N0-1', arm: 'N0', layer: null },
+      { id: 'Z-1', arm: 'Z' },
+    ] };
+    const got = cellRuns(dir, { runs: [sc('C0-1'), sc('C1-1'), sc('N0-1'), sc('Z-1')] } as any, planned);
+    const at = (i: number) => got[i];
+    ok(at(0).turns === 12 && at(0).costUsd === 0.75, 'cellRuns/usage: turns 12 and cost 0.75 come from the run\'s record.json');
+    ok(at(1).turns === 7 && at(1).costUsd === 0.25, 'cellRuns/usage-second: a second record gives turns 7 and cost 0.25');
+    ok(at(2).turns === undefined && at(2).costUsd === undefined, 'cellRuns/non-numeric: a string turns or cost is left out, not coerced');
+    ok(at(3).turns === undefined && at(3).costUsd === undefined, 'cellRuns/no-record: a run with no record.json has no usage');
+    ok(at(0).layer === 'docs', 'cellRuns/layer-planned: the plan\'s layer "docs" is kept for arm C0');
+    ok(at(1).layer === 'skills', 'cellRuns/layer-from-arm: no layer in the plan, arm C1 is keyed to the layer "skills", not "C1"');
+    ok(at(2).layer === 'none', 'cellRuns/layer-null: a null layer falls back to the arm\'s rung, N0 is "none"');
+    ok(at(3).layer === 'Z', 'cellRuns/layer-unknown-arm: an arm on no rung keys by its own name');
+    ok(at(0).task === 'signin' && at(2).task === 'signin', 'cellRuns/task: a missing task is "signin"');
+    ok(at(0).passed === true && at(0).status === 'scored', 'cellRuns/passed: a clean score is a pass');
+    const cells = summarize(got);
+    ok(cells['docs/signin'].medianTurns === 12 && cells['skills/signin'].medianCostUsd === 0.25, 'cellRuns/cells: the cells carry docs turns 12 and skills cost 0.25');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
 
 console.log('\nthe ladder — layers and plan');
 ok(LAYERS.map((l) => l.layer).join(',') === 'none,docs,mcp,skills,hook', 'ladder/order: none, docs, mcp, skills, hook');
