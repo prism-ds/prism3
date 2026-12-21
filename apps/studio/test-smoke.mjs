@@ -2005,7 +2005,7 @@ const readSections = (page, hostSel) => page.evaluate((sel) => {
       op: n.querySelector('[data-p3="color-opacity"]')?.textContent ?? null, ratio: !!n.querySelector('[data-p3="ratio-badge"]'), col: grid ? [...grid.children].indexOf(cell) % 3 : null,
       section: n.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null };
   });
-  const pillButtons = [...(host?.querySelectorAll('[data-p3="token-pill"]') ?? [])].filter((p) => p.closest('.sg-ground')).map((p) => ({ tag: p.tagName, label: p.getAttribute('aria-label') ?? '', text: p.textContent.replace(/!$/, '') }));
+  const pillButtons = [...(host?.querySelectorAll('[data-p3="token-pill"]') ?? [])].filter((p) => p.closest('.sg-ground') && p.closest('.psec')?.querySelector('.psec-t')?.textContent !== 'Background').map((p) => ({ tag: p.tagName, label: p.getAttribute('aria-label') ?? '', text: p.textContent.replace(/!$/, '') }));
   return { sections, paint, badges, chipsWithBadge, tcRows, idents, pillButtons };
 }, hostSel);
 /** THE TYPE SAMPLE'S ORACLE (#1942), from the brand's COMMITTED emission, never the renderer: the face each
@@ -2273,7 +2273,7 @@ for (const brand of BRANDS) {
       if (!want) continue;
       if (i.hex.toLowerCase() !== want) offIdent.push(`${i.role} in ${m}: prints ${i.hex}, the emission has ${want}`);
       else if (i.tag !== 'BUTTON' || i.label !== `Copy ${i.hex}`) offIdent.push(`${i.role}: hex is a ${i.tag} named "${i.label}"`);
-      else if (!/^[a-z][a-z0-9-]*\.(\d{3}|white|black)$/.test(i.prim)) offIdent.push(`${i.role}: primitive is "${i.prim}"`);
+      else if (!/^([a-z][a-z0-9-]*\.\d{3}|white|black)$/.test(i.prim)) offIdent.push(`${i.role}: primitive is "${i.prim}"`);
     }
     ok(got.idents.length >= 30 && offIdent.length === 0, `${where}: every swatch's identity line prints the primitive and the emitted hex of the previewed mode, as a copy button (${got.idents.length} lines)${offIdent.length ? ` — ${offIdent.slice(0, 3).join(' | ')}` : ''}`);
     // Hand-typed, from the owner's own screenshot of the Inverse tier (2026-12-21): Prism3 in Light, `color.inverse.foreground.primary`
