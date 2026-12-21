@@ -10040,26 +10040,9 @@ for (const host of ['web', 'figma']) {
     await page.waitForTimeout(80);
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), 'Q65: clicking a disabled weight writes nothing');
     await close();
-    // #5224 (owner decision A, 2026-12-11): a weight name a heading ships draws its samples in the heading face, any other
-    // name in the body face. On Prism3 (the brand file) display ships `max` alone since #5384, in DM Sans, which has 400,
-    // 500 and 700 (`default` in Instrument Serif before); `strong` is body's and caption's, in Inter. So max's 800 step
-    // draws DM Sans at 700, its nearest, with synthesis off, and strong's 600 step draws Inter at 600. Faces and numbers
-    // typed here.
-    const sampleAt = async (role, v) => {
-      await hooks.click(page.locator(`[data-p3="weight-pick"][data-role="${role}"]`));
-      const r = await page.evaluate((x) => { const e = document.querySelector(`[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="${x}"] .p3-vpick-sample`); return e ? { group: e.dataset.sampleGroup ?? null, family: e.style.fontFamily, weight: e.style.fontWeight, synth: e.style.getPropertyValue('font-synthesis') } : null; }, v);
-      await close();
-      return r;
-    };
-    const headSample = await sampleAt('max', 800), bodySample = await sampleAt('strong', 600);
-    ok(headSample?.group === 'display' && /^"?DM Sans"?/.test(headSample.family) && headSample.weight === '700' && headSample.synth === 'none',
-      `#5224 heading sample: max's 800 step draws in DM Sans at 700, synthesis off (${JSON.stringify(headSample)})`);
-    ok(bodySample?.group === 'body' && /^"?Inter"?/.test(bodySample.family) && bodySample.weight === '600',
-      `#5224 body sample: strong's 600 step draws in Inter at 600 (${JSON.stringify(bodySample)})`);
     // #831: a weight tick repaints the text type's style count at once. Oracle: the emission's type.eyebrow leaves
-    // and its eyebrow sizes, so ticking one more weight adds one style per size. Eyebrow, not display, since #5224:
-    // display's face (DM Sans since #5384) lacks 300 and 600, so those boxes are disabled; eyebrow is Inter, which
-    // has 300, and ships no link styles, so one weight is one style per size.
+    // and its eyebrow sizes, so ticking one more weight adds one style per size. Eyebrow: its face is Inter, which
+    // has 300, and it ships no link styles, so one weight is one style per size.
     const ebLeaves = (() => { const out = []; const w = (n) => { for (const [k, v] of Object.entries(n ?? {})) { if (k.startsWith('$')) continue; if (v?.$type === 'typography') out.push(v); else w(v); } }; w(OUT[OUT_ROOT]?.type?.eyebrow); return out; })();
     const ebSizes = new Set(ebLeaves.map((v) => v.$extensions?.prism3?.variant)).size;
     const countOf = () => page.evaluate(() => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weights-count"]')?.textContent ?? null);
@@ -10075,18 +10058,6 @@ for (const host of ['web', 'figma']) {
     pEb.typography.weights = { ...pEb.typography.weights, eyebrow: ['emphasis'] };
     const pAfter = await persisted(page);
     ok(JSON.stringify(pAfter) === JSON.stringify(pEb), `#831: unticking it writes eyebrow's default set, ['emphasis'], and nothing else (${JSON.stringify(pAfter?.typography?.weights)})`);
-    // #5224 (owner decision 2026-12-10): a Ships box whose number the text type's face lacks is disabled with the reason.
-    // Prism3's display face, DM Sans since #5384, has 400, 500 and 700; its subtle is 300 and its strong 600 (the brand
-    // file), so both boxes are off, each naming the face and the number, and a click on one writes nothing.
-    const dispCell = (r) => page.evaluate((role) => { const c = document.querySelector(`[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="${role}"]`); return { off: c?.getAttribute('aria-disabled') ?? null, checked: c?.getAttribute('aria-checked') ?? null, why: c?.getAttribute('aria-description') ?? null }; }, r);
-    const dSubtle = await dispCell('subtle'), dStrong = await dispCell('strong');
-    ok(dSubtle.off === 'true' && dSubtle.checked === 'false' && dSubtle.why === 'DM Sans has no 300 weight.',
-      `#5224: display's subtle box is off, "DM Sans has no 300 weight." (${JSON.stringify(dSubtle)})`);
-    ok(dStrong.off === 'true' && dStrong.checked === 'false' && dStrong.why === 'DM Sans has no 600 weight.',
-      `#5224: display's strong box is off, "DM Sans has no 600 weight." (${JSON.stringify(dStrong)})`);
-    await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="strong"]'), { force: true });
-    await page.waitForTimeout(80);
-    ok(JSON.stringify(await persisted(page)) === JSON.stringify(pAfter), '#5224: clicking a weight the face lacks writes nothing');
     // A line height in Light (brand-wide, #3079's menu), its bytes noted, then back to Default. The menu's values: -1
     // is Default, then each line height name by its ramp index (relaxed is 5).
     const BODY_LH = '[data-p3="type-lh"][data-group="body"]';
@@ -10308,6 +10279,59 @@ for (const host of ['web', 'figma']) {
   } catch (e) {
     // A bounded stall already reported itself by name (`onDead`, #2550); anything else stopped the case here.
     if (!e?.reported) ok(false, `S6.3 Type edits: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #5224 on a heading face with gaps. Prism3's own DM Sans has every weight from 100 to 900 (#5514), so these arms load
+// Prism3's brief with display and title on Helvetica, pasted through Start.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
+    const brief = src.replace(/^id: prism3$/m, 'id: gap-witness').replace(/^name: Prism3$/m, 'name: Gap witness').replace(/^root: pds3$/m, 'root: gapw')
+      .replace('  families: { display: DM Sans, title: DM Sans,', '  families: { display: Helvetica, title: Helvetica,');
+    if (!brief.includes('id: gap-witness') || !brief.includes('  families: { display: Helvetica,')) throw new Error('#5224: the gap witness could not be made from prism3.design.md');
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="start-paste"]');
+    await page.fill('[data-p3="start-paste"]', brief);
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await page.waitForTimeout(150);
+    if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+    await page.waitForFunction(() => /Gap witness/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 15000 });
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);
+    const close = async () => { if (await page.locator('[data-p3="value-picker-close"]').count()) await hooks.click(page.locator('[data-p3="value-picker-close"]')); };
+    // #5224 (owner decision A, 2026-12-11): a weight name a heading ships draws its samples in the heading face, any other
+    // name in the body face. Display ships `max` alone, here in Helvetica,
+    // which has 400 and 700; `strong` is body's and caption's, in Inter. So max's 800 step
+    // draws Helvetica at 700, its nearest, with synthesis off, and strong's 600 step draws Inter at 600. Faces and numbers
+    // typed here.
+    const sampleAt = async (role, v) => {
+      await hooks.click(page.locator(`[data-p3="weight-pick"][data-role="${role}"]`));
+      const r = await page.evaluate((x) => { const e = document.querySelector(`[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="${x}"] .p3-vpick-sample`); return e ? { group: e.dataset.sampleGroup ?? null, family: e.style.fontFamily, weight: e.style.fontWeight, synth: e.style.getPropertyValue('font-synthesis') } : null; }, v);
+      await close();
+      return r;
+    };
+    const headSample = await sampleAt('max', 800), bodySample = await sampleAt('strong', 600);
+    ok(headSample?.group === 'display' && /^"?Helvetica"?/.test(headSample.family) && headSample.weight === '700' && headSample.synth === 'none',
+      `#5224 heading sample: max's 800 step draws in Helvetica at 700, synthesis off (${JSON.stringify(headSample)})`);
+    ok(bodySample?.group === 'body' && /^"?Inter"?/.test(bodySample.family) && bodySample.weight === '600',
+      `#5224 body sample: strong's 600 step draws in Inter at 600 (${JSON.stringify(bodySample)})`);
+    // #5224 (owner decision 2026-12-10): a Ships box whose number the text type's face lacks is disabled with the reason.
+    // The witness's display face, Helvetica, has 400 and 700; subtle is 300 and strong 600 (the brand
+    // file), so both boxes are off, each naming the face and the number, and a click on one writes nothing.
+    const dispCell = (r) => page.evaluate((role) => { const c = document.querySelector(`[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="${role}"]`); return { off: c?.getAttribute('aria-disabled') ?? null, checked: c?.getAttribute('aria-checked') ?? null, why: c?.getAttribute('aria-description') ?? null }; }, r);
+    const dSubtle = await dispCell('subtle'), dStrong = await dispCell('strong');
+    ok(dSubtle.off === 'true' && dSubtle.checked === 'false' && dSubtle.why === 'Helvetica has no 300 weight.',
+      `#5224: display's subtle box is off, "Helvetica has no 300 weight." (${JSON.stringify(dSubtle)})`);
+    ok(dStrong.off === 'true' && dStrong.checked === 'false' && dStrong.why === 'Helvetica has no 600 weight.',
+      `#5224: display's strong box is off, "Helvetica has no 600 weight." (${JSON.stringify(dStrong)})`);
+    const before = await persisted(page);
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="strong"]'), { force: true });
+    await page.waitForTimeout(80);
+    ok(JSON.stringify(await persisted(page)) === JSON.stringify(before), '#5224: clicking a weight the face lacks writes nothing');
+    ok(errors.length === 0, `#5224 gap witness: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#5224 gap witness: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 // #2194 (owner, N3 A, 2026-10-06): the clash message and Release pinned sizes show only when a pinned size is what
