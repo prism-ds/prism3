@@ -359,6 +359,7 @@ npm run build     -w @prism3/tokenpress  # not just a build: build.mjs asserts f
 npx tsx tools/exporter-comparison/gate.ts # the two DTCG exporters agree where a difference would be a
 npm run test:readback-parity -w @prism3/plugin # #2351 gap 2 (offline): the plugin's Apply Theme,
 npm run check:consumability -w @prism3/tokens  # a STOCK Style Dictionary over EVERY emitted brand —
+npm run check:dtcg-shape -w @prism3/tokens    # #636: every committed out/*.tokens.json through the DTCG
 npm run check:package -w @prism3/tokens       # #3408 S1, docs/35 §9.3: the SHIPPABLE side of the
 npm run check:shadcn -w @prism3/tokens        # #2997 gate 5: the engine's Tailwind v4 theme, compiled
 npm run check:bound-loads -w @prism3/tokens   # #4657: loads @prism3/engine/shadcn-browser under plain

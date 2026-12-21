@@ -16,6 +16,7 @@
   ],
   "scripts": {
     "check:consumability": "node check-consumability.mjs && node check-platforms.mjs && node check-specs.mjs",
+    "check:dtcg-shape": "node check-dtcg-shape.mjs",
     "check:package": "node check-package.mjs && node check-code-syntax.mjs",
     "build": "node sd.ship.mjs",
     "prepack": "node sd.ship.mjs",
