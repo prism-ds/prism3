@@ -2,7 +2,7 @@
  * Prism3 engine — CLI adapter (the authoring on-ramp; docs/07 §6 + §11).
  *
  *   npx tsx packages/engine/cli.ts <design.md> [--out <dir>] [--fidelity] [--component-specs]
- *   npx tsx packages/engine/cli.ts score-consumption <design.md> <folder> [--json]   (#5163; `score-consumption.ts`)
+ *   npx tsx packages/engine/cli.ts score-consumption <design.md> <folder> [--json]
  *
  * A thin ENTRY POINT over the portable core — not a second pipeline. It accepts
  * BOTH `design.md` dialects and auto-detects which:
