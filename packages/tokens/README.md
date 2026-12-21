@@ -43,6 +43,10 @@ npm install ./prism3-tokens-<version>.tgz       # in the client project
 </html>
 ```
 
+Durations are in seconds: `--pds3-motion-duration-ms-200` holds `0.2s`. The `ms` in the name is the step, not the
+unit of the value. CSS reads `0.2s` and `200ms` as the same time. A script that reads the property has to read the
+unit too, since `parseFloat` alone gives `0.2`.
+
 | Import | What it holds |
 |---|---|
 | `@prism3/tokens` (also `@prism3/tokens/prism3.css`) | every block, `:root` first |
@@ -98,8 +102,9 @@ The same build makes the token CSS for any brand the engine emits (#5117):
 `check-package.mjs` holds the installed CSS to `packages/engine/schema/token-contract.json`: every
 guaranteed name, in every mode block. It also checks each name's value against the engine's value for
 that mode, read from `packages/engine/out/prism3.tokens.json`, which the build never reads (#3563).
-That check ignores spelling (`#0000001a` or `rgba(0, 0, 0, 0.1)`, quoted or not), but not order: a
-reversed `cubic-bezier( )` or reordered shadow layers fail it. Each per-mode file
+That check ignores spelling (`#0000001a` or `rgba(0, 0, 0, 0.102)`, `200ms` or `0.2s`, quoted or not), but not
+order: a reversed `cubic-bezier( )` or reordered shadow layers fail it. It reads an alpha to three decimals, so
+a rounded `0.1` fails too. Each per-mode file
 (`prism3/<mode>.css`) gets the same checks on its own, not only the joined file (#3877). A non-DTCG type isn't in the projection (#642).
 Its [REDUCED] arm holds the reduced-motion block to the same contract: each duration role but `spin` and `sweep`,
 and each preset duration, pointed at its reduced twin and nothing else, in the last rule of the file, at a
@@ -415,7 +420,8 @@ It asserts four things, each labeled in its output:
   `.d.ts` declares every export, and the dark overlay moves the page background on every native
   platform.
 - **`[VALUE]`**: literals per brand, typed by hand: the brand's primary hex (and its `UIColor`,
-  Android and Compose forms), `16px`, `1rem`, the brand's normal duration in ms, a `1.5` line height,
+  Android and Compose forms), a translucent black with its exact alpha, `16px`, `1rem`, the brand's normal
+  duration (compared as a time in CSS and SCSS, so `200ms` and `0.2s` both pass), a `1.5` line height,
   the `-0.04` letter-spacing multiplier and the display typeface.
 - **`[VERDICT]`**: per platform × DTCG `$type`, the worst outcome any token had, pinned.
 - **`[GAP #N]`**: where stock Style Dictionary writes a wrong or uncompilable value, the `[VALUE]`
@@ -484,7 +490,7 @@ from the role beside it. Composites on native are #2432's gap.
 ### Value forms: DTCG 2025.10 objects, durations aside (#4123)
 
 The conforming projection writes literal colors and dimensions in DTCG 2025.10's object forms, and
-stock Style Dictionary 5.5 reads them with no custom code:
+stock Style Dictionary reads them with no custom code:
 
 | Type | Form in the projection | Spec |
 |---|---|---|
@@ -496,9 +502,10 @@ A shadow layer's color and lengths follow the same forms. The CSS is unchanged, 
 inside a shadow layer prints as `rgb(3.92% 7.06% 15.69% / 0.102)` where it printed `#0a12281a`: the
 same color in CSS Color 4 syntax.
 
-**Why durations stay strings.** Stock Style Dictionary 5.5 can't read a duration object: alone or as
-a transition's `delay`, `{ "value": 200, "unit": "ms" }` comes out as `[object Object]` in CSS, Swift,
-Kotlin and Android, where `"200ms"` comes out as `200ms`. Owner decision A on #4123 kept the string
+**Why durations stay strings.** Stock Style Dictionary can't read a duration object on every platform.
+5.8.1 reads `{ "value": 200, "unit": "ms" }` in CSS and SCSS (`0.2s`), but writes `[object Object]` in
+Swift, Kotlin and Android. Android gets a usable `200ms` from the string today. 5.5 couldn't read the
+object in CSS either. Owner decision A on #4123 kept the string
 form wherever stock Style Dictionary can't read the object, so durations change when it can. The
 canonical `<brand>.tokens.json` keeps the string forms for every type; it is the engine's own tree,
 not the handoff.
@@ -510,18 +517,21 @@ record of what stock output does. Each pin fails by name the day a fix changes i
 ### Which Style Dictionary version (#2425's preset question)
 
 Measured, not assumed, by `tools/sd-version-matrix/`. It runs this config under 3.9.2, 4.0.0, 4.4.0,
-5.0.0, 5.3.3, 5.4.0, 5.5.0 (this repo's lockfile), 5.6.0 and 5.8.0, each installed in its own temp
-directory. Last run 2026-12-09 (#5202, #5239).
+5.0.0, 5.3.3, 5.4.0, 5.5.0, 5.6.0, 5.8.0 and 5.8.1 (this repo's lockfile), each installed in its own temp
+directory. Last run 2026-12-21 (#5202).
 
 - **5.4.0 is the minimum that needs no preset.** "No preset" means you get what this repo's gates pin:
-  every base token on every platform, with 5.5.0's per-type verdicts. 5.4.0 and 5.5.0 give the same
-  verdict in every cell. 5.3.3, the last release before 5.4.0, carries every token but breaks CSS and
+  every base token on every platform, and every type usable where 5.8.1 leaves it usable. 5.3.3, the last release before 5.4.0, carries every token but breaks CSS and
   SCSS dimensions and shadows, so the floor is measured on both sides, not inferred.
 - **Earlier versions don't read every value.** The emitted DTCG writes some colors and dimensions as
   objects, which 4.x and 5.0.0 print as `[object Object]`. On native, 4.x also throws. The October run
   (#2424) put the minimum at 4.0.0, before those values were objects.
-- **5.8.0 changes CSS and SCSS durations.** It transforms 97 of the 487 duration tokens to seconds
-  (`200ms` becomes `0.2s`), which 5.5.0 and 5.6.0 emit as written.
+- **5.8.0 and 5.8.1 write CSS and SCSS durations in seconds.** They turn 97 of the 487 duration tokens to
+  seconds (`200ms` becomes `0.2s`), which 5.5.0 and 5.6.0 emit as written. The other 390 are references. The
+  shipped CSS takes the seconds (owner decision C1, 2026-12-21): the DTCG stays in ms, and no transform of
+  ours puts ms back. JavaScript, Swift, Android and Compose still get `200ms`.
+- **5.8.1 writes an alpha as the DTCG states it** (`0.102`), where 5.5.0 rounded it to two decimals (`0.1`).
+  No verdict moves, so the matrix doesn't show it. The `[VALUE]` literals pin it.
 - **3.9.2 reads none of it.** 3.x has no `usesDtcg` and reads only `value`. Renaming the keys (the
   least a preset could do, measured as a not-stock experiment) gets the tokens into JS, Swift, Android
   and Compose. But the CSS and SCSS builds then throw on composite values, and on native it breaks more
