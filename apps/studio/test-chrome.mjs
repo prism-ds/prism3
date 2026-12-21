@@ -6128,7 +6128,9 @@ const BORDER_ROW_ROLES = [...[...TIERS3, ...SEM_FILL].map((s) => `border.${s}`),
 const ICON_ROW_ROLES = [...inks('icon'), ...SEM_INK.map((s) => `icon.on-${s}`), ...inks('inverse.icon')];
 /** The Fields rows (S4c, owner decision Q29): one per field role the default theme EMITS, page and inverse,
  *  read from the committed emission rather than from the page, so a role the engine adds needs a row too. The
- *  count is held to the eight Q29 names, so an empty read fails. */
+ *  count is held to the eight Q29 names, so an empty read fails. The text caret and its inverse twin (#5564) are the
+ *  exception, named here: they follow `text.primary`, its override included, and have no row (the PR asks the owner). */
+const CARET_ROLES = ['field.caret', 'inverse.field.caret'];
 /** The read-only rows: the scrim (S4c, the owner's decision of 2026-10-02), a wash with no step to pick; and (#3093) the
  *  panel over it, whose control is Dialog surface in Components, so its row links there. */
 const READONLY_ROW_ROLES = ['scrim.default', 'glass.surface', 'border.focus', 'inverse.border.focus', 'foreground.raised'];
@@ -6137,7 +6139,7 @@ const FIELD_ROW_ROLES = (() => {
   const walk = (n, path) => { if (!n || typeof n !== 'object') return; if ('$value' in n) { out.push(path.join('.')); return; } for (const [k, v] of Object.entries(n)) if (!k.startsWith('$')) walk(v, [...path, k]); };
   walk(OUT[OUT_ROOT]?.color?.field, ['field']);
   walk(OUT[OUT_ROOT]?.color?.inverse?.field, ['inverse', 'field']);
-  return out;
+  return out.filter((r) => !CARET_ROLES.includes(r));
 })();
 if (runs('18-readonly')) ok(FIELD_ROW_ROLES.length === 8 && FIELD_ROW_ROLES.includes('field.fill') && FIELD_ROW_ROLES.includes('inverse.field.placeholder'),
   `the emission names the eight field roles the Fields section must carry (read ${FIELD_ROW_ROLES.join(', ')})`);
