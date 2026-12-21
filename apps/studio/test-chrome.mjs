@@ -1395,6 +1395,22 @@ const goPlace = async (page, place) => {
   await within(page, `goPlace(${place}): the fonts`, page.evaluate(() => document.fonts.ready.then(() => true)));
 };
 
+/** Prism3's own faces have every weight its Type page asks about (#5514), so an arm that needs a gap loads this: Prism3's
+ *  brief with display and title on Helvetica (400 and 700), pasted through Start. */
+const loadGapWitness = async (page) => {
+  const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
+  const brief = src.replace(/^id: prism3$/m, 'id: gap-witness').replace(/^name: Prism3$/m, 'name: Gap witness').replace(/^root: pds3$/m, 'root: gapw')
+    .replace('  families: { display: DM Sans, title: DM Sans,', '  families: { display: Helvetica, title: Helvetica,');
+  if (!brief.includes('id: gap-witness') || !brief.includes('  families: { display: Helvetica,')) throw new Error('#5224: the gap witness could not be made from prism3.design.md');
+  await hooks.click(page.locator('[data-p3="rail-start"]'));
+  await hooks.need(page, '[data-p3="start-paste"]');
+  await page.fill('[data-p3="start-paste"]', brief);
+  await hooks.click(page.locator('[data-p3="start-import"]'));
+  await page.waitForTimeout(150);
+  if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+  await page.waitForFunction(() => /Gap witness/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 15000 });
+};
+
 /** Wait until the mode control has settled on radios or the select. The control measures itself after it is drawn and on
  *  every resize of the header (`preview.ts` `fit`), so straight after a page opens it can still be on radios that are about
  *  to give way to the select. Choosing from that first frame clicked a radio that was hidden a moment later, which timed
@@ -10281,22 +10297,11 @@ for (const host of ['web', 'figma']) {
     if (!e?.reported) ok(false, `S6.3 Type edits: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// #5224 on a heading face with gaps. Prism3's own DM Sans has every weight from 100 to 900 (#5514), so these arms load
-// Prism3's brief with display and title on Helvetica, pasted through Start.
+// #5224 on a heading face with gaps: `loadGapWitness`.
 {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
-    const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
-    const brief = src.replace(/^id: prism3$/m, 'id: gap-witness').replace(/^name: Prism3$/m, 'name: Gap witness').replace(/^root: pds3$/m, 'root: gapw')
-      .replace('  families: { display: DM Sans, title: DM Sans,', '  families: { display: Helvetica, title: Helvetica,');
-    if (!brief.includes('id: gap-witness') || !brief.includes('  families: { display: Helvetica,')) throw new Error('#5224: the gap witness could not be made from prism3.design.md');
-    await hooks.click(page.locator('[data-p3="rail-start"]'));
-    await hooks.need(page, '[data-p3="start-paste"]');
-    await page.fill('[data-p3="start-paste"]', brief);
-    await hooks.click(page.locator('[data-p3="start-import"]'));
-    await page.waitForTimeout(150);
-    if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
-    await page.waitForFunction(() => /Gap witness/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 15000 });
+    await loadGapWitness(page);
     await goPlace(page, 'type');
     await openTypeAdvanced(page);
     const close = async () => { if (await page.locator('[data-p3="value-picker-close"]').count()) await hooks.click(page.locator('[data-p3="value-picker-close"]')); };
@@ -10581,6 +10586,7 @@ console.log(`\n#1993 — the Type preview's availability marks, drawn by the emb
 for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   try {
+    await loadGapWitness(page);   // a face with a gap, so the table has a ○ to draw
     await goPlace(page, 'type');
     await page.waitForSelector('[data-sg-section="weights-by-face"] .tpw-mark');
     await page.evaluate(() => document.fonts.ready);
