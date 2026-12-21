@@ -92,7 +92,7 @@ provenance (`marks/provenance.json`). They are not Remix glyphs: §3.3 above pro
 logo, trademark or brand identifier, so no mark is ever drawn from this set. Read `marks/NOTICE.md` for
 what is known about the marks' rights and terms.
 
-**The marks belong to their owners. Prism3 claims no rights in them and grants none.** This
-doesn't cover `payment/generic`, which is Prism3's own card. The marks are included as standard UI-kit
-artwork, by owner decision on 2026-12-21 (#5153, Q-PM1 E), which is not permission from any mark's owner. Anyone who uses a mark must
-follow its owner's own terms. `marks/provenance.json` says what is known about each mark's source.
+**The marks belong to their owners. Prism3 claims no rights in them and grants none.** This doesn't cover
+`payment/generic`, which is Prism3's own card. The marks are included as standard UI-kit artwork, by owner
+decision on 2026-12-21 (#5153, Q-PM1 E), which is not permission from any mark's owner. Anyone who uses a
+mark must follow its owner's own terms. `marks/provenance.json` says what is known about each mark's source.
