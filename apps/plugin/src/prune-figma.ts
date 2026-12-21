@@ -224,6 +224,18 @@ export const supersededBrandModes = (
   return out;
 };
 
+/**
+ * THE STALE MODES OF ONE COLLECTION, the rule Clean up's mode arm offers by, and the run log's leftover line names by
+ * (#5642): every mode `claimModes` does not claim for `planned`, narrowed to the engine's own where the collection is
+ * stamped (#1581). None where nothing is planned or claimed: a collection this plan never wrote is not judged. Pure.
+ */
+export const staleModesOf = (modes: readonly VarMode[], planned: readonly string[], owned: readonly string[] = []): VarMode[] => {
+  const claimed = new Set(claimModes(modes, planned).values());
+  if (claimed.size === 0) return [];
+  const stale = modes.filter((m) => !claimed.has(m.modeId));
+  return owned.length ? stale.filter((m) => owned.includes(m.modeId)) : stale;
+};
+
 /** A layer as the mode scan reads it (#5356): its name and the explicit mode it sets per collection id. */
 export interface ModePinNode {
   name: string;
@@ -519,16 +531,12 @@ export const computePrunePlan = (input: PruneInput): PrunePlan => {
     if (!ownedCollections.has(c.name)) continue;
     const declared = plannedModesBy.get(c.name);
     if (!declared || declared.size === 0) continue;
-    const claimed = new Set(claimModes(c.modes, [...declared]).values());
-    if (claimed.size === 0) continue;
-    const stale = c.modes.filter((m) => !claimed.has(m.modeId));
     // PROVENANCE (#1581) — where the collection carries the engine's stamp, only the ids the engine wrote
     // are offered; a mode the designer added is theirs and is left alone. An ABSENT or EMPTY stamp keeps
     // the pre-#1581 behavior exactly (every stale mode offered, named), because that is what every file
     // written before the stamp existed has, and a file the engine has not re-applied since must not
     // silently stop being cleanable. Read from the SNAPSHOT, not from Figma — this stays pure.
-    const owned = c.ownedModeIds;
-    const offer = (owned && owned.length ? stale.filter((m) => owned.includes(m.modeId)) : stale).filter((m) => {
+    const offer = staleModesOf(c.modes, [...declared], c.ownedModeIds).filter((m) => {
       const layers = pinned.get(`${c.name}|${m.modeId}`);
       if (layers?.length) keptModes.push({ collection: c.name, mode: m.name, layers });
       return !layers?.length;
@@ -845,6 +853,18 @@ export const supersededBrandModesItem = (xs: readonly { collection: string; mode
   const brands = new Set(xs.map((x) => x.mode)).size;
   return `Old brand mode${xs.length === 1 ? '' : 's'}: ${byMode(xs)}. The brand collection holds ${brands === 1 ? 'that brand' : 'those brands'} now. ` +
     `Nothing was removed — Update file › Clean up offers to remove ${xs.length === 1 ? 'it' : 'them'}`;
+};
+
+/**
+ * Apply Theme's run-log line for the other leftover modes on `core` (#5642, owner decision Q4 A): each mode an earlier
+ * theme gave it that this one doesn't write and `supersededBrandModesItem` doesn't name. "Lists", not "offers to
+ * remove": Clean up keeps a mode a layer pins, and names it. '' when there is none. Copy DRAFT for the owner.
+ */
+export const leftoverCoreModesItem = (collection: string, modes: readonly string[]): string => {
+  if (!modes.length) return '';
+  const one = modes.length === 1;
+  return `Leftover mode${one ? '' : 's'} on ${collection}: ${andList(modes)}. This theme doesn't write ${one ? 'it' : 'them'}. ` +
+    `Nothing was removed — Update file › Clean up lists ${one ? 'it' : 'them'}`;
 };
 
 /** Clean up's review sentence for the old brand modes it offers (#5356). '' when it offers none. */
