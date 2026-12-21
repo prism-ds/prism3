@@ -402,7 +402,6 @@ export const counter: ComponentDef = {
 
   notes: {
     contested: [
-      FOCUS_EDGE_DEFAULT_NOTE,
       'Appearance order: `outline` first, as Q283.4 A spelled it, so the Figma default and the code default are outline, while the wireframe decision made ghost the MVP. If ghost should be what a designer inserts, the order flips (an owner call).',
       'The value in Figma defaults to "1", the Oct 9 draft, while the code default is min, which defaults to 0 (Q283.7). A product card usually starts at 1; the two defaults differ on purpose until the owner says otherwise.',
       'TWO NESTS EXPOSING `state` ON ONE HOST are built and exposed on the shim (`test-roundtrip.ts`), but untested on a real host, where Figma lists each exposed instance\'s properties under its layer name (decrement, increment).',
@@ -413,6 +412,8 @@ export const counter: ComponentDef = {
       'The outline edge clears 3:1 through `color.field.border.rest`, gated for the field family, not re-measured here.',
     ],
     evolution: [
+      // Moved from `contested` (#4390): decided, so it is evolution.
+      FOCUS_EDGE_DEFAULT_NOTE,
       '2026-10-09: proposal as QuantityStepper, owning its edges (shape A, 54 members).',
       '2026-10-12: refreshed proposal: shape B, nesting a flush icon button (18 members).',
       '2026-10-14 Q283: shape B; outline | ghost; medium first; remove-at-min out of scope, min defaulting to 0; buttons tabindex="-1"; label hidden by default in Figma; the control focus offset on ghost; glyphs 20/20/24, insets 12/12/16, value 32 wide; its own page.',

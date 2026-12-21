@@ -1360,16 +1360,17 @@ section('avoid/… — Avoid when in full; Purpose and Use when still cut to two
   const overview = (def: ComponentDef): Map<string, string> => new Map(planDocPanel(def, { modes: ['light', 'dark'], names }).sections
     .find((x) => x.id === 'overview')!.blocks.flatMap((b) => (b.type === 'Field' ? [[b.label, b.text] as [string, string]] : [])));
   const button = componentDefs.find((d) => d.id === 'button')!;
-  // Typed by hand from Button's `avoidWhen` (its own five routes, then Button's sibling line): seven sentences, none cut.
+  // Typed by hand from Button's `avoidWhen` (its own five routes, then Button's sibling lines, #4687's among them): eight sentences, none cut.
   const want = 'The target is a different location/URL → use Link (or give the button an `href`, which renders an `<a>`, if it must look like a button). '
     + 'A persistent on/off state → use Switch.Row. '
     + 'One-of-many selection → use Radio.Group (or SegmentedControl). '
     + 'A toggle with pressed state → use ToggleButton. '
     + 'Icon-only with no visible text → use IconButton (the accessible name is required there at the type level). '
     + 'The action deletes or removes something → use Button.Destructive. '
+    + 'It sits beside a destructive action (Save beside Delete account) → use Button.Neutral. '
     + 'The action carries no brand emphasis (a toolbar control, a dense row) → use Button.Neutral.';
   const got = overview(button).get('Avoid when');
-  ok(got === want, 'avoid/button: Overview › Avoid when shows all seven sentences', `got "${got}"`);
+  ok(got === want, 'avoid/button: Overview › Avoid when shows all eight sentences', `got "${got}"`);
   const routes = ['Radio.Group', 'ToggleButton', 'IconButton', 'Button.Destructive', 'Button.Neutral'].filter((r) => !got?.includes(`use ${r}`));
   ok(routes.length === 0, 'avoid/button routes: the five routes after Switch.Row are all on the panel', `missing ${routes.join(', ')}`);
   // A probe: Button with a three-sentence Purpose and Use when, each opening on a dotted name. No def today has either

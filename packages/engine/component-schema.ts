@@ -2552,7 +2552,8 @@ export type ComponentDef = {
    *  `contested` HOLDS ONLY OPEN OR ARGUED ITEMS (#1700). A decision this def has settled moves to
    *  `evolution`, which is where "why is it like this now" is answered. `validateComponentDef` refuses a
    *  `contested` entry with a sentence that opens with a verdict (`DECIDED_VERBS`: settled, resolved, closed,
-   *  decided, chosen, in any case; #1716), and an `unverified` entry with one that opens `resolved`. It reads every sentence, not only the entry's
+   *  decided, chosen, in any case; #1716), or with an owner-decision marker in any place (`decisionMarker`,
+   *  #4390), and an `unverified` entry with one that opens `resolved`. It reads every sentence, not only the entry's
    *  first word: the entries this rule was written for lead with the question and settle it in the
    *  second sentence ("Where the ring is drawn — … Settled here as the offset sibling"), so a first-word
    *  check passes the very case it exists for (`docs/34` shape 14).
@@ -2623,8 +2624,23 @@ export const verdictOpening = (entry: string, verbs: readonly string[]): string 
   return null;
 };
 
-export const summaryMaxOf = (def: Pick<ComponentDef, 'props'>): number =>
-  def.props?.some((p) => p.name === 'items' && p.type === 'slot') && def.props.some((p) => p.name === 'size') ? SUMMARY_MAX + ITEMS_SIZE_NOTE_LENGTH : SUMMARY_MAX;
+/** #4390 — the owner-decision marker a `notes` entry carries anywhere in its text ("owner decision Q22.1 A", "owner
+ *  decision 1 on the wireframe", "owner-decided 2026-09-30"), as written, or null. An entry that also says it is held
+ *  for the owner is still open and may cite an earlier decision, so it carries no marker here. "Open by owner decision
+ *  C" names no number and is prose. */
+export const decisionMarker = (entry: string): string | null =>
+  /\bheld for the owner\b/i.test(entry) ? null : entry.match(/\bowner decisions? (?:Q[\w.-]*|\d+)|\bowner-decided\b/i)?.[0] ?? null;
+
+/** Whether a def passes its `size` to the items in a native slot (#4552): a content slot beside a `size` axis, whose
+ *  default children all nest a component that follows `size`. Read from the anatomy, because a host's code prop for
+ *  the items may have another name or none (Pagination builds them from `count`). */
+export const itemsFollowSize = (def: Pick<ComponentDef, 'variants' | 'anatomy'>): boolean => {
+  const parts = (def.anatomy?.parts ?? {}) as Record<string, any>;
+  return !!def.variants?.size && Object.values(parts).some((p) => p.contentSlot && p.children?.length > 0
+    && p.children.every((c: string) => !!parts[c]?.nests && parts[c].nesting?.follow?.includes('size')));
+};
+export const summaryMaxOf = (def: Pick<ComponentDef, 'variants' | 'anatomy'>): number =>
+  itemsFollowSize(def) ? SUMMARY_MAX + ITEMS_SIZE_NOTE_LENGTH : SUMMARY_MAX;
 
 export const statesOf = (def: ComponentDef): readonly string[] => def.states ?? [];
 /** The states a part's `when` names, one or a list (#2318): empty when it names none. */
@@ -2673,6 +2689,8 @@ export const validateComponentDef = (
   (def.notes?.contested ?? []).forEach((e, i) => {
     const w = verdictOpening(e, DECIDED_VERBS);
     if (w) errors.push(`notes.contested[${i}] has a sentence opening '${w}' — contested holds only open or argued items; a settled decision moves to notes.evolution (#1700, #1716)`);
+    const m = decisionMarker(e);
+    if (m) errors.push(`notes.contested[${i}] records a decision ('${m}') — contested holds only open or argued items; a decided one moves to notes.evolution (#4390)`);
   });
   (def.notes?.unverified ?? []).forEach((e, i) => {
     const w = verdictOpening(e, RESOLVED_VERBS);
@@ -4235,7 +4253,8 @@ export type State = (typeof STATES)[number];
  * clears the bar with the nearest defeated: `indicator` is a glyph that shows a state (open or closed); `style` is a
  * line treatment of the control itself; `type` is a content format. None says "the mark drawn between items", and
  * naming it `style` would put a link's placement and a trail's divider under one name, the #756 failure. An AUTHORING
- * axis. `lint-axis-values.ts` carries the two values, shared by Breadcrumbs, its item and the separator.
+ * axis. `lint-axis-values.ts` carries the two values, shared by Breadcrumbs and its item; the
+ * separator's own axis is `type`.
  */
 /*
  * ── `provider`: THE THIRTY-THIRD NAME, FOR WALLETBUTTON (#2343 proposal §2.3, owner decisions Q-B4 A and Q-B5 A) ──
