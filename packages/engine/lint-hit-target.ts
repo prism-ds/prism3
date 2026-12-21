@@ -58,6 +58,10 @@
  * otherwise binds the size rung directly, which is 44px at the comfortable `md` and 56px at the spacious
  * `md`, so a control at its default size clears the floor on both densities.
  *
+ * NESTED ACTION HOSTS (owner decision C1, #5047). A small text Button nested in a Toast or Banner owns a code-side hit
+ * area of at least 44×44 where the host leaves room, stopping at the midpoint of the gap to a neighbor, never under 24;
+ * the close beside it leans outward past the end edge. `NESTED_ACTION_HOSTS` holds the expected room per density.
+ *
  * ── THE TWO THINGS COMPARED, AND WHY THEY ARE INDEPENDENT (docs/34) ─────────────────────────────
  *
  * EXPECTED is `FLOOR_PX = 44`, the WCAG number transcribed HERE as a literal — deliberately NOT imported
@@ -829,6 +833,118 @@ failures.push(...flushNestFailures(componentDefs, new Set(Object.keys(CODE_SIDE_
   }
   if (measuredPairs !== paired.length && !failures.length)
     failures.push(`FLUSH_NESTS lists ${paired.length} host(s) with a pair and ${measuredPairs} pair(s) were measured — a host measured nowhere asserts nothing.`);
+}
+
+// ── NESTED ACTION HOSTS (owner decision C1, #5047): the room a host leaves its nested small action and its close ─────
+// A small text Button nested in a Toast or Banner is 36px tall (28 at compact), so its own box is below the floor. Its
+// hit area is code-side: at least 44×44 where the host leaves room, stopping at the MIDPOINT of the gap to a
+// neighboring target, inside the host's box, and never less than 24 (WCAG 2.5.8). The close (a 20px flush glyph, a
+// CODE_SIDE_TARGETS member) keeps its 44 width by leaning OUTWARD past the host's end edge, since its inward reach stops
+// at the midpoint too. Before C1 a 44 centered on Toast's close reached 8px into the action's box.
+//
+// EXPECTED is authored here per density, by hand from the design pass (#5047 batch 3) and re-done on the tokens the
+// three densities emit, never computed by this file's own arithmetic (docs/34):
+//   toast  action height = min(44, card) with card = max(min-height, pad-y + small Button + pad-y):
+//            comfortable max(44, 8+36+8) = 52 → 44; compact max(36, 6+28+6) = 40 → 40; spacious max(56, 12+44+12) → 44.
+//          close past the end edge = 44 − 20 glyph − 2 (half the 4px controls gap) − pad-end: 14 / 16 / 10.
+//   banner action height = box + 2 × min((44 − box)/2, actions-gap above, pad below): 36+2×4 = 44; 28+2×8 = 44; 44.
+//          close past the end edge = 44 − 20 − gap/2 − pad: 44−20−6−16 = 2; 44−20−4−12 = 8; 44−20−8−20 < 0 → 0.
+// The design pass's own Toast numbers (44×36 and 18px at compact) assumed a 4px compact padding; the emitted step is 6px.
+// ACTUAL is computed below from the emitted tokens, through each def's own keys after its density step, so a moved
+// gap, padding or floor fails by name. The nest list is compared both ways against the anatomy, so a second action
+// fails by name, and the phrases of the rule are literals here, never read off the def.
+type NestedRoom = { action: number; closePast: number };
+type NestedHost = {
+  action: string; close: string;
+  // How the action's vertical room is bounded: 'card' (inside the host's box, floored by its min-height) or 'gaps'
+  // (the gap above and the padding below, a lower bound that ignores the non-target text above).
+  room: { kind: 'card'; padY: string; minHeight: string } | { kind: 'gaps'; above: string; below: string };
+  closeGap: string; closePad: string;
+  expected: Record<'comfortable' | 'compact' | 'spacious', NestedRoom>;
+  why: string;
+};
+const NESTED_ACTION_HOSTS: Record<string, NestedHost> = {
+  toast: {
+    action: 'action', close: 'close', room: { kind: 'card', padY: 'pad-y', minHeight: 'min-height' }, closeGap: 'controls-gap', closePad: 'pad-end',
+    expected: { comfortable: { action: 44, closePast: 14 }, compact: { action: 40, closePast: 16 }, spacious: { action: 44, closePast: 10 } },
+    why: "the Toast's action beside its close, 4px apart, inside a card one small Button plus its padding tall",
+  },
+  banner: {
+    action: 'action', close: 'close', room: { kind: 'gaps', above: 'actions-gap', below: 'pad' }, closeGap: 'gap', closePad: 'pad',
+    expected: { comfortable: { action: 44, closePast: 2 }, compact: { action: 44, closePast: 8 }, spacious: { action: 44, closePast: 0 } },
+    why: "the Banner's action under the body, and its close one gap from the content column",
+  },
+};
+/** The hit-area target, the WCAG 2.5.5 number, and the 2.5.8 minimum: literals, not FLOOR_PX or MIN_TARGET_PX's source. */
+const NESTED_TARGET_PX = 44;
+const NESTED_MIN_PX = 24;
+const NESTED_BUTTONS = new Set(['button', 'button-neutral', 'button-destructive']);
+// The rule's phrases, each required in ONE codeOnly entry of the host (the action's entry), and the close's.
+const NESTED_ACTION_RULE = [/the nested small text Button is extended in code to at least 44×44px where the (toast|banner) leaves room/, /stops at the midpoint of the gap between them/, /never less than 24/, /owner decision C1/];
+const NESTED_CLOSE_RULE = [/stops at the midpoint of the/, /leans outward/, /past the (card|banner)'s end edge/];
+/** ACTUAL: the room one host leaves at one density, from a px resolver and the host's density-stepped tokens. Pure. */
+const nestedRoom = (h: NestedHost, tokens: Record<string, string>, px: (path: string | undefined) => number, button: number, glyph: number, target: number): NestedRoom => {
+  const t = (k: string) => px(tokens[k]);
+  let action: number;
+  if (h.room.kind === 'card') action = Math.min(target, Math.max(t(h.room.minHeight), 2 * t(h.room.padY) + button));
+  else action = button + 2 * Math.max(0, Math.min((target - button) / 2, t(h.room.above), t(h.room.below)));
+  const closePast = Math.max(0, target - glyph - t(h.closeGap) / 2 - t(h.closePad));
+  return { action, closePast };
+};
+{
+  // SELF-CHECK (docs/34): the arithmetic moves with each input it reads.
+  const toks = { a: 'A', b: 'B', g: 'G', p: 'P' };
+  const vals: Record<string, number> = { A: 8, B: 16, G: 12, P: 16 };
+  const host = (room: NestedHost['room']): NestedHost => ({ ...NESTED_ACTION_HOSTS.banner, room, closeGap: 'g', closePad: 'p' });
+  const px = (v: Record<string, number>) => (p: string | undefined) => (p ? v[p] ?? NaN : NaN);
+  const CASES: Array<{ why: string; got: NestedRoom; want: NestedRoom }> = [
+    { why: 'gaps with room', got: nestedRoom(host({ kind: 'gaps', above: 'a', below: 'b' }), toks, px(vals), 28, 20, 44), want: { action: 44, closePast: 2 } },
+    { why: 'THE MUTATION: the gap above to 0', got: nestedRoom(host({ kind: 'gaps', above: 'a', below: 'b' }), toks, px({ ...vals, A: 0 }), 28, 20, 44), want: { action: 28, closePast: 2 } },
+    { why: 'a card shorter than 44', got: nestedRoom(host({ kind: 'card', padY: 'a', minHeight: 'b' }), toks, px({ ...vals, A: 4 }), 28, 20, 44), want: { action: 36, closePast: 2 } },
+    { why: 'a close with padding to spare', got: nestedRoom(host({ kind: 'card', padY: 'a', minHeight: 'b' }), toks, px({ ...vals, P: 30 }), 36, 20, 44), want: { action: 44, closePast: 0 } },
+  ];
+  for (const c of CASES)
+    if (c.got.action !== c.want.action || c.got.closePast !== c.want.closePast) failures.push(`nestedRoom, ${c.why}: want ${JSON.stringify(c.want)}, got ${JSON.stringify(c.got)}.`);
+}
+{
+  const buildsByDensity = { comfortable: comfortable, compact: compactBuild, spacious: floorBuilds.find((b) => b.density === 'spacious')! };
+  let measured = 0;
+  for (const [id, h] of Object.entries(NESTED_ACTION_HOSTS)) {
+    const def = componentDefs.find((d) => d.id === id);
+    if (!def) { failures.push(`NESTED_ACTION_HOSTS names '${id}', which is not a def — a stale entry.`); continue; }
+    const parts = def.anatomy?.parts ?? {};
+    // The nest list, both ways: every nested Button of the host is the listed action, and the listed parts exist.
+    const nestedButtons = Object.entries(parts).filter(([, p]) => p.kind === 'nest' && !!p.nests && NESTED_BUTTONS.has(p.nests)).map(([n]) => n);
+    for (const n of nestedButtons.filter((x) => x !== h.action))
+      failures.push(`${id}.${n}: nests a Button ('${parts[n]!.nests}') that NESTED_ACTION_HOSTS['${id}'] does not list as its action — a second nested action has no measured hit area, and each host holds one action at most (Banner Q533.1, Toast's own def).`);
+    if (!nestedButtons.includes(h.action)) failures.push(`NESTED_ACTION_HOSTS['${id}'].action is '${h.action}', which is not a nested Button of '${id}' — a stale entry measures nothing.`);
+    const closePart = parts[h.close];
+    if (closePart?.kind !== 'nest' || !closePart.nests || !(closePart.nests in CODE_SIDE_TARGETS)) { failures.push(`NESTED_ACTION_HOSTS['${id}'].close is '${h.close}', which is not a nest of a code-side target in '${id}' — a stale entry.`); continue; }
+    const size = (parts[h.action] as { nesting?: { variant?: Record<string, string> } }).nesting?.variant?.size;
+    if (size !== 'small') failures.push(`${id}.${h.action}: nests the Button at size '${size}', and NESTED_ACTION_HOSTS measures a small one — re-measure the room before changing the size.`);
+    const button = componentDefs.find((d) => d.id === 'button')!;
+    const closeDef = componentDefs.find((d) => d.id === closePart.nests)!;
+    for (const [density, b] of Object.entries(buildsByDensity) as Array<[keyof NestedHost['expected'], typeof comfortable]>) {
+      const px = (path: string | undefined): number => (path ? resolvePx(b.tree, b.root, path) ?? NaN : NaN);
+      const tokens = applySpacingDensity(def, density).tokens as Record<string, string>;
+      const target = px(tokens['action-hit-target']);
+      if (target !== NESTED_TARGET_PX) failures.push(`${id}: tokens['action-hit-target'] → ${tokens['action-hit-target']} resolves to ${target}px on ${density}, and the nested action's code-side hit area is ${NESTED_TARGET_PX}px (owner decision C1, #5047).`);
+      const got = nestedRoom(h, tokens, px, px((button.tokens as Record<string, string>)['size.small.height']), px((closeDef.tokens as Record<string, string>)['size.small.flush']), NESTED_TARGET_PX);
+      const want = h.expected[density];
+      measured++;
+      const bad = got.action !== want.action || got.closePast !== want.closePast || got.action < NESTED_MIN_PX;
+      rows.push(`${id}/${density}: action hit area ${NESTED_TARGET_PX}×${got.action}, close ${got.closePast}px past the end edge (want ${NESTED_TARGET_PX}×${want.action}, ${want.closePast}) [nested hit areas, C1 #5047]${bad ? '  ✗' : ''}`);
+      if (got.action !== want.action) failures.push(`${id}/${density}: the room ${id} leaves its nested action (${h.why}) is ${got.action}px tall, and NESTED_ACTION_HOSTS expects ${want.action}px — a gap, padding or floor moved. Re-measure and restate the codeOnly numbers, or restore the spacing.`);
+      if (got.action < NESTED_MIN_PX) failures.push(`${id}/${density}: the nested action's hit area is ${got.action}px tall, below the ${NESTED_MIN_PX}px minimum (WCAG 2.5.8).`);
+      if (got.closePast !== want.closePast) failures.push(`${id}/${density}: the close's hit area reaches ${got.closePast}px past ${id}'s end edge, and NESTED_ACTION_HOSTS expects ${want.closePast}px — the gap to its neighbor or the end padding moved.`);
+    }
+    const codeOnly = codeOnlyText(def.anatomy?.codeOnly);
+    const actionMiss = ruleGap(codeOnly, NESTED_ACTION_RULE);
+    if (actionMiss.length) failures.push(`${id}: no codeOnly entry states the nested action's code-side hit area (missing: ${actionMiss.join(', ')}) — owner decision C1 (#5047): at least 44×44 where the host leaves room, stopping at the midpoint of the gap to a neighbor, never less than 24.`);
+    const closeMiss = ruleGap(codeOnly, NESTED_CLOSE_RULE);
+    if (closeMiss.length) failures.push(`${id}: no codeOnly entry states that the close's hit area stops at the midpoint and leans outward (missing: ${closeMiss.join(', ')}) — owner decision C1 (#5047).`);
+  }
+  if (measured !== Object.keys(NESTED_ACTION_HOSTS).length * 3 && !failures.length) failures.push(`NESTED_ACTION_HOSTS measured ${measured} host × density cells — a host measured nowhere asserts nothing.`);
 }
 
 // ── EXCEPTION 1: small size — asserted ACTUALLY below the floor on comfortable (self-justified) ──

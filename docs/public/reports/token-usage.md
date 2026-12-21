@@ -3690,13 +3690,15 @@ Type: dimension. Bound by 1 component(s).
 
 ### `space.550`
 
-Type: dimension. Bound by 4 component(s).
+Type: dimension. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| banner | `action-hit-target` | (not drawn) | — |
 | button | `size.large.hit-target`, `size.medium.hit-target` | (not drawn) | — |
 | button-destructive | `size.large.hit-target`, `size.medium.hit-target` | (not drawn) | — |
 | button-neutral | `size.large.hit-target`, `size.medium.hit-target` | (not drawn) | — |
+| toast | `action-hit-target` | (not drawn) | — |
 | toggle-button | `size.large.hit-target`, `size.medium.hit-target` | (not drawn) | — |
 
 ### `space.600`
@@ -4230,9 +4232,11 @@ Declared, not drawn: `color.border.focus`
 
 ### banner
 
-26 token(s); 10 design-file member(s).
+27 token(s); 10 design-file member(s).
 
-`border-width.hairline`, `border-width.none`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.primary`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `radius.md`, `radius.none`, `space.050`, `space.150`, `space.200`, `type.body.md.default`, `type.label.md.emphasis`
+`border-width.hairline`, `border-width.none`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.primary`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `radius.md`, `radius.none`, `space.050`, `space.150`, `space.200`, `space.550`, `type.body.md.default`, `type.label.md.emphasis`
+
+Declared, not drawn: `space.550`
 
 ### breadcrumb-item
 
@@ -4682,9 +4686,11 @@ Declared, not drawn: `color.border.focus`
 
 ### toast
 
-13 token(s); 2 design-file member(s).
+14 token(s); 2 design-file member(s).
 
-`color.inverse.background.primary`, `color.inverse.icon.success`, `color.inverse.text.primary`, `icon.size.sm`, `radius.xl`, `shadow.lg`, `size.md.height`, `space.050`, `space.100`, `space.150`, `space.200`, `type.body.sm.default`, `type.body.sm.line-box`
+`color.inverse.background.primary`, `color.inverse.icon.success`, `color.inverse.text.primary`, `icon.size.sm`, `radius.xl`, `shadow.lg`, `size.md.height`, `space.050`, `space.100`, `space.150`, `space.200`, `space.550`, `type.body.sm.default`, `type.body.sm.line-box`
+
+Declared, not drawn: `space.550`
 
 ### toggle-button
 

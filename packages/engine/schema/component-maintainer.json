@@ -5412,7 +5412,12 @@
         {
           "class": "runtime-behavior",
           "disposition": "REFUSED",
-          "description": "the close button — `aria-label=\"Dismiss\"`. A small FlushIconButton is the bare 20px glyph; its hit area is extended to 44×44px in code, as FlushIconButton records."
+          "description": "the close button — `aria-label=\"Dismiss\"`. A small FlushIconButton is the bare 20px glyph; its hit area is extended to 44×44px in code, as FlushIconButton records. Toward the action it stops at the midpoint of the 4px gap between them, 2px from the glyph, and leans outward for the rest of its width: 14px past the card's end edge at comfortable, 16 at compact and 10 at spacious (owner decision C1, #5047). A 44 centered on the glyph would reach 8px into the action's box."
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the action's hit area — the nested small text Button is extended in code to at least 44×44px where the toast leaves room, through a transparent `::before`, as Password field's Show button is (owner decision C1, #5047). It reaches into space that holds no other target. Toward a neighboring target it stops at the midpoint of the gap between them, so the two areas touch and never overlap: toward the close that is 2px, half the 4px gap. It stays inside the card, and where the card is shorter than 44 it takes the card's height, never less than 24: 44×44 at comfortable and spacious, 44×40 at compact. Figma is unchanged: the hit area is code-side only, so the visible size and alignment match code."
         },
         {
           "class": "keyboard-and-focus",
@@ -6573,7 +6578,12 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
-          "description": "the close target — the small flush FlushIconButton is a 20px glyph; its hit area extends to at least 44×44px in code, as FlushIconButton's does. The banner's padding (at least 12px at compact) and its gap to the content leave that room, and the action sits below the first line, so the dismiss's 24px target circle touches no other target (2.5.8)."
+          "description": "the close target — the small flush FlushIconButton is a 20px glyph; its hit area extends to at least 44×44px in code, as FlushIconButton's does. Toward the content column it stops at the midpoint of the gap between them (6px from the glyph at comfortable, 4 at compact), so it never overlaps the link's or the action's area, and leans outward over the banner's padding for the rest of its width: 2px past the banner's end edge at comfortable, 8 at compact, and inside it at spacious (owner decision C1, #5047). A 44 centered on the glyph would reach 4px into the content column at compact. The dismiss's 24px target circle touches no other target (2.5.8)."
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the action's hit area — the nested small text Button is extended in code to at least 44×44px where the banner leaves room, through a transparent `::before`, as Password field's Show button is (owner decision C1, #5047). It reaches into space that holds no other target. Toward a neighboring target it stops at the midpoint of the gap between them, so the two areas touch and never overlap. Under the body it has the gap above it and the banner's padding below, so it is 44×44 at every density, never less than 24. Figma is unchanged: the hit area is code-side only, so the visible size and alignment match code."
         },
         {
           "class": "responsive-layout",
@@ -6598,7 +6608,7 @@
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "the inline link — `link` renders an inline Link (default weight, medium) inside the body paragraph, after a space: `<p>{children} <a href>{label}</a></p>`, so it is read as part of the sentence and wraps with it. The prop is typed exclusive with `actions` (a union in which setting one makes the other `never`), so the one-action rule holds at the type level. Tab order: the link, then the dismiss; the banner takes no focus. Its 24px hit area extends in code as Link's does, and the content column ends one gap before the dismiss, so the link's line never touches the dismiss target."
+          "description": "the inline link — `link` renders an inline Link (default weight, medium) inside the body paragraph, after a space: `<p>{children} <a href>{label}</a></p>`, so it is read as part of the sentence and wraps with it. The prop is typed exclusive with `actions` (a union in which setting one makes the other `never`), so the one-action rule holds at the type level. Tab order: the link, then the dismiss; the banner takes no focus. Its 24px hit area extends in code as Link's does, and the content column ends one gap before the dismiss. The dismiss's 24px target circle never touches the link, and its 44×44 hit area stops at the midpoint of that gap, so the link's target and the dismiss's never overlap."
         },
         {
           "class": "semantics",

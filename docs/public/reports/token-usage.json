@@ -30428,6 +30428,12 @@
     "space.550": {
       "type": "dimension",
       "components": {
+        "banner": {
+          "keys": [
+            "action-hit-target"
+          ],
+          "parts": {}
+        },
         "button": {
           "keys": [
             "size.large.hit-target",
@@ -30446,6 +30452,12 @@
           "keys": [
             "size.large.hit-target",
             "size.medium.hit-target"
+          ],
+          "parts": {}
+        },
+        "toast": {
+          "keys": [
+            "action-hit-target"
           ],
           "parts": {}
         },
@@ -34856,10 +34868,13 @@
         "space.050",
         "space.150",
         "space.200",
+        "space.550",
         "type.body.md.default",
         "type.label.md.emphasis"
       ],
-      "declaredNotDrawn": [],
+      "declaredNotDrawn": [
+        "space.550"
+      ],
       "drawnNotDeclared": []
     },
     "breadcrumb-item": {
@@ -38052,10 +38067,13 @@
         "space.100",
         "space.150",
         "space.200",
+        "space.550",
         "type.body.sm.default",
         "type.body.sm.line-box"
       ],
-      "declaredNotDrawn": [],
+      "declaredNotDrawn": [
+        "space.550"
+      ],
       "drawnNotDeclared": []
     },
     "toggle-button": {
