@@ -925,6 +925,9 @@ section('brackets/throw — a handler that throws still tells the panel the run 
   duringCall = null;
   const r = (await read(id)) as AgentResult;
   ok(r.ok === false && r.error?.code === 'handler-threw', `brackets/throw: the command fails as handler-threw (${r.error?.code})`);
+  // DRAFT (#5320): what stopped, then the next action, then the raw text.
+  ok(r.ok === false && /^apply-theme stopped before it finished\. Run status to see where the file stands, then send the command again/.test(r.error?.message ?? '') && /Detail: test host: the handler threw$/.test(r.error?.message ?? ''),
+    `handler-threw names what stopped: the message names the command, the next step (run status, send again) and then the raw text (${JSON.stringify(r.error?.message)})`);
   const at = (type: string): number => posted.findIndex((m) => m.type === type && m.id === id && m.cmd === 'apply-theme');
   ok(at('agent-started') >= 0 && at('agent-started') < at('agent-finished'),
     'brackets/throw: the panel still gets agent-started, then agent-finished, naming the command');
@@ -1414,6 +1417,16 @@ section('failures — answered, never silent');
   await tick();
   const link = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)) as AgentLinkState;
   ok(!!link.inboxError && /no usable id/.test(link.inboxError), `an id-less entry → link.inboxError (${link.inboxError})`);
+  // DRAFT (#5320): an inbox that is not a JSON array names the shape to write and says to send again.
+  for (const [what, raw] of [['not JSON', '{oops'], ['not an array', '{"a":1}']] as const) {
+    agentSide = true;
+    root.setSharedPluginData(MAILBOX.ns, MAILBOX.inbox, raw);
+    agentSide = false;
+    await tick();
+    const bad = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.link)) as AgentLinkState;
+    ok(!!bad.inboxError && /^the inbox is not a JSON array of commands/.test(bad.inboxError) && /write \[ \{ v, id, cmd, args, issuedAt \}, … \] and send again$/.test(bad.inboxError),
+      `inbox-error names the next step (${what}): says what stopped, the shape to write and to send again (${bad.inboxError})`);
+  }
   agentSide = true;
   root.setSharedPluginData(MAILBOX.ns, MAILBOX.inbox, '[]');
   agentSide = false;
@@ -2717,7 +2730,7 @@ section('run-code — a dev build runs code in the main thread and reports in ou
   ok(r.ok === true && JSON.stringify(r.result?.logs) === JSON.stringify(['first 2', '[warn] second']) && r.result?.data.valueType === 'null',
     `run-code logs: the console lines printed while it ran come back in result.logs (${JSON.stringify(r.result?.logs)})`);
   r = await run({ code: 'throw new Error("boom");' });
-  ok(r.ok === false && r.error?.code === 'handler-threw' && r.error?.message === 'boom',
+  ok(r.ok === false && r.error?.code === 'handler-threw' && /^run-code stopped before it finished\. Run status .*Detail: boom$/.test(r.error?.message ?? ''),
     `run-code throw: a throw comes back as handler-threw with its message (${JSON.stringify(r.error)})`);
   r = await run({ code: 'return 1 +;' });
   ok(r.ok === false && r.error?.code === 'handler-threw' && /^run-code: the code does not parse — /.test(r.error?.message ?? ''),
@@ -2727,7 +2740,7 @@ section('run-code — a dev build runs code in the main thread and reports in ou
   g.__lateWrite = undefined;
   r = await run({ code: 'await new Promise((res) => setTimeout(res, 60));\nglobalThis.__lateWrite = "landed";\nreturn 1;', timeoutMs: 20 });
   ok(r.ok === false && r.error?.code === 'handler-threw'
-    && r.error?.message === 'run-code: timed out after 20 ms; the code may still be running, and anything it writes may still land',
+    && (r.error?.message ?? '').endsWith('Detail: run-code: timed out after 20 ms; the code may still be running, and anything it writes may still land'),
     `run-code timeout: a run past its timeoutMs is reported as timed out, saying its code may still be running (${JSON.stringify(r.error)})`);
   const lateAtReport = g.__lateWrite;
   await new Promise((res) => setTimeout(res, 120));
@@ -3105,6 +3118,37 @@ section('bridge-read-only — a read-only bridge session leaves no Agent-link re
   ok(JSON.stringify(heldOn) === JSON.stringify([`${MAILBOX.ns} ${MAILBOX.link}`]) && keysLeft().length === 0,
     `bridge-read-only/close: closing the plugin with the link on removes the link record (on: ${JSON.stringify(heldOn)}; after close: ${JSON.stringify(keysLeft())})`);
   g.figma = host;
+}
+
+/* ── no-host (#5320): a command this build cannot answer says so, and where to look ─────────────────── */
+section('no-host — a command the build gives no host names itself and points to status (#5320, DRAFT)');
+{
+  const noop = async () => undefined;
+  const d = createDispatcher({
+    actions: { applyTheme: noop, layerEdits: (_n: string, fn: () => unknown) => fn() } as unknown as Parameters<typeof createDispatcher>[0]['actions'],
+    status: async () => ({}),
+    census: async () => null,
+  });
+  for (const [cmd, args] of [['inspect', { ids: ['1:1'] }], ['set-properties', { version: 'v', edits: [{ id: 'A', props: { Label: 'x' } }] }], ['scan-facts', { op: 'clear' }]] as const) {
+    const r = await d(envelope(cmd as never, args as never), 'mailbox');
+    ok(r.ok === false && r.error?.code === 'handler-threw' && r.error?.message === `${cmd} isn't available in this plugin build; run status to see the commands it answers`,
+      `no-host/${cmd}: the failure names the command and says to run status (${JSON.stringify(r.error?.message)})`);
+  }
+}
+
+/* ── known throws (#5320, Q5320.1 B): a refusal or a parse error keeps its own text, not "stopped before it finished" ── */
+section('known throws — a GuardBreach and a run-code parse error reach the agent unprefixed (#5320, DRAFT)');
+{
+  const breach = `set-properties: layer 9:9 is not in the command's list`;
+  const d = createDispatcher({
+    actions: { applyTheme: async () => undefined, layerEdits: async () => { throw new GuardBreach(breach); } } as unknown as Parameters<typeof createDispatcher>[0]['actions'],
+    status: async () => ({}),
+    census: async () => null,
+    writeHost: () => ({}) as never,
+  } as never);
+  const r = await d(envelope('set-properties' as never, { version: 'v', edits: [{ id: 'A', props: { Label: 'x' } }] } as never), 'mailbox');
+  ok(r.ok === false && r.error?.code === 'handler-threw' && r.error?.message === breach,
+    `known-throw/guard-breach: a GuardBreach keeps the owner-approved #5316 text, with no "stopped before it finished" ahead of it (${JSON.stringify(r.error?.message)})`);
 }
 
 console.log(`\n${failed === 0 ? '✅ ALL PASS' : `❌ ${failed} FAILED`} — ${executed} assertions executed`);

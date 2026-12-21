@@ -422,10 +422,10 @@ export const switchRow: ComponentDef = {
   accessibility: {
     role: 'switch (native `<input type="checkbox" role="switch">`), announced "on"/"off", not "checked" — the role plus the native checked state',
     wcag: [
-      '4.1.2 Name Role Value (the switch role and the native checked state doing the work)',
+      '4.1.2 Name, Role, Value (the switch role and the native checked state doing the work)',
       '1.4.1 Use of Color (thumb position distinguishes on from off, never track color alone; the thumb glyph is a legibility aid on top of that)',
-      '1.4.11 Non-text Contrast (the off-state track must be distinguishable from the background) / 2.4.13 Focus Appearance',
-      '2.5.8 Target Size — intent: the whole row is the target, as in Checkbox.Row. The row\'s minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density',
+      '1.4.11 Non-text Contrast (the off-state track must be distinguishable from the background) / 2.4.13 Focus Appearance (as intent)',
+      '2.5.8 Target Size (Minimum) (as intent: the whole row is the target, as in Checkbox.Row. The row\'s minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density)',
       '4.1.3 Status Messages (the async outcome or error of an immediate change)',
     ],
     keyboard: 'Each switch is its own tab stop — like Checkbox.Row, unlike Radio.Row, and there is no group to traverse. Space toggles, which is the canonical W3C activation; some systems also accept Enter. Nothing else: no arrow keys, because a switch is never one of a mutually-related set.',

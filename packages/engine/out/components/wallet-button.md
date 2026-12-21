@@ -65,7 +65,7 @@ Offer the wallets the checkout accepts as a row or stack of buttons, each the sa
 
 - 1.4.11 Non-text Contrast (the provider's style is picked for the ground: dark buttons on light grounds, light ones on dark grounds)
 - 2.4.7 Focus Visible (the focus ring around the provider's button)
-- 2.5.8 Target Size (every size is at least 36px high, above the 24px floor)
+- 2.5.8 Target Size (Minimum) (every size is at least 36px high, above the 24px floor)
 - 4.1.2 Name, Role, Value (from the provider's element)
 
 ### Motion

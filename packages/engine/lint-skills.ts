@@ -1605,6 +1605,13 @@ const RULE_PHRASES: RulePhrase[] = [
   rulePhrase('build-ui: names are the API, never invent a token', 'prism3-build-ui', '## Rules',
     [/\*\*1\. Names are the API — never invent a token\.\*\*/, /do \*\*not\*\* guess a\s+plausible-sounding name/],
     '#3430 (#3410, #3412), from the skill before its rename'),
+  // #5163 / #5034 PR-F (owner decision Q-C B: wording plus a CLI check, no redirect list). The rules carry their reasons.
+  rulePhrase('build-ui: look a name up before you write it', 'prism3-build-ui', '## Rules',
+    [/\*\*Look a name up before you write it, every time\.\*\*/, /quietly stop applying/],
+    '#5163, #5034 PR-F, owner decision Q-C B'),
+  rulePhrase('build-ui: not complete until the token check passes, at most three passes', 'prism3-build-ui', '## The self-check',
+    [/\*\*A task is not complete until the token check passes\.\*\*/, / score-consumption </, /`score_consumption`/, /at most three token-check passes\*\*/, /a fourth guess is another invented name/],
+    '#5163, #5034 PR-F, owner decision Q-C B'),
   rulePhrase('build-ui: primitives are private', 'prism3-build-ui', '## The four layers',
     [/\*\*Primitives\*\*[^\n]*\*\*private\.\*\*[^\n]*Do not bind to them/],
     '#3430 (#3410, #3412), from the skill before its rename'),

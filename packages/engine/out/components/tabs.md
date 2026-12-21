@@ -68,7 +68,7 @@ Use tabs to switch between peer sections of related content in one place, one at
 - 2.4.3 Focus Order (one tab stop for the list, then the panel)
 - 1.4.11 Non-text Contrast (targets 3:1 for the selected underline)
 - 1.4.1 Use of Color
-- 2.4.13 Focus Appearance
+- 2.4.13 Focus Appearance (as intent)
 
 ### Motion
 

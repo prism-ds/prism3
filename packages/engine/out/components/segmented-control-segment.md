@@ -71,8 +71,9 @@ Use inside SegmentedControl only. An option names one value; selecting it change
 - 1.4.1 Use of Color (the bold label marks the selected option, never the pill alone)
 - 1.4.3 Contrast (the label clears 4.5:1 on the pill and on the track at rest, hover and press)
 - 1.4.11 Non-text Contrast (the icon clears 3:1 on the pill and the track; the pill against the track has no floor, because it is not the only cue)
-- 2.4.13 Focus Appearance (the shared focus ring)
-- 2.5.8 Target Size (targets 44px at medium on comfortable and spacious density)
+- 2.4.13 Focus Appearance (the shared focus ring, as intent)
+- 2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density)
+- 2.5.5 Target Size (Enhanced) (44×44, as intent — medium clears 44px at comfortable and spacious density and misses it at compact; small clears it only at spacious)
 
 ### Motion
 

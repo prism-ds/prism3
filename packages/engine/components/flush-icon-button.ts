@@ -276,7 +276,7 @@ const makeFlushIconButton = (id: string, name: string, summary: string, descript
   accessibility: {
     role: 'button (native `<button>`)',
     wcag: [
-      '4.1.2 Name/Role/Value (the required accessible name)',
+      '4.1.2 Name, Role, Value (the required accessible name)',
       '1.4.11 Non-text Contrast (the glyph and the focus ring at 3:1 against the page; the round edge is decorative and is not held to it, since the glyph identifies the control)',
       '2.4.7 Focus Visible (a :focus-visible ring, offset from the glyph square)',
       '2.5.8 Target Size (Minimum) (24×24, as intent — through the code-side hit area, since the flush glyph box alone is 20 or 24px)',

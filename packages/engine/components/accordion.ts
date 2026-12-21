@@ -349,7 +349,7 @@ export const accordion: ComponentDef = {
       '1.3.1 Info and Relationships (each header is a heading at the level the page outline needs)',
       '2.1.1 Keyboard (Enter and Space open and close; Tab reaches every header)',
       '2.4.3 Focus Order (each header is its own tab stop; when open, the next Tab moves into the panel)',
-      '2.4.7 Focus Visible / 2.4.13 Focus Appearance (the shared focus ring around the header)',
+      '2.4.7 Focus Visible / 2.4.13 Focus Appearance (the shared focus ring around the header, as intent)',
       '1.4.1 Use of Color (open and closed differ by glyph, not by color)',
       '1.4.10 Reflow, as intent (a leading indicator stays beside the title when the page is zoomed)',
       '2.5.5 Target Size (Enhanced), as intent (the whole header is the target, at least 44px tall on comfortable and spacious density)',

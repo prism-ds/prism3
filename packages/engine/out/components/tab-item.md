@@ -71,8 +71,9 @@ Use inside Tabs only. A tab names one panel of related content; selecting it sho
 - 4.1.2 Name, Role, Value (the tab role and its selected state)
 - 1.4.1 Use of Color (selected is the underline as well as the ink)
 - 1.4.11 Non-text Contrast (targets 3:1 for the underline against the page)
-- 2.4.13 Focus Appearance (the shared focus ring)
-- 2.5.8 Target Size (targets 44px at medium on comfortable and spacious density)
+- 2.4.13 Focus Appearance (the shared focus ring, as intent)
+- 2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density)
+- 2.5.5 Target Size (Enhanced) (44×44, as intent — medium clears 44px at comfortable and spacious density and misses it at compact; small clears it only at spacious)
 
 ### Motion
 

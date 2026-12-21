@@ -9,7 +9,10 @@
  *
  * What it reads: `var(--<root>-…)` and `var(--pds3-…)` references, and brace refs `{<root>.…}`. A custom property
  * with any other prefix is the consumer's own and is left alone, so a name written with no prefix at all (`var(--color-primary)`)
- * is not seen. A declaration (`--pds3-x: 1px`) is not a reference.
+ * is not seen. A declaration (`--pds3-x: 1px`) is not a reference. A name built in code is not read either: a captured
+ * name that ends in `-` or is followed by `${` (`var(--pds3-color-${x})`), and a brace ref written as `${hds.x}`, are skipped,
+ * since the whole name is not in the source (#5600). With no reference found the exit code stays 0 and the report says only
+ * that nothing was checked.
  *
  * `scanSource` and `formatReport` are PURE; `runScoreConsumption` is the I/O shell (file reads, exit code), called from `cli.ts`.
  * Every user-facing string here is DRAFT (#5163) until the owner approves the wording and the command name on the PR.
@@ -43,6 +46,9 @@ export const scanSource = (text: string, file: string, root: string): SourceRef[
   for (const m of text.matchAll(re)) {
     let lo = 0, hi = lineStarts.length - 1;
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if ((lineStarts[mid] ?? 0) <= (m.index ?? 0)) lo = mid; else hi = mid - 1; }
+    const at = m.index ?? 0;
+    if (m[1] !== undefined && (m[1].endsWith('-') || text.startsWith('${', at + m[0].length))) continue; // a templated name: the rest is built at run time
+    if (m[2] !== undefined && text[at - 1] === '$') continue; // `${hds.x}`: a template placeholder over a variable, not a token ref
     out.push({ ref: m[1] !== undefined ? `var(${m[1]})` : `{${m[2]}}`, file, line: lo + 1 });
   }
   return out;
@@ -67,6 +73,7 @@ export const formatReport = (score: ConsumptionScore, refs: SourceRef[], where: 
   const lines: string[] = [];
   const named = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
   lines.push(`Checked ${named(where.files, 'file', 'files')} in ${where.folder} against the brand '${where.brand}': ${named(score.total, 'token reference', 'token references')} (names starting --${where.root}- or --${SHIPPED_CSS_PREFIX}-, and {${where.root}.…}).`);
+  lines.push('A name built in code, such as var(--' + SHIPPED_CSS_PREFIX + '-color-${x}), is skipped: only whole names written in the source are checked.'); // DRAFT (#5600)
   if (score.total === 0) lines.push('No token references found, so nothing was checked.');
   else lines.push(`${score.valid} of ${score.total} name a real token.`);
   if (score.invented.length) {
@@ -79,7 +86,7 @@ export const formatReport = (score: ConsumptionScore, refs: SourceRef[], where: 
     lines.push('', 'Replace each invented name with a real one, then run this check again.');
   }
   if (score.primitiveLeaks.length) lines.push('', `${named(score.primitiveLeaks.length, 'reference reaches', 'references reach')} a raw primitive (core.*), where a semantic role exists: ${score.primitiveLeaks.join(', ')}`);
-  if (!score.invented.length) lines.push('', 'No invented token names.');
+  if (score.total > 0 && !score.invented.length) lines.push('', 'No invented token names.'); // DRAFT (#5600): with nothing checked, the line above is all the report says
   return lines.join('\n');
 };
 

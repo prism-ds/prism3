@@ -61,7 +61,7 @@ Use to reinforce meaning, speed scanning, or mark an action beside text. Few ico
 - 1.1.1 Non-text Content (meaningful → text alternative; decorative → hidden from assistive tech)
 - 1.4.1 Use of Color (an icon must never be the sole carrier of meaning color conveys)
 - 1.4.11 Non-text Contrast (a meaningful icon clears 3:1; a decorative one is exempt)
-- 2.5.8 Target Size (the wrapping control's concern, never the glyph's)
+- 2.5.8 Target Size (Minimum) (the wrapping control's concern, never the glyph's)
 
 ### Motion
 

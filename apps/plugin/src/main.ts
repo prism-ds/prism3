@@ -55,7 +55,7 @@ import { styleRenamedNote } from './rename-styles';
 import { applyComponentPlan, partialWriteOf } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { saveBeforeBuild, saveVersion } from './version-title';
-import { applyUpdate, applyVerdict, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, CHANGED_SINCE_CHECK, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
+import { applyUpdate, applyVerdict, otherMisses, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, CHANGED_SINCE_CHECK, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
@@ -2350,6 +2350,12 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const fix = await docBlockFixOf(furniture);
     const items = [...furnitureItems(furniture, 'update'), ...[docBlockLine(furniture, 'update', fix)].filter(Boolean)];
     postVerdict({ type: 'component-update-result', ...withRecordRefused(withTemplateWarning(withFurnitureItems(applyVerdict(r), items), furniture, 'update', fix), unsaved), ...(r.publish ? { publish: r.publish } : {}) }, sink);
+    // #4370 (#4185 B): the raw miss lines the verdict's one line counts: every one to the console, the first REASONS_MAX per set to the run log.
+    try {
+      const raw = otherMisses(r);
+      for (const x of raw) console.log(`[prism3] update ${x.set}: ${x.lines.length} misses\n${x.lines.join('\n')}`);
+      if (raw.length) activityLog.annotate('update', raw.map((x) => ({ set: x.set, reasons: x.lines })));
+    } catch { /* a reader */ }
   } catch (e) {
     const why = failureDetail(e);
     const headline = previewHash === null ? '✗ check failed' : '✗ update failed';

@@ -70,11 +70,11 @@ Use a group of these for exactly one of 2 to 7 mutually exclusive, all-visible o
 ### WCAG
 
 - 1.3.1 Info and Relationships (the group structure is the meaning)
-- 4.1.2 Name Role Value (role and checked)
+- 4.1.2 Name, Role, Value (role and checked)
 - 3.3.2 Labels or Instructions (the option label)
 - 3.3.1 Error Identification / 3.3.3 Error Suggestion — the group's, announced once and never per option. The group sets status=error on every option (the danger ring) and shows its message under them.
-- 1.4.11 Non-text Contrast / 2.4.13 Focus Appearance (control boundary and focus indicator)
-- 2.5.8 Target Size — the intent: the whole row is the target, as in Checkbox.Row. The row's minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density.
+- 1.4.11 Non-text Contrast / 2.4.13 Focus Appearance (control boundary and focus indicator, as intent)
+- 2.5.8 Target Size (Minimum) (as intent: the whole row is the target, as in Checkbox.Row. The row's minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density)
 
 ### Motion
 

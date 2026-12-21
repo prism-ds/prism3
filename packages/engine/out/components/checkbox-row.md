@@ -68,12 +68,12 @@ Use a single Checkbox.Row for one independent opt-in (a consent line, "Remember 
 
 ### WCAG
 
-- 2.5.8 Target Size — the intent: the whole row is the target, because the 12–24px box fails in isolation. The row's minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density.
-- 4.1.2 Name Role Value (role, checked and mixed — the native input exposes checked, and its indeterminate property exposes mixed)
+- 2.5.8 Target Size (Minimum) (as intent: the whole row is the target, because the 12–24px box fails in isolation. The row's minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density)
+- 4.1.2 Name, Role, Value (role, checked and mixed — the native input exposes checked, and its indeterminate property exposes mixed)
 - 1.3.1 Info and Relationships (group structure)
 - 3.3.2 Labels or Instructions (the visible row label)
 - 3.3.1 Error Identification / 3.3.3 Error Suggestion — in a set, the group sets status=error on every row and shows its message under them, announced once. A standalone row draws the danger border at status=error but nests no message part, so the text that names the error is its host's.
-- 1.4.11 Non-text Contrast / 2.4.13 Focus Appearance (control boundary and focus indicator)
+- 1.4.11 Non-text Contrast / 2.4.13 Focus Appearance (control boundary and focus indicator, as intent)
 - 3.3.7 Redundant Entry (repeated consents)
 
 ### Motion

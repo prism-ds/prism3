@@ -2085,6 +2085,28 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-review-field[aria-invalid="true"] { border-color: var(--p3-bad-icon); }
 .p3-review-fail { display: grid; gap: var(--p3-space-050); }
 .p3-review-fail > .p3-review-line { color: var(--p3-bad-text); }
+/* #5563: the overview. Tiles, one stacked bar, a legend. Segments are steps of the text color so the bar stays recessive; the
+   legend's order and its shares carry the meaning, never the shade alone. */
+.p3-review-tiles { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
+.p3-review-tile { display: grid; gap: var(--p3-space-025); min-width: var(--p3-space-500); padding: var(--p3-space-100) var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); }
+.p3-review-tilen { font-size: var(--p3-fs-20); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-compact); }
+.p3-review-bar { display: flex; gap: var(--p3-bw-hairline); height: var(--p3-space-150); overflow: hidden; border-radius: var(--p3-radius-md); background: var(--p3-line-1); }
+.p3-review-seg { min-width: var(--p3-bw-thick); }
+.p3-review-legend { display: grid; gap: var(--p3-space-050); margin: 0; padding: 0; list-style: none; }
+.p3-review-leg { display: flex; align-items: baseline; gap: var(--p3-space-075); }
+/* At 380 px the meta line wraps inside its own box, so the share stays at the row's end (#5563 review) instead of dropping to its own line. */
+.p3-review-leg > .p3-review-hint { flex: 1 1 0; min-width: 0; }
+.p3-review-leg > .p3-review-legname, .p3-review-leg > .p3-review-pvalue { flex: none; }
+.p3-review-legname { font-weight: var(--p3-fw-strong); }
+.p3-review-leg > .p3-review-pvalue { margin-left: auto; }
+.p3-review-key { align-self: center; width: var(--p3-space-100); height: var(--p3-space-100); border-radius: var(--p3-radius-md); }
+.p3-review-seg[data-tone="0"], .p3-review-key[data-tone="0"] { background: color-mix(in srgb, var(--p3-text) 90%, transparent); }
+.p3-review-seg[data-tone="1"], .p3-review-key[data-tone="1"] { background: color-mix(in srgb, var(--p3-text) 75%, transparent); }
+.p3-review-seg[data-tone="2"], .p3-review-key[data-tone="2"] { background: color-mix(in srgb, var(--p3-text) 60%, transparent); }
+.p3-review-seg[data-tone="3"], .p3-review-key[data-tone="3"] { background: color-mix(in srgb, var(--p3-text) 48%, transparent); }
+.p3-review-seg[data-tone="4"], .p3-review-key[data-tone="4"] { background: color-mix(in srgb, var(--p3-text) 38%, transparent); }
+.p3-review-seg[data-tone="5"], .p3-review-key[data-tone="5"] { background: color-mix(in srgb, var(--p3-text) 28%, transparent); }
+.p3-review-seg[data-tone="6"], .p3-review-key[data-tone="6"] { background: color-mix(in srgb, var(--p3-text) 20%, transparent); }
 
 /* ── Export as an area (#2909): the export dialog's parts as a page, never modal ─────────────────────── */
 .p3-export-host { display: contents; }

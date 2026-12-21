@@ -74,7 +74,7 @@ import { rtlNote, withMirrors } from './rtl-mirror';
 import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, ICON_ALIASES, resolveIconName } from './icon-set';
 import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
-import { validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
+import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
 import { figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
@@ -19330,7 +19330,7 @@ arm: {
 
   // #5163 PR-G: `cli.ts score-consumption <brief> <folder>`, the token check on a consumer's own source. The expectations are
   // typed here from the fixture files written below, not read from the module. BY-NAME MUTATION: have the command ignore
-  // `var(…)` (drop that branch of the pattern in `scanSource`) → the "var()" arm and the exit-code arm fail.
+  // `var(…)` (drop that branch of the pattern in `scanSource`) → the "var()" arm and the exit-code arm fail. #5600 MUTATIONS: drop the `endsWith('-')`/`${` skip → the "templated arm" fails; restore the unconditional closing line → the "empty arm" fails.
   {
     const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-5163-'));
     const run = (...a: string[]) => spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), 'score-consumption', resolve(HERE, 'examples', 'harbor.design.md'), ...a], { cwd: HERE, encoding: 'utf8' });
@@ -19356,6 +19356,18 @@ arm: {
       ok(c.status === 0 && c.stdout.includes('No invented token names.'), 'score-consumption: a folder of real tokens exits 0');
       const j = JSON.parse(run(clean, '--json').stdout);
       ok(j.canonical['--hds-color-text-primary'] === 'color.text.primary' && j.invented.length === 0, 'score-consumption: --json carries canonical for a real token and an empty invented list');
+      // #5600: a templated name is not an invented token, and an empty folder is not reported clean.
+      const tpl = join(dir, 'tpl'), empty = join(dir, 'empty');
+      for (const d of [tpl, empty]) mkdirSync(d, { recursive: true });
+      writeFileSync(join(tpl, 'a.js'), 'const a = `var(--pds3-color-${x})`, b = `var(--hds-color-text${y})`, c = `${hds.color.text.primary}`;\n');
+      writeFileSync(join(tpl, 'b.css'), '.a { color: var(--hds-color-text-primary); }\n');
+      const t = run(tpl);
+      ok(t.status === 0 && /1 token reference\b/.test(t.stdout) && !t.stdout.includes('not a token of this brand'),
+        'score-consumption: a templated name (ends in -, or followed by ${) and a ${hds.x} placeholder are skipped, so the run exits 0 with one reference counted (the templated arm)');
+      ok(t.stdout.includes('is skipped: only whole names written in the source are checked.'), 'score-consumption: the report states the limit on built names');
+      const e = run(empty);
+      ok(e.status === 0 && e.stdout.includes('nothing was checked.') && !e.stdout.includes('No invented token names.'),
+        'score-consumption: a folder with no reference exits 0 and the report does not also say no invented names (the empty arm)');
       const missing = run(join(dir, 'nope'));
       ok(missing.status === 2 && /is not a folder/.test(missing.stderr), 'score-consumption: a folder that does not exist exits 2, not 1, with the next step');
       ok(spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), 'score-consumption'], { cwd: HERE, encoding: 'utf8' }).status === 2, 'score-consumption: no arguments exit 2');
@@ -50137,6 +50149,38 @@ const MIN_ASSERTIONS = 1800;
         `#3698 Q-PU1 '${field}' on a '${k}' part is refused BY NAME — only [${kinds.join(', ')}] take it, and ${d.id}.${n} carrying it got ${errs.length ? errs.slice(0, 2).join(' | ') : 'no error at all'}`);
     }
 }
+// #3811 — A MALFORMED `gradient`, `directionWhen` OR `builtSize` IS REFUSED BY NAME, NOT THROWN. A def that arrives untyped
+// (JSON, plain JS) can leave out a member the content checks read; `validateComponentDef` then threw a TypeError naming no
+// part. Per field, each malformed value is set on the first shipped part of every kind (box included) and the validator must
+// RETURN a refusal naming the part, the field and the member. The expected text is typed here, not read from the validator.
+{
+  const KINDS = ['box', 'text', 'slot', 'overlay', 'absolute', 'nest', 'vector'];
+  const PROBES: { field: string; label: string; value: unknown; want: (n: string) => string }[] = [
+    { field: 'gradient', label: 'no axis, angles or fadeTo (only stops)', value: { stops: [] }, want: (n) => `anatomy part '${n}' declares 'gradient' with no 'fadeTo'` },
+    { field: 'gradient', label: 'axis only', value: { axis: 'size' }, want: (n) => `anatomy part '${n}' declares 'gradient' with no 'angles'` },
+    { field: 'gradient', label: 'null', value: null, want: (n) => `anatomy part '${n}' declares 'gradient' that is not an object` },
+    { field: 'directionWhen', label: 'axis with no values', value: { axis: 'size' }, want: (n) => `anatomy part '${n}' declares 'directionWhen' with no 'values'` },
+    { field: 'directionWhen', label: 'values with no axis', value: { values: {} }, want: (n) => `anatomy part '${n}' declares 'directionWhen' with no 'axis'` },
+    { field: 'builtSize', label: 'grow only', value: { grow: 'x' }, want: (n) => `anatomy part '${n}' declares 'builtSize' with no 'widths'` },
+    { field: 'builtSize', label: 'axis with no widths', value: { axis: 'size' }, want: (n) => `anatomy part '${n}' declares 'builtSize' with no 'widths'` },
+    { field: 'builtSize', label: 'widths with no axis', value: { widths: {} }, want: (n) => `anatomy part '${n}' declares 'builtSize' with no 'axis'` },
+    { field: 'builtSize', label: 'a numeric grow', value: { axis: 'size', widths: {}, grow: 3 }, want: (n) => `anatomy part '${n}' declares 'builtSize.grow' that is not a string` },
+  ];
+  for (const { field, label, value, want } of PROBES)
+    for (const k of KINDS) {
+      let host: [ComponentDef, string] | undefined;
+      for (const d of componentDefs) { for (const [n, p] of Object.entries(d.anatomy?.parts ?? {})) if (p.kind === k) { host = [d, n]; break; } if (host) break; }
+      if (!host) { ok(false, `#3811 shape probes: no shipped def has a '${k}' part to host a '${field}' probe`); continue; }
+      const [d, n] = host;
+      const parts = d.anatomy!.parts;
+      const probe = { ...d, anatomy: { ...d.anatomy!, parts: { ...parts, [n]: { ...parts[n], [field]: value } as PartDef } } } as ComponentDef;
+      let errs: string[] = [];
+      let thrown = '';
+      try { errs = validateComponentDef(probe).errors; } catch (x) { thrown = (x as Error).message; }
+      ok(thrown === '' && errs.some((e) => e.includes(want(n))),
+        `#3811 '${field}' with ${label} on a '${k}' part (${d.id}.${n}) is refused BY NAME as "${want(n)}", not thrown (${thrown ? `threw: ${thrown}` : `got ${errs.slice(0, 2).join(' | ') || 'no error'}`})`);
+    }
+}
 // #3779 — builtSize.grow NAMES A PART THAT GROWS. The build writes `grow: true` onto the named part, and only a box or a
 // nest takes `grow`, so a text child of Dialog's root column is refused by name, and the shipped box (`body`) and a nest
 // child (`headerDivider`) are not.
@@ -53083,6 +53127,60 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const btn = kb.indexOf('Show/Hide button'), input = kb.indexOf('the input');
   ok(toggleFirst && btn >= 0 && input >= 0 && btn < input,
     `#3967 password-field: the keyboard line names the Show/Hide button before the input, the order the built anatomy holds them (toggle before entry: ${toggleFirst}; "${kb.slice(0, 80)}")`);
+}
+
+// ------------------------------------------------------------------- WCAG citations (#4531, #4532)
+// Every `accessibility.wcag` line that cites 2.4.13, 2.5.5, 2.5.8 or 4.1.2 uses the one title in `WCAG_TITLES`, and a
+// 2.4.13 line says "as intent" (AAA, never gated: Button's wording, #3654). The checker is a function so the planted
+// lines below can prove it fails; the real scan then runs over every shipped def, with a floor so it cannot pass on an
+// empty read. The titles in the table are WCAG 2.2's own, typed from the spec, not read off a def.
+{
+  const wcagLineFaults = (line: string): string[] => {
+    const faults: string[] = [];
+    for (const [sc, title] of Object.entries(WCAG_TITLES)) {
+      let from = 0;
+      for (;;) {
+        const at = line.indexOf(sc, from);
+        if (at < 0) break;
+        from = at + sc.length;
+        if (/\d|\./.test(line[at - 1] ?? ' ') || /\d/.test(line[from] ?? ' ')) continue;
+        if (!line.startsWith(` ${title}`, from)) faults.push(`${sc} is not followed by its title "${title}"`);
+        else if (sc === '2.4.13') {
+          const rest = line.slice(from + title.length + 1);
+          // "as intent" sits in this citation's own parenthetical, before the next criterion starts
+          const own = rest.split(/ \/ | and (?=\d\.\d)/)[0];
+          if (!/\bas intent\b|\bintent\b/.test(own) && !/\(AAA, intent/.test(own)) faults.push('2.4.13 is stated as fact: its line must say "as intent"');
+        }
+      }
+    }
+    return faults;
+  };
+  ok(wcagLineFaults('2.4.13 Focus Appearance (the shared focus ring)').length === 1, '#4531 planted: a bare 2.4.13 line is refused');
+  ok(wcagLineFaults('2.4.13 Focus Appearance (the shared focus ring, as intent)').length === 0, '#4531 planted: "as intent" is accepted');
+  ok(wcagLineFaults('2.4.7 Focus Visible / 2.4.13 Focus Appearance (the shared focus ring)').length === 1, '#4531 planted: a bare 2.4.13 after another criterion is refused');
+  ok(wcagLineFaults('4.1.2 Name/Role/Value (the role)').length === 1 && wcagLineFaults('4.1.2 Name Role Value').length === 1, '#4532 planted: the slash and spaced 4.1.2 titles are refused');
+  ok(wcagLineFaults('2.5.8 Target Size — intent').length === 1 && wcagLineFaults('2.5.8 Target Size (the field)').length === 1, '#4532 planted: a bare or dashed 2.5.8 title is refused');
+  ok(wcagLineFaults('2.5.8 Target Size (Minimum) (24×24)').length === 0 && wcagLineFaults('4.1.2 Name, Role, Value (the role)').length === 0, '#4532 planted: the table titles are accepted');
+  const seen: Record<string, number> = { '2.4.13': 0, '2.5.5': 0, '2.5.8': 0, '4.1.2': 0 };
+  const bad: string[] = [];
+  const scan = (id: string, lines: unknown): void => {
+    if (!Array.isArray(lines)) return;
+    for (const l of lines) {
+      if (typeof l !== 'string') continue;
+      for (const sc of Object.keys(seen)) if (new RegExp(`(^|[^\\d.])${sc.replace(/\./g, '\\.')}(?!\\d)`).test(l)) seen[sc]++;
+      for (const f of wcagLineFaults(l)) bad.push(`${id}: ${f} ("${l.slice(0, 60)}")`);
+    }
+  };
+  const walkWcag = (id: string, v: unknown): void => {
+    if (!v || typeof v !== 'object') return;
+    for (const [k, c] of Object.entries(v as Record<string, unknown>)) { if (k === 'wcag') scan(id, c); else walkWcag(id, c); }
+  };
+  for (const d of componentDefs) walkWcag(d.id, d);
+  ok(bad.length === 0, `#4531/#4532 every wcag line uses the WCAG_TITLES title and states 2.4.13 as intent (${bad.length} fault(s): ${bad.slice(0, 4).join('; ')})`);
+  ok(seen['2.4.13'] >= 25 && seen['2.5.8'] >= 40 && seen['4.1.2'] >= 40 && seen['2.5.5'] >= 8,
+    `#4531/#4532 the wcag scan read real lines (2.4.13: ${seen['2.4.13']}, 2.5.5: ${seen['2.5.5']}, 2.5.8: ${seen['2.5.8']}, 4.1.2: ${seen['4.1.2']})`);
+  const figmaSrc = readFileSync(join(import.meta.dirname, 'figma-description.ts'), 'utf8');
+  ok(!/meets WCAG 2\.4\.13/.test(figmaSrc), '#4531 figma-description.ts does not say the focus ring "meets WCAG 2.4.13" (AAA, stated as intent)');
 }
 
 // ------------------------------------------------------------------- report

@@ -89,7 +89,8 @@ Use a slider for an approximate value, or a range, where seeing the position wit
 - 1.4.1 Use of Color (the selected part is bounded by the thumbs, and the value text states it, so it is not told apart by color alone)
 - 2.4.7 Focus Visible / 2.4.13 Focus Appearance (the focus ring on the thumb, as intent)
 - 2.5.7 Dragging Movements (a click on the rail, the keys or the paired inputs move a thumb without dragging)
-- 2.5.8 Target Size (targets a 44×44px hit area on each thumb in code)
+- 2.5.8 Target Size (Minimum) (24×24 — met on each thumb through a code-side hit area)
+- 2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area on each thumb in code)
 - 3.3.2 Labels or Instructions (a visible label names the dimension)
 
 ### Motion

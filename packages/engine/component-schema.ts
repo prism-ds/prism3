@@ -2157,6 +2157,18 @@ export const COMPONENT_CATEGORIES = ['foundations', 'layout', 'form', 'navigatio
 export type ComponentCategory = (typeof COMPONENT_CATEGORIES)[number];
 
 /**
+ * The title each WCAG criterion carries in `accessibility.wcag` prose (#4532). One table, so a criterion reads one
+ * way in every def: 4.1.2 was written three ways and 2.5.8 two. The titles are WCAG 2.2's own. 2.4.13 is AAA and the
+ * engine states it as INTENT, never as a measured pass (#4531, #3654), so its line says "as intent".
+ */
+export const WCAG_TITLES = {
+  '2.4.13': 'Focus Appearance',
+  '2.5.5': 'Target Size (Enhanced)',
+  '2.5.8': 'Target Size (Minimum)',
+  '4.1.2': 'Name, Role, Value',
+} as const;
+
+/**
  * THE BRAND STYLE SETTINGS A DEF TAKES, as data (#3698 R5 refactor 4; the shape is held for an owner decision on the
  * PR, so every key is one rename away). One entry per setting, keyed by the `BrandInput` field it serves:
  *
@@ -4361,6 +4373,37 @@ const NESTED_WITHOUT_ANATOMY: Record<string, string[]> = {
   // could still fire. Removed here, and the UNREACHABLE direction below is what stops the next one.
 };
 
+/**
+ * The SHAPE of a structured part field, checked before anything reads its contents (#3811). A def that reaches the
+ * validator untyped (JSON, plain JS) can carry `gradient: { stops: [] }` or `builtSize: { grow: 'x' }`; the content
+ * checks below `Object.keys` / `Object.entries` / `matchAll` those members, so a missing one threw a `TypeError` with no
+ * part name where it should be refused by name. Returns one refusal per missing or mistyped member, empty when the
+ * value is shaped as the type says, and the caller skips the content checks on a non-empty result.
+ */
+const isPlainRecord = (x: unknown): boolean => typeof x === 'object' && x !== null && !Array.isArray(x);
+const partFieldShapeErrors = (
+  n: string,
+  field: string,
+  v: unknown,
+  members: readonly (readonly [string, 'string' | 'record', boolean])[],
+): string[] => {
+  if (!isPlainRecord(v)) return [`anatomy part '${n}' declares '${field}' that is not an object — it is read member by member, so a ${v === null ? 'null' : Array.isArray(v) ? 'list' : typeof v} has nothing to read`];
+  const o = v as Record<string, unknown>;
+  const e: string[] = [];
+  for (const [m, want, required] of members) {
+    if (o[m] === undefined) { if (required) e.push(`anatomy part '${n}' declares '${field}' with no '${m}' — ${want === 'string' ? 'a name' : 'a map'} is required, and the checks below read it`); continue; }
+    if (want === 'string' ? typeof o[m] !== 'string' : !isPlainRecord(o[m]))
+      e.push(`anatomy part '${n}' declares '${field}.${m}' that is not ${want === 'string' ? 'a string' : 'a map keyed by axis value'} — got ${JSON.stringify(o[m]) ?? String(o[m])}`);
+  }
+  return e;
+};
+const gradientShapeErrors = (n: string, g: unknown): string[] =>
+  partFieldShapeErrors(n, 'gradient', g, [['axis', 'string', true], ['angles', 'record', true], ['fadeTo', 'string', true]]);
+const directionWhenShapeErrors = (n: string, dw: unknown): string[] =>
+  partFieldShapeErrors(n, 'directionWhen', dw, [['axis', 'string', true], ['values', 'record', true]]);
+const builtSizeShapeErrors = (n: string, b: unknown): string[] =>
+  partFieldShapeErrors(n, 'builtSize', b, [['axis', 'string', true], ['widths', 'record', true], ['heights', 'record', false], ['grow', 'string', false]]);
+
 /** Every `{placeholder}` in a paint-key template, in order of appearance. */
 export const paintKeyPlaceholders = (template: string): string[] =>
   // `!`: group 1 is not optional, so every match captures it.
@@ -4535,7 +4578,7 @@ const paintKeyErrors = (def: ComponentDef): string[] => {
    */
   const fadeKeys = new Set(
     Object.values(def.anatomy?.parts ?? {}).flatMap((p) => {
-      if (!p.gradient) return [];
+      if (!p.gradient || gradientShapeErrors('', p.gradient).length) return [];
       let fills: Record<string, string>[] = [{}];
       for (const ph of paintKeyPlaceholders(p.gradient.fadeTo))
         fills = fills.flatMap((c) => (variantsOf(def)[ph] ?? []).map((v) => ({ ...c, [ph]: v })));
@@ -5543,6 +5586,9 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     // ---- THE MEMBER'S BUILT SIZE PER COORDINATE (`builtSize`, #2609) ----
     if (p.builtSize !== undefined) {
       const b = p.builtSize;
+      const shape = builtSizeShapeErrors(n, b);
+      if (shape.length) e.push(...shape);
+      else {
       const axisValues = (variantsOf(def)[b.axis] ?? []).map(String);
       const sizes = (variantsOf(def).size ?? []).map(String);
       const positive = (x: unknown): boolean => typeof x === 'number' && x > 0;
@@ -5574,7 +5620,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       else if (b.grow !== undefined && parts[b.grow] && parts[b.grow]?.kind !== 'box' && parts[b.grow]?.kind !== 'nest')
         e.push(`anatomy part '${n}' declares builtSize.grow '${b.grow}', which is kind '${parts[b.grow]?.kind}' — only a 'box' or a 'nest' takes an in-flow cell that grows along its parent's main axis, and the build writes 'grow' onto the part this names`);
       if (b.heights && Object.keys(b.heights).length && b.grow === undefined)
-        e.push(`anatomy part '${n}' declares builtSize heights with no 'grow' part — a member built taller than its content needs one part to take the rest, or the slack sits under the last child`);
+        e.push(`anatomy part '${n}' declares builtSize heights with no 'grow' part — a member built taller than its content needs one part to take the rest, or the slack sits under the last child`);      }
     }
     // ---- THE SHADOW (`elevation`, #2609) and THE CORNERS APART (`radiusEdges`, #2609) ----
     if (p.elevation !== undefined && p.kind !== 'box')
@@ -5938,6 +5984,9 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     // PER-MEMBER DIRECTION (#2661): a projected axis, every value given, on a box that lays out.
     if (p.directionWhen !== undefined) {
       const dw = p.directionWhen;
+      const shape = directionWhenShapeErrors(n, dw);
+      if (shape.length) e.push(...shape);
+      else {
       const projected = def.figmaProperties?.variantAxes ?? [];
       const values = (def.variants as Record<string, readonly string[] | undefined> | undefined)?.[dw.axis] ?? [];
       if (p.kind !== 'box' || !p.layout)
@@ -5948,7 +5997,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         if (!values.includes(k)) e.push(`anatomy part '${n}' directionWhen gives '${k}', which is not a value of '${dw.axis}' [${values.join(', ')}]`);
         if (dw.values[k] !== 'row' && dw.values[k] !== 'column') e.push(`anatomy part '${n}' directionWhen.${k} is '${String(dw.values[k])}' — a direction is 'row' or 'column'`);
       }
-      for (const v of values) if (!(v in dw.values)) e.push(`anatomy part '${n}' directionWhen gives no direction for '${dw.axis}=${v}' — name every value, so no member falls back to the authored direction by omission`);
+      for (const v of values) if (!(v in dw.values)) e.push(`anatomy part '${n}' directionWhen gives no direction for '${dw.axis}=${v}' — name every value, so no member falls back to the authored direction by omission`);      }
     }
     // PER-MEMBER HUG (#3143): projected axes and their own values, hug only, on a box whose sizing nothing else sets.
     if (p.sizingWhen !== undefined) {
@@ -6156,6 +6205,9 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         e.push(`anatomy part '${n}' is kind '${p.kind}' but declares 'gradient' — only a 'box' carries a fill for a gradient to replace`);
       else if (!(p.paintSlots ?? []).includes('fill'))
         e.push(`anatomy part '${n}' declares 'gradient' but no 'fill' in paintSlots — the gradient fades FROM the box's fill, so a box with no fill has no first stop`);
+      const shape = gradientShapeErrors(n, g);
+      if (shape.length) e.push(...shape);
+      else {
       const axisValues = variantsOf(def)[g.axis];
       if (!axisValues)
         e.push(`anatomy part '${n}': gradient.axis '${g.axis}' is not a variant axis this def declares — nothing would ever supply it, so the gradient is reached at no coordinate`);
@@ -6182,7 +6234,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
           if (typeof ref !== 'string' || !ref.startsWith('color.'))
             e.push(`anatomy part '${n}': gradient.fadeTo '${g.fadeTo}' fills to '${key}', which ${ref === undefined ? 'tokens does not bind' : `binds '${ref}', not a color role`} — the gradient would have no far stop`);
         }
-      }
+      }      }
     }
     // ---- `clipsContent`, the BOX kind's crop flag (#1316) ----
     // The same wrong-kind rule `paintSlots` gets: only the frame-creating branch of each executor reads

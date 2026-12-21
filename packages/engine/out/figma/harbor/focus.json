@@ -8,7 +8,7 @@
       "scopes": [
         "STROKE_FLOAT"
       ],
-      "description": "Focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance).",
+      "description": "Focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent).",
       "value": 2,
       "alias": {
         "type": "VARIABLE_ALIAS",

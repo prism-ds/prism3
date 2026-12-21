@@ -578,7 +578,7 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     // #1697 — reasons on every entry, 2.4.13 added (Button carries it and the ring is the same one), 1.4.13
     // scoped to a tooltip as the brief scopes it, and 2.5.5 stated as intent (see `button.ts`).
     wcag: [
-      '4.1.2 Name/Role/Value (the mandatory accessible name)',
+      '4.1.2 Name, Role, Value (the mandatory accessible name)',
       '2.5.3 Label in Name (a visible tooltip and the accessible name carry the same words)',
       '1.4.11 Non-text Contrast (focus ring at 3:1, and the icon glyph itself at 3:1 against its background)',
       '2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed, kept through pending and inactive)',

@@ -307,7 +307,7 @@ import { figmaInstances, fixHostMethods, makeShim, STYLE_FONT, type Node, type P
 import { adoptMembers, causeSink, breakingClause, breakingLine, breakingOf, breaksConsumers, consumerLines, breakingSection, breakingSummary, captureBaselines, checkedSetOf, dryRunSet, hostPorts, previewLine, previewUpdate, previewVerdict, readSetView, readSingleView, type Breaking, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { drawnFaults, faultLine, varsById } from './src/drawn';
 import { BASELINE_V, baselineOf, resetStyleNames, snapshotMember } from './src/member-baseline';
-import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, ledgerAfter, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
+import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
 import { readFileSync } from 'node:fs';
@@ -628,6 +628,44 @@ section('table moves — the Container table on Primitive tokens moves to Grids 
   const res2 = await applyUpdate(host, w.api as any, targets, previewHashOf(again));
   ok(!again.tableMoves && !res2.relocatedTables && pages[3].children.length === 1 && w.api._versions.length === 1 && census() === 'Cover:, ↳ Primitive tokens:9:2, ↳ Semantic tokens:9:3, ↳ Grids & layouts:9:1',
     `tables/once: a second Update lists and moves nothing (${previewVerdict(again).headline}; ${census()})`);
+}
+
+/* ── a table that cannot be placed ───────────────────────────────────────────────────────────────────── */
+// #5144: `relocateTables` returns the tables `placeAt` (#5136) could not place; Update file named none of them, so the
+// run said nothing for a table it left where it was. Here the Grids & layouts page holds a layer whose height reads NaN,
+// so the Container table's new position is not finite: the run goes on, the table stays unmoved, and the verdict names it
+// in the style-guide run's own words, as a run to check. Mutation, failing the arm it names: the apply's carry of
+// `unplaced` dropped (the silent drop restored) → `unplaced/apply` and `unplaced/verdict`.
+section('unplaced table — Update file names a table it could not place');
+{
+  const w = await world(TAG);
+  type P = { id: string; name: string; children: F[]; appendChild(c: F): void };
+  type F = { id: string; name: string; type: string; x: number; y: number; width: number; height: number; parent: P | null; data: Record<string, string>; getPluginData(k: string): string; setPluginData(k: string, v: string): void };
+  const pages: P[] = [];
+  const pg = (id: string, name: string): P => {
+    const p: P = { id, name, children: [], appendChild(c: F) { for (const q of pages) { const i = q.children.indexOf(c); if (i >= 0) q.children.splice(i, 1); } p.children.push(c); c.parent = p; } };
+    return p;
+  };
+  pages.push(pg('0:1', 'Cover'), pg('0:2', '↳ Primitive tokens'), pg('0:4', '↳ Grids & layouts'));
+  const KEY = 'dimension|VariableCollectionId:layout|brand/container';
+  const rows = ['max', 'narrow', 'min'];
+  const snapshot = Object.fromEntries(rows.map((r, i) => [`VariableID:9:1:${i}`, { name: `brand/container/${r}`, values: {} }]));
+  const f: F = { id: '9:1', name: 'Style guide — Container', type: 'FRAME', x: 0, y: 0, width: 400, height: 200, parent: null,
+    data: { 'prism3-style-guide': KEY, 'prism3-style-guide-mark': `${pages[1].id}|9:1`, 'prism3-style-guide-rows': JSON.stringify(snapshot) },
+    getPluginData(k) { return f.data[k] ?? ''; }, setPluginData(k, v) { f.data[k] = v; } };
+  pages[1].appendChild(f);
+  const bad: F = { id: '9:9', name: 'Broken layer', type: 'FRAME', x: 0, y: 0, width: 10, height: NaN, parent: null, data: {}, getPluginData: () => '', setPluginData() {} };
+  pages[2].appendChild(bad);
+  const host = { ...w.host, async loadAllPagesAsync() {}, root: { ...w.host.root, get children() { return pages; } } } as unknown as ApplyHost;
+  const targets = [{ def: TAG, plans: w.plans }];
+  const pre = await previewUpdate(host, targets);
+  const res = await applyUpdate(host, w.api as any, targets, previewHashOf(pre));
+  const av = applyVerdict(res);
+  ok(JSON.stringify(res.unplacedTables) === JSON.stringify(['Style guide — Container']) && f.x === 0 && f.y === 0,
+    `unplaced/apply: the table is named on the result and keeps its place (${JSON.stringify(res.unplacedTables)}; ${f.x},${f.y})`);
+  ok(av.lines.includes('Could not place Style guide — Container, so it stays where it was.') && !av.ok && av.headline.startsWith('⚠') && av.headline.includes('1 table not placed')
+    && av.causes.some((c) => c.kind === 'warn' && c.reasons.includes('Could not place Style guide — Container, so it stays where it was.')),
+    `unplaced/verdict: the miss named in the style-guide run's words, the run not clean (${av.headline}; ${av.lines.join(' | ')})`);
 }
 
 /* ── block headers ────────────────────────────────────────────────────────────────────────────────────── */
@@ -1408,8 +1446,8 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   ok(pre.sets[0].handEdits.length === 0, `premise: the dry run lists no hand edit (${JSON.stringify(pre.sets[0].handEdits)})`);
   const v = applyVerdict(res);
   const want = `bound ${PLAIN}/dot.width -> DISCARDED (set control/size/md/dot, not retained on the live node)`;
-  ok(!v.ok && v.headline === '⚠ Updated 1 set · 1 to check' && v.lines.some((l) => l.includes('not written as planned') && l.includes(want))
-    && res.outcomes[0].misses.includes(want) && !res.outcomes[0].keptBound && !v.lines[0].includes('hand edit'),
+  ok(!v.ok && v.headline === '⚠ Updated 1 set · 1 to check' && v.lines.some((l) => /^radio-control: ⚠ \d+ bindings? Prism3 couldn't make\.$/.test(l)) && !JSON.stringify(v).includes('DISCARDED')
+    && otherMisses(res).some((x) => x.lines.includes(want)) && res.outcomes[0].misses.includes(want) && !res.outcomes[0].keptBound && !v.lines[0].includes('hand edit'),
     `kept report/real discard: a binding the host dropped on a node no one edited is still a part not written (${JSON.stringify(v)})`);
 }
 {
@@ -1445,7 +1483,7 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   const kept = JSON.stringify((o.keptBound ?? []).map((b) => [b.member, b.part, b.field]).sort());
   ok(o.misses.includes(want) && !o.misses.some((x) => x.includes(`${EDITED}/dot`))
     && kept === JSON.stringify([[EDITED, 'dot', 'height'], [EDITED, 'dot', 'width']])
-    && !v.ok && v.headline === '⚠ Updated 1 set · 1 to check · 1 set kept edits over changes' && v.lines.some((l) => l.includes('not written as planned') && l.includes(want)),
+    && !v.ok && v.headline === '⚠ Updated 1 set · 1 to check · 1 set kept edits over changes' && v.lines.some((l) => /^radio-control: ⚠ \d+ bindings? Prism3 couldn't make\.$/.test(l)) && otherMisses(res).some((x) => x.lines.includes(want)),
     `kept report/two members: ${EDITED}'s kept dot does not hide the binding the host dropped on ${OTHER}'s dot (${JSON.stringify({ misses: o.misses, keptBound: o.keptBound, v })})`);
 }
 
@@ -3014,8 +3052,10 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
     misses: ['label.characters -> DISCARDED (set "Go", reads "")', 'a=3.asBuilt -> NOT RECORDED (the component is not in the file to read)'] };
   const v = applyVerdict({ outcomes: [o], refused: [], missing: [] } as any);
   ok(!v.ok && v.headline === '⚠ Updated 1 set · 1 to check' && v.lines[0] === 'x: 2 updated in place.'
-    && v.lines[1] === 'x: 2 parts not written as planned — label.characters -> DISCARDED (set "Go", reads ""); a=3.asBuilt -> NOT RECORDED (the component is not in the file to read).',
-    `misses/other: any other miss leaves the set not verified, quoted, the updated count as it was (${JSON.stringify(v)})`);
+    && v.lines[1] === "x: ⚠ 2 bindings Prism3 couldn't make."
+    && !JSON.stringify(v).includes('DISCARDED') && !JSON.stringify(v).includes('NOT RECORDED')
+    && JSON.stringify(otherMisses({ outcomes: [o] } as any)) === JSON.stringify([{ set: 'x', lines: o.misses }]),
+    `misses/other: any other miss leaves the set not verified, one line counting bindings and no engine line on screen (#4370), the updated count as it was; the raw lines are the log's (${JSON.stringify(v)})`);
 }
 {
   // #3711 (Q-UF3 A): UNVERIFIED SETS WARN, THEY DON'T STOP. A run that wrote every set and left some to check is
@@ -3030,7 +3070,7 @@ const reinked = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => { cons
   const warn = applyVerdict({ outcomes: [...clean(45), ...toCheck], refused: [], missing: [] } as any);
   ok(!warn.ok && warn.completed === true && warn.headline === '⚠ Updated 47 sets · 2 to check'
     && warn.lines.includes('p: 1 field still differs from what Prism3 expects — a=1.fills: 2 paint(s) (Prism3 expects none).')
-    && warn.lines.includes('q: 1 part not written as planned — label.characters -> DISCARDED (set "Go", reads "").'),
+    && warn.lines.includes("q: ⚠ 1 binding Prism3 couldn't make."),
     `uf3/warn: every set written, 2 to check, is completed, not ok, and says so (${warn.headline}; completed ${warn.completed})`);
   const one = applyVerdict({ outcomes: [toCheck[0]], refused: [], missing: [] } as any);
   ok(one.completed === true && one.headline === '⚠ Updated 1 set · 1 to check', `uf3/one: the count agrees with 1 (${one.headline})`);
@@ -7865,8 +7905,8 @@ section("fallback — a declared font fallback that landed is reported as a fall
     // Each label reports its face twice (the literal's load, then the text write's load of the face it still holds).
     ok(face === 72 && back === 36 && !o.fallbacks,
       `fallback/miss kept: 72 face misses and 36 fallback misses stay misses, no fallback reported (${face}, ${back}, ${JSON.stringify(o.fallbacks)})`);
-    const line = v.lines.find((l) => l.startsWith('sign-in-button: ') && l.includes('not written as planned')) ?? '';
-    ok(Number(line.match(/^sign-in-button: (\d+) parts not written as planned/)?.[1] ?? 0) >= 108
+    const line = v.lines.find((l) => l.startsWith('sign-in-button: ') && l.includes("Prism3 couldn't make")) ?? '';
+    ok(Number(line.match(/^sign-in-button: ⚠ (\d+) bindings Prism3 couldn't make\./)?.[1] ?? 0) >= 108
       && !v.lines.some((l) => l.includes("isn't installed")) && v.headline.startsWith('⚠') && v.lines.includes('To check: sign-in-button. The lines above say what differs on each.'),
       `fallback/miss line: the 108 font misses read as parts not written, the set to check, no fallback line (${v.headline}; ${line.slice(0, 200)})`);
   }
