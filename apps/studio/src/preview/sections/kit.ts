@@ -36,6 +36,7 @@
  */
 import { contrast, hexToRgb } from '@prism3/engine';
 import { fmtRatio } from '../../ui/step-picker';
+import { copyButton } from './copy';
 
 export { fmtRatio };
 
@@ -212,6 +213,10 @@ export type SgCtx = {
   readonly chip: (k: string, label?: string, m?: string) => HTMLElement[];
   /** The token pill alone, never a badge (the Text color section's token column, owner decision Q46). */
   readonly pill: (k: string, label?: string, m?: string) => HTMLElement;
+  /** The color identity line (#5585): the role's PRIMITIVE and its hex (plus opacity where it has one), each a copy button
+   *  for the hex, then `ratio` (the ratio badge the caller built) on the same line. Follows mode `m`. Null without badges
+   *  (the Style guide), or for an unresolved role with no ratio. */
+  readonly ident: (k: string, ratio?: HTMLElement | null, m?: string) => HTMLElement | null;
   /** The ratio badge for a role in mode `m`, or null: on the Style guide (no badges), or for a role measured
    *  against itself. The Text color section draws one per column (Q46). */
   readonly badge: (k: string, m?: string) => HTMLElement | null;
@@ -275,7 +280,6 @@ export const sgContext = (o: {
   const paint = (m: string, k: string): string => { const r = role(m, k); return r ? (r.alpha != null ? rgba(r.hex, r.alpha) : r.hex) : 'transparent'; };
   const stepOf = (r: SgRole): string => (r.path.startsWith(ns) ? r.path.slice(ns.length) : r.path);
   const fails = (m: string, k: string): boolean => { const r = role(m, k); return !!(r && r.min > 0 && r.ratio < r.min); };
-  const tipOf = (m: string, k: string): string => { const r = role(m, k); if (!r) return `${k} — unset`; const c = r.min > 0 ? ` · ${fmtRatio(r.ratio)} (min ${r.min})` : ''; return `${stepOf(r)} · ${r.hex}${c}`; };
   /** What a role is measured against, as a hex: another role in the same mode, or a palette step. */
   const againstHex = (m: string, r: SgRole | undefined): string | null => {
     if (!r?.against || r.against === 'self') return null;
@@ -288,12 +292,12 @@ export const sgContext = (o: {
   // label is the real, resolvable path; a short contextual label (e.g. `fill.rest`) is shown verbatim.
   const sgPill = (k: string, label?: string, m: string = cur): HTMLElement => {
     const path = label ?? colorPath(k);
-    const p = tokenPillSpan(path);
+    // With badges (Surfaces & fills, Interactive) the path is a copy button (#5585); the Style guide keeps its span.
+    const p = o.badges ? copyButton(hook(el('button', 'tpill sg-tp mono', path), 'token-pill'), path) : tokenPillSpan(path);
+    if (o.badges) p.title = path;
     // `<wbr>` after each dot moves a wrap onto the path boundaries and adds nothing to `textContent`.
     p.textContent = '';
     path.split('.').forEach((seg, i, all) => { p.append(i < all.length - 1 ? `${seg}.` : seg); if (i < all.length - 1) p.append(el('wbr')); });
-    // `data-sgtip` reveals what the role RESOLVES to; `title`, set by `tokenPillSpan`, is the full PATH.
-    p.setAttribute('data-sgtip', tipOf(m, k));
     // a shared token pill flagged by the style guide's own contrast verdict
     if (fails(m, k)) { p.className = `${p.className} sg-failpill`.trim(); p.append(el('b', 'sg-fx', '!')); }
     // The inverse badge goes on LAST, so `.sg-failpill`'s marker and the bubble both stay on the pill (#1147).
@@ -306,10 +310,29 @@ export const sgContext = (o: {
   };
   const onFillBadge = (ink: string, fill: string, chipRole: string, m: string = cur): HTMLElement | null =>
     (o.badges ? onFillRatioBadge(chipRole, ink, fill, role(m, ink), role(m, fill)) : null);
+  /** #5585 (owner, 2026-12-21): under a swatch, ONE line — the primitive and its hex first (the hex is what a designer
+   *  tunes, and clicking it copies it), then the contrast ratio and mark on the same line, outside the ratio's own pill.
+   *  `r.path` is already the FINAL primitive step, so a role that aliases another role shows what it lands on. An alpha
+   *  role shows hex plus opacity, not eight digits. The hex is the role's in mode `m`, as the swatch is. */
+  const ident = (k: string, ratio: HTMLElement | null = null, m: string = cur): HTMLElement | null => {
+    if (!o.badges) return null;
+    const r = role(m, k);
+    if (!r) return ratio;
+    const line = hook(el('span', 'sg-ident'), 'color-identity');
+    line.dataset.role = k;
+    const grp = el('span', 'sg-idv');
+    const hexBtn = copyButton(hook(el('button', 'sg-hex mono', r.hex), 'color-hex'), r.hex);
+    grp.append(hook(el('span', 'sg-prim mono', stepOf(r)), 'color-primitive'), document.createTextNode(' · '), hexBtn);
+    if (r.alpha != null) grp.append(document.createTextNode(' · '), hook(el('span', 'sg-op mono', `${Math.round(r.alpha * 1000) / 10}%`), 'color-opacity'));
+    line.append(grp);
+    if (ratio) line.append(ratio);
+    return line;
+  };
   const chip = (k: string, label?: string, m: string = cur): HTMLElement[] => {
     const pill = sgPill(k, label, m);
-    const b = badge(k, m);
-    return b ? [pill, b] : [pill];
+    if (!o.badges) return [pill];
+    const l = ident(k, badge(k, m), m);
+    return l ? [pill, l] : [pill];
   };
   const pills = (...nodes: HTMLElement[]): HTMLElement => { const w = el('div', 'sg-pills'); nodes.forEach((n) => w.append(n)); return w; };
   const grid = (cols: number, cards: HTMLElement[]): HTMLElement => { const g = el('div', `sg-grid sg-g${cols}`); cards.forEach((c) => g.append(c)); return g; };
@@ -319,7 +342,7 @@ export const sgContext = (o: {
     if (m !== cur) n.dataset.sgMode = m;
     return n;
   };
-  return { cur, opp: o.opp, modeLabel: o.modeLabel, role, paint, fails, againstHex: (m: string, k: string) => againstHex(m, role(m, k)), chip, pill: sgPill, badge, onFillBadge, pills, grid, painted };
+  return { cur, opp: o.opp, modeLabel: o.modeLabel, role, paint, fails, againstHex: (m: string, k: string) => againstHex(m, role(m, k)), chip, pill: sgPill, ident, badge, onFillBadge, pills, grid, painted };
 };
 
 /** Re-home a built section's SPECIMENS onto the mode's own canvas: the specimens render the mode's colors,

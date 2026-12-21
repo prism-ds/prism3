@@ -533,6 +533,10 @@
 .p3-stack > .p3-note { margin: 0; }
 /* A legacy view (the token list, the Style guide): pinned light (D2), on its own page-colored container, inset like the
    chrome's own cards so its toolbar does not sit on the container's edge. */
+/* #5585 (owner, 2026-12-21): two NAMED steps under the engine's 10px, derived from the 12px step the way the rail's 9px label
+   is, so the preview's color rows draw token sizes rather than lengths: 9px is three quarters of fs-12, 8px two thirds. No new
+   core primitive. `fs-8` is for a row's lowest tier where it would otherwise wrap, never for a hex. */
+.p3-legacy-card { --p3-fs-9: calc(var(--p3-fs-12) * 0.75); --p3-fs-8: calc(var(--p3-fs-12) * 2 / 3); }
 .p3-legacy-card { min-width: 0; padding: var(--p3-space-300); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
 /* #5095 S2 (the owner's S3, 2026-12-08): the token row a Color › Contrast link opened takes the selected fill the other
    lists use (`fill-1`: a palette's current name, a combo's selected option), so it reads as marked, not only focused, and

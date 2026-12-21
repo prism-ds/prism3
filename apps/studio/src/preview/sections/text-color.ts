@@ -16,8 +16,8 @@ export const textColorSection = (c: SgCtx): HTMLElement => {
     const d = c.painted(el('div', `sg-tc ${cls} sg-tcrow`), k, 'color', m); specimen(d).style.color = paint(m, k);
     const sp = el('span', 'sg-samp', nm); if (ul) sp.style.textDecoration = 'underline'; d.append(sp);
     if (fails(m, k)) d.append(el('b', 'sg-fx', '!'));
-    const b = c.badge(k, m);
-    if (b) { d.style.setProperty('--ink', paint(m, 'text.primary')); d.style.setProperty('--line2', paint(m, 'border.secondary')); d.append(b); }
+    const b = c.ident(k, c.badge(k, m), m);
+    if (b) { d.style.setProperty('--ink', paint(m, 'text.primary')); d.style.setProperty('--muted', paint(m, 'text.secondary')); d.style.setProperty('--line2', paint(m, 'border.secondary')); d.append(b); }
     return d;
   };
   const tcGroups: Array<[string, Array<[string, string]>, boolean]> = [
