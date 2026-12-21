@@ -90,6 +90,15 @@ Label = noun phrase, sentence case, no trailing colon, naming what is searched. 
 - **Errors:** What is wrong and how to fix it, such as "Enter at least 2 characters"; never "Invalid search".
 - **Empty states:** The label plus an optional placeholder with an example query; the search glyph stays.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `value` | `text` | — | `truncate`: stays on one line and ends in an ellipsis |
+| `placeholder` | `text` | — | `truncate`: stays on one line and ends in an ellipsis |
+
 ## Related components
 
 - **Built from:** `field-label`, `field-message`

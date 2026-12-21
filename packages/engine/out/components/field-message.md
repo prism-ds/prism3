@@ -79,6 +79,14 @@ Say what is wrong and how to fix it, with the constraint stated: "Enter a valid 
 - **Labels:** Default status carries the format up front ("Use 8+ characters") so the guidance is seen before failure, not only in the error.
 - **Errors:** Say what is wrong and how to fix it (SC 3.3.3): "Enter a valid email address, e.g. name@example.com" — specific, human, not "Invalid input", not blaming the user.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `message` | `text` | — | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Instead, consider:** `toast`, `banner`, `tooltip`

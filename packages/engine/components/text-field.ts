@@ -104,7 +104,7 @@ export const FOCUS_EDGE_STATUS_NOTE =
  * is the caller's, because that is where two fields differ. `test.ts` pins that TextField is byte-identical to
  * the def it was before the factory, and that Password binds TextField's token block plus `toggle.pad-block`.
  */
-export type FieldSpec = Pick<ComponentDef, 'id' | 'name' | 'tileGlyph' | 'summary' | 'description' | 'accessibility' | 'content' | 'docs' | 'ai' | 'composition' | 'motion' | 'notes'> & {
+export type FieldSpec = Pick<ComponentDef, 'id' | 'name' | 'tileGlyph' | 'summary' | 'description' | 'accessibility' | 'content' | 'contentModel' | 'docs' | 'ai' | 'composition' | 'motion' | 'notes'> & {
   aliases: string[];
   props: PropDef[];
   /** The field's edge action — see the factory's header. */
@@ -714,6 +714,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
 
   accessibility: spec.accessibility,
   content: spec.content,
+  ...(spec.contentModel ? { contentModel: spec.contentModel } : {}),
   docs: spec.docs,
   ai: spec.ai,
   composition: spec.composition,
@@ -864,6 +865,12 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     keyboard: 'Native text editing. Tab focuses the input; interactive affixes (clear / reveal) are separate tab stops with their own accessible names. Escape clears when clearable.',
     focus: '`:focus-visible` draws the 2px focus edge in place of the border: from the field\'s outer edge, at its own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border\'s color), boundary ≥3:1 (1.4.11 / 2.4.13) — the field is a primary focus target. `forwardRef` must reach the `<input>`, not the wrapper, so consumers can focus on load / focus the first invalid field on submit.',
     aria: 'The host generates ids (useId) and stitches aria-describedby across helper + error, and sets aria-invalid on error — the consumer never hand-manages ids (the most frequent real accessibility failure). placeholder is not the accessible name. Error timing: validate on blur, re-validate on input after the first error, and on submit move focus to the first invalid field (with an error summary on a long form). The message is read through aria-describedby when focus reaches the field, never through a live region on the field; the form\'s error summary is the only region that announces. While pending, aria-busy; the field stays focusable. Do not fire validation mid-IME-composition. Set dir="auto" on the input so content direction can differ from UI direction.',
+  },
+
+  // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). One line; a long value clips at the value row's edge and scrolls with the caret in code, never ending in an ellipsis (#1758). `truncate` is the nearest word the vocabulary has for a one-line clip (reading A on #5072). The def states no length for either, so no budget.
+  contentModel: {
+    placeholder: { kind: 'text', overflow: 'truncate' },
+    value: { kind: 'text', overflow: 'truncate' },
   },
 
   content: {

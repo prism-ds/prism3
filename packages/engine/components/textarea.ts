@@ -594,6 +594,13 @@ export const textarea: ComponentDef = {
     aria: 'The counter is the central problem and it is two nodes, not one: the visual counter is aria-hidden and updates instantly, while a separate visually-hidden node carries announcements. Two channels — the static limit folded into aria-describedby so tabbing in announces the ceiling, and a threshold-based polite live region that speaks only near the limit (per-keystroke counting makes the field unusable), escalating to assertive only on breach. Over-limit sets aria-invalid and is announced, never color-only. aria-busy while content streams. Preserve the native aria-multiline; do not reconstruct a textarea from contenteditable, which loses undo/redo, spellcheck, reliable IME and form submission. Set dir="auto" so content direction can differ from UI direction, and do not run counting or auto-grow measurement mid-IME-composition.',
   },
 
+  // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). Placeholder and value wrap onto the box's rows; no length is stated for them, so no budget. The counter is the `maxLength` number.
+  contentModel: {
+    placeholder: { kind: 'text', overflow: 'wrap' },
+    value: { kind: 'text', overflow: 'wrap' },
+    maxLength: { kind: 'number' },
+  },
+
   content: {
     labelPattern: 'Noun phrase, sentence case, no trailing colon — the substrate discipline (see field-label).',
     errorPattern: 'What is wrong and how to fix it, with the number: "Description must be under 500 characters. Remove 24 to continue." (SC 3.3.3). May replace the helper text to conserve vertical space, provided it still carries the original constraint.',

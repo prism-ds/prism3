@@ -74,6 +74,14 @@ Use inside CodeInput only, one cell per character of the code. In a design, add 
 
 One character per cell.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `digit` | `text` | 1 characters | `truncate`: stays on one line and ends in an ellipsis |
+
 ## Related components
 
 - **Often used with:** `code-input`

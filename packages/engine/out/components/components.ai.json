@@ -4389,6 +4389,18 @@
       "content": {
         "labelPattern": "Noun or noun phrase, sentence case, concise, ≤3 words, no trailing colon. Not an instruction — that belongs in helper text."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "budget": {
+            "unit": "words",
+            "target": 3
+          },
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Place above every field as its accessible name. Wire `htmlFor` to the field id. Set required per field (on shows the marker, off hides it), consistently across a form. Reuse the same component above every field control so the label-is-always-present contract holds family-wide. The label reads in full-strength ink by default, so it leads and the placeholder in the field reads as the quieter hint; secondary steps it back where a label should not lead. In code the marker flows inline after the name, and the name wraps at the field's width.",
         "do": [
@@ -4567,6 +4579,14 @@
       "content": {
         "errorPattern": "Say what is wrong and how to fix it (SC 3.3.3): \"Enter a valid email address, e.g. name@example.com\" — specific, human, not \"Invalid input\", not blaming the user.",
         "labelPattern": "Default status carries the format up front (\"Use 8+ characters\") so the guidance is seen before failure, not only in the error."
+      },
+      "contentModel": {
+        "message": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        }
       },
       "docs": {
         "usage": "Place directly below a field to carry persistent helper guidance (default status) or a validation result (error / warning / success). Reuse the same component under every field control so the icon-plus-text, gated-contrast contract holds everywhere. The field wires it into `aria-describedby`.",
@@ -4914,6 +4934,20 @@
         "labelPattern": "Noun phrase, sentence case, ≤3 words, no trailing colon; never the placeholder (see field-label).",
         "errorPattern": "What is wrong and how to fix it (SC 3.3.3); icon + text, not color-only (see field-message).",
         "emptyPattern": "The empty state is the label plus an optional placeholder — there is no separate empty UI."
+      },
+      "contentModel": {
+        "value": {
+          "kind": "text",
+          "required": false,
+          "part": "value",
+          "overflow": "truncate"
+        },
+        "placeholder": {
+          "kind": "text",
+          "required": false,
+          "part": "placeholder",
+          "overflow": "truncate"
+        }
       },
       "docs": {
         "usage": "Use for free-form, non-enumerable single-line input — names, titles, SKUs, identifiers, short queries. Always render a visible label; show the format in helper text before failure; keep validation timing with the form library. The field nests FieldLabel above and FieldMessage below; the host wires the ids and `aria-describedby` chain. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small input renders at 16px, because a smaller input makes iOS zoom the page on focus.",
@@ -5282,6 +5316,24 @@
         "labelPattern": "Noun phrase, sentence case, no trailing colon — the substrate discipline (see field-label).",
         "errorPattern": "What is wrong and how to fix it, with the number: \"Description must be under 500 characters. Remove 24 to continue.\" (SC 3.3.3). May replace the helper text to conserve vertical space, provided it still carries the original constraint.",
         "emptyPattern": "Label plus an optional placeholder. The placeholder may model the expected shape (\"Describe the issue, including steps to reproduce\") but still vanishes on the first keystroke — and the recall cost is higher here than on a single-line field, because a user may write several paragraphs, tab away, and come back to a prompt that is long gone. Nothing load-bearing lives in it."
+      },
+      "contentModel": {
+        "value": {
+          "kind": "text",
+          "required": false,
+          "part": "value",
+          "overflow": "wrap"
+        },
+        "placeholder": {
+          "kind": "text",
+          "required": false,
+          "part": "placeholder",
+          "overflow": "wrap"
+        },
+        "maxLength": {
+          "kind": "number",
+          "required": false
+        }
       },
       "docs": {
         "usage": "Use for free-form text expected to exceed one line — comments, descriptions, messages, feedback, multi-line addresses. Pick the sizing model by context: fixed-height-plus-scroll for a field inside a long form (so the form does not reflow as the user types), auto-grow for a composer (so the message box follows the message). Right-size the initial rows to the expected input. Compose FieldLabel above and FieldMessage below exactly as TextField does; the host wires the ids and the `aria-describedby` chain. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small field renders at 16px, because a smaller field makes iOS zoom the page on focus.",
@@ -7393,6 +7445,20 @@
       "content": {
         "labelPattern": "Noun phrase, sentence case, ≤3 words, no trailing colon; never the placeholder (see field-label).",
         "errorPattern": "What is wrong and how to fix it (SC 3.3.3); icon + text, not color-only (carried by the nested field-message)."
+      },
+      "contentModel": {
+        "value": {
+          "kind": "text",
+          "required": false,
+          "part": "value",
+          "overflow": "wrap"
+        },
+        "placeholder": {
+          "kind": "text",
+          "required": false,
+          "part": "placeholder",
+          "overflow": "wrap"
+        }
       },
       "docs": {
         "usage": "Use to choose one value from a known, bounded set where the options are not worth showing all at once. Always render a visible label (the nested FieldLabel); show the constraint in helper text before failure; drive the nested FieldMessage's status from the validation state. The open menu is the platform's — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small control renders at 16px, because a smaller control makes iOS zoom the page on focus.",
@@ -12052,6 +12118,20 @@
         "errorPattern": "What is wrong and how to fix it, such as \"Enter a password with at least 12 characters\"; never \"Invalid password\".",
         "emptyPattern": "The label plus an optional placeholder, as on TextField."
       },
+      "contentModel": {
+        "value": {
+          "kind": "text",
+          "required": false,
+          "part": "value",
+          "overflow": "truncate"
+        },
+        "placeholder": {
+          "kind": "text",
+          "required": false,
+          "part": "placeholder",
+          "overflow": "truncate"
+        }
+      },
       "docs": {
         "usage": "Use for a password, a PIN typed as text, or any other secret a user types. The field nests FieldLabel and a Show/Hide button on the label row, the input box below, and FieldMessage under it. Set `autoComplete` to `current-password` on a sign-in form and `new-password` where the user sets one. Put the rules for a new password in helper text or a list under the field.",
         "do": [
@@ -14305,6 +14385,20 @@
         "errorPattern": "What is wrong and how to fix it, such as \"Enter at least 2 characters\"; never \"Invalid search\".",
         "emptyPattern": "The label plus an optional placeholder with an example query; the search glyph stays."
       },
+      "contentModel": {
+        "value": {
+          "kind": "text",
+          "required": false,
+          "part": "value",
+          "overflow": "truncate"
+        },
+        "placeholder": {
+          "kind": "text",
+          "required": false,
+          "part": "placeholder",
+          "overflow": "truncate"
+        }
+      },
       "docs": {
         "usage": "Use for a query that finds or filters: a site search, a search within a section, a filter over a long list. The field nests FieldLabel above the box and FieldMessage below it; the box starts with the search glyph and ends with a clear button while it holds a value. Wrap a site or section search in a search landmark. Keep the label visible in a form; hide it only where the field's purpose is plain from where it sits, and it still names the field. In a site header, as an example and not a separate component: on a wide screen a small field sits inline in the header with its label hidden; on a narrow screen an Icon button named \"Search\" opens a search row under the header with a Cancel button, focus moves into the field, and Cancel closes the row and returns focus to the Search button.",
         "do": [
@@ -14643,6 +14737,20 @@
         "labelPattern": "Noun phrase, sentence case, no trailing colon: \"Card number\". Its neighbors spell out their names too: \"Expiration date\" and \"Security code\", never an acronym.",
         "errorPattern": "What is wrong and how to fix it: \"Enter the card number.\" · \"Check the card number. It doesn't match a valid card.\" · \"This card type isn't accepted. Use Visa, Mastercard or American Express.\" (the accepted list, from the app).",
         "emptyPattern": "The label plus an optional format example as the placeholder, \"1234 1234 1234 1234\", and the generic tile."
+      },
+      "contentModel": {
+        "value": {
+          "kind": "text",
+          "required": false,
+          "part": "value",
+          "overflow": "truncate"
+        },
+        "placeholder": {
+          "kind": "text",
+          "required": false,
+          "part": "placeholder",
+          "overflow": "truncate"
+        }
       },
       "docs": {
         "usage": "Use for a payment card's number in a checkout or a saved-card form. The field nests FieldLabel above, the input box with the card network's tile at its trailing edge, and FieldMessage below. Set brand from the card-type detection, or from the payment provider's brand event, and `brandName` to the network's name, so the network is stated in text as well as shown. Ask for the expiration date and the security code in their own text fields, with `autocomplete` `cc-exp` and `cc-csc`. When the payment provider hosts the input, pass its mount point with `renderInput` and let the field draw everything around it.",
@@ -15694,6 +15802,18 @@
         "keyboard": "None of its own: the code input's input takes every key.",
         "focus": "Never focused itself. While the code input's input has focus, the active cell draws the 2px focus edge in place of its border: from the outer edge, at the cell's own radius, with no ring and no gap, and the cell keeps its size (in CSS, an outline of the focus width at a negative offset of the same width, in the focus color).",
         "aria": "aria-hidden=\"true\". A screen reader meets the code input's one input and its whole value, never a cell."
+      },
+      "contentModel": {
+        "digit": {
+          "kind": "text",
+          "required": false,
+          "part": "digit",
+          "budget": {
+            "unit": "chars",
+            "target": 1
+          },
+          "overflow": "truncate"
+        }
       },
       "docs": {
         "usage": "Use inside CodeInput only, one cell per character of the code. In a design, add or remove cells in the code input's cell slot and set each cell to match the field: its status to error when the field is in error, its state to disabled when the field is disabled. In code, the code input sets every cell.",

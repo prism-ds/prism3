@@ -92,6 +92,15 @@ Label = noun phrase, sentence case, no trailing colon. Button = "Show" / "Hide",
 - **Errors:** What is wrong and how to fix it, such as "Enter a password with at least 12 characters"; never "Invalid password".
 - **Empty states:** The label plus an optional placeholder, as on TextField.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `value` | `text` | — | `truncate`: stays on one line and ends in an ellipsis |
+| `placeholder` | `text` | — | `truncate`: stays on one line and ends in an ellipsis |
+
 ## Related components
 
 - **Built from:** `field-label`, `field-message`, `button`

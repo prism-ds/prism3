@@ -203,6 +203,12 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
     aria: 'The host wires the label, aria-describedby and aria-invalid as TextField does. The tile is aria-hidden. The detected network\'s name is a visually hidden description on the input, added to aria-describedby and never a live region, so typing is not interrupted by speech. Reformatting is not announced. With a hosted input, the label text is also passed to the provider\'s own label option, because a label outside the frame cannot name the input inside it.',
   },
 
+  // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). One line; a long value clips at the value row's edge and scrolls with the caret in code, never ending in an ellipsis (#1758). `truncate` is the nearest word the vocabulary has for a one-line clip (reading A on #5072). No budget stated.
+  contentModel: {
+    placeholder: { kind: 'text', overflow: 'truncate' },
+    value: { kind: 'text', overflow: 'truncate' },
+  },
+
   content: {
     labelPattern: 'Noun phrase, sentence case, no trailing colon: "Card number". Its neighbors spell out their names too: "Expiration date" and "Security code", never an acronym.',
     errorPattern: 'What is wrong and how to fix it: "Enter the card number." · "Check the card number. It doesn\'t match a valid card." · "This card type isn\'t accepted. Use Visa, Mastercard or American Express." (the accepted list, from the app).',

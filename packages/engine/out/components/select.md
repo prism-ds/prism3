@@ -86,6 +86,15 @@ Label = noun phrase, sentence case, no trailing colon. Placeholder = the plain n
 - **Labels:** Noun phrase, sentence case, ≤3 words, no trailing colon; never the placeholder (see field-label).
 - **Errors:** What is wrong and how to fix it (SC 3.3.3); icon + text, not color-only (carried by the nested field-message).
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `value` | `text` | — | `wrap`: wraps onto more lines |
+| `placeholder` | `text` | — | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Built from:** `field-label`, `field-message`

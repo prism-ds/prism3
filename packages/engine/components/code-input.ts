@@ -272,6 +272,11 @@ export const codeInputCell: ComponentDef = {
     aria: 'aria-hidden="true". A screen reader meets the code input\'s one input and its whole value, never a cell.',
   },
 
+  // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). The digit prop states one character, so the budget is 1 char; a cell never grows, and `truncate` is the nearest word for a fixed one-character box (reading A on #5072).
+  contentModel: {
+    digit: { kind: 'text', budget: { unit: 'chars', target: 1 }, overflow: 'truncate' },
+  },
+
   docs: {
     usage: 'Use inside CodeInput only, one cell per character of the code. In a design, add or remove cells in the code input\'s cell slot and set each cell to match the field: its status to error when the field is in error, its state to disabled when the field is disabled. In code, the code input sets every cell.',
     do: ['Set every cell\'s status to error when the code input is in error', 'Set every cell to disabled when the code input is disabled'],

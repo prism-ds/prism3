@@ -91,6 +91,15 @@ Label = noun phrase, sentence case, no trailing colon. Placeholder = example onl
 - **Errors:** What is wrong and how to fix it (SC 3.3.3); icon + text, not color-only (see field-message).
 - **Empty states:** The empty state is the label plus an optional placeholder — there is no separate empty UI.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `value` | `text` | — | `truncate`: stays on one line and ends in an ellipsis |
+| `placeholder` | `text` | — | `truncate`: stays on one line and ends in an ellipsis |
+
 ## Related components
 
 - **Built from:** `field-label`, `field-message`

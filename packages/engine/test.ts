@@ -52920,19 +52920,30 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
   // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
   const NOT_YET_MODELED = [
-    'toggle-button', 'field-label', 'field-message', 'text-field', 'textarea', 'checkbox-row', 'checkbox-group', 'radio-row', 'radio-group',
-    'switch-row', 'select', 'badge', 'tag', 'tag-group', 'divider', 'accordion', 'list-item', 'list', 'segmented-control-segment',
-    'segmented-control', 'link', 'button-group', 'password-field', 'toast', 'counter', 'pagination-item', 'pagination', 'progress',
-    'search-field', 'card-number-field', 'banner', 'slider', 'code-input-cell', 'code-input', 'nav-item', 'page-nav', 'popover', 'step-item',
+    'toggle-button', 'checkbox-row', 'checkbox-group', 'radio-row', 'radio-group',
+    'switch-row', 'badge', 'tag', 'tag-group', 'divider', 'accordion', 'list-item', 'list', 'segmented-control-segment',
+    'segmented-control', 'link', 'button-group', 'toast', 'counter', 'pagination-item', 'pagination', 'progress',
+    'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'popover', 'step-item',
     'steps', 'menu-item', 'menu-group', 'menu', 'tooltip',
   ];
   /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 43;
+  const NOT_YET_MODELED_CEILING = 34;
+  /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
+   *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
+  const MARKER_TEXTS: Record<string, string> = {
+    'field-label.required': 'the required marker "*", drawn when the boolean `required` is on',
+  };
+  const markerUsed = new Set<string>();
   const incomplete: string[] = [];
   let neededChecked = 0;
   for (const d of componentDefs) {
     const cm = cmOf(d);
-    const texts = Object.entries(d.figmaProperties?.texts ?? {}).filter(([, t]) => !t.figmaOnly).map(([k]) => k);
+    const texts = Object.entries(d.figmaProperties?.texts ?? {}).filter(([k, t]) => {
+      if (t.figmaOnly) return false;
+      const key = `${d.id}.${k}`;
+      if (MARKER_TEXTS[key] && d.props.find((p) => p.name === k)?.type === 'boolean') { markerUsed.add(key); return false; }
+      return true;
+    }).map(([k]) => k);
     const slots = d.props.filter((p) => p.type === 'slot' && Array.isArray(p.anyOf) && p.anyOf.length);
     const boxes = Object.entries((d.anatomy?.parts ?? {}) as Record<string, { contentSlot?: true; preferred?: readonly string[] }>).filter(([, p]) => p.contentSlot);
     const needs = texts.length + slots.length + boxes.length > 0;
@@ -52953,8 +52964,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     }
   }
   const unknownListed = NOT_YET_MODELED.filter((id) => !componentDefs.some((d) => d.id === id));
-  ok(neededChecked >= 10 && incomplete.length === 0 && unknownListed.length === 0 && NOT_YET_MODELED.length <= NOT_YET_MODELED_CEILING && NOT_YET_MODELED.length === new Set(NOT_YET_MODELED).size,
-    `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`)].join('; ') || 'none'})`);
+  ok(neededChecked >= 10 && incomplete.length === 0 && unknownListed.length === 0 && NOT_YET_MODELED.length <= NOT_YET_MODELED_CEILING && NOT_YET_MODELED.length === new Set(NOT_YET_MODELED).size
+    && Object.keys(MARKER_TEXTS).every((k) => markerUsed.has(k)),
+    `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
   ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
     `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
 
