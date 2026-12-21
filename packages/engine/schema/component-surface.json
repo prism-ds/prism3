@@ -794,14 +794,14 @@
     },
     "breadcrumb-item": {
       "members": 10,
-      "sha256": "c5e801fe702f3532c4829ce9b062123966ad496a170347aba0bd571e07633ee0",
+      "sha256": "d93e89cc3c6b5665569fa8c7d3ccc75cdc5b6b0006dca70f2bbd1345c4916457",
       "properties": [
         "current page label:TEXT"
       ]
     },
     "breadcrumbs": {
       "members": 6,
-      "sha256": "3ad8747c850fb31d3a2a0ad3b77ae0af1980c49fdf71df8a0fbfe361d7031a09",
+      "sha256": "7218e6d88c8fc3cf253e591ba58dc7f4333b868d9615b636beefe81b356bb45f",
       "properties": [
         "items:SLOT"
       ]

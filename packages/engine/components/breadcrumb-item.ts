@@ -117,7 +117,7 @@ export const breadcrumbItem: ComponentDef = {
         paintSlot: 'label',
         // Code wraps the label (#1758, B1); the file draws one line. `wrap` here needs a root with a build width, which
         // would also widen every ancestor and overflow member, so the text part hugs, as Button's label does.
-        note: 'The current page: plain text in the primary text color, not a link. A long label wraps in code; Figma draws one line.',
+        note: 'The current page: plain text in the primary text color, not a link.',
       },
       overflow: {
         kind: 'nest',
@@ -282,7 +282,7 @@ export const breadcrumbItem: ComponentDef = {
       '2026-10-16 (Q382 A, after QA): the separator is its own part, `_breadcrumb-separator`, chevron or slash, chosen once on Breadcrumbs through a `separator` axis the item carries.',
       '2026-11-11 (#3554 Q-CC17 A): the current page\'s text part is `label`, the main-text name, renamed in place through `COMPONENT_RENAMES`.',
       '2026-12-17 (#3054, owner 2026-11-20): the item\'s Figma text property is `current page label` (was `label`; name DRAFT), so the panel says it labels the current page only. Renamed in place through `COMPONENT_RENAMES`; the code prop is still `label`.',
-      '2026-12-21 (#1758, owner decision B1): the current page\'s label wraps and the row grows taller. It stopped at 240px with an ellipsis, with no way to read the rest from the trail.',
+      '2026-12-21 (#1758, owner decision B1): the current page\'s label wraps and the row grows taller. It was cut off at 240px, with no way to read the rest from the trail.',
     ],
   },
 };

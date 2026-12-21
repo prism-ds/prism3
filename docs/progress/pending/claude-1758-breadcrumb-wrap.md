@@ -5,7 +5,8 @@ an ellipsis, and nothing in the trail showed the rest. `contentModel.label` is `
 and the three breadcrumb admissions leave the `#1758` truncation arm, so no shipped def cuts text off. A new arm,
 `#1758 breadcrumbs/current wraps`, holds the statement itself, since the truncation arm passes a def that says nothing.
 
-**Why / what a diff cannot show.** The anatomy's text part does not take `wrap`, so the Figma plan does not move. The
+**Why / what a diff cannot show.** The anatomy's text part does not take `wrap`, so nothing drawn in Figma moves: the
+plan's only difference is the code guidance it carries, which moves the member stamps and needs no executor bump. The
 schema allows `wrap` only under a root with a build width, and BreadcrumbItem has one root for all three kinds, so the
 width would land on every ancestor and overflow member too. It joins Button in the list of labels that wrap in code and
 hold one line in the file.

@@ -310,7 +310,7 @@ export const breadcrumbs: ComponentDef = {
       'The contrast figures (links lowest 4.94:1 on background.primary and 4.56:1 on background.secondary; the current page 15.98:1 and 14.05:1; the back chevron 4.26:1) were measured for the proposal from the committed emission; `test.ts` holds the link and current-page pairs over every committed brand and mode.',
     ],
     evolution: [
-      '2026-12-21 (#1758, owner decision B1): the current page\'s label wraps in place of the 240px stop and ellipsis of call 10 A.',
+      '2026-12-21 (#1758, owner decision B1): the current page\'s label wraps. This replaces call 10 A, which cut it off at 240px.',
       '2026-11-18 (#2922, the wireframe\'s Q1–Q5 all A): the collapse stands as built. Count now, width with the menu; expand now, the menu the default when it ships; "Show full path" in both modes; the parent path below 480px; in Figma a middle item at kind overflow, with the collapsed and expanded trails written out in the docs and one line in the description.',
       '2026-10-16 (#2666): built from the approved wireframe, every numbered call A, on the items-slot pattern of #2649 (PR #2660, open at the time). Sizes medium-first by the later owner rule Q359 B, which supersedes the proposal\'s small-first order.',
       '2026-10-16 (Q382 A, after QA): one `separator` setting, chevron or slash, chevron by default, for every step, through `_breadcrumb-separator`. The overflow item and the parent path are unchanged.',

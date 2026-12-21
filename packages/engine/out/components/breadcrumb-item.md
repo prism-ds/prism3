@@ -21,7 +21,7 @@ Shown on the default member: kind `ancestor`, separator `chevron`, size `medium`
 
 1. **Container** — The item: a row that hugs its link, text or button and the separator after it, with no padding and no fill.
 2. **Crumb** — An ancestor: a Link, inline and default weight, underlined at every state, at the item's size. Its state is set on the item.
-3. **Label**
+3. **Label** — The current page: plain text in the primary text color, not a link.
 4. **Overflow** — The collapsed steps: a FlushIconButton.Neutral, flush and small, showing three dots. Its state is set on the item.
 5. **Separator** — The separator, chevron look: a 16px chevron pointing toward the current page, in the secondary icon color. Absent after the current page.
 6. **Separator slash** — The separator, slash look: a 16px slash in the secondary icon color. Absent after the current page.
