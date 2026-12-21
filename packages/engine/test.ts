@@ -53333,6 +53333,35 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
 }
 
+// #5624 (owner-approved DRAFT wording): a Save or Submit button stages a switch only when it commits THESE SAME controls, not when
+// it sits anywhere on the screen or in the flow. Every expected string is typed here, not read from a def (docs/34). `has` must appear
+// in each place and the old phrases must appear in none. Mutation: put "anywhere in the flow" back in switch-row.ts or the skill → the
+// named line fails.
+{
+  const REPO5624 = resolve(HERE, '..', '..');
+  const read5624 = (rel: string) => readFileSync(join(REPO5624, rel), 'utf8');
+  const NEW = 'commits these same controls';
+  const OLD = ['sits anywhere', 'anywhere in the flow'];
+  const PLACES: { where: string; text: string; has: string[] }[] = [
+    { where: 'switch-row.ts source (header, description, usage do-not, avoidWhen)', text: read5624('packages/engine/components/switch-row.ts'), has: [NEW, 'a Save button that commits other fields does not make these switches staged', 'is the tell; a Save button that commits other fields elsewhere on the screen is not'] },
+    { where: 'switch-row def (serialized)', text: JSON.stringify(componentDefs.find((d) => d.id === 'switch-row') ?? null), has: [NEW] },
+    { where: 'out/components/switch-row.md', text: read5624('packages/engine/out/components/switch-row.md'), has: [NEW] },
+    { where: 'out/components/components.ai.json', text: read5624('packages/engine/out/components/components.ai.json'), has: [NEW] },
+    { where: 'prism3-build-screens skill', text: read5624('skills/prism3-build-screens/SKILL.md'), has: ['only when that Save button', 'commits these same switches', 'no conflict: keep `switch-row`'] },
+  ];
+  for (const pl of PLACES) {
+    const miss = pl.has.filter((x) => !pl.text.includes(x));
+    const stale = OLD.filter((x) => pl.text.includes(x));
+    ok(miss.length === 0 && stale.length === 0, `#5624 ${pl.where} states the Save button must commit these same controls (missing: ${miss.join(' | ') || 'none'}; stale: ${stale.join(' | ') || 'none'})`);
+  }
+  // Four statements in the source (header, description, usage do-not, avoidWhen) each carry the new rule.
+  const src5624 = PLACES[0].text;
+  ok(src5624.split(NEW).length - 1 >= 1 && (src5624.match(/Save[^.]{0,40}(these same controls|commits these same)/g) ?? []).length >= 3,
+    '#5624 switch-row.ts states the same-controls rule in at least three places');
+  const rowDef = JSON.stringify(componentDefs.find((d) => d.id === 'checkbox-row') ?? null) + JSON.stringify(componentDefs.find((d) => d.id === 'switch-control') ?? null);
+  ok(!OLD.some((x) => rowDef.includes(x)), '#5624 checkbox-row and switch-control do not restate the "anywhere in the flow" rule');
+}
+
 // ------------------------------------------------------------------- report
 // LAST, after every arm (#3960, #4333). It sat ~640 lines up, so a late arm that failed printed
 // `N passed, 0 failed` above its own ❌. The #1268 scan at the top of this file fails by name if an `ok(`

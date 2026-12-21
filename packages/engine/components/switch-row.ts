@@ -6,9 +6,10 @@
  *
  * KB brief: `components/switch.md`.
  *
- * The boundary with checkbox is TOPOLOGICAL rather than visual: if a Save/Submit button sits anywhere
- * in the flow the change is staged and it is a Checkbox; if the change is live the instant you toggle,
- * it is this.
+ * The boundary with checkbox is TOPOLOGICAL rather than visual: if a Save/Submit button commits these
+ * same controls the change is staged and it is a Checkbox; if the change is live the instant you toggle,
+ * it is this. A Save button elsewhere on the screen that commits other fields does not stage these
+ * switches (#5624, DRAFT).
  *
  * ── THE DECOMPOSITION, AND THE COMPOSITION CHECK #1354 REQUIRED ────────────────────────────────────
  *
@@ -120,7 +121,7 @@ export const switchRow: ComponentDef = {
   inherits: 'checkbox-row',
   summary: 'Labeled switch for a setting that applies immediately. Label leads, switch trails.',
   description:
-    'A control for a binary on/off setting that takes effect immediately — no save, no submit; the flip is both the input and the execution command. The labeled row: it nests a Switch.Control (the track, thumb and state glyph) and carries the setting label, with the whole row as the hit target and the control at the trailing edge. Independent by definition: there is no Switch.Group (checkbox has an optional group, radio a mandatory one, switch none). A settings list of switches is a list of rows, not a selection group. Not a staged binary submitted with a form (Checkbox.Row — if a submit button sits anywhere in the flow, it is a Checkbox.Row), not an action or view-mode toggle (a toggle button with aria-pressed, not built yet), not a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl).',
+    'A control for a binary on/off setting that takes effect immediately — no save, no submit; the flip is both the input and the execution command. The labeled row: it nests a Switch.Control (the track, thumb and state glyph) and carries the setting label, with the whole row as the hit target and the control at the trailing edge. Independent by definition: there is no Switch.Group (checkbox has an optional group, radio a mandatory one, switch none). A settings list of switches is a list of rows, not a selection group. Not a staged binary submitted with a form (Checkbox.Row — if a Save or Submit button commits these same controls, it is a Checkbox.Row; a Save button that commits other fields does not make these switches staged), not an action or view-mode toggle (a toggle button with aria-pressed, not built yet), not a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl).',
 
   // THE DELTA ONLY. The field substrate reaches this def through `checkbox` and is not restated, except
   // `disabled` (owner decision Q351 A on #2706): a consumer disables a labeled switch, not its track. It
@@ -452,7 +453,7 @@ export const switchRow: ComponentDef = {
       'Guard the re-toggle race — lock input on the first interaction until the effect resolves',
     ],
     dont: [
-      'Use a switch for a binary that is submitted with a form — if a Save button sits anywhere in the flow it is a Checkbox.Row',
+      'Use a switch for a binary that is submitted with a form — if a Save or Submit button commits these same controls it is a Checkbox.Row',
       'Use a switch whose toggle reveals a sub-form that must be filled before the data is valid — that is progressive disclosure, not an immediate mutation, and it is the most common real misuse',
       'Put `aria-pressed` on a switch — it corrupts the announcement; `aria-pressed` is a toggle button',
       'Reach for a Switch.Group — there is none, deliberately: a settings list is a list of rows',
@@ -468,7 +469,7 @@ export const switchRow: ComponentDef = {
   ai: {
     primaryPurpose: 'Set a binary on/off value that takes effect immediately, with no save step, via a labeled row that nests the track-and-thumb control.',
     whenToUse: 'A single independent setting that applies the moment it is flipped — a notification preference, dark mode, a feature flag — usually in a settings row or list with the label leading.',
-    avoidWhen: 'The change is staged and committed by a Save or Submit button (Checkbox.Row — the presence of that button anywhere in the flow is the tell), the toggle reveals a sub-form that must be completed for the data to be valid (Checkbox.Row again; the most common misuse), it is a single consent or agreement (Checkbox.Row), it performs an action or sets a view mode rather than holding a setting (a toggle button with `aria-pressed`, not built yet), it is a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl), or a third indeterminate state is needed (Checkbox.Row). Also do not reach for Switch.Row expecting a group: there is no Switch.Group by decision.',
+    avoidWhen: 'The change is staged and committed by a Save or Submit button (Checkbox.Row — a Save or Submit button that commits these same controls is the tell; a Save button that commits other fields elsewhere on the screen is not), the toggle reveals a sub-form that must be completed for the data to be valid (Checkbox.Row again; the most common misuse), it is a single consent or agreement (Checkbox.Row), it performs an action or sets a view mode rather than holding a setting (a toggle button with `aria-pressed`, not built yet), it is a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl), or a third indeterminate state is needed (Checkbox.Row). Also do not reach for Switch.Row expecting a group: there is no Switch.Group by decision.',
     commonPartners: ['switch-control', 'focus-ring'],
     triggerKeywords: ['switch', 'toggle', 'toggle switch', 'on off', 'on/off', 'enable', 'setting', 'immediate', 'feature flag', 'dark mode'],
     generationPriority: 2,
