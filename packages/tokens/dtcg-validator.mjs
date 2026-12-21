@@ -3,10 +3,12 @@
  *
  * Provenance: `apps/tokenpress/src/utils/dtcg-validator.ts`, itself ported from the organization's private Token
  * Press repository (`docs/12` §7.8, §10f). The type annotations are gone, because this package runs under plain
- * node; no rule, code or message differs. TokenPress keeps its own copy and the two are not held equal.
+ * node. One rule differs: `validateFontFamilyToken` takes a single font name as a string, as Format §8.3 allows
+ * (#636). TokenPress keeps its own copy, which still wants a list, and the two are not held equal.
  *
  * It is a copy, so its rules are TokenPress's reading of DTCG and not the published text in every place.
- * `check-dtcg-shape.mjs` runs it and lists where the two part ways. Don't loosen a rule here to make that gate pass.
+ * `check-dtcg-shape.mjs` runs it, and #5643 lists where the two part ways. Change a rule here only to match the
+ * published text, never to make that gate pass.
  */
 
 /**
@@ -350,17 +352,20 @@ export class DTCGValidator {
   }
 
   /**
-   * Validate font family token
+   * Validate font family token. Format §8.3: the value is "a string value containing a single font name or an array of
+   * strings, each being a single font name". So a string is one whole alias or one name. A comma means a stack, a
+   * stray brace means a broken alias, and a blank string names nothing. This doesn't use `isReference`, which would
+   * take "{a}, {b}" for one alias.
    */
   validateFontFamilyToken(token, path) {
     const value = token.$value;
 
-    if (typeof value === 'string' && this.isReference(value)) {
+    if (typeof value === 'string' && (/^\{[^{}]+\}$/.test(value) || /^(?!\s*$)[^,{}]+$/.test(value))) {
       return;
     }
 
     if (!Array.isArray(value)) {
-      this.addError(path, 'INVALID_FONT_FAMILY_VALUE', 'Font family token value must be an array of font names');
+      this.addError(path, 'INVALID_FONT_FAMILY_VALUE', 'Font family token value must be a single font name, an array of font names or a reference');
       return;
     }
 
@@ -415,6 +420,9 @@ export class DTCGValidator {
       return;
     }
 
+    // HOUSE CHECK, not a DTCG rule: Format §8.7 gives a number no range. It is TokenPress's own, kept because it
+    // catches a real defect.
+    //
     // Opacity range (#709). The type check above is all this method used to do, which is exactly
     // how a value 100× out of range shipped: `5` is a perfectly good number, and nothing here
     // asked what it MEANT. An opacity is a 0–1 fraction, so a value outside that band is either

@@ -538,8 +538,8 @@ there are Style Dictionary transforms that our DTCG is already correct for.
 |---|---|
 | `sd.consumer.mjs` | the naive build — a stranger's config, deliberately unhelpful to us |
 | `check-consumability.mjs` | the gate: measures the gap, pins it, enforces the rule |
-| `dtcg-validator.mjs` | a DTCG validator, copied from TokenPress (#636) |
-| `check-dtcg-shape.mjs` | the shape gate: runs that validator over every committed `*.tokens.json`, proves it on authored bad trees, and lists the findings held for the owner |
+| `dtcg-validator.mjs` | a DTCG validator, copied from TokenPress with its font family rule corrected to the spec (#636) |
+| `check-dtcg-shape.mjs` | the shape gate: runs that validator over every committed `*.tokens.json`, proves it on authored bad trees, and lists the known findings on the canonical files |
 | `sd.platforms.mjs` | the same stranger's config for every platform, as plain data plus one build entry point (#2424) |
 | `platform-outcomes.mjs` | judges each token on each platform, read from the DTCG and the written files |
 | `check-platforms.mjs` | the platform gate: reads, values, pinned verdicts |
