@@ -37,7 +37,7 @@ import type { FactsHost } from './file-facts-figma';
 import type { MainToUi, PruneHold, StyleGuideOptions } from './messages';
 import type { OverrideChange } from './set-override';
 import { allLeaves, leafPageName } from './file-taxonomy';
-import { inspect, componentKeys, auditFrames, snapshot, context, ReadRefusal } from './agent-reads';
+import { inspect, componentKeys, auditFrames, snapshot, context, ReadRefusal, KnownThrow } from './agent-reads';
 import type { ReadHost, ContextFacts } from './agent-reads';
 import { setProperties, swapInstances, restyleText, type NodeWriteResult } from './agent-writes';
 import type { WriteHost } from './agent-write-guard';
@@ -206,23 +206,23 @@ type Deps = {
 /** DRAFT (#5320): what stopped, then the next action (voice-standard §5). */
 export const notInBuild = (cmd: string): string => `${cmd} isn't available in this plugin build; run status to see the commands it answers`;
 
-/** DRAFT (#5320): the sentence ahead of a handler's raw text: what stopped, then the next action. The raw text follows, so it
+/** DRAFT (#5320): the sentence ahead of a handler's raw text, for a throw whose cause is unknown (not a `KnownThrow`): what stopped, then the next action. The raw text follows, so it
  *  stays the agent's to read; whether the file changed is not known here, so the next step is to ask `status`. */
 export const handlerThrewMessage = (cmd: string, raw: string): string =>
   `${cmd} stopped before it finished. Run status to see where the file stands, then send the command again if it still applies. Detail: ${raw}`;
 
 const factsHost = (d: Deps, cmd: string): FactsHost => {
-  if (!d.factsHost) throw new Error(notInBuild(cmd));
+  if (!d.factsHost) throw new KnownThrow(notInBuild(cmd));
   return d.factsHost();
 };
 
 const writeHost = (d: Deps, cmd: string): WriteHost => {
-  if (!d.writeHost) throw new Error(notInBuild(cmd));
+  if (!d.writeHost) throw new KnownThrow(notInBuild(cmd));
   return d.writeHost();
 };
 
 const readHost = (d: Deps, cmd: string): ReadHost => {
-  if (!d.host) throw new Error(notInBuild(cmd));
+  if (!d.host) throw new KnownThrow(notInBuild(cmd));
   return d.host();
 };
 
@@ -414,7 +414,7 @@ export const createDispatcher = (deps: Deps) => {
       // #3147: a read whose args this file cannot serve is the agent's to fix, not a plugin defect.
       return {
         ...failedResult({ id: c.id, cmd: c.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt },
-          { code: e instanceof ReadRefusal ? e.code : 'handler-threw', message: e instanceof ReadRefusal ? (e as Error).message : handlerThrewMessage(c.cmd, (e as Error)?.message ?? String(e)) }),
+          { code: e instanceof ReadRefusal ? e.code : 'handler-threw', message: e instanceof ReadRefusal || e instanceof KnownThrow ? (e as Error).message : handlerThrewMessage(c.cmd, (e as Error)?.message ?? String(e)) }),
         finishedAt: now().toISOString(),
         ...(progress.length ? { progress } : {}),
       };

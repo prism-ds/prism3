@@ -68,6 +68,11 @@ export class ReadRefusal extends Error {
   readonly code = 'bad-args' as const;
 }
 
+/** #5320 (Q5320.1 option B): a throw whose cause is known and not "stopped before it finished": the dispatcher answers it as
+ *  `handler-threw` with its own text, unprefixed. Members: the no-host throw, `GuardBreach` and a `run-code` parse error.
+ *  Easy to revert: drop the `instanceof` arm in the dispatcher's catch. */
+export class KnownThrow extends Error {}
+
 type Unreadable = { id: string; error: string };
 const errText = (e: unknown): string => (e as Error)?.message ?? String(e);
 /** A node's id, or `?` when even that read throws. */

@@ -2733,7 +2733,7 @@ section('run-code — a dev build runs code in the main thread and reports in ou
   ok(r.ok === false && r.error?.code === 'handler-threw' && /^run-code stopped before it finished\. Run status .*Detail: boom$/.test(r.error?.message ?? ''),
     `run-code throw: a throw comes back as handler-threw with its message (${JSON.stringify(r.error)})`);
   r = await run({ code: 'return 1 +;' });
-  ok(r.ok === false && r.error?.code === 'handler-threw' && /Detail: run-code: the code does not parse — /.test(r.error?.message ?? ''),
+  ok(r.ok === false && r.error?.code === 'handler-threw' && /^run-code: the code does not parse — /.test(r.error?.message ?? ''),
     `run-code syntax: code that does not parse is refused as handler-threw, saying so (${JSON.stringify(r.error)})`);
   // A timeout stops the WAITING, not the code (#2544 review): the message says so, and a write the code makes after the
   // report still lands. EXPECTED, both halves, written here.
@@ -3131,9 +3131,24 @@ section('no-host — a command the build gives no host names itself and points t
   });
   for (const [cmd, args] of [['inspect', { ids: ['1:1'] }], ['set-properties', { version: 'v', edits: [{ id: 'A', props: { Label: 'x' } }] }], ['scan-facts', { op: 'clear' }]] as const) {
     const r = await d(envelope(cmd as never, args as never), 'mailbox');
-    ok(r.ok === false && r.error?.code === 'handler-threw' && (r.error?.message ?? '').includes(`Detail: ${cmd} isn't available in this plugin build; run status to see the commands it answers`),
+    ok(r.ok === false && r.error?.code === 'handler-threw' && r.error?.message === `${cmd} isn't available in this plugin build; run status to see the commands it answers`,
       `no-host/${cmd}: the failure names the command and says to run status (${JSON.stringify(r.error?.message)})`);
   }
+}
+
+/* ── known throws (#5320, Q5320.1 B): a refusal or a parse error keeps its own text, not "stopped before it finished" ── */
+section('known throws — a GuardBreach and a run-code parse error reach the agent unprefixed (#5320, DRAFT)');
+{
+  const breach = `set-properties: layer 9:9 is not in the command's list`;
+  const d = createDispatcher({
+    actions: { applyTheme: async () => undefined, layerEdits: async () => { throw new GuardBreach(breach); } } as unknown as Parameters<typeof createDispatcher>[0]['actions'],
+    status: async () => ({}),
+    census: async () => null,
+    writeHost: () => ({}) as never,
+  } as never);
+  const r = await d(envelope('set-properties' as never, { version: 'v', edits: [{ id: 'A', props: { Label: 'x' } }] } as never), 'mailbox');
+  ok(r.ok === false && r.error?.code === 'handler-threw' && r.error?.message === breach,
+    `known-throw/guard-breach: a GuardBreach keeps the owner-approved #5316 text, with no "stopped before it finished" ahead of it (${JSON.stringify(r.error?.message)})`);
 }
 
 console.log(`\n${failed === 0 ? '✅ ALL PASS' : `❌ ${failed} FAILED`} — ${executed} assertions executed`);

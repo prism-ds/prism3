@@ -23,6 +23,7 @@
  * land (seen: one landing 200 ms after the report). The message says so, and so do the READMEs.
  */
 
+import { KnownThrow } from './agent-reads';
 export const RUN_CODE = 'run-code' as const;
 export type RunCodeArgs = { code: string; timeoutMs: number };
 
@@ -62,7 +63,7 @@ export const runCode = async (a: RunCodeArgs, data: (d: Record<string, unknown>)
     // Indirect, so it runs in global scope, where `figma` is, and esbuild can still drop this module (see the header).
     pending = (0, eval)(wrapped) as Promise<unknown>;
   } catch (e) {
-    throw new Error(`run-code: the code does not parse — ${(e as Error)?.message ?? String(e)}`);
+    throw new KnownThrow(`run-code: the code does not parse — ${(e as Error)?.message ?? String(e)}`);
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
