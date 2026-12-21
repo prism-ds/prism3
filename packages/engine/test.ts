@@ -51472,10 +51472,11 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 
 // #3505 — the dependency-advisory register holds each accepted or awaited `npm audit` advisory with a review date,
 // and `lint-advisory-expiry.ts` is what fails on that date. A row worded so the detector misses it would never come
-// due. EXPECTED is the owner decision's advisories (#3505's four, and #5209's three on the same packages), written here; ACTUAL is the detector's own reading of the
+// due. EXPECTED is the owner decision's advisory still carried, written here; ACTUAL is the detector's own reading of the
 // register, so each row must be a claim the gate sees, and under the section the decision put it in.
 // #4011 retired the esbuild row (GHSA-67mh-4wv8-2f99): esbuild moved to ^0.25.0. The check below reads the lockfile,
 // not the register, so a row deleted while a vulnerable esbuild is still installed fails here by name.
+// style-dictionary 5.8.1 retired the five glob and minimatch rows (#3505, #5209) the same way.
 {
   const { claimsIn } = await import('./lint-advisory-expiry.ts');
   const file = 'docs/dependency-advisories.md';
@@ -51485,9 +51486,6 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const sectionOf = (i: number) => lines.slice(0, i).filter((l) => l.startsWith('## ')).at(-1) ?? '';
   for (const [ghsa, section] of [
     ['GHSA-gcqx-w48m-w2h4', '## Accepted'],
-    ['GHSA-3g3m-2fjr-6pw4', '## Waiting on upstream'], ['GHSA-g3hv-75wg-m249', '## Waiting on upstream'],
-    // #5209: the three further advisories `npm audit --json` lists against the same two packages, which had no row.
-    ['GHSA-qxr8-q827-836c', '## Waiting on upstream'], ['GHSA-c6wh-w8c3-cv3g', '## Waiting on upstream'], ['GHSA-c859-jr93-m5j4', '## Waiting on upstream'],
   ] as const) {
     const i = lines.findIndex((l) => l.startsWith(`| ${ghsa} `));
     ok(i >= 0, `#3505 ${file} has a row for ${ghsa}`);
@@ -51503,6 +51501,19 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const inRange = esbuilds.filter(([, v]) => { const [maj, min] = (v.version ?? '0.0.0').split('.').map(Number); return maj === 0 && min! < 25; });
   ok(!inRange.length, `#4011 no installed esbuild is in GHSA-67mh-4wv8-2f99's range (<= 0.24.2), now that ${file} has no row for it (got ${inRange.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
   ok(!lines.some((l) => l.startsWith('| GHSA-67mh-4wv8-2f99 ')), `#4011 ${file} no longer carries the esbuild row, since no installed esbuild is in its range`);
+  // The five retired glob and minimatch rows. The ranges are the rows' own: every glob 13.x and 14.x before 14.0.6
+  // (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g), and every minimatch 10.x and 11.x before 11.0.8
+  // (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). EXPECTED is typed here; ACTUAL is every copy the lockfile installs.
+  // BY-NAME MUTATION: set node_modules/glob's version to 13.0.6 in package-lock.json → the glob arm.
+  for (const [pkg, major, patched] of [['glob', 13, [14, 0, 6]], ['minimatch', 10, [11, 0, 8]]] as const) {
+    const copies = Object.entries(lock.packages).filter(([k]) => k.endsWith(`node_modules/${pkg}`) && !k.endsWith(`@bundled-es-modules/${pkg}`));
+    ok(copies.length > 0, `#5209 package-lock.json installs ${pkg} somewhere (the scan found none, so it checked nothing)`);
+    const vulnerable = copies.filter(([, v]) => {
+      const [a, b, c] = (v.version ?? '0.0.0').split('.').map(Number) as [number, number, number];
+      return a >= major && (a - patched[0] || b - patched[1] || c - patched[2]) < 0;
+    });
+    ok(!vulnerable.length, `#5209 no installed ${pkg} is in the range of an advisory whose row ${file} retired: ${major}.0.0 up to ${patched.join('.')} (got ${vulnerable.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
+  }
 }
 
 // #3284 (owner decision A, 2026-11-18) — the action note told an unset lever from an explicit `primary` by the
