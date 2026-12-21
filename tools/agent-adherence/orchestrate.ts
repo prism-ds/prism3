@@ -7,9 +7,9 @@
  *   npx tsx tools/agent-adherence/orchestrate.ts capture <runs-dir> <id> --final <final.md> --transcript <transcript> [--turns <n>] [--cost <usd>]
  *   npx tsx tools/agent-adherence/score-code.ts <runs-dir>                     # results.json and results.md
  *
- * THE RUN (Q3440.2 A): for each planned run, an orchestrator session starts ONE fresh cloud session with no `source_url`
- * (no repo, no CLAUDE.md, no repo skills), in an environment with no allowed hosts, and sends it `<id>/SEND.md`
- * verbatim as its first and only message. When the session is idle, save its final assistant message to a file and the
+ * THE RUN (Q58 A on #3440, replacing Q3440.2 A's cloud sessions): for each planned run, start ONE fresh headless session
+ * on the Mac, isolated as the README's "Running it" says (no repo, no CLAUDE.md, no skills, no MCP server), and send it
+ * `<id>/SEND.md` verbatim as its first and only message. When it ends, save its final assistant message to a file and the
  * whole transcript (every event, as text or JSON) to another, then `capture` them. Never edit either file by hand: the
  * record holds each output's sha256, and the scorer refuses an output that no longer matches (proposal §1).
  *
