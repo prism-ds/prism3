@@ -2394,6 +2394,8 @@ export const figmaAnatomyPlan = (
     // border, laid out as drawn, as CSS's `border-left: 0` would be.
     // A bordered part WITHOUT auto layout cannot take the flag (the host throws), so it is listed by name in
     // `STROKE_OUTSIDE_LAYOUT`; one that is not listed throws here rather than being skipped.
+    // A part whose edge the def draws as an inset outline, never a CSS border, is in `EDGE_ADDS_NO_SIZE` (#5637): its
+    // stroke stays out of layout at every member, so no member needs a transparent one to hold the footprint.
     const weightBound = STROKE_WEIGHT_SIDES.some((k) => bound[k]) || !!bound.strokeWeight;
     const bordered = weightBound || !!paints.strokes || !!literalPaints.strokes;
     let strokeInLayout = false;
@@ -2401,7 +2403,7 @@ export const figmaAnatomyPlan = (
     if (bordered && !p.layout) {
       if (!STROKE_OUTSIDE_LAYOUT[`${def.id}/${name}`])
         throw new Error(`${def.id}: anatomy part '${name}' carries a stroke and has no auto layout, so its border cannot take layout space (#4599: the host refuses strokesIncludedInLayout off auto layout) — give it a layout, or list it in STROKE_OUTSIDE_LAYOUT with the reason`);
-    } else if (bordered) {
+    } else if (bordered && !EDGE_ADDS_NO_SIZE[`${def.id}/${name}`]) {
       const keys = p.kind !== 'box' ? undefined
         : p.strokeEdges ? [p.strokeEdges.top, p.strokeEdges.right, p.strokeEdges.bottom, p.strokeEdges.left]
         : p.strokeWidth ? [p.strokeWidth, p.strokeWidth, p.strokeWidth, p.strokeWidth] : undefined;
@@ -3652,6 +3654,14 @@ export const STROKE_OUTSIDE_LAYOUT: Readonly<Record<string, string>> = {
   'divider/rule': 'a line drawn as a stroke on a frame its row stretches, with no auto layout',
   "divider/leadingRule": "the rule before a labeled divider's text, drawn as divider/rule is",
   "divider/trailingRule": "the rule after a labeled divider's text, drawn as divider/rule is",
+};
+
+/** THE AUTO-LAYOUT PARTS WHOSE EDGE ADDS NO SIZE (#5637), by name, each with why. Their def draws the edge in code as an
+ *  inset outline, which takes no layout space, so #4599's `border-box` rule does not describe them: the stroke draws
+ *  INSIDE and out of layout, and a member with no edge draws no stroke at all. `test.ts` checks every entry is a
+ *  bordered auto-layout part (`#5637 EDGE_ADDS_NO_SIZE`), and `test-roundtrip.ts` measures the built Badge. */
+export const EDGE_ADDS_NO_SIZE: Readonly<Record<string, string>> = {
+  'badge/surface': "an inset outline in code, never a border: a dot is 8px, and a subtle label is its bold twin's size",
 };
 
 export const figmaAnatomySet = (def: ComponentDef, opts: { swapTarget?: string } = {}): AnatomyPlan[] =>
