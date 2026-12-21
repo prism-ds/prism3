@@ -19330,7 +19330,7 @@ arm: {
 
   // #5163 PR-G: `cli.ts score-consumption <brief> <folder>`, the token check on a consumer's own source. The expectations are
   // typed here from the fixture files written below, not read from the module. BY-NAME MUTATION: have the command ignore
-  // `var(…)` (drop that branch of the pattern in `scanSource`) → the "var()" arm and the exit-code arm fail.
+  // `var(…)` (drop that branch of the pattern in `scanSource`) → the "var()" arm and the exit-code arm fail. #5600 MUTATIONS: drop the `endsWith('-')`/`${` skip → the "templated arm" fails; restore the unconditional closing line → the "empty arm" fails.
   {
     const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-5163-'));
     const run = (...a: string[]) => spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), 'score-consumption', resolve(HERE, 'examples', 'harbor.design.md'), ...a], { cwd: HERE, encoding: 'utf8' });
@@ -19356,6 +19356,18 @@ arm: {
       ok(c.status === 0 && c.stdout.includes('No invented token names.'), 'score-consumption: a folder of real tokens exits 0');
       const j = JSON.parse(run(clean, '--json').stdout);
       ok(j.canonical['--hds-color-text-primary'] === 'color.text.primary' && j.invented.length === 0, 'score-consumption: --json carries canonical for a real token and an empty invented list');
+      // #5600: a templated name is not an invented token, and an empty folder is not reported clean.
+      const tpl = join(dir, 'tpl'), empty = join(dir, 'empty');
+      for (const d of [tpl, empty]) mkdirSync(d, { recursive: true });
+      writeFileSync(join(tpl, 'a.js'), 'const a = `var(--pds3-color-${x})`, b = `var(--hds-color-text${y})`, c = `${hds.color.text.primary}`;\n');
+      writeFileSync(join(tpl, 'b.css'), '.a { color: var(--hds-color-text-primary); }\n');
+      const t = run(tpl);
+      ok(t.status === 0 && /1 token reference\b/.test(t.stdout) && !t.stdout.includes('not a token of this brand'),
+        'score-consumption: a templated name (ends in -, or followed by ${) and a ${hds.x} placeholder are skipped, so the run exits 0 with one reference counted (the templated arm)');
+      ok(t.stdout.includes('is skipped: only whole names written in the source are checked.'), 'score-consumption: the report states the limit on built names');
+      const e = run(empty);
+      ok(e.status === 0 && e.stdout.includes('nothing was checked.') && !e.stdout.includes('No invented token names.'),
+        'score-consumption: a folder with no reference exits 0 and the report does not also say no invented names (the empty arm)');
       const missing = run(join(dir, 'nope'));
       ok(missing.status === 2 && /is not a folder/.test(missing.stderr), 'score-consumption: a folder that does not exist exits 2, not 1, with the next step');
       ok(spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), 'score-consumption'], { cwd: HERE, encoding: 'utf8' }).status === 2, 'score-consumption: no arguments exit 2');
