@@ -98,7 +98,7 @@ Descriptive text that stands alone, sentence case. Front-load the words that nam
 
 - **Built from:** `focus-ring`
 - **Instead, consider:** `button`, `breadcrumbs`, `nav-item`
-- **Often used with:** `icon`, `text-field`
+- **Often used with:** `icon`, `text-field`, `breadcrumb-item`, `banner`, `step-item`
 - **Replaces:**
   - a click handler on a div or span styled as a link
   - an `<a>` with no `href`, `href="#"` or `javascript:void(0)`

@@ -1417,9 +1417,8 @@ export type PartFields = {
    *
    *  The COST, stated because it is real and permanent: the nested component's own strokes, weight and
    *  radius live inside it, so `planBindingErrors` cannot gate them — the engine can verify that the
-   *  host nominates a ring and where it sits, and nothing more. A host's `focus-ring` / `ring-width` /
-   *  `ring-offset` binding keys therefore stay bound-but-unprojected, which is the honest reading of
-   *  "the ring is shared" rather than a gap. The DECISION this encodes is that N-way duplication is
+   *  host nominates a ring and where it sits, and nothing more. A host binds no color for the ring (#4553): it
+   *  binds `ring-width` and `ring-offset`, which place the ring, and the nested component paints it. The DECISION this encodes is that N-way duplication is
    *  the worse cost; `absolute` without `nests` is left unsupported rather than half-supported.
    *
    *  **Carried by `absolute` AND `nest` (#1226 PR-A).** `absolute` nests OUT of the flow (a focus ring,

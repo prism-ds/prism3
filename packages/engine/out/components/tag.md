@@ -34,7 +34,7 @@ Shown on the default member: type `select`, selection `unselected`, size `medium
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `type` | `select`, `dismissible` | once, when authored | Which interaction the tag carries. select = toggles on and off, and shows its selected state. dismissible = carries a remove control and has no selected state. This is the component's own prop, not the HTML type attribute, and it is never passed to the element. |
-| `selection` | `unselected`, `selected` | at runtime | — |
+| `selection` | `unselected`, `selected` | at runtime | Set by `selected`. Whether a select tag is on. A selected tag takes a tint and a 2px outline, and shows a check mark unless showCheck is off, so the state never rests on color alone. Ignored on a dismissible tag. |
 | `size` | `medium`, `small`, `large` | once, when authored | Tag height, padding and label type. Under Tag style Pill the height is Button's: medium clears 44px on comfortable and spacious density, and is 36px at compact. Under Underline the tag hugs its content: 20px, 26px and 32px tall. Under Pill a tag is never narrower than 1.5 times its height, rounded to the nearest 8px (64px for a medium tag on comfortable density); under Underline it has no minimum width. |
 
 ### States

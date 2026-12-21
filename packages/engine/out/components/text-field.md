@@ -34,7 +34,7 @@ Shown on the default member: size `medium`, style `outline`, status `default`.
 | --- | --- | --- | --- |
 | `size` | `medium`, `small`, `large` | once, when authored | Three tiers that scale the input type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Every size keeps the 44px target: small is smaller type and padding, not a smaller target; large is taller. small is for fine pointers only: on a coarse pointer (@media (pointer: coarse)) the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The field's edge, outline or underline, is the brand's Field style setting, not a prop. |
 | `style` | `outline` | once, when authored | — |
-| `status` | `default`, `error`, `warning`, `success` | at runtime | — |
+| `status` | `default`, `error`, `warning`, `success` | at runtime | Set by `validation`. The validation state. Each non-default status swaps the input border to its own boundary (border-only — error → danger, warning → warning, success → success) and sets the nested message to the matching status; default is neutral. error also sets aria-invalid. The values align with FieldMessage's status axis, so this drives the nested message directly. |
 
 ### States
 

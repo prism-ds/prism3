@@ -250,7 +250,6 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     // is this def agreeing with the reference rather than with its neighbors. See `checkbox.ts`'s
     // `border-width` note for the argument, and the #1278 arms for both directions of the sweep.
     'border-width': 'border-width.hairline',
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
     // square sizing — one dimension token drives width AND height

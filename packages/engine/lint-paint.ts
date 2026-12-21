@@ -1005,61 +1005,17 @@ const gradientStopFailures = (): { failures: string[]; stops: number; defs: stri
  * binding that becomes reachable, or that no longer exists, fails — a stale exemption is this repo's
  * most-repeated defect wearing a helpful face.
  *
- * TWO CATEGORIES LIVE HERE AS OF #1010, and the reason each entry states its own is that membership no
- * longer implies the reason. For the first five it did — five `<def>|focus-ring` keys, one shape, one
- * open issue — and a reader could infer "this is a ring nomination" from the key alone. They cannot now:
- *
- *   (a) A NOMINATION — the key names a colour for a node this def does not own. All five `focus-ring`
- *       entries. Unreachable because `PartDef` has no stroke field (#740); the ring is a nested def.
- *       Every node this def builds is asked, and none of them is the one that draws the ring.
- *   (b) A CODE-ONLY PAINT — the key names a colour for a node that exists in code and has no Figma
- *       member. `field-message|default.icon`. Unreachable because the projector enumerates MEMBERS and
- *       the node is optional per instance, not per member; there is nothing to fix in `anatomy-figma.ts`
- *       and no issue to close.
- *
- * The categories fail differently, which is why the distinction is worth keeping rather than collapsing
- * to "unreachable": (a) becomes reachable when the ENGINE gains a field, and #740 landing should turn
- * five entries red at once. (b) becomes reachable when a DEF changes what it projects, and the day
- * `field-message` gives its default tone a glyph this entry must go. A reader who cannot tell them apart
- * would read the wrong signal out of either failure.
+ * EVERY ENTRY IS A CODE-ONLY PAINT: the key names a color for a node that exists in code and has no Figma member. It
+ * is unreachable because the projector enumerates MEMBERS and the node is optional per instance, not per member. It
+ * becomes reachable when a DEF changes what it projects, and that day the entry must go. A second category, a host's
+ * `focus-ring` key naming the color of a ring it nests, left with those keys (#4553): the nested `focus-ring` owns its
+ * color, so a host that binds one again fails this arm.
  */
 const UNREACHED_EXPLAINED: Record<string, string> = {
-  'button|focus-ring':
-    'a NOMINATION, not a paint: it names which colour the nested `focus-ring` component draws, and the ring is a separate def with its own node. `PartDef` has no stroke field for a host to paint a ring with (#740), so no node in this plan can carry it.',
-  'button-destructive|focus-ring':
-    'same shape as `button|focus-ring`, on the #1223 sibling — a nomination for the nested ring, not a paint on any node of this def. It shares Button\'s exact anatomy, so it nests the ring the same way and can no more carry a ring stroke (#740).',
-  'button-neutral|focus-ring':
-    'same shape as `button|focus-ring`, on the #1223 sibling — a nomination for the nested ring, not a paint on any node of this def. It shares Button\'s exact anatomy, so it nests the ring the same way and can no more carry a ring stroke (#740).',
-  'icon-button|focus-ring':
-    'same as `button|focus-ring` — a nomination for the nested ring, not a paint on any node of this def.',
-  'icon-button-destructive|focus-ring':
-    'same shape as `icon-button|focus-ring`, on the #1225 sibling — a nomination for the nested ring, not a paint on any node of this def. It shares IconButton\'s exact anatomy (off `makeIconButton`), so it nests the ring the same way and can no more carry a ring stroke (#740).',
-  'icon-button-neutral|focus-ring':
-    'same shape as `icon-button|focus-ring`, on the #1225 sibling — a nomination for the nested ring, not a paint on any node of this def. It shares IconButton\'s exact anatomy (off `makeIconButton`), so it nests the ring the same way and can no more carry a ring stroke (#740).',
-  'toggle-button|focus-ring':
-    'same as `button|focus-ring` — a nomination for the nested ring, not a paint on any node of this def; the toggle nests the ring as Button does (#4112).',
-  'toggle-icon-button|focus-ring':
-    'same as `icon-button|focus-ring` — a nomination for the nested ring, not a paint on any node of this def; the icon toggle nests the ring as IconButton does (#4112).',
-  'checkbox-control|focus-ring':
-    'the third instance of the same shape, and since #1226 step 2 it is on the ATOMIC control rather than the row — the checkbox split, and the ring moved with the painted box into `checkbox-control`, which nests it inside its own `control` box. Still a nomination: it names the colour the nested `focus-ring` draws, and no node of this def can carry a ring stroke (#740).',
-  'radio-control|focus-ring':
-    'the fourth instance, and since #1348 it is on the ATOMIC control rather than the row — the radio split, and the ring moved with the painted circle into `radio-control`, which nests it inside its own `control` box (exactly as #1226 moved checkbox\'s ring into `checkbox-control` and #1354 moved switch\'s into `switch-control`). Still a nomination for the ring nested inside the control box, not a paint on any node radio owns. Four entries with one reason is now worth reading as a shape rather than four exemptions: every def that NESTS `focus-ring` will land here until `PartDef` gains a stroke field (#740).',
-  'switch-control|focus-ring':
-    'the fifth instance, and since #1354 it is on the ATOMIC control rather than the row — the switch split, and the ring moved with the painted track into `switch-control`, which nests it inside its own `track` box (exactly as #1226 moved checkbox\'s ring into `checkbox-control`). Still a nomination: it names the colour the nested `focus-ring` draws, and no node of this def can carry a ring stroke (#740). The shape is now confirmed rather than suspected — five defs, one reason, one open issue (#740). The reason this stays a per-def entry rather than becoming a rule keyed off `nests`: the rule would then be derived from the same field the projection reads, so a def that nested a ring and legitimately DID paint one would be exempted by the mechanism instead of caught by it.',
-  'tag|focus-ring':
-    'the sixth ring nomination, and the same shape as `button|focus-ring`: it names the colour the nested `focus-ring` draws around the tag at focus-visible, and no node of this def can carry a ring stroke (#740). A nomination, not a paint.',
-  'tab-item|focus-ring':
-    'the seventh ring nomination, the same shape as `tag|focus-ring`: it names the colour the nested `focus-ring` draws around the tab at focus-visible, and no node of this def can carry a ring stroke (#740). A nomination, not a paint.',
-  'segmented-control-segment|focus-ring':
-    'the eighth ring nomination, the same shape as `tab-item|focus-ring`: it names the colour the nested `focus-ring` draws around a segmented control option\'s indicator at focus-visible, and no node of this def can carry a ring stroke (#740). A nomination, not a paint.',
-  'pagination-item|focus-ring':
-    'the ninth ring nomination, the same shape as `segmented-control-segment|focus-ring`: it names the colour the nested `focus-ring` draws around a page cell at focus-visible, and no node of this def can carry a ring stroke (#740). A nomination, not a paint (#2665).',
-  '_slider-thumb|focus-ring':
-    'the tenth ring nomination, the same shape as `pagination-item|focus-ring`: it names the colour the nested `focus-ring` draws around a slider thumb at focus-visible, and no node of this def can carry a ring stroke (#740). A nomination, not a paint.',
   'field-message|default.icon':
-    'CATEGORY (b), and the first entry here that is not a ring nomination — see the header for why the two are kept apart. This key paints the status glyph on the DEFAULT status, and that status deliberately projects no glyph: the Prism2 reference row its grey ink matches is `standard` (no icon), so the three validation statuses carry gated `vector` parts and the default member is caption-only (#1010). Unreachable for a reason the five above do not share: nothing is missing from the projector. Every node the default member has IS asked for its paint, and the node this colour is for does not exist there — `props.icon` may supply one in code, per instance, which is a distinction Figma has no member for (see the def\'s `anatomy.codeOnly`). So there is no engine field to add and no issue to close, and the fix if this entry ever goes red is to DELETE it, not to widen anything: it goes red exactly when the default status gains a glyph, which is a def decision. The three validation-status glyph inks are reached normally and are not listed.',
+    'This key paints the status glyph on the DEFAULT status, and that status deliberately projects no glyph: the Prism2 reference row its grey ink matches is `standard` (no icon), so the three validation statuses carry gated `vector` parts and the default member is caption-only (#1010). Unreachable for a reason the five above do not share: nothing is missing from the projector. Every node the default member has IS asked for its paint, and the node this colour is for does not exist there — `props.icon` may supply one in code, per instance, which is a distinction Figma has no member for (see the def\'s `anatomy.codeOnly`). So there is no engine field to add and no issue to close, and the fix if this entry ever goes red is to DELETE it, not to widen anything: it goes red exactly when the default status gains a glyph, which is a def decision. The three validation-status glyph inks are reached normally and are not listed.',
   'divider|separator.rule.border':
-    'CATEGORY (b), the second code-only paint. A divider with decorative=false (a separator) paints `color.border.tertiary`, the neutral edge contracted at 3:1 on every page and surface tier, while the decorative default paints `color.border.secondary` (#2569, owner Q259 3A: "a meaningful divider binds border.tertiary in code"). `decorative` is a code prop with no Figma property (the def\'s `anatomy.codeOnly`), so no member is a separator and the projector never asks for this key. Nothing is missing from the projector; it goes red only if `decorative` becomes a projected axis, which is a def decision, and then this entry is DELETED.',
+    'A divider with decorative=false (a separator) paints `color.border.tertiary`, the neutral edge contracted at 3:1 on every page and surface tier, while the decorative default paints `color.border.secondary` (#2569, owner Q259 3A: "a meaningful divider binds border.tertiary in code"). `decorative` is a code prop with no Figma property (the def\'s `anatomy.codeOnly`), so no member is a separator and the projector never asks for this key. Nothing is missing from the projector; it goes red only if `decorative` becomes a projected axis, which is a def decision, and then this entry is DELETED.',
 };
 
 /**

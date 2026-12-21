@@ -29,7 +29,7 @@ Shown on the default member: selection `unselected`, appearance `outline`, size 
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `selection` | `unselected`, `selected` | at runtime | — |
+| `selection` | `unselected`, `selected` | at runtime | Set by `selected`. Whether the toggle is on, in a controlled toggle. Rendered as aria-pressed. While selected it takes a tint and a 2px outline, so the state never rests on color alone. |
 | `appearance` | `outline`, `text` | at runtime | outline = a neutral border, for a toggle on its own; text = no border at rest, for a quiet toolbar. There is no filled appearance, so selected stays the strongest look. |
 | `size` | `medium`, `small`, `large` | once, when authored | Control size, as on Button: drives height, padding and label type. |
 

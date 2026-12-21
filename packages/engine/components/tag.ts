@@ -215,7 +215,6 @@ export const tag: ComponentDef = {
     // No part of THIS def reads it: Tag.Group (#1739) binds the same step as its own `group-gap`, on both axes, and
     // `test.ts` holds the two equal, at `space.100` and ≥ 8px.
     'group-gap': 'space.100',
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 

@@ -164,6 +164,11 @@ type RelatedKey = (typeof RELATED_ORDER)[number];
 const relatedList = (def: ComponentDef, k: RelatedKey): readonly string[] => (k === 'commonPartners' ? def.ai.commonPartners : def.composition?.[k]) ?? [];
 const firstListOf = (def: ComponentDef, id: string): RelatedKey | undefined => RELATED_ORDER.find((k) => relatedList(def, k).includes(id));
 
+/** THE AXES NO PROP SETS (#4529), typed here: a field's one-value `style` is the brand's Field style setting, Image's
+ *  `status` follows the file's loading, and Page nav and Menu group have one value each. */
+const UNDRIVEN_AXES: readonly string[] = ['text-field.style', 'textarea.style', 'select.style', 'password-field.style', 'search-field.style',
+  'card-number-field.style', 'code-input-cell.style', 'image.status', 'page-nav.orientation', 'menu-group.type'];
+
 /** THE SECTION MAP — written here, never read from the projector. Each value's own section, and for a
  *  table its own row and column. `none` is a field the page deliberately leaves out. */
 const SECTION = (path: Path): Place | undefined => {
@@ -476,6 +481,19 @@ for (const def of componentDefs) {
     for (const [id, k] of lines) {
       const other = lines.find(([o, ok]) => o === id && ok !== k);
       if (other && RELATED_ORDER.indexOf(k) > RELATED_ORDER.indexOf(other[1])) note(`RELATED TWICE: out/components/${def.id}.md names \`${id}\` under ${LABEL[other[1]]} and again under ${LABEL[k]} — a component is listed once, in the first list that names it (#3552 Q-UG3 A)`);
+    }
+    // STYLES DESCRIPTION (#4529): every axis row says what sets it, or is one of the axes nothing sets, named here and
+    // recorded as a gap. A prop the row names is one the def declares.
+    for (const axis of Object.keys(def.variants)) {
+      const t = page.tables.get('## Styles');
+      const c = t?.header.indexOf('Description') ?? -1;
+      const got = t?.rows.find((cells) => cells[0]?.startsWith(`\`${axis}\``))?.[c]?.trim() ?? '';
+      const undriven = UNDRIVEN_AXES.includes(`${def.id}.${axis}`);
+      const recorded = ((maintEntries[def.id]?.docGaps ?? []) as { field?: string }[]).some((g) => g.field === `variants.${axis}`);
+      if ((got === '—' || got === '') !== undriven) note(`STYLES DESCRIPTION (page): out/components/${def.id}.md's \`${axis}\` row ${undriven ? 'has a description, and UNDRIVEN_AXES says no prop sets it' : 'has no description, and no reason is on record'} (found ${JSON.stringify(got.slice(0, 60))})`);
+      if (recorded !== undriven) note(`STYLES GAP: \`${def.id}\`'s \`${axis}\` axis is ${recorded ? '' : 'not '}in docGaps as variants.${axis}, and UNDRIVEN_AXES says it should ${undriven ? '' : 'not '}be`);
+      for (const p of /^Set by ((?:`[^`]+`(?: and )?)+)\./.exec(got)?.[1].match(/[^`]+(?=`(?: and |$))/g) ?? [])
+        if (!def.props.some((x) => x.name === p)) note(`STYLES DRIVER (page): out/components/${def.id}.md says \`${axis}\` is set by \`${p}\`, which is not a prop of \`${def.id}\``);
     }
     for (const [axis, values] of Object.entries(def.variants)) extra(`the Styles \`Values\` cell of \`${axis}\``, values ?? [], cell('## Styles', axis, 'Values'));
     for (const pr of def.props) extra(`the Props \`Default\` cell of \`${pr.name}\``, pr.default === undefined ? [] : [String(pr.default)], cell('### Props', pr.name, 'Default'));

@@ -72,7 +72,6 @@ export const tab: ComponentDef = {
     // label box is always as wide as the bold label and selecting a tab never moves its neighbors.
     'reserve-height': 'space.0',
     'indicator-height': 'border-width.thick',
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 

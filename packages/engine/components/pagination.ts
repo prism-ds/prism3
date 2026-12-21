@@ -157,7 +157,6 @@ export const paginationItem: ComponentDef = {
     'underline-height': 'border-width.thick',
     // Q414 A: between a labeled previous or next cell's chevron and its word (Link's medium icon gap).
     'gap': 'space.050',
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 

@@ -126,7 +126,7 @@ export const checkboxControl: ComponentDef = {
 
   // Axis-led, most specific first — the grammar `checkbox` established and `radio`/`switch` inherit.
   // `selection` leads; the bare `{slot}` answers the bindings that do not vary by selection and the ones
-  // outside the grammar (`focus-ring`, `disabled.*`, geometry). `lint-paint.ts` arm 1 exempts `selection`
+  // outside the grammar (`disabled.*`, geometry). `lint-paint.ts` arm 1 exempts `selection`
   // in `NON_FAMILY_AXES`; this def is now the first consumer that exercises that exemption.
   //
   // THE STATUS TEMPLATE LEADS (owner Q354, #2751): `error.<selection>.border.<state>` is bound per selection
@@ -192,7 +192,6 @@ export const checkboxControl: ComponentDef = {
 
     // ── FOCUS RING — the CONTROL ring (offset 2), not the field's flush ring. Bound, not authored: the
     // ring is a separate def reached through the `focusRing` part's `nests`.
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 

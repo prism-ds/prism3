@@ -196,7 +196,7 @@ export const switchControl: ComponentDef = {
   axisKinds: { size: 'authoring', selection: 'runtime', status: 'runtime' },
 
   // Axis-led, most specific first — checkbox's grammar, which radio and switch inherit. `selection`
-  // leads; the bare `{slot}` answers the bindings outside the grammar (`focus-ring`, `disabled.*`,
+  // leads; the bare `{slot}` answers the bindings outside the grammar (`disabled.*`,
   // geometry). `lint-paint.ts` arm 1 exempts `selection` in `NON_FAMILY_AXES`.
   // The STATUS template leads (owner Q354, #2751), four segments for `checkbox-control`'s reason: the danger
   // edge wins over the selection's border at every non-disabled state, and `default` falls through.
@@ -258,7 +258,6 @@ export const switchControl: ComponentDef = {
 
     // ── FOCUS RING — on the TRACK, never the thumb (the thumb moves). The CONTROL ring
     // (`focus.ring.offset`), not a field's flush one. 4.56–5.88:1 against the page.
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 

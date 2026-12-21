@@ -34,7 +34,7 @@ Shown on the default member: selection `unselected`, size `medium`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `selection` | `unselected`, `selected` | at runtime | — |
+| `selection` | `unselected`, `selected` | at runtime | Set by `selected`. Whether this tab is the selected one. Set by the tab list from its value; do not set it on a tab inside a list. |
 | `size` | `medium`, `small`, `large` | once, when authored | Tab height, padding and label type. Medium clears 44px on comfortable and spacious density. |
 
 ### States

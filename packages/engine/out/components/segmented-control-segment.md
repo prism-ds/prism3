@@ -33,7 +33,7 @@ Shown on the default member: selection `unselected`, size `medium`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `selection` | `unselected`, `selected` | at runtime | — |
+| `selection` | `unselected`, `selected` | at runtime | Set by `selected`. Whether this option is the selected one. Set by the control from its value; do not set it on an option inside a control. |
 | `size` | `medium`, `small`, `large` | once, when authored | Option height, padding and label type. Passed down by the control. |
 
 ### States

@@ -48,7 +48,7 @@ Shown on the default member: size `medium`, type `single`, header `both`.
 | --- | --- | --- | --- |
 | `size` | `medium`, `small`, `large` | once, when authored | The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size. |
 | `type` | `single`, `range` | once, when authored | Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name. |
-| `header` | `both`, `label`, `value`, `none` | once, when authored | — |
+| `header` | `both`, `label`, `value`, `none` | once, when authored | Set by `hideLabel` and `showValue`. |
 
 ### States
 
