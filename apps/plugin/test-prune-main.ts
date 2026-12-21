@@ -516,6 +516,30 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   (root as any).findAll = () => [];
 }
 
+// #5642 (owner decision Q3 A, 2026-12-21) — DARK'S OWN TYPE STAYS OUT OF FIGMA, AND THE RUN LOG SAYS SO, through main.ts's
+// own Apply Theme. A brand whose Dark sets its headings at another weight adds no mode to `core`, and the log carries one line;
+// the same brand without it carries none. The line and the weights are typed here (docs/34).
+// Mutations: the filter dropped from `buildFigmaFont` → `#5642 main/apply adds no dark mode`; `darkTypeNote` dropped from
+// main.ts's list → `#5642 main/apply says so`.
+{
+  const PLAIN = { id: 'darktype', modes: ['light', 'dark'], primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, typography: { families: { display: 'Inter', body: 'Inter' } } } as unknown as BrandInput;
+  const DARK = { ...PLAIN, modeLevers: { dark: { weights: { strong: 500 } } } } as unknown as BrandInput;
+  for (const r of themePlans(DARK).textPlan) {
+    if (!file.faces.some((x) => x.family === r.fontFamilyPrimary && x.style === r.fontStyle)) file.faces.push({ family: r.fontFamilyPrimary, style: r.fontStyle });
+  }
+  const coreModes = (): string[] => file.collections.find((c: any) => c.name === 'core')!.modes.map((m: any) => String(m.name));
+  const SAYS = "Dark uses Light's type in Figma. Code keeps Dark's own type.";
+  const before = coreModes();
+  const a = await send({ type: 'apply-theme', input: DARK }, ['apply-result']);
+  ok(a?.ok === true && !coreModes().includes('dark') && JSON.stringify(coreModes()) === JSON.stringify(before),
+    `#5642 main/apply adds no dark mode: Dark has its own weight, and core's modes are what they were (${JSON.stringify([a?.ok, before, coreModes()])})`);
+  ok((a?.lines ?? []).filter((l: string) => l === SAYS).length === 1,
+    `#5642 main/apply says so: one line in the run log (${JSON.stringify(((a?.lines ?? []) as string[]).filter((l) => /Dark/.test(l)))})`);
+  const b = await send({ type: 'apply-theme', input: PLAIN }, ['apply-result']);
+  ok(b?.ok === true && !(b.lines as string[]).some((l) => /Dark uses/.test(l)),
+    `#5642 main/apply is silent for a Dark with Light's type (${JSON.stringify(((b?.lines ?? []) as string[]).filter((l) => /Dark/.test(l)))})`);
+}
+
 // #5360 (owner decision 2026-12-14) — EVERY STALE MODE A LAYER STILL PINS IS KEPT, NAMED, NOT ONLY AN OLD BRAND MODE. The
 // file takes prism3 with its five breakpoints, then prism3 with four (`layout.breakpoints` [0, 640, 1024, 1280]), so
 // `layout`'s 2xl is stale: a breakpoint the brand dropped, no brand mode. A frame pins it. Clean up keeps it and names

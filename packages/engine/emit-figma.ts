@@ -130,7 +130,7 @@ export { buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles } from './em
 import { buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles } from './emit-figma-font';
 import { isEntry } from './entry-point';
 export type { FigmaTextStyleProp, FigmaTextStyle, FigmaTextStylesFile } from './emit-figma-font';
-export { buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, fontStyleName, FONT_FLUID_MODES } from './emit-figma-font';
+export { buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, darkHasOwnType, fontStyleName, FONT_FLUID_MODES } from './emit-figma-font';
 // ---------------------------------------------------------------------------
 // DIMS + LAYOUT — the geometric FLOAT axes. `pxFromValue` / `aliasFigName`, the scope
 // maps, `FigmaDimsCollections`, `buildFigmaDims`, `buildFigmaLayout`, and `LAYOUT_MODES`

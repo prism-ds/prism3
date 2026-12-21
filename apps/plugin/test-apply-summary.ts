@@ -32,7 +32,7 @@
  * reports the nodes as present. The facts here are authored fixtures — the executor's own collection of
  * them is gated against real host state in `test-write-components.ts`.
  */
-import { applyHeadline, APPLY_FAILED_HEADLINE, conflictHeadline, componentHeadline, staleNote, missesLine, refsNote, refsItems, partialWriteHeadline, partialWriteNote, partialWriteItem, fromClauses, motionReplacedItem } from './src/apply-summary';
+import { applyHeadline, APPLY_FAILED_HEADLINE, conflictHeadline, componentHeadline, staleNote, missesLine, refsNote, refsItems, partialWriteHeadline, partialWriteNote, partialWriteItem, fromClauses, motionReplacedItem, darkTypeNote } from './src/apply-summary';
 import type { PartialWriteFacts } from './src/apply-summary';
 import { fieldStyleNote, searchFieldStyleNote } from './src/field-style-note';
 import { tagStyleNote } from './src/tag-style-note';
@@ -316,6 +316,11 @@ ok(motionReplacedItem(1) === 'Replaced 1 motion variable with the new timing typ
 ok(motionReplacedItem(24) === 'Replaced 24 motion variables with the new timing type.',
   `#2412 Q302: 24 replaced variables read in the plural (${motionReplacedItem(24)})`);
 ok(motionReplacedItem(0) === '', `#2412: nothing replaced, no clause (${JSON.stringify(motionReplacedItem(0))})`);
+
+// ---- #5642 (owner decision Q3 A): Dark's own type stays out of Figma, and the run log says so --------------
+// Wording DRAFT, typed here. `test-prune-main.ts` holds main.ts's own Apply Theme to it.
+ok(darkTypeNote(true) === "Dark uses Light's type in Figma. Code keeps Dark's own type.", `#5642: a Dark with its own type is said in one plain line (${darkTypeNote(true)})`);
+ok(darkTypeNote(false) === '', `#5642: a Dark with Light's type adds no line (${JSON.stringify(darkTypeNote(false))})`);
 
 // ---- #2695 (Q333, taking Q16 A): the field style notice, the proposal's draft verbatim ------------------
 // Apply writes variables only, so a field style switch is said and pointed at Update. Literals typed here.
