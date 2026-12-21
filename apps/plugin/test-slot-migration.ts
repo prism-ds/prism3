@@ -1121,7 +1121,7 @@ section('kept/several — a run with two sets whose FIRST set\'s keep is refused
   // made to fail two ways (the host refuses the write; the capture is over `CARRY_MAX_BYTES`), and the second must be
   // updated, carried and kept clean either way. Expected labels come from the fixture, never from an outcome. Mutation:
   // the run ends after a set that names an `unkept` (`if (unkept.length) break;` after `o.unkept = unkept` in
-  // `applyUpdate`) → `kept/several second set carried`, `kept/several outcomes` and `kept/several settles`.
+  // `applyUpdate`) → `kept/several refused|bound outcomes`, `… second set carried` and `… settles`.
   const targets: UpdateTarget[] = (['checkbox-group', 'tabs'] as const).map((id) => ({ def: id, plans: figmaAnatomySet(defOf(id), { swapTarget: SWAP_TARGET }) }));
   const labelOf = (x: Model): unknown => (x.componentProperties as Record<string, { value: Val }>)['Label#1:0']?.value;
   const raw = (set: Node): string => (set.getSharedPluginData as (ns: string, k: string) => string)('prism3', 'slotCarry');
