@@ -435,14 +435,14 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #3128: a set the run posted that the host refused gets no verdict, so the run ends on the refusal.
   if (m.kind === 'refused' && !m.agent && AGENT_OP[m.cmd] === 'components') runRefused(m.message);
   // #3170 part 2: the status strip hears the run, and the read after open, before the step can end.
-  stripHears(m);
+  if (PRISM3_HOST === 'figma') stripHears(m);
   // #2909: Update file's run moves to its next step on the verdict of the one out, before this message's topics fire.
-  advanceUpdate(m, prev);
+  if (PRISM3_HOST === 'figma') advanceUpdate(m, prev);
   // #3081 Q810 A: a write's verdict, or a fresh read of the file's sets, may change what Update file would change.
   if (DUE_AFTER.has(m.kind)) recountDue();
   // #2956: "Turn off updates" / "Turn updates back on" answered, written or not: Update file reads the file again, against
   // the brand its Theme tick picked when asked, and its checklist redraws in place from that answer.
-  if (m.kind === 'updates-off') commit.requestFileSets(panelBrand(updatesOffTheme));
+  if (PRISM3_HOST === 'figma' && m.kind === 'updates-off') commit.requestFileSets(panelBrand(updatesOffTheme));
   const effect = brandEffectFor(m, prev, host);
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
@@ -1168,7 +1168,7 @@ const mountView = (view: RootView): void => {
         host: commit.isFigma ? 'figma' : 'web',
         tokens: renderPreviewTokens,
         // #3011 (Q121 A): the drawer is the plugin's alone; the studio runs no write, so it lends none.
-        activity: commit.isFigma ? { read: activityReading, closeDetail: closeOpenDetail, again: activityAgain, showSet: activityShowSet,
+        activity: PRISM3_HOST === 'figma' ? { read: activityReading, closeDetail: closeOpenDetail, again: activityAgain, showSet: activityShowSet,
           // #3326: a cause names its set by def id; the drawer shows the set's name.
           nameOf: (id: string) => entryOf(componentCatalog(), id)?.name ?? id,
           // #533 (Q110 A): a run's end, for the main thread's notice while minimized to the strip.
@@ -1177,14 +1177,14 @@ const mountView = (view: RootView): void => {
           brand: () => shownName(brandState),
           compGlyph: (id: string) => entryOf(componentCatalog(), id)?.glyph ?? null } : null,
         // #2909 IA v2 phase 1: Apply Theme and the Figma menu went into Update file, the plugin's one global write.
-        updateFile: commit.isFigma ? updateFileLend : null,
+        updateFile: PRISM3_HOST === 'figma' ? updateFileLend : null,
         // #2069 (Q116 A): Report a problem, from the Activity drawer, which only the plugin draws. #3524: on the web, from
         // the rail, beside Help (DRAFT placement, the owner's call).
         report: reportLend,
-        collisions: commit.isFigma ? collisionsLend : null,
-        documentation: commit.isFigma ? documentationLend : null,
+        collisions: PRISM3_HOST === 'figma' ? collisionsLend : null,
+        documentation: PRISM3_HOST === 'figma' ? documentationLend : null,
         start: startLend(),
-        status: commit.isFigma ? statusLend : null,
+        status: PRISM3_HOST === 'figma' ? statusLend : null,
         // #2637 Q384: the bar's Docs. In the plugin the main thread opens the docs in the browser; on the web it is a link.
         openDocs: commit.isFigma ? () => commit.openDocs() : null,
         // S3: Brand's preview is the Style guide, lent the same way until a slice replaces it.
@@ -1194,9 +1194,9 @@ const mountView = (view: RootView): void => {
           busy: componentBusy, agentBusy: () => agentRunning('components'), lastOf: (id) => host.setBuilds.get(id), off: () => writeOff(),
           run: runSets, stop: stopSets, current: () => run, last: () => lastRun,
           showResult: () => { setHost({ openDetail: 'components' }); hostChanged(); },
-          status: (id) => (commit.isFigma ? statusesOf(id, host.fileSets, host.handEdits, host.handPass, host.addQueue) : []),
-          queue: () => (commit.isFigma ? host.addQueue : null),
-          present: () => (commit.isFigma && host.fileSets && !host.fileSets.partial && !host.fileSets.error ? host.fileSets.present : null),
+          status: (id) => (PRISM3_HOST === 'figma' ? statusesOf(id, host.fileSets, host.handEdits, host.handPass, host.addQueue) : []),
+          queue: () => (PRISM3_HOST === 'figma' ? host.addQueue : null),
+          present: () => (PRISM3_HOST === 'figma' && host.fileSets && !host.fileSets.partial && !host.fileSets.error ? host.fileSets.present : null),
           queueSets,
         } },
         // The product mark's logo, `styles.css`'s fixed gradient, lent like the views above.
