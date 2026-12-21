@@ -34,12 +34,14 @@ the def now, and the rendered component once there is one.
   technique. Prism3's rule is stricter: in code, a box that holds text takes its height rung as `min-block-size`, never
   `height`, and `codeOnly` says so. In the anatomy, prefer `minHeight` on a hugging box, as Select does; Figma may draw
   a fixed height. Check: for each part that binds a height and holds text, `codeOnly` states the floor.
-- **Text spacing.** WCAG 1.4.12: nothing clips, overlaps or stops working when the reader sets line height to 1.5,
-  paragraph spacing to 2, letter spacing to 0.12 and word spacing to 0.16 times the font size. Check: no box around
-  text depends on a fixed height or a line count. Rendered: apply all four values at once and look for lost text.
-- **Reflow.** WCAG 1.4.10: at 320 CSS px wide, vertically scrolling content needs no sideways scroll. Prism3 adds that
-  a row built to stay on one line states its fallback, and that the fallback also engages at 200% text (owner decision
-  C2). Check: `codeOnly` states both. Rendered: view it at 320px, then with text at 200%.
+- **Text spacing.** WCAG 1.4.12: no content or functionality is lost when the reader sets line height to at least 1.5,
+  paragraph spacing to at least 2, letter spacing to at least 0.12 and word spacing to at least 0.16 times the font
+  size. Text that clips or overlaps is lost content. Check: no box around text depends on a fixed height or a line
+  count. Rendered: apply all four values at once and look for lost text.
+- **Reflow.** WCAG 1.4.10: at 320 CSS px wide, vertically scrolling content needs no scrolling in two dimensions, except
+  a part that needs a two-dimensional layout, such as a data table. Prism3 adds that a row built to stay on one line
+  states its fallback, and that the fallback also engages at 200% text (owner decision C2). Check: `codeOnly` states
+  both. Rendered: view it at 320px, then with text at 200%.
 
 **A fixed label weight: `typeWeight`.** When a def binds `type.<group>.*` refs at one weight with no axis to
 carry it, set `typeWeight: { group, intent }` (`intent` is `regular` or `bold`). The materializer repoints each such

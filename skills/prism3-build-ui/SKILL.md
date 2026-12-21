@@ -341,11 +341,14 @@ each view you didn't see under **Unsure** in the ledger.
 
 **Then look at two more views, both WCAG requirements.** One you couldn't make goes under **Unsure**.
 
-- **Text spacing (1.4.12).** Set line height to 1.5, paragraph spacing to 2, letter spacing to 0.12 and word
-  spacing to 0.16 times the font size, all at once. No text clips or overlaps, and every control still works.
-- **Reflow (1.4.10).** View the page at 320 CSS px wide. It doesn't scroll sideways; only a part that needs two
-  dimensions, such as a data table, may scroll inside itself. Then set text to 200%: nothing is
-  lost (1.4.4). Prism3 adds that a one-line row's fallback, such as a tab list that scrolls, engages at both.
+- **Text spacing (1.4.12).** Set line height to at least 1.5, paragraph spacing to at least 2, letter spacing to at
+  least 0.12 and word spacing to at least 0.16 times the font size, all at once. No content or functionality is lost:
+  no text clips or overlaps, and every control still works.
+- **Reflow (1.4.10).** View the page at 320 CSS px wide. The page doesn't scroll sideways, and nothing needs
+  scrolling in two directions to read, except a part that needs a two-dimensional layout, such as a data table. A
+  one-line row, such as a tab list, may scroll sideways inside itself if each item fits the width. Then set text to
+  200%: nothing is lost (1.4.4). Prism3 adds that a one-line row's fallback, such as a tab list that scrolls,
+  engages at both.
 
 **Three passes a screenshot can't make.** Make each one on the rendered build. A pass you couldn't
 make goes under **Unsure** too.
