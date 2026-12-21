@@ -1116,5 +1116,16 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
   ok(!entryReach.has(LOADER) && !entryReach.has(WEB_ENTRY), '#3429 src/entry.ts, which the plugin bundles, never reaches the web loader');
 }
 
+// ── the Links callout stays short and true (owner request 2026-12-21) ───────────────────────────────────
+// Subject: `preview/sections/text-color.ts`, read from disk. Oracle: the three facts a designer needs, TYPED here
+// (not read from the subject): links use the action ramp only; hover, pressed and visited step by a perceptual
+// interval so they stay distinct; focus keeps the default color and the ring shows it. The old verbose sentence fails.
+{
+  const src = readFileSync(join(SRC, 'preview/sections/text-color.ts'), 'utf8');
+  const EXPECT = 'Links use the action ramp only. Hover, pressed, and visited step by a perceptual interval so they stay distinct. Focus keeps the default color; the ring shows it.';
+  ok(src.includes(`'${EXPECT}'`), 'Text color › Links callout reads the short three-fact text');
+  ok(!/the engine defines|no neutral or accent link roles|does not shift/.test(src), 'Text color › Links callout drops the old verbose explanation');
+}
+
 console.log(`\n${executed - failed}/${executed} repaint-guard assertions passed.`);
 if (failed) process.exit(1);
