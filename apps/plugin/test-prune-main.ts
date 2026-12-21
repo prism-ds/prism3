@@ -36,7 +36,8 @@
  *   · the pin check back to old brand modes only (in `computePrunePlan`, or the pins read only for them in `main.ts`) →
  *     `#5360 main/prune keeps a pinned breakpoint` (#5360).
  *   · Apply Theme's leftover `core` line dropped, or naming only modes that match a brand → `#5642 main/apply names a leftover
- *     matching no brand`; the old brand modes no longer left out of it → `#5642 main/apply names a brand's leftover once` (#5642).
+ *     matching no brand`; the old brand modes no longer left out of it → `#5642 main/apply names a brand's leftover once`; `cutPlan.plans`
+ *     dropped from `corePlanned` in `apply-theme.ts` → `#5642 main/apply names no mode the theme still writes` (#5642).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -556,8 +557,9 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const LINE = "Leftover mode on core: promo. This theme doesn't write it. Nothing was removed — Update file › Clean up lists it";
 
   clear();
-  await apply(WITH_PROMO);
+  const r0 = await apply(WITH_PROMO);
   if (JSON.stringify(modes()) !== '["Default","promo"]') throw new Error(`premise: a plain mode with its own family is a mode on core (${JSON.stringify(modes())})`);
+  ok(!about(r0).some((l) => l.startsWith('Leftover')), `#5642 main/apply names no mode the theme still writes (${JSON.stringify(about(r0))})`);
   core().addMode('print');   // a designer's own, added after the engine's stamp
   const r1 = await apply(P);
   ok(about(r1).includes(LINE) && JSON.stringify(modes()) === '["Default","promo","print"]',
