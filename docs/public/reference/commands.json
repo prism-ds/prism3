@@ -926,7 +926,7 @@
               },
               "args": {
                 "type": "object",
-                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: Omit<StyleGuideOptions, 'tables'>; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; style-guide-select: { tables?: string[] | null; view?: string | null; add?: boolean }; set-properties: { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; swap-instances: { version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; restyle-text: { version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
+                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; style-guide-select: { tables?: string[] | null; view?: string | null; add?: boolean }; set-properties: { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; swap-instances: { version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; restyle-text: { version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
               },
               "timeoutMs": {
                 "type": "number",
@@ -1139,8 +1139,8 @@
       },
       {
         "name": "style-guide",
-        "args": "Omit<StyleGuideOptions, 'tables'>",
-        "description": "The color style-guide tables (#259) — every field optional, as the panel's Customize options.",
+        "args": "StyleGuideOptions",
+        "description": "The color style-guide tables (#259) — every field optional, as the panel's Customize options. `tables` draws only the tables named, by key; a title is refused (#5404).",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.style-guide",
         "writes": "Style-guide tables on the canvas.",
         "refuses": [
@@ -1189,7 +1189,7 @@
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide"
           },
           {
-            "message": "style-guide takes no args.tables: it draws every table its other args allow",
+            "message": "style-guide takes args.tables: a non-empty array of table keys, not titles. To list the keys, send style-guide-select {\"tables\":[\"?\"]}: it saves nothing, and its error names every key in this file",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide"
           }
         ],

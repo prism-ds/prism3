@@ -26499,7 +26499,13 @@ if (runs('focus-audit')) {
       // up-to-date row's `end` removed (turn off on due rows alone) → `#5404 …` fails by name.
       step = 'turn off an up-to-date set';
       await page.evaluate(() => { window.__offPosts = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'updates-off' && !('ok' in m)) window.__offPosts.push(m); }); });
+      // `spinner` is a single component with no set to carry the mark, so its up-to-date row offers no ⋯. MUTATION: the
+      // `unit !== 'components'` guard out of `turnOffMenu` → `#5404 … single component` fails by name.
+      await postMsg(page, { type: 'file-sets', present: ['button', 'badge', 'tag', 'spinner'], setUp: true, due: { tag: { state: 'due', reason: 'definition' }, button: { state: 'current' }, badge: { state: 'current' }, spinner: { state: 'current' } } });
       await hooks.click(page.locator('[data-key="unchanged"]'), WAIT);
+      const single = page.locator('[data-p3="update-unchanged-row"][data-id="spinner"]');
+      const singleRow = await single.count(), singleMore = await single.locator('[data-p3="update-more"]').count();
+      ok(singleRow === 1 && singleMore === 0, `#5404 ${where}: an up-to-date single component, Spinner, is listed with no ⋯ (${singleRow} row, ${singleMore} ⋯)`);
       const upMore = page.locator('[data-p3="update-unchanged-row"][data-id="badge"] [data-p3="update-more"]');
       const has = await upMore.count();
       let item = null;

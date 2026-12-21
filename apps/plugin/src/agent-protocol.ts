@@ -86,8 +86,9 @@ export type AgentArgs = {
   'build-components': { def?: string };
   /** The page scaffold + the two template assets. No payload. */
   'file-setup': Record<string, never>;
-  /** The color style-guide tables (#259) — every field optional, as the panel's Customize options. */
-  'style-guide': Omit<StyleGuideOptions, 'tables'>;
+  /** The color style-guide tables (#259) — every field optional, as the panel's Customize options. `tables` draws only
+   *  the tables named, by key; a title is refused (#5404). */
+  'style-guide': StyleGuideOptions;
   /** `confirm: false` previews, and its result carries a `previewHash`. `confirm: true` deletes, and must echo that
    *  `previewHash` (#3697 R6); a named version is saved first. Stale means stale for the brand the file holds, not for
    *  `input`, which is accepted and not read (#5262). */
@@ -519,10 +520,13 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       if (!flag(args.rem) || !flag(args.paragraphSpacing) || !flag(args.textDecoration)) return fail('bad-args', 'style-guide takes args.rem, args.paragraphSpacing and args.textDecoration as booleans');
       if (!flag(args.titleCell)) return fail('bad-args', 'style-guide takes args.titleCell as a boolean');
       if (!oneOf(args.tokenNames, ['full', 'short'])) return fail('bad-args', 'style-guide takes args.tokenNames: full (the whole variable name) or short (the name below the table\'s shared prefix)');
-      // #5404: adding by typed title was removed. Refused, never ignored: an ignored filter would draw every table.
-      if (args.tables !== undefined) return fail('bad-args', 'style-guide takes no args.tables: it draws every table its other args allow');
+      // #5404: tables by key (`<type>|<collection id>|<group path>`), never by typed title: the run's own filter would match
+      // a title, so one is refused here. An empty list is refused too, rather than read as "every table".
+      if (args.tables !== undefined && (!strings(args.tables) || !args.tables.length || !args.tables.every((t) => /^\s*[a-z]+\|[^|]+\|/i.test(t)))) {
+        return fail('bad-args', 'style-guide takes args.tables: a non-empty array of table keys, not titles. To list the keys, send style-guide-select {"tables":["?"]}: it saves nothing, and its error names every key in this file');
+      }
       const opts: StyleGuideOptions = {};
-      for (const k of ['collections', 'types', 'valueFormat', 'header', 'display', 'aliases', 'description', 'rem', 'dimensionDisplay', 'fontDisplay', 'paragraphSpacing', 'textDecoration', 'titleCell', 'tokenNames'] as const) {
+      for (const k of ['collections', 'types', 'valueFormat', 'header', 'display', 'aliases', 'description', 'tables', 'rem', 'dimensionDisplay', 'fontDisplay', 'paragraphSpacing', 'textDecoration', 'titleCell', 'tokenNames'] as const) {
         if (args[k] !== undefined) (opts as Record<string, unknown>)[k] = args[k];
       }
       // `pixels` IS RETIRED (owner decision 20): accepted with any value and ignored, so an older caller does not
