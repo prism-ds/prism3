@@ -272,9 +272,9 @@ export const codeInputCell: ComponentDef = {
     aria: 'aria-hidden="true". A screen reader meets the code input\'s one input and its whole value, never a cell.',
   },
 
-  // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). The digit prop states one character, so the budget is 1 char; a cell never grows, and `truncate` is the nearest word for a fixed one-character box (reading A on #5072).
+  // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). The digit prop states one character, so the budget is 1 char; a cell never grows, and `scroll` is the word for a fixed one-character box that clips with no ellipsis (owner decision 2026-12-21, reading 1 B on #5618).
   contentModel: {
-    digit: { kind: 'text', budget: { unit: 'chars', target: 1 }, overflow: 'truncate' },
+    digit: { kind: 'text', budget: { unit: 'chars', target: 1 }, overflow: 'scroll' },
   },
 
   docs: {

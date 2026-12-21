@@ -82,11 +82,11 @@ export type ContentKind = (typeof CONTENT_KINDS)[number];
 export const BUDGET_UNITS = ['words', 'chars', 'sentences'] as const;
 /** What each kind does when its content does not fit, by kind. A kind absent here takes no `overflow`. A text value:
  *  `wrap` takes more lines; `clamp` stops after the part's `lines` count with an ellipsis; `truncate` stays on one line
- *  and ends in an ellipsis; `grow` stays on one line and the component widens. A list: its items `wrap` onto more rows,
+ *  and ends in an ellipsis; `grow` stays on one line and the component widens; `scroll` stays on one line, text past the edge is not shown, and the input scrolls as you type (no ellipsis). A list: its items `wrap` onto more rows,
  *  the list `scroll`s, the middle `collapse`s behind one control, or the items `stack`. A region: the component `grow`s
  *  taller, or the region `scroll`s. */
 export const CONTENT_OVERFLOWS = {
-  text: ['wrap', 'clamp', 'truncate', 'grow'],
+  text: ['wrap', 'clamp', 'truncate', 'grow', 'scroll'],
   richText: ['wrap', 'clamp'],
   items: ['wrap', 'scroll', 'collapse', 'stack'],
   region: ['grow', 'scroll'],

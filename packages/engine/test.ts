@@ -75,6 +75,7 @@ import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, ICON_ALIASES, resolveIconName } from
 import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
 import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
+import { renderMarkdown } from './emit-component-docs';
 import { figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
@@ -52823,8 +52824,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ['a kind that does not fit the prop (items on a non-slot prop)', { href: { kind: 'items' } }, /contentModel\.href \(button\): kind 'items' does not fit prop 'href'/],
     ['a kind that does not fit the prop (number on a string prop)', { href: { kind: 'number' } }, /contentModel\.href \(button\): kind 'number' does not fit prop 'href'/],
     ['a kind outside the set', { label: { kind: 'heading', overflow: 'wrap' } }, /contentModel\.label \(button\): kind 'heading' is not one of/],
-    ['an overflow word outside the set', { label: { kind: 'text', overflow: 'ellipsis' } }, /contentModel\.label \(button\): overflow 'ellipsis' is not one of wrap \| clamp \| truncate \| grow/],
-    ['an items word on a text entry', { label: { kind: 'text', overflow: 'scroll' } }, /contentModel\.label \(button\): overflow 'scroll' is not one of/],
+    ['an overflow word outside the set', { label: { kind: 'text', overflow: 'ellipsis' } }, /contentModel\.label \(button\): overflow 'ellipsis' is not one of wrap \| clamp \| truncate \| grow \| scroll/],
+    ['an items word on a text entry', { label: { kind: 'text', overflow: 'collapse' } }, /contentModel\.label \(button\): overflow 'collapse' is not one of/],
+    ['a scroll on a url entry, which takes no overflow', { href: { kind: 'url', overflow: 'scroll' } }, /contentModel\.href \(button\): a 'url' entry takes kind, not 'overflow'/],
     ['a text entry with no overflow', { label: { kind: 'text' } }, /contentModel\.label \(button\): a 'text' entry states its overflow/],
     ['an overflow on a url', { href: { kind: 'url', overflow: 'wrap' } }, /contentModel\.href \(button\): a 'url' entry takes kind, not 'overflow'/],
     ['a budget with an unknown unit', { label: { kind: 'text', overflow: 'wrap', budget: { unit: 'lines', target: 2 } } }, /budget unit 'lines' is not one of words \| chars \| sentences/],
@@ -52845,6 +52847,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ['a media alt naming a prop the def does not have', btn, { label: { kind: 'media', alt: 'nope' } }, /contentModel\.label \(button\): alt 'nope' is not a 'string' prop of button/],
     ['a media alt naming a non-string prop', btn, { label: { kind: 'media', alt: 'fullWidth' } }, /contentModel\.label \(button\): alt 'fullWidth' is not a 'string' prop of button/],
     ['a richText overflow outside its narrower set', dlg, { title: { kind: 'richText', overflow: 'truncate' } }, /contentModel\.title \(dialog\): overflow 'truncate' is not one of wrap \| clamp for a 'richText' entry/],
+    ['a scroll on a richText entry, which takes wrap or clamp', dlg, { title: { kind: 'richText', overflow: 'scroll' } }, /contentModel\.title \(dialog\): overflow 'scroll' is not one of wrap \| clamp for a 'richText' entry/],
     ['a region with no overflow', dlg, { children: { kind: 'region', part: 'body' } }, /contentModel\.children \(dialog\): a 'region' entry states its overflow \(grow \| scroll\)/],
     ['a region overflow outside its set', dlg, { children: { kind: 'region', part: 'body', overflow: 'wrap' } }, /contentModel\.children \(dialog\): overflow 'wrap' is not one of grow \| scroll for a 'region' entry/],
     ['an items overflow outside its set', tabsDef, { items: { kind: 'items', overflow: 'grow' } }, /contentModel\.items \(tabs\): overflow 'grow' is not one of wrap \| scroll \| collapse \| stack for an 'items' entry/],
@@ -52860,6 +52863,15 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     '#822 content model: a region naming a part that is not a native slot box is refused, by name');
   ok(errsWith(dlg, { ...cmOf(dlg), title: { kind: 'region', part: 'body', overflow: 'scroll' } }).length === 0 && errsWith(dlg, { ...cmOf(dlg), hideTitle: { kind: 'text', overflow: 'wrap' } }).some((e) => /kind 'text' does not fit prop 'hideTitle' of type 'boolean'/.test(e)),
     '#822 content model: a text kind on a boolean prop is refused, and a region on a node prop naming the body is not');
+  // Reading 1 B on #5618 (owner, 2026-12-21): `scroll` is a text word. Expected strings typed here, not read from the emitter.
+  ok(errsWith(btn, { label: { kind: 'text', overflow: 'scroll' } }).length === 0, '#822 content model: a text entry takes the overflow word scroll');
+  const SCROLL_FIVE: [string, string[]][] = [['text-field', ['placeholder', 'value']], ['password-field', ['placeholder', 'value']], ['search-field', ['placeholder', 'value']], ['card-number-field', ['placeholder', 'value']], ['code-input-cell', ['digit']]];
+  const notScroll = SCROLL_FIVE.flatMap(([id, props]) => props.filter((pr) => cmOf(byId(id))?.[pr]?.overflow !== 'scroll').map((pr) => `${id}.${pr}`));
+  ok(notScroll.length === 0, `#822 content model: the five single-line clipping defs state overflow scroll (not scroll: ${notScroll.join(', ') || 'none'})`);
+  const scrollPage = renderMarkdown(byId('text-field'));
+  ok(scrollPage.includes('`scroll`: stays on one line, text past the edge is not shown, and the input scrolls as you type; no ellipsis')
+    && !/`scroll`: [^|]*ellipsis[^|]*ends in an ellipsis/.test(scrollPage),
+    '#822 content model: the text-field page glosses scroll as one line, clipped, scrolling as you type, no ellipsis');
   const PILOTS = ['button', 'button-destructive', 'button-neutral', 'dialog', 'tabs', 'tab-item', 'breadcrumbs', 'breadcrumb-item'];
   const pilotErrs = PILOTS.flatMap((id) => validateComponentDef(byId(id)).errors.filter((e) => e.startsWith('contentModel')));
   ok(PILOTS.every((id) => !!cmOf(byId(id))) && pilotErrs.length === 0, `#822 content model: the pilot defs carry a model and validate clean (${pilotErrs.join('; ') || 'clean'})`);
@@ -52870,6 +52882,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   //   clamp     the part reserves lines (`lines`) and wraps
   //   truncate  the part does not wrap
   //   grow      the part does not wrap
+  //   scroll    the part does not wrap (a text entry; the list and region scroll words are read below)
   //   region scroll  the box scrolls (`scroll: 'vertical'`) and clips; region grow: the box does not scroll
   // A list's overflow has no anatomy to compare: the design file draws no list scroll or collapse.
   /** Code wraps, the design file holds one line of placeholder: each admission with the codeOnly reason it rests on. */
@@ -52900,7 +52913,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
             else overflowOff.push(`${key}: overflow 'wrap', and part '${pn}' has no wrap`);
           }
           if (f.overflow === 'clamp' && !(wraps && p.lines)) overflowOff.push(`${key}: overflow 'clamp', and part '${pn}' has ${wraps ? '' : 'no wrap and '}no lines`);
-          if ((f.overflow === 'truncate' || f.overflow === 'grow') && wraps) overflowOff.push(`${key}: overflow '${String(f.overflow)}' keeps one line, and part '${pn}' has wrap: ${JSON.stringify(p.wrap)}`);
+          if ((f.overflow === 'truncate' || f.overflow === 'grow' || f.overflow === 'scroll') && wraps) overflowOff.push(`${key}: overflow '${String(f.overflow)}' keeps one line, and part '${pn}' has wrap: ${JSON.stringify(p.wrap)}`);
         }
       } else if (f.kind === 'region') {
         const p = parts[f.part as string];

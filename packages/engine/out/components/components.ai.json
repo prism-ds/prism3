@@ -4940,13 +4940,13 @@
           "kind": "text",
           "required": false,
           "part": "value",
-          "overflow": "truncate"
+          "overflow": "scroll"
         },
         "placeholder": {
           "kind": "text",
           "required": false,
           "part": "placeholder",
-          "overflow": "truncate"
+          "overflow": "scroll"
         }
       },
       "docs": {
@@ -12123,13 +12123,13 @@
           "kind": "text",
           "required": false,
           "part": "value",
-          "overflow": "truncate"
+          "overflow": "scroll"
         },
         "placeholder": {
           "kind": "text",
           "required": false,
           "part": "placeholder",
-          "overflow": "truncate"
+          "overflow": "scroll"
         }
       },
       "docs": {
@@ -14390,13 +14390,13 @@
           "kind": "text",
           "required": false,
           "part": "value",
-          "overflow": "truncate"
+          "overflow": "scroll"
         },
         "placeholder": {
           "kind": "text",
           "required": false,
           "part": "placeholder",
-          "overflow": "truncate"
+          "overflow": "scroll"
         }
       },
       "docs": {
@@ -14743,13 +14743,13 @@
           "kind": "text",
           "required": false,
           "part": "value",
-          "overflow": "truncate"
+          "overflow": "scroll"
         },
         "placeholder": {
           "kind": "text",
           "required": false,
           "part": "placeholder",
-          "overflow": "truncate"
+          "overflow": "scroll"
         }
       },
       "docs": {
@@ -15812,7 +15812,7 @@
             "unit": "chars",
             "target": 1
           },
-          "overflow": "truncate"
+          "overflow": "scroll"
         }
       },
       "docs": {

@@ -166,10 +166,10 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
     aria: 'The host wires the label, aria-describedby and aria-invalid as TextField does. The button carries aria-controls naming the input and a name that changes ("Show password" / "Hide password"), not aria-pressed. Each change is announced once through the app\'s shared polite live region: "Your password is shown" / "Your password is hidden".',
   },
 
-  // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). One line; a long value clips at the value row's edge and scrolls with the caret in code, never ending in an ellipsis (#1758). `truncate` is the nearest word the vocabulary has for a one-line clip (reading A on #5072). No budget stated.
+  // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). One line; a long value clips at the value row's edge and scrolls with the caret in code, never ending in an ellipsis (#1758). `scroll` is the word for it: one line, text past the edge not shown, the input scrolls as you type (owner decision 2026-12-21, reading 1 B on #5618). No budget stated.
   contentModel: {
-    placeholder: { kind: 'text', overflow: 'truncate' },
-    value: { kind: 'text', overflow: 'truncate' },
+    placeholder: { kind: 'text', overflow: 'scroll' },
+    value: { kind: 'text', overflow: 'scroll' },
   },
 
   content: {

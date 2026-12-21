@@ -21,8 +21,14 @@ shape on 2026-12-07 (#5078), so this batch reuses them as the pilots do and inve
   prop or node prop to carry a model entry, so no kind can name the box. Modeling it needs a prop, which is a
   public-API call for the owner, so it is the last def of this batch left in the list.
 
-### Trap for whoever re-verifies
+### The single-line word (owner decision 2026-12-21, reading 1 B on #5618)
 
-Single-line fields (text, password, search, card number) clip a long value with no ellipsis (#1758), but the text
-vocabulary has no word for "clips, and scrolls in code". They use `truncate`, the nearest word, and the overflow arm
-passes because their parts do not wrap. That is a reading for the owner, not a settled word.
+Single-line fields (text, password, search, card number) and the code input cell clip a long value with no ellipsis
+(#1758). The text kind gains `scroll`: one line, text past the edge is not shown, the input scrolls as you type, no
+ellipsis. Those five defs (`placeholder` and `value`, and the cell's `digit`) use it; `truncate` keeps its meaning
+(one line, ends in an ellipsis). The page gloss is per kind, so `scroll` on a list or a region reads as before. The
+overflow arm reads `scroll` on a text entry as "the part does not wrap", like `truncate` and `grow`. The component
+contract does not move: `scroll` was already in the `overflow` enum.
+
+Owner decisions on the other two readings: code input stays listed (ceiling 34), and the required marker is admitted by
+literal name in `MARKER_TEXTS`.
