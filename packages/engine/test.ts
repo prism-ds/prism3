@@ -13605,10 +13605,10 @@ arm: {
   // slot → its states ('' is a slot with none)
   const INTERACTIVE_SLOTS: Record<string, string[]> = {
     border: ['hover', 'pressed', 'rest'], fill: ['focused', 'hover', 'pressed', 'rest', 'selected'], 'hover-fill': ['hover', 'pressed'],
-    icon: ['hover', 'pressed', 'rest'], indicator: ['hover', 'pressed', 'rest'], 'indicator.halo': ['hover', 'pressed'], 'on-fill': [''],
+    icon: ['hover', 'pressed', 'rest'], indicator: ['hover', 'pressed', 'rest'], 'on-fill': [''],
     overlay: ['hover', 'pressed', 'selected'], 'subtle-fill': ['hover', 'pressed', 'selected'], text: ['hover', 'pressed', 'rest'],
   };
-  const expected = new Set<string>();
+  const expected = new Set<string>(['interactive.neutral.indicator.halo.hover', 'interactive.neutral.indicator.halo.pressed']); // the slider halo (#5185): neutral only
   for (const [g, vs] of Object.entries(PAGE_ROLES)) for (const v of vs) expected.add(`${g}.${v}`);
   for (const c of INTERACTIVE_COLORS) for (const [s, sts] of Object.entries(INTERACTIVE_SLOTS)) for (const st of sts) expected.add(`interactive.${c}.${s}${st ? `.${st}` : ''}`);
   // The fallback's own shape, spelled here (not imported): both strings are a role-name template with nothing else in them.
