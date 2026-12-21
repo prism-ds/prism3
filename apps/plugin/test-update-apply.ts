@@ -4046,10 +4046,14 @@ for (const [def, renames] of RENAMES_5577) {
   const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
   const inst = comps.find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
   (inst.setProperties as (p: Record<string, boolean>) => void)({ [bodyKey]: false, [richKey]: true });
-  // A designer's own layer inside the first member's slot, which the update must leave where it is.
-  const mine = w.api.createText() as unknown as Node;
-  mine.name = 'zz designer note';
-  (slotIn(membersOf(w.set())[0])!.appendChild as (n: Node) => void)(mine);
+  // What a designer put in the placed banner's slot. The shim holds no per-instance slot content, so it is modeled as the
+  // host keys it: under the main's slot layer id and the slot property's id. Either one replaced, and the content is gone.
+  const filled = new Map([[`${slotIds[0]}|${slotKey.slice(slotKey.lastIndexOf('#'))}`, 'A designer\'s list']]);
+  const contentOf = (): string | undefined => {
+    const sl = slotIn(membersOf(w.set())[0]), key = (sl?.componentPropertyReferences as Record<string, string> | null)?.slotContentId ?? '';
+    return defsOf()[key]?.type === 'SLOT' ? filled.get(`${String(sl?.id)}|${key.slice(key.lastIndexOf('#'))}`) : undefined;
+  };
+  ok(contentOf() === 'A designer\'s list', `premise: ${DEF}: the placed banner's slot holds a designer's content`);
   const valueOf = (key: string): unknown => Object.entries(inst.componentProperties as Record<string, { value: unknown }>).find(([k]) => k.endsWith(key.slice(key.lastIndexOf('#'))))?.[1].value;
   const before = identityOf(w.set());
   const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
@@ -4063,7 +4067,7 @@ for (const [def, renames] of RENAMES_5577) {
   ok(slots.length === 1 && slots[0] === `${TO}${slotKey.slice(slotKey.lastIndexOf('#'))}`, `#5577 slot/in place: one slot property, '${TO}', under the id it had (${slots.join(', ')})`);
   ok(membersOf(w.set()).every((m, i) => String(slotIn(m)?.id) === slotIds[i] && slotIn(m)?.name === LAYER), `#5577 slot/layer kept: on all ${slotIds.length} members the slot layer is '${LAYER}', with no arrow, under the id it had`);
   ok(membersOf(w.set()).every((m) => (slotIn(m)?.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slots[0]), `#5577 slot/reference: every member's slot points at '${slots[0]}'`);
-  ok(((slotIn(membersOf(w.set())[0])?.children as Node[] | undefined) ?? []).some((c) => c === mine && c.name === 'zz designer note'), '#5577 slot/content kept: the layer a designer put in the slot is still in it');
+  ok(contentOf() === 'A designer\'s list', `#5577 slot/content kept: the placed banner's slot still holds what the designer put in it (${String(contentOf())})`);
   ok(keyOf('body') === bodyKey && valueOf(bodyKey) === false && valueOf(richKey) === true, `#5577 slot/switch kept: 'body' is still the switch it was, off on the placed banner, and 'rich body' still on (${keyOf('body')}: ${String(valueOf(bodyKey))}, ${String(valueOf(richKey))})`);
   const after = identityOf(w.set());
   ok(after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key), '#5577 slot/keys: the set and every member keep their keys and ids');
