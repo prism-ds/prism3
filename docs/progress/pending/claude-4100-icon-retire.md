@@ -7,8 +7,15 @@ The last decided build in the icon map work (#5052): #3076 Q4 A's opt-in delete,
   icon still has instances then. The check offers an icon whose only instances sit in a Prism3 component or inside another
   instance, and keeps one a designer placed. The apply judges each icon again after every set is written.
 - **The count comes last.** The record, the description and the publish status are read first. `getInstancesAsync` is the
-  last thing awaited, and `remove()` follows in the same turn, so no instance can arrive in between. A count that throws,
-  or answers with no list, keeps the icon.
+  last thing awaited; the component properties are read after it, in one turn with `remove()`, so nothing can arrive in
+  between. A count that throws, or answers with no list, keeps the icon.
+- **Silence is not proof.** The as-built comparison says nothing where an old record holds no artwork hash, and a
+  description with no record reads as Prism3's. Both are right for an update and wrong for a delete, so both keep the icon.
+- **A property that names an icon is a use** (review Q1 A), as its default or a preferred value. Prism3's own icon swaps list
+  every icon in the file (#4164), so those lists don't count, and the removed icon's key is taken out of them. A swap a
+  designer added to a Prism3 set, a duplicate of one, and a set with updates off all count as the designer's.
+- **The result survives a failure.** Each icon is guarded on its own and the result is filled as the run goes, so a throw
+  after a removal still names what was removed.
 - **A copy keeps its own guard.** Figma's Duplicate copies the stamp and the record. Once the original is gone, the usual
   test (the record names another member that exists) would read the copy as Prism3's on the next run. So an icon is removed
   only when its record names its own node.
@@ -17,7 +24,7 @@ The last decided build in the icon map work (#5052): #3076 Q4 A's opt-in delete,
 - **A gap the browser arm caught.** The panel's session copies `file-sets` field by field and dropped the new count, so the
   row never showed on a file with nothing due. Every unit test passed.
 - **No executor change.** `icon-retire.ts` imports from the executor and is not imported by it, so `EXECUTOR_REVISION` stays.
-- **Not covered:** a component property whose default or preferred value names the icon, with no instance of it, is not
-  counted as a use. Nothing here has run in Figma itself; the PR carries a scratch-file check.
+- **Not covered:** a record an earlier update already rewrote around a redraw reads as unedited. Nothing here has run in
+  Figma itself; the PR carries a scratch-file check.
 
 Tests: `apps/plugin/test-icon-retire.ts` (through the real `main.ts`) and `test:chrome` section 4100.

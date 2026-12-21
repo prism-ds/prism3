@@ -24,16 +24,28 @@
  *   · the delete run before the sets are written → `apply/after the re-point`, `apply/stopped`;
  *   · the publish answer ignored → `check/published kept`, `apply/published stays`; the description ignored → `check/edited kept`;
  *   · `main.ts` retiring what the check offered without the tick → `untouched unless ticked`;
- *   · the retired six read from a ledger that gained a seventh → `names/the six`.
+ *   · the retired six read from a ledger that gained a seventh → `names/the six`;
+ *   · only hand-placed instances counted at the delete (`uses.filter(placedByHand)`) → `apply/nested instance`, `apply/instance in ours`;
+ *   · the artwork test dropped from `keepReason` → `record/no artwork`; the reactions half → `record/no links`;
+ *   · the unrecorded description ignored → `record/no description`; `writtenByPrism3` answering nothing → `record/our words`;
+ *   · `namedBy` not asked → `property/default`, `property/preferred`; `holdersIn` kept from before the count → `property/late`;
+ *   · `ownSwap` always true → `property/preferred`, `property/added to ours`, `property/copy of ours`, `property/updates off`;
+ *     always false → `lists/no use`; an unreadable set skipped → `property/unread`;
+ *   · a Prism3 swap's default ignored at the delete → `property/ours starts on it`;
+ *   · `unlist` not run → `lists/key dropped`; its refusal swallowed → `lists/refused`;
+ *   · the per-icon guard dropped from `retireIcons` → `partial/deleted meanwhile`; `out` not the caller's → `partial/run fails`;
+ *   · the component-set test dropped from `isRetired` → `guard/in a set`; its rename map → `guard/old name`;
+ *   · `UPDATING_KEY` ignored → `guard/part-way`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
-import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
+import { componentDefs, componentDescription, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { NS, persistInput } from './src/persist-figma';
-import { BASELINE_KEY } from './src/member-baseline';
+import { BASELINE_KEY, UPDATING_KEY } from './src/member-baseline';
+import { UPDATES_OFF_KEY } from './src/updates-off';
 import { DEPRECATED_PREFIX } from './src/update-plan';
 import { RETIRED_ICONS, retireNames } from './src/icon-retire';
 import { parseCommand } from './src/agent-protocol';
@@ -63,6 +75,8 @@ const planOf = (id: string): AnatomyPlan[] => figmaAnatomySet(componentDefs.find
 const iconPlans = planOf('icon');
 const indPlans = planOf(IND);
 
+const TAB = 'tab-item';
+const tabPlans = planOf(TAB);
 const world = async () => {
   const pages: any[] = [];
   const detach = (c: any): void => { const kids = c.parent?.children as Node[] | undefined; const i = kids?.indexOf(c) ?? -1; if (i >= 0) kids!.splice(i, 1); };
@@ -81,14 +95,17 @@ const world = async () => {
     return p;
   };
   const page = mkPage('Components');
-  const all = [...iconPlans, ...indPlans];
+  const all = [...iconPlans, ...indPlans, ...tabPlans];
   const opts: Record<string, any> = {
     liveVars: new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0']),
     styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
     page, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, scaleConstrained: true,
   };
   const shim = makeShim(opts) as Record<string, any>;
-  const root = shim.root as Record<string, any>;
+  // The shim fixes its root's methods, so the world's root stands over it with a search of its own (`search.now`).
+  const search = { now: shim.root.findAllWithCriteria.bind(shim.root) as (q: Criteria) => Node[] };
+  const root = Object.create(shim.root, { findAllWithCriteria: { value: (q: Criteria) => search.now(q) } }) as Record<string, any>;
+  shim.root = root;
   const data = new Map<string, string>();
   Object.defineProperty(root, 'children', { get: () => pages });
   Object.assign(root, {
@@ -128,7 +145,7 @@ const world = async () => {
     const i = c.createInstance(); f.appendChild(i); if (!i.parent) i.parent = f;
     return i;
   };
-  return { shim, opts, root, pages, posted, page, cards, icon, uses, card, data };
+  return { shim, opts, root, pages, posted, page, cards, icon, uses, card, data, search };
 };
 
 const g = globalThis as Record<string, any>;
@@ -277,6 +294,241 @@ const pcf = at['plus-circle-filled'];
   ok(holds(at.check) && holds(checkCard) && holds(at.search) && says('check', '1 instance still uses it (Card on Cards)') && says('search', 'its instances couldn’t be counted'), 'apply/in use stays: and one in use, or not counted');
   ok(holds(at['plus-circle']) && holds(at['chevron-down']) && says('plus-circle', 'it changed since the check') && says('chevron-down', 'it changed since the check'),
     'apply/unstamped never removed: an id for an unstamped icon, or for one the brand still builds, removes nothing');
+}
+
+/* ── what the record can't show, and what else names an icon (review of #5667) ──────────────────────────────── */
+// A fresh Prism3 icon under a name to retire, built and recorded by the executor; the last one is taken out first.
+const drop = (n: any): void => { const k = n?.parent?.children; const i = k?.indexOf(n) ?? -1; if (i >= 0) k.splice(i, 1); };
+const spare = iconPlans.map((p) => String(p.coord.name)).filter((v) => !names.has(v) && !w.icon(v));
+// The shim's file-wide search answers a set with a stand-in the executor instantiates from; Figma answers the live node, and
+// so does this, except while a premise is being built.
+const builderSearch = w.search.now;
+const liveSearch = (q: Criteria): Node[] => w.pages.flatMap((p) => p.findAllWithCriteria(q));
+w.search.now = liveSearch;
+const build = async (plans: AnatomyPlan[], opts?: { emitAsComponents: true }): Promise<{ misses: readonly string[] }> => {
+  w.search.now = builderSearch;
+  const made = await applyComponentPlan(plans, w.shim as never, opts);
+  builderSearch({ types: ['COMPONENT'] }); // gives each new component its `createInstance`
+  w.search.now = liveSearch;
+  return made;
+};
+let last: any = null;
+const subject = async (name = 'minus-filled'): Promise<any> => {
+  drop(last);
+  const v = spare.shift()!;
+  const made = await build(iconPlans.filter((p) => p.coord.name === v), { emitAsComponents: true });
+  if (made.misses.length) throw new Error(`premise: ${v}: ${made.misses[0]}`);
+  const c = w.icon(v);
+  c.name = `icon/${name}`;
+  c.getInstancesAsync = async () => w.uses(c);
+  return last = c;
+};
+const reasonFor = (c: any, chk: any): string => chk.retire?.kept.find((x: any) => x.name === c.name)?.why ?? (chk.retire?.offer.some((x: any) => x.id === c.id) ? 'offered' : 'not listed');
+/** The check's answer for `c`, then an update with `c` ticked whatever the check said: what a stale panel would send. */
+const both = async (c: any): Promise<{ check: string; u: any; kept: string | undefined }> => {
+  const chk = await check();
+  const u = await update(chk, [], [c.id]);
+  return { check: reasonFor(c, chk), u, kept: u.lines.find((l: string) => l.startsWith(`Kept ${c.name}: `))?.slice(`Kept ${c.name}: `.length, -1) };
+};
+const says2 = (b: { check: string; kept: string | undefined }): string => `check: ${b.check}; update: ${b.kept}`;
+const record = (c: any, edit: (b: any) => void): void => { const b = JSON.parse(c.getSharedPluginData(NS, BASELINE_KEY)); edit(b); c.setSharedPluginData(NS, BASELINE_KEY, JSON.stringify(b)); };
+{
+  const c = await subject();
+  const b = await both(c);
+  ok(b.check === 'offered' && !holds(c) && b.u.lines.includes('Removed 1 unused icon: icon/minus-filled.'), `premise: an untouched icon of this kind is offered and removed, so each arm below keeps it for its own reason (${b.check}; ${b.u.headline})`);
+}
+{
+  const c = await subject();
+  const vec = below(c).find((n) => n.type === 'VECTOR') as any;
+  record(c, (b) => { for (const k of Object.keys(b)) if (!['v', 'id', 'nodes'].includes(k)) delete b[k]; });
+  if (!vec) throw new Error('premise: the icon holds no vector');
+  vec.vectorPaths = [{ windingRule: 'NONZERO', data: 'M 0 0 L 9 9 Z' }];
+  const why = 'its record is too old to show whether it was redrawn';
+  const b = await both(c);
+  ok(holds(c) && b.check === why && b.kept === why, `record/no artwork: a redrawn icon whose record holds no artwork hash is kept (${says2(b)})`);
+}
+{
+  const c = await subject();
+  record(c, (b) => { delete b.reactions; });
+  Object.defineProperty(c, 'reactions', { configurable: true, get: () => [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }] });
+  const b = await both(c);
+  ok(holds(c) && b.kept === 'its record is too old to show whether it was redrawn', `record/no links: so is one given a prototype link its record can't speak to (${says2(b)})`);
+}
+{
+  const c = await subject();
+  c.setSharedPluginData(NS, 'description', '');
+  c.description = `${DEPRECATED_PREFIX}The team's own note.`;
+  const why = 'Prism3 has no record of writing its description';
+  const b = await both(c);
+  ok(holds(c) && b.check === why && b.kept === why, `record/no description: a description Prism3 has no record of writing keeps the icon (${says2(b)})`);
+  const d = await subject();
+  d.setSharedPluginData(NS, 'description', '');
+  d.description = `${DEPRECATED_PREFIX}${componentDescription(componentDefs.find((x) => x.id === 'icon')!)}`;
+  const e = await both(d);
+  ok(e.check === 'offered' && !holds(d), `record/our words: an unrecorded one in Prism3's own words doesn't (${e.check}; ${e.u.headline})`);
+}
+
+// Review S1: at the delete, every instance counts, not only a hand-placed one.
+{
+  const c = await subject();
+  const i = w.card(c, 'Row');
+  i.parent.type = 'INSTANCE';
+  const b = await both(c);
+  ok(b.check === 'offered' && holds(c) && b.kept === '1 instance still uses it (Row on Cards)', `apply/nested instance: an icon still drawn inside another instance is kept (${says2(b)})`);
+  drop(i.parent);
+}
+/** A component of the file's own, on Cards, holding these properties. */
+const holder = (name: string, props: Record<string, any>): any => {
+  const c = w.shim.createComponentFromNode(w.shim.createFrame());
+  c.name = name; w.cards.appendChild(c);
+  Object.defineProperty(c, 'componentPropertyDefinitions', { configurable: true, get: () => props });
+  return c;
+};
+{
+  const c = await subject();
+  const ours = holder('Prism3 part', {});
+  ours.setSharedPluginData(NS, STAMP_KEY, at.edit.getSharedPluginData(NS, STAMP_KEY));
+  const i = c.createInstance(); ours.appendChild(i); if (!i.parent) i.parent = ours;
+  const b = await both(c);
+  ok(b.check === 'offered' && holds(c) && b.kept === '1 instance still uses it (Prism3 part on Cards)', `apply/instance in ours: so is one still drawn in a Prism3 component this run didn't re-point (${says2(b)})`);
+  drop(ours);
+}
+
+// Review B3 (Q1 A): a property that names the icon, with no instance of it.
+const keyed = (c: any): any => { if (!c.key) throw new Error('premise: the icon has no key'); return { type: 'COMPONENT', key: c.key }; };
+for (const [arm, props, what] of [
+  ['property/default', (c: any) => ({ 'icon#1:1': { type: 'INSTANCE_SWAP', defaultValue: c.id, preferredValues: [] } }), 'starts on it'],
+  ['property/preferred', (c: any) => ({ 'icon#1:1': { type: 'INSTANCE_SWAP', defaultValue: 'N:other', preferredValues: [keyed(c)] } }), 'lists it as a preferred value'],
+  ['property/slot', (c: any) => ({ 'content#1:1': { type: 'SLOT', preferredValues: [keyed(c)] } }), 'offers it in a slot'],
+] as const) {
+  const c = await subject();
+  const h = holder('Team Card', props(c));
+  const b = await both(c);
+  const why = 'a component property names it (Team Card)';
+  ok(holds(c) && b.check === why && b.kept === why, `${arm}: a team's component that ${what} keeps the icon (${says2(b)})`);
+  drop(h);
+}
+{
+  const c = await subject();
+  const chk = await check();
+  let h: any = null;
+  c.getInstancesAsync = async () => { h = holder('Late Card', { 'icon#1:1': { type: 'INSTANCE_SWAP', defaultValue: c.id } }); return []; };
+  const u = await update(chk, [], [c.id]);
+  ok(!!h && holds(c) && u.lines.includes('Kept icon/minus-filled: a component property names it (Late Card).'), `property/late: a component made while the instances were counted still keeps it (${u.lines[0]})`);
+  drop(h);
+}
+{
+  const c = await subject();
+  const h = holder('Broken Card', {});
+  Object.defineProperty(h, 'componentPropertyDefinitions', { get: () => { throw new Error('in get_componentPropertyDefinitions: Component set has existing errors'); } });
+  const b = await both(c);
+  const why = 'component properties that may name it couldn’t be read (Broken Card)';
+  ok(holds(c) && b.check === why && b.kept === why, `property/unread: properties nobody can read keep it (${says2(b)})`);
+  drop(h);
+}
+
+// Prism3's own set, whose swap lists every icon in the file (#4164).
+const c1st = await subject();
+const tab = await build(tabPlans);
+const tabSet = w.pages.flatMap((p) => below(p)).find((n) => n.type === 'COMPONENT_SET' && n.name === TAB) as any;
+if (!tabSet) throw new Error(`premise: no ${TAB}: ${tab.misses[0]}`);
+const SWAP = '↳ swap leading icon';
+const swapKey = Object.keys(tabSet.componentPropertyDefinitions).find((k) => k.startsWith(`${SWAP}#`))!;
+const listed = (): string[] => (tabSet.componentPropertyDefinitions[swapKey].preferredValues ?? []).map((v: any) => v.key);
+const relist = (c: any): void => tabSet.editComponentProperty(swapKey, { preferredValues: [...listed().filter((k) => k !== c.key).map((key) => ({ type: 'COMPONENT', key })), keyed(c)] });
+{
+  const before = listed();
+  ok(before.includes(c1st.key) && before.length > 5, `premise: the build lists the icon in ${TAB}'s swap (${before.length} keys)`);
+  const b = await both(c1st);
+  ok(b.check === 'offered' && !holds(c1st) && b.u.ok, `lists/no use: Prism3's own list doesn't keep it (${b.check}; ${b.u.headline})`);
+  ok(j(listed()) === j(before.filter((k) => k !== c1st.key)), `lists/key dropped: and the removed icon leaves the list, every other one in place (${before.length} → ${listed().length})`);
+}
+{
+  const c = await subject(); relist(c);
+  const real = tabSet.editComponentProperty;
+  tabSet.editComponentProperty = () => { throw new Error('in editComponentProperty: refused'); };
+  const u = await update(await check(), [], [c.id]);
+  tabSet.editComponentProperty = real;
+  ok(!holds(c) && !u.ok && u.headline === '⚠ removed 1 unused icon' && u.lines.some((l: string) => l.startsWith(`${TAB} still lists a removed icon in its swap menu (`)), `lists/refused: a list the host won't change is a warning, beside what was removed (${u.headline}; ${u.lines[1]})`);
+  tabSet.editComponentProperty(swapKey, { preferredValues: listed().filter((k) => k !== c.key).map((key) => ({ type: 'COMPONENT', key })) });
+}
+{
+  const c = await subject();
+  const was = tabSet.componentPropertyDefinitions[swapKey].defaultValue;
+  tabSet.editComponentProperty(swapKey, { defaultValue: c.id });
+  const b = await both(c);
+  ok(b.check === 'offered' && holds(c) && b.kept === `a component property names it (${TAB})`, `property/ours starts on it: a Prism3 swap still starting on it after the update keeps it (${says2(b)})`);
+  tabSet.editComponentProperty(swapKey, { defaultValue: was });
+}
+const namesTab = `a component property names it (${TAB})`;
+{
+  const c = await subject();
+  const mine = tabSet.addComponentProperty('team icon', 'INSTANCE_SWAP', 'N:other');
+  tabSet.editComponentProperty(mine, { preferredValues: [keyed(c)] });
+  const b = await both(c);
+  ok(holds(c) && b.check === namesTab && b.kept === namesTab, `property/added to ours: a swap a designer added to a Prism3 set is theirs (${says2(b)})`);
+  tabSet.deleteComponentProperty(mine);
+}
+{
+  const c = await subject(); relist(c);
+  tabSet.setSharedPluginData(NS, UPDATES_OFF_KEY, 'designer');
+  const b = await both(c);
+  ok(holds(c) && b.check === namesTab && b.kept === namesTab && listed().includes(c.key), `property/updates off: a set handed to the designer counts as theirs, and its list isn't touched (${says2(b)})`);
+  tabSet.setSharedPluginData(NS, UPDATES_OFF_KEY, '');
+  // A Duplicate's members carry the records of the ones they were copied from.
+  const members = tabSet.children as any[];
+  const recs = members.map((m) => m.getSharedPluginData(NS, BASELINE_KEY));
+  members.forEach((m, i) => m.setSharedPluginData(NS, BASELINE_KEY, recs[i].replace(`"id":"${m.id}"`, `"id":"${m.id}-original"`)));
+  const d = await both(c);
+  ok(holds(c) && d.check === namesTab && d.kept === namesTab, `property/copy of ours: so does a duplicate of a Prism3 set (${says2(d)})`);
+  members.forEach((m, i) => m.setSharedPluginData(NS, BASELINE_KEY, recs[i]));
+}
+
+// Review S3: what was removed is said, whatever happens to the next icon.
+{
+  const a = await subject('eye-off-filled'); last = null;
+  const c = await subject(), z = c.name;
+  const chk = await check();
+  const real = c.getSharedPluginData.bind(c);
+  c.getSharedPluginData = (ns: string, k: string) => {
+    if (k === BASELINE_KEY && !c.removed) { drop(c); c.removed = true; Object.defineProperty(c, 'name', { configurable: true, get: () => { throw new Error(`in get_name: The node with id "${c.id}" does not exist`); } }); }
+    return real(ns, k);
+  };
+  const u = await update(chk, [], [c.id, a.id]);
+  ok(!holds(a) && u.headline === '✓ removed 1 unused icon' && u.lines.includes('Removed 1 unused icon: icon/eye-off-filled.') && u.lines.includes(`${z} was already deleted.`),
+    `partial/deleted meanwhile: an icon someone else deletes mid-run is named, and the next is still handled (${u.headline}; ${u.lines.slice(0, 2).join(' ')})`);
+  last = null;
+}
+{
+  const a = await subject();
+  const chk = await check();
+  // The search after the delete, for the swap lists, is the one that fails.
+  w.search.now = (q: Criteria) => { if (a.removed) throw new Error('in findAllWithCriteria: the host stopped'); return liveSearch(q); };
+  const u = await update(chk, [], [a.id]);
+  w.search.now = liveSearch;
+  ok(!holds(a) && !u.ok && u.headline === '✗ update failed' && u.lines.includes('Removed 1 unused icon: icon/minus-filled.'), `partial/run fails: a run that fails after a removal still names it (${u.headline}; ${u.lines.slice(0, 2).join(' ')})`);
+}
+
+// Review nits: three guards no arm held.
+{
+  const c = await subject();
+  const real = c.parent;
+  c.parent = { type: 'COMPONENT_SET', name: 'Team icons', parent: w.page };
+  const b = await both(c);
+  ok(holds(c) && b.check === 'not listed' && b.kept === 'it changed since the check', `guard/in a set: a variant of someone's set is never listed or removed (${says2(b)})`);
+  c.parent = real;
+}
+{
+  const c = await subject();
+  c.setSharedPluginData(NS, UPDATING_KEY, '[]');
+  const b = await both(c);
+  ok(holds(c) && b.check === 'edited by hand' && b.kept === 'edited by hand', `guard/part-way: an icon an update stopped inside is kept (${says2(b)})`);
+}
+{
+  // `FPO-default-icon` is what `placeholder` was called before #5123, and this brand's map replaces `placeholder`.
+  const c = await subject('FPO-default-icon');
+  const b = await both(c);
+  ok(b.check === 'offered' && !holds(c), `guard/old name: an icon still under a name from before a rename counts as the one it became (${b.check}; ${b.u.headline})`);
 }
 
 /* ── the panel alone can ask ───────────────────────────────────────────────────────────────────────────────── */

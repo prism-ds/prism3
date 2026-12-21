@@ -1849,7 +1849,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   const iconDuplicates = targets.filter((t) => t.def === ICON_SET_DEF).flatMap((t) => iconArtDuplicates(t.plans));
   if (iconDuplicates.length) out.iconDuplicates = iconDuplicates;
   // THE ICONS NOTHING BUILDS ANY MORE (#4100): read once for the file, whichever sets the targets name.
-  const offer = retire && icons.length ? await offerIcons(icons, retire, breathe) : null;
+  const offer = retire && icons.length ? await offerIcons(host.root, icons, retire, breathe) : null;
   if (offer) out.retire = offer;
   return out;
 };

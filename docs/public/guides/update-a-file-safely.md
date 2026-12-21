@@ -116,14 +116,15 @@ The setting is kept in the file, on the set, so it holds when the file is opened
 
 An icon Prism3 no longer builds for your brand stays in the file, marked deprecated, so nothing that uses it breaks. To remove the ones left unused, open **Updates** and check **Remove unused icons** in the **Queue** tab. The row lists every icon it can remove, and opens unchecked each time. Checking every row at once doesn't check it.
 
-The update saves a version and writes the sets first, so components point at the icons they draw now. Then it reads each listed icon again, and keeps any that: <!-- src: apps/plugin/src/icon-retire.ts@"/** THE DELETE, after every set".."return out;"#4748aaec -->
+The update saves a version and writes the sets first, so components point at the icons they draw now. Then it reads each listed icon again, and keeps any that: <!-- src: apps/plugin/src/icon-retire.ts@"/** THE DELETE, after every set".."if (keys.size) unlist"#ef895c72 -->
 
 - has an instance anywhere in this file, or whose instances couldn't be counted;
-- was edited by hand, in its drawing or its description;
+- is named by a component property, as its default or a preferred value, or might be, in a component whose properties couldn't be read. Prism3's own swap menus list every icon, so being listed there doesn't count, and a removed icon is taken off those lists;
+- was edited by hand, in its drawing or its description, or was built too early for its record to show an edit;
 - is published, because files that use the library may hold instances this file can't see;
-- has no record of how Prism3 built it, or is a copy of another icon. <!-- src: apps/plugin/src/icon-retire.ts@"export const RETIRE_COPY".."skipped:"#a06c82f3 -->
+- has no record of how Prism3 built it, or is a copy of another icon. <!-- src: apps/plugin/src/icon-retire.ts@"export const RETIRE_COPY".."skipped:"#2e115c34 -->
 
-The result names each icon removed, and each one kept with why. An icon Prism3 didn't build is never listed or removed, whatever its name. To bring a removed icon back, restore the version saved before the update.
+The result names each icon removed, and each one kept with why. An icon Prism3 didn't build is never listed or removed, whatever its name. To bring a removed icon back, restore the version saved before the update. That also undoes everything else the update did, and any change made since.
 
 ## Remove what the brand no longer uses
 

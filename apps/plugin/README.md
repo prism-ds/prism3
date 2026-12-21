@@ -350,9 +350,12 @@ designer's edit (owner Q on #3287).
 six #5123 retired, is kept by an update and marked deprecated. While the file holds any, the Queue lists **Remove unused
 icons**, which names each one and opens unticked every time; the master checkbox never ticks it. Ticked, the update saves
 its version, writes the sets, then reads each named icon again and removes it only if it carries Prism3's stamp and its own
-as-built record, was not edited by hand (its drawing or its description), is not published, and has no instance in the
-file. The instance count is the last thing read before the delete, and a count that fails keeps the icon. Every icon kept
-is named with why; one with no stamp is never listed. An agent's check returns the same offer as data
+as-built record, was not edited by hand (its drawing or its description), is not published, has no instance in the file and
+is named by no component property, as its default or a preferred value. A record too old to show a redraw, or a description
+with no record that is not Prism3's own words, keeps the icon. Prism3's own icon swaps list every icon (#4164), so those lists
+are no use: the removed icon's key is taken out of them. The instance count is the last thing awaited before the delete, the
+properties are read after it in the same turn, and a read that fails keeps the icon. Every icon kept is named with why; one
+with no stamp is never listed. An agent's check returns the same offer as data
 (`data.update.retire`) and can't ask for the delete. Code: `src/icon-retire.ts`; tests: `test-icon-retire.ts`.
 
 **The UI trigger for `file-setup`** is a step of Studio's Update file checklist, Set up file, shown on a file that is

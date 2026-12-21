@@ -77,7 +77,7 @@ import type { Cause } from './messages';
 import { cause, runCause, mergeCauses, CAUSE_WHAT } from './causes';
 import { andList } from '../../studio/src/state/update-scope';
 import { UPDATES_OFF_COPY, writeUpdatesOff, type UpdatesOff } from './updates-off';
-import { RETIRE_COPY, retiredLines, retireIcons, type IconsRetired } from './icon-retire';
+import { RETIRE_COPY, noneRetired, retiredLines, retireFaults, retireIcons, type IconsRetired } from './icon-retire';
 import { COVER_NAME, coverIsWork, coverLine, coverPageOnlyLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 
 /** #3392 — what a merge reads and writes on a member and its placed instances. */
@@ -1442,12 +1442,15 @@ export const applyUpdate = async (
   await settle(host, targets, preview, res, opts);
   // THE ICON DELETE LAST OF THE SETS' WORK (#4100), once every generated component points at the icon it draws now.
   if (retiring) {
-    res.icons = res.halted || res.outcomes.some((o) => o.stopped) ? { removed: [], kept: [], failed: [], skipped: true }
-      : await retireIcons(host.root, opts.choices!.retire!, opts.retireNames ?? new Set(), opts.breathe);
+    res.icons = noneRetired();
+    if (res.halted || res.outcomes.some((o) => o.stopped)) res.icons.skipped = true;
+    else await retireIcons(file.root, opts.choices!.retire!, opts.retireNames ?? new Set(), res.icons, opts.breathe);
   }
   await finishAbout(host, api, preview, res, opts.today);
   } catch (err) {
     res.failed = failureDetail(err);
+    // #4100: a run that threw before the icons' turn says none was removed.
+    if (retiring) res.icons ??= { ...noneRetired(), skipped: true };
   }
   return res;
 };
@@ -1691,7 +1694,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   // #4100 (DRAFT wording for the owner): the icons removed, and each one ticked that stayed, with why.
   const icons = r.icons;
   if (icons) lines.push(...retiredLines(icons));
-  if (icons?.failed.length) causes.push(cause('warn', null, CAUSE_WHAT.updated, icons.failed.map(RETIRE_COPY.failed)));
+  const iconFaults = retireFaults(icons);
+  if (iconFaults.length) causes.push(cause('warn', null, CAUSE_WHAT.updated, iconFaults));
   // #3170 Q3170.4 A (DRAFT wording): the stop the person asked for, and the sets it left as they were.
   if (r.halted) {
     lines.push(haltedLine(r.halted));
@@ -1762,10 +1766,10 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   }
   // #4954 review B2: a completed run with a set left to draw is not `ok`, as a run with a set to check is not (#3711):
   // its `⚠` headline reads as a warning, and the run goes on (`completed`).
-  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw && !notPlaced && !icons?.failed.length;
+  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw && !notPlaced && !iconFaults.length;
   // #5144: a table left unplaced is never a bare ✓: the mark turns ⚠ and the clause says how many.
   const unplacedClause = notPlaced ? ` · ${n(r.unplacedTables!.length, 'table')} not placed` : '';
-  const headMark = notPlaced || icons?.failed.length ? headline.replace(/^✓/u, '⚠') : headline;
+  const headMark = notPlaced || iconFaults.length ? headline.replace(/^✓/u, '⚠') : headline;
   // #4100: icons removed beside other work are never left out of the headline.
   const iconClause = icons?.removed.length && !headline.includes(RETIRE_COPY.head(icons.removed.length)) ? ` · ${RETIRE_COPY.head(icons.removed.length)}` : '';
   return { ok, completed, headline: `${headMark}${unplacedClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breakingClause(r.outcomes)}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written };

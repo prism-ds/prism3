@@ -12,9 +12,15 @@
  *   a name the plan has    never listed: the icon is current.
  *   a copy                 its as-built record names another node (Figma's Duplicate copies stamp and record).
  *   no as-built record     a hand edit could not be told from what Prism3 drew.
+ *   a record too old       it holds no hash of the artwork (before #3027) or of the prototype links, and the icon has
+ *                          some: a redraw could not be told. An update may stay silent there; a delete may not.
  *   edited by hand         its drawing differs from its record, or its description from the one Prism3 wrote.
+ *   an unrecorded note     a description with no record (before #4408) that is no text Prism3 writes today.
  *   published              or Figma would not say: files using the library hold instances this one cannot see.
  *   in use                 one instance anywhere in the file keeps it, and it is listed with where.
+ *   named by a property    a component property starts on it, or lists it as a preferred value (review Q1 A). Prism3's own
+ *                          icon swaps list every icon in the file (#4164), so those lists alone are no use: the removed
+ *                          icon's key is taken out of them instead (`unlist`). A property nobody can read counts as one.
  *   not counted            a count that failed is not a count of zero.
  *
  * ── TWO READS, AND THE SECOND DECIDES ────────────────────────────────────────────────────────────────────
@@ -22,19 +28,21 @@
  * The check runs before the update re-points the generated components, so an icon they still draw has instances then. It
  * offers an icon whose only instances sit in a Prism3 component or inside another instance, which the update may clear,
  * and keeps one a designer placed. The apply (`retireIcons`) runs after every set is written and reads each chosen icon
- * again, in full. THE COUNT IS THE LAST THING AWAITED: `remove()` follows it in the same turn, so no instance can arrive
- * between the count and the delete.
+ * again, in full. THE COUNT IS THE LAST THING AWAITED: the component properties are read after it, in one turn with
+ * `remove()`, so neither an instance nor a property naming the icon can arrive in between.
  *
  * Not executor code: `write-components.ts` does not import it, so it moves no `EXECUTOR_REVISION`.
  */
 import { COMPONENT_RENAMES } from '@prism3/engine';
-import { brandIconNames, effectiveIcons, type BrandIcons } from '@prism3/engine/components';
+import { brandIconNames, componentDefs, componentDescription, effectiveIcons, figmaAnatomyMembers, planSetProperties, standaloneComponentDescription, type BrandIcons } from '@prism3/engine/components';
 import { byWhy } from '../../studio/src/state/update-scope';
 import { failureDetail } from './apply-summary';
+import { SWAP_TARGET } from './build-deps';
 import { STAMP_SHAPE, UPDATING_KEY, baselineDiff, baselineOf, readBaseline, snapshotMember, upgradeRecord } from './member-baseline';
 import { NS } from './persist-figma';
 import { ownDescription } from './update-plan';
-import { STAMP_KEY, descriptionIsOurs } from './write-components';
+import { readUpdatesOff } from './updates-off';
+import { DESCRIPTION_KEY, STAMP_KEY, descriptionIsOurs } from './write-components';
 
 const PREFIX = 'icon/';
 const ICON_LEDGER = COMPONENT_RENAMES.filter((r) => r.def === 'icon');
@@ -51,8 +59,11 @@ export const retireNames = (icons: BrandIcons | undefined): Set<string> => {
   return new Set([...RETIRED_ICONS, ...Object.keys(now?.map ?? {})].filter((n) => !built.has(n)));
 };
 
+type PropDef = { type?: string; defaultValue?: unknown; preferredValues?: readonly { type: string; key: string }[] };
 type Live = {
-  id: string; name: string; type?: string; description?: string; parent?: Live | null;
+  id: string; name: string; key?: string; type?: string; description?: string; parent?: Live | null; children?: readonly Live[]; removed?: boolean;
+  componentPropertyDefinitions?: Record<string, PropDef>;
+  editComponentProperty?(key: string, edit: { preferredValues: { type: string; key: string }[] }): string;
   getSharedPluginData?(ns: string, k: string): string;
   getPublishStatusAsync?(): Promise<unknown>;
   getInstancesAsync?(): Promise<unknown>;
@@ -71,26 +82,43 @@ export const isRetired = (n: unknown, name: string, names: ReadonlySet<string>):
 export type IconKept = { name: string; why: string };
 /** What the check offers: the icons a ticked delete would act on, and the ones it would leave, each with why. */
 export type IconOffer = { offer: { id: string; name: string }[]; kept: IconKept[] };
-/** What the apply did. `failed`: the host refused these removals. `skipped`: the update stopped, so none was tried. */
-export type IconsRetired = { removed: string[]; kept: IconKept[]; failed: IconKept[]; skipped?: true };
+/** What the apply did. `failed`: the host refused these removals. `gone`: someone else deleted these while the update ran.
+ *  `listed`: the sets whose swap list still names a removed icon, each with why. `skipped`: the update stopped, so none was tried. */
+export type IconsRetired = { removed: string[]; kept: IconKept[]; failed: IconKept[]; gone: string[]; listed: IconKept[]; skipped?: true };
+export const noneRetired = (): IconsRetired => ({ removed: [], kept: [], failed: [], gone: [], listed: [] });
 
 const n = (k: number, one: string): string => `${k} ${one}${k === 1 ? '' : 's'}`;
+const some = (where: readonly string[]): string => `${where.slice(0, 2).join(', ')}${where.length > 2 ? `, and ${where.length - 2} more` : ''}`;
 /** DRAFT wording for the owner (#4100). */
 export const RETIRE_COPY = {
   copy: 'a copy of another icon',
   record: 'Prism3 has no record of how it was built',
+  early: 'its record is too old to show whether it was redrawn',
   edited: 'edited by hand',
+  note: 'Prism3 has no record of writing its description',
   published: 'published, so other files may use it',
   unknown: 'Figma didn’t say whether it is published',
   uncounted: 'its instances couldn’t be counted',
   changed: 'it changed since the check',
-  used: (k: number, where: readonly string[]): string => `${n(k, 'instance')} still ${k === 1 ? 'uses' : 'use'} it (${where.slice(0, 2).join(', ')}${where.length > 2 ? `, and ${where.length - 2} more` : ''})`,
+  unread: (detail: string): string => `it couldn’t be read (${detail})`,
+  named: (where: readonly string[]): string => `a component property names it (${some(where)})`,
+  unreadProps: (where: readonly string[]): string => `component properties that may name it couldn’t be read (${some(where)})`,
+  used: (k: number, where: readonly string[]): string => `${n(k, 'instance')} still ${k === 1 ? 'uses' : 'use'} it (${some(where)})`,
   keptLine: (x: { names: readonly string[]; why: string }): string => `Kept ${x.names.join(', ')}: ${x.why}.`,
   removed: (names: readonly string[]): string => `Removed ${n(names.length, 'unused icon')}: ${names.join(', ')}.`,
   failed: (x: IconKept): string => `${x.name} could not be removed (${x.why}).`,
+  gone: (name: string): string => `${name} was already deleted.`,
+  listed: (x: IconKept): string => `${x.name} still lists a removed icon in its swap menu (${x.why}).`,
   skipped: 'No icons were removed, because the update stopped first.',
   head: (k: number): string => (k ? `removed ${n(k, 'unused icon')}` : 'no icons removed'),
 } as const;
+
+/** The descriptions Prism3 writes on an icon today: its own brief, and the Icon def's. */
+const writtenByPrism3 = (name: string): string[] => {
+  const def = componentDefs.find((d) => d.id === 'icon')!;
+  const v = name.slice(PREFIX.length);
+  return [standaloneComponentDescription(def, PREFIX + (RENAMED.get(v) ?? v)), componentDescription(def)];
+};
 
 /** Why an icon stays whatever uses it, or `null`. Everything but the instance count. */
 const keepReason = async (c: Live): Promise<string | null> => {
@@ -98,11 +126,16 @@ const keepReason = async (c: Live): Promise<string | null> => {
   if (!rec?.id) return RETIRE_COPY.record;
   if (rec.id !== c.id) return RETIRE_COPY.copy;
   const snap = await snapshotMember(c);
-  const d = baselineDiff(upgradeRecord(rec, snap).record, baselineOf(snap));
+  const now = baselineOf(snap);
+  // The STORED record, before the upgrade below: a path it holds no artwork for is one `baselineDiff` stays silent on.
+  if (Object.keys(now.art ?? {}).some((p) => rec.art?.[p] === undefined) || (snap.reactions?.length && rec.reactions === undefined)) return RETIRE_COPY.early;
+  const d = baselineDiff(upgradeRecord(rec, snap).record, now);
   // A marker says an update stopped inside it, so its differences are not all the designer's: kept either way.
   if (d.changed.length + d.added.length + d.removed.length || c.getSharedPluginData?.(NS, UPDATING_KEY)) return RETIRE_COPY.edited;
   // The description under the deprecation marks, against the one Prism3 recorded.
-  if (!descriptionIsOurs({ description: ownDescription(String(c.description ?? '')), getSharedPluginData: (a, b) => c.getSharedPluginData?.(a, b) ?? '' })) return RETIRE_COPY.edited;
+  const text = ownDescription(String(c.description ?? ''));
+  if (!descriptionIsOurs({ description: text, getSharedPluginData: (a, b) => c.getSharedPluginData?.(a, b) ?? '' })) return RETIRE_COPY.edited;
+  if (text && !c.getSharedPluginData?.(NS, DESCRIPTION_KEY) && !writtenByPrism3(c.name).includes(text)) return RETIRE_COPY.note;
   let status: unknown;
   try { status = await c.getPublishStatusAsync?.(); } catch { status = undefined; }
   return status === 'UNPUBLISHED' ? null : status === 'CURRENT' || status === 'CHANGED' ? RETIRE_COPY.published : RETIRE_COPY.unknown;
@@ -122,19 +155,70 @@ const placesOf = (xs: readonly Live[]): string[] => [...new Set(xs.map((x) => {
 /** An instance the update cannot clear: not inside another instance, and in no component Prism3 built. */
 const placedByHand = (x: Live): boolean => !above(x).some((p) => p.type === 'INSTANCE' || (p.type === 'COMPONENT' && stamped(p)));
 
+/** Everything that can hold component properties: each set, and each component that is no set's variant. */
+const holdersIn = (root: Root): Live[] => (root.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }) as readonly Live[]).filter((h) => h.parent?.type !== 'COMPONENT_SET');
+/** Built by Prism3 and still its to update. A Duplicate's records name the nodes it was copied from, so it is the
+ *  designer's here, as a set whose updates are off is. */
+const prism3s = (h: Live): boolean => !readUpdatesOff(h) && (h.type === 'COMPONENT_SET' ? h.children ?? [] : [h]).some((m) => stamped(m) && readBaseline(m)?.id === m.id);
+const iconSwaps = new Map<string, boolean>();
+/** Whether Prism3's own plan for the set declares this property as an icon swap, whose list the build writes. A property a
+ *  designer added to the set is not in the plan. */
+const isIconSwap = (set: string, prop: string): boolean => {
+  const k = `${set}/${prop}`;
+  if (!iconSwaps.has(k)) {
+    const def = componentDefs.find((d) => d.id === set);
+    let hit = false;
+    if (def) for (const p of figmaAnatomyMembers(def, { swapTarget: SWAP_TARGET })) if (planSetProperties([p]).some((x) => x.type === 'INSTANCE_SWAP' && x.name === prop && x.preferIcons)) { hit = true; break; }
+    iconSwaps.set(k, hit);
+  }
+  return iconSwaps.get(k)!;
+};
+const ownSwap = (h: Live, key: string, d: PropDef): boolean => d.type === 'INSTANCE_SWAP' && isIconSwap(h.name, key.split('#')[0]) && prism3s(h);
+
+/** Why the file's component properties keep `c`, or `null`. `before`: the update has not run, so a Prism3 swap that starts
+ *  on it may yet be pointed elsewhere, as an instance in a Prism3 component may. */
+const namedBy = (c: Live, holders: readonly Live[], before: boolean): string | null => {
+  const by: string[] = [], unread: string[] = [];
+  for (const h of holders) {
+    try {
+      for (const [k, d] of Object.entries(h.componentPropertyDefinitions ?? {})) {
+        const starts = d.defaultValue === c.id;
+        if (!starts && !d.preferredValues?.some((v) => v.key === c.key)) continue;
+        if ((starts && !before) || !ownSwap(h, k, d)) { by.push(h.name); break; }
+      }
+    } catch { unread.push(h.name); }
+  }
+  return by.length ? RETIRE_COPY.named(by) : unread.length ? RETIRE_COPY.unreadProps(unread) : null;
+};
+/** Take the removed icons' keys out of Prism3's own swap lists, which the update wrote while the icons were still there. */
+const unlist = (root: Root, keys: ReadonlySet<string>, out: IconsRetired): void => {
+  for (const h of holdersIn(root)) {
+    try {
+      for (const [k, d] of Object.entries(h.componentPropertyDefinitions ?? {})) {
+        const list = d.preferredValues ?? [];
+        const left = list.filter((v) => !keys.has(v.key));
+        if (left.length < list.length && ownSwap(h, k, d)) h.editComponentProperty!(k, { preferredValues: left.map((v) => ({ type: v.type, key: v.key })) });
+      }
+    } catch (e) { out.listed.push({ name: h.name, why: failureDetail(e) }); }
+  }
+};
+
+const gone = (c: Live): boolean => { try { return !!c.removed; } catch { return true; } };
 const iconsIn = (root: Root): Live[] => (root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly Live[]).filter((c) => c.name.startsWith(PREFIX));
 
 /** THE CHECK: reads only, over the nodes the check's own search found under an icon's name (`isIconName`). `null` when
  *  none is one to retire. */
-export const offerIcons = async (icons: readonly unknown[], names: ReadonlySet<string>, breathe?: () => Promise<void>): Promise<IconOffer | null> => {
+export const offerIcons = async (root: Root, icons: readonly unknown[], names: ReadonlySet<string>, breathe?: () => Promise<void>): Promise<IconOffer | null> => {
   const out: IconOffer = { offer: [], kept: [] };
+  // Searched only once an icon has passed every other test: most files never ask.
+  let holders: Live[] | undefined;
   for (const c of icons as readonly Live[]) {
     if (c.type !== 'COMPONENT' || !isRetired(c, c.name, names)) continue;
     let why = await keepReason(c);
     if (!why) {
       const uses = await instancesOf(c);
       const hand = uses?.filter(placedByHand) ?? [];
-      why = !uses ? RETIRE_COPY.uncounted : hand.length ? RETIRE_COPY.used(hand.length, placesOf(hand)) : null;
+      why = !uses ? RETIRE_COPY.uncounted : hand.length ? RETIRE_COPY.used(hand.length, placesOf(hand)) : namedBy(c, holders ??= holdersIn(root), true);
     }
     if (why) out.kept.push({ name: c.name, why }); else out.offer.push({ id: c.id, name: c.name });
     await breathe?.();
@@ -142,26 +226,41 @@ export const offerIcons = async (icons: readonly unknown[], names: ReadonlySet<s
   return out.offer.length + out.kept.length ? out : null;
 };
 
-/** THE DELETE, after every set is written: each icon in `ids`, read again in full, removed only if nothing keeps it. */
-export const retireIcons = async (root: Root, ids: readonly string[], names: ReadonlySet<string>, breathe?: () => Promise<void>): Promise<IconsRetired> => {
-  const out: IconsRetired = { removed: [], kept: [], failed: [] };
-  const live = new Map(iconsIn(root).map((c) => [c.id, c] as const));
+/** THE DELETE, after every set is written: each icon in `ids`, read again in full, removed only if nothing keeps it. `out` is
+ *  the caller's, filled as it goes, so a run that throws part-way still says what it removed. `root` is the FILE's root, never the
+ *  run's kept search: a component made while the update ran counts. */
+export const retireIcons = async (root: Root, ids: readonly string[], names: ReadonlySet<string>, out: IconsRetired, breathe?: () => Promise<void>): Promise<void> => {
+  const live = new Map(iconsIn(root).map((c) => [c.id, [c, c.name]] as const));
+  const keys = new Set<string>();
   for (const id of new Set(ids)) {
-    const c = live.get(id);
-    const name = c?.name ?? 'An icon';
-    if (!c || !isRetired(c, name, names)) { out.kept.push({ name, why: RETIRE_COPY.changed }); continue; }
-    const why = await keepReason(c);
-    if (why) { out.kept.push({ name, why }); continue; }
-    await breathe?.();
-    const uses = await instancesOf(c);
-    // Nothing is awaited from here to `remove()`.
-    if (!uses) out.kept.push({ name, why: RETIRE_COPY.uncounted });
-    else if (uses.length) out.kept.push({ name, why: RETIRE_COPY.used(uses.length, placesOf(uses)) });
-    else try { c.remove(); out.removed.push(name); } catch (e) { out.failed.push({ name, why: failureDetail(e) }); }
+    const [c, name] = live.get(id) ?? [undefined, 'An icon'];
+    try {
+      if (!c || (!gone(c) && !isRetired(c, c.name, names))) { out.kept.push({ name, why: RETIRE_COPY.changed }); continue; }
+      let why = await keepReason(c);
+      if (!why) {
+        await breathe?.();
+        const uses = await instancesOf(c);
+        // Nothing is awaited from here to `remove()`.
+        why = !uses ? RETIRE_COPY.uncounted : uses.length ? RETIRE_COPY.used(uses.length, placesOf(uses)) : namedBy(c, holdersIn(root), false);
+      }
+      if (gone(c)) out.gone.push(name);
+      else if (why) out.kept.push({ name, why });
+      else {
+        const key = c.key;
+        try { c.remove(); } catch (e) { out.failed.push({ name, why: failureDetail(e) }); continue; }
+        out.removed.push(name);
+        if (key) keys.add(key);
+      }
+    } catch (e) {
+      // One icon that cannot be read never hides what became of the others.
+      if (c && gone(c)) out.gone.push(name); else out.kept.push({ name, why: RETIRE_COPY.unread(failureDetail(e)) });
+    }
   }
-  return out;
+  if (keys.size) unlist(root, keys, out);
 };
 
 /** What the run says of it, for the verdict's lines. */
 export const retiredLines = (r: IconsRetired): string[] => r.skipped ? [RETIRE_COPY.skipped]
-  : [...(r.removed.length ? [RETIRE_COPY.removed(r.removed)] : []), ...byWhy(r.kept).map(RETIRE_COPY.keptLine), ...r.failed.map(RETIRE_COPY.failed)];
+  : [...(r.removed.length ? [RETIRE_COPY.removed(r.removed)] : []), ...byWhy(r.kept).map(RETIRE_COPY.keptLine), ...r.gone.map(RETIRE_COPY.gone), ...retireFaults(r)];
+/** The lines that make the result a warning: a removal the host refused, and a swap list it would not let go of. */
+export const retireFaults = (r: IconsRetired | undefined): string[] => r ? [...r.failed.map(RETIRE_COPY.failed), ...r.listed.map(RETIRE_COPY.listed)] : [];
