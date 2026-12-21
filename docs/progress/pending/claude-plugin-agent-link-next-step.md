@@ -9,3 +9,5 @@ Four messages the plugin's agent link gave an agent named no next step, or passe
 Every new string is DRAFT until the owner approves it. Tests: `test-agent-link.ts` gains the arms "handler-threw names what stopped", "inbox-error names the next step" and "no-host", and three run-code assertions that matched the raw text exactly now match its `Detail:` tail.
 
 No contract name, `CONTRACT_VERSION`, tool signature or `EXECUTOR_REVISION` moves; `lint-executor-revision` and `lint-executor-reach` confirm. One sibling message, `this plugin build gives the context command no facts`, is left as it was (outside the four rows #5320 names).
+
+Review fix (Q5320.1, option B): the "stopped before it finished" sentence now applies only to a throw whose cause is unknown. The no-host throw, a `GuardBreach` (the #5316 wording) and a `run-code` parse error carry a `KnownThrow` marker and reach the agent unprefixed, still coded `handler-threw`. Easy to revert: drop the `KnownThrow` arm in the dispatcher's catch.
