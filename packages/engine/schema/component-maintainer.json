@@ -6650,7 +6650,7 @@
         ],
         "unverified": [
           "That a live host keeps `layoutWrap: WRAP` together with BASELINE alignment on the body row, and wraps the link under the hugging body text at a narrow width (#3225). The shim reads both fields back; it does not model the second line.",
-          "That a boolean can toggle a native slot's visibility on a live host (`rich body`), and that Update's property rename carries the SLOT property from richBody to body content in place (#3225, #5577).",
+          "That a boolean can toggle a native slot's visibility on a live host (`rich body`), and that Update's property rename carries the SLOT property from richBody to ↳ body content in place, with the layer keeping the plain name (#3225, #5577).",
           "That a placed banner with a host narrower than its built width keeps the body inside the banner: the body text hugs at a max width frozen at the built width, as every hugging text does (#1762).",
           "That the native slot keeps a designer's body content across a tone or edge switch, as it does across the accordion's expansion switch.",
           "Whether the nested buttons' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466)."

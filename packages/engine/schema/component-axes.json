@@ -154,11 +154,11 @@
     "properties": {
       "actions": "BOOLEAN",
       "body": "BOOLEAN",
-      "body content": "SLOT",
       "close": "BOOLEAN",
       "icon": "BOOLEAN",
       "rich body": "BOOLEAN",
       "title": "BOOLEAN",
+      "↳ body content": "SLOT",
       "↳ body text": "TEXT",
       "↳ link": "BOOLEAN",
       "↳ title text": "TEXT"

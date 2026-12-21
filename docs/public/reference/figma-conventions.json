@@ -4305,7 +4305,7 @@
     ]
   },
   "nativeSlots": {
-    "rule": "A native slot is a region a designer fills in place on an instance. The set has one SLOT property named for the part. Its default content is a placeholder, and text inside it is literal: Figma accepts no component property on a slot sublayer. Settings left out take Figma's defaults: no child limit, any content, default content shown.",
+    "rule": "A native slot is a region a designer fills in place on an instance. The set has one SLOT property named for the part, with a leading ↳ where a switch shows the slot; the layer keeps the plain name. Its default content is a placeholder, and text inside it is literal: Figma accepts no component property on a slot sublayer. Settings left out take Figma's defaults: no child limit, any content, default content shown.",
     "source": "packages/engine/component-schema.ts#contentSlot?: true",
     "slots": [
       {
@@ -4420,7 +4420,7 @@
       },
       {
         "component": "banner",
-        "property": "body content"
+        "property": "↳ body content"
       },
       {
         "component": "code-input",

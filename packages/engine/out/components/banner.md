@@ -390,7 +390,7 @@ Keyed by `tone`, `edge`.
 | `actions` | boolean | `false` |
 | `close` | boolean | `false` |
 | `rich body` | boolean | `false` |
-| `body content` | slot | — |
+| `↳ body content` | slot | — |
 
 ---
 
