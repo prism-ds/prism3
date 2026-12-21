@@ -1,7 +1,7 @@
 /** Prism3 engine — a component's right-to-left Figma plan, made from its left-to-right one (#5510 step 2).
  *
  *  PURE — no `node:*`, no I/O. INTERNAL: no entry (`index*.ts`) exports it and no executor reads it yet, so it adds
- *  nothing to a bundle. The right-to-left file that will use it is a later step of #5510.
+ *  nothing to a bundle. What will use it is a later step of #5510.
  *
  *  THE CONTRACT DRIVES IT. What moves is what each part's `mirror` field says (`component-schema.ts`) and nothing else:
  *  a row that states nothing is left as drawn, never guessed at. The parts whose silence leaves a member wrong are listed
@@ -14,9 +14,10 @@
  *    - `per-glyph`  the same, when the glyph is in `RTL_MIRRORED_GLYPHS`.
  *    - `never`, or absent: as drawn.
  *
- *  A NESTED INSTANCE IS NOT TOUCHED, whatever its `mirror`: the right-to-left file holds its own copy of every component
- *  under its left-to-right name, so `icon/chevron-right` there is already the mirrored drawing. Its name says what it
- *  means, not which way it points, which is what code does.
+ *  A NESTED INSTANCE IS NOT TOUCHED, whatever its `mirror`: it keeps its left-to-right name, and a glyph is redrawn
+ *  under its own. The right-to-left sets live in the core library under an `rtl/` prefix (#5510, owner decision
+ *  2026-12-21), so pointing a nested instance at its `rtl/` set, and finding the mirrored icons names of their own, is
+ *  a later step's job. This one reads and writes part names only.
  */
 import type { AnatomyPlan, FigmaNodePlan } from './anatomy-figma';
 import { figmaAnatomySet } from './anatomy-figma';
@@ -144,7 +145,7 @@ export const mirrorPlan = (def: ComponentDef, plan: RtlPlan): RtlPlan => {
 /**
  * The right-to-left sets of `defs`, by def id: each def's members at `RTL_STATES`, or every member where it has no state
  * axis, mirrored. ONE EXCEPTION TO THE CUT: a state another def in the list nests is kept on the set it nests, because
- * the right-to-left file holds its own copy of everything and the instance has nothing to be made from otherwise
+ * the instance has no right-to-left member to be made from otherwise
  * (Slider's value inputs are Text fields at `filled`). The whole state is kept, so the grid stays full.
  */
 export const rtlAnatomySets = (defs: readonly ComponentDef[]): Map<string, RtlPlan[]> => {

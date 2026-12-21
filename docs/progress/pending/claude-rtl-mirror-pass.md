@@ -4,7 +4,7 @@
 
 **The contract drives it, and nothing is guessed.** The spike (#5511) reversed every horizontal row unless a part said `never`. This pass reverses only what says `reverses`, so a silent part stays as drawn. That showed 29 parts in 19 defs that sit at a start or an end and state nothing (Tooltip's row, Checkbox row's content, Search field's control), which #4005's gate could not see because it passes a def once any of it speaks. They are filed as #5657 and pinned by name in `RTL_UNSTATED` in `test.ts`; filling a field means deleting its line.
 
-**Nested instances are left alone.** The right-to-left file holds its own copy of every component, so `icon/chevron-right` there is already the mirrored drawing. Mirroring the instance as well would turn it back.
+**Nested instances keep their left-to-right names.** The pass was written for a separate right-to-left file with its own copy of everything. The owner has since put the sets in the core library under `rtl/` (#5510, 2026-12-21). The mirroring is the same either way, but a later step has to point nested instances at the `rtl/` sets and give the mirrored icons names of their own, because core already uses theirs.
 
 **The state cut has one exception.** Cutting every set to default and disabled left Slider's value inputs with nothing to be made from: they are Text fields at `filled`. `rtlAnatomySets` takes the whole list of defs and keeps a state another def in the list nests, so Text field keeps `filled` when Slider is built with it, and only then.
 

@@ -780,7 +780,7 @@
     },
     "toast": {
       "members": 2,
-      "sha256": "3b8fed38c88a82607acf2ef212869d3549b0f9309eb5dd4e69565cfdcb408cf9",
+      "sha256": "00d4ab2a59b409cc96f2c19bb87a36ea7f9e549b4a085e82ad51d816c58b7f01",
       "properties": [
         "action:BOOLEAN",
         "close:BOOLEAN",
@@ -890,7 +890,7 @@
     },
     "banner": {
       "members": 10,
-      "sha256": "d0f5ae8bc26a3988e069bd502859725e0561fc5dd786c5b2fc833042b27865b4",
+      "sha256": "3c3202945b87a9b8eefe8f27dd014b80884c49c2fe74e9acf742c63e6e9c8cb1",
       "properties": [
         "actions:BOOLEAN",
         "body:BOOLEAN",
@@ -906,12 +906,12 @@
     },
     "_slider-thumb": {
       "members": 15,
-      "sha256": "eed6ba9f8bf3a027b452fe4060f7ab711d1db43f129b316a241639fd47b89efc",
+      "sha256": "dd2413aff388dce3b7790adaf181d17179907509935bb2243be48224dc01c9c3",
       "properties": []
     },
     "slider": {
       "members": 120,
-      "sha256": "35b867bb9c30d5871e9376eb84d14a476f62375de865f4d5daabb2db69c1ee93",
+      "sha256": "8d5ebe2e020218049490bbd1a9fca886899ac6d960c5cefce29d6a51a48c036e",
       "properties": [
         "inputs:BOOLEAN",
         "message:BOOLEAN",
@@ -982,7 +982,7 @@
     },
     "step-item": {
       "members": 16,
-      "sha256": "5d3d6ce6e9dc2ee79ddc2a1aa565844ece90880575d55132863c3dfb9b41501f",
+      "sha256": "a9a77a5694b41224a295f5f56a542b5ea172b040017338a2930693bd587b9708",
       "properties": [
         "connector:BOOLEAN",
         "label:TEXT",
