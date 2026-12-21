@@ -3952,7 +3952,11 @@ export const planSetProperties = (plans: AnatomyPlan[]): FigmaPropertyPlan[] => 
   const leadsAlone = (p: FigmaPropertyPlan): boolean => p.type === 'TEXT' && kids(p.name).length === 0;
   for (const r of roots) if (leadsAlone(r)) emit(r);
   for (const r of roots) if (kids(r.name).length > 0) emit(r);
-  for (const r of roots) if (!leadsAlone(r) && kids(r.name).length === 0) emit(r);
+  // A switch that shows a native SLOT is the last of them (#5577), so the slot, which Figma lists last, sits under it.
+  const slotSwitches = new Set(plans.flatMap((p) => slotNodes(p.root)).map((n) => n.visibleProp));
+  const rest = roots.filter((r) => !leadsAlone(r) && kids(r.name).length === 0);
+  for (const r of rest) if (!slotSwitches.has(r.name)) emit(r);
+  for (const r of rest) if (slotSwitches.has(r.name)) emit(r);
   // Slots last: Figma places a slot's property where its node creates it, so the order here is the read-back's.
   for (const p of all) if (p.type === 'SLOT') grouped.push(p);
   return grouped;

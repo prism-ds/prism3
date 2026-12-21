@@ -8956,7 +8956,7 @@ arm: {
       const tone = /tone=(\w+)/.exec(name)?.[1] ?? '';
       const width = /edge=([\w-]+)/.exec(name)?.[1] ?? '';
       const MAX: Record<string, number> = tone === 'neutral' ? { contained: 448, 'full-bleed': 928 } : { contained: 412, 'full-bleed': 892 };
-      const row = find(m.root, 'bodyRow'), text = find(m.root, 'bodyText'), link = find(m.root, 'link'), rich = find(m.root, 'richBody');
+      const row = find(m.root, 'bodyRow'), text = find(m.root, 'bodyText'), link = find(m.root, 'link'), rich = find(m.root, 'body content');
       if (row?.layoutWrap !== 'WRAP' || row?.counterAxisAlignItems !== 'BASELINE' || row?.layoutMode !== 'HORIZONTAL' || row?.visible === false || row?.visibleProp !== 'body')
         bodyWrong.push(`${name} body row ${row?.layoutMode}/${row?.layoutWrap}/${row?.counterAxisAlignItems}/${row?.visibleProp}/${row?.visible}`);
       if (JSON.stringify((row?.children ?? []).map((c: any) => c.name)) !== JSON.stringify(['bodyText', 'link'])) bodyWrong.push(`${name} body row holds ${(row?.children ?? []).map((c: any) => c.name).join('+')}`);
@@ -22672,7 +22672,7 @@ arm: {
       // it would map the readout to the starting value. One `notes.projection` entry must say the keying is not a prop mapping. The
       // phrases are literals here, never read off the def.
       const keyNote = (sliderDef.notes?.projection ?? []).filter((e) => /range text/.test(e) && /defaultValue/.test(e) && /not a prop mapping/.test(e) && /Code Connect/.test(e));
-      ok(sliderDef.figmaProperties?.texts?.defaultValue?.figmaName === 'range text' && keyNote.length === 1,
+      ok(sliderDef.figmaProperties?.texts?.defaultValue?.figmaName === '↳ range text' && keyNote.length === 1,
         `#2967 slider: range text is keyed to defaultValue, and one notes.projection entry says the keying is mechanical, not a prop mapping, for a Code Connect projection (${keyNote.length} entries)`);
       const msOff = sMembers.flatMap((m) => {
         const ms = findIn(m.root, 'milestones');
@@ -25515,13 +25515,13 @@ arm: {
       `#1338 field-label projects 24 members — the boolean toggles a part in place and does not multiply the grid (got ${set.length})`);
 
     // (4) planSetProperties declares `required` as a BOOLEAN defaulting FALSE (the built visibility, #1699),
-    //     beside its `required marker` TEXT sibling (one prop, two Figma properties on one node).
+    //     beside its `↳ required text` TEXT sibling (one prop, two Figma properties on one node).
     const props = planSetProperties(set);
     const req = props.find((p) => p.name === 'required');
     ok(!!req && req.type === 'BOOLEAN' && req.default === false,
       `#1338 planSetProperties declares 'required' as a BOOLEAN defaulting false (the built visibility, #1699) — got ${JSON.stringify(req)}`);
-    ok(props.some((p) => p.name === '↳ required marker' && p.type === 'TEXT' && p.default === '*'),
-      '#1338 the marker TEXT projects as `↳ required marker` (#5476) defaulting `*` (Prism 2\'s `_Form label` required content)');
+    ok(props.some((p) => p.name === '↳ required text' && p.type === 'TEXT' && p.default === '*'),
+      '#1338 the marker TEXT projects as `↳ required text` (#5577) defaulting `*` (Prism 2\'s `_Form label` required content)');
 
     // (5) BEHAVIOR MUTATION (docs/34) — the boolean is what keeps the marker present. Drop it and the
     //     (optional) marker is DROPPED at every member (present() returns !optional), flipping (2) BY NAME.
@@ -44323,8 +44323,9 @@ arm: {
   // Banner's own entries, typed from the decision.
   const bnText = slotTextMigrationOf('banner');
   ok(!!bnText && bnText.slot === 'body' && bnText.text === 'placeholder' && bnText.property === '↳ body text' && bnText.show === 'rich body' && bnText.hide === 'body' && bnText.issue === 3225
-    && partRenames('banner').get('body') === 'richBody' && renameProperty('banner', 'body') === 'richBody',
-    `#3225 COMPONENT_RENAMES: Banner's slot text moves into ↳ body text (#5476) (rich body shows the slot, body hides the sentence), and the slot layer and its SLOT property are renamed body to richBody in place (${JSON.stringify(bnText)})`);
+    && partRenames('banner').get('body') === 'body content' && partRenames('banner').get('richBody') === 'body content'
+    && renameProperty('banner', 'body') === 'body content' && renameProperty('banner', 'richBody') === 'body content',
+    `#3225 COMPONENT_RENAMES: Banner's slot text moves into ↳ body text (#5476) (rich body shows the slot, body hides the sentence), and the slot layer and its SLOT property are renamed to body content in place, from body and from richBody (#5577) (${JSON.stringify(bnText)})`);
 }
 
 // #3225 — THE SCHEMA'S NEW LAYOUT FIELDS, refused where they mean nothing (owner Q-BN4.1 A). A wrapping row, and a text
@@ -46600,7 +46601,7 @@ arm: {
     const exp = { h: `size/${RUNG[size]}/height`, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', gap: 'space/050',
       fill: wash, stroke: undefined, kids: prev ? (labeled ? ['previousGlyph', 'previousText'] : ['previousGlyph']) : (labeled ? ['nextText', 'nextGlyph'] : ['nextGlyph']), ring: c.state === 'focus-visible',
       chev: ['NESTED_INSTANCE', `icon/chevron-${prev ? 'left' : 'right'}`, `icon/size/${GLYPH[size]}`, `icon/size/${GLYPH[size]}`, icon],
-      word: labeled ? [prev ? 'Previous' : 'Next', prev ? 'previous label' : 'next label', `label/${RUNG[size]}/default`, ink] : undefined };
+      word: labeled ? [prev ? 'Previous' : 'Next', prev ? '↳ previous label' : '↳ next label', `label/${RUNG[size]}/default`, ink] : undefined };
     if (JSON.stringify(got) !== JSON.stringify(exp)) stepOff.push(`${planComponentName(m)}: ${JSON.stringify(got)} (want ${JSON.stringify(exp)})`);
   }
   ok(stepCells.length === 60 && stepOff.length === 0,

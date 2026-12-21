@@ -648,7 +648,7 @@ Keyed by `status`, `state`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `placeholder` | text | `Placeholder` |
-| `value` | text | `1234 5678 9012 3456` |
+| `entered text` | text | `1234 5678 9012 3456` |
 | `leading icon` | boolean | `false` |
 | `↳ swap leading icon` | instance swap | — |
 | `card mark` | boolean | `true` |

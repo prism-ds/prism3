@@ -721,8 +721,8 @@ Keyed by `type`, `header`, `state`.
 
 | Property | Type | Default |
 | --- | --- | --- |
-| `value text` | text | `50` |
-| `range text` | text | `30 – 70` |
+| `↳ value text` | text | `50` |
+| `↳ range text` | text | `30 – 70` |
 | `milestones` | boolean | `false` |
 | `↳ min label` | text | `0` |
 | `↳ milestone` | text | `50` |

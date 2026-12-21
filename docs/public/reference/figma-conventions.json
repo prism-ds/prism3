@@ -1519,7 +1519,7 @@
             "type": "BOOLEAN"
           },
           {
-            "name": "↳ required marker",
+            "name": "↳ required text",
             "type": "TEXT"
           }
         ],
@@ -1597,7 +1597,7 @@
             "type": "TEXT"
           },
           {
-            "name": "value",
+            "name": "entered text",
             "type": "TEXT"
           },
           {
@@ -1688,11 +1688,11 @@
             "type": "TEXT"
           },
           {
-            "name": "value",
+            "name": "entered text",
             "type": "TEXT"
           },
           {
-            "name": "count",
+            "name": "↳ count",
             "type": "TEXT"
           },
           {
@@ -3014,7 +3014,7 @@
             "type": "TEXT"
           },
           {
-            "name": "value",
+            "name": "entered text",
             "type": "TEXT"
           },
           {
@@ -3283,11 +3283,11 @@
             "type": "TEXT"
           },
           {
-            "name": "previous label",
+            "name": "↳ previous label",
             "type": "TEXT"
           },
           {
-            "name": "next label",
+            "name": "↳ next label",
             "type": "TEXT"
           }
         ],
@@ -3446,7 +3446,7 @@
             "type": "TEXT"
           },
           {
-            "name": "value",
+            "name": "entered text",
             "type": "TEXT"
           },
           {
@@ -3532,7 +3532,7 @@
             "type": "TEXT"
           },
           {
-            "name": "value",
+            "name": "entered text",
             "type": "TEXT"
           },
           {
@@ -3622,15 +3622,15 @@
             "type": "BOOLEAN"
           },
           {
-            "name": "rich body",
-            "type": "BOOLEAN"
-          },
-          {
             "name": "actions",
             "type": "BOOLEAN"
           },
           {
             "name": "close",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "rich body",
             "type": "BOOLEAN"
           }
         ],
@@ -3714,11 +3714,11 @@
         ],
         "properties": [
           {
-            "name": "value text",
+            "name": "↳ value text",
             "type": "TEXT"
           },
           {
-            "name": "range text",
+            "name": "↳ range text",
             "type": "TEXT"
           },
           {
@@ -4420,7 +4420,7 @@
       },
       {
         "component": "banner",
-        "property": "richBody"
+        "property": "body content"
       },
       {
         "component": "code-input",

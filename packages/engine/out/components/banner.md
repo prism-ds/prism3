@@ -27,7 +27,7 @@ Shown on the default member: tone `info`, edge `contained`.
 6. **Body row** (optional) — The body sentence, and the link after its last word. When the line has no room for the link, it moves under the text.
 7. **Body text** — The body: what happened and what to do next. It wraps at the width of the banner's content.
 8. **Link** (optional) — The inline link: a Link, inline, default weight, medium, after the body's last word. Off by default, and never shown with the action.
-9. **Rich body** (optional) — The rich body: an empty slot for content a sentence cannot hold, such as a short list. Off by default; turn the body off when it is on.
+9. **Body content** (optional) — The rich body: an empty slot for content a sentence cannot hold, such as a short list. Off by default; turn the body off when it is on.
 10. **Actions** (optional) — The action's row under the body, so the space above it hides with it. Off by default.
 11. **Action** — The one action, a small text button; a banner holds one action at most.
 12. **Close** (optional) — The close button, a bare close icon with no edge or fill, as on a dialog; off by default.
@@ -141,7 +141,7 @@ Generated from the plan that builds the design-file component: 10 members. Value
 | `container/content/bodyRow` | frame | every member |
 | `container/content/bodyRow/bodyText` | text | every member |
 | `container/content/bodyRow/link` | instance | every member |
-| `container/content/richBody` | slot | every member |
+| `container/content/body content` | slot | every member |
 | `container/content/actions` | frame | every member |
 | `container/content/actions/action` | instance | every member |
 | `container/close` | instance | every member |
@@ -375,7 +375,7 @@ Keyed by `tone`, `edge`.
 
 - `container/toneGlyph` holds `icon/status-info-solid`, `icon/status-success-solid`, `icon/status-warning-solid`, `icon/status-danger-solid`, by member; it is not a swap
 - `container/content/bodyRow/link` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`
-- `container/content/richBody` is a slot
+- `container/content/body content` is a slot
 - `container/content/actions/action` nests `button` at `appearance=text, size=small, surface=default, inset=default, state=rest, leading icon=false, trailing icon=false`
 - `container/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=default, state=rest`
 
@@ -387,10 +387,10 @@ Keyed by `tone`, `edge`.
 | `↳ body text` | text | `Body text. Say what happened and what to do next.` |
 | `↳ link` | boolean | `false` |
 | `icon` | boolean | `true` |
-| `rich body` | boolean | `false` |
 | `actions` | boolean | `false` |
 | `close` | boolean | `false` |
-| `richBody` | slot | — |
+| `rich body` | boolean | `false` |
+| `body content` | slot | — |
 
 ---
 
