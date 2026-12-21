@@ -494,27 +494,40 @@ def does not already state: `kind` (`text`, `richText`, `url`, `number`, `media`
   `NOT_YET_MODELED` in `packages/engine/test.ts`, a list that only shrinks. A new def is modeled, not listed.
 - `max` is advisory, checked only against the Figma placeholder, and a single icon slot is not content.
 
-### Text never truncates unless the full text is reachable (#1758)
+### Text wraps; it is cut off only where the full text is still available (#1758)
 
-A def's text wraps. It is cut off, with an ellipsis or otherwise, only where every user can still reach the full text
-(owner direction on #1757). Each rule below carries its reason.
+"Wrap by default" is a **Prism3 rule, stricter than WCAG** (owner direction on #1757, restated 2026-12-21). WCAG does
+not forbid cut-off text: it accepts it when the full text is available on focus or activation, or on a linked page,
+and something shows that more exists (1.4.4 Resize Text, 1.4.12 Text Spacing). A def's text wraps. An exception is
+cut off, with an ellipsis or otherwise, only where it meets that WCAG condition, and says how. Shipped defs do not
+truncate or clamp (owner decision D3, 2026-12-21); the current breadcrumb's label is the one current exception, and it
+goes away with the B1 change. Each rule below carries its reason.
 
 - **Wrap by default.** Wrapped text stays whole at every size and needs no second control to read it. Describe the
   wrap in the text part's note and in `codeOnly`, as Tag, Select and Button do.
-- **"Reachable" means keyboard, touch, screen reader and 200% text zoom, all four.** WCAG 1.4.4 Resize Text asks for
-  text that still works at 200%, and 1.4.10 Reflow asks for no sideways scroll at 320 CSS px; at 200% a truncated
-  label can show a couple of characters.
-- **A `title` attribute does not qualify.** It does not open from the keyboard or on touch, so two of the four
-  groups never see the text.
-- **A tooltip qualifies only if it is focusable and dismissable.** 1.4.13 Content on Hover or Focus asks that it can
-  be reached by focus, closed without moving the pointer, and kept open while hovered; a hover-only tooltip fails
-  keyboard and touch.
-- **A native single-line input is exempt.** Its text scrolls with the caret, so it stays reachable and is not
-  truncation. In Figma it clips at the edge with no ellipsis (Text field).
+- **"Available" is WCAG's bar; ours is higher.** Our house test is that the full text reaches keyboard, touch, screen
+  reader and 200% text zoom users alike, all four. WCAG asks for available (focus, activation or a linked page) plus
+  an indication, so a miss against the house test is not by itself a WCAG failure. Say which one a note means.
+- **A `title` attribute does not qualify.** It is user-agent content, outside 1.4.13, and it does not open from the
+  keyboard or on touch, so two of the four groups never see the text.
+- **A tooltip qualifies only if it opens on focus as well as hover, stays open while hovered (hoverable), stays until
+  dismissed (persistent), and closes without moving the pointer (Escape).** That is 1.4.13 Content on Hover or Focus.
+  The trigger must also show that more exists, which the ellipsis does. A hover-only tooltip fails keyboard and touch.
+- **A native single-line input is exempt from the ellipsis rule, not from growing.** Its text scrolls with the caret, so
+  it stays reachable and is not truncation. In Figma it clips at the edge with no ellipsis (Text field). The box still
+  has to resize with its text (F80), so a text-size or spacing change must not clip the line.
+- **Spacing overrides count.** Truncated or clamped text has to survive the reader's 1.4.12 spacing (line height 1.5,
+  letter spacing 0.12em, word spacing 0.16em): a box sized by lines, or by a fixed width, hides more once the spacing
+  grows (F104). The brand's own spacing need not reach those values.
+- **Reflow is a separate test.** 1.4.10 Reflow asks for no two-direction scroll at 320 CSS px (the 400% case), and it
+  allows two-dimensional parts such as tables and toolbars. 1.4.4 is the 200% test. Do not cite one for the other.
 - **Prose follows the rule.** An `engine-test` arm reads every def's strings and fails on a sentence that says
-  `truncat` or `ellipsis` without a reachability or negation clause ("rather than truncating", "never truncates") or
-  sits in a prohibition (a "don't" line). A def that really truncates states how the full text is reached, or is admitted by
-  hand, with its reason, in the arm's literal list. Reason: a derived list would admit whatever it was asked to check.
+  `truncat` or `ellipsis` without a clause that states the negation next to it ("rather than truncating", "never
+  truncates", "no ellipsis") or names the full text as reachable or available, or that sits in a prohibition (a
+  "don't" line). A bare keyword such as `without` or `scrolls` is no clause. A def that really truncates states how the
+  full text is reached, or is admitted by hand in the arm's literal list, one sentence at a time, with its reason.
+  Reason: a derived list would admit whatever it was asked to check, and a per-def admission would pass a new
+  truncating sentence added beside the old one.
 
 ### The `figmaProperties` fields beyond the basics
 
