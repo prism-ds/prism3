@@ -12331,7 +12331,7 @@
           "2.1.1 Keyboard (F6 reaches the action and the close button; the action also exists elsewhere on the page)",
           "2.4.3 Focus Order (focus enters the region only when the user moves it there, and Escape returns it)",
           "2.4.11 Focus Not Obscured (Minimum) (the page keeps a focused control clear of the toast)",
-          "2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area)"
+          "2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area; the action's code-side hit area is at least 44 wide and never less than 24 tall, and the two areas never overlap)"
         ],
         "keyboard": "F6 moves focus into the notifications region, to the newest toast's first control. Tab moves between the action and the close button. Escape or Shift+F6 returns focus to where it was. Enter and Space act on the focused button.",
         "focus": "Showing a toast never moves focus. Focus enters only by F6, and Escape returns it.",
@@ -12447,6 +12447,10 @@
         {
           "class": "runtime-behavior",
           "disposition": "REFUSED"
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED"
         },
         {
           "class": "keyboard-and-focus",
@@ -15014,7 +15018,7 @@
           "1.4.11 Non-text Contrast (the edge clears 3:1 against the page and the glyph 3:1 against the fill, measured in every mode of the example brands)",
           "2.4.3 Focus Order (the action or the link is in the tab order, and a dismiss moves focus to a surviving element)",
           "2.4.4 Link Purpose (In Context) (the inline link sits in the sentence that gives it its purpose)",
-          "2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area)",
+          "2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area, which on a full-bleed banner stops at the banner's end edge: 42 wide at the default density, 36 at compact)",
           "2.2.1 Timing Adjustable (the reason errors go in a banner, which stays, rather than a toast, which goes away)"
         ],
         "keyboard": "The action or the inline link, then the close button, are ordinary Tab stops in reading order. The banner itself takes no focus.",
@@ -15112,6 +15116,10 @@
         {
           "class": "keyboard-and-focus",
           "disposition": "REFUSED"
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED"
         },
         {
           "class": "hit-target",

@@ -257,7 +257,7 @@ Carbon, Apple HIG, Tailwind, Primer) + KB 31 §halation/§tint-not-black:
   read pure black better), so `hc-light`/`hc-dark` retain pure black & white for
   maximum contrast — with a pure-extreme fallback in standard modes too if a
   softened `on-*` pick can't clear AA on a given fill.
-- **`disabled.on-fill`** — a dedicated label/ink for a
+- **`disabled.on-fill`** — a dedicated color for the label, icon or mark on a
   **disabled fill** (Carbon's `text-on-color-disabled`), resolved against that
   fill (not the page) so it stays muted-but-legible (clears the disabled target,
   ~3:1). One cross-cutting token covers every disabled fill (interactive states

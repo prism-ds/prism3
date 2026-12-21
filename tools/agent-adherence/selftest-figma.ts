@@ -44,6 +44,8 @@
  * `R7/bad-<cmd>` by name and `classify/every-command`; a command added to the plugin's `AGENT_COMMANDS` and to no list here
  * → `classify/every-command`. That arm reads the plugin's list only to enumerate commands; which of them write is the
  * scorer's own literal call. 218 assertions run.
+ * #4791: a skill read planted in `entry-point.ts` → `independence/static-names`, `independence/static-reads`; another engine
+ * module imported by `score-figma.ts` → `independence/static-modules`, `independence/static-imports`. 222 assertions run.
  * THE PLUGIN IS THE ORACLE for the `args/*` arms (#3469): every command `setupCommands`, `resetCommands` and
  * `captureCommands` send goes through the plugin's own `parseCommand` (and `parseRunCode` for the dev `run-code`),
  * imported from `apps/plugin/src/`, and an arg it refuses, drops or rewrites fails that command's arm by its key.
@@ -322,7 +324,12 @@ console.log('\nindependence — the scorer never reads the note, the resources o
 // the SOURCE of score-figma.ts and of every local module it reaches, at any depth (#3450's walk), so a read that the
 // fixtures cannot see fails by name. Each module has its own list of allowed run reads; a local module with none fails
 // `independence/static-modules`, so a new helper file can't reopen the gap.
-const RUN_READS: Record<string, readonly string[]> = { 'score-figma.ts': ['f'], 'figma-plan.ts': [] };
+// #4791: `entry-point.ts` is the one module outside this folder with a policy. It answers "was I started directly?" with
+// `realpathSync` and opens no file, so it gets no run reads. Named whole: any other module in `packages/engine/` still fails.
+const ENTRY = '../../packages/engine/entry-point';
+const RUN_READS: Record<string, readonly string[]> = { 'score-figma.ts': ['f'], 'figma-plan.ts': [], [`${ENTRY}.ts`]: [] };
+/** The local modules each may import, besides `node:*`. */
+const LOCAL_IMPORTS: Record<string, readonly string[]> = { 'score-figma.ts': ['./figma-plan', ENTRY], 'figma-plan.ts': [], [`${ENTRY}.ts`]: [] };
 const SPEC_RE = /\bfrom\s+['"]([^'"]+)['"]|\bimport\s*\(\s*['"`]?([^'"`)]*)|\brequire\s*\(\s*['"`]?([^'"`)]*)['"`]?\s*\)|^\s*import\s+['"]([^'"]+)['"]|createRequire\([^)]*\)\s*\(\s*['"`]?([^'"`)]*)/gm;
 const specsOf = (src: string): string[] => [...src.matchAll(SPEC_RE)].map((m) => m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5]);
 const scanned: string[] = [];
@@ -341,8 +348,8 @@ for (const file of scanned.filter((f) => RUN_READS[f])) {
   const hits = [...SRC.matchAll(/skills[/\\]|SKILL\.md|\bSKILL\b|BRIDGE_INSTRUCTIONS|\bserver\b|prism3:\/\/|figma-bridge/g)].map((m) => m[0]);
   ok(hits.length === 0, `independence/static-names: ${file} names no skills path, SKILL, BRIDGE_INSTRUCTIONS, server, prism3:// or figma-bridge (${hits.join(', ') || 'none'})`);
   const specs = specsOf(SRC);
-  const badSpecs = specs.filter((x) => !(x === './figma-plan' || x.startsWith('node:')));
-  ok(specs.length > 0 && badSpecs.length === 0, `independence/static-imports: ${file} imports only node:* and ./figma-plan (${badSpecs.join(', ') || `${specs.length} imports`})`);
+  const badSpecs = specs.filter((x) => !(LOCAL_IMPORTS[file].includes(x) || x.startsWith('node:')));
+  ok(specs.length > 0 && badSpecs.length === 0, `independence/static-imports: ${file} imports only ${['node:*', ...LOCAL_IMPORTS[file]].join(' and ')} (${badSpecs.join(', ') || `${specs.length} imports`})`);
   const arg = (at: number): string => { let d = 0, i = at; for (; i < SRC.length; i++) { if (SRC[i] === '(') d++; else if (SRC[i] === ')') { if (d === 0) break; d--; } else if (SRC[i] === ',' && d === 0) break; } return SRC.slice(at, i).trim(); };
   // `.exec(` alone is RegExp#exec; every other spelling counts, called bare or as a method.
   const calls = [...SRC.matchAll(/\b(readFileSync|readFile|createReadStream|openSync|execFileSync|execSync|execFile|exec|spawnSync|spawn|fork|fetch)\s*\(/g)]

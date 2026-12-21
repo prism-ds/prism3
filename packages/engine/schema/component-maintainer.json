@@ -152,10 +152,10 @@
       "notes": {
         "contested": [
           "social/google-mono ships because the owner asked for the full social set in full color and one color (Q782), while Google publishes no one-color G for sign-in (Q-B2 A). Flagged on PR 3 of #2343; the brand trims the set once it confirms what it uses.",
-          "Where the artwork lives if the repository goes public: committed today (Q-B1 B); refactored to placeholders plus recorded terms (Q-B1 A) before any publication. Recorded in marks/NOTICE.md and marks/provenance.json."
+          "Whether to keep marks with no recorded permission from their owners: they stay, as standard UI-kit artwork, by owner decision on 2026-12-21 (#5153, Q-PM1 E), which replaces the condition on Q-B1 B. Prism3 claims no rights in them and grants none. This doesn't cover payment/generic, which is Prism3's own card. Anyone who uses a mark must follow its owner's own terms. Recorded in marks/NOTICE.md and marks/provenance.json."
         ],
         "unverified": [
-          "The artwork's original sources and their terms are not recorded (owner decision, 2026-10-27): the owner assembled it from several public sources and hand-edited it. It is committed for internal use (Q-B1 B), and the gates check only what provenance.json records."
+          "The artwork's original sources and their terms are not recorded (owner decision, 2026-10-27): the owner assembled it from several public sources and hand-edited it. It is included by owner decision (#5153, Q-PM1 E), and the gates check only what provenance.json records."
         ],
         "evolution": [
           "Proposed on #2343 (2026-10-25) as a second icon type, after #2316 asked for provider marks the core set could not carry. The owner chose two swap routes, by name (Q-B3 A), separate one-color files only where the provider publishes them (Q-B2 A), and committed artwork for internal use (Q-B1 B).",
@@ -5412,7 +5412,12 @@
         {
           "class": "runtime-behavior",
           "disposition": "REFUSED",
-          "description": "the close button — `aria-label=\"Dismiss\"`. A small FlushIconButton is the bare 20px glyph; its hit area is extended to 44×44px in code, as FlushIconButton records."
+          "description": "the close button — `aria-label=\"Dismiss\"`. A small FlushIconButton is the bare 20px glyph; its hit area is extended to 44×44px in code, as FlushIconButton records. Toward the action it stops at the midpoint of the 4px gap between them, 2px from the glyph, and leans outward for the rest of its width: 14px past the card's end edge at comfortable, 16 at compact and 10 at spacious (owner decision C1, #5047). It keeps its 44 height too, centered on the glyph: inside the card at comfortable and spacious, and 2px past the card above and below at compact, where the card is 40 tall. Only the action's area is held inside the card. A 44 centered on the glyph would reach 8px into the action's box."
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the action's hit area — the nested small text Button is extended in code to at least 44×44px where the toast leaves room, through a transparent `::before`, as Password field's Show button is (owner decision C1, #5047). It reaches into space that holds no other target. Toward a neighboring target it stops at the midpoint of the gap between them, so the two areas touch and never overlap: toward the close that is 2px, half the 4px gap. It stays inside the card, and where the card is shorter than 44 it takes the card's height, never less than 24: 44×44 at comfortable and spacious, 44×40 at compact. Figma is unchanged: the hit area is code-side only, so the visible size and alignment match code."
         },
         {
           "class": "keyboard-and-focus",
@@ -6573,7 +6578,12 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
-          "description": "the close target — the small flush FlushIconButton is a 20px glyph; its hit area extends to at least 44×44px in code, as FlushIconButton's does. The banner's padding (at least 12px at compact) and its gap to the content leave that room, and the action sits below the first line, so the dismiss's 24px target circle touches no other target (2.5.8)."
+          "description": "the close target — the small flush FlushIconButton is a 20px glyph; its hit area extends to at least 44×44px in code, as FlushIconButton's does. Toward the content column it stops at the midpoint of the gap between them (6px from the glyph at comfortable, 4 at compact), so it never overlaps the link's or the action's area, and leans outward over the banner's padding for the rest of its width: 2px past the banner's end edge at comfortable, 8 at compact, and inside it at spacious (owner decision C1, #5047). On a full-bleed banner the end edge is the page's edge, so there the area stops at the banner's end edge instead: 42×44px at comfortable, 36×44px at compact and 44×44px at spacious (owner decision, 2026-12-21). A 44 centered on the glyph would reach 4px into the content column at compact. The dismiss's 24px target circle touches no other target (2.5.8)."
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the action's hit area — the nested small text Button is extended in code to at least 44×44px where the banner leaves room, through a transparent `::before`, as Password field's Show button is (owner decision C1, #5047). It reaches into space that holds no other target. Toward a neighboring target it stops at the midpoint of the gap between them, so the two areas touch and never overlap. Under the body it has the gap above it and the banner's padding below, so it is 44×44 at every density, never less than 24. Figma is unchanged: the hit area is code-side only, so the visible size and alignment match code."
         },
         {
           "class": "responsive-layout",
@@ -6598,7 +6608,7 @@
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "the inline link — `link` renders an inline Link (default weight, medium) inside the body paragraph, after a space: `<p>{children} <a href>{label}</a></p>`, so it is read as part of the sentence and wraps with it. The prop is typed exclusive with `actions` (a union in which setting one makes the other `never`), so the one-action rule holds at the type level. Tab order: the link, then the dismiss; the banner takes no focus. Its 24px hit area extends in code as Link's does, and the content column ends one gap before the dismiss, so the link's line never touches the dismiss target."
+          "description": "the inline link — `link` renders an inline Link (default weight, medium) inside the body paragraph, after a space: `<p>{children} <a href>{label}</a></p>`, so it is read as part of the sentence and wraps with it. The prop is typed exclusive with `actions` (a union in which setting one makes the other `never`), so the one-action rule holds at the type level. Tab order: the link, then the dismiss; the banner takes no focus. Its 24px hit area extends in code as Link's does, and the content column ends one gap before the dismiss. The dismiss's 24px target circle never touches the link, and its 44×44 hit area stops at the midpoint of that gap, so the link's target and the dismiss's never overlap."
         },
         {
           "class": "semantics",
@@ -7708,6 +7718,7 @@
         ],
         "evolution": [
           "2026-11-19 (#3055): built from the approved proposal, all nine owner decisions as recommended, on Breadcrumbs' items-slot shape. No KB brief exists (decision 9).",
+          "2026-12-21 (#5564): by owner decision, the line is a one-sided stroke in `color.border.tertiary` and the filled disc binds `color.foreground.brand` with `color.text.on-brand` and `color.icon.on-brand`. The line paints the `line` slot, a second stroke slot, because the disc claims `border`. This replaces the line paint of the entry below.",
           "2026-11-20 (#4341): every line takes `color.icon.secondary`, a complete step's line too, by owner decision (option 3). The proposal named the border role, but every `color.border.*` is scoped to strokes only and the disc already claims the `border` slot, so the line paints the box `indicator` slot, a fill. `color.icon.secondary` stays long-term and no dedicated line role is planned (owner decision 2026-11-20, follow-up B), though an icon role is not the ideal type for a line."
         ],
         "projection": []
