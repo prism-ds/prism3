@@ -452,6 +452,11 @@ export const fieldMessage: ComponentDef = {
     aria: 'The status icon is aria-hidden — the caption text carries the meaning, so a non-default status starts with a visually hidden prefix that names it (errorPrefix, warningPrefix or successPrefix: "Error:", "Warning:", "Success:" by default), announced even where the glyph is not. The default status has no prefix. The prefix is translatable, like the message after it — a hard-coded English prefix before a localized message is a broken reading. The message does not announce itself and is never a live region. On error the host field sets aria-invalid="true" and references the message\'s id in aria-describedby, and focus moves to the invalid field or to the form\'s error summary, so the message is read once, with the field. The form\'s error summary is the only region that announces — a live region on the field fires while focus moves to it and reads the error twice.',
   },
 
+  // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). The message states no length, so no budget; it wraps.
+  contentModel: {
+    message: { kind: 'text', overflow: 'wrap' },
+  },
+
   content: {
     errorPattern: 'Say what is wrong and how to fix it (SC 3.3.3): "Enter a valid email address, e.g. name@example.com" — specific, human, not "Invalid input", not blaming the user.',
     labelPattern: 'Default status carries the format up front ("Use 8+ characters") so the guidance is seen before failure, not only in the error.',
