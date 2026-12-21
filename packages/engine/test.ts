@@ -26103,6 +26103,17 @@ arm: {
         && itemDef.accessibility.aria.includes('"Show full path"') && trailDef.accessibility.aria.includes('aria-label="Breadcrumb"') && trailDef.accessibility.aria.includes('aria-current="page"'),
         `#2666 breadcrumbs/code-props: collapse above 5 keeping 1 and 2, expand in place, the small-screen switch on, the nav named "Breadcrumb", the overflow "Show full path", and the approved names and summaries (maxItems ${prop('maxItems')?.default}, before ${prop('itemsBeforeCollapse')?.default}, after ${prop('itemsAfterCollapse')?.default})`);
 
+      // ── #1758 B1 (owner, 2026-12-21): the current page's label wraps and the row grows; it is never cut off. EXPECTED is
+      // typed here. The truncation arm refuses an ellipsis but passes a def that says nothing, so this holds the statement.
+      // Mutation: `overflow` back to 'truncate', or the "wraps" sentence dropped → `#1758 breadcrumbs/current wraps`.
+      {
+        const curLine = codeOnlyText(itemDef.anatomy!.codeOnly).find((e) => e.startsWith('The current page in code — ')) ?? '';
+        const longLine = codeOnlyText(trailDef.anatomy!.codeOnly).find((e) => e.startsWith('Long labels — ')) ?? '';
+        ok(itemDef.contentModel?.label?.overflow === 'wrap'
+          && /Its label wraps when the trail cannot fit, and the row grows taller: no max width, no fixed height and no line limit/.test(curLine)
+          && /only the current page's label wraps, and the row grows taller/.test(longLine),
+          `#1758 breadcrumbs/current wraps (B1): the label's overflow is wrap, and the item and the trail both say it wraps and the row grows (overflow ${itemDef.contentModel?.label?.overflow}; item: ${curLine.slice(60, 180)}; trail: ${longLine.slice(0, 160)})`);
+      }
       // ── #2922 THE COLLAPSE (the wireframe's Q1–Q5 all A, approved 2026-11-18). EXPECTED is typed here from the
       // wireframe; ACTUAL is the def's code contract and its shipped docs. Q1 A: count now, width with the menu. Q2 A:
       // expand now, menu the default once it ships (so `collapse` still offers expand alone). Q3 A: "Show full path" in
@@ -39905,10 +39916,11 @@ arm: {
     // wraps, and the approved wireframe centers it on the ring.
     'progress.ringRow':
       "the ring's value is one short line in a row that hugs it, so it never wraps; the approved wireframe centers it on the ring.",
-    // `breadcrumb-item` (#2666): the label never wraps (ancestor labels do not wrap or truncate; the current page
-    // truncates on one line), so the separator centers against the only line, in Figma and in code.
+    // `breadcrumb-item` (#2666): the separator sits only beside an ancestor or the overflow button, one line each. The
+    // current page's label wraps in code (#1758, B1), and its member holds that label alone, so nothing centers on it.
+    // Where the OTHER items sit beside a wrapped label is the trail's row, held for the owner (breadcrumbs.ts contested).
     'breadcrumb-item.container':
-      "a breadcrumb step is one text line tall and never wraps (breadcrumb-item.ts codeOnly), so the separator centers against the only line.",
+      "an ancestor's label never wraps (breadcrumb-item.ts codeOnly), so its separator centers against the only line; the current page's label wraps, and its member has no separator to center.",
     // `divider` (#3051, Q3051.4 A): the labeled divider centers its two hairlines on the label's line box. The label is
     // one short word that never wraps (divider.ts codeOnly), and the root is exactly one label line box tall. #3143: a
     // vertical labeled divider is a column that hugs the word across, so its two lines center under and over it.
@@ -52923,6 +52935,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'button.label': 'the label wraps in code; the design file holds one line of placeholder text (codeOnly: label overflow)',
     'button-destructive.label': 'as button.label',
     'button-neutral.label': 'as button.label',
+    'breadcrumb-item.label': 'the current page wraps in code (#1758, B1); the item hugs one line in the design file, since a build width on its root would widen the ancestor members too (codeOnly: the current page in code)',
   };
   const overflowOff: string[] = [];
   const admissionsUsed = new Set<string>();
@@ -53293,9 +53306,6 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   type Admission = { id: string; sentence: RegExp; reason: string };
   const GAP_GLYPH = 'the ellipsis is the gap glyph between page numbers, not cut-off text';
   const ADMITTED_TRUNCATION: Admission[] = [
-    { id: 'breadcrumb-item', sentence: /stops at a max width with an ellipsis/, reason: 'current-page label stops at a max width with an ellipsis; held for the owner (#5078, approved 2026-12-07); the owner chose to wrap it (#1758 decision B1, 2026-12-21), so this admission goes with that change' },
-    { id: 'breadcrumb-item', sentence: /^truncate$/, reason: 'the contentModel overflow word for the same current-page label (B1)' },
-    { id: 'breadcrumbs', sentence: /only the current page's label (truncates|stops at a max width)/, reason: 'same current-page rule, stated on the trail (#5078, B1)' },
     ...[
       /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4/, /^ellipsis$/,
       /^An ellipsis for pages \d+ (?:and|to) \d+\.$/, /^An ellipsis stands for two or more pages/,

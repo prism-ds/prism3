@@ -115,7 +115,9 @@ export const breadcrumbItem: ComponentDef = {
         presentWhen: { kind: ['current'] },
         type: 'size.{size}.type',
         paintSlot: 'label',
-        note: 'The current page: plain text in the primary text color, not a link.',
+        // Code wraps the label (#1758, B1); the file draws one line. `wrap` here needs a root with a build width, which
+        // would also widen every ancestor and overflow member, so the text part hugs, as Button's label does.
+        note: 'The current page: plain text in the primary text color, not a link. A long label wraps in code; Figma draws one line.',
       },
       overflow: {
         kind: 'nest',
@@ -163,7 +165,7 @@ export const breadcrumbItem: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
-          'The current page in code — a <span aria-current="page">, never an <a>, and out of the Tab order. Its label stops at a max width with an ellipsis when the trail cannot fit (DRAFT 240px); ancestor labels never truncate.',
+          'The current page in code — a <span aria-current="page">, never an <a>, and out of the Tab order. Its label wraps when the trail cannot fit, and the row grows taller: no max width, no fixed height and no line limit, so the full name stays visible at 200% text. A word longer than the line breaks (overflow-wrap: anywhere). Figma draws the label on one line. Ancestor labels never truncate.',
       },
       {
         class: 'semantics',
@@ -187,7 +189,7 @@ export const breadcrumbItem: ComponentDef = {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'text expansion — ancestor labels never wrap or truncate; a long trail collapses whole steps instead.',
+          'text expansion — ancestor labels never wrap or truncate; a long trail collapses whole steps instead. The current page\'s label wraps, so a longer translation makes the row taller.',
       },
     ],
   },
@@ -208,6 +210,7 @@ export const breadcrumbItem: ComponentDef = {
       '1.3.1 Info and Relationships (each step is a list item)',
       '1.4.1 Use of Color (an ancestor link is underlined at every state)',
       '1.4.3 Contrast (targets 4.5:1 for the link and the current page against the page)',
+      '1.4.4 Resize Text (the current page\'s label wraps rather than truncating, so the full name stays visible at 200% text)',
       '2.4.4 Link Purpose (the link text is the ancestor page\'s name)',
       '2.4.7 Focus Visible (the nested link\'s and button\'s own focus rings)',
       '2.5.8 Target Size (Minimum) (targets 24px for a link and 44px for the overflow button, through code-side hit areas)',
@@ -222,11 +225,11 @@ export const breadcrumbItem: ComponentDef = {
     labelPattern: 'Each page\'s own title, short and in sentence case, matching the page heading. No "Back to" and no trailing punctuation.',
   },
 
-  // #822 (shape C). The label states no length, so it has no budget. `truncate` is the current page's rule, the text
-  // part this label drives; an ancestor's label (the nested link) grows instead. One overflow per prop cannot say both,
-  // and `truncate` was approved (owner approval 2026-12-07, comment 7470870997 on #5078).
+  // #822 (shape C). The label states no length, so it has no budget. `wrap` is the current page's rule, the text
+  // part this label drives; an ancestor's label (the nested link) grows instead, and one overflow per prop cannot say
+  // both. It replaces `truncate` (owner decision B1 on #1758, 2026-12-21).
   contentModel: {
-    label: { kind: 'text', overflow: 'truncate' },
+    label: { kind: 'text', overflow: 'wrap' },
     href: { kind: 'url' },
   },
 
@@ -236,6 +239,7 @@ export const breadcrumbItem: ComponentDef = {
       'Make the last item the current page',
       'Use the page\'s own title as each label',
       'Use one overflow item in place of the hidden steps',
+      'Let a long current page label wrap, so the full name stays visible',
     ],
     dont: [
       'Place an item outside Breadcrumbs',
@@ -278,6 +282,7 @@ export const breadcrumbItem: ComponentDef = {
       '2026-10-16 (Q382 A, after QA): the separator is its own part, `_breadcrumb-separator`, chevron or slash, chosen once on Breadcrumbs through a `separator` axis the item carries.',
       '2026-11-11 (#3554 Q-CC17 A): the current page\'s text part is `label`, the main-text name, renamed in place through `COMPONENT_RENAMES`.',
       '2026-12-17 (#3054, owner 2026-11-20): the item\'s Figma text property is `current page label` (was `label`; name DRAFT), so the panel says it labels the current page only. Renamed in place through `COMPONENT_RENAMES`; the code prop is still `label`.',
+      '2026-12-21 (#1758, owner decision B1): the current page\'s label wraps and the row grows taller. It stopped at 240px with an ellipsis, with no way to read the rest from the trail.',
     ],
   },
 };

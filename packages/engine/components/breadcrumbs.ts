@@ -9,7 +9,8 @@
  *   - Calls 8 A, 9 A — a long trail collapses by count: above 5 items, the first 1 and the last 2 stay and the middle
  *     goes behind one overflow item, which expands the hidden steps in place. Code only; in Figma a designer sets a
  *     middle item's kind to overflow and removes the items it stands for.
- *   - Call 10 A — only the current page's label truncates (code only).
+ *   - Call 10 A — only the current page's label truncates (code only). Superseded: it wraps (owner decision B1 on
+ *     #1758, 2026-12-21).
  *   - Call 11 A — below 480px the trail becomes one link up to the parent: the `path=parent` member, a
  *     `chevron-left` glyph beside a Link reading "Parent page". In code a container query switches it.
  *   - Calls 12 A, 13 A — the root crumb is the word "Home"; the default surface only.
@@ -165,7 +166,7 @@ export const breadcrumbs: ComponentDef = {
         class: 'responsive-layout',
         disposition: 'unsupported',
         description:
-          'Collapsing a long trail — above maxItems (5), keep itemsBeforeCollapse (1) and itemsAfterCollapse (2) and put the middle behind one overflow button. The root and the current page always stay visible. The collapse runs only at 480px and wider; below that the parent path takes over and the collapse never runs. Collapse by count only, for now: a width-measuring collapse (ResizeObserver) arrives with the menu, because a trail collapsed to fit cannot expand in place without wrapping. When it arrives it hides middle steps one at a time, from the root side, down to the root, the overflow button, the parent and the current page; if that still does not fit, only the current page\'s label truncates.',
+          'Collapsing a long trail — above maxItems (5), keep itemsBeforeCollapse (1) and itemsAfterCollapse (2) and put the middle behind one overflow button. The root and the current page always stay visible. The collapse runs only at 480px and wider; below that the parent path takes over and the collapse never runs. Collapse by count only, for now: a width-measuring collapse (ResizeObserver) arrives with the menu, because a trail collapsed to fit cannot expand in place without wrapping. When it arrives it hides middle steps one at a time, from the root side, down to the root, the overflow button, the parent and the current page; if that still does not fit, only the current page\'s label wraps.',
       },
       {
         class: 'responsive-layout',
@@ -177,7 +178,7 @@ export const breadcrumbs: ComponentDef = {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'Long labels — ancestor labels never truncate. If the trail still does not fit once collapsed, only the current page\'s label stops at a max width (DRAFT 240px) with an ellipsis; the page\'s h1 carries the full name below it.',
+          'Long labels — ancestor labels never truncate. If the trail still does not fit once collapsed, only the current page\'s label wraps, and the row grows taller; its full name is always visible.',
       },
       {
         class: 'responsive-layout',
@@ -301,11 +302,15 @@ export const breadcrumbs: ComponentDef = {
   },
 
   notes: {
-    contested: [],
+    contested: [
+      'Where the ancestors and separators sit beside a current page label of two or more lines: on its first line, centered on the whole label, or on its last line. Figma centers the row, where every label is one line. Held for the owner (#1758).',
+      'What happens when little width is left beside the ancestors: the label stays beside them however narrow, or drops to a line of its own. Held for the owner (#1758).',
+    ],
     unverified: [
       'The contrast figures (links lowest 4.94:1 on background.primary and 4.56:1 on background.secondary; the current page 15.98:1 and 14.05:1; the back chevron 4.26:1) were measured for the proposal from the committed emission; `test.ts` holds the link and current-page pairs over every committed brand and mode.',
     ],
     evolution: [
+      '2026-12-21 (#1758, owner decision B1): the current page\'s label wraps in place of the 240px stop and ellipsis of call 10 A.',
       '2026-11-18 (#2922, the wireframe\'s Q1–Q5 all A): the collapse stands as built. Count now, width with the menu; expand now, the menu the default when it ships; "Show full path" in both modes; the parent path below 480px; in Figma a middle item at kind overflow, with the collapsed and expanded trails written out in the docs and one line in the description.',
       '2026-10-16 (#2666): built from the approved wireframe, every numbered call A, on the items-slot pattern of #2649 (PR #2660, open at the time). Sizes medium-first by the later owner rule Q359 B, which supersedes the proposal\'s small-first order.',
       '2026-10-16 (Q382 A, after QA): one `separator` setting, chevron or slash, chevron by default, for every step, through `_breadcrumb-separator`. The overflow item and the parent path are unchanged.',
