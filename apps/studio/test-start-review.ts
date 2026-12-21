@@ -22,7 +22,7 @@
  */
 import { acceptAll, changePick, type FileFactsReport } from '@prism3/engine';
 import { factsPagesSnapshot, scanFileFacts, sourceFromSnapshot } from '@prism3/engine/harness';
-import { START_COPY, checkLines, coverageLine, draftId, fileFonts, leftToConfirm, nameOfScanFile, paletteSwatches, pressUse, previewOf, draftInput, reviewOfReport, saveScanName, scopeLine, scopeOfReport } from './src/state/start-review';
+import { START_COPY, checkLines, coverageLine, draftId, fileFonts, leftToConfirm, nameOfScanFile, paletteSwatches, pressUse, previewOf, draftInput, overviewOf, reviewOfReport, saveScanName, scopeLine, scopeOfReport, shareText } from './src/state/start-review';
 
 let failed = 0;
 let executed = 0;
@@ -112,6 +112,30 @@ ok(!!sw.primary && !!sw.neutral && sw.primary.fill !== sw.neutral.fill, '#2075 p
 const noAccent = paletteSwatches(changePick(rv, 'accent', null));
 ok(noAccent.accent === null && !!noAccent.primary, '#2075 palette: with no accent, the accent choice cannot be drawn', noAccent);
 
+// ── the overview of what the scan found (#5563 Track 1, part 1) ──
+// A typed report with hand-counted rows: 3 raw colors (5 + 3 + 2 uses) and 1 bound color (4); 2 raw radii (10 + 5); 1 raw
+// size (1 use, under 1%); a bound family only. Expected counts are typed here, never built from `overviewOf`.
+const raw = { kind: 'raw' }, bound = { kind: 'variable' };
+const ov = overviewOf({
+  coverage: { pages: 3 },
+  usage: {
+    paints: [{ layers: 5, binding: raw }, { layers: 3, binding: raw }, { layers: 2, binding: raw }, { layers: 4, binding: bound }],
+    spacing: [], radii: [{ layers: 10, binding: raw }, { layers: 5, binding: raw }],
+    typography: { fontFamilies: [{ layers: 9, binding: bound }], fontStyles: [], fontWeights: [], fontSizes: [{ layers: 1, binding: raw }], lineHeights: [] },
+  },
+} as unknown as FileFactsReport);
+ok(ov.raw === 26 && ov.distinct === 6 && ov.pages === 3, '#5563 overview: raw uses, distinct values and pages', [ov.raw, ov.distinct, ov.pages]);
+ok(JSON.stringify(ov.groups.map((g) => g.key)) === JSON.stringify(['colors', 'radius', 'size']), '#5563 overview: only the categories with a raw value, in the owner\'s order', ov.groups.map((g) => g.key));
+const colors = ov.groups[0], radius = ov.groups[1], size = ov.groups[2];
+ok(colors.distinct === 3 && colors.uses === 10 && colors.bound === 4, '#5563 overview: a category counts its distinct raw values, their uses and what is already bound', colors);
+ok(colors.share === 38 && radius.share === 58 && size.share === 4, '#5563 overview: each share is a whole percent of all raw uses', [colors.share, radius.share, size.share]);
+ok(START_COPY.overviewRow(3, 10) === '3 values · 10 uses' && START_COPY.overviewRow(1, 1) === '1 value · 1 use', '#5563 overview: one value, two values, never "value(s)"', [START_COPY.overviewRow(3, 10), START_COPY.overviewRow(1, 1)]);
+ok(shareText({ ...size, uses: 1, share: 0 }) === '<1%' && shareText(colors) === '38%', '#5563 overview: a share that rounds to nothing reads <1%', [shareText({ ...size, uses: 1, share: 0 }), shareText(colors)]);
+const none = overviewOf({ coverage: { pages: 1 }, usage: { paints: [{ layers: 4, binding: bound }], spacing: [], radii: [], typography: { fontFamilies: [], fontStyles: [], fontWeights: [], fontSizes: [], lineHeights: [] } } } as unknown as FileFactsReport);
+ok(none.raw === 0 && none.groups.length === 0, '#5563 overview: a file with nothing raw has no categories', none);
+const real = overviewOf(report);
+ok(real.groups.every((g) => g.uses > 0 && g.distinct > 0) && real.raw === real.groups.reduce((n, g) => n + g.uses, 0), '#5563 overview: over a real scan, the categories sum to the raw total', real);
+
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 33) { console.error(`expected 33 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 41) { console.error(`expected 41 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);

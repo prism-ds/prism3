@@ -24,7 +24,7 @@ import {
 } from '@prism3/engine';
 import {
   DENSITY_STEPS, FAMILY_LABEL, PALETTE_LABEL, PICK_LABEL, RADIUS_STEPS, START_COPY, checkLines, coverageLine, draftInput, fileFonts, leftToConfirm,
-  nameOfScanFile, paletteSwatches, pressUse, previewOf, reviewOfReport, saveScanName, scopeLine, scopeOfReport,
+  nameOfScanFile, overviewOf, paletteSwatches, pressUse, previewOf, reviewOfReport, saveScanName, scopeLine, scopeOfReport, shareText,
 } from '../state/start-review';
 import { EXAMPLE_DESCRIPTIONS } from '@prism3/engine';
 import type { Origin } from '../provenance';
@@ -387,7 +387,7 @@ const SECTION_TITLE: Record<Section, string> = { check: START_COPY.check, found:
 const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' }>): Node[] => {
   const rv = s.review;
   const cov = hook(h('p', 'p3-review-line', `${scopeOfReport(s.report)} · ${coverageLine(s.report)}`), 'review-coverage');
-  const out: Node[] = [cov, preview(rv)];
+  const out: Node[] = [cov, overview(s.report), preview(rv)];
   const fonts = fileFonts(s.report);
   for (const sec of ['check', 'found', 'default'] as const) {
     const picks = PICK_ORDER.map((k) => rv.picks[k]).filter((p) => p.section === sec);
@@ -442,6 +442,41 @@ const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' 
   over.onclick = () => set({ phase: 'pick' });
   out.push(count, row('p3-review-actions', [all, use, exp, save, over]));
   return out;
+};
+
+/** #5563 Track 1, part 1: what the scan found. Three tiles, one stacked bar split by category, and a legend giving each
+ *  category's values, uses and share. Raw values only: what is already bound is named beside its category, not drawn. */
+const overview = (report: FileFactsReport): HTMLElement => {
+  const o = overviewOf(report);
+  const box = hook(h('section', 'p3-review-section'), 'review-overview');
+  box.append(h('h2', 'p3-review-sectitle', START_COPY.overviewTitle));
+  if (!o.groups.length) return (box.append(hook(h('p', 'p3-review-line', START_COPY.overviewNone), 'review-overview-none')), box);
+  const tiles = hook(h('div', 'p3-review-tiles'), 'review-overview-tiles');
+  for (const [role, label, n] of [['raw', START_COPY.overviewRaw, o.raw], ['distinct', START_COPY.overviewDistinct, o.distinct], ['pages', START_COPY.overviewPages, o.pages]] as const) {
+    const t = hook(h('div', 'p3-review-tile'), `review-overview-${role}`);
+    t.append(h('span', 'p3-review-tilen', String(n)), h('span', 'p3-review-hint', label));
+    tiles.append(t);
+  }
+  const bar = hook(h('div', 'p3-review-bar'), 'review-overview-bar');
+  bar.setAttribute('role', 'img');
+  bar.setAttribute('aria-label', START_COPY.overviewBar);
+  const legend = h('ul', 'p3-review-legend');
+  o.groups.forEach((g, i) => {
+    const seg = hook(h('span', 'p3-review-seg'), 'review-overview-seg');
+    seg.style.flexGrow = String(g.uses);
+    seg.dataset.tone = String(i);
+    seg.dataset.group = g.key;
+    bar.append(seg);
+    const li = hook(h('li', 'p3-review-leg'), 'review-overview-group');
+    li.dataset.group = g.key;
+    const key = h('span', 'p3-review-key');
+    key.dataset.tone = String(i);
+    const meta = [START_COPY.overviewRow(g.distinct, g.uses), g.bound ? START_COPY.overviewBound(g.bound) : ''].filter(Boolean).join(' · ');
+    li.append(key, h('span', 'p3-review-legname', g.label), h('span', 'p3-review-hint', meta), hook(h('span', 'p3-review-pvalue', shareText(g)), 'review-overview-share'));
+    legend.append(li);
+  });
+  box.append(tiles, bar, legend);
+  return box;
 };
 
 /** The pinned preview (Q-SR3 A): a button, a text block and a surface in the draft theme, redrawn with every change. */

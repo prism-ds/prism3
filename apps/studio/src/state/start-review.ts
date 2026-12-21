@@ -74,6 +74,15 @@ export const START_COPY = {
   notAReport: (why: string): string => `This file is not a scan Prism3 can read: ${why}`,
   scanAgain: 'Scan again',
   startOver: 'Start over',
+  // #5563 Track 1, part 1: the overview of what the scan found. Every string is DRAFT (#5563), pre-approved by the owner.
+  overviewTitle: 'What the scan found',
+  overviewRaw: 'Raw values',
+  overviewDistinct: 'Distinct values',
+  overviewPages: 'Pages scanned',
+  overviewNone: 'No raw values found: everything the scan read is bound to a style or a variable.',
+  overviewBar: 'Raw values by category',
+  overviewRow: (distinct: number, uses: number): string => `${plural(distinct, 'value', 'values')} · ${plural(uses, 'use', 'uses')}`,
+  overviewBound: (n: number): string => `${n} already bound`,
 } as const;
 
 /** DRAFT (Q-SR3 A): each pick's row name. Where a lever names the same setting, its label (`levers.ts`). */
@@ -111,6 +120,35 @@ export const scopeOfReport = (r: FileFactsReport): string =>
   r.scope.from === 'selection' ? (r.scope.pages[0]?.name ? `The selection on ${r.scope.pages[0].name}` : 'The selection')
     : r.scope.from === 'current-page' ? `The page ${r.scope.pages[0]?.name ?? ''}`.trim()
       : r.scope.kind === 'file' ? 'The whole file' : plural(r.scope.pages.length, 'page', 'pages');
+
+/** The overview's categories, in the order they are drawn (#5563, the owner reference: colors, spacing, corner radius, font
+ *  family, weight, size and line height). Stroke width is not one: the scan does not read it (a gap, filed on #5563). */
+export const OVERVIEW_GROUPS = [
+  ['colors', 'Colors'], ['spacing', 'Spacing'], ['radius', 'Corner radius'], ['family', 'Font family'], ['weight', 'Font weight'], ['size', 'Font size'], ['leading', 'Line height'],
+] as const;
+export type OverviewKey = (typeof OVERVIEW_GROUPS)[number][0];
+export type OverviewGroup = { key: OverviewKey; label: string; distinct: number; uses: number; bound: number; share: number };
+export type Overview = { raw: number; distinct: number; pages: number; groups: OverviewGroup[] };
+
+/** What the scan found, from the report's own usage rows (#5563). A row is one distinct value with one binding; it is
+ *  a raw value when its binding is `raw`, and counts its layers as uses. `share` is a whole percent of all raw uses.
+ *  Categories with nothing raw are dropped, so the bar and the legend hold only what a designer could still bind. */
+export const overviewOf = (r: FileFactsReport): Overview => {
+  const u = r.usage, t = u.typography;
+  const rows: Record<OverviewKey, { binding: { kind: string }; layers: number }[]> = {
+    colors: u.paints, spacing: u.spacing, radius: u.radii, family: t.fontFamilies, weight: t.fontWeights, size: t.fontSizes, leading: t.lineHeights,
+  };
+  const groups = OVERVIEW_GROUPS.map(([key, label]) => {
+    const all = rows[key] ?? [], raw = all.filter((x) => x.binding.kind === 'raw');
+    const uses = raw.reduce((n, x) => n + x.layers, 0);
+    return { key, label, distinct: raw.length, uses, bound: all.reduce((n, x) => n + x.layers, 0) - uses, share: 0 };
+  }).filter((g) => g.uses > 0);
+  const raw = groups.reduce((n, g) => n + g.uses, 0);
+  for (const g of groups) g.share = Math.round((100 * g.uses) / raw);
+  return { raw, distinct: groups.reduce((n, g) => n + g.distinct, 0), pages: r.coverage.pages, groups };
+};
+/** A category's share for the legend: `<1%` for a share that rounds to nothing. */
+export const shareText = (g: OverviewGroup): string => (g.uses && !g.share ? '<1%' : `${g.share}%`);
 
 /** The draft's id when the scanned file has no name (owner answer, 2026-12-11). */
 export const UNNAMED_ID = 'untitled';
