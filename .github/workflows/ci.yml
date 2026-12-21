@@ -1553,14 +1553,14 @@ jobs:
       - name: Each plugin build reaches only what its manifest allows (#3138)
         run: npx tsx apps/plugin/lint-network-reach.ts
 
-  # #3039: THE PLUGIN SHIM TESTS IN SHARDS. `plugin` was the whole critical path (the shim tests alone ran 1980-2112 s of
+  # #3039: THE PLUGIN SHIM TESTS IN SHARDS. `plugin` was the whole critical path (the shim tests alone ran 1276-2112 s of
   # its 1709-2716 s, measured over the last ten green runs on main, 2026-12-21), with every other job under 1800 s.
   # They are about ninety independent `test-*.ts` files that read no build output, so they run as one job per shard,
   # side by side: shard n runs the suites `apps/plugin/suites.json` marks `shard: n`, balanced by measured time, and
   # the command is the one `verify.ts` runs whole (`SUITE_SHARD` is an `env:` value, as `CHROME_SHARD` is). No build:
   # none of them reads `dist/`. Chromium, because `test-agent-bridge.ts` launches it (#3204). A test file in no shard
   # fails every shard by name (`run-suites.ts` checks the directory, never the shard map), and `lint-doc-gates.ts`
-  # arm 14 holds this matrix to the shards `suites.json` declares. `fail-fast: false`: one shard failing does not
+  # arm 12 holds this matrix to the shards `suites.json` declares. `fail-fast: false`: one shard failing does not
   # cancel the others' reports. `gates` needs this job, and a matrix job's result is `success` only when every shard
   # succeeded.
   plugin-shim:

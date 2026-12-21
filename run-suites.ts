@@ -27,7 +27,7 @@
  * shard check below run in EVERY shard over the whole directory, so a test file in no shard (no `shard` on its row, or a
  * `shard` beyond `shards`) fails every shard job by name, read from the directory and never from the shard map. A file
  * in two shards is not expressible (one `shard` per row; a row listed twice fails check 4). That `ci.yml` runs
- * exactly the shards 1..N is `lint-doc-gates.ts` arm 14's check, read from `ci.yml`.
+ * exactly the shards 1..N is `lint-doc-gates.ts` arm 12's check, read from `ci.yml`.
  *
  * THE PARSER PROVES ITSELF FIRST (#4197). Every run starts with the self-test below, and a failure stops the run
  * before any suite: a `countOf` that read every count as 99999 certified a collapsed suite, and the self-test that
