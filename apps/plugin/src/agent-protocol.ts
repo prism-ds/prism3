@@ -87,7 +87,7 @@ export type AgentArgs = {
   /** The page scaffold + the two template assets. No payload. */
   'file-setup': Record<string, never>;
   /** The color style-guide tables (#259) — every field optional, as the panel's Customize options. */
-  'style-guide': StyleGuideOptions;
+  'style-guide': Omit<StyleGuideOptions, 'tables'>;
   /** `confirm: false` previews, and its result carries a `previewHash`. `confirm: true` deletes, and must echo that
    *  `previewHash` (#3697 R6); a named version is saved first. Stale means stale for the brand the file holds, not for
    *  `input`, which is accepted and not read (#5262). */
@@ -148,9 +148,9 @@ export type AgentArgs = {
   'panels-add': Record<string, never>;
   /** #4994: Docs › Style guides' selection, kept in the file as the page keeps it. `tables` are table keys from the file's
    *  catalog (`null` for every table; absent keeps the saved selection), `view` a collection id (`null` for every
-   *  collection), `titles` the title box. `add: true` is the page's add: Update file's style-guide queue becomes the
+   *  collection). `add: true` is the page's add: Update file's style-guide queue becomes the
    *  selected tables in view. The verdict is Docs' settings as kept, as `panels-add`'s. */
-  'style-guide-select': { tables?: string[] | null; view?: string | null; titles?: string; add?: boolean };
+  'style-guide-select': { tables?: string[] | null; view?: string | null; add?: boolean };
   /** #3300 B. Writes nothing. What the open file is, for an agent's first read: { file { name, currentPage, pages }, prism3 { source: local | none | unreadable, brand { id, name, modes } | null, engine { plugin, lastBuilt }, collections, themed }, sets { present, due: [{ set, why }], queued, partial: true }, protected { finalPages, locked, originals: [{ id, name, page }], counts, note }, commands { read, write }, readFirst, engineMcp { server, for, tools }, unreadable, truncated }. `protected` lists what Q3147.11 protects by default: pages whose name contains FINAL, locked nodes, `Original · …` copies. The page walk is capped (`truncated`); the set counts come from the as-built ledger alone (`partial`). */
   context: Record<string, never>;
   /** #3394 Q3394.1 A: color overrides, 1 to 32 changes applied all or nothing. `confirm: false` previews and writes nothing; its
@@ -484,10 +484,11 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
         return fail('bad-args', 'style-guide-select takes args.tables: table keys, or null for every table');
       }
       if (args.view !== undefined && args.view !== null && typeof args.view !== 'string') return fail('bad-args', 'style-guide-select takes args.view: a collection id, or null for every collection');
-      if (args.titles !== undefined && typeof args.titles !== 'string') return fail('bad-args', 'style-guide-select takes args.titles: the title box, as text');
+      // #5404: adding by typed title was removed. Refused, never ignored, so an older caller is not told it chose tables.
+      if (args.titles !== undefined) return fail('bad-args', 'style-guide-select takes no args.titles: choose tables by key with args.tables');
       if (args.add !== undefined && typeof args.add !== 'boolean') return fail('bad-args', 'style-guide-select takes args.add: true to queue the selected tables for Update file');
       const pick = (k: string) => (args[k] === undefined ? {} : { [k]: args[k] });
-      return { ok: true, command: { ...base, cmd: 'style-guide-select', args: { ...pick('tables'), ...pick('view'), ...pick('titles'), ...pick('add') } as AgentArgs['style-guide-select'] } };
+      return { ok: true, command: { ...base, cmd: 'style-guide-select', args: { ...pick('tables'), ...pick('view'), ...pick('add') } as AgentArgs['style-guide-select'] } };
     }
     case 'prune':
       if (!isObject(args.input)) return fail('bad-args', 'prune needs args.input: a BrandInput object (the object the MCP tools call brand)');
@@ -518,11 +519,10 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       if (!flag(args.rem) || !flag(args.paragraphSpacing) || !flag(args.textDecoration)) return fail('bad-args', 'style-guide takes args.rem, args.paragraphSpacing and args.textDecoration as booleans');
       if (!flag(args.titleCell)) return fail('bad-args', 'style-guide takes args.titleCell as a boolean');
       if (!oneOf(args.tokenNames, ['full', 'short'])) return fail('bad-args', 'style-guide takes args.tokenNames: full (the whole variable name) or short (the name below the table\'s shared prefix)');
-      // An empty list would draw nothing and match nothing, so it is refused rather than read as "every table";
-      // so is a name of spaces alone, which the filter's trim would turn into an empty one.
-      if (args.tables !== undefined && (!strings(args.tables) || !args.tables.length || args.tables.some((t) => !t.trim()))) return fail('bad-args', "style-guide takes args.tables: a non-empty array of table titles or keys, e.g. ['Primary — prism']");
+      // #5404: adding by typed title was removed. Refused, never ignored: an ignored filter would draw every table.
+      if (args.tables !== undefined) return fail('bad-args', 'style-guide takes no args.tables: it draws every table its other args allow');
       const opts: StyleGuideOptions = {};
-      for (const k of ['collections', 'types', 'valueFormat', 'header', 'display', 'aliases', 'description', 'tables', 'rem', 'dimensionDisplay', 'fontDisplay', 'paragraphSpacing', 'textDecoration', 'titleCell', 'tokenNames'] as const) {
+      for (const k of ['collections', 'types', 'valueFormat', 'header', 'display', 'aliases', 'description', 'rem', 'dimensionDisplay', 'fontDisplay', 'paragraphSpacing', 'textDecoration', 'titleCell', 'tokenNames'] as const) {
         if (args[k] !== undefined) (opts as Record<string, unknown>)[k] = args[k];
       }
       // `pixels` IS RETIRED (owner decision 20): accepted with any value and ignored, so an older caller does not

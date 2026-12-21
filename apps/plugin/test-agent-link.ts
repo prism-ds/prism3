@@ -663,7 +663,7 @@ section('update — the dry run and the baseline capture reach their handlers, r
 }
 
 /* ── style-guide tables + progress (#1778) ───────────────────────────────────────────────────────────── */
-section('style-guide — tables reach the handler; a table reading is progress, never a verdict (#1778)');
+section('style-guide — its args reach the handler; a table reading is progress, never a verdict (#1778)');
 {
   const orig = actions.styleGuide;
   let got: unknown = null;
@@ -676,11 +676,11 @@ section('style-guide — tables reach the handler; a table reading is progress, 
     sink.post({ type: 'style-guide-result', ok: true, headline: '✓ style guide: 2 tables', summary: '2 tables updated in place' });
   };
   posted.length = 0;
-  const { id } = await send('style-guide', { tables: ['Primary — refds', 'Text — pds3'] });
+  const { id } = await send('style-guide', { collections: ['refds', 'pds3'] });
   await tick();
   const r = (await read(id)) as AgentResult;
   actions.styleGuide = orig;
-  ok(JSON.stringify(got) === JSON.stringify({ tables: ['Primary — refds', 'Text — pds3'] }), `style-guide: args.tables reaches the handler as sent (${JSON.stringify(got)})`);
+  ok(JSON.stringify(got) === JSON.stringify({ collections: ['refds', 'pds3'] }), `style-guide: args.collections reaches the handler as sent (${JSON.stringify(got)})`);
   ok(r.ok && (r.result?.verdict as { type?: string } | null)?.type === 'style-guide-result' && !('earlierVerdicts' in (r.result?.data ?? {}))
     && JSON.stringify((r.progress ?? []).map((p) => `${p.phase} ${p.done}/${p.total} ${p.chunkMs}ms`)) === JSON.stringify(['table 0/2 0ms', 'table 1/2 12ms', 'table 2/2 7ms']),
     `style-guide: each table reading streams as progress phase "table", and the verdict is the result alone (${JSON.stringify(r.progress?.map((p) => p.phase))})`);
@@ -1400,12 +1400,19 @@ section('failures — answered, never silent');
     const rb = (await read(sb.id)) as AgentResult;
     ok(rb.ok === false && rb.error?.code === 'bad-args' && re.test(rb.error.message) && calls.length === 0, `style-guide with ${what} → bad-args, and the style guide is not run`);
   }
-  for (const [tables, what] of [['Primary — refds', 'a string'], [[], 'an empty list'], [['Primary — refds', ''], 'an empty name'], [['Primary — refds', '   '], 'a name of spaces alone']] as const) {
+  // #5404 (owner decision 2026-12-14): adding by typed title was removed. Each old typed-title arg is refused by name,
+  // never ignored, and neither handler is reached. Mutation: either refusal dropped → its arm fails by name.
+  for (const [cmd, args, re, what] of [
+    ['style-guide', { tables: ['Primary — refds'] }, /takes no args\.tables/, 'a typed title in tables'],
+    ['style-guide', { tables: [] }, /takes no args\.tables/, 'an empty tables list'],
+    ['style-guide-select', { titles: 'Primary' }, /takes no args\.titles/, 'the title box as text'],
+    ['style-guide-select', { titles: '', add: true }, /takes no args\.titles/, 'an empty title box, with add'],
+  ] as const) {
     calls.length = 0;
-    const st = await send('style-guide', { tables });
+    const st = await send(cmd, args);
     await tick();
     const rt = (await read(st.id)) as AgentResult;
-    ok(rt.ok === false && rt.error?.code === 'bad-args' && /args\.tables/.test(rt.error.message) && calls.length === 0, `style-guide with ${what} for tables → bad-args, and the style guide is not run`);
+    ok(rt.ok === false && rt.error?.code === 'bad-args' && re.test(rt.error.message) && calls.length === 0, `#5404 ${cmd} with ${what} → bad-args, and nothing runs (${rt.ok}; ${rt.error?.message})`);
   }
 
   // An entry with no usable id cannot be answered by id — it is reported on the link record instead.

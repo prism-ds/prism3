@@ -1792,16 +1792,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-sg-mono { font-family: var(--p3-font-mono); }
 .p3-sg-swatch { display: inline-block; flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border: var(--p3-bw-hairline) solid var(--p3-line-2); border-radius: var(--p3-radius-md); overflow: hidden; }
 .p3-sg-swatch > span { display: block; width: 100%; height: 100%; }
-.p3-sg-titles { display: grid; gap: var(--p3-space-100); }
-.p3-sg-titles-sum { display: flex; align-items: center; gap: var(--p3-space-075); cursor: pointer; font-weight: var(--p3-fw-emphasis); list-style: none; }
-.p3-sg-titles-sum::-webkit-details-marker { display: none; }
-.p3-sg-titles-sum > .p3-ico { color: var(--p3-icon-2); }
-.p3-sg-titles[open] > .p3-sg-titles-sum > .p3-ico { transform: rotate(90deg); }
-.p3-sg-titles-sum:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
-.p3-sg-titles-body { display: grid; gap: var(--p3-space-075); }
 .p3-sg-textarea { width: 100%; min-height: var(--p3-ctl-h); resize: vertical; font-family: var(--p3-font-mono); }
-.p3-sg-err { margin: 0; color: var(--p3-bad-text); font-size: var(--p3-fs-12); }
-.p3-sg-err:empty { display: none; }
 /* The run: the summary and Draw, then (variant 1) the table list. */
 .p3-sg-runbar { display: flex; align-items: center; gap: var(--p3-space-200); }
 .p3-sg-sum { flex: 1 1 auto; min-width: 0; color: var(--p3-text-2); }
@@ -2630,11 +2621,11 @@ details.p3-review-section > summary { cursor: pointer; }
 
 /* Expand. The content fades in a short step down under its toggle; the height snaps. The toggle marks it `data-enter` for
    the frame it opens in (`armEnter`, `shell/dom.ts`), so a page change or a redraw that draws it open does not replay it. */
-:is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body) {
+:is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary)) {
   transition-property: opacity, translate; transition-duration: var(--p3-motion-fast); transition-timing-function: var(--p3-ease-enter);
 }
 @starting-style {
-  :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body)[data-enter="true"] {
+  :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary))[data-enter="true"] {
     opacity: 0; translate: 0 calc(-1 * var(--p3-space-050));
   }
 }
@@ -2650,7 +2641,7 @@ details.p3-review-section > summary { cursor: pointer; }
   :is(.p3-bardlg-scrim, .p3-scrim)[data-leaving="true"] > :is(.p3-bardlg, .p3-dialog) { scale: none; }
   /* A surface that enters fades in; a tooltip and fold-out content still go at once, a removed surface fades out (#3207). */
   :is(.p3-menu, .p3-tile-tip, .p3-upd [data-land="true"], :is(.p3-bardlg-scrim, .p3-scrim),
-    :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body)) {
+    :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary))) {
     transition-property: opacity; transition-duration: var(--p3-motion-reduced);
   }
   /* #4872: the floating tip, as the tooltip above. */

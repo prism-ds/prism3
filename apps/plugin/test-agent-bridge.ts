@@ -465,7 +465,7 @@ section('mcp — the stdio loop');
   const argsDesc: string = list.result?.tools?.find((t: { name: string }) => t.name === 'figma_run')?.inputSchema?.properties?.args?.description ?? '';
   const unnamed = AGENT_COMMANDS.filter((c) => !argsDesc.includes(`${c}: `));
   ok(unnamed.length === 0 && argsDesc.includes('update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }')
-    && argsDesc.includes('style-guide: StyleGuideOptions') && argsDesc.includes('adopt-members: { def?: string }') && argsDesc.includes('snapshot: { id: string; scale?: number }'),
+    && argsDesc.includes("style-guide: Omit<StyleGuideOptions, 'tables'>") && argsDesc.includes('adopt-members: { def?: string }') && argsDesc.includes('snapshot: { id: string; scale?: number }'),
     `mcp/args: figma_run's args description names every command with its args (${AGENT_COMMANDS.length - unnamed.length}/${AGENT_COMMANDS.length}${unnamed.length ? `, missing ${unnamed.join(', ')}` : ''})`);
   // #4690 item 1 (owner decision: reword, wording 2026-12-03): build-components builds the named def and the sets it
   // needs, so no agent-facing text promises a full catalog build. The pattern is written here; it reads every tool's text and the served reference and README.
