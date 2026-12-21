@@ -67,7 +67,7 @@ Use for an action or mode that stays on until pressed again, usually in a comman
 
 ### WCAG
 
-- 4.1.2 Name/Role/Value (the role is button, the label is the name, and aria-pressed carries the state)
+- 4.1.2 Name, Role, Value (the role is button, the label is the name, and aria-pressed carries the state)
 - 1.4.1 Use of Color (selected is a tint and a 2px outline, not color alone)
 - 1.4.3 Contrast (Minimum) (the neutral label on the tint, as on Tag)
 - 1.4.11 Non-text Contrast (the 2px outline and the focus ring at 3:1)

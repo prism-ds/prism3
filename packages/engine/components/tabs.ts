@@ -185,7 +185,7 @@ export const tabs: ComponentDef = {
       '2.4.3 Focus Order (one tab stop for the list, then the panel)',
       '1.4.11 Non-text Contrast (targets 3:1 for the selected underline)',
       '1.4.1 Use of Color',
-      '2.4.13 Focus Appearance',
+      '2.4.13 Focus Appearance (as intent)',
     ],
     keyboard: 'Tab moves into the list, landing on the selected tab, and the next Tab moves into the panel. Left and Right move between tabs (Up and Down when vertical), wrapping at the ends; Home and End go to the first and last. With automatic activation, moving focus selects; with manual activation, Enter or Space selects.',
     focus: 'Focus stays on the tab after it is selected, so arrowing continues. The panel takes focus as a whole (`tabindex="0"`).',

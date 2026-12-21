@@ -210,7 +210,7 @@ export const breadcrumbItem: ComponentDef = {
       '1.4.3 Contrast (targets 4.5:1 for the link and the current page against the page)',
       '2.4.4 Link Purpose (the link text is the ancestor page\'s name)',
       '2.4.7 Focus Visible (the nested link\'s and button\'s own focus rings)',
-      '2.5.8 Target Size (targets 24px for a link and 44px for the overflow button, through code-side hit areas)',
+      '2.5.8 Target Size (Minimum) (targets 24px for a link and 44px for the overflow button, through code-side hit areas)',
       '4.1.2 Name, Role, Value',
     ],
     keyboard: 'Tab reaches an ancestor link or the overflow button; Enter follows the link; Enter or Space presses the button. The current page takes no focus.',

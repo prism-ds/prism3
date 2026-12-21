@@ -66,8 +66,8 @@ Do not place this on its own. It is the track-and-thumb Switch.Row nests, so a f
 ### WCAG
 
 - 1.4.1 Use of Color (thumb position distinguishes on from off; the glyph is a legibility aid, never the color-independence answer)
-- 1.4.11 Non-text Contrast (the off-track border, load-bearing, held at rest) / 2.4.13 Focus Appearance (the nested ring, offset, ≥3:1)
-- 4.1.2 Name Role Value (carried by the host; this atom is presentational when nested)
+- 1.4.11 Non-text Contrast (the off-track border, load-bearing, held at rest) / 2.4.13 Focus Appearance (the nested ring, offset, ≥3:1, as intent)
+- 4.1.2 Name, Role, Value (carried by the host; this atom is presentational when nested)
 
 ### Motion
 

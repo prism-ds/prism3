@@ -74,7 +74,7 @@ import { rtlNote, withMirrors } from './rtl-mirror';
 import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, ICON_ALIASES, resolveIconName } from './icon-set';
 import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
-import { validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
+import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
 import { figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
@@ -53083,6 +53083,60 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const btn = kb.indexOf('Show/Hide button'), input = kb.indexOf('the input');
   ok(toggleFirst && btn >= 0 && input >= 0 && btn < input,
     `#3967 password-field: the keyboard line names the Show/Hide button before the input, the order the built anatomy holds them (toggle before entry: ${toggleFirst}; "${kb.slice(0, 80)}")`);
+}
+
+// ------------------------------------------------------------------- WCAG citations (#4531, #4532)
+// Every `accessibility.wcag` line that cites 2.4.13, 2.5.5, 2.5.8 or 4.1.2 uses the one title in `WCAG_TITLES`, and a
+// 2.4.13 line says "as intent" (AAA, never gated: Button's wording, #3654). The checker is a function so the planted
+// lines below can prove it fails; the real scan then runs over every shipped def, with a floor so it cannot pass on an
+// empty read. The titles in the table are WCAG 2.2's own, typed from the spec, not read off a def.
+{
+  const wcagLineFaults = (line: string): string[] => {
+    const faults: string[] = [];
+    for (const [sc, title] of Object.entries(WCAG_TITLES)) {
+      let from = 0;
+      for (;;) {
+        const at = line.indexOf(sc, from);
+        if (at < 0) break;
+        from = at + sc.length;
+        if (/\d|\./.test(line[at - 1] ?? ' ') || /\d/.test(line[from] ?? ' ')) continue;
+        if (!line.startsWith(` ${title}`, from)) faults.push(`${sc} is not followed by its title "${title}"`);
+        else if (sc === '2.4.13') {
+          const rest = line.slice(from + title.length + 1);
+          // "as intent" sits in this citation's own parenthetical, before the next criterion starts
+          const own = rest.split(/ \/ | and (?=\d\.\d)/)[0];
+          if (!/\bas intent\b|\bintent\b/.test(own) && !/\(AAA, intent/.test(own)) faults.push('2.4.13 is stated as fact: its line must say "as intent"');
+        }
+      }
+    }
+    return faults;
+  };
+  ok(wcagLineFaults('2.4.13 Focus Appearance (the shared focus ring)').length === 1, '#4531 planted: a bare 2.4.13 line is refused');
+  ok(wcagLineFaults('2.4.13 Focus Appearance (the shared focus ring, as intent)').length === 0, '#4531 planted: "as intent" is accepted');
+  ok(wcagLineFaults('2.4.7 Focus Visible / 2.4.13 Focus Appearance (the shared focus ring)').length === 1, '#4531 planted: a bare 2.4.13 after another criterion is refused');
+  ok(wcagLineFaults('4.1.2 Name/Role/Value (the role)').length === 1 && wcagLineFaults('4.1.2 Name Role Value').length === 1, '#4532 planted: the slash and spaced 4.1.2 titles are refused');
+  ok(wcagLineFaults('2.5.8 Target Size — intent').length === 1 && wcagLineFaults('2.5.8 Target Size (the field)').length === 1, '#4532 planted: a bare or dashed 2.5.8 title is refused');
+  ok(wcagLineFaults('2.5.8 Target Size (Minimum) (24×24)').length === 0 && wcagLineFaults('4.1.2 Name, Role, Value (the role)').length === 0, '#4532 planted: the table titles are accepted');
+  const seen: Record<string, number> = { '2.4.13': 0, '2.5.5': 0, '2.5.8': 0, '4.1.2': 0 };
+  const bad: string[] = [];
+  const scan = (id: string, lines: unknown): void => {
+    if (!Array.isArray(lines)) return;
+    for (const l of lines) {
+      if (typeof l !== 'string') continue;
+      for (const sc of Object.keys(seen)) if (new RegExp(`(^|[^\\d.])${sc.replace(/\./g, '\\.')}(?!\\d)`).test(l)) seen[sc]++;
+      for (const f of wcagLineFaults(l)) bad.push(`${id}: ${f} ("${l.slice(0, 60)}")`);
+    }
+  };
+  const walkWcag = (id: string, v: unknown): void => {
+    if (!v || typeof v !== 'object') return;
+    for (const [k, c] of Object.entries(v as Record<string, unknown>)) { if (k === 'wcag') scan(id, c); else walkWcag(id, c); }
+  };
+  for (const d of componentDefs) walkWcag(d.id, d);
+  ok(bad.length === 0, `#4531/#4532 every wcag line uses the WCAG_TITLES title and states 2.4.13 as intent (${bad.length} fault(s): ${bad.slice(0, 4).join('; ')})`);
+  ok(seen['2.4.13'] >= 25 && seen['2.5.8'] >= 40 && seen['4.1.2'] >= 40 && seen['2.5.5'] >= 8,
+    `#4531/#4532 the wcag scan read real lines (2.4.13: ${seen['2.4.13']}, 2.5.5: ${seen['2.5.5']}, 2.5.8: ${seen['2.5.8']}, 4.1.2: ${seen['4.1.2']})`);
+  const figmaSrc = readFileSync(join(import.meta.dirname, 'figma-description.ts'), 'utf8');
+  ok(!/meets WCAG 2\.4\.13/.test(figmaSrc), '#4531 figma-description.ts does not say the focus ring "meets WCAG 2.4.13" (AAA, stated as intent)');
 }
 
 // ------------------------------------------------------------------- report

@@ -73,7 +73,7 @@ Use for a query that finds or filters: a site search, a search within a section,
 - 4.1.2 Name, Role, Value (the clear button is named "Clear search")
 - 4.1.3 Status Messages ("Search cleared" through a polite live region)
 - 1.4.11 Non-text Contrast (TextField's field boundary, outline or underline)
-- 2.5.8 Target Size (the field, and the clear button: a hit area of at least 24×24 px around its glyph)
+- 2.5.8 Target Size (Minimum) (the field, and the clear button: a hit area of at least 24×24 px around its glyph)
 - 2.4.13 Focus Appearance (intent)
 
 ### Motion

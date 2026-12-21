@@ -77,7 +77,7 @@ Use for an immediate action in the current context — submit/save/reset a form,
 - 2.5.3 Label in Name (an aria-label starts with the visible label text)
 - 2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density)
 - 2.5.5 Target Size (Enhanced) (44×44, as intent — medium clears 44px at comfortable and spacious density and misses it at compact (36px); small clears it only at spacious (44px); reaching 44 elsewhere is a code-side hit-area expansion)
-- 4.1.2 Name/Role/Value (native \<button>: the label is the name, the role is button, and state rides aria-disabled and aria-busy, plus aria-pressed on a toggle button only)
+- 4.1.2 Name, Role, Value (native \<button>: the label is the name, the role is button, and state rides aria-disabled and aria-busy, plus aria-pressed on a toggle button only)
 
 ### Motion
 

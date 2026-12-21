@@ -65,9 +65,9 @@ Use to choose exactly one of 2 to 7 mutually exclusive, all-visible options wher
 - 1.3.1 Info and Relationships (the group structure — role="radiogroup" + the shared label — is the meaning)
 - 3.3.2 Labels or Instructions (the group label, announced once for the set)
 - 3.3.1 Error Identification / 3.3.3 Error Suggestion — at the group level, announced once: at status=error every option draws the danger ring and the message under the options says what is wrong and how to fix it. The ring is never the only signal.
-- 4.1.2 Name Role Value (the group name via aria-labelledby; each option carries its own checked)
-- 2.4.13 Focus Appearance / 1.4.11 Non-text Contrast (the control boundary and focus indicator, on each option)
-- 2.5.8 Target Size (each row is its own target — the group does not change that)
+- 4.1.2 Name, Role, Value (the group name via aria-labelledby; each option carries its own checked)
+- 2.4.13 Focus Appearance (as intent) / 1.4.11 Non-text Contrast (the control boundary and focus indicator, on each option)
+- 2.5.8 Target Size (Minimum) (each row is its own target — the group does not change that)
 
 ### Motion
 

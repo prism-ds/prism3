@@ -85,7 +85,8 @@ Use Pagination below a long list, a grid of results or a table, to move between 
 - 2.4.4 Link Purpose (In Context) (previous, next and every page have a full name)
 - 2.4.7 Focus Visible (the shared focus ring on every control)
 - 2.5.3 Label in Name (the visible "Previous" and "Next" start each accessible name)
-- 2.5.8 Target Size (Minimum) (targets 44px at medium and large on comfortable and spacious density)
+- 2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density)
+- 2.5.5 Target Size (Enhanced) (44×44, as intent — medium and large clear 44px at comfortable and spacious density and miss it at compact; small clears it only at spacious)
 - 4.1.2 Name, Role, Value (the landmark, the list and aria-current)
 - 4.1.3 Status Messages (a polite "Page 5 of 10" after an in-place change)
 

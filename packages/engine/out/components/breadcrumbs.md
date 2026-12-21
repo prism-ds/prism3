@@ -74,7 +74,7 @@ Use breadcrumbs on a site three or more levels deep, to show where a page sits a
 - 1.4.10 Reflow (targets one link up to the parent below 480px)
 - 2.4.4 Link Purpose
 - 2.4.7 Focus Visible
-- 2.5.8 Target Size (targets 24px for each link through a code-side hit area)
+- 2.5.8 Target Size (Minimum) (targets 24px for each link through a code-side hit area)
 - 4.1.2 Name, Role, Value
 
 ### Motion

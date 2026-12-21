@@ -242,7 +242,7 @@ export const breadcrumbs: ComponentDef = {
       '1.4.10 Reflow (targets one link up to the parent below 480px)',
       '2.4.4 Link Purpose',
       '2.4.7 Focus Visible',
-      '2.5.8 Target Size (targets 24px for each link through a code-side hit area)',
+      '2.5.8 Target Size (Minimum) (targets 24px for each link through a code-side hit area)',
       '4.1.2 Name, Role, Value',
     ],
     keyboard: 'Tab moves through the ancestor links and the overflow button; Enter follows a link; Enter or Space presses the overflow button. The current page takes no focus.',

@@ -158,7 +158,7 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
       '3.3.8 Accessible Authentication (paste is never blocked, so a password manager can fill the field)',
       '4.1.2 Name, Role, Value (the button\'s name changes Show password / Hide password)',
       '1.4.11 Non-text Contrast (TextField\'s field boundary)',
-      '2.5.8 Target Size (the button\'s hit area: 44×44, or 24×24 at small)',
+      '2.5.8 Target Size (Minimum) (the button\'s hit area: 44×44, or 24×24 at small)',
       '2.4.13 Focus Appearance (intent)',
     ],
     keyboard: 'Tab reaches the Show/Hide button on the label row, then the input. Enter or Space on the button shows or hides the password, and focus stays on the button. Tab order follows the visual order in left-to-right and right-to-left layouts.',

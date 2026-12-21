@@ -77,8 +77,8 @@ Use a link to go somewhere: another page, a place on the page, a file or another
 - 4.1.2 Name, Role, Value (the link role from a real anchor)
 - 1.4.3 Contrast (targets 4.5:1 for the link text against the page)
 - 1.4.11 Non-text Contrast (targets 3:1 for an icon against the page)
-- 2.4.7 Focus Visible and 2.4.13 Focus Appearance (the shared focus ring)
-- 2.5.8 Target Size (targets 24px through a code-side hit area at x-small and small, whose line is shorter; an inline link in a sentence is exempt)
+- 2.4.7 Focus Visible and 2.4.13 Focus Appearance (the shared focus ring, as intent)
+- 2.5.8 Target Size (Minimum) (targets 24px through a code-side hit area at x-small and small, whose line is shorter; an inline link in a sentence is exempt)
 - 3.2.5 Change on Request (a link that opens a new tab says so)
 - 2.4.1 Bypass Blocks (the skip link)
 

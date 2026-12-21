@@ -464,8 +464,8 @@ export const switchControl: ComponentDef = {
     role: 'The visual control only — the accessible switch role, name and checked state (announced "on"/"off", never "checked") belong to the host input the Row wires. A standalone use must supply role and name itself.',
     wcag: [
       '1.4.1 Use of Color (thumb position distinguishes on from off; the glyph is a legibility aid, never the color-independence answer)',
-      '1.4.11 Non-text Contrast (the off-track border, load-bearing, held at rest) / 2.4.13 Focus Appearance (the nested ring, offset, ≥3:1)',
-      '4.1.2 Name Role Value (carried by the host; this atom is presentational when nested)',
+      '1.4.11 Non-text Contrast (the off-track border, load-bearing, held at rest) / 2.4.13 Focus Appearance (the nested ring, offset, ≥3:1, as intent)',
+      '4.1.2 Name, Role, Value (carried by the host; this atom is presentational when nested)',
     ],
     keyboard: 'None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host\'s :focus-visible state.',
     focus: 'The nested focus ring surrounds the track on :focus-visible, never the thumb (the thumb moves, so a ring traveling with it reads as two indicators). Offset, keyboard traversal only.',

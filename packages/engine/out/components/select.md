@@ -70,8 +70,8 @@ Use to choose one value from a known, bounded set where the options are not wort
 - 1.3.5 Identify Input Purpose (autocomplete on a select collecting user information, such as a country)
 - 1.3.1 Info and Relationships (label + describedby association)
 - 3.3.1 Error Identification / 3.3.2 Labels or Instructions / 3.3.3 Error Suggestion
-- 1.4.3 Contrast (value + placeholder) / 1.4.11 Non-text Contrast (control boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 2.4.13 Focus Appearance
-- 4.1.2 Name/Role/Value (role, and the expanded state of the popup) / 2.5.8 Target Size
+- 1.4.3 Contrast (value + placeholder) / 1.4.11 Non-text Contrast (control boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 2.4.13 Focus Appearance (as intent)
+- 4.1.2 Name, Role, Value (role, and the expanded state of the popup) / 2.5.8 Target Size (Minimum)
 
 ### Motion
 

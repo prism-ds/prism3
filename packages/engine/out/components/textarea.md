@@ -75,8 +75,8 @@ Use for free-form text expected to exceed one line — comments, descriptions, m
 - 3.3.2 Labels or Instructions (the "Shift+Enter for a new line" hint whenever Enter submits)
 - 1.3.5 Identify Input Purpose / 1.3.1 Info and Relationships (inherited substrate wiring)
 - 3.3.1 Error Identification / 3.3.3 Error Suggestion (over-limit states the overage and how to fix it)
-- 1.4.3 Contrast / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 2.4.13 Focus Appearance / 4.1.2 Name Role Value
-- 2.5.8 Target Size — intent: the resize handle is the browser's own control, sized by the browser, so Textarea does not set its target
+- 1.4.3 Contrast / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 2.4.13 Focus Appearance (as intent) / 4.1.2 Name, Role, Value
+- 2.5.8 Target Size (Minimum) (as intent: the resize handle is the browser's own control, sized by the browser, so Textarea does not set its target)
 
 ### Motion
 

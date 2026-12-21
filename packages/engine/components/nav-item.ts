@@ -335,7 +335,7 @@ export const navItem: ComponentDef = {
       '2.4.4 Link Purpose (the label is the destination\'s name)',
       '2.4.7 Focus Visible (the shared focus ring, distinct from the bar)',
       '2.4.8 Location (the current page is marked)',
-      '2.5.8 Target Size (the whole item is the target, at least 44px tall on comfortable and spacious density)',
+      '2.5.8 Target Size (Minimum) (the whole item is the target, at least 44px tall on comfortable and spacious density)',
       '4.1.2 Name, Role, Value (the link role, and the expanded state of a second level)',
     ],
     keyboard: 'Tab moves through the items in order; Enter follows a link. Space or Enter opens or closes a second level. No arrow keys.',

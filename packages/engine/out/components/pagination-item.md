@@ -81,7 +81,8 @@ Use inside Pagination only. Pagination works out which pages to show, marks the 
 - 2.4.4 Link Purpose (In Context) (each page is named "Page N"; previous and next "Previous page" and "Next page")
 - 2.5.3 Label in Name (a labeled cell's visible "Previous" or "Next" starts its accessible name)
 - 2.4.7 Focus Visible (the shared focus ring)
-- 2.5.8 Target Size (Minimum) (targets 44px at medium and large on comfortable and spacious density)
+- 2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density)
+- 2.5.5 Target Size (Enhanced) (44×44, as intent — medium and large clear 44px at comfortable and spacious density and miss it at compact; small clears it only at spacious)
 
 ### Motion
 

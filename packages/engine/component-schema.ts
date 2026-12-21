@@ -2157,6 +2157,18 @@ export const COMPONENT_CATEGORIES = ['foundations', 'layout', 'form', 'navigatio
 export type ComponentCategory = (typeof COMPONENT_CATEGORIES)[number];
 
 /**
+ * The title each WCAG criterion carries in `accessibility.wcag` prose (#4532). One table, so a criterion reads one
+ * way in every def: 4.1.2 was written three ways and 2.5.8 two. The titles are WCAG 2.2's own. 2.4.13 is AAA and the
+ * engine states it as INTENT, never as a measured pass (#4531, #3654), so its line says "as intent".
+ */
+export const WCAG_TITLES = {
+  '2.4.13': 'Focus Appearance',
+  '2.5.5': 'Target Size (Enhanced)',
+  '2.5.8': 'Target Size (Minimum)',
+  '4.1.2': 'Name, Role, Value',
+} as const;
+
+/**
  * THE BRAND STYLE SETTINGS A DEF TAKES, as data (#3698 R5 refactor 4; the shape is held for an owner decision on the
  * PR, so every key is one rename away). One entry per setting, keyed by the `BrandInput` field it serves:
  *
