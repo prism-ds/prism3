@@ -192,14 +192,15 @@ contract any ad-hoc reader follows). Full session analysis in the `_research`/ch
 | 1 | Styles nested under a redundant `text/` group | Emit the **exact style name** per composite (`display/lg/strong` — group/size/variant, no wrapper) |
 | 2 | Collection name (`font-fluid`) was guessed | **Prescribe collection names** on every axis (`font`, `font-responsive`) — no guessing |
 | 3a | Line-height baked as **px** (50.4) | Bake line-height as **PERCENT** (multiplier×100) — unitless, size/mode-independent; unbound (Figma has no unitless line-height variable) |
-| 3b | Letter-spacing baked as px | Ship the tracking tokens as **FLOAT variables** (PERCENT = em×100) and **bind** letterSpacing |
+| 3b | Letter-spacing baked as px | Bake letter spacing as **PERCENT** (em×100), unbound like line height. The tracking ladder ships as unscoped FLOAT variables (§5 5b), but a FLOAT bound to a spacing field reads as pixels, so the text style keeps the bake (`lint-lineheight-bake.ts`) |
 | 4 | Family stack stripped to primary by hand | Emit the **primary family** (`stack[0]`) as the bindable value; full fallback stack in the description |
 | 5 | `fontStyle` baked, not bindable (no fontStyle primitive) | Emit a **weight-role → named-instance** hint (numeric → the font's real style name, e.g. 600→"Semi Bold"), plugin-resolved from loaded fonts |
 
 Validated and to keep: the responsive collection maps directly from
 `$extensions.prism3.responsive.figma.modes` (mobile/desktop); weight-roles as aliased FLOAT
-variables (change `emphasis` 600→500, all emphasis styles follow); text styles bind
-`fontFamily`/`fontSize`/`fontWeight`, bake the rest, set `textCase: UPPER` (eyebrow) /
+variables (change `emphasis` 600→500, all emphasis styles follow); text styles bind family, size
+and cut (the STRING `fontStyle` variable, #1485), bake line height and letter spacing as PERCENT
+(§5 5b, `packages/engine/lint-lineheight-bake.ts`), and set `textCase: UPPER` (eyebrow) /
 `textDecoration: UNDERLINE` (-link).
 
 **Line height stays unbound, deliberately (#1356, part of the #1329 host-truth audit).** The audit
@@ -239,15 +240,15 @@ Figma-target rendering (role→scopes, name transform, per-mode alias) lives in 
   aliases target the same numeric weight, family descriptions carry the full fallback stack).
   36 text styles apply the six §4 fixes: (1) no `text/` wrapper; (2) prescribed collection
   names (`font`, `font-fluid`); (3a) lineHeight baked as PERCENT (unitless × 100); (3b)
-  letterSpacing baked as PERCENT (em × 100); (4) primary family bound (full stack lives in
+  letterSpacing baked as PERCENT (em × 100), and stays baked (§5 5b); (4) primary family bound (full stack lives in
   the STRING variable's description); (5) fontStyle derived from the bound weight-role via
   a named-instance table (mono collapses 600 → Medium). `test.ts` block 12 gates all of this
   against the fixtures + the corrected expectation (25 new gates; 265/265 total). Also
   corrected the stale `px-from-ratio`/`px-from-em` line-height/letter-spacing directive
   *notes* in `tree.ts` (§5 "optional cleanup") — values unchanged, prose updated (unit,
-  percent, note); ref-legacy-regression/emit-dtcg/mode contrasts all still green. Fix 3b bindable
-  form (a `font-tracking` FLOAT collection) is deferred to a follow-up so this PR
-  byte-reproduces the 38-var `font.json` fixture. **Materialisation loop closed** — the
+  percent, note); ref-legacy-regression/emit-dtcg/mode contrasts all still green. A bindable 3b
+  form (a `font-tracking` FLOAT collection) was deferred then and is superseded by §5 5b, since a FLOAT
+  bound to letter spacing reads as pixels (§5 5b) and the style keeps its PERCENT bake. **Materialisation loop closed** — the
   Figma-MCP thread imported all 36 corrected styles into a real file, verified they bind
   fontFamily/fontSize/fontWeight to the existing font/font-fluid variables, and rendered
   a typography specimen frame with container/section fills bound to real
@@ -386,8 +387,8 @@ border-width). The **4** uncovered — `motion`, `breakpoint`, `grid`, `containe
    byte-reproduce the fixtures; 36 text styles apply the six §4 fixes and gate against the
    corrected expectation (not the pre-fix `text-styles.json` snapshot). `tree.ts` LH/LS
    directive notes corrected (§5). 25 new gates; materialised to Figma via MCP and rendered
-   a specimen frame with real container-fill bindings. Fix 3b bindable form (a `font-tracking`
-   FLOAT collection) deferred to a follow-up so this PR byte-reproduces the 38-var `font.json`.
+   a specimen frame with real container-fill bindings. A bindable 3b form (a `font-tracking`
+   FLOAT collection) was deferred then and is superseded by §5 5b: letter spacing stays a PERCENT bake.
 2. **Dims / opacity / border — ✅ DONE (2026-07-02, #33).** Seven FLOAT collections
    (dimension + space + radius + size + border-width + focus + opacity — 94 vars, 45 aliases).
    No fixtures for this axis, so gated structurally (16 new gates). Materialised via MCP;
@@ -524,6 +525,9 @@ values em × 100), extend `fixtures/figma/ref-legacy/font.json` (or a sibling `f
 to include them, and rebind `letterSpacing` on all 36 text styles. Baking as PERCENT is
 intentional (mode/size-independent) and correct — the follow-up moves brand-retunable
 tracking off the style layer.
+
+*Superseded (§5 5b, #2423):* the tracking ladder ships as unscoped FLOAT variables, but the text styles keep
+letter spacing as a PERCENT bake, because a FLOAT bound to the field reads as pixels.
 
 **Follow-up parked from dims (2026-07-02):** `color/foreground/secondary` and
 `color/border/primary` resolve to the same primitive step in the DTCG tree. Not an
