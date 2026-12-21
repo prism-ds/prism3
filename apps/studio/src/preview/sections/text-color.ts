@@ -43,9 +43,7 @@ export const textColorSection = (c: SgCtx): HTMLElement => {
   const callout = el('div', 'sg-callout');
   // `LINK_STATES` has five (#1486 added `pressed`). Focused resolves to the same color as default BY DESIGN
   // (the focus ring carries the state), which is why the row reads as a duplicate and why it is said.
-  callout.append(document.createTextNode('Links draw only from the action ramp — the engine defines '));
-  callout.append(el('span', 'mono', 'text.link.default / hover / pressed / visited / focused'));
-  callout.append(document.createTextNode(' and no neutral or accent link roles. The engaged states step by a perceptual interval, so hover, pressed, and visited stay clearly distinct even where the link color sits deep in the ramp. Focused resolves to the same color as default: the focus ring carries that state, so the link text does not shift.'));
+  callout.append(document.createTextNode('Links use the action ramp only. Hover, pressed, and visited step by a perceptual interval so they stay distinct. Focus keeps the default color; the ring shows it.'));
   secText.append(callout);
   return secText;
 };
