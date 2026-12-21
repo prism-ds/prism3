@@ -24,6 +24,7 @@ import { resolve } from 'node:path';
 import { loadOracle, scoreDir, closeBrowser, median, type RunScore } from './score-code';
 import { DEFAULT_TASK, LAYER_NAMES, layerOfArm } from './layers';
 import { isEntry } from '../../packages/engine/entry-point';
+import { localeFreeCompare } from '../../packages/engine/locale-free-order.ts';
 
 /** The one definition of a passing run. Each clause is a rule the scorer counts, so it is not a second scorer. */
 export const runPassed = (s: RunScore): boolean =>
@@ -92,7 +93,7 @@ const fmt = (x: number | null, digits = 2): string => (x === null ? '—' : Numb
 /** The report: one row per cell, in ladder order. Pass rate, median turns and median cost, as #5162 item 4 asks. */
 export const report = (cells: Record<string, Cell>, verdicts?: Verdict[]): string => {
   const order = (c: Cell) => [LAYER_NAMES.indexOf(c.layer), c.task] as const;
-  const rows = Object.values(cells).sort((a, b) => order(a)[0] - order(b)[0] || a.task.localeCompare(b.task));
+  const rows = Object.values(cells).sort((a, b) => order(a)[0] - order(b)[0] || localeFreeCompare(a.task, b.task));
   const flag = new Map((verdicts ?? []).map((v) => [v.key, v]));
   const lines = ['| Layer | Task | Pass rate | Median turns | Median cost (USD) | Left out |' + (verdicts ? ' Against baseline |' : ''),
     '|---|---|---|---|---|---|' + (verdicts ? '---|' : '')];
