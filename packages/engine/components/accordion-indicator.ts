@@ -30,7 +30,7 @@ export const accordionIndicator: ComponentDef = {
   tileGlyph: TILE_GLYPHS['accordion-indicator'],
   summary: 'The open or closed glyph inside an accordion header: a chevron or a plus and minus.',
   description:
-    'The glyph an Accordion header shows to say whether its section is open: a chevron that points down when closed and up when open, or a plus that becomes a minus. It lives inside the Accordion and is never placed on its own. Choose chevron or plus-minus on the Accordion; the open or closed glyph follows the Accordion\'s state. The glyph is decorative: the header button\'s expanded state carries the meaning.',
+    'The glyph an Accordion header shows to say whether its section is open: a chevron that points down when closed and up when open, or a plus that becomes a minus. It lives inside the Accordion and is never placed on its own. It is left out of the published library, so it cannot be placed from the library. Choose chevron or plus-minus on the Accordion; the open or closed glyph follows the Accordion\'s state. The glyph is decorative: the header button\'s expanded state carries the meaning.',
 
   props: [
     { name: 'indicator', type: "enum: 'chevron' | 'plus-minus'", values: ['chevron', 'plus-minus'], default: 'chevron', required: false, description: 'Which pair of glyphs shows: a chevron (down closed, up open) or a plus and minus (plus closed, minus open).' },

@@ -532,7 +532,7 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'export_theme',
     title: 'Write the token system to disk',
-    description: 'Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this instead of theme_brand include:["tokens"] whenever you want the actual files: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand, which no tool result should carry. Files carry the names the CLI writes. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, with the brand\'s settings resolved), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the same in the Specs format). "shadcn" writes shadcn/<id>.css (the shadcn/ui theme\'s light and dark variables) and shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs, with the full-strength focus ring); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a CSS custom property, with a block for each mode). `include` replaces the default ["tokens", "aiMetadata", "figma"]; for everything, pass all seven. For one release each file is also written under its old unprefixed name (tokens.json, ai-metadata.json, component-contracts.json, component-defs.json, component-defs.specs.json). Arguments: { brand, outDir, include }. `outDir` must be a RELATIVE path. Requires a host that granted filesystem access; returns an error if not.',
+    description: 'Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this instead of theme_brand include:["tokens"] whenever you want the actual files: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand, which no tool result should carry. Files carry the names the CLI writes. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, with the brand\'s settings resolved), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the same in the Specs format). "shadcn" writes shadcn/<id>.css (the shadcn/ui theme\'s light and dark variables) and shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs, with the full-strength focus ring); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a CSS custom property, with a block for each mode). `include` replaces the default ["tokens", "aiMetadata", "figma"]; for everything, pass all seven. For one release each file is also written under its old unprefixed name (tokens.json, ai-metadata.json, component-contracts.json, component-defs.json, component-defs.specs.json). `consumer: true` writes the clean handoff set instead: no <id>.tokens.json and no tokens.json, only the base and overlay files, and <id>.ai.json names <id>.base.tokens.json as its companion. Arguments: { brand, outDir, include, consumer }. `outDir` must be a RELATIVE path. Requires a host that granted filesystem access; returns an error if not.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -544,6 +544,7 @@ export const toolDefs = (brandSchema: unknown) => [
           type: 'array', description: 'Artifact families to write, replacing the default ["tokens", "aiMetadata", "figma"]. componentSpecs, shadcn, tailwind and css are written only when named, so pass all seven for everything.',
           items: { type: 'string', enum: [...EXPORT_SECTIONS] },
         },
+        consumer: { type: 'boolean', description: 'true writes the clean handoff set a client team receives: the base and overlay token files, with no single-file tree and no unprefixed legacy copy, and the .ai.json names the base file as its companion. Default false: the single-file tree an agent reads, beside the base and overlay set.' },
       },
       required: ['brand', 'outDir'],
       additionalProperties: false,
@@ -905,6 +906,11 @@ export const argumentErrors = (name: string, args: unknown): string[] => {
       errors.push(`${k} must be an array (got ${given === null ? 'null' : typeof given})`);
       continue;
     }
+    // #2553: a present boolean argument that is not one is refused too, so `consumer: "false"` is not read as true.
+    if (p?.type === 'boolean' && Object.hasOwn(args, k) && typeof given !== 'boolean') {
+      errors.push(`${k} must be true or false (got ${given === null ? 'null' : typeof given})`);
+      continue;
+    }
     if (!Array.isArray(allowed) || !Array.isArray(given)) continue;
     const bad = given.filter((v) => !allowed.includes(v));
     if (bad.length) errors.push(`unknown ${k} section(s): ${bad.join(', ')}. Valid: ${allowed.join(', ')}`);
@@ -917,7 +923,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
   if (argErrors.length) return text({ error: argErrors.join(' '), errors: argErrors }, true);
   if (name === 'export_theme') {
     if (!io) return text({ error: 'export_theme is unavailable: this host did not grant filesystem access.' }, true);
-    const { brand, outDir, include } = (args ?? {}) as { brand?: unknown; outDir?: string; include?: string[] };
+    const { brand, outDir, include, consumer } = (args ?? {}) as { brand?: unknown; outDir?: string; include?: string[]; consumer?: boolean };
     const bad = unsafeOutDir(outDir as string);
     if (bad) return text({ error: bad }, true);
     const noBrand = missingBrand('export_theme', brand);
@@ -938,16 +944,18 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     // that says `<brand>.ai.json` is true of both. The unprefixed names this tool wrote before are kept for one
     // release (`LEGACY_EXPORT_NAMES`), the way `component-defs.json` was kept for #1325.
     const id = theme.id;
+    // #2553 (Q256 A, Q-B A): `consumer: true` is the handoff set, base + overlays only. The single-file tree keeps every
+    // non-default mode inside `$extensions` and ships build metadata, so neither it nor its unprefixed copy is written.
     if (want.includes('tokens')) {
-      files.push({ path: `${id}.tokens.json`, content: json(tree) });
+      if (!consumer) files.push({ path: `${id}.tokens.json`, content: json(tree) });
       const projected = buildOverlaySet(tree);
       files.push({ path: `${id}.base.tokens.json`, content: json(projected.base) });
       for (const o of projected.overlays) files.push({ path: `${id}.${o.mode}.overlay.tokens.json`, content: json(o.tree) });
-      if (LEGACY_EXPORT_NAMES) files.push({ path: 'tokens.json', content: json(tree) });
+      if (LEGACY_EXPORT_NAMES && !consumer) files.push({ path: 'tokens.json', content: json(tree) });
     }
     if (want.includes('aiMetadata')) {
-      files.push({ path: `${id}.ai.json`, content: json(buildAiMetadata(theme, tree, { tokensFile: `${id}.tokens.json` })) });
-      if (LEGACY_EXPORT_NAMES) files.push({ path: 'ai-metadata.json', content: json(buildAiMetadata(theme, tree, { tokensFile: 'tokens.json' })) });
+      files.push({ path: `${id}.ai.json`, content: json(buildAiMetadata(theme, tree, { tokensFile: consumer ? `${id}.base.tokens.json` : `${id}.tokens.json` })) });
+      if (LEGACY_EXPORT_NAMES && !consumer) files.push({ path: 'ai-metadata.json', content: json(buildAiMetadata(theme, tree, { tokensFile: 'tokens.json' })) });
     }
     // The Figma collection set comes from the SAME function the committed `out/figma/**` artifacts are
     // written from, so an export and a regen cannot disagree about what a brand emits.

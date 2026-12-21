@@ -86,12 +86,12 @@ ok='{"result":"success","outputs":{}}'
 skip='{"result":"skipped","outputs":{}}'
 docs='{"result":"success","outputs":{"docs_only":"true"}}'
 code_='{"result":"success","outputs":{"docs_only":"false"}}'
-browser="\"studio\":$skip,\"plugin\":$skip,\"chrome\":$skip,\"chrome-shards\":$skip,\"surfaces\":$skip"
+browser="\"studio\":$skip,\"plugin\":$skip,\"plugin-shim\":$skip,\"chrome\":$skip,\"chrome-shards\":$skip,\"surfaces\":$skip"
 
 run "{\"changes\":$docs,\"engine\":$ok,$browser}"
 check 'aggregate/exempt/exit' "$([ "$code" -eq 0 ]; echo $?)"
-check 'aggregate/exempt/recorded' "$(grep -q 'DOCS-ONLY EXEMPTION (#3698 R4): skipped studio, plugin, chrome, chrome-shards, surfaces' <<<"$out"; echo $?)"
-check 'aggregate/exempt/per-job' "$([ "$(grep -c ' — EXEMPT$' <<<"$out")" -eq 5 ]; echo $?)"
+check 'aggregate/exempt/recorded' "$(grep -q 'DOCS-ONLY EXEMPTION (#3698 R4): skipped studio, plugin, plugin-shim, chrome, chrome-shards, surfaces' <<<"$out"; echo $?)"
+check 'aggregate/exempt/per-job' "$([ "$(grep -c ' — EXEMPT$' <<<"$out")" -eq 6 ]; echo $?)"
 run "{\"changes\":$code_,\"engine\":$ok,$browser}"
 check 'aggregate/no-exemption-skip' "$([ "$code" -eq 1 ] && grep -q 'chrome (skipped)' <<<"$out"; echo $?)"
 run "{\"changes\":{\"result\":\"failure\",\"outputs\":{\"docs_only\":\"true\"}},\"engine\":$ok,$browser}"

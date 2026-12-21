@@ -39628,6 +39628,35 @@ arm: {
   }
 }
 
+// #4444 — the props vocabulary report finds a planted discordance. EXPECTED SIDE: typed by hand below, never read back
+// from the builder (docs/34): the fixture defs declare `tone` with two value lists and the synonym pair `label`/`text`
+// in two components, and the answers are written out here. The builder is the real `propsVocabulary` the report uses.
+{
+  const ear = await import('./emit-analysis-reports') as Record<string, unknown>;
+  type Voc = { props: Record<string, { components: { id: string; type: string }[]; types: string[]; valueSets: { values: string[]; components: string[] }[] }>; findings: { kind: string; subject: string; components: string[] }[] };
+  const build = ear.propsVocabulary as ((l: unknown[], s?: (readonly [string, string])[]) => Voc) | undefined;
+  ok(typeof build === 'function', '#4444: emit-analysis-reports exports propsVocabulary');
+  if (typeof build === 'function') {
+    const fx = (id: string, props: { name: string; type: string; values?: string[] }[]) => ({ id, name: id, props: props.map((p) => ({ description: 'x', ...p })) });
+    const defsFx = [
+      fx('fx-a', [{ name: 'tone', type: 'enum', values: ['neutral', 'danger'] }, { name: 'label', type: 'string' }]),
+      fx('fx-b', [{ name: 'tone', type: 'enum', values: ['neutral', 'warning'] }, { name: 'text', type: 'string' }]),
+      fx('fx-c', [{ name: 'tone', type: 'enum', values: ['danger', 'neutral'] }]),
+    ];
+    const v = build(defsFx, [['label', 'text'], ['title', 'heading']]);
+    const tone = v.props.tone;
+    ok(tone && tone.valueSets.length === 2, `#4444: one name over two value lists is two value sets (got ${tone?.valueSets.length})`);
+    ok(JSON.stringify(tone?.valueSets) === JSON.stringify([{ values: ['danger', 'neutral'], components: ['fx-a', 'fx-c'] }, { values: ['neutral', 'warning'], components: ['fx-b'] }]),
+      `#4444: the value sets group components by list, order ignored (got ${JSON.stringify(tone?.valueSets)})`);
+    const kinds = v.findings.map((f) => `${f.kind}|${f.subject}|${f.components.join(',')}`).sort();
+    const want = ['synonyms|label and text|fx-a,fx-b', 'value sets|prop tone|fx-a,fx-b,fx-c'];
+    ok(JSON.stringify(kinds) === JSON.stringify(want), `#4444: the planted discordance and the planted synonym pair are the only findings (got ${JSON.stringify(kinds)})`);
+    // A pair with one name unused is silent, and a name with one value list is not a discordance.
+    const calm = build([fx('fx-a', [{ name: 'tone', type: 'enum', values: ['a', 'b'] }]), fx('fx-b', [{ name: 'tone', type: 'enum', values: ['b', 'a'] }])], [['title', 'heading']]);
+    ok(calm.findings.length === 0, `#4444: the same value list in another order, and an unused synonym pair, report nothing (got ${calm.findings.length})`);
+  }
+}
+
 // #4229 — `keysNotDrawn` probes every shared key of a def in ONE projection, not one projection per key. That is the
 // per-key answer only while no projection rule compares two keys' refs, so the two paths are compared here, over every
 // def whose answer is not empty and small enough to probe per key in a test, and over `banner`, whose projection reads
@@ -48879,7 +48908,11 @@ arm: {
 // the CLI or a gate's source, never from the skill it checks.
 {
   const ui = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
-  const bc = readFileSync(resolve(HERE, '../../skills/prism3-build-component/SKILL.md'), 'utf8');
+  // The whole build-component skill: its entry and every pack beside it (#4442), so a section that moves between
+  // packs is still read. §7 sits in `verification.md`, the "Before you finish" list in the entry.
+  const bcDir = resolve(HERE, '../../skills/prism3-build-component');
+  const bc = ['SKILL.md', ...readdirSync(bcDir).filter((f) => f.endsWith('.md') && f !== 'SKILL.md').sort()]
+    .map((f) => readFileSync(resolve(bcDir, f), 'utf8')).join('\n');
   // #4178: the on-fill ink is promised on the rest fill only, so the self-check must not call hover and pressed failures.
   // Every `[inverse.]interactive.<intent>.on-fill` in the sidecar, not primary alone (review S1): each sits on its rest
   // fill only. Then the intents whose hover or pressed label actually fails under it, scored by the engine over every
@@ -49193,7 +49226,8 @@ arm: {
   // agent authoring a def reads the rule in `prism3-build-component`, so the skill names the caret as the exemption,
   // cites the decision and states the ink it keeps. The oracle is the skill's text, independent of the set.
   // MUTATION: delete the skill's caret sentence and this arm fails by name.
-  const skillText = readFileSync(resolve(HERE, '../../skills/prism3-build-component/SKILL.md'), 'utf8').replace(/\s+/g, ' ');
+  // The rule sits in the skill's `styling.md` pack (#4442); read that pack by name, so moving it fails here too.
+  const skillText = readFileSync(resolve(HERE, '../../skills/prism3-build-component/styling.md'), 'utf8').replace(/\s+/g, ' ');
   const caretRule = skillText.match(/The text cursor \(caret\).{0,240}?currentColor/)?.[0] ?? '';
   ok(/#3397/.test(caretRule) && /color\.text\.primary/.test(caretRule) && /caret-color: currentColor/.test(caretRule),
     `#3397 the skill records the caret's exemption from "no shape binds a text role": it keeps color.text.primary, matching caret-color: currentColor (${caretRule ? 'found: ' + caretRule.slice(0, 80) : 'no caret sentence in prism3-build-component'})`);
@@ -52013,6 +52047,19 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const pages = ['button', 'button-neutral', 'button-destructive'].filter((p) => !readFileSync(resolve(HERE, `out/components/${p}.md`), 'utf8').includes(`- ${DECIDED}\n`));
   ok(inDef && pages.length === 0,
     `#4204 Button's inactive/disabled definition reads as decided, with the semicolon (def ${inDef}; pages without it: ${pages.join(', ') || 'none'})`);
+  // #4377 (owner decision on #4363, 2026-11-20, item "rows → A"): Button's isInactive and disabled prop rows reuse the do-line's
+  // definition rather than the old "satisfiable app state" / "fundamentally irrelevant" words. The key phrase is typed here and
+  // must also sit in the do-line, so the rows and the line cannot drift apart. disabled keeps "removes it from the tab order".
+  // Mutation: the old "fundamentally irrelevant" row restored → this arm, by name.
+  {
+    const KEY = 'the user can still unblock';
+    const rowOf = (n: string) => (componentDefs.find((d) => d.id === 'button')?.props ?? []).find((p) => p.name === n)?.description ?? '';
+    const [inactiveRow, disabledRow] = [rowOf('isInactive'), rowOf('disabled')];
+    ok(inDef && DECIDED.includes(KEY) && inactiveRow.includes(KEY) && disabledRow.includes(KEY)
+      && inactiveRow.includes('stays focusable and says why') && disabledRow.includes("doesn't apply right now") && disabledRow.includes('removes it from the tab order')
+      && !/fundamentally irrelevant|satisfiable/.test(inactiveRow + disabledRow),
+      `#4377 Button's isInactive and disabled rows reuse the do-line's definition ("${KEY}"), and disabled keeps "removes it from the tab order" (isInactive: "${inactiveRow.slice(0, 50)}"; disabled: "${disabledRow.slice(0, 50)}")`);
+  }
   // Review of #4363: "inactive" is the code-side word. A Counter anatomy note that tells the designer which state to set
   // names the Figma state, so it must be a value on the nested button's exposed state axis, read from the nested def
   // itself (not a list typed here). Both stepper notes are required to be represented. Mutation: "inactive" put back
@@ -53229,6 +53276,36 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const staleAdmissions = Object.keys(ADMITTED_TRUNCATION).filter((id) => !admittedWithHit.has(id));
   ok(staleAdmissions.length === 0, `#1758 every admitted def still has a hit, so no admission outlives its reason (${staleAdmissions.join(', ')})`);
   ok(clearSeen >= 50, `#1758 the truncation scan read real sentences (${clearSeen} with a clause)`);
+}
+
+// #4530 / #4533 / #4534 / #4535 (prose accuracy, owner-approved DRAFT wording). Every expectation below is typed here, not read
+// from a def, so a def cannot change its own check (docs/34). `has` must appear in the def's whole serialized text and `lacks` must
+// not. Mutation: put any old string back (e.g. "easily confused" in switch-row.ts) or drop a new one → the named line fails.
+{
+  const text = (id: string) => JSON.stringify(componentDefs.find((d) => d.id === id) ?? null);
+  const CASES: { id: string; why: string; has?: string[]; lacks?: string[] }[] = [
+    { id: 'text-field', why: '#4530 text-field marks a combobox, a number field and a date picker as not built yet',
+      has: ['(a date picker, not built yet)', '(a number field, not built yet)', 'or a combobox, not built yet)', '(a combobox, not built yet \u2014 the moment'] },
+    { id: 'progress', why: '#4530 progress marks a meter as not built yet', has: ['That is a meter, which is not built yet', '(a meter, not built yet)'] },
+    { id: 'list-item', why: '#4530 list-item names Select for a choice, not an unbuilt listbox', has: ['a choice the user makes (Select)'], lacks: ['a listbox'] },
+    { id: 'textarea', why: '#4530 textarea describes the composer generically', has: ['its own specialization, a message composer'], lacks: ['MessageComposer', 'ChatInput'] },
+    { id: '_slider-thumb', why: '#4533 Slider.Thumb says it is left out of the published library', has: ['left out of the published library, so it cannot be placed from the library'] },
+    { id: '_accordion-indicator', why: '#4533 Accordion.Indicator says it is left out of the published library', has: ['left out of the published library, so it cannot be placed from the library'] },
+    { id: '_breadcrumb-separator', why: '#4533 BreadcrumbSeparator says it is left out of the published library', has: ['left out of the published library, so it cannot be placed from the library'] },
+    { id: 'counter', why: '#4534 counter names the density its heights are at', has: ['36, 44 or 56px at the default density'] },
+    { id: 'flush-icon-button', why: '#4534 flush icon button names the density its round heights are at', has: ['36, 44 or 56px across at the default density'] },
+    { id: 'sign-in-button', why: '#4534 sign-in button names the density its heights are at', has: ['36, 44 or 56px at the default density'] },
+    { id: 'wallet-button', why: '#4534 wallet button names the density its heights are at', has: ['36, 44 or 56px at the default density'] },
+    { id: 'switch-row', why: '#4535 switch-row drops "easily" and the project-internal arc phrase', has: ['Three roles are often confused'], lacks: ['easily confused', 'decomposition arc'] },
+    { id: 'field-label', why: '#4535 field-label reduceMotion carries no brief citation', has: ['The floating-label slide is the one label motion'], lacks: ['text-field brief \u00a78'] },
+  ];
+  for (const c of CASES) {
+    const t = text(c.id);
+    const miss = (c.has ?? []).filter((x) => !t.includes(x));
+    const stale = (c.lacks ?? []).filter((x) => t.includes(x));
+    ok(t !== 'null' && miss.length === 0 && stale.length === 0,
+      `${c.why} (missing: ${miss.join(' | ') || 'none'}; stale: ${stale.join(' | ') || 'none'})`);
+  }
 }
 
 // ------------------------------------------------------------------- report

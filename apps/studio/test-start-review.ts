@@ -18,11 +18,13 @@
  *     `#2075 use: a draft that fails contrast is blocked, pressed twice`;
  *   · `checkLines` rounding its ratio (`f.ratio.toFixed(2)`) → `#2075 checks: a failed contract prints its ratio floored`;
  *   · `reviewOfReport` ignoring the file name (`seedFromFacts(r, 'untitled')`) → `#2075 id: a named file's draft takes its name`;
+ *   · `candidatesOf` counting a 0 padding (dropping `x.value > 0`) → `#5563 candidates: a padding of 0 is not a density step (50 zero layers do not read Compact)`;
+ *   · `candidatesOf` dropping its families (`families: []`) → `#5563 candidates: the file's families with the layers each holds`;
  *   · `reviewOfReport` skipping `requireFactsFormat` → `#2075 import: another format is refused by name`.
  */
 import { acceptAll, changePick, type FileFactsReport } from '@prism3/engine';
 import { factsPagesSnapshot, scanFileFacts, sourceFromSnapshot } from '@prism3/engine/harness';
-import { START_COPY, checkLines, coverageLine, draftId, fileFonts, leftToConfirm, nameOfScanFile, paletteSwatches, pressUse, previewOf, draftInput, overviewOf, reviewOfReport, saveScanName, scopeLine, scopeOfReport, shareText } from './src/state/start-review';
+import { START_COPY, candidatesOf, checkLines, coverageLine, draftId, fileFonts, leftToConfirm, nameOfScanFile, paletteSwatches, pressUse, previewOf, draftInput, overviewOf, reviewOfReport, saveScanName, scopeLine, scopeOfReport, shareText } from './src/state/start-review';
 
 let failed = 0;
 let executed = 0;
@@ -154,6 +156,39 @@ ok(none.raw === 0 && none.groups.length === 0, '#5563 overview: a file with noth
 const real = overviewOf(report);
 ok(real.groups.every((g) => g.uses > 0 && g.distinct > 0) && real.raw === real.groups.reduce((n, g) => n + g.uses, 0), '#5563 overview: over a real scan, the categories sum to the raw total', real);
 
+// ── the candidates for each pick (#5563 Track 1, part 2): hand-counted from the typed rows below ──
+// Families: Inter 7 + 2 (a variable-bound row) = 9 layers and Lora 3 + 2 (a text style) = 5. Padding: 4 px 6 layers is compact; 8 px 3 and
+// 20 px 2 are comfortable (5); 24 px 1 is spacious; a gap (9) and an `auto` padding are not padding values. Corners: 8 px 4 + 2 = 6 layers, 16 px 3,
+// 6 px 1, and 0 px and 9999 px are outside 1 to 32 px; 8 px is scale 2, 16 px is 4 and held to 2, 6 px is 1.5. Main-action fills with the primary anchor at 260° and the
+// accent at 30°: #2563eb (263°) 5 and #ea580c (41°) 2 and a gray 4 (neutral); white is skipped as ink, a green (149°) votes for none, a text fill and a stroke are not
+// the main action.
+const cr = (property: string, role: string, color: string, layers: number) => ({ property, role, paint: 'SOLID', color, layers, binding: raw });
+const cand = candidatesOf({
+  usage: {
+    paints: [cr('fill', 'button-like', '#2563eb', 5), cr('fill', 'button-like', '#ea580c', 2), cr('fill', 'button-like', '#808080', 4), cr('fill', 'button-like', '#ffffff', 8),
+      cr('fill', 'button-like', '#16a34a', 3), cr('fill', 'text', '#2563eb', 9), cr('stroke', 'button-like', '#2563eb', 6)],
+    spacing: [{ property: 'padding', value: 4, layers: 6, binding: raw }, { property: 'padding', value: 8, layers: 3, binding: raw }, { property: 'padding', value: 20, layers: 2, binding: raw },
+      { property: 'padding', value: 24, layers: 1, binding: raw }, { property: 'gap', value: 12, layers: 9, binding: raw }, { property: 'padding', value: 'auto', layers: 4, binding: raw }],
+    radii: [{ value: 8, layers: 4, binding: raw }, { value: 8, layers: 2, binding: bound }, { value: 16, layers: 3, binding: raw }, { value: 6, layers: 1, binding: raw }, { value: 0, layers: 5, binding: raw }, { value: 9999, layers: 7, binding: raw }],
+    typography: { fontFamilies: [{ value: 'Inter', layers: 7, binding: raw }, { value: 'Inter', layers: 2, binding: bound }, { value: 'Lora', layers: 3, binding: raw }], fontStyles: [], fontWeights: [], fontSizes: [], lineHeights: [] },
+  },
+  styles: { text: [{ fontFamily: 'Lora', layers: 2 }] },
+} as unknown as FileFactsReport, { picks: { primary: { value: { l: 0.55, c: 0.2, h: 260 } }, accent: { value: { l: 0.65, c: 0.19, h: 30 } } } } as unknown as Parameters<typeof candidatesOf>[1]);
+const flat = (cs: { label: string; layers: number }[]): string => cs.map((c) => `${c.label}:${c.layers}`).join('|');
+ok(flat(cand.families) === 'Inter:9|Lora:5', '#5563 candidates: the file\'s families with the layers each holds', flat(cand.families));
+ok(flat(cand.density) === 'Compact:6|Comfortable:5|Spacious:1', '#5563 candidates: padding layers under each density step, a gap and auto left out', flat(cand.density));
+ok(flat(cand.radiusScale) === '8 px · scale 2:6|16 px · scale 2:3|6 px · scale 1.5:1', '#5563 candidates: each corner from 1 to 32 px with the scale it would give', flat(cand.radiusScale));
+ok(flat(cand.actionPalette) === 'Primary:5|Neutral:4|Accent:2', '#5563 candidates: main-action fill layers in each palette\'s hue, ink and strays left out', flat(cand.actionPalette));
+// A 0 padding is no density step (the seed's median skips it, `s.value > 0`): 50 layers of padding 0 and 1 layer of padding 12 leave one comfortable layer and no compact one.
+const zero = candidatesOf({ usage: { paints: [], spacing: [{ property: 'padding', value: 0, layers: 50, binding: raw }, { property: 'padding', value: 12, layers: 1, binding: raw }], radii: [], typography: { fontFamilies: [], fontStyles: [], fontWeights: [], fontSizes: [], lineHeights: [] } }, styles: { text: [] } } as unknown as FileFactsReport,
+  { picks: { primary: { value: null }, accent: { value: null } } } as unknown as Parameters<typeof candidatesOf>[1]);
+ok(flat(zero.density) === 'Comfortable:1', '#5563 candidates: a padding of 0 is not a density step (50 zero layers do not read Compact)', flat(zero.density));
+const empty = candidatesOf({ usage: { paints: [], spacing: [], radii: [], typography: { fontFamilies: [], fontStyles: [], fontWeights: [], fontSizes: [], lineHeights: [] } }, styles: { text: [] } } as unknown as FileFactsReport,
+  { picks: { primary: { value: null }, accent: { value: null } } } as unknown as Parameters<typeof candidatesOf>[1]);
+ok(Object.values(empty).every((c) => c.length === 0), '#5563 candidates: a file with none of them lists none', empty);
+const realCand = candidatesOf(report, rv);
+ok(realCand.families.map((c) => c.label).join() === 'Inter,Noto Sans JP', '#5563 candidates: over a real scan, the families match the file\'s', realCand.families);
+
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 43) { console.error(`expected 43 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 50) { console.error(`expected 50 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);
