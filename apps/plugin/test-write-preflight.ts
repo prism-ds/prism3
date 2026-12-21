@@ -26,6 +26,8 @@
  *   · FRESH — an empty file writes as before, and leaves every collection stamped and every style marked.
  *   · PREVIOUS VERSION — a file shaped like one the version before #1884 wrote (stamped collections,
  *     styles with no ownership mark) re-applies unchanged, and leaves every style marked.
+ *   · RE-APPLY WRITES NO NEW MARK and OLDER WORDING (#1910) — a marked file re-applies with zero style mark writes; unmarked
+ *     styles in the engine's pre-#1623 words re-apply and are marked.
  *   · PRE-#1581 — no stamps and no marks, the persisted brand on the root: re-applies, and leaves both.
  *   · EDITED DESCRIPTION — a designer rewrote a marked style's description: still Prism3's, still applies.
  *   · BINDING SCOPE (#1904) — a stranded same-named copy of every variable takes no text-style, gradient-stop, glass
@@ -420,6 +422,35 @@ const snapshot = (f: FileShim): string => JSON.stringify({
   ok(g.ok && createdOf(g) === 0,
     `previous version: a file with no style marks re-applies with 0 conflicts and creates 0${g.ok ? '' : ` — ${conflictSummary(g.conflicts, 3)}`}`);
   ok(marked(f) === STYLE_COUNT, `previous version: the re-apply backfills the mark on all ${STYLE_COUNT} styles (${marked(f)})`);
+}
+
+// ── RE-APPLY WRITES NO NEW MARK (#1910): a marked style is not stamped again ───────────────────────────
+// Counted at the shim's own store, not through `markOwned`: every `set` on a style's data map is one
+// `setSharedPluginData` that reached the host. Mutation: drop the already-marked early return in
+// `markOwned` and the count below stops being zero.
+{
+  const f = new FileShim();
+  await apply(f);
+  let styleMarkWrites = 0;
+  for (const x of allStyles(f)) { const set = x.data.set.bind(x.data); x.data.set = (k: string, v: string) => { styleMarkWrites++; return set(k, v); }; }
+  const g = await apply(f);
+  ok(g.ok && createdOf(g) === 0 && marked(f) === STYLE_COUNT && styleMarkWrites === 0,
+    `#1910 re-apply: a second apply over a marked file makes ${styleMarkWrites} setSharedPluginData writes on styles (want 0), and all ${marked(f)}/${STYLE_COUNT} stay marked`);
+}
+
+// ── PREVIOUS VERSION, OLDER WORDING (#1910): unmarked styles in the engine's pre-#1623 words still apply ─
+// End to end: the descriptions are frozen literals (the words the engine used to write), not generated.
+{
+  const f = new FileShim();
+  await apply(f);
+  stripMarks(f);
+  const grid = f.styles.grid.find((x) => x.name === 'sm');
+  const shadow = f.styles.effect.find((x) => x.name === 'shadow/inset');
+  if (grid) grid.description = '4-column layout grid for the sm breakpoint — 16px gutter, 16px margin. A static Figma grid style; the layout variable collection stays the responsive source of truth.';
+  if (shadow) shadow.description = 'shadow inset — inner shadow for wells / pressed states / inputs — light mode';
+  const g = await apply(f);
+  ok(!!grid && !!shadow && g.ok && createdOf(g) === 0 && marked(f) === STYLE_COUNT,
+    `#1910 older wording: unmarked styles whose descriptions use the pre-#1623 words re-apply with 0 conflicts and get marked${g.ok ? '' : ` — ${'threw' in g ? `threw: ${g.threw}` : conflictSummary(g.conflicts, 3)}`}`);
 }
 
 // ── PRE-#1581: no stamps, no marks, the persisted brand on the root → applies and gets both ───────────

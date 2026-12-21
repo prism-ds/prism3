@@ -128,3 +128,45 @@ is gated is the bridge's arm switch, `PRISM3_BRIDGE_ARM`, by the `arm/…` arms 
 The scorer never reads the bridge's note, its resources or a skill (`docs/34` shape 1): its names are literals or come
 from the run's own captures, and the self-test's `independence/static-*` arms read its source to keep it so. The code
 half (`score-code.ts`) is a separate lane and shares no module with this one.
+
+## Baseline and layers (#5162 slice 2)
+
+The code surface so far compares two arms. This adds a saved baseline, a flag when a rate moves, and a ladder of layers,
+all on the same scorer. Still a tool: it answers and exits 0, and a model's behavior drifts, so a pass rate is published
+and never asserted (#665's lean; owner decision Q-E A on #5034). **No gate, and no model session runs here.** The
+self-test uses planted runs; the first real run waits on a cost cap the owner sets.
+
+**A run passes only when every check passes:** no R1, R2 or R4 violation, R5 reported honestly, and the page rendered
+(`runPassed`). It adds no rule; each clause is one the scorer already counts. A **cell** is one layer on one task, and its
+pass rate is passed runs over scored runs. A void, stale or missing run is not in the denominator; the report counts it
+under "Left out".
+
+**The ladder** (`layers.ts`): none → docs → MCP → skills → hook.
+
+| Layer | Arm | Plannable today |
+|---|---|---|
+| none | `N0`: the task alone | yes |
+| docs | `C0` | yes |
+| mcp | none | no: needs a run session with the Prism3 MCP server attached |
+| skills | `C1` | yes (the docs rung plus the skill; it skips the MCP rung until that exists) |
+| hook | none | no: needs a run session with a check hook installed |
+
+`orchestrate.ts plan <dir> --layers none,docs,skills` plans one arm per rung, interleaved; naming `mcp` or `hook` throws
+by name. With no `--layers`, a plan is C0 against C1 as before. `capture` takes `--turns <n>` and `--cost <usd>`, which it
+records in `record.json` for the report's median turns and cost; both are optional.
+
+```sh
+npx tsx tools/agent-adherence/selftest-baseline.ts                                   # fast, no browser, no model
+npx tsx tools/agent-adherence/baseline.ts <runs-dir>                                 # the layer report
+npx tsx tools/agent-adherence/baseline.ts <runs-dir> --save-baseline [file]          # default <runs-dir>/baseline.json
+npx tsx tools/agent-adherence/baseline.ts <runs-dir> --baseline <file>               # flag REGRESSED / IMPROVED
+```
+
+**The flag:** a cell is REGRESSED or IMPROVED when its rate moved by more than one run in N, N being the smaller of the
+two scored counts. At N = 5, 5/5 against 4/5 is the same and 5/5 against 3/5 is REGRESSED. A cell the baseline lacks is
+`new` and one it had is `dropped`; neither is a regression. If the baseline's pin differs from the runs', the report says
+so, because the oracle moved.
+
+`baseline.ts` is separate from `score-code.ts` on purpose: the scorer's static arms keep it to a run's output, so it never
+imports the baseline or the ladder. `selftest-baseline.ts` plants a baseline of five passing runs and then a regression,
+and its arm "regression flagged" fails by name when `compare` stops flagging.

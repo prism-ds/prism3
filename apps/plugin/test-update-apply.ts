@@ -630,6 +630,44 @@ section('table moves — the Container table on Primitive tokens moves to Grids 
     `tables/once: a second Update lists and moves nothing (${previewVerdict(again).headline}; ${census()})`);
 }
 
+/* ── a table that cannot be placed ───────────────────────────────────────────────────────────────────── */
+// #5144: `relocateTables` returns the tables `placeAt` (#5136) could not place; Update file named none of them, so the
+// run said nothing for a table it left where it was. Here the Grids & layouts page holds a layer whose height reads NaN,
+// so the Container table's new position is not finite: the run goes on, the table stays unmoved, and the verdict names it
+// in the style-guide run's own words, as a run to check. Mutation, failing the arm it names: the apply's carry of
+// `unplaced` dropped (the silent drop restored) → `unplaced/apply` and `unplaced/verdict`.
+section('unplaced table — Update file names a table it could not place');
+{
+  const w = await world(TAG);
+  type P = { id: string; name: string; children: F[]; appendChild(c: F): void };
+  type F = { id: string; name: string; type: string; x: number; y: number; width: number; height: number; parent: P | null; data: Record<string, string>; getPluginData(k: string): string; setPluginData(k: string, v: string): void };
+  const pages: P[] = [];
+  const pg = (id: string, name: string): P => {
+    const p: P = { id, name, children: [], appendChild(c: F) { for (const q of pages) { const i = q.children.indexOf(c); if (i >= 0) q.children.splice(i, 1); } p.children.push(c); c.parent = p; } };
+    return p;
+  };
+  pages.push(pg('0:1', 'Cover'), pg('0:2', '↳ Primitive tokens'), pg('0:4', '↳ Grids & layouts'));
+  const KEY = 'dimension|VariableCollectionId:layout|brand/container';
+  const rows = ['max', 'narrow', 'min'];
+  const snapshot = Object.fromEntries(rows.map((r, i) => [`VariableID:9:1:${i}`, { name: `brand/container/${r}`, values: {} }]));
+  const f: F = { id: '9:1', name: 'Style guide — Container', type: 'FRAME', x: 0, y: 0, width: 400, height: 200, parent: null,
+    data: { 'prism3-style-guide': KEY, 'prism3-style-guide-mark': `${pages[1].id}|9:1`, 'prism3-style-guide-rows': JSON.stringify(snapshot) },
+    getPluginData(k) { return f.data[k] ?? ''; }, setPluginData(k, v) { f.data[k] = v; } };
+  pages[1].appendChild(f);
+  const bad: F = { id: '9:9', name: 'Broken layer', type: 'FRAME', x: 0, y: 0, width: 10, height: NaN, parent: null, data: {}, getPluginData: () => '', setPluginData() {} };
+  pages[2].appendChild(bad);
+  const host = { ...w.host, async loadAllPagesAsync() {}, root: { ...w.host.root, get children() { return pages; } } } as unknown as ApplyHost;
+  const targets = [{ def: TAG, plans: w.plans }];
+  const pre = await previewUpdate(host, targets);
+  const res = await applyUpdate(host, w.api as any, targets, previewHashOf(pre));
+  const av = applyVerdict(res);
+  ok(JSON.stringify(res.unplacedTables) === JSON.stringify(['Style guide — Container']) && f.x === 0 && f.y === 0,
+    `unplaced/apply: the table is named on the result and keeps its place (${JSON.stringify(res.unplacedTables)}; ${f.x},${f.y})`);
+  ok(av.lines.includes('Could not place Style guide — Container, so it stays where it was.') && !av.ok && av.headline.startsWith('⚠') && av.headline.includes('1 table not placed')
+    && av.causes.some((c) => c.kind === 'warn' && c.reasons.includes('Could not place Style guide — Container, so it stays where it was.')),
+    `unplaced/verdict: the miss named in the style-guide run's words, the run not clean (${av.headline}; ${av.lines.join(' | ')})`);
+}
+
 /* ── block headers ────────────────────────────────────────────────────────────────────────────────────── */
 // #3172, owner decisions Q3172.1–3, all A: the provider logos get a Size=Medium header of their own on Icons & assets,
 // 80px over their block. On a file built when they had their own page, Update moves that page's header with them (the

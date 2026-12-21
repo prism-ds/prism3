@@ -2,6 +2,7 @@
  * Prism3 engine — CLI adapter (the authoring on-ramp; docs/07 §6 + §11).
  *
  *   npx tsx packages/engine/cli.ts <design.md> [--out <dir>] [--fidelity] [--component-specs]
+ *   npx tsx packages/engine/cli.ts score-consumption <design.md> <folder> [--json]
  *
  * A thin ENTRY POINT over the portable core — not a second pipeline. It accepts
  * BOTH `design.md` dialects and auto-detects which:
@@ -52,6 +53,7 @@ import type { ModeResult } from './modes';
 import { iconCoverage } from './icon-map';
 import { readFailure, writeFailure } from './fs-errors';
 import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
+import { runScoreConsumption } from './score-consumption';
 
 // #3698 R1: the build identity a live run stamps beside the engine version (`build-identity.ts`). `--committed` drops it:
 // regen passes that flag for the one committed artifact it writes through this CLI (ref-standard), whose stamp is the fold's.
@@ -189,6 +191,8 @@ const emitAndGate = (theme: Theme, resolvedOut: string, designPath: string, sour
 const main = () => {
   // ---- parse argv: <design.md> [--out <dir>] [--fidelity] ----
   const argv = process.argv.slice(2);
+  // #5163: a command, not a brief. DRAFT name, held for the owner (`score-consumption.ts`).
+  if (argv[0] === 'score-consumption') process.exit(runScoreConsumption(argv.slice(1)));
   let designPath: string | undefined;
   let outDir: string | undefined;
   let fidelity = false;
