@@ -336,7 +336,7 @@ npm run lint:contrast -w @prism3/studio     # studio chrome clears its own contr
 npm run lint:live-css -w @prism3/studio     # no LIVE styles.css rule was removed (#2201) — STATIC
 npm run check:live-css-accept -w @prism3/studio # that accept path, end to end (#4902): `--accept
 npm run typecheck -w @prism3/plugin      # BOTH contexts — main (no DOM) and ui (no figma.*)
-npm run test      -w @prism3/plugin      # write / readback / persist / float / styles shims
+npm run test      -w @prism3/plugin      # write / readback / persist / float / styles shims; CI runs it in 4 shards, SUITE_SHARD=1..4 (#3039)
 npm run build     -w @prism3/plugin      # dist/main.js must contain 0 `node:` builtins — asserted by
 npm run build:release -w @prism3/plugin  # THE RELEASE BUILD (#2530, owner Q239 A): release/, with PRISM3_DEV
 npm run test:start -w @prism3/plugin     # the plugin's START MOMENT (#1197): "+ New brand" and a

@@ -25,6 +25,13 @@
       "data": "component-comparison.json"
     },
     {
+      "id": "props-vocabulary",
+      "title": "Props vocabulary",
+      "covers": "every prop name with its components, types and value sets, and where one name takes several value sets or two names read as one concept",
+      "page": "props-vocabulary.md",
+      "data": "props-vocabulary.json"
+    },
+    {
       "id": "icon-usage",
       "title": "Icon usage",
       "covers": "which glyphs each component draws, and which icon-set glyphs no component names",

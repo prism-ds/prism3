@@ -902,7 +902,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
   ai: {
     primaryPurpose: 'Capture a single line of free-form, non-enumerable text with an associated label and helper/validation message.',
     whenToUse: 'Names, emails, titles, SKUs, identifiers, short queries — any single-line text the system cannot offer as a fixed set.',
-    avoidWhen: 'The value comes from a known set (Select, Radio.Group, or a combobox), spans multiple lines (Textarea), is numeric-formatted (a number field), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker), or needs suggestions (a combobox — the moment a suggestion list attaches you are in combobox territory with a different ARIA contract).',
+    avoidWhen: 'The value comes from a known set (Select, Radio.Group, or a combobox, not built yet), spans multiple lines (Textarea), is numeric-formatted (a number field, not built yet), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker, not built yet), or needs suggestions (a combobox, not built yet — the moment a suggestion list attaches you are in combobox territory with a different ARIA contract).',
     commonPartners: ['field-label', 'field-message', 'icon', 'button', 'spinner', 'tooltip'],
     triggerKeywords: ['text field', 'text input', 'input', 'form field', 'textbox', 'email field', 'search field'],
     generationPriority: 2,

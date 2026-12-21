@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # #3698 R4 (owner decision 2026-11-12): THE DOCS-ONLY EXEMPTION, decided. A pull request whose every changed file is
-# documentation skips the browser jobs (`studio`, `plugin`, `chrome`, `chrome-shards`, `surfaces`) by a NAMED
+# documentation skips the browser jobs (`studio`, `plugin`, `plugin-shim`, `chrome`, `chrome-shards`, `surfaces`) by a NAMED
 # exemption, which the `gates` job records (`all-gates.sh`). It is never a bare skip.
 #
 # Run by ci.yml's `changes` job. It writes `docs_only=true|false` to $GITHUB_OUTPUT when that is set, and prints

@@ -522,7 +522,7 @@ export const fieldLabel: ComponentDef = {
   motion: {
     enter: 'none (present on mount)',
     exit: 'none',
-    reduceMotion: 'None of its own — a static top-aligned label does not move. The floating-label slide (KB text-field brief §8) is the one label motion in the field, and it is a host treatment this part does not model. The disabled dim is a color change on the host\'s state transition.',
+    reduceMotion: 'None of its own — a static top-aligned label does not move. The floating-label slide is the one label motion in the field, and it is a host treatment this part does not model. The disabled dim is a color change on the host\'s state transition.',
   },
 
   notes: {

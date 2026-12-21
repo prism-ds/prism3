@@ -899,14 +899,14 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Focusable disabled — visually muted, retains tab order, surfaces the blockage reason on focus. Use for a control blocked by satisfiable app state (e.g. submit on an incomplete form)."
+          "description": "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted, kept in the tab order, and the reason shows on focus."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order. Prefer isInactive for anything relevant-but-blocked."
+          "description": "Native disabled, only when the control doesn't apply right now; removes it from the tab order. Use isInactive for a control the user can still unblock."
         },
         {
           "name": "leadingVisual",
@@ -1246,14 +1246,14 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Focusable disabled — visually muted, retains tab order, surfaces the blockage reason on focus. Use for a control blocked by satisfiable app state (e.g. submit on an incomplete form)."
+          "description": "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted, kept in the tab order, and the reason shows on focus."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order. Prefer isInactive for anything relevant-but-blocked."
+          "description": "Native disabled, only when the control doesn't apply right now; removes it from the tab order. Use isInactive for a control the user can still unblock."
         },
         {
           "name": "leadingVisual",
@@ -1592,14 +1592,14 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Focusable disabled — visually muted, retains tab order, surfaces the blockage reason on focus. Use for a control blocked by satisfiable app state (e.g. submit on an incomplete form)."
+          "description": "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted, kept in the tab order, and the reason shows on focus."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Native disabled. Reserved for controls fundamentally irrelevant to the current view; removes it from the tab order. Prefer isInactive for anything relevant-but-blocked."
+          "description": "Native disabled, only when the control doesn't apply right now; removes it from the tab order. Use isInactive for a control the user can still unblock."
         },
         {
           "name": "leadingVisual",
@@ -1886,7 +1886,7 @@
             "medium",
             "large"
           ],
-          "description": "The height: 36, 44 or 56px. Google Pay and Shop Pay have no small size and PayPal no large one, because each provider sets a smallest and a largest height."
+          "description": "The height: 36, 44 or 56px at the default density. Google Pay and Shop Pay have no small size and PayPal no large one, because each provider sets a smallest and a largest height."
         },
         {
           "name": "wording",
@@ -2092,7 +2092,7 @@
             "medium",
             "large"
           ],
-          "description": "The height: 36, 44 or 56px. Give every sign-in button in a group the same size."
+          "description": "The height: 36, 44 or 56px at the default density. Give every sign-in button in a group the same size."
         },
         {
           "name": "wording",
@@ -3168,7 +3168,7 @@
             "medium",
             "large"
           ],
-          "description": "The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across. The hit area in code is at least 44×44px at every size."
+          "description": "The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size."
         },
         {
           "name": "surface",
@@ -3403,7 +3403,7 @@
             "medium",
             "large"
           ],
-          "description": "The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across. The hit area in code is at least 44×44px at every size."
+          "description": "The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size."
         },
         {
           "name": "surface",
@@ -3639,7 +3639,7 @@
             "medium",
             "large"
           ],
-          "description": "The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across. The hit area in code is at least 44×44px at every size."
+          "description": "The glyph size: 20px at small and medium, 24px at large. A flush box is the glyph, with no padding. A round circle is 36, 44 or 56px across at the default density. The hit area in code is at least 44×44px at every size."
         },
         {
           "name": "surface",
@@ -4446,7 +4446,7 @@
       "motion": {
         "enter": "none (present on mount)",
         "exit": "none",
-        "reduceMotion": "None of its own — a static top-aligned label does not move. The floating-label slide (KB text-field brief §8) is the one label motion in the field, and it is a host treatment this part does not model. The disabled dim is a color change on the host's state transition."
+        "reduceMotion": "None of its own — a static top-aligned label does not move. The floating-label slide is the one label motion in the field, and it is a host treatment this part does not model. The disabled dim is a color change on the host's state transition."
       },
       "composition": {
         "composesWith": [],
@@ -4971,7 +4971,7 @@
       "ai": {
         "primaryPurpose": "Capture a single line of free-form, non-enumerable text with an associated label and helper/validation message.",
         "whenToUse": "Names, emails, titles, SKUs, identifiers, short queries — any single-line text the system cannot offer as a fixed set.",
-        "avoidWhen": "The value comes from a known set (Select, Radio.Group, or a combobox), spans multiple lines (Textarea), is numeric-formatted (a number field), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker), or needs suggestions (a combobox — the moment a suggestion list attaches you are in combobox territory with a different ARIA contract).",
+        "avoidWhen": "The value comes from a known set (Select, Radio.Group, or a combobox, not built yet), spans multiple lines (Textarea), is numeric-formatted (a number field, not built yet), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker, not built yet), or needs suggestions (a combobox, not built yet — the moment a suggestion list attaches you are in combobox territory with a different ARIA contract).",
         "commonPartners": [
           "field-label",
           "field-message",
@@ -5178,7 +5178,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Composer opt-in: Enter submits, Shift+Enter inserts a newline. Not the base default — Enter inserting a newline is the platform contract a multi-line field advertises via aria-multiline, and hijacking it silently can lose a screen-reader user a drafted message. Whenever true, pair it with a real visible submit button and a visible \"Shift+Enter for a new line\" hint (SC 3.3.2). A composer that submits on Enter by default is its own specialization, named MessageComposer or ChatInput, not this base field."
+          "description": "Composer opt-in: Enter submits, Shift+Enter inserts a newline. Not the base default — Enter inserting a newline is the platform contract a multi-line field advertises via aria-multiline, and hijacking it silently can lose a screen-reader user a drafted message. Whenever true, pair it with a real visible submit button and a visible \"Shift+Enter for a new line\" hint (SC 3.3.2). A composer that submits on Enter by default is its own specialization, a message composer, not this base field."
         },
         {
           "name": "validation",
@@ -7008,7 +7008,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Labeled switch for a setting that applies immediately. Label leads, switch trails.",
-      "description": "A control for a binary on/off setting that takes effect immediately — no save, no submit; the flip is both the input and the execution command. The labeled row: it nests a Switch.Control (the track, thumb and state glyph) and carries the setting label, with the whole row as the hit target and the control at the trailing edge. Independent by definition: there is no Switch.Group, which closes the selection-control decomposition arc (checkbox has an optional group, radio a mandatory one, switch none). A settings list of switches is a list of rows, not a selection group. Not a staged binary submitted with a form (Checkbox.Row — if a submit button sits anywhere in the flow, it is a Checkbox.Row), not an action or view-mode toggle (a toggle button with aria-pressed, not built yet), not a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl).",
+      "description": "A control for a binary on/off setting that takes effect immediately — no save, no submit; the flip is both the input and the execution command. The labeled row: it nests a Switch.Control (the track, thumb and state glyph) and carries the setting label, with the whole row as the hit target and the control at the trailing edge. Independent by definition: there is no Switch.Group (checkbox has an optional group, radio a mandatory one, switch none). A settings list of switches is a list of rows, not a selection group. Not a staged binary submitted with a form (Checkbox.Row — if a submit button sits anywhere in the flow, it is a Checkbox.Row), not an action or view-mode toggle (a toggle button with aria-pressed, not built yet), not a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl).",
       "inherits": "checkbox-row",
       "props": [
         {
@@ -7127,7 +7127,7 @@
         ],
         "keyboard": "Each switch is its own tab stop — like Checkbox.Row, unlike Radio.Row, and there is no group to traverse. Space toggles, which is the canonical W3C activation; some systems also accept Enter. Nothing else: no arrow keys, because a switch is never one of a mutually-related set.",
         "focus": "`:focus-visible` ring on the track, never the thumb — the thumb moves, and a ring that travels with it reads as two indicators. Offset, at least 3:1, keyboard traversal only. A read-only switch stays in the tab order and stays focusable; a disabled one is removed from it.",
-        "aria": "Three roles are easily confused: checkbox is role=\"checkbox\" (announced \"checked\"), switch is role=\"switch\" (announced \"on\"/\"off\"), and a toggle button is role=\"button\" + aria-pressed (announced \"pressed\"). Putting aria-pressed on a switch is a recurring and severe error that corrupts the announcement. Prefer the styled native input — <input type=\"checkbox\" role=\"switch\"> keeps focus, activation and the accessibility tree for free. Announce the immediate effect: the native checked state flips on toggle; for an async effect set aria-busy during flight and announce the outcome politely (4.1.3); on a failed change, set status=error and announce the message, since the danger border alone says nothing. If the toggle changes the page layout (it reveals or removes content), announce that change through an aria-live region. The thumb glyph is decorative (aria-hidden) — the role and state already carry on/off. Two implementation traps: some platform accessibility layers map aria-pressed buttons and role=\"switch\" to the same toggle-button role — author to the ARIA spec regardless; and shadow-DOM label detachment, where wrapping a web-component switch in a native <label> does not associate the name with the input inside the shadow root, so set aria-label or aria-labelledby explicitly."
+        "aria": "Three roles are often confused: checkbox is role=\"checkbox\" (announced \"checked\"), switch is role=\"switch\" (announced \"on\"/\"off\"), and a toggle button is role=\"button\" + aria-pressed (announced \"pressed\"). Putting aria-pressed on a switch is a recurring and severe error that corrupts the announcement. Prefer the styled native input — <input type=\"checkbox\" role=\"switch\"> keeps focus, activation and the accessibility tree for free. Announce the immediate effect: the native checked state flips on toggle; for an async effect set aria-busy during flight and announce the outcome politely (4.1.3); on a failed change, set status=error and announce the message, since the danger border alone says nothing. If the toggle changes the page layout (it reveals or removes content), announce that change through an aria-live region. The thumb glyph is decorative (aria-hidden) — the role and state already carry on/off. Two implementation traps: some platform accessibility layers map aria-pressed buttons and role=\"switch\" to the same toggle-button role — author to the ARIA spec regardless; and shadow-DOM label detachment, where wrapping a web-component switch in a native <label> does not associate the name with the input inside the shadow root, so set aria-label or aria-labelledby explicitly."
       },
       "content": {
         "labelPattern": "Names the setting, not the state and not the action — \"Airplane mode\", \"Location services\"; not \"Airplane mode is on\" and not \"Turn on airplane mode\". A stable noun or adjective phrase that does not change on toggle: a label flipping between Enable and Disable is disorienting and is a common bug. Positive framing is mandatory — the on state is the affirmative, so off never means a double negative. Sentence case, no terminal punctuation. Long labels wrap; the fixed-width track does not shrink. And reject hardcoded adjacent \"On\"/\"Off\" text, which is the label rule this control has and its siblings do not: it competes with the track state, produces duplicative screen-reader output, and does not localize. The track plus the `role=\"switch\"` announcement already carries it; where legibility genuinely demands more, use the thumb glyph affordance (`showStateLabel`) rather than words.",
@@ -9940,7 +9940,7 @@
       "category": "navigation",
       "status": "draft",
       "summary": "The open or closed glyph inside an accordion header: a chevron or a plus and minus.",
-      "description": "The glyph an Accordion header shows to say whether its section is open: a chevron that points down when closed and up when open, or a plus that becomes a minus. It lives inside the Accordion and is never placed on its own. Choose chevron or plus-minus on the Accordion; the open or closed glyph follows the Accordion's state. The glyph is decorative: the header button's expanded state carries the meaning.",
+      "description": "The glyph an Accordion header shows to say whether its section is open: a chevron that points down when closed and up when open, or a plus that becomes a minus. It lives inside the Accordion and is never placed on its own. It is left out of the published library, so it cannot be placed from the library. Choose chevron or plus-minus on the Accordion; the open or closed glyph follows the Accordion's state. The glyph is decorative: the header button's expanded state carries the meaning.",
       "props": [
         {
           "name": "indicator",
@@ -10442,7 +10442,7 @@
       "ai": {
         "primaryPurpose": "Hold one item inside a List: a marker in a fixed column, then text that wraps under itself.",
         "whenToUse": "Only as a child of a List. Generate a List, which places its items and sets their marker type and size.",
-        "avoidWhen": "Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (a listbox), a command (a menu), or a navigation link (a navigation, not built yet).",
+        "avoidWhen": "Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (a navigation, not built yet).",
         "commonPartners": [
           "list",
           "icon"
@@ -12480,7 +12480,7 @@
       "category": "navigation",
       "status": "draft",
       "summary": "The mark between two breadcrumb steps: a chevron or a slash, in the secondary icon color.",
-      "description": "The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the secondary icon color, and decorative: it is never read aloud or focused.",
+      "description": "The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the secondary icon color, and decorative: it is never read aloud or focused. It is left out of the published library, so it cannot be placed from the library.",
       "props": [
         {
           "name": "type",
@@ -13129,7 +13129,7 @@
             "medium",
             "large"
           ],
-          "description": "The row height (36, 44 or 56px), the value type (14, 16 or 18px) and the glyph (20, 20 or 24px). Each button keeps a hit area of at least 44×44px in code at every size."
+          "description": "The row height (36, 44 or 56px at the default density), the value type (14, 16 or 18px) and the glyph (20, 20 or 24px). Each button keeps a hit area of at least 44×44px in code at every size."
         },
         {
           "name": "helpText",
@@ -14065,7 +14065,7 @@
           "Fake a value. A bar that creeps toward the end and stops there breaks the contract; use an indeterminate bar",
           "Put the label or the value inside the track",
           "Use a ring for a short wait inside a control. That is a Spinner",
-          "Use Progress for a static measurement such as storage used. That is a meter",
+          "Use Progress for a static measurement such as storage used. That is a meter, which is not built yet",
           "Use Progress for a user's place in a multi-step form. That is Steps",
           "Show the outcome by color alone"
         ],
@@ -14075,7 +14075,7 @@
       "ai": {
         "primaryPurpose": "Show that system work is under way and, when it can be measured, how far along it is.",
         "whenToUse": "An upload, export or batch job that takes more than a few seconds: determinate when the amount is known, indeterminate when it is not. A ring when the space is small, measured or not, for a task that ends in complete or error.",
-        "avoidWhen": "The wait is short and inside a control (use Spinner), the content is loading for the first time (a placeholder in the layout's shape), the value is a static measurement such as storage used (a meter), it marks a user's place in a multi-step flow (use Steps).",
+        "avoidWhen": "The wait is short and inside a control (use Spinner), the content is loading for the first time (a placeholder in the layout's shape), the value is a static measurement such as storage used (a meter, not built yet), it marks a user's place in a multi-step flow (use Steps).",
         "commonPartners": [
           "button",
           "spinner",
@@ -15173,7 +15173,7 @@
       "category": "form",
       "status": "draft",
       "summary": "The thumb a slider moves: an ink disc that sits on the track. Used only inside a slider.",
-      "description": "The handle a Slider moves along its track: a disc in neutral ink that sits on the track with no gap. A light halo grows around it at hover and wider while pressed, and it shows the focus ring while it has keyboard focus. It comes in the Slider's three sizes. It lives inside a Slider, which places one thumb for a single value and two for a range, and is never placed on its own.",
+      "description": "The handle a Slider moves along its track: a disc in neutral ink that sits on the track with no gap. A light halo grows around it at hover and wider while pressed, and it shows the focus ring while it has keyboard focus. It comes in the Slider's three sizes. It lives inside a Slider, which places one thumb for a single value and two for a range, and is never placed on its own. It is left out of the published library, so it cannot be placed from the library.",
       "props": [
         {
           "name": "aria-label",

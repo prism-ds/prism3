@@ -68,7 +68,7 @@ Place above every field as its accessible name. Wire `htmlFor` to the field id. 
 
 - **Enter:** none (present on mount)
 - **Exit:** none
-- **Reduced motion:** None of its own — a static top-aligned label does not move. The floating-label slide (KB text-field brief §8) is the one label motion in the field, and it is a host treatment this part does not model. The disabled dim is a color change on the host's state transition.
+- **Reduced motion:** None of its own — a static top-aligned label does not move. The floating-label slide is the one label motion in the field, and it is a host treatment this part does not model. The disabled dim is a color change on the host's state transition.
 
 ## Content guidelines
 
