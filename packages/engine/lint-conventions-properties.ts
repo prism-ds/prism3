@@ -56,12 +56,12 @@ type Authored = { name: string; type: 'TEXT' | 'BOOLEAN' | 'INSTANCE_SWAP'; part
 
 /** The properties a def authors, read straight off `figmaProperties`: `figmaName`, else the key. */
 export const authoredProperties = (def: ComponentDef): Authored[] => {
-  const fp = def.figmaProperties ?? {};
+  const fp = def.figmaProperties;
   const name = (k: string, v: unknown): string => (typeof v === 'object' && v !== null && typeof (v as { figmaName?: unknown }).figmaName === 'string' ? (v as { figmaName: string }).figmaName : k);
   const out: Authored[] = [];
-  for (const [k, v] of Object.entries(fp.texts ?? {})) out.push({ name: name(k, v), type: 'TEXT' });
-  for (const [k, v] of Object.entries(fp.booleans ?? {})) out.push({ name: name(k, v), type: 'BOOLEAN' });
-  for (const [k, v] of Object.entries(fp.swaps ?? {})) out.push({ name: name(k, v), type: 'INSTANCE_SWAP', part: typeof v === 'string' ? v : v.part });
+  for (const [k, v] of Object.entries(fp?.texts ?? {})) out.push({ name: name(k, v), type: 'TEXT' });
+  for (const [k, v] of Object.entries(fp?.booleans ?? {})) out.push({ name: name(k, v), type: 'BOOLEAN' });
+  for (const [k, v] of Object.entries(fp?.swaps ?? {})) out.push({ name: name(k, v), type: 'INSTANCE_SWAP', part: typeof v === 'string' ? v : v.part });
   return out;
 };
 
