@@ -607,6 +607,34 @@
       "title": "the owner's answers to Q-SA1 to Q-SA13",
       "doc": "docs/49-studio-app-and-repo-sync.md",
       "section": "10.1"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 5642,
+      "title": "every added mode is a brand",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.6"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 5642,
+      "title": "a font family is a token in the one `core` set",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.7"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 5642,
+      "title": "Figma uses Light's type in Dark, and the run log says so",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.8"
+    },
+    {
+      "date": "2026-12-21",
+      "issue": 5642,
+      "title": "an extra `core` mode in a file is never removed without a confirm, and the run log names every one",
+      "doc": "docs/47-brands-as-modes.md",
+      "section": "4.9"
     }
   ]
 }

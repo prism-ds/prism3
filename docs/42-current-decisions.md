@@ -142,10 +142,14 @@ decision recorded there is correct prose forever and is not this file's subject 
 | appearance stays a separate, file-wide axis on `color`; a brand starts from light, dark is generated, high contrast always generated | 2026-12-09 | `docs/47-brands-as-modes.md` §2.17 | #4472 |
 | the brand layer's variables are hidden from publishing, with empty scopes | 2026-12-11 | `docs/47-brands-as-modes.md` §2.18 | #4472 |
 | the variable paths inside `brand` put appearance first, then mirror the variable they feed (Q-BL1 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.1 | #4472 |
-| `brand` holds each brand's font family name, and `core/font/family/*` aliases it (Q-BL2 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.2 | #4472 |
+| `brand` holds each brand's font family name, and `core/font/family/*` aliases it (Q-BL2 A) *(superseded in part by §4.7: a font family becomes a `core` variable)* | 2026-12-11 | `docs/47-brands-as-modes.md` §4.2 | #4472 |
 | an added brand's durations snap to the nearest step the file has, and the import report names each snap (Q-BL3 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.3 | #4472 |
 | no Add a brand for designers until each brand's high contrast is generated (Q-BL4 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.4 | #4472 |
 | the prism3 example becomes a real two-brand file, with `brand-b` as a brand in the layer (Q-BL5 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.5 | #4472 |
+| every added mode is a brand; not built, and it follows high contrast per brand (docs/47 phase 3) (#5642 Q1 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.6 | #5642 |
+| a font family is a token in the one `core` set, never a mode on it; not built (#5642 Q2 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.7 | #5642 |
+| Figma uses Light's type in Dark and the run log says so, while code keeps Dark's own type; not built (#5642 Q3 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.8 | #5642 |
+| an extra `core` mode in a file is never removed without a confirm, and the run log names every one; not built when recorded (#5642 Q4 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.9 | #5642 |
 | No jargon in labels or descriptions: every line on screen in the Studio and the plugin is plain | 2026-12-02 | `docs/29-tone-of-voice.md` §6 | #618 |
 | A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary | 2026-12-03 | `docs/29-tone-of-voice.md` §4.2 | #4886 |
 | Studio: web and plugin first, brand startup first, the pull request carries a full ejection, ejection tracking parked (Q-SA1 to Q-SA13) | 2026-12-10 | `docs/49-studio-app-and-repo-sync.md` §10.1 | #5254 |
