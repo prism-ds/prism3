@@ -854,6 +854,13 @@ jobs:
       - name: A set lists each property under the switch that shows it
         run: npx tsx packages/engine/lint-property-order.ts
 
+      # #5577 N2: docs/public/reference/figma-conventions.json lists every property each def authors in
+      # figmaProperties, in the order lint-property-order holds, and every icon swap names build-deps.ts's
+      # SWAP_TARGET. SUBJECT is the committed file; EXPECTED is the def as authored and the plugin's constant,
+      # never the emitter or the projector, so an emitter slip its own --check shares fails here by name.
+      - name: The conventions file lists each authored property in order, on the plugin's swap target
+        run: npx tsx packages/engine/lint-conventions-properties.ts
+
       # #1443: every interactive control presents a >=44px hit target (WCAG 2.5.5) at its default size on
       # the comfortable + spacious densities, or is one of two named PERMANENT exceptions — small button,
       # and compact density (a deliberate dense mode, owner-decided). EXPECTED is the 44 floor as a
