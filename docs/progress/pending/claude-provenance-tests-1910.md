@@ -7,3 +7,4 @@ Tests and comments only: no behavior change, no `EXECUTOR_REVISION` move.
 - **Stale comment** (item 2). `OWNED_KEY` is not imported by any test; the comment now says the tests type the literal on purpose.
 - **Ledger-mode styles** (item 1) is documented in `provenance.ts` as the limit it is, and stays open on #1910: marking through the ledger is a behavior change, so it is not made here. The suites floor for `test-write-preflight.ts` moves 119 → 121.
 - **Guide fingerprints re-stamped.** `apply-a-theme.md` and `update-a-file-safely.md` cite the `provenance.ts` header by hash. The claims (every collection and style Prism3 writes carries a mark; later runs read it) still hold on the plugin path, so only the two fingerprints moved.
+- **Test-arm registry.** `lint-test-arms.ts --accept` added two registry files (`#1910`, and `#1623` from the older-wording arm's label). Additive only; nothing removed.
