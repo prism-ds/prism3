@@ -259,10 +259,11 @@ export const LINK_ROWS: readonly InteractiveRow[] = [
 ];
 /** The disabled colors (#5428; the owner's decisions of 2026-12-16 on the issue): one override row per page disabled role,
  *  from the neutral ramp, in Color › Interactive's Disabled colors section below Links. No inverse rows: the section's
- *  description is the shared `DISABLED_DESC`, "with no inverse version". Labels DRAFT (#5428), for the owner. */
+ *  description is the shared `DISABLED_DESC`, "with no inverse version". Labels DRAFT (#5428), for the owner, except "Label or mark on fill" (the owner's, #5688): the
+ *  role also paints the Slider's bar and thumb and the Switch's thumb. */
 export const DISABLED_ROWS: readonly InteractiveRow[] = [
   { role: 'disabled.fill', group: 'Disabled colors', label: 'Fill', paletteKey: 'neutral', write: 'override' },
-  { role: 'disabled.on-fill', group: 'Disabled colors', label: 'Text on fill', paletteKey: 'neutral', write: 'override' },
+  { role: 'disabled.on-fill', group: 'Disabled colors', label: 'Label or mark on fill', paletteKey: 'neutral', write: 'override' },
   { role: 'disabled.text', group: 'Disabled colors', label: 'Text', paletteKey: 'neutral', write: 'override' },
   { role: 'disabled.icon', group: 'Disabled colors', label: 'Icon', paletteKey: 'neutral', write: 'override' },
   { role: 'disabled.border', group: 'Disabled colors', label: 'Border', paletteKey: 'neutral', write: 'override' },
