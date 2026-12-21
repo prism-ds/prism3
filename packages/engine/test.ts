@@ -50137,6 +50137,38 @@ const MIN_ASSERTIONS = 1800;
         `#3698 Q-PU1 '${field}' on a '${k}' part is refused BY NAME — only [${kinds.join(', ')}] take it, and ${d.id}.${n} carrying it got ${errs.length ? errs.slice(0, 2).join(' | ') : 'no error at all'}`);
     }
 }
+// #3811 — A MALFORMED `gradient`, `directionWhen` OR `builtSize` IS REFUSED BY NAME, NOT THROWN. A def that arrives untyped
+// (JSON, plain JS) can leave out a member the content checks read; `validateComponentDef` then threw a TypeError naming no
+// part. Per field, each malformed value is set on the first shipped part of every kind (box included) and the validator must
+// RETURN a refusal naming the part, the field and the member. The expected text is typed here, not read from the validator.
+{
+  const KINDS = ['box', 'text', 'slot', 'overlay', 'absolute', 'nest', 'vector'];
+  const PROBES: { field: string; label: string; value: unknown; want: (n: string) => string }[] = [
+    { field: 'gradient', label: 'no axis, angles or fadeTo (only stops)', value: { stops: [] }, want: (n) => `anatomy part '${n}' declares 'gradient' with no 'fadeTo'` },
+    { field: 'gradient', label: 'axis only', value: { axis: 'size' }, want: (n) => `anatomy part '${n}' declares 'gradient' with no 'angles'` },
+    { field: 'gradient', label: 'null', value: null, want: (n) => `anatomy part '${n}' declares 'gradient' that is not an object` },
+    { field: 'directionWhen', label: 'axis with no values', value: { axis: 'size' }, want: (n) => `anatomy part '${n}' declares 'directionWhen' with no 'values'` },
+    { field: 'directionWhen', label: 'values with no axis', value: { values: {} }, want: (n) => `anatomy part '${n}' declares 'directionWhen' with no 'axis'` },
+    { field: 'builtSize', label: 'grow only', value: { grow: 'x' }, want: (n) => `anatomy part '${n}' declares 'builtSize' with no 'widths'` },
+    { field: 'builtSize', label: 'axis with no widths', value: { axis: 'size' }, want: (n) => `anatomy part '${n}' declares 'builtSize' with no 'widths'` },
+    { field: 'builtSize', label: 'widths with no axis', value: { widths: {} }, want: (n) => `anatomy part '${n}' declares 'builtSize' with no 'axis'` },
+    { field: 'builtSize', label: 'a numeric grow', value: { axis: 'size', widths: {}, grow: 3 }, want: (n) => `anatomy part '${n}' declares 'builtSize.grow' that is not a string` },
+  ];
+  for (const { field, label, value, want } of PROBES)
+    for (const k of KINDS) {
+      let host: [ComponentDef, string] | undefined;
+      for (const d of componentDefs) { for (const [n, p] of Object.entries(d.anatomy?.parts ?? {})) if (p.kind === k) { host = [d, n]; break; } if (host) break; }
+      if (!host) { ok(false, `#3811 shape probes: no shipped def has a '${k}' part to host a '${field}' probe`); continue; }
+      const [d, n] = host;
+      const parts = d.anatomy!.parts;
+      const probe = { ...d, anatomy: { ...d.anatomy!, parts: { ...parts, [n]: { ...parts[n], [field]: value } as PartDef } } } as ComponentDef;
+      let errs: string[] = [];
+      let thrown = '';
+      try { errs = validateComponentDef(probe).errors; } catch (x) { thrown = (x as Error).message; }
+      ok(thrown === '' && errs.some((e) => e.includes(want(n))),
+        `#3811 '${field}' with ${label} on a '${k}' part (${d.id}.${n}) is refused BY NAME as "${want(n)}", not thrown (${thrown ? `threw: ${thrown}` : `got ${errs.slice(0, 2).join(' | ') || 'no error'}`})`);
+    }
+}
 // #3779 — builtSize.grow NAMES A PART THAT GROWS. The build writes `grow: true` onto the named part, and only a box or a
 // nest takes `grow`, so a text child of Dialog's root column is refused by name, and the shipped box (`body`) and a nest
 // child (`headerDivider`) are not.
