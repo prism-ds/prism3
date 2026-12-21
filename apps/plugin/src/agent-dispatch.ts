@@ -203,18 +203,26 @@ type Deps = {
   stopped?(id: string): { by: 'person'; at: string } | null;
 };
 
-const factsHost = (d: Deps): FactsHost => {
-  if (!d.factsHost) throw new Error('this plugin build gives the scan-facts command no host');
+/** DRAFT (#5320): what stopped, then the next action (voice-standard §5). */
+export const notInBuild = (cmd: string): string => `${cmd} isn't available in this plugin build; run status to see the commands it answers`;
+
+/** DRAFT (#5320): the sentence ahead of a handler's raw text: what stopped, then the next action. The raw text follows, so it
+ *  stays the agent's to read; whether the file changed is not known here, so the next step is to ask `status`. */
+export const handlerThrewMessage = (cmd: string, raw: string): string =>
+  `${cmd} stopped before it finished. Run status to see where the file stands, then send the command again if it still applies. Detail: ${raw}`;
+
+const factsHost = (d: Deps, cmd: string): FactsHost => {
+  if (!d.factsHost) throw new Error(notInBuild(cmd));
   return d.factsHost();
 };
 
-const writeHost = (d: Deps): WriteHost => {
-  if (!d.writeHost) throw new Error('this plugin build gives the node writes no host');
+const writeHost = (d: Deps, cmd: string): WriteHost => {
+  if (!d.writeHost) throw new Error(notInBuild(cmd));
   return d.writeHost();
 };
 
-const readHost = (d: Deps): ReadHost => {
-  if (!d.host) throw new Error('this plugin build gives the read commands no host');
+const readHost = (d: Deps, cmd: string): ReadHost => {
+  if (!d.host) throw new Error(notInBuild(cmd));
   return d.host();
 };
 
@@ -250,16 +258,16 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   'adopt-members': (c, a, sink) => a.adoptMembers((c as Extract<ValidCommand, { cmd: 'adopt-members' }>).args.def, sink),
   'draw-specs': (c, a, sink) => a.drawSpecs((c as Extract<ValidCommand, { cmd: 'draw-specs' }>).args.def, 'file', sink),
   // #3147 Phase 2a: read-only. Their value is their data; they post no verdict and write nothing (`agent-reads.ts`).
-  inspect: async (c, _a, sink, d) => { sink.data(await inspect(readHost(d), (c as Extract<ValidCommand, { cmd: 'inspect' }>).args)); },
-  'component-keys': async (c, _a, sink, d) => { sink.data(await componentKeys(readHost(d), (c as Extract<ValidCommand, { cmd: 'component-keys' }>).args)); },
-  'audit-frames': async (c, _a, sink, d) => { sink.data(await auditFrames(readHost(d), (c as Extract<ValidCommand, { cmd: 'audit-frames' }>).args)); },
-  snapshot: async (c, _a, sink, d) => { sink.data(await snapshot(readHost(d), (c as Extract<ValidCommand, { cmd: 'snapshot' }>).args)); },
+  inspect: async (c, _a, sink, d) => { sink.data(await inspect(readHost(d, 'inspect'), (c as Extract<ValidCommand, { cmd: 'inspect' }>).args)); },
+  'component-keys': async (c, _a, sink, d) => { sink.data(await componentKeys(readHost(d, 'component-keys'), (c as Extract<ValidCommand, { cmd: 'component-keys' }>).args)); },
+  'audit-frames': async (c, _a, sink, d) => { sink.data(await auditFrames(readHost(d, 'audit-frames'), (c as Extract<ValidCommand, { cmd: 'audit-frames' }>).args)); },
+  snapshot: async (c, _a, sink, d) => { sink.data(await snapshot(readHost(d, 'snapshot'), (c as Extract<ValidCommand, { cmd: 'snapshot' }>).args)); },
   // #5316: a node write, through the shared write guard (`agent-write-guard.ts`). Like a read, its value is its data.
   // #5329 (Q5316.1 A): through `layerEdits`, the one Layer edits operation, which holds the file while it runs.
-  'set-properties': (c, a, sink, d) => a.layerEdits('set-properties', () => setProperties(writeHost(d), (c as Extract<ValidCommand, { cmd: 'set-properties' }>).args), sink),
+  'set-properties': (c, a, sink, d) => a.layerEdits('set-properties', () => setProperties(writeHost(d, c.cmd), (c as Extract<ValidCommand, { cmd: 'set-properties' }>).args), sink),
   // #5316 part 2: the other two node writes, each its own run through the same Layer edits entry (one operation).
-  'swap-instances': (c, a, sink, d) => a.layerEdits('swap-instances', () => swapInstances(writeHost(d), (c as Extract<ValidCommand, { cmd: 'swap-instances' }>).args), sink),
-  'restyle-text': (c, a, sink, d) => a.layerEdits('restyle-text', () => restyleText(writeHost(d), (c as Extract<ValidCommand, { cmd: 'restyle-text' }>).args), sink),
+  'swap-instances': (c, a, sink, d) => a.layerEdits('swap-instances', () => swapInstances(writeHost(d, c.cmd), (c as Extract<ValidCommand, { cmd: 'swap-instances' }>).args), sink),
+  'restyle-text': (c, a, sink, d) => a.layerEdits('restyle-text', () => restyleText(writeHost(d, c.cmd), (c as Extract<ValidCommand, { cmd: 'restyle-text' }>).args), sink),
   // #3309: read-only, from the main thread's memory of what the Activity drawer was told.
   activity: async (c, _a, sink, d) => {
     if (!d.activity) throw new Error('this plugin build keeps no activity log');
@@ -271,9 +279,9 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   },
   'panels-clean': (c, a, sink) => a.panelsClean((c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.confirm === true, [], sink),
   // #3300 B: read-only, the main thread's facts plus a capped walk for the protected nodes (`agent-reads.ts`).
-  context: async (_c, _a, sink, d) => {
+  context: async (c, _a, sink, d) => {
     if (!d.contextFacts) throw new Error('this plugin build gives the context command no facts');
-    sink.data(await context(readHost(d), await d.contextFacts()));
+    sink.data(await context(readHost(d, c.cmd), await d.contextFacts()));
   },
   readback: async (_c, a, sink, d) => {
     await a.seedFromFile(sink);
@@ -400,13 +408,13 @@ export const createDispatcher = (deps: Deps) => {
       await teeConsole(onLine, () => (PRISM3_DEV && c.cmd === RUN_CODE
         ? runCode((c as Extract<ValidCommand, { cmd: 'run-code' }>).args, sink.data)
         : c.cmd === SCAN_FACTS
-          ? (scanFacts ??= createScanFacts())(factsHost(deps), (c as Extract<ValidCommand, { cmd: 'scan-facts' }>).args, sink.data)
+          ? (scanFacts ??= createScanFacts())(factsHost(deps, c.cmd), (c as Extract<ValidCommand, { cmd: 'scan-facts' }>).args, sink.data)
           : ROUTES[c.cmd as Exclude<AgentCmd, DevCmd>](c, deps.actions, sink, deps)));
     } catch (e) {
       // #3147: a read whose args this file cannot serve is the agent's to fix, not a plugin defect.
       return {
         ...failedResult({ id: c.id, cmd: c.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt },
-          { code: e instanceof ReadRefusal ? e.code : 'handler-threw', message: (e as Error)?.message ?? String(e) }),
+          { code: e instanceof ReadRefusal ? e.code : 'handler-threw', message: e instanceof ReadRefusal ? (e as Error).message : handlerThrewMessage(c.cmd, (e as Error)?.message ?? String(e)) }),
         finishedAt: now().toISOString(),
         ...(progress.length ? { progress } : {}),
       };
