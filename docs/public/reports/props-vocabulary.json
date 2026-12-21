@@ -1,0 +1,7726 @@
+{
+  "$schema": "prism3-report/props-vocabulary/1",
+  "generated": true,
+  "sources": [
+    "packages/engine/components/*.ts",
+    "packages/engine/component-schema.ts"
+  ],
+  "note": "props.<name>: every component that declares the prop (type, default, values), the distinct types, and the distinct value sets with the components on each. synonyms: the authored list of name pairs that read as one concept. findings: where one name takes several value sets, and each synonym pair with both names in use, for the owner to judge. A finding is a difference, not a verdict.",
+  "props": {
+    "action": {
+      "components": [
+        {
+          "id": "toast",
+          "type": "{ label: string; onAction: function }"
+        }
+      ],
+      "types": [
+        "{ label: string; onAction: function }"
+      ],
+      "valueSets": []
+    },
+    "actions": {
+      "components": [
+        {
+          "id": "banner",
+          "type": "node, never with link"
+        },
+        {
+          "id": "dialog",
+          "type": "slot"
+        }
+      ],
+      "types": [
+        "node, never with link",
+        "slot"
+      ],
+      "valueSets": []
+    },
+    "activation": {
+      "components": [
+        {
+          "id": "tabs",
+          "type": "enum: 'automatic' | 'manual'",
+          "default": "automatic",
+          "values": [
+            "automatic",
+            "manual"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'automatic' | 'manual'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "automatic",
+            "manual"
+          ],
+          "components": [
+            "tabs"
+          ]
+        }
+      ]
+    },
+    "align": {
+      "components": [
+        {
+          "id": "menu",
+          "type": "enum: 'start' | 'center' | 'end'",
+          "default": "start",
+          "values": [
+            "start",
+            "center",
+            "end"
+          ]
+        },
+        {
+          "id": "popover",
+          "type": "enum: 'start' | 'center' | 'end'",
+          "default": "start",
+          "values": [
+            "start",
+            "center",
+            "end"
+          ]
+        },
+        {
+          "id": "tooltip",
+          "type": "enum: 'start' | 'center' | 'end'",
+          "default": "center",
+          "values": [
+            "start",
+            "center",
+            "end"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'start' | 'center' | 'end'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "center",
+            "end",
+            "start"
+          ],
+          "components": [
+            "menu",
+            "popover",
+            "tooltip"
+          ]
+        }
+      ]
+    },
+    "alignment": {
+      "components": [
+        {
+          "id": "tabs",
+          "type": "enum: 'start' | 'center'",
+          "default": "start",
+          "values": [
+            "start",
+            "center"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'start' | 'center'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "center",
+            "start"
+          ],
+          "components": [
+            "tabs"
+          ]
+        }
+      ]
+    },
+    "alt": {
+      "components": [
+        {
+          "id": "image",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "animation": {
+      "components": [
+        {
+          "id": "skeleton",
+          "type": "enum: 'pulse' | 'shimmer' | 'none'",
+          "default": "pulse",
+          "values": [
+            "pulse",
+            "shimmer",
+            "none"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'pulse' | 'shimmer' | 'none'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "none",
+            "pulse",
+            "shimmer"
+          ],
+          "components": [
+            "skeleton"
+          ]
+        }
+      ]
+    },
+    "announce": {
+      "components": [
+        {
+          "id": "banner",
+          "type": "enum: 'auto' | 'none'",
+          "default": "auto",
+          "values": [
+            "auto",
+            "none"
+          ]
+        },
+        {
+          "id": "progress",
+          "type": "enum: 'milestones' | 'end' | 'none'",
+          "default": "milestones",
+          "values": [
+            "milestones",
+            "end",
+            "none"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'auto' | 'none'",
+        "enum: 'milestones' | 'end' | 'none'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "auto",
+            "none"
+          ],
+          "components": [
+            "banner"
+          ]
+        },
+        {
+          "values": [
+            "end",
+            "milestones",
+            "none"
+          ],
+          "components": [
+            "progress"
+          ]
+        }
+      ]
+    },
+    "appearance": {
+      "components": [
+        {
+          "id": "button",
+          "type": "enum: 'filled' | 'outline' | 'text'",
+          "default": "filled",
+          "values": [
+            "filled",
+            "outline",
+            "text"
+          ]
+        },
+        {
+          "id": "button-destructive",
+          "type": "enum: 'filled' | 'outline' | 'text'",
+          "default": "filled",
+          "values": [
+            "filled",
+            "outline",
+            "text"
+          ]
+        },
+        {
+          "id": "button-neutral",
+          "type": "enum: 'filled' | 'outline' | 'text'",
+          "default": "filled",
+          "values": [
+            "filled",
+            "outline",
+            "text"
+          ]
+        },
+        {
+          "id": "counter",
+          "type": "enum: 'outline' | 'ghost'",
+          "default": "outline",
+          "values": [
+            "outline",
+            "ghost"
+          ]
+        },
+        {
+          "id": "icon-button",
+          "type": "enum: 'filled' | 'outline' | 'ghost'",
+          "default": "ghost",
+          "values": [
+            "filled",
+            "outline",
+            "ghost"
+          ]
+        },
+        {
+          "id": "icon-button-destructive",
+          "type": "enum: 'filled' | 'outline' | 'ghost'",
+          "default": "ghost",
+          "values": [
+            "filled",
+            "outline",
+            "ghost"
+          ]
+        },
+        {
+          "id": "icon-button-neutral",
+          "type": "enum: 'filled' | 'outline' | 'ghost'",
+          "default": "ghost",
+          "values": [
+            "filled",
+            "outline",
+            "ghost"
+          ]
+        },
+        {
+          "id": "toggle-button",
+          "type": "enum: 'outline' | 'text'",
+          "default": "outline",
+          "values": [
+            "outline",
+            "text"
+          ]
+        },
+        {
+          "id": "toggle-icon-button",
+          "type": "enum: 'outline' | 'ghost'",
+          "default": "outline",
+          "values": [
+            "outline",
+            "ghost"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'filled' | 'outline' | 'ghost'",
+        "enum: 'filled' | 'outline' | 'text'",
+        "enum: 'outline' | 'ghost'",
+        "enum: 'outline' | 'text'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "filled",
+            "ghost",
+            "outline"
+          ],
+          "components": [
+            "icon-button",
+            "icon-button-destructive",
+            "icon-button-neutral"
+          ]
+        },
+        {
+          "values": [
+            "filled",
+            "outline",
+            "text"
+          ],
+          "components": [
+            "button",
+            "button-destructive",
+            "button-neutral"
+          ]
+        },
+        {
+          "values": [
+            "ghost",
+            "outline"
+          ],
+          "components": [
+            "counter",
+            "toggle-icon-button"
+          ]
+        },
+        {
+          "values": [
+            "outline",
+            "text"
+          ],
+          "components": [
+            "toggle-button"
+          ]
+        }
+      ]
+    },
+    "aria-label": {
+      "components": [
+        {
+          "id": "_slider-thumb",
+          "type": "string"
+        },
+        {
+          "id": "button",
+          "type": "string"
+        },
+        {
+          "id": "button-destructive",
+          "type": "string"
+        },
+        {
+          "id": "button-neutral",
+          "type": "string"
+        },
+        {
+          "id": "checkbox-control",
+          "type": "string"
+        },
+        {
+          "id": "flush-icon-button",
+          "type": "string"
+        },
+        {
+          "id": "flush-icon-button-destructive",
+          "type": "string"
+        },
+        {
+          "id": "flush-icon-button-neutral",
+          "type": "string"
+        },
+        {
+          "id": "icon-button",
+          "type": "string"
+        },
+        {
+          "id": "icon-button-destructive",
+          "type": "string"
+        },
+        {
+          "id": "icon-button-neutral",
+          "type": "string"
+        },
+        {
+          "id": "radio-control",
+          "type": "string"
+        },
+        {
+          "id": "switch-control",
+          "type": "string"
+        },
+        {
+          "id": "toggle-button",
+          "type": "string"
+        },
+        {
+          "id": "toggle-icon-button",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "aria-labelledby": {
+      "components": [
+        {
+          "id": "flush-icon-button",
+          "type": "string"
+        },
+        {
+          "id": "flush-icon-button-destructive",
+          "type": "string"
+        },
+        {
+          "id": "flush-icon-button-neutral",
+          "type": "string"
+        },
+        {
+          "id": "icon-button",
+          "type": "string"
+        },
+        {
+          "id": "icon-button-destructive",
+          "type": "string"
+        },
+        {
+          "id": "icon-button-neutral",
+          "type": "string"
+        },
+        {
+          "id": "toggle-icon-button",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "arrow": {
+      "components": [
+        {
+          "id": "popover",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "tooltip",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "asChild": {
+      "components": [
+        {
+          "id": "link",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "nav-item",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "autoComplete": {
+      "components": [
+        {
+          "id": "code-input",
+          "type": "string",
+          "default": "one-time-code"
+        },
+        {
+          "id": "password-field",
+          "type": "enum: 'current-password' | 'new-password'",
+          "values": [
+            "current-password",
+            "new-password"
+          ]
+        },
+        {
+          "id": "search-field",
+          "type": "string (WHATWG token)"
+        },
+        {
+          "id": "select",
+          "type": "string (WHATWG token)"
+        },
+        {
+          "id": "text-field",
+          "type": "string (WHATWG token)"
+        }
+      ],
+      "types": [
+        "enum: 'current-password' | 'new-password'",
+        "string",
+        "string (WHATWG token)"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "current-password",
+            "new-password"
+          ],
+          "components": [
+            "password-field"
+          ]
+        }
+      ]
+    },
+    "behavior": {
+      "components": [
+        {
+          "id": "segmented-control",
+          "type": "enum: 'view' | 'form'",
+          "default": "view",
+          "values": [
+            "view",
+            "form"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'view' | 'form'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "form",
+            "view"
+          ],
+          "components": [
+            "segmented-control"
+          ]
+        }
+      ]
+    },
+    "boundaryCount": {
+      "components": [
+        {
+          "id": "pagination",
+          "type": "number",
+          "default": 1
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "brand": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "enum: 'generic' | 'amex' | 'diners-club' | 'discover' | 'maestro' | 'mastercard' | 'visa'",
+          "default": "generic",
+          "values": [
+            "generic",
+            "amex",
+            "diners-club",
+            "discover",
+            "maestro",
+            "mastercard",
+            "visa"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'generic' | 'amex' | 'diners-club' | 'discover' | 'maestro' | 'mastercard' | 'visa'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "amex",
+            "diners-club",
+            "discover",
+            "generic",
+            "maestro",
+            "mastercard",
+            "visa"
+          ],
+          "components": [
+            "card-number-field"
+          ]
+        }
+      ]
+    },
+    "brandName": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "checked": {
+      "components": [
+        {
+          "id": "checkbox-control",
+          "type": "boolean"
+        },
+        {
+          "id": "checkbox-row",
+          "type": "boolean"
+        },
+        {
+          "id": "menu-item",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "radio-control",
+          "type": "boolean"
+        },
+        {
+          "id": "switch-control",
+          "type": "boolean"
+        },
+        {
+          "id": "switch-row",
+          "type": "boolean"
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "children": {
+      "components": [
+        {
+          "id": "accordion",
+          "type": "node"
+        },
+        {
+          "id": "banner",
+          "type": "node"
+        },
+        {
+          "id": "dialog",
+          "type": "node"
+        },
+        {
+          "id": "list-item",
+          "type": "node"
+        },
+        {
+          "id": "nav-item",
+          "type": "slot"
+        },
+        {
+          "id": "popover",
+          "type": "node"
+        },
+        {
+          "id": "tooltip",
+          "type": "node"
+        }
+      ],
+      "types": [
+        "node",
+        "slot"
+      ],
+      "valueSets": []
+    },
+    "clearable": {
+      "components": [
+        {
+          "id": "text-field",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "closeDelay": {
+      "components": [
+        {
+          "id": "tooltip",
+          "type": "number"
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "closeOnSelect": {
+      "components": [
+        {
+          "id": "menu-item",
+          "type": "boolean"
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "collapse": {
+      "components": [
+        {
+          "id": "breadcrumbs",
+          "type": "enum: 'expand'",
+          "default": "expand",
+          "values": [
+            "expand"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'expand'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "expand"
+          ],
+          "components": [
+            "breadcrumbs"
+          ]
+        }
+      ]
+    },
+    "connector": {
+      "components": [
+        {
+          "id": "step-item",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "count": {
+      "components": [
+        {
+          "id": "nav-item",
+          "type": "number"
+        },
+        {
+          "id": "pagination",
+          "type": "number"
+        },
+        {
+          "id": "tab-item",
+          "type": "number"
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "current": {
+      "components": [
+        {
+          "id": "nav-item",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "pagination-item",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "decorative": {
+      "components": [
+        {
+          "id": "avatar",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "divider",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "decrementLabel": {
+      "components": [
+        {
+          "id": "counter",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "defaultChecked": {
+      "components": [
+        {
+          "id": "checkbox-row",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "defaultExpanded": {
+      "components": [
+        {
+          "id": "accordion",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "nav-item",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "defaultOpen": {
+      "components": [
+        {
+          "id": "menu",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "popover",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "tooltip",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "defaultPage": {
+      "components": [
+        {
+          "id": "pagination",
+          "type": "number",
+          "default": 1
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "defaultSelected": {
+      "components": [
+        {
+          "id": "toggle-button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "toggle-icon-button",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "defaultValue": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "string"
+        },
+        {
+          "id": "checkbox-group",
+          "type": "string[]"
+        },
+        {
+          "id": "code-input",
+          "type": "string"
+        },
+        {
+          "id": "counter",
+          "type": "number"
+        },
+        {
+          "id": "password-field",
+          "type": "string"
+        },
+        {
+          "id": "radio-group",
+          "type": "string"
+        },
+        {
+          "id": "search-field",
+          "type": "string"
+        },
+        {
+          "id": "segmented-control",
+          "type": "string"
+        },
+        {
+          "id": "select",
+          "type": "string"
+        },
+        {
+          "id": "slider",
+          "type": "number | [number, number]"
+        },
+        {
+          "id": "tabs",
+          "type": "string"
+        },
+        {
+          "id": "tag-group",
+          "type": "string[]"
+        },
+        {
+          "id": "text-field",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "number",
+        "number | [number, number]",
+        "string",
+        "string[]"
+      ],
+      "valueSets": []
+    },
+    "delay": {
+      "components": [
+        {
+          "id": "progress",
+          "type": "number",
+          "default": 400
+        },
+        {
+          "id": "tooltip",
+          "type": "number"
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "description": {
+      "components": [
+        {
+          "id": "checkbox-row",
+          "type": "node"
+        },
+        {
+          "id": "dialog",
+          "type": "node"
+        },
+        {
+          "id": "menu-item",
+          "type": "string"
+        },
+        {
+          "id": "radio-row",
+          "type": "node"
+        },
+        {
+          "id": "switch-row",
+          "type": "node"
+        }
+      ],
+      "types": [
+        "node",
+        "string"
+      ],
+      "valueSets": []
+    },
+    "digit": {
+      "components": [
+        {
+          "id": "code-input-cell",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "direction": {
+      "components": [
+        {
+          "id": "veil",
+          "type": "enum: 'full' | 'from-top' | 'from-bottom' | 'from-left' | 'from-right'",
+          "default": "full",
+          "values": [
+            "full",
+            "from-top",
+            "from-bottom",
+            "from-left",
+            "from-right"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'full' | 'from-top' | 'from-bottom' | 'from-left' | 'from-right'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "from-bottom",
+            "from-left",
+            "from-right",
+            "from-top",
+            "full"
+          ],
+          "components": [
+            "veil"
+          ]
+        }
+      ]
+    },
+    "disabled": {
+      "components": [
+        {
+          "id": "_slider-thumb",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "button-destructive",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "button-neutral",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "card-number-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "checkbox-control",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "checkbox-group",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "checkbox-row",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "code-input",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "code-input-cell",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "counter",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "flush-icon-button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "flush-icon-button-destructive",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "flush-icon-button-neutral",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "icon-button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "icon-button-destructive",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "icon-button-neutral",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "menu-item",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "password-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "radio-control",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "radio-group",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "radio-row",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "search-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "segmented-control",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "segmented-control-segment",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "select",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "sign-in-button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "slider",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "switch-control",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "switch-row",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "tab-item",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "tag",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "text-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "textarea",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "toggle-button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "toggle-icon-button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "tooltip",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "dismissible": {
+      "components": [
+        {
+          "id": "banner",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "toast",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "divider": {
+      "components": [
+        {
+          "id": "accordion",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "duration": {
+      "components": [
+        {
+          "id": "toast",
+          "type": "number",
+          "default": 6000
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "edge": {
+      "components": [
+        {
+          "id": "banner",
+          "type": "enum: 'contained' | 'full-bleed'",
+          "default": "contained",
+          "values": [
+            "contained",
+            "full-bleed"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'contained' | 'full-bleed'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "contained",
+            "full-bleed"
+          ],
+          "components": [
+            "banner"
+          ]
+        }
+      ]
+    },
+    "emphasis": {
+      "components": [
+        {
+          "id": "badge",
+          "type": "enum: 'subtle' | 'bold' | 'surface'",
+          "default": "subtle",
+          "values": [
+            "subtle",
+            "bold",
+            "surface"
+          ]
+        },
+        {
+          "id": "divider",
+          "type": "enum: 'bold' | 'subtle'",
+          "default": "bold",
+          "values": [
+            "bold",
+            "subtle"
+          ]
+        },
+        {
+          "id": "field-label",
+          "type": "enum: 'primary' | 'secondary'",
+          "default": "primary",
+          "values": [
+            "primary",
+            "secondary"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'bold' | 'subtle'",
+        "enum: 'primary' | 'secondary'",
+        "enum: 'subtle' | 'bold' | 'surface'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "bold",
+            "subtle"
+          ],
+          "components": [
+            "divider"
+          ]
+        },
+        {
+          "values": [
+            "bold",
+            "subtle",
+            "surface"
+          ],
+          "components": [
+            "badge"
+          ]
+        },
+        {
+          "values": [
+            "primary",
+            "secondary"
+          ],
+          "components": [
+            "field-label"
+          ]
+        }
+      ]
+    },
+    "errorPrefix": {
+      "components": [
+        {
+          "id": "field-message",
+          "type": "string",
+          "default": "Error:"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "expanded": {
+      "components": [
+        {
+          "id": "nav-item",
+          "type": "boolean"
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "expansion": {
+      "components": [
+        {
+          "id": "_accordion-indicator",
+          "type": "enum: 'collapsed' | 'expanded'",
+          "default": "collapsed",
+          "values": [
+            "collapsed",
+            "expanded"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'collapsed' | 'expanded'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "collapsed",
+            "expanded"
+          ],
+          "components": [
+            "_accordion-indicator"
+          ]
+        }
+      ]
+    },
+    "fallbackDelay": {
+      "components": [
+        {
+          "id": "avatar",
+          "type": "number"
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "fetchPriority": {
+      "components": [
+        {
+          "id": "image",
+          "type": "enum: 'high' | 'low' | 'auto'",
+          "default": "auto",
+          "values": [
+            "high",
+            "low",
+            "auto"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'high' | 'low' | 'auto'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "auto",
+            "high",
+            "low"
+          ],
+          "components": [
+            "image"
+          ]
+        }
+      ]
+    },
+    "fit": {
+      "components": [
+        {
+          "id": "image",
+          "type": "enum: 'cover' | 'contain'",
+          "default": "cover",
+          "values": [
+            "cover",
+            "contain"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'cover' | 'contain'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "contain",
+            "cover"
+          ],
+          "components": [
+            "image"
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "components": [
+        {
+          "id": "dialog",
+          "type": "enum: 'inline' | 'stacked' | 'fill' | 'none'",
+          "default": "inline",
+          "values": [
+            "inline",
+            "stacked",
+            "fill",
+            "none"
+          ]
+        },
+        {
+          "id": "popover",
+          "type": "slot"
+        }
+      ],
+      "types": [
+        "enum: 'inline' | 'stacked' | 'fill' | 'none'",
+        "slot"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "fill",
+            "inline",
+            "none",
+            "stacked"
+          ],
+          "components": [
+            "dialog"
+          ]
+        }
+      ]
+    },
+    "formatOptions": {
+      "components": [
+        {
+          "id": "slider",
+          "type": "Intl.NumberFormatOptions"
+        }
+      ],
+      "types": [
+        "Intl.NumberFormatOptions"
+      ],
+      "valueSets": []
+    },
+    "fullWidth": {
+      "components": [
+        {
+          "id": "button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "button-destructive",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "button-neutral",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "sign-in-button",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "getHref": {
+      "components": [
+        {
+          "id": "pagination",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "getInitials": {
+      "components": [
+        {
+          "id": "avatar",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "getStatusText": {
+      "components": [
+        {
+          "id": "pagination",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "heading": {
+      "components": [
+        {
+          "id": "menu-group",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "headingLevel": {
+      "components": [
+        {
+          "id": "accordion",
+          "type": "enum: 2 | 3 | 4 | 5 | 6",
+          "default": "3",
+          "values": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ]
+        },
+        {
+          "id": "banner",
+          "type": "enum: 2 | 3 | 4 | 5 | 6",
+          "default": "2",
+          "values": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 2 | 3 | 4 | 5 | 6"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "components": [
+            "accordion",
+            "banner"
+          ]
+        }
+      ]
+    },
+    "height": {
+      "components": [
+        {
+          "id": "image",
+          "type": "number"
+        },
+        {
+          "id": "skeleton",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "number",
+        "string"
+      ],
+      "valueSets": []
+    },
+    "helpText": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "string | node"
+        },
+        {
+          "id": "code-input",
+          "type": "string | node"
+        },
+        {
+          "id": "counter",
+          "type": "string | node"
+        },
+        {
+          "id": "password-field",
+          "type": "string | node"
+        },
+        {
+          "id": "search-field",
+          "type": "string | node"
+        },
+        {
+          "id": "select",
+          "type": "string | node"
+        },
+        {
+          "id": "slider",
+          "type": "string | node"
+        },
+        {
+          "id": "text-field",
+          "type": "string | node"
+        },
+        {
+          "id": "textarea",
+          "type": "string | node"
+        }
+      ],
+      "types": [
+        "string | node"
+      ],
+      "valueSets": []
+    },
+    "hideLabel": {
+      "components": [
+        {
+          "id": "counter",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "id": "search-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "slider",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "hideTitle": {
+      "components": [
+        {
+          "id": "dialog",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "href": {
+      "components": [
+        {
+          "id": "breadcrumb-item",
+          "type": "string"
+        },
+        {
+          "id": "button",
+          "type": "string"
+        },
+        {
+          "id": "button-destructive",
+          "type": "string"
+        },
+        {
+          "id": "button-neutral",
+          "type": "string"
+        },
+        {
+          "id": "link",
+          "type": "string"
+        },
+        {
+          "id": "menu-item",
+          "type": "string"
+        },
+        {
+          "id": "nav-item",
+          "type": "string"
+        },
+        {
+          "id": "pagination-item",
+          "type": "string"
+        },
+        {
+          "id": "step-item",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "htmlFor": {
+      "components": [
+        {
+          "id": "field-label",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "icon": {
+      "components": [
+        {
+          "id": "banner",
+          "type": "node | false"
+        },
+        {
+          "id": "field-message",
+          "type": "slot"
+        },
+        {
+          "id": "flush-icon-button",
+          "type": "slot"
+        },
+        {
+          "id": "flush-icon-button-destructive",
+          "type": "slot"
+        },
+        {
+          "id": "flush-icon-button-neutral",
+          "type": "slot"
+        },
+        {
+          "id": "icon-button",
+          "type": "slot"
+        },
+        {
+          "id": "icon-button-destructive",
+          "type": "slot"
+        },
+        {
+          "id": "icon-button-neutral",
+          "type": "slot"
+        },
+        {
+          "id": "list-item",
+          "type": "slot"
+        },
+        {
+          "id": "toggle-icon-button",
+          "type": "slot"
+        }
+      ],
+      "types": [
+        "node | false",
+        "slot"
+      ],
+      "valueSets": []
+    },
+    "iconPosition": {
+      "components": [
+        {
+          "id": "accordion",
+          "type": "enum: 'leading' | 'trailing'",
+          "default": "leading",
+          "values": [
+            "leading",
+            "trailing"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'leading' | 'trailing'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "leading",
+            "trailing"
+          ],
+          "components": [
+            "accordion"
+          ]
+        }
+      ]
+    },
+    "id": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "string"
+        },
+        {
+          "id": "checkbox-row",
+          "type": "string"
+        },
+        {
+          "id": "code-input",
+          "type": "string"
+        },
+        {
+          "id": "field-message",
+          "type": "string"
+        },
+        {
+          "id": "password-field",
+          "type": "string"
+        },
+        {
+          "id": "search-field",
+          "type": "string"
+        },
+        {
+          "id": "select",
+          "type": "string"
+        },
+        {
+          "id": "text-field",
+          "type": "string"
+        },
+        {
+          "id": "textarea",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "incrementLabel": {
+      "components": [
+        {
+          "id": "counter",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "indeterminate": {
+      "components": [
+        {
+          "id": "checkbox-control",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "checkbox-row",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "indicator": {
+      "components": [
+        {
+          "id": "_accordion-indicator",
+          "type": "enum: 'chevron' | 'plus-minus'",
+          "default": "chevron",
+          "values": [
+            "chevron",
+            "plus-minus"
+          ]
+        },
+        {
+          "id": "accordion",
+          "type": "enum: 'chevron' | 'plus-minus'",
+          "default": "chevron",
+          "values": [
+            "chevron",
+            "plus-minus"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'chevron' | 'plus-minus'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "chevron",
+            "plus-minus"
+          ],
+          "components": [
+            "_accordion-indicator",
+            "accordion"
+          ]
+        }
+      ]
+    },
+    "initialFocus": {
+      "components": [
+        {
+          "id": "popover",
+          "type": "node"
+        }
+      ],
+      "types": [
+        "node"
+      ],
+      "valueSets": []
+    },
+    "inputMode": {
+      "components": [
+        {
+          "id": "code-input",
+          "type": "enum: 'numeric' | 'text'",
+          "default": "numeric",
+          "values": [
+            "numeric",
+            "text"
+          ]
+        },
+        {
+          "id": "text-field",
+          "type": "enum: 'text' | 'numeric' | 'decimal' | 'tel' | 'email' | 'url' | 'search'",
+          "values": [
+            "text",
+            "numeric",
+            "decimal",
+            "tel",
+            "email",
+            "url",
+            "search"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'numeric' | 'text'",
+        "enum: 'text' | 'numeric' | 'decimal' | 'tel' | 'email' | 'url' | 'search'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "decimal",
+            "email",
+            "numeric",
+            "search",
+            "tel",
+            "text",
+            "url"
+          ],
+          "components": [
+            "text-field"
+          ]
+        },
+        {
+          "values": [
+            "numeric",
+            "text"
+          ],
+          "components": [
+            "code-input"
+          ]
+        }
+      ]
+    },
+    "inset": {
+      "components": [
+        {
+          "id": "button",
+          "type": "enum: 'default' | 'flush'",
+          "default": "default",
+          "values": [
+            "default",
+            "flush"
+          ]
+        },
+        {
+          "id": "button-destructive",
+          "type": "enum: 'default' | 'flush'",
+          "default": "default",
+          "values": [
+            "default",
+            "flush"
+          ]
+        },
+        {
+          "id": "button-neutral",
+          "type": "enum: 'default' | 'flush'",
+          "default": "default",
+          "values": [
+            "default",
+            "flush"
+          ]
+        },
+        {
+          "id": "divider",
+          "type": "enum: 'none' | 'inset' | 'middle-inset'",
+          "default": "none",
+          "values": [
+            "none",
+            "inset",
+            "middle-inset"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'default' | 'flush'",
+        "enum: 'none' | 'inset' | 'middle-inset'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "default",
+            "flush"
+          ],
+          "components": [
+            "button",
+            "button-destructive",
+            "button-neutral"
+          ]
+        },
+        {
+          "values": [
+            "inset",
+            "middle-inset",
+            "none"
+          ],
+          "components": [
+            "divider"
+          ]
+        }
+      ]
+    },
+    "intensity": {
+      "components": [
+        {
+          "id": "veil",
+          "type": "enum: 'subtle' | 'medium' | 'strong'",
+          "default": "medium",
+          "values": [
+            "subtle",
+            "medium",
+            "strong"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'subtle' | 'medium' | 'strong'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "medium",
+            "strong",
+            "subtle"
+          ],
+          "components": [
+            "veil"
+          ]
+        }
+      ]
+    },
+    "intent": {
+      "components": [
+        {
+          "id": "menu-item",
+          "type": "enum: 'default' | 'destructive'",
+          "default": "default",
+          "values": [
+            "default",
+            "destructive"
+          ]
+        },
+        {
+          "id": "toast",
+          "type": "enum: 'neutral' | 'success'",
+          "default": "neutral",
+          "values": [
+            "neutral",
+            "success"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'default' | 'destructive'",
+        "enum: 'neutral' | 'success'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "default",
+            "destructive"
+          ],
+          "components": [
+            "menu-item"
+          ]
+        },
+        {
+          "values": [
+            "neutral",
+            "success"
+          ],
+          "components": [
+            "toast"
+          ]
+        }
+      ]
+    },
+    "isActive": {
+      "components": [
+        {
+          "id": "code-input-cell",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "isExternal": {
+      "components": [
+        {
+          "id": "link",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "isInactive": {
+      "components": [
+        {
+          "id": "button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "button-destructive",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "button-neutral",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "flush-icon-button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "flush-icon-button-destructive",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "flush-icon-button-neutral",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "icon-button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "icon-button-destructive",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "icon-button-neutral",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "pagination-item",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "toggle-button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "toggle-icon-button",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "isPending": {
+      "components": [
+        {
+          "id": "button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "button-destructive",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "button-neutral",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "card-number-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "code-input",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "icon-button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "icon-button-destructive",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "icon-button-neutral",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "password-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "search-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "select",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "sign-in-button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "switch-row",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "text-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "textarea",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "items": {
+      "components": [
+        {
+          "id": "breadcrumbs",
+          "type": "slot"
+        },
+        {
+          "id": "button-group",
+          "type": "slot"
+        },
+        {
+          "id": "checkbox-group",
+          "type": "slot"
+        },
+        {
+          "id": "list",
+          "type": "slot"
+        },
+        {
+          "id": "menu",
+          "type": "slot"
+        },
+        {
+          "id": "menu-group",
+          "type": "slot"
+        },
+        {
+          "id": "page-nav",
+          "type": "slot"
+        },
+        {
+          "id": "radio-group",
+          "type": "slot"
+        },
+        {
+          "id": "segmented-control",
+          "type": "slot"
+        },
+        {
+          "id": "steps",
+          "type": "slot"
+        },
+        {
+          "id": "tabs",
+          "type": "slot"
+        },
+        {
+          "id": "tag-group",
+          "type": "slot"
+        }
+      ],
+      "types": [
+        "slot"
+      ],
+      "valueSets": []
+    },
+    "itemsAfterCollapse": {
+      "components": [
+        {
+          "id": "breadcrumbs",
+          "type": "number",
+          "default": 2
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "itemsBeforeCollapse": {
+      "components": [
+        {
+          "id": "breadcrumbs",
+          "type": "number",
+          "default": 1
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "kind": {
+      "components": [
+        {
+          "id": "breadcrumb-item",
+          "type": "enum: 'ancestor' | 'current' | 'overflow'",
+          "default": "ancestor",
+          "values": [
+            "ancestor",
+            "current",
+            "overflow"
+          ]
+        },
+        {
+          "id": "tooltip",
+          "type": "enum: 'description' | 'label'",
+          "default": "description",
+          "values": [
+            "description",
+            "label"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'ancestor' | 'current' | 'overflow'",
+        "enum: 'description' | 'label'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "ancestor",
+            "current",
+            "overflow"
+          ],
+          "components": [
+            "breadcrumb-item"
+          ]
+        },
+        {
+          "values": [
+            "description",
+            "label"
+          ],
+          "components": [
+            "tooltip"
+          ]
+        }
+      ]
+    },
+    "label": {
+      "components": [
+        {
+          "id": "badge",
+          "type": "string"
+        },
+        {
+          "id": "breadcrumb-item",
+          "type": "string"
+        },
+        {
+          "id": "breadcrumbs",
+          "type": "string",
+          "default": "Breadcrumb"
+        },
+        {
+          "id": "button",
+          "type": "node (label)"
+        },
+        {
+          "id": "button-destructive",
+          "type": "node (label)"
+        },
+        {
+          "id": "button-neutral",
+          "type": "node (label)"
+        },
+        {
+          "id": "card-number-field",
+          "type": "string | node"
+        },
+        {
+          "id": "checkbox-group",
+          "type": "string | node"
+        },
+        {
+          "id": "checkbox-row",
+          "type": "node"
+        },
+        {
+          "id": "code-input",
+          "type": "string | node"
+        },
+        {
+          "id": "counter",
+          "type": "string | node"
+        },
+        {
+          "id": "divider",
+          "type": "string"
+        },
+        {
+          "id": "field-label",
+          "type": "string | node"
+        },
+        {
+          "id": "icon",
+          "type": "string"
+        },
+        {
+          "id": "link",
+          "type": "string"
+        },
+        {
+          "id": "menu-item",
+          "type": "string"
+        },
+        {
+          "id": "nav-item",
+          "type": "string"
+        },
+        {
+          "id": "page-nav",
+          "type": "string"
+        },
+        {
+          "id": "pagination",
+          "type": "string",
+          "default": "Pagination"
+        },
+        {
+          "id": "pagination-item",
+          "type": "string"
+        },
+        {
+          "id": "password-field",
+          "type": "string | node"
+        },
+        {
+          "id": "progress",
+          "type": "string"
+        },
+        {
+          "id": "provider-logo",
+          "type": "string"
+        },
+        {
+          "id": "radio-group",
+          "type": "string | node"
+        },
+        {
+          "id": "radio-row",
+          "type": "node"
+        },
+        {
+          "id": "search-field",
+          "type": "string | node"
+        },
+        {
+          "id": "segmented-control",
+          "type": "string"
+        },
+        {
+          "id": "segmented-control-segment",
+          "type": "string"
+        },
+        {
+          "id": "select",
+          "type": "string | node"
+        },
+        {
+          "id": "slider",
+          "type": "string | node"
+        },
+        {
+          "id": "spinner",
+          "type": "string",
+          "default": "Loading"
+        },
+        {
+          "id": "step-item",
+          "type": "string"
+        },
+        {
+          "id": "steps",
+          "type": "string"
+        },
+        {
+          "id": "switch-row",
+          "type": "node"
+        },
+        {
+          "id": "tab-item",
+          "type": "string"
+        },
+        {
+          "id": "tabs",
+          "type": "string"
+        },
+        {
+          "id": "tag",
+          "type": "string"
+        },
+        {
+          "id": "tag-group",
+          "type": "string"
+        },
+        {
+          "id": "text-field",
+          "type": "string | node"
+        },
+        {
+          "id": "textarea",
+          "type": "string | node"
+        },
+        {
+          "id": "toggle-button",
+          "type": "node (label)"
+        },
+        {
+          "id": "tooltip",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "node",
+        "node (label)",
+        "string",
+        "string | node"
+      ],
+      "valueSets": []
+    },
+    "labelPosition": {
+      "components": [
+        {
+          "id": "switch-row",
+          "type": "enum: 'leading' | 'trailing'",
+          "default": "leading",
+          "values": [
+            "leading",
+            "trailing"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'leading' | 'trailing'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "leading",
+            "trailing"
+          ],
+          "components": [
+            "switch-row"
+          ]
+        }
+      ]
+    },
+    "labeled": {
+      "components": [
+        {
+          "id": "pagination-item",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "largeStep": {
+      "components": [
+        {
+          "id": "slider",
+          "type": "number"
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "layout": {
+      "components": [
+        {
+          "id": "button-group",
+          "type": "enum: 'inline' | 'stacked' | 'fill'",
+          "default": "inline",
+          "values": [
+            "inline",
+            "stacked",
+            "fill"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'inline' | 'stacked' | 'fill'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "fill",
+            "inline",
+            "stacked"
+          ],
+          "components": [
+            "button-group"
+          ]
+        }
+      ]
+    },
+    "leadingIcon": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "slot"
+        },
+        {
+          "id": "menu-item",
+          "type": "slot"
+        },
+        {
+          "id": "nav-item",
+          "type": "slot"
+        },
+        {
+          "id": "password-field",
+          "type": "slot"
+        },
+        {
+          "id": "search-field",
+          "type": "slot"
+        },
+        {
+          "id": "segmented-control-segment",
+          "type": "slot"
+        },
+        {
+          "id": "select",
+          "type": "slot"
+        },
+        {
+          "id": "tab-item",
+          "type": "slot"
+        },
+        {
+          "id": "tag",
+          "type": "slot"
+        },
+        {
+          "id": "text-field",
+          "type": "slot"
+        }
+      ],
+      "types": [
+        "slot"
+      ],
+      "valueSets": []
+    },
+    "leadingVisual": {
+      "components": [
+        {
+          "id": "button",
+          "type": "slot"
+        },
+        {
+          "id": "button-destructive",
+          "type": "slot"
+        },
+        {
+          "id": "button-neutral",
+          "type": "slot"
+        },
+        {
+          "id": "toggle-button",
+          "type": "slot"
+        }
+      ],
+      "types": [
+        "slot"
+      ],
+      "valueSets": []
+    },
+    "length": {
+      "components": [
+        {
+          "id": "code-input",
+          "type": "number",
+          "default": 6
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "lines": {
+      "components": [
+        {
+          "id": "skeleton",
+          "type": "number",
+          "default": 3
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "link": {
+      "components": [
+        {
+          "id": "banner",
+          "type": "{ label: string; href: string }, never with actions"
+        }
+      ],
+      "types": [
+        "{ label: string; href: string }, never with actions"
+      ],
+      "valueSets": []
+    },
+    "loading": {
+      "components": [
+        {
+          "id": "image",
+          "type": "enum: 'eager' | 'lazy'",
+          "default": "eager",
+          "values": [
+            "eager",
+            "lazy"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'eager' | 'lazy'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "eager",
+            "lazy"
+          ],
+          "components": [
+            "image"
+          ]
+        }
+      ]
+    },
+    "loop": {
+      "components": [
+        {
+          "id": "menu",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "max": {
+      "components": [
+        {
+          "id": "badge",
+          "type": "number",
+          "default": 99
+        },
+        {
+          "id": "counter",
+          "type": "number"
+        },
+        {
+          "id": "progress",
+          "type": "number",
+          "default": 100
+        },
+        {
+          "id": "slider",
+          "type": "number",
+          "default": 100
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "maxItems": {
+      "components": [
+        {
+          "id": "breadcrumbs",
+          "type": "number",
+          "default": 5
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "maxLength": {
+      "components": [
+        {
+          "id": "textarea",
+          "type": "number"
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "maxRows": {
+      "components": [
+        {
+          "id": "textarea",
+          "type": "number"
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "message": {
+      "components": [
+        {
+          "id": "field-message",
+          "type": "string | node"
+        },
+        {
+          "id": "progress",
+          "type": "string"
+        },
+        {
+          "id": "toast",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string",
+        "string | node"
+      ],
+      "valueSets": []
+    },
+    "milestones": {
+      "components": [
+        {
+          "id": "slider",
+          "type": "Array<number | { value: number; label: string }>"
+        }
+      ],
+      "types": [
+        "Array<number | { value: number; label: string }>"
+      ],
+      "valueSets": []
+    },
+    "min": {
+      "components": [
+        {
+          "id": "counter",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "id": "progress",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "id": "slider",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "minDisplay": {
+      "components": [
+        {
+          "id": "progress",
+          "type": "number",
+          "default": 500
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "minRows": {
+      "components": [
+        {
+          "id": "textarea",
+          "type": "number"
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "minStepsBetweenThumbs": {
+      "components": [
+        {
+          "id": "slider",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "name": {
+      "components": [
+        {
+          "id": "avatar",
+          "type": "string"
+        },
+        {
+          "id": "card-number-field",
+          "type": "string"
+        },
+        {
+          "id": "checkbox-group",
+          "type": "string"
+        },
+        {
+          "id": "checkbox-row",
+          "type": "string"
+        },
+        {
+          "id": "code-input",
+          "type": "string"
+        },
+        {
+          "id": "counter",
+          "type": "string"
+        },
+        {
+          "id": "icon",
+          "type": "enum: IconName",
+          "values": [
+            "arrow-down",
+            "arrow-down-left",
+            "arrow-down-right",
+            "arrow-left",
+            "arrow-right",
+            "arrow-up",
+            "arrow-up-left",
+            "arrow-up-right",
+            "bag",
+            "calendar",
+            "cart",
+            "check",
+            "chevron-double-left",
+            "chevron-double-right",
+            "chevron-down",
+            "chevron-left",
+            "chevron-right",
+            "chevron-up",
+            "clear",
+            "close",
+            "copy",
+            "delete",
+            "download",
+            "drag-handle",
+            "edit",
+            "external-link",
+            "favorite",
+            "filter",
+            "help",
+            "hide",
+            "home",
+            "image",
+            "link",
+            "location",
+            "mail",
+            "menu",
+            "minus",
+            "more-horizontal",
+            "more-vertical",
+            "notification",
+            "organization",
+            "pause",
+            "person",
+            "placeholder",
+            "play",
+            "plus",
+            "rating",
+            "resize-grip",
+            "search",
+            "settings",
+            "share",
+            "show",
+            "slash",
+            "sort",
+            "status-danger",
+            "status-danger-solid",
+            "status-info",
+            "status-info-solid",
+            "status-success",
+            "status-success-solid",
+            "status-warning",
+            "status-warning-solid",
+            "upload"
+          ]
+        },
+        {
+          "id": "password-field",
+          "type": "string"
+        },
+        {
+          "id": "provider-logo",
+          "type": "enum: ProviderLogoName",
+          "values": [
+            "button/apple-pay-black",
+            "button/apple-pay-white",
+            "button/apple-pay-white-outline",
+            "button/google-pay-black",
+            "button/google-pay-white",
+            "button/paypal-black",
+            "button/paypal-blue",
+            "button/paypal-gold",
+            "button/paypal-silver",
+            "button/paypal-white",
+            "button/shop-pay-purple",
+            "logo/affirm",
+            "logo/amazon-pay",
+            "logo/amex",
+            "logo/apple-pay",
+            "logo/diners-club",
+            "logo/discover",
+            "logo/google-pay",
+            "logo/klarna",
+            "logo/mastercard",
+            "logo/paypal",
+            "logo/paypal-wordmark",
+            "logo/shop-pay",
+            "logo/venmo",
+            "logo/visa",
+            "payment/affirm",
+            "payment/amazon-pay",
+            "payment/amex",
+            "payment/apple-pay",
+            "payment/diners-club",
+            "payment/discover",
+            "payment/generic",
+            "payment/google-pay",
+            "payment/klarna",
+            "payment/maestro",
+            "payment/mastercard",
+            "payment/paypal",
+            "payment/shop-pay",
+            "payment/venmo",
+            "payment/visa",
+            "provider/apple",
+            "provider/facebook",
+            "provider/facebook-blue",
+            "provider/google",
+            "social/apple",
+            "social/apple-mono",
+            "social/discord",
+            "social/discord-mono",
+            "social/dribbble",
+            "social/dribbble-mono",
+            "social/facebook",
+            "social/facebook-mono",
+            "social/figma",
+            "social/figma-mono",
+            "social/github",
+            "social/github-mono",
+            "social/google",
+            "social/google-mono",
+            "social/instagram",
+            "social/instagram-mono",
+            "social/linkedin",
+            "social/linkedin-mono",
+            "social/medium",
+            "social/medium-mono",
+            "social/messenger",
+            "social/messenger-mono",
+            "social/pinterest",
+            "social/pinterest-mono",
+            "social/reddit",
+            "social/reddit-mono",
+            "social/snapchat",
+            "social/snapchat-mono",
+            "social/spotify",
+            "social/spotify-mono",
+            "social/tiktok",
+            "social/tiktok-mono",
+            "social/tumblr",
+            "social/tumblr-mono",
+            "social/twitch",
+            "social/twitch-mono",
+            "social/whatsapp",
+            "social/whatsapp-mono",
+            "social/x",
+            "social/x-mono",
+            "social/youtube",
+            "social/youtube-mono"
+          ]
+        },
+        {
+          "id": "radio-group",
+          "type": "string"
+        },
+        {
+          "id": "search-field",
+          "type": "string"
+        },
+        {
+          "id": "segmented-control",
+          "type": "string"
+        },
+        {
+          "id": "select",
+          "type": "string"
+        },
+        {
+          "id": "slider",
+          "type": "string"
+        },
+        {
+          "id": "text-field",
+          "type": "string"
+        },
+        {
+          "id": "textarea",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "enum: IconName",
+        "enum: ProviderLogoName",
+        "string"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "arrow-down",
+            "arrow-down-left",
+            "arrow-down-right",
+            "arrow-left",
+            "arrow-right",
+            "arrow-up",
+            "arrow-up-left",
+            "arrow-up-right",
+            "bag",
+            "calendar",
+            "cart",
+            "check",
+            "chevron-double-left",
+            "chevron-double-right",
+            "chevron-down",
+            "chevron-left",
+            "chevron-right",
+            "chevron-up",
+            "clear",
+            "close",
+            "copy",
+            "delete",
+            "download",
+            "drag-handle",
+            "edit",
+            "external-link",
+            "favorite",
+            "filter",
+            "help",
+            "hide",
+            "home",
+            "image",
+            "link",
+            "location",
+            "mail",
+            "menu",
+            "minus",
+            "more-horizontal",
+            "more-vertical",
+            "notification",
+            "organization",
+            "pause",
+            "person",
+            "placeholder",
+            "play",
+            "plus",
+            "rating",
+            "resize-grip",
+            "search",
+            "settings",
+            "share",
+            "show",
+            "slash",
+            "sort",
+            "status-danger",
+            "status-danger-solid",
+            "status-info",
+            "status-info-solid",
+            "status-success",
+            "status-success-solid",
+            "status-warning",
+            "status-warning-solid",
+            "upload"
+          ],
+          "components": [
+            "icon"
+          ]
+        },
+        {
+          "values": [
+            "button/apple-pay-black",
+            "button/apple-pay-white",
+            "button/apple-pay-white-outline",
+            "button/google-pay-black",
+            "button/google-pay-white",
+            "button/paypal-black",
+            "button/paypal-blue",
+            "button/paypal-gold",
+            "button/paypal-silver",
+            "button/paypal-white",
+            "button/shop-pay-purple",
+            "logo/affirm",
+            "logo/amazon-pay",
+            "logo/amex",
+            "logo/apple-pay",
+            "logo/diners-club",
+            "logo/discover",
+            "logo/google-pay",
+            "logo/klarna",
+            "logo/mastercard",
+            "logo/paypal",
+            "logo/paypal-wordmark",
+            "logo/shop-pay",
+            "logo/venmo",
+            "logo/visa",
+            "payment/affirm",
+            "payment/amazon-pay",
+            "payment/amex",
+            "payment/apple-pay",
+            "payment/diners-club",
+            "payment/discover",
+            "payment/generic",
+            "payment/google-pay",
+            "payment/klarna",
+            "payment/maestro",
+            "payment/mastercard",
+            "payment/paypal",
+            "payment/shop-pay",
+            "payment/venmo",
+            "payment/visa",
+            "provider/apple",
+            "provider/facebook",
+            "provider/facebook-blue",
+            "provider/google",
+            "social/apple",
+            "social/apple-mono",
+            "social/discord",
+            "social/discord-mono",
+            "social/dribbble",
+            "social/dribbble-mono",
+            "social/facebook",
+            "social/facebook-mono",
+            "social/figma",
+            "social/figma-mono",
+            "social/github",
+            "social/github-mono",
+            "social/google",
+            "social/google-mono",
+            "social/instagram",
+            "social/instagram-mono",
+            "social/linkedin",
+            "social/linkedin-mono",
+            "social/medium",
+            "social/medium-mono",
+            "social/messenger",
+            "social/messenger-mono",
+            "social/pinterest",
+            "social/pinterest-mono",
+            "social/reddit",
+            "social/reddit-mono",
+            "social/snapchat",
+            "social/snapchat-mono",
+            "social/spotify",
+            "social/spotify-mono",
+            "social/tiktok",
+            "social/tiktok-mono",
+            "social/tumblr",
+            "social/tumblr-mono",
+            "social/twitch",
+            "social/twitch-mono",
+            "social/whatsapp",
+            "social/whatsapp-mono",
+            "social/x",
+            "social/x-mono",
+            "social/youtube",
+            "social/youtube-mono"
+          ],
+          "components": [
+            "provider-logo"
+          ]
+        }
+      ]
+    },
+    "nextLabel": {
+      "components": [
+        {
+          "id": "pagination-item",
+          "type": "string",
+          "default": "Next"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "offset": {
+      "components": [
+        {
+          "id": "focus-ring",
+          "type": "enum: 'control' | 'field'",
+          "default": "control",
+          "values": [
+            "control",
+            "field"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'control' | 'field'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "control",
+            "field"
+          ],
+          "components": [
+            "focus-ring"
+          ]
+        }
+      ]
+    },
+    "onChange": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "function"
+        },
+        {
+          "id": "checkbox-group",
+          "type": "(value: string[], event) => void"
+        },
+        {
+          "id": "checkbox-row",
+          "type": "(checked: boolean, event) => void"
+        },
+        {
+          "id": "code-input",
+          "type": "function"
+        },
+        {
+          "id": "counter",
+          "type": "function"
+        },
+        {
+          "id": "password-field",
+          "type": "function"
+        },
+        {
+          "id": "radio-group",
+          "type": "(value: string, event) => void"
+        },
+        {
+          "id": "search-field",
+          "type": "function"
+        },
+        {
+          "id": "segmented-control",
+          "type": "function"
+        },
+        {
+          "id": "select",
+          "type": "function"
+        },
+        {
+          "id": "slider",
+          "type": "function"
+        },
+        {
+          "id": "tabs",
+          "type": "function"
+        },
+        {
+          "id": "tag-group",
+          "type": "(value: string[], event) => void"
+        },
+        {
+          "id": "text-field",
+          "type": "function"
+        },
+        {
+          "id": "textarea",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "(checked: boolean, event) => void",
+        "(value: string, event) => void",
+        "(value: string[], event) => void",
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onChangeEnd": {
+      "components": [
+        {
+          "id": "slider",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onClear": {
+      "components": [
+        {
+          "id": "search-field",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onClick": {
+      "components": [
+        {
+          "id": "button",
+          "type": "function"
+        },
+        {
+          "id": "button-destructive",
+          "type": "function"
+        },
+        {
+          "id": "button-neutral",
+          "type": "function"
+        },
+        {
+          "id": "flush-icon-button",
+          "type": "function"
+        },
+        {
+          "id": "flush-icon-button-destructive",
+          "type": "function"
+        },
+        {
+          "id": "flush-icon-button-neutral",
+          "type": "function"
+        },
+        {
+          "id": "icon-button",
+          "type": "function"
+        },
+        {
+          "id": "icon-button-destructive",
+          "type": "function"
+        },
+        {
+          "id": "icon-button-neutral",
+          "type": "function"
+        },
+        {
+          "id": "sign-in-button",
+          "type": "(event: MouseEvent) => void"
+        },
+        {
+          "id": "tag",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "(event: MouseEvent) => void",
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onComplete": {
+      "components": [
+        {
+          "id": "code-input",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onDismiss": {
+      "components": [
+        {
+          "id": "banner",
+          "type": "function"
+        },
+        {
+          "id": "toast",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onError": {
+      "components": [
+        {
+          "id": "image",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onExpandedChange": {
+      "components": [
+        {
+          "id": "nav-item",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onLoad": {
+      "components": [
+        {
+          "id": "image",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onOpenChange": {
+      "components": [
+        {
+          "id": "dialog",
+          "type": "function"
+        },
+        {
+          "id": "menu",
+          "type": "function"
+        },
+        {
+          "id": "popover",
+          "type": "function"
+        },
+        {
+          "id": "tooltip",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onPageChange": {
+      "components": [
+        {
+          "id": "pagination",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onRemove": {
+      "components": [
+        {
+          "id": "tag",
+          "type": "function"
+        },
+        {
+          "id": "tag-group",
+          "type": "(value: string, event) => void"
+        }
+      ],
+      "types": [
+        "(value: string, event) => void",
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onSelect": {
+      "components": [
+        {
+          "id": "menu-item",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onSelectedChange": {
+      "components": [
+        {
+          "id": "toggle-button",
+          "type": "function"
+        },
+        {
+          "id": "toggle-icon-button",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "onValueChange": {
+      "components": [
+        {
+          "id": "menu-group",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "open": {
+      "components": [
+        {
+          "id": "dialog",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "menu",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "popover",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "tooltip",
+          "type": "boolean"
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "options": {
+      "components": [
+        {
+          "id": "select",
+          "type": "array"
+        }
+      ],
+      "types": [
+        "array"
+      ],
+      "valueSets": []
+    },
+    "orientation": {
+      "components": [
+        {
+          "id": "divider",
+          "type": "enum: 'horizontal' | 'vertical'",
+          "default": "horizontal",
+          "values": [
+            "horizontal",
+            "vertical"
+          ]
+        },
+        {
+          "id": "nav-item",
+          "type": "enum: 'horizontal' | 'vertical'",
+          "default": "horizontal",
+          "values": [
+            "horizontal",
+            "vertical"
+          ]
+        },
+        {
+          "id": "step-item",
+          "type": "enum: 'horizontal' | 'vertical'",
+          "default": "horizontal",
+          "values": [
+            "horizontal",
+            "vertical"
+          ]
+        },
+        {
+          "id": "steps",
+          "type": "enum: 'horizontal' | 'vertical'",
+          "default": "horizontal",
+          "values": [
+            "horizontal",
+            "vertical"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'horizontal' | 'vertical'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "components": [
+            "divider",
+            "nav-item",
+            "step-item",
+            "steps"
+          ]
+        }
+      ]
+    },
+    "overlap": {
+      "components": [
+        {
+          "id": "badge",
+          "type": "enum: 'rectangular' | 'circular'",
+          "default": "rectangular",
+          "values": [
+            "rectangular",
+            "circular"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'rectangular' | 'circular'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "circular",
+            "rectangular"
+          ],
+          "components": [
+            "badge"
+          ]
+        }
+      ]
+    },
+    "page": {
+      "components": [
+        {
+          "id": "pagination",
+          "type": "number"
+        },
+        {
+          "id": "pagination-item",
+          "type": "number"
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "placeholder": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "string"
+        },
+        {
+          "id": "password-field",
+          "type": "string"
+        },
+        {
+          "id": "search-field",
+          "type": "string"
+        },
+        {
+          "id": "select",
+          "type": "string"
+        },
+        {
+          "id": "text-field",
+          "type": "string"
+        },
+        {
+          "id": "textarea",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "placement": {
+      "components": [
+        {
+          "id": "dialog",
+          "type": "enum: 'center' | 'bottom' | 'full' | 'end'",
+          "default": "center",
+          "values": [
+            "center",
+            "bottom",
+            "full",
+            "end"
+          ]
+        },
+        {
+          "id": "menu",
+          "type": "enum: 'top' | 'bottom' | 'start' | 'end'",
+          "default": "bottom",
+          "values": [
+            "top",
+            "bottom",
+            "start",
+            "end"
+          ]
+        },
+        {
+          "id": "popover",
+          "type": "enum: 'top' | 'bottom' | 'start' | 'end'",
+          "default": "bottom",
+          "values": [
+            "top",
+            "bottom",
+            "start",
+            "end"
+          ]
+        },
+        {
+          "id": "tooltip",
+          "type": "enum: 'top' | 'bottom' | 'start' | 'end'",
+          "default": "top",
+          "values": [
+            "top",
+            "bottom",
+            "start",
+            "end"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'center' | 'bottom' | 'full' | 'end'",
+        "enum: 'top' | 'bottom' | 'start' | 'end'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "bottom",
+            "end",
+            "start",
+            "top"
+          ],
+          "components": [
+            "menu",
+            "popover",
+            "tooltip"
+          ]
+        },
+        {
+          "values": [
+            "bottom",
+            "center",
+            "end",
+            "full"
+          ],
+          "components": [
+            "dialog"
+          ]
+        }
+      ]
+    },
+    "position": {
+      "components": [
+        {
+          "id": "image",
+          "type": "string",
+          "default": "center"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "prefix": {
+      "components": [
+        {
+          "id": "text-field",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "presence": {
+      "components": [
+        {
+          "id": "avatar",
+          "type": "enum: 'online' | 'away' | 'busy' | 'offline'",
+          "values": [
+            "online",
+            "away",
+            "busy",
+            "offline"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'online' | 'away' | 'busy' | 'offline'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "away",
+            "busy",
+            "offline",
+            "online"
+          ],
+          "components": [
+            "avatar"
+          ]
+        }
+      ]
+    },
+    "previousLabel": {
+      "components": [
+        {
+          "id": "pagination-item",
+          "type": "string",
+          "default": "Previous"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "provider": {
+      "components": [
+        {
+          "id": "sign-in-button",
+          "type": "enum: 'apple' | 'google' | 'facebook'",
+          "values": [
+            "apple",
+            "google",
+            "facebook"
+          ]
+        },
+        {
+          "id": "wallet-button",
+          "type": "enum: 'apple-pay' | 'google-pay' | 'paypal' | 'shop-pay'",
+          "values": [
+            "apple-pay",
+            "google-pay",
+            "paypal",
+            "shop-pay"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'apple' | 'google' | 'facebook'",
+        "enum: 'apple-pay' | 'google-pay' | 'paypal' | 'shop-pay'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "apple",
+            "facebook",
+            "google"
+          ],
+          "components": [
+            "sign-in-button"
+          ]
+        },
+        {
+          "values": [
+            "apple-pay",
+            "google-pay",
+            "paypal",
+            "shop-pay"
+          ],
+          "components": [
+            "wallet-button"
+          ]
+        }
+      ]
+    },
+    "ratio": {
+      "components": [
+        {
+          "id": "image",
+          "type": "enum: '2:3' | '3:4' | '4:5' | '1:1' | '4:3' | '3:2' | '16:9'",
+          "default": "4:3",
+          "values": [
+            "2:3",
+            "3:4",
+            "4:5",
+            "1:1",
+            "4:3",
+            "3:2",
+            "16:9"
+          ]
+        }
+      ],
+      "types": [
+        "enum: '2:3' | '3:4' | '4:5' | '1:1' | '4:3' | '3:2' | '16:9'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "16:9",
+            "1:1",
+            "2:3",
+            "3:2",
+            "3:4",
+            "4:3",
+            "4:5"
+          ],
+          "components": [
+            "image"
+          ]
+        }
+      ]
+    },
+    "readOnly": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "checkbox-row",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "password-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "radio-row",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "search-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "select",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "slider",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "switch-row",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "tag",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "text-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "textarea",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "renderInput": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "renderItem": {
+      "components": [
+        {
+          "id": "pagination",
+          "type": "slot"
+        }
+      ],
+      "types": [
+        "slot"
+      ],
+      "valueSets": []
+    },
+    "renderLink": {
+      "components": [
+        {
+          "id": "breadcrumbs",
+          "type": "function"
+        },
+        {
+          "id": "page-nav",
+          "type": "function"
+        }
+      ],
+      "types": [
+        "function"
+      ],
+      "valueSets": []
+    },
+    "required": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "checkbox-group",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "checkbox-row",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "code-input",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "field-label",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "password-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "radio-group",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "search-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "select",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "slider",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "text-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "textarea",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "resize": {
+      "components": [
+        {
+          "id": "textarea",
+          "type": "enum: 'none' | 'vertical' | 'auto'",
+          "default": "vertical",
+          "values": [
+            "none",
+            "vertical",
+            "auto"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'none' | 'vertical' | 'auto'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "auto",
+            "none",
+            "vertical"
+          ],
+          "components": [
+            "textarea"
+          ]
+        }
+      ]
+    },
+    "responsive": {
+      "components": [
+        {
+          "id": "breadcrumbs",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "id": "steps",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "reversed": {
+      "components": [
+        {
+          "id": "list",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "role": {
+      "components": [
+        {
+          "id": "dialog",
+          "type": "enum: 'dialog' | 'alertdialog'",
+          "default": "dialog",
+          "values": [
+            "dialog",
+            "alertdialog"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'dialog' | 'alertdialog'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "alertdialog",
+            "dialog"
+          ],
+          "components": [
+            "dialog"
+          ]
+        }
+      ]
+    },
+    "rows": {
+      "components": [
+        {
+          "id": "textarea",
+          "type": "number",
+          "default": 3
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "selected": {
+      "components": [
+        {
+          "id": "segmented-control-segment",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "tab-item",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "tag",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "toggle-button",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "toggle-icon-button",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "separator": {
+      "components": [
+        {
+          "id": "breadcrumb-item",
+          "type": "enum: 'chevron' | 'slash'",
+          "default": "chevron",
+          "values": [
+            "chevron",
+            "slash"
+          ]
+        },
+        {
+          "id": "breadcrumbs",
+          "type": "enum: 'chevron' | 'slash'",
+          "default": "chevron",
+          "values": [
+            "chevron",
+            "slash"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'chevron' | 'slash'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "chevron",
+            "slash"
+          ],
+          "components": [
+            "breadcrumb-item",
+            "breadcrumbs"
+          ]
+        }
+      ]
+    },
+    "shape": {
+      "components": [
+        {
+          "id": "avatar",
+          "type": "enum: 'circular' | 'square'",
+          "default": "circular",
+          "values": [
+            "circular",
+            "square"
+          ]
+        },
+        {
+          "id": "flush-icon-button",
+          "type": "enum: 'flush' | 'round'",
+          "default": "flush",
+          "values": [
+            "flush",
+            "round"
+          ]
+        },
+        {
+          "id": "flush-icon-button-destructive",
+          "type": "enum: 'flush' | 'round'",
+          "default": "flush",
+          "values": [
+            "flush",
+            "round"
+          ]
+        },
+        {
+          "id": "flush-icon-button-neutral",
+          "type": "enum: 'flush' | 'round'",
+          "default": "flush",
+          "values": [
+            "flush",
+            "round"
+          ]
+        },
+        {
+          "id": "icon-button",
+          "type": "enum: 'square' | 'circular'",
+          "default": "square",
+          "values": [
+            "square",
+            "circular"
+          ]
+        },
+        {
+          "id": "icon-button-destructive",
+          "type": "enum: 'square' | 'circular'",
+          "default": "square",
+          "values": [
+            "square",
+            "circular"
+          ]
+        },
+        {
+          "id": "icon-button-neutral",
+          "type": "enum: 'square' | 'circular'",
+          "default": "square",
+          "values": [
+            "square",
+            "circular"
+          ]
+        },
+        {
+          "id": "progress",
+          "type": "enum: 'linear' | 'circular'",
+          "default": "linear",
+          "values": [
+            "linear",
+            "circular"
+          ]
+        },
+        {
+          "id": "skeleton",
+          "type": "enum: 'text' | 'circle' | 'rect'",
+          "default": "text",
+          "values": [
+            "text",
+            "circle",
+            "rect"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'circular' | 'square'",
+        "enum: 'flush' | 'round'",
+        "enum: 'linear' | 'circular'",
+        "enum: 'square' | 'circular'",
+        "enum: 'text' | 'circle' | 'rect'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "circular",
+            "square"
+          ],
+          "components": [
+            "avatar",
+            "icon-button",
+            "icon-button-destructive",
+            "icon-button-neutral"
+          ]
+        },
+        {
+          "values": [
+            "flush",
+            "round"
+          ],
+          "components": [
+            "flush-icon-button",
+            "flush-icon-button-destructive",
+            "flush-icon-button-neutral"
+          ]
+        },
+        {
+          "values": [
+            "circle",
+            "rect",
+            "text"
+          ],
+          "components": [
+            "skeleton"
+          ]
+        },
+        {
+          "values": [
+            "circular",
+            "linear"
+          ],
+          "components": [
+            "progress"
+          ]
+        }
+      ]
+    },
+    "shortcut": {
+      "components": [
+        {
+          "id": "menu-item",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "showCardMark": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "showCheck": {
+      "components": [
+        {
+          "id": "tag",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "showClose": {
+      "components": [
+        {
+          "id": "popover",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "showCount": {
+      "components": [
+        {
+          "id": "textarea",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "showInputs": {
+      "components": [
+        {
+          "id": "slider",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "showMessage": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "code-input",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "counter",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "password-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "search-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "select",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "slider",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "text-field",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "textarea",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "showMilestones": {
+      "components": [
+        {
+          "id": "slider",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "showStateLabel": {
+      "components": [
+        {
+          "id": "switch-control",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "id": "switch-row",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "showValue": {
+      "components": [
+        {
+          "id": "progress",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "id": "slider",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "showZero": {
+      "components": [
+        {
+          "id": "badge",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "siblingCount": {
+      "components": [
+        {
+          "id": "pagination",
+          "type": "number",
+          "default": 1
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "size": {
+      "components": [
+        {
+          "id": "_accordion-indicator",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "_slider-thumb",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "accordion",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "avatar",
+          "type": "enum: 'x-small' | 'small' | 'medium' | 'large' | 'x-large'",
+          "default": "medium",
+          "values": [
+            "x-small",
+            "small",
+            "medium",
+            "large",
+            "x-large"
+          ]
+        },
+        {
+          "id": "badge",
+          "type": "enum: 'small' | 'medium'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        {
+          "id": "breadcrumb-item",
+          "type": "enum: 'small' | 'medium'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        {
+          "id": "breadcrumbs",
+          "type": "enum: 'small' | 'medium'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        {
+          "id": "button",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "button-destructive",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "button-neutral",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "card-number-field",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "checkbox-control",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "checkbox-group",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "checkbox-row",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "code-input",
+          "type": "enum: 'small' | 'medium' | 'large' | 'x-large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large",
+            "x-large"
+          ]
+        },
+        {
+          "id": "code-input-cell",
+          "type": "enum: 'small' | 'medium' | 'large' | 'x-large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large",
+            "x-large"
+          ]
+        },
+        {
+          "id": "counter",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "dialog",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "field-label",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "small",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "flush-icon-button",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "flush-icon-button-destructive",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "flush-icon-button-neutral",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "icon",
+          "type": "enum: 'x-small' | 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "x-small",
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "icon-button",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "icon-button-destructive",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "icon-button-neutral",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "link",
+          "type": "enum: 'x-small' | 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "x-small",
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "list",
+          "type": "enum: 'x-small' | 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "x-small",
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "list-item",
+          "type": "enum: 'x-small' | 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "x-small",
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "pagination",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "pagination-item",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "password-field",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "progress",
+          "type": "enum: 'small' | 'medium'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        {
+          "id": "provider-logo",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "radio-control",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "radio-group",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "radio-row",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "search-field",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "segmented-control",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "segmented-control-segment",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "select",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "sign-in-button",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "skeleton",
+          "type": "enum: 'small' | 'medium'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        {
+          "id": "slider",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "spinner",
+          "type": "enum: 'x-small' | 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "x-small",
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "step-item",
+          "type": "enum: 'small' | 'medium'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        {
+          "id": "steps",
+          "type": "enum: 'small' | 'medium'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        {
+          "id": "switch-control",
+          "type": "enum: 'small' | 'medium'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        {
+          "id": "switch-row",
+          "type": "enum: 'small' | 'medium'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium"
+          ]
+        },
+        {
+          "id": "tab-item",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "tabs",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "tag",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "tag-group",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "text-field",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "textarea",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "toggle-button",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "toggle-icon-button",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "id": "wallet-button",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'small' | 'medium'",
+        "enum: 'small' | 'medium' | 'large'",
+        "enum: 'small' | 'medium' | 'large' | 'x-large'",
+        "enum: 'x-small' | 'small' | 'medium' | 'large'",
+        "enum: 'x-small' | 'small' | 'medium' | 'large' | 'x-large'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "large",
+            "medium",
+            "small"
+          ],
+          "components": [
+            "_accordion-indicator",
+            "_slider-thumb",
+            "accordion",
+            "button",
+            "button-destructive",
+            "button-neutral",
+            "card-number-field",
+            "checkbox-control",
+            "checkbox-group",
+            "checkbox-row",
+            "counter",
+            "dialog",
+            "field-label",
+            "flush-icon-button",
+            "flush-icon-button-destructive",
+            "flush-icon-button-neutral",
+            "icon-button",
+            "icon-button-destructive",
+            "icon-button-neutral",
+            "pagination",
+            "pagination-item",
+            "password-field",
+            "provider-logo",
+            "radio-control",
+            "radio-group",
+            "radio-row",
+            "search-field",
+            "segmented-control",
+            "segmented-control-segment",
+            "select",
+            "sign-in-button",
+            "slider",
+            "tab-item",
+            "tabs",
+            "tag",
+            "tag-group",
+            "text-field",
+            "textarea",
+            "toggle-button",
+            "toggle-icon-button",
+            "wallet-button"
+          ]
+        },
+        {
+          "values": [
+            "medium",
+            "small"
+          ],
+          "components": [
+            "badge",
+            "breadcrumb-item",
+            "breadcrumbs",
+            "progress",
+            "skeleton",
+            "step-item",
+            "steps",
+            "switch-control",
+            "switch-row"
+          ]
+        },
+        {
+          "values": [
+            "large",
+            "medium",
+            "small",
+            "x-small"
+          ],
+          "components": [
+            "icon",
+            "link",
+            "list",
+            "list-item",
+            "spinner"
+          ]
+        },
+        {
+          "values": [
+            "large",
+            "medium",
+            "small",
+            "x-large"
+          ],
+          "components": [
+            "code-input",
+            "code-input-cell"
+          ]
+        },
+        {
+          "values": [
+            "large",
+            "medium",
+            "small",
+            "x-large",
+            "x-small"
+          ],
+          "components": [
+            "avatar"
+          ]
+        }
+      ]
+    },
+    "sizes": {
+      "components": [
+        {
+          "id": "image",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "spellCheck": {
+      "components": [
+        {
+          "id": "textarea",
+          "type": "boolean"
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "src": {
+      "components": [
+        {
+          "id": "avatar",
+          "type": "string"
+        },
+        {
+          "id": "image",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "srcSet": {
+      "components": [
+        {
+          "id": "avatar",
+          "type": "string"
+        },
+        {
+          "id": "image",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "start": {
+      "components": [
+        {
+          "id": "list",
+          "type": "number",
+          "default": 1
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "status": {
+      "components": [
+        {
+          "id": "field-message",
+          "type": "enum: 'default' | 'error' | 'warning' | 'success'",
+          "default": "default",
+          "values": [
+            "default",
+            "error",
+            "warning",
+            "success"
+          ]
+        },
+        {
+          "id": "progress",
+          "type": "enum: 'active' | 'complete' | 'error'",
+          "default": "active",
+          "values": [
+            "active",
+            "complete",
+            "error"
+          ]
+        },
+        {
+          "id": "step-item",
+          "type": "enum: 'upcoming' | 'current' | 'complete' | 'error'",
+          "default": "upcoming",
+          "values": [
+            "upcoming",
+            "current",
+            "complete",
+            "error"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'active' | 'complete' | 'error'",
+        "enum: 'default' | 'error' | 'warning' | 'success'",
+        "enum: 'upcoming' | 'current' | 'complete' | 'error'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "active",
+            "complete",
+            "error"
+          ],
+          "components": [
+            "progress"
+          ]
+        },
+        {
+          "values": [
+            "complete",
+            "current",
+            "error",
+            "upcoming"
+          ],
+          "components": [
+            "step-item"
+          ]
+        },
+        {
+          "values": [
+            "default",
+            "error",
+            "success",
+            "warning"
+          ],
+          "components": [
+            "field-message"
+          ]
+        }
+      ]
+    },
+    "step": {
+      "components": [
+        {
+          "id": "counter",
+          "type": "number",
+          "default": 1
+        },
+        {
+          "id": "slider",
+          "type": "number",
+          "default": 1
+        }
+      ],
+      "types": [
+        "number"
+      ],
+      "valueSets": []
+    },
+    "style": {
+      "components": [
+        {
+          "id": "badge",
+          "type": "enum: 'contained' | 'inline'",
+          "default": "contained",
+          "values": [
+            "contained",
+            "inline"
+          ]
+        },
+        {
+          "id": "link",
+          "type": "enum: 'standalone' | 'inline'",
+          "default": "standalone",
+          "values": [
+            "standalone",
+            "inline"
+          ]
+        },
+        {
+          "id": "pagination",
+          "type": "enum: 'border' | 'underline'",
+          "default": "border",
+          "values": [
+            "border",
+            "underline"
+          ]
+        },
+        {
+          "id": "pagination-item",
+          "type": "enum: 'border' | 'underline'",
+          "default": "border",
+          "values": [
+            "border",
+            "underline"
+          ]
+        },
+        {
+          "id": "sign-in-button",
+          "type": "enum: 'black' | 'white' | 'outline' | 'light' | 'dark' | 'neutral' | 'blue'",
+          "values": [
+            "black",
+            "white",
+            "outline",
+            "light",
+            "dark",
+            "neutral",
+            "blue"
+          ]
+        },
+        {
+          "id": "wallet-button",
+          "type": "enum: 'any' | 'black' | 'white' | 'white-outline' | 'gold' | 'blue' | 'silver' | 'purple'",
+          "default": "any",
+          "values": [
+            "any",
+            "black",
+            "white",
+            "white-outline",
+            "gold",
+            "blue",
+            "silver",
+            "purple"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'any' | 'black' | 'white' | 'white-outline' | 'gold' | 'blue' | 'silver' | 'purple'",
+        "enum: 'black' | 'white' | 'outline' | 'light' | 'dark' | 'neutral' | 'blue'",
+        "enum: 'border' | 'underline'",
+        "enum: 'contained' | 'inline'",
+        "enum: 'standalone' | 'inline'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "border",
+            "underline"
+          ],
+          "components": [
+            "pagination",
+            "pagination-item"
+          ]
+        },
+        {
+          "values": [
+            "any",
+            "black",
+            "blue",
+            "gold",
+            "purple",
+            "silver",
+            "white",
+            "white-outline"
+          ],
+          "components": [
+            "wallet-button"
+          ]
+        },
+        {
+          "values": [
+            "black",
+            "blue",
+            "dark",
+            "light",
+            "neutral",
+            "outline",
+            "white"
+          ],
+          "components": [
+            "sign-in-button"
+          ]
+        },
+        {
+          "values": [
+            "contained",
+            "inline"
+          ],
+          "components": [
+            "badge"
+          ]
+        },
+        {
+          "values": [
+            "inline",
+            "standalone"
+          ],
+          "components": [
+            "link"
+          ]
+        }
+      ]
+    },
+    "submitOnEnter": {
+      "components": [
+        {
+          "id": "textarea",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "successPrefix": {
+      "components": [
+        {
+          "id": "field-message",
+          "type": "string",
+          "default": "Success:"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "suffix": {
+      "components": [
+        {
+          "id": "text-field",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "surface": {
+      "components": [
+        {
+          "id": "button",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        },
+        {
+          "id": "button-destructive",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        },
+        {
+          "id": "button-neutral",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        },
+        {
+          "id": "flush-icon-button",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        },
+        {
+          "id": "flush-icon-button-destructive",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        },
+        {
+          "id": "flush-icon-button-neutral",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        },
+        {
+          "id": "focus-ring",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        },
+        {
+          "id": "icon-button",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        },
+        {
+          "id": "icon-button-destructive",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        },
+        {
+          "id": "icon-button-neutral",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        },
+        {
+          "id": "link",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'default' | 'inverse'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "default",
+            "inverse"
+          ],
+          "components": [
+            "button",
+            "button-destructive",
+            "button-neutral",
+            "flush-icon-button",
+            "flush-icon-button-destructive",
+            "flush-icon-button-neutral",
+            "focus-ring",
+            "icon-button",
+            "icon-button-destructive",
+            "icon-button-neutral",
+            "link"
+          ]
+        }
+      ]
+    },
+    "textValue": {
+      "components": [
+        {
+          "id": "menu-item",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "thumbLabels": {
+      "components": [
+        {
+          "id": "slider",
+          "type": "[string, string]"
+        }
+      ],
+      "types": [
+        "[string, string]"
+      ],
+      "valueSets": []
+    },
+    "title": {
+      "components": [
+        {
+          "id": "accordion",
+          "type": "node"
+        },
+        {
+          "id": "banner",
+          "type": "node"
+        },
+        {
+          "id": "dialog",
+          "type": "node"
+        },
+        {
+          "id": "popover",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "node",
+        "string"
+      ],
+      "valueSets": []
+    },
+    "tone": {
+      "components": [
+        {
+          "id": "badge",
+          "type": "enum: 'neutral' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": "neutral",
+          "values": [
+            "neutral",
+            "info",
+            "success",
+            "warning",
+            "danger"
+          ]
+        },
+        {
+          "id": "banner",
+          "type": "enum: 'info' | 'success' | 'warning' | 'danger' | 'neutral'",
+          "default": "info",
+          "values": [
+            "info",
+            "success",
+            "warning",
+            "danger",
+            "neutral"
+          ]
+        },
+        {
+          "id": "icon",
+          "type": "enum: 'inherit' | a semantic ink token",
+          "default": "inherit",
+          "values": [
+            "inherit",
+            "primary",
+            "secondary",
+            "tertiary",
+            "brand",
+            "success",
+            "warning",
+            "danger",
+            "info"
+          ]
+        },
+        {
+          "id": "link",
+          "type": "enum: 'interactive' | 'neutral'",
+          "default": "interactive",
+          "values": [
+            "interactive",
+            "neutral"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'info' | 'success' | 'warning' | 'danger' | 'neutral'",
+        "enum: 'inherit' | a semantic ink token",
+        "enum: 'interactive' | 'neutral'",
+        "enum: 'neutral' | 'info' | 'success' | 'warning' | 'danger'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "danger",
+            "info",
+            "neutral",
+            "success",
+            "warning"
+          ],
+          "components": [
+            "badge",
+            "banner"
+          ]
+        },
+        {
+          "values": [
+            "brand",
+            "danger",
+            "info",
+            "inherit",
+            "primary",
+            "secondary",
+            "success",
+            "tertiary",
+            "warning"
+          ],
+          "components": [
+            "icon"
+          ]
+        },
+        {
+          "values": [
+            "interactive",
+            "neutral"
+          ],
+          "components": [
+            "link"
+          ]
+        }
+      ]
+    },
+    "trailingIcon": {
+      "components": [
+        {
+          "id": "link",
+          "type": "slot"
+        },
+        {
+          "id": "search-field",
+          "type": "slot"
+        },
+        {
+          "id": "text-field",
+          "type": "slot"
+        }
+      ],
+      "types": [
+        "slot"
+      ],
+      "valueSets": []
+    },
+    "trailingVisual": {
+      "components": [
+        {
+          "id": "button",
+          "type": "slot"
+        },
+        {
+          "id": "button-destructive",
+          "type": "slot"
+        },
+        {
+          "id": "button-neutral",
+          "type": "slot"
+        }
+      ],
+      "types": [
+        "slot"
+      ],
+      "valueSets": []
+    },
+    "type": {
+      "components": [
+        {
+          "id": "_breadcrumb-separator",
+          "type": "enum: 'chevron' | 'slash'",
+          "default": "chevron",
+          "values": [
+            "chevron",
+            "slash"
+          ]
+        },
+        {
+          "id": "badge",
+          "type": "enum: 'status' | 'count' | 'dot'",
+          "default": "status",
+          "values": [
+            "status",
+            "count",
+            "dot"
+          ]
+        },
+        {
+          "id": "button",
+          "type": "enum: 'button' | 'submit' | 'reset'",
+          "default": "button",
+          "values": [
+            "button",
+            "submit",
+            "reset"
+          ]
+        },
+        {
+          "id": "button-destructive",
+          "type": "enum: 'button' | 'submit' | 'reset'",
+          "default": "button",
+          "values": [
+            "button",
+            "submit",
+            "reset"
+          ]
+        },
+        {
+          "id": "button-neutral",
+          "type": "enum: 'button' | 'submit' | 'reset'",
+          "default": "button",
+          "values": [
+            "button",
+            "submit",
+            "reset"
+          ]
+        },
+        {
+          "id": "flush-icon-button",
+          "type": "enum: 'button' | 'submit' | 'reset'",
+          "default": "button",
+          "values": [
+            "button",
+            "submit",
+            "reset"
+          ]
+        },
+        {
+          "id": "flush-icon-button-destructive",
+          "type": "enum: 'button' | 'submit' | 'reset'",
+          "default": "button",
+          "values": [
+            "button",
+            "submit",
+            "reset"
+          ]
+        },
+        {
+          "id": "flush-icon-button-neutral",
+          "type": "enum: 'button' | 'submit' | 'reset'",
+          "default": "button",
+          "values": [
+            "button",
+            "submit",
+            "reset"
+          ]
+        },
+        {
+          "id": "icon-button",
+          "type": "enum: 'button' | 'submit' | 'reset'",
+          "default": "button",
+          "values": [
+            "button",
+            "submit",
+            "reset"
+          ]
+        },
+        {
+          "id": "icon-button-destructive",
+          "type": "enum: 'button' | 'submit' | 'reset'",
+          "default": "button",
+          "values": [
+            "button",
+            "submit",
+            "reset"
+          ]
+        },
+        {
+          "id": "icon-button-neutral",
+          "type": "enum: 'button' | 'submit' | 'reset'",
+          "default": "button",
+          "values": [
+            "button",
+            "submit",
+            "reset"
+          ]
+        },
+        {
+          "id": "list",
+          "type": "enum: 'unordered' | 'ordered' | 'icon'",
+          "default": "unordered",
+          "values": [
+            "unordered",
+            "ordered",
+            "icon"
+          ]
+        },
+        {
+          "id": "list-item",
+          "type": "enum: 'unordered' | 'ordered' | 'icon'",
+          "default": "unordered",
+          "values": [
+            "unordered",
+            "ordered",
+            "icon"
+          ]
+        },
+        {
+          "id": "menu-item",
+          "type": "enum: 'action' | 'checkbox' | 'radio' | 'submenu'",
+          "default": "action",
+          "values": [
+            "action",
+            "checkbox",
+            "radio",
+            "submenu"
+          ]
+        },
+        {
+          "id": "pagination",
+          "type": "enum: 'numbered' | 'compact' | 'simple'",
+          "default": "numbered",
+          "values": [
+            "numbered",
+            "compact",
+            "simple"
+          ]
+        },
+        {
+          "id": "pagination-item",
+          "type": "enum: 'page' | 'ellipsis' | 'previous' | 'next'",
+          "default": "page",
+          "values": [
+            "page",
+            "ellipsis",
+            "previous",
+            "next"
+          ]
+        },
+        {
+          "id": "progress",
+          "type": "enum: 'determinate' | 'indeterminate'",
+          "default": "determinate",
+          "values": [
+            "determinate",
+            "indeterminate"
+          ]
+        },
+        {
+          "id": "slider",
+          "type": "enum: 'single' | 'range'",
+          "default": "single",
+          "values": [
+            "single",
+            "range"
+          ]
+        },
+        {
+          "id": "tag",
+          "type": "enum: 'select' | 'dismissible'",
+          "default": "select",
+          "values": [
+            "select",
+            "dismissible"
+          ]
+        },
+        {
+          "id": "text-field",
+          "type": "enum: 'text' | 'email' | 'url' | 'tel' | 'search' | 'password'",
+          "default": "text",
+          "values": [
+            "text",
+            "email",
+            "url",
+            "tel",
+            "search",
+            "password"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'action' | 'checkbox' | 'radio' | 'submenu'",
+        "enum: 'button' | 'submit' | 'reset'",
+        "enum: 'chevron' | 'slash'",
+        "enum: 'determinate' | 'indeterminate'",
+        "enum: 'numbered' | 'compact' | 'simple'",
+        "enum: 'page' | 'ellipsis' | 'previous' | 'next'",
+        "enum: 'select' | 'dismissible'",
+        "enum: 'single' | 'range'",
+        "enum: 'status' | 'count' | 'dot'",
+        "enum: 'text' | 'email' | 'url' | 'tel' | 'search' | 'password'",
+        "enum: 'unordered' | 'ordered' | 'icon'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "button",
+            "reset",
+            "submit"
+          ],
+          "components": [
+            "button",
+            "button-destructive",
+            "button-neutral",
+            "flush-icon-button",
+            "flush-icon-button-destructive",
+            "flush-icon-button-neutral",
+            "icon-button",
+            "icon-button-destructive",
+            "icon-button-neutral"
+          ]
+        },
+        {
+          "values": [
+            "icon",
+            "ordered",
+            "unordered"
+          ],
+          "components": [
+            "list",
+            "list-item"
+          ]
+        },
+        {
+          "values": [
+            "action",
+            "checkbox",
+            "radio",
+            "submenu"
+          ],
+          "components": [
+            "menu-item"
+          ]
+        },
+        {
+          "values": [
+            "chevron",
+            "slash"
+          ],
+          "components": [
+            "_breadcrumb-separator"
+          ]
+        },
+        {
+          "values": [
+            "compact",
+            "numbered",
+            "simple"
+          ],
+          "components": [
+            "pagination"
+          ]
+        },
+        {
+          "values": [
+            "count",
+            "dot",
+            "status"
+          ],
+          "components": [
+            "badge"
+          ]
+        },
+        {
+          "values": [
+            "determinate",
+            "indeterminate"
+          ],
+          "components": [
+            "progress"
+          ]
+        },
+        {
+          "values": [
+            "dismissible",
+            "select"
+          ],
+          "components": [
+            "tag"
+          ]
+        },
+        {
+          "values": [
+            "ellipsis",
+            "next",
+            "page",
+            "previous"
+          ],
+          "components": [
+            "pagination-item"
+          ]
+        },
+        {
+          "values": [
+            "email",
+            "password",
+            "search",
+            "tel",
+            "text",
+            "url"
+          ],
+          "components": [
+            "text-field"
+          ]
+        },
+        {
+          "values": [
+            "range",
+            "single"
+          ],
+          "components": [
+            "slider"
+          ]
+        }
+      ]
+    },
+    "validation": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "enum: 'default' | 'error' | 'warning' | 'success'",
+          "default": "default",
+          "values": [
+            "default",
+            "error",
+            "warning",
+            "success"
+          ]
+        },
+        {
+          "id": "checkbox-control",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "id": "checkbox-group",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "id": "checkbox-row",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "id": "code-input",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "id": "code-input-cell",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "id": "password-field",
+          "type": "enum: 'default' | 'error' | 'warning' | 'success'",
+          "default": "default",
+          "values": [
+            "default",
+            "error",
+            "warning",
+            "success"
+          ]
+        },
+        {
+          "id": "radio-control",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "id": "radio-group",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "id": "radio-row",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "id": "search-field",
+          "type": "enum: 'default' | 'error' | 'warning' | 'success'",
+          "default": "default",
+          "values": [
+            "default",
+            "error",
+            "warning",
+            "success"
+          ]
+        },
+        {
+          "id": "select",
+          "type": "enum: 'default' | 'error' | 'warning' | 'success'",
+          "default": "default",
+          "values": [
+            "default",
+            "error",
+            "warning",
+            "success"
+          ]
+        },
+        {
+          "id": "slider",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "id": "switch-control",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "id": "switch-row",
+          "type": "enum: 'default' | 'error'",
+          "default": "default",
+          "values": [
+            "default",
+            "error"
+          ]
+        },
+        {
+          "id": "text-field",
+          "type": "enum: 'default' | 'error' | 'warning' | 'success'",
+          "default": "default",
+          "values": [
+            "default",
+            "error",
+            "warning",
+            "success"
+          ]
+        },
+        {
+          "id": "textarea",
+          "type": "enum: 'default' | 'error' | 'warning' | 'success'",
+          "default": "default",
+          "values": [
+            "default",
+            "error",
+            "warning",
+            "success"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'default' | 'error'",
+        "enum: 'default' | 'error' | 'warning' | 'success'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "default",
+            "error"
+          ],
+          "components": [
+            "checkbox-control",
+            "checkbox-group",
+            "checkbox-row",
+            "code-input",
+            "code-input-cell",
+            "radio-control",
+            "radio-group",
+            "radio-row",
+            "slider",
+            "switch-control",
+            "switch-row"
+          ]
+        },
+        {
+          "values": [
+            "default",
+            "error",
+            "success",
+            "warning"
+          ],
+          "components": [
+            "card-number-field",
+            "password-field",
+            "search-field",
+            "select",
+            "text-field",
+            "textarea"
+          ]
+        }
+      ]
+    },
+    "validationMessage": {
+      "components": [
+        {
+          "id": "card-number-field",
+          "type": "string | node"
+        },
+        {
+          "id": "checkbox-group",
+          "type": "string | node"
+        },
+        {
+          "id": "code-input",
+          "type": "string | node"
+        },
+        {
+          "id": "password-field",
+          "type": "string | node"
+        },
+        {
+          "id": "radio-group",
+          "type": "string | node"
+        },
+        {
+          "id": "search-field",
+          "type": "string | node"
+        },
+        {
+          "id": "select",
+          "type": "string | node"
+        },
+        {
+          "id": "slider",
+          "type": "string"
+        },
+        {
+          "id": "text-field",
+          "type": "string | node"
+        },
+        {
+          "id": "textarea",
+          "type": "string | node"
+        }
+      ],
+      "types": [
+        "string",
+        "string | node"
+      ],
+      "valueSets": []
+    },
+    "value": {
+      "components": [
+        {
+          "id": "accordion",
+          "type": "string"
+        },
+        {
+          "id": "badge",
+          "type": "number"
+        },
+        {
+          "id": "card-number-field",
+          "type": "string"
+        },
+        {
+          "id": "checkbox-group",
+          "type": "string[]"
+        },
+        {
+          "id": "checkbox-row",
+          "type": "string"
+        },
+        {
+          "id": "code-input",
+          "type": "string"
+        },
+        {
+          "id": "counter",
+          "type": "number"
+        },
+        {
+          "id": "list-item",
+          "type": "number"
+        },
+        {
+          "id": "menu-group",
+          "type": "string"
+        },
+        {
+          "id": "password-field",
+          "type": "string"
+        },
+        {
+          "id": "progress",
+          "type": "number"
+        },
+        {
+          "id": "radio-group",
+          "type": "string"
+        },
+        {
+          "id": "radio-row",
+          "type": "string"
+        },
+        {
+          "id": "search-field",
+          "type": "string"
+        },
+        {
+          "id": "segmented-control",
+          "type": "string"
+        },
+        {
+          "id": "segmented-control-segment",
+          "type": "string"
+        },
+        {
+          "id": "select",
+          "type": "string"
+        },
+        {
+          "id": "slider",
+          "type": "number | [number, number]"
+        },
+        {
+          "id": "tab-item",
+          "type": "string"
+        },
+        {
+          "id": "tabs",
+          "type": "string"
+        },
+        {
+          "id": "tag-group",
+          "type": "string[]"
+        },
+        {
+          "id": "text-field",
+          "type": "string"
+        },
+        {
+          "id": "textarea",
+          "type": "string"
+        },
+        {
+          "id": "veil",
+          "type": "enum: 'dark' | 'light'",
+          "default": "dark",
+          "values": [
+            "dark",
+            "light"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'dark' | 'light'",
+        "number",
+        "number | [number, number]",
+        "string",
+        "string[]"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "dark",
+            "light"
+          ],
+          "components": [
+            "veil"
+          ]
+        }
+      ]
+    },
+    "valueText": {
+      "components": [
+        {
+          "id": "progress",
+          "type": "string | (value: number) => string"
+        }
+      ],
+      "types": [
+        "string | (value: number) => string"
+      ],
+      "valueSets": []
+    },
+    "warningPrefix": {
+      "components": [
+        {
+          "id": "field-message",
+          "type": "string",
+          "default": "Warning:"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
+    "weight": {
+      "components": [
+        {
+          "id": "field-label",
+          "type": "enum: 'regular' | 'bold'",
+          "default": "regular",
+          "values": [
+            "regular",
+            "bold"
+          ]
+        },
+        {
+          "id": "link",
+          "type": "enum: 'emphasis' | 'default'",
+          "default": "emphasis",
+          "values": [
+            "emphasis",
+            "default"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'emphasis' | 'default'",
+        "enum: 'regular' | 'bold'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "bold",
+            "regular"
+          ],
+          "components": [
+            "field-label"
+          ]
+        },
+        {
+          "values": [
+            "default",
+            "emphasis"
+          ],
+          "components": [
+            "link"
+          ]
+        }
+      ]
+    },
+    "width": {
+      "components": [
+        {
+          "id": "code-input",
+          "type": "enum: 'auto' | 'full'",
+          "default": "auto",
+          "values": [
+            "auto",
+            "full"
+          ]
+        },
+        {
+          "id": "image",
+          "type": "number"
+        },
+        {
+          "id": "segmented-control",
+          "type": "enum: 'auto' | 'full'",
+          "default": "auto",
+          "values": [
+            "auto",
+            "full"
+          ]
+        },
+        {
+          "id": "skeleton",
+          "type": "string",
+          "default": "100%"
+        }
+      ],
+      "types": [
+        "enum: 'auto' | 'full'",
+        "number",
+        "string"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "auto",
+            "full"
+          ],
+          "components": [
+            "code-input",
+            "segmented-control"
+          ]
+        }
+      ]
+    },
+    "wording": {
+      "components": [
+        {
+          "id": "sign-in-button",
+          "type": "string",
+          "default": "continue"
+        },
+        {
+          "id": "wallet-button",
+          "type": "string",
+          "default": "plain"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    }
+  },
+  "synonyms": [
+    [
+      "label",
+      "text"
+    ],
+    [
+      "title",
+      "heading"
+    ],
+    [
+      "description",
+      "helpText"
+    ],
+    [
+      "intent",
+      "tone"
+    ],
+    [
+      "intent",
+      "kind"
+    ],
+    [
+      "kind",
+      "tone"
+    ],
+    [
+      "open",
+      "expanded"
+    ],
+    [
+      "defaultOpen",
+      "defaultExpanded"
+    ],
+    [
+      "onOpenChange",
+      "onExpandedChange"
+    ],
+    [
+      "loading",
+      "isPending"
+    ],
+    [
+      "disabled",
+      "isInactive"
+    ],
+    [
+      "icon",
+      "leadingIcon"
+    ],
+    [
+      "hideLabel",
+      "labeled"
+    ]
+  ],
+  "findings": [
+    {
+      "kind": "value sets",
+      "subject": "prop announce",
+      "components": [
+        "banner",
+        "progress"
+      ],
+      "detail": "announce takes 2 value sets — [auto, none] in banner; [end, milestones, none] in progress"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop appearance",
+      "components": [
+        "button",
+        "button-destructive",
+        "button-neutral",
+        "counter",
+        "icon-button",
+        "icon-button-destructive",
+        "icon-button-neutral",
+        "toggle-button",
+        "toggle-icon-button"
+      ],
+      "detail": "appearance takes 4 value sets — [filled, ghost, outline] in icon-button, icon-button-destructive, icon-button-neutral; [filled, outline, text] in button, button-destructive, button-neutral; [ghost, outline] in counter, toggle-icon-button; [outline, text] in toggle-button"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop emphasis",
+      "components": [
+        "badge",
+        "divider",
+        "field-label"
+      ],
+      "detail": "emphasis takes 3 value sets — [bold, subtle] in divider; [bold, subtle, surface] in badge; [primary, secondary] in field-label"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop inputMode",
+      "components": [
+        "code-input",
+        "text-field"
+      ],
+      "detail": "inputMode takes 2 value sets — [decimal, email, numeric, search, tel, text, url] in text-field; [numeric, text] in code-input"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop inset",
+      "components": [
+        "button",
+        "button-destructive",
+        "button-neutral",
+        "divider"
+      ],
+      "detail": "inset takes 2 value sets — [default, flush] in button, button-destructive, button-neutral; [inset, middle-inset, none] in divider"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop intent",
+      "components": [
+        "menu-item",
+        "toast"
+      ],
+      "detail": "intent takes 2 value sets — [default, destructive] in menu-item; [neutral, success] in toast"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop kind",
+      "components": [
+        "breadcrumb-item",
+        "tooltip"
+      ],
+      "detail": "kind takes 2 value sets — [ancestor, current, overflow] in breadcrumb-item; [description, label] in tooltip"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop name",
+      "components": [
+        "icon",
+        "provider-logo"
+      ],
+      "detail": "name takes 2 value sets — [arrow-down, arrow-down-left, arrow-down-right, arrow-left, arrow-right, arrow-up, arrow-up-left, arrow-up-right, bag, calendar, cart, check, chevron-double-left, chevron-double-right, chevron-down, chevron-left, chevron-right, chevron-up, clear, close, copy, delete, download, drag-handle, edit, external-link, favorite, filter, help, hide, home, image, link, location, mail, menu, minus, more-horizontal, more-vertical, notification, organization, pause, person, placeholder, play, plus, rating, resize-grip, search, settings, share, show, slash, sort, status-danger, status-danger-solid, status-info, status-info-solid, status-success, status-success-solid, status-warning, status-warning-solid, upload] in icon; [button/apple-pay-black, button/apple-pay-white, button/apple-pay-white-outline, button/google-pay-black, button/google-pay-white, button/paypal-black, button/paypal-blue, button/paypal-gold, button/paypal-silver, button/paypal-white, button/shop-pay-purple, logo/affirm, logo/amazon-pay, logo/amex, logo/apple-pay, logo/diners-club, logo/discover, logo/google-pay, logo/klarna, logo/mastercard, logo/paypal, logo/paypal-wordmark, logo/shop-pay, logo/venmo, logo/visa, payment/affirm, payment/amazon-pay, payment/amex, payment/apple-pay, payment/diners-club, payment/discover, payment/generic, payment/google-pay, payment/klarna, payment/maestro, payment/mastercard, payment/paypal, payment/shop-pay, payment/venmo, payment/visa, provider/apple, provider/facebook, provider/facebook-blue, provider/google, social/apple, social/apple-mono, social/discord, social/discord-mono, social/dribbble, social/dribbble-mono, social/facebook, social/facebook-mono, social/figma, social/figma-mono, social/github, social/github-mono, social/google, social/google-mono, social/instagram, social/instagram-mono, social/linkedin, social/linkedin-mono, social/medium, social/medium-mono, social/messenger, social/messenger-mono, social/pinterest, social/pinterest-mono, social/reddit, social/reddit-mono, social/snapchat, social/snapchat-mono, social/spotify, social/spotify-mono, social/tiktok, social/tiktok-mono, social/tumblr, social/tumblr-mono, social/twitch, social/twitch-mono, social/whatsapp, social/whatsapp-mono, social/x, social/x-mono, social/youtube, social/youtube-mono] in provider-logo"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop placement",
+      "components": [
+        "dialog",
+        "menu",
+        "popover",
+        "tooltip"
+      ],
+      "detail": "placement takes 2 value sets — [bottom, end, start, top] in menu, popover, tooltip; [bottom, center, end, full] in dialog"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop provider",
+      "components": [
+        "sign-in-button",
+        "wallet-button"
+      ],
+      "detail": "provider takes 2 value sets — [apple, facebook, google] in sign-in-button; [apple-pay, google-pay, paypal, shop-pay] in wallet-button"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop shape",
+      "components": [
+        "avatar",
+        "flush-icon-button",
+        "flush-icon-button-destructive",
+        "flush-icon-button-neutral",
+        "icon-button",
+        "icon-button-destructive",
+        "icon-button-neutral",
+        "progress",
+        "skeleton"
+      ],
+      "detail": "shape takes 4 value sets — [circular, square] in avatar, icon-button, icon-button-destructive, icon-button-neutral; [flush, round] in flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral; [circle, rect, text] in skeleton; [circular, linear] in progress"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop size",
+      "components": [
+        "_accordion-indicator",
+        "_slider-thumb",
+        "accordion",
+        "avatar",
+        "badge",
+        "breadcrumb-item",
+        "breadcrumbs",
+        "button",
+        "button-destructive",
+        "button-neutral",
+        "card-number-field",
+        "checkbox-control",
+        "checkbox-group",
+        "checkbox-row",
+        "code-input",
+        "code-input-cell",
+        "counter",
+        "dialog",
+        "field-label",
+        "flush-icon-button",
+        "flush-icon-button-destructive",
+        "flush-icon-button-neutral",
+        "icon",
+        "icon-button",
+        "icon-button-destructive",
+        "icon-button-neutral",
+        "link",
+        "list",
+        "list-item",
+        "pagination",
+        "pagination-item",
+        "password-field",
+        "progress",
+        "provider-logo",
+        "radio-control",
+        "radio-group",
+        "radio-row",
+        "search-field",
+        "segmented-control",
+        "segmented-control-segment",
+        "select",
+        "sign-in-button",
+        "skeleton",
+        "slider",
+        "spinner",
+        "step-item",
+        "steps",
+        "switch-control",
+        "switch-row",
+        "tab-item",
+        "tabs",
+        "tag",
+        "tag-group",
+        "text-field",
+        "textarea",
+        "toggle-button",
+        "toggle-icon-button",
+        "wallet-button"
+      ],
+      "detail": "size takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in icon, link, list, list-item, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop status",
+      "components": [
+        "field-message",
+        "progress",
+        "step-item"
+      ],
+      "detail": "status takes 3 value sets — [active, complete, error] in progress; [complete, current, error, upcoming] in step-item; [default, error, success, warning] in field-message"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop style",
+      "components": [
+        "badge",
+        "link",
+        "pagination",
+        "pagination-item",
+        "sign-in-button",
+        "wallet-button"
+      ],
+      "detail": "style takes 5 value sets — [border, underline] in pagination, pagination-item; [any, black, blue, gold, purple, silver, white, white-outline] in wallet-button; [black, blue, dark, light, neutral, outline, white] in sign-in-button; [contained, inline] in badge; [inline, standalone] in link"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop tone",
+      "components": [
+        "badge",
+        "banner",
+        "icon",
+        "link"
+      ],
+      "detail": "tone takes 3 value sets — [danger, info, neutral, success, warning] in badge, banner; [brand, danger, info, inherit, primary, secondary, success, tertiary, warning] in icon; [interactive, neutral] in link"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop type",
+      "components": [
+        "_breadcrumb-separator",
+        "badge",
+        "button",
+        "button-destructive",
+        "button-neutral",
+        "flush-icon-button",
+        "flush-icon-button-destructive",
+        "flush-icon-button-neutral",
+        "icon-button",
+        "icon-button-destructive",
+        "icon-button-neutral",
+        "list",
+        "list-item",
+        "menu-item",
+        "pagination",
+        "pagination-item",
+        "progress",
+        "slider",
+        "tag",
+        "text-field"
+      ],
+      "detail": "type takes 11 value sets — [button, reset, submit] in button, button-destructive, button-neutral, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral; [icon, ordered, unordered] in list, list-item; [action, checkbox, radio, submenu] in menu-item; [chevron, slash] in _breadcrumb-separator; [compact, numbered, simple] in pagination; [count, dot, status] in badge; [determinate, indeterminate] in progress; [dismissible, select] in tag; [ellipsis, next, page, previous] in pagination-item; [email, password, search, tel, text, url] in text-field; [range, single] in slider"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop validation",
+      "components": [
+        "card-number-field",
+        "checkbox-control",
+        "checkbox-group",
+        "checkbox-row",
+        "code-input",
+        "code-input-cell",
+        "password-field",
+        "radio-control",
+        "radio-group",
+        "radio-row",
+        "search-field",
+        "select",
+        "slider",
+        "switch-control",
+        "switch-row",
+        "text-field",
+        "textarea"
+      ],
+      "detail": "validation takes 2 value sets — [default, error] in checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, radio-control, radio-group, radio-row, slider, switch-control, switch-row; [default, error, success, warning] in card-number-field, password-field, search-field, select, text-field, textarea"
+    },
+    {
+      "kind": "value sets",
+      "subject": "prop weight",
+      "components": [
+        "field-label",
+        "link"
+      ],
+      "detail": "weight takes 2 value sets — [bold, regular] in field-label; [default, emphasis] in link"
+    },
+    {
+      "kind": "synonyms",
+      "subject": "title and heading",
+      "components": [
+        "accordion",
+        "banner",
+        "dialog",
+        "menu-group",
+        "popover"
+      ],
+      "detail": "title is declared by accordion, banner, dialog, popover; heading by menu-group"
+    },
+    {
+      "kind": "synonyms",
+      "subject": "description and helpText",
+      "components": [
+        "card-number-field",
+        "checkbox-row",
+        "code-input",
+        "counter",
+        "dialog",
+        "menu-item",
+        "password-field",
+        "radio-row",
+        "search-field",
+        "select",
+        "slider",
+        "switch-row",
+        "text-field",
+        "textarea"
+      ],
+      "detail": "description is declared by checkbox-row, dialog, menu-item, radio-row, switch-row; helpText by card-number-field, code-input, counter, password-field, search-field, select, slider, text-field, textarea"
+    },
+    {
+      "kind": "synonyms",
+      "subject": "intent and tone",
+      "components": [
+        "badge",
+        "banner",
+        "icon",
+        "link",
+        "menu-item",
+        "toast"
+      ],
+      "detail": "intent is declared by menu-item, toast; tone by badge, banner, icon, link"
+    },
+    {
+      "kind": "synonyms",
+      "subject": "intent and kind",
+      "components": [
+        "breadcrumb-item",
+        "menu-item",
+        "toast",
+        "tooltip"
+      ],
+      "detail": "intent is declared by menu-item, toast; kind by breadcrumb-item, tooltip"
+    },
+    {
+      "kind": "synonyms",
+      "subject": "kind and tone",
+      "components": [
+        "badge",
+        "banner",
+        "breadcrumb-item",
+        "icon",
+        "link",
+        "tooltip"
+      ],
+      "detail": "kind is declared by breadcrumb-item, tooltip; tone by badge, banner, icon, link"
+    },
+    {
+      "kind": "synonyms",
+      "subject": "open and expanded",
+      "components": [
+        "dialog",
+        "menu",
+        "nav-item",
+        "popover",
+        "tooltip"
+      ],
+      "detail": "open is declared by dialog, menu, popover, tooltip; expanded by nav-item"
+    },
+    {
+      "kind": "synonyms",
+      "subject": "defaultOpen and defaultExpanded",
+      "components": [
+        "accordion",
+        "menu",
+        "nav-item",
+        "popover",
+        "tooltip"
+      ],
+      "detail": "defaultOpen is declared by menu, popover, tooltip; defaultExpanded by accordion, nav-item"
+    },
+    {
+      "kind": "synonyms",
+      "subject": "onOpenChange and onExpandedChange",
+      "components": [
+        "dialog",
+        "menu",
+        "nav-item",
+        "popover",
+        "tooltip"
+      ],
+      "detail": "onOpenChange is declared by dialog, menu, popover, tooltip; onExpandedChange by nav-item"
+    },
+    {
+      "kind": "synonyms",
+      "subject": "loading and isPending",
+      "components": [
+        "button",
+        "button-destructive",
+        "button-neutral",
+        "card-number-field",
+        "code-input",
+        "icon-button",
+        "icon-button-destructive",
+        "icon-button-neutral",
+        "image",
+        "password-field",
+        "search-field",
+        "select",
+        "sign-in-button",
+        "switch-row",
+        "text-field",
+        "textarea"
+      ],
+      "detail": "loading is declared by image; isPending by button, button-destructive, button-neutral, card-number-field, code-input, icon-button, icon-button-destructive, icon-button-neutral, password-field, search-field, select, sign-in-button, switch-row, text-field, textarea"
+    },
+    {
+      "kind": "synonyms",
+      "subject": "disabled and isInactive",
+      "components": [
+        "_slider-thumb",
+        "button",
+        "button-destructive",
+        "button-neutral",
+        "card-number-field",
+        "checkbox-control",
+        "checkbox-group",
+        "checkbox-row",
+        "code-input",
+        "code-input-cell",
+        "counter",
+        "flush-icon-button",
+        "flush-icon-button-destructive",
+        "flush-icon-button-neutral",
+        "icon-button",
+        "icon-button-destructive",
+        "icon-button-neutral",
+        "menu-item",
+        "pagination-item",
+        "password-field",
+        "radio-control",
+        "radio-group",
+        "radio-row",
+        "search-field",
+        "segmented-control",
+        "segmented-control-segment",
+        "select",
+        "sign-in-button",
+        "slider",
+        "switch-control",
+        "switch-row",
+        "tab-item",
+        "tag",
+        "text-field",
+        "textarea",
+        "toggle-button",
+        "toggle-icon-button",
+        "tooltip"
+      ],
+      "detail": "disabled is declared by _slider-thumb, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, counter, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, menu-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, switch-control, switch-row, tab-item, tag, text-field, textarea, toggle-button, toggle-icon-button, tooltip; isInactive by button, button-destructive, button-neutral, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination-item, toggle-button, toggle-icon-button"
+    },
+    {
+      "kind": "synonyms",
+      "subject": "icon and leadingIcon",
+      "components": [
+        "banner",
+        "card-number-field",
+        "field-message",
+        "flush-icon-button",
+        "flush-icon-button-destructive",
+        "flush-icon-button-neutral",
+        "icon-button",
+        "icon-button-destructive",
+        "icon-button-neutral",
+        "list-item",
+        "menu-item",
+        "nav-item",
+        "password-field",
+        "search-field",
+        "segmented-control-segment",
+        "select",
+        "tab-item",
+        "tag",
+        "text-field",
+        "toggle-icon-button"
+      ],
+      "detail": "icon is declared by banner, field-message, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, list-item, toggle-icon-button; leadingIcon by card-number-field, menu-item, nav-item, password-field, search-field, segmented-control-segment, select, tab-item, tag, text-field"
+    },
+    {
+      "kind": "synonyms",
+      "subject": "hideLabel and labeled",
+      "components": [
+        "counter",
+        "pagination-item",
+        "search-field",
+        "slider"
+      ],
+      "detail": "hideLabel is declared by counter, search-field, slider; labeled by pagination-item"
+    }
+  ]
+}

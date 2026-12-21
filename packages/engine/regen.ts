@@ -161,6 +161,7 @@ export const REPORT_ARTIFACTS = [
   'token-usage.md', 'token-usage.json',
   'component-dependencies.md', 'component-dependencies.json',
   'component-comparison.md', 'component-comparison.json',
+  'props-vocabulary.md', 'props-vocabulary.json',
   'icon-usage.md', 'icon-usage.json',
 ];
 

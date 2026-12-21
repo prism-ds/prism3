@@ -39628,6 +39628,35 @@ arm: {
   }
 }
 
+// #4444 — the props vocabulary report finds a planted discordance. EXPECTED SIDE: typed by hand below, never read back
+// from the builder (docs/34): the fixture defs declare `tone` with two value lists and the synonym pair `label`/`text`
+// in two components, and the answers are written out here. The builder is the real `propsVocabulary` the report uses.
+{
+  const ear = await import('./emit-analysis-reports') as Record<string, unknown>;
+  type Voc = { props: Record<string, { components: { id: string; type: string }[]; types: string[]; valueSets: { values: string[]; components: string[] }[] }>; findings: { kind: string; subject: string; components: string[] }[] };
+  const build = ear.propsVocabulary as ((l: unknown[], s?: (readonly [string, string])[]) => Voc) | undefined;
+  ok(typeof build === 'function', '#4444: emit-analysis-reports exports propsVocabulary');
+  if (typeof build === 'function') {
+    const fx = (id: string, props: { name: string; type: string; values?: string[] }[]) => ({ id, name: id, props: props.map((p) => ({ description: 'x', ...p })) });
+    const defsFx = [
+      fx('fx-a', [{ name: 'tone', type: 'enum', values: ['neutral', 'danger'] }, { name: 'label', type: 'string' }]),
+      fx('fx-b', [{ name: 'tone', type: 'enum', values: ['neutral', 'warning'] }, { name: 'text', type: 'string' }]),
+      fx('fx-c', [{ name: 'tone', type: 'enum', values: ['danger', 'neutral'] }]),
+    ];
+    const v = build(defsFx, [['label', 'text'], ['title', 'heading']]);
+    const tone = v.props.tone;
+    ok(tone && tone.valueSets.length === 2, `#4444: one name over two value lists is two value sets (got ${tone?.valueSets.length})`);
+    ok(JSON.stringify(tone?.valueSets) === JSON.stringify([{ values: ['danger', 'neutral'], components: ['fx-a', 'fx-c'] }, { values: ['neutral', 'warning'], components: ['fx-b'] }]),
+      `#4444: the value sets group components by list, order ignored (got ${JSON.stringify(tone?.valueSets)})`);
+    const kinds = v.findings.map((f) => `${f.kind}|${f.subject}|${f.components.join(',')}`).sort();
+    const want = ['synonyms|label and text|fx-a,fx-b', 'value sets|prop tone|fx-a,fx-b,fx-c'];
+    ok(JSON.stringify(kinds) === JSON.stringify(want), `#4444: the planted discordance and the planted synonym pair are the only findings (got ${JSON.stringify(kinds)})`);
+    // A pair with one name unused is silent, and a name with one value list is not a discordance.
+    const calm = build([fx('fx-a', [{ name: 'tone', type: 'enum', values: ['a', 'b'] }]), fx('fx-b', [{ name: 'tone', type: 'enum', values: ['b', 'a'] }])], [['title', 'heading']]);
+    ok(calm.findings.length === 0, `#4444: the same value list in another order, and an unused synonym pair, report nothing (got ${calm.findings.length})`);
+  }
+}
+
 // #4229 — `keysNotDrawn` probes every shared key of a def in ONE projection, not one projection per key. That is the
 // per-key answer only while no projection rule compares two keys' refs, so the two paths are compared here, over every
 // def whose answer is not empty and small enough to probe per key in a test, and over `banner`, whose projection reads
@@ -52018,6 +52047,19 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const pages = ['button', 'button-neutral', 'button-destructive'].filter((p) => !readFileSync(resolve(HERE, `out/components/${p}.md`), 'utf8').includes(`- ${DECIDED}\n`));
   ok(inDef && pages.length === 0,
     `#4204 Button's inactive/disabled definition reads as decided, with the semicolon (def ${inDef}; pages without it: ${pages.join(', ') || 'none'})`);
+  // #4377 (owner decision on #4363, 2026-11-20, item "rows → A"): Button's isInactive and disabled prop rows reuse the do-line's
+  // definition rather than the old "satisfiable app state" / "fundamentally irrelevant" words. The key phrase is typed here and
+  // must also sit in the do-line, so the rows and the line cannot drift apart. disabled keeps "removes it from the tab order".
+  // Mutation: the old "fundamentally irrelevant" row restored → this arm, by name.
+  {
+    const KEY = 'the user can still unblock';
+    const rowOf = (n: string) => (componentDefs.find((d) => d.id === 'button')?.props ?? []).find((p) => p.name === n)?.description ?? '';
+    const [inactiveRow, disabledRow] = [rowOf('isInactive'), rowOf('disabled')];
+    ok(inDef && DECIDED.includes(KEY) && inactiveRow.includes(KEY) && disabledRow.includes(KEY)
+      && inactiveRow.includes('stays focusable and says why') && disabledRow.includes("doesn't apply right now") && disabledRow.includes('removes it from the tab order')
+      && !/fundamentally irrelevant|satisfiable/.test(inactiveRow + disabledRow),
+      `#4377 Button's isInactive and disabled rows reuse the do-line's definition ("${KEY}"), and disabled keeps "removes it from the tab order" (isInactive: "${inactiveRow.slice(0, 50)}"; disabled: "${disabledRow.slice(0, 50)}")`);
+  }
   // Review of #4363: "inactive" is the code-side word. A Counter anatomy note that tells the designer which state to set
   // names the Figma state, so it must be a value on the nested button's exposed state axis, read from the nested def
   // itself (not a list typed here). Both stepper notes are required to be represented. Mutation: "inactive" put back
