@@ -75,7 +75,7 @@ import { readDocSettings } from './doc-settings';
 import { COVER_NAME, coverDue, coverDueLine, coverIsWork, coverPageOnlyLine, type CoverDue } from './cover-frame';
 import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
-import { offerIcons, type IconOffer } from './icon-retire';
+import { isIconName, offerIcons, type IconOffer } from './icon-retire';
 
 /** One member of a set as the dry run reads it. */
 /** The set's record of the members an update kept and marked deprecated (Q2): a JSON list of member names. */
@@ -1682,7 +1682,13 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     : t.single ? ((v.set as { children?: readonly unknown[] }).children ?? []).map((c) => renamedComponent(String((c as { name?: unknown }).name ?? ''), { from: v.from!, to: v.name }))
     : [v.name])));
   // #3313: every component's and set's name in the file, read once for the check, not once per set (`fileBlockers`).
-  const have = new Set([...host.root.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }).map((n) => String((n as { name?: unknown }).name ?? '')), ...renamedInto]);
+  // #4100: the icons are picked out of the same read, so no component's name is asked for twice.
+  const icons: unknown[] = [];
+  const have = new Set([...host.root.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }).map((n) => {
+    const name = String((n as { name?: unknown }).name ?? '');
+    if (retire?.size && isIconName(name)) icons.push(n);
+    return name;
+  }), ...renamedInto]);
   // Its old name → its new one, so a set nesting it reads an instance of it as the planned set's, not the wrong one.
   const renames = new Map(viewed.flatMap(({ v }) => (v.kind === 'found' && v.from ? [[v.from, v.name] as const] : [])));
   // A single-component def's nodes are `<id>/<value>` (#3148): an instance of `<old id>/<value>` is the renamed one's.
@@ -1843,8 +1849,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   const iconDuplicates = targets.filter((t) => t.def === ICON_SET_DEF).flatMap((t) => iconArtDuplicates(t.plans));
   if (iconDuplicates.length) out.iconDuplicates = iconDuplicates;
   // THE ICONS NOTHING BUILDS ANY MORE (#4100): read once for the file, whichever sets the targets name.
-  const icons = retire?.size ? await offerIcons(host.root, retire, breathe) : null;
-  if (icons) out.retire = icons;
+  const offer = retire && icons.length ? await offerIcons(icons, retire, breathe) : null;
+  if (offer) out.retire = offer;
   return out;
 };
 

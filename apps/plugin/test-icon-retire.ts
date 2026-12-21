@@ -286,5 +286,5 @@ const pcf = at['plus-circle-filled'];
   ok(good.ok === true && bad.ok === false && bad.error?.code === 'bad-args', `agent/refused: a command that asks for the icon delete is refused, not run without it (${j(bad.error?.code)})`);
 }
 
-console.log(`${executed - failed} passed, ${failed} failed`);
+console.log(failed ? `✗ ${failed} of ${executed} failed` : `✓ all passed — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

@@ -41,6 +41,7 @@ const ICON_LEDGER = COMPONENT_RENAMES.filter((r) => r.def === 'icon');
 /** The icon names Prism3 retired with no successor (#5123), from the rename ledger. The test holds the list to the six
  *  the owner named, so a later retirement is a decision, never a side effect. */
 export const RETIRED_ICONS: readonly string[] = ICON_LEDGER.flatMap((r) => (r.kind === 'drop' && r.value !== undefined ? [r.value] : []));
+export const isIconName = (name: string): boolean => name.startsWith(PREFIX);
 const RENAMED = new Map(ICON_LEDGER.flatMap((r) => (r.kind === 'value' ? [[r.from, r.to] as const] : [])));
 
 /** The names this brand's file may retire: the retired six and the names its map replaces, less any the brand still builds. */
@@ -123,11 +124,12 @@ const placedByHand = (x: Live): boolean => !above(x).some((p) => p.type === 'INS
 
 const iconsIn = (root: Root): Live[] => (root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly Live[]).filter((c) => c.name.startsWith(PREFIX));
 
-/** THE CHECK: reads only. `null` when the file holds no icon to retire. */
-export const offerIcons = async (root: Root, names: ReadonlySet<string>, breathe?: () => Promise<void>): Promise<IconOffer | null> => {
+/** THE CHECK: reads only, over the nodes the check's own search found under an icon's name (`isIconName`). `null` when
+ *  none is one to retire. */
+export const offerIcons = async (icons: readonly unknown[], names: ReadonlySet<string>, breathe?: () => Promise<void>): Promise<IconOffer | null> => {
   const out: IconOffer = { offer: [], kept: [] };
-  for (const c of iconsIn(root)) {
-    if (!isRetired(c, c.name, names)) continue;
+  for (const c of icons as readonly Live[]) {
+    if (c.type !== 'COMPONENT' || !isRetired(c, c.name, names)) continue;
     let why = await keepReason(c);
     if (!why) {
       const uses = await instancesOf(c);
