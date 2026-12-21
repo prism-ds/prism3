@@ -13,7 +13,7 @@
  * BY-NAME MUTATIONS (proven red in the PR): `compare` made to return `same` for every moved cell, or `moved`'s sign flipped
  * → `regression flagged`, `improvement flagged`.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,7 +77,7 @@ ok(moved({ ...base5(5), n: 0, passed: 0 }, base5(0)) === null, 'moved/no-data: a
 
 console.log('\nregression flagged — a baseline saved, then a planted regression');
 {
-  const dir = mkdtempSync(resolve(tmpdir(), 'p3-baseline-'));
+  const dir = mkdtempSync(resolve(realpathSync(tmpdir()), 'p3-baseline-'));
   try {
     const file = resolve(dir, 'baseline.json');
     saveBaseline(file, 'pin0', summarize([...runs('docs', 5, 0), ...runs('skills', 5, 0), ...runs('none', 1, 4)]));
@@ -114,7 +114,7 @@ ok(layerOfArm('C0') === 'docs' && layerOfArm('C1') === 'skills' && layerOfArm('N
   ok(ALL_ARMS.join(',') === 'N0,C0,C1' && ARMS.join(',') === 'C0,C1', 'packet/default: a default plan stays C0 against C1');
 }
 {
-  const dir = mkdtempSync(resolve(tmpdir(), 'p3-plan-'));
+  const dir = mkdtempSync(resolve(realpathSync(tmpdir()), 'p3-plan-'));
   const quiet = console.log; console.log = () => {};
   try {
     plan(resolve(dir, 'a'), 2, 'none,docs,skills');
