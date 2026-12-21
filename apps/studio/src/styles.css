@@ -797,10 +797,11 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    button), then the ratio and mark. Sizes are the chrome's font-size tokens, not lengths: the hex at `fs-10`, the primitive,
    the ratio and the semantic path at the derived `fs-9` (chrome.css). Hierarchy is weight and ink as much as size: the hex is
    mono, emphasis weight and the page ink; the primitive and ratio take the supporting ink; the path keeps the faint ink. The
-   line wraps AFTER the hex group, so the ratio drops under and no token breaks (`.sg-idv` is one unit). */
+   line wraps AFTER the hex group, so the ratio drops under; where even the group is wider than its column it breaks between the primitive and the hex, never inside a token. */
 .sg-ident{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;max-width:100%;font-size:var(--p3-fs-9);line-height:1.5;color:var(--muted)}
 .sg-pills .sg-ident{flex-basis:100%}
-.sg-idv{white-space:nowrap}
+.sg-idv{min-width:0}
+.sg-prim,.sg-hex,.sg-op{white-space:nowrap}
 .sg-prim,.sg-op{font-size:var(--p3-fs-9);color:var(--muted)}
 .sg-hex{appearance:none;background:none;border:0;margin:0;padding:0;font-size:var(--p3-fs-10);font-weight:var(--p3-fw-emphasis);line-height:inherit;color:var(--ink);cursor:pointer;user-select:text}
 .sg-hex:hover{text-decoration:underline;text-underline-offset:2px}

@@ -2276,6 +2276,12 @@ for (const brand of BRANDS) {
       else if (!/^[a-z][a-z0-9-]*\.(\d{3}|white|black)$/.test(i.prim)) offIdent.push(`${i.role}: primitive is "${i.prim}"`);
     }
     ok(got.idents.length >= 30 && offIdent.length === 0, `${where}: every swatch's identity line prints the primitive and the emitted hex of the previewed mode, as a copy button (${got.idents.length} lines)${offIdent.length ? ` — ${offIdent.slice(0, 3).join(' | ')}` : ''}`);
+    // Hand-typed, from the owner's own screenshot of the Inverse tier (2026-12-21): Prism3 in Light, `color.inverse.foreground.primary`
+    // is neutral.900, #171718, at 16.72:1. Not read from the emission or the renderer.
+    if (brand === 'Prism3' && mode === 'light') {
+      const lit = got.idents.find((i) => i.role === 'inverse.foreground.primary');
+      ok(lit?.prim === 'neutral.900' && lit?.hex === '#171718' && lit?.ratio === true, `${where}: the Inverse tier's first swatch reads neutral.900 \u00b7 #171718 with its ratio on the same line \u2014 drew ${JSON.stringify(lit)}`);
+    }
     const offPill = got.pillButtons.filter((p) => p.tag !== 'BUTTON' || p.label !== `Copy ${p.text}`).map((p) => `${p.text}: ${p.tag} "${p.label}"`);
     ok(got.pillButtons.length >= 30 && offPill.length === 0, `${where}: every semantic token path is a button named "Copy <path>" (${got.pillButtons.length})${offPill.length ? ` — ${offPill.slice(0, 3).join(' | ')}` : ''}`);
     // Q46: every text token graded in a column's mode carries exactly one badge in that column, its own, and the
