@@ -671,6 +671,21 @@ await section('components', async () => {
   const fixedFound = await (async () => { try { const f = componentFigma(fixedHost, n3); await f.loadAllPagesAsync(); return (f.root as any).findAllWithCriteria({ types: ['COMPONENT'] }).map((n: any) => n.name); } catch (e) { return [`THREW: ${(e as Error).message}`]; } })();
   ok(J(fixedFound) === J(['icon/x']), `components/fixed: over a host whose methods are fixed, as Figma's are, the adapter loads and searches (${fixedFound.join(', ')})`);
 
+  // #4886: a def whose components share one description has the paste write it whole, the summary then the def's guidance
+  // on labeled lines, as the build, the dry run and the apply do. THE ORACLE is Spinner's description typed out here, not
+  // read from the def and not composed by `componentDescription`, so a writer put back to `def.summary` fails by name, and
+  // so does an edit to Spinner's text (update this literal with it). Mutation: `shared = def.summary` at the paste's emit
+  // → `components/description shared`.
+  const SPINNER_DESCRIPTION = [
+    'Indeterminate loading indicator in the icon sizes. Announces "Loading" unless its host hides it.',
+    "Use when: A short indeterminate wait of about 200ms to 5s inside a host: a pending Button, a field validating its value, a region reloading. Size it to the host's icon slot.",
+    'Avoid when: The wait is under 200ms (show nothing — a spinner shown that briefly only flashes), runs past about 5s or has a known length (Progress: a bar, or a ring in a small space), or is a task that ends in complete or error (a Progress ring, indeterminate until the amount is known), the page is loading its layout (Skeleton), or you want a static icon — the spinner is behavior, not a glyph.',
+  ].join('\n');
+  const spins = componentScripts(input, ['spinner']).filter((s) => s.kind === 'component-emit');
+  const written = spins.map((s) => (unpack(JSON.parse(/^const __D=(.*);$/m.exec(s.js)![1])) as { description?: string }).description);
+  ok(spins.length > 0 && written.every((d) => d === SPINNER_DESCRIPTION),
+    `components/description shared: #4886 — every Spinner component-emit script writes the summary, "Use when:" and "Avoid when:" lines as the description (${spins.length} script(s); first wrote ${JSON.stringify(written[0]?.slice(0, 120))})`);
+
   // #5174: the paste gives each icon the description Update file expects of it, its own brief and keywords, not the Icon
   // def's. Icon's emit scripts run AS EMITTED, payloads and all, on the component shim, and the file they leave is read
   // two ways: component by component against `standaloneComponentDescription`, and by Update file's own dry run, with the
