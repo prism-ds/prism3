@@ -2231,13 +2231,13 @@
         "rest"
       ],
       "variants": {
+        "indicator": [
+          "checkbox",
+          "radio"
+        ],
         "selection": [
           "checked",
           "unchecked"
-        ],
-        "selectionMode": [
-          "multiple",
-          "single"
         ],
         "size": [
           "large",
