@@ -1265,6 +1265,7 @@
     "nav-item.collapsedGlyph": {
       "component": "nav-item",
       "part": "collapsedGlyph",
+      "mirror": "never",
       "when": {
         "expansion": [
           "collapsed"
@@ -1276,6 +1277,7 @@
     "nav-item.expandedGlyph": {
       "component": "nav-item",
       "part": "expandedGlyph",
+      "mirror": "never",
       "when": {
         "expansion": [
           "expanded"
@@ -1287,6 +1289,7 @@
     "nav-item.leadingVisual": {
       "component": "nav-item",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
