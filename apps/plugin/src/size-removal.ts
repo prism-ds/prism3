@@ -11,10 +11,11 @@
  *
  * A SIZE GOES WHOLE OR STAYS WHOLE. Its variants link to each other (the hover of a large Tag is another large Tag), so a
  * size with some taken out would break the prototype links of a placed instance, and read as edited by hand from then on.
+ * So a variant of the size that Prism3 didn't build, or whose name can't be read, keeps the size too, and is named.
  *
  * WHAT COUNTS AS A USE: an instance on any page, a layer of another instance, or a component property that starts on the
  * variant or lists it. What does not: an instance inside a variant this run removes too (a row's control, both off), and
- * one in a usage or spec panel, which Prism3 draws. The check also passes over one inside a variant the update rewrites,
+ * one in a usage or spec panel that holds only what Prism3 drew. The check also passes over one inside a variant the update rewrites,
  * whose nests are all kept sizes afterwards.
  *
  * THE CHECK SAYS, THE REMOVAL DECIDES. The removal runs after every set is written, so what the update re-points is clear,
@@ -28,10 +29,11 @@
 import { coordKey, coordPairs } from '@prism3/engine';
 import { figmaAnatomyMembers, planComponentName, planSetLayout, type AnatomyPlan, type ComponentDef, type SizePlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './build-deps';
-import { isLivePanel, type PNode } from './doc-panel';
+import { isLivePanel, panelUnedited, type PNode } from './doc-panel';
 import { RETIRE_COPY, above, holdersIn, instancesOf, placesOf, type Live, type Root } from './icon-retire';
 import { labelColumns, readLabelColumn } from './label-columns';
 import { pacer } from './pace';
+import { specPanelUnedited } from './spec-panel';
 import { isLiveSpecPanel } from './spec-tag';
 import { removable, sizeLines, type SetPreview } from './update-plan';
 import type { SizesOffer } from './messages';
@@ -59,30 +61,44 @@ export const bySize = (off: readonly SizeOff[]): Map<string, SizeOff[]> => {
 };
 
 const PLACES = 20;
-/** The components whose properties start on a variant (by id) or list it (by key), read once. */
-export type Named = ReadonlyMap<string, string>;
-export const namedIn = (root: Root): Named => {
-  const out = new Map<string, string>();
+/** What one pass reads once: the components whose properties start on a variant (by id) or list it (by key), the ones whose
+ *  properties can't be read, and each panel met, by id, with whether it still holds only what Prism3 drew. */
+export type Seen = { root: Root; named: Map<string, string>; unread: string[]; drawn: Map<string, boolean> };
+export const seenIn = (root: Root): Seen => {
+  const out: Seen = { root, named: new Map(), unread: [], drawn: new Map() };
   for (const h of holdersIn(root)) {
     try {
-      for (const d of Object.values(h.componentPropertyDefinitions ?? {})) for (const k of [d.defaultValue, ...(d.preferredValues ?? []).map((v) => v.key)]) if (typeof k === 'string') out.set(k, h.name);
-    } catch { /* a set whose properties can't be read names nothing this can act on */ }
+      for (const d of Object.values(h.componentPropertyDefinitions ?? {})) for (const k of [d.defaultValue, ...(d.preferredValues ?? []).map((v) => v.key)]) if (typeof k === 'string') out.named.set(k, h.name);
+    } catch { out.unread.push(h.name); }
   }
   return out;
 };
-/** What uses `c` now, written onto `s`. */
-const readUses = async (s: SizeOff, c: Live, named: Named, gone: (id: string) => boolean): Promise<void> => {
-  const l = await instancesOf(c);
-  const by = named.get(c.id) ?? named.get(c.key ?? '');
-  const uses = l?.filter((x) => !above(x).some((p) => gone(p.id) || isLivePanel(p as unknown as PNode) || isLiveSpecPanel(p)));
+/** What uses `c` now, written onto `s`. A panel a person edited is kept as it is, so what is in it is a use. The list is
+ *  asked again after a panel is read, so nothing is awaited after the last one. */
+const readUses = async (s: SizeOff, c: Live, seen: Seen, gone: (id: string) => boolean): Promise<void> => {
+  const { drawn } = seen;
+  let l = await instancesOf(c);
+  for (let again = true; again;) {
+    again = false;
+    for (const p of new Set(l?.flatMap(above))) {
+      const spec = isLiveSpecPanel(p);
+      if (drawn.has(p.id) || !(spec || isLivePanel(p as unknown as PNode))) continue;
+      drawn.set(p.id, await (spec ? specPanelUnedited(p as unknown as PNode) : panelUnedited(seen as never, p as unknown as PNode)));
+      again = true;
+    }
+    if (again) l = await instancesOf(c);
+  }
+  const by = seen.named.get(c.id) ?? seen.named.get(c.key ?? '');
+  const uses = l?.filter((x) => !above(x).some((p) => gone(p.id) || drawn.get(p.id)));
   delete s.uses; delete s.places;
   if (!uses) s.why = RETIRE_COPY.uncounted;
   else if (uses.length) { s.uses = uses.length; s.places = placesOf(uses).slice(0, PLACES); }
   else if (by) s.why = RETIRE_COPY.named([by]);
+  else if (seen.unread.length) s.why = RETIRE_COPY.unreadProps(seen.unread);
 };
 /** One size read whole, all its variants asked at once: true when nothing keeps any of them. Else each reads `kept`. */
-export const readSize = async (l: readonly SizeOff[], nodes: ReadonlyMap<string, unknown>, named: Named, gone: (id: string) => boolean = () => false): Promise<boolean> => {
-  await Promise.all(l.map((s) => (s.why ? undefined : readUses(s, nodes.get(s.id) as Live, named, gone))));
+export const readSize = async (l: readonly SizeOff[], nodes: ReadonlyMap<string, unknown>, seen: Seen, gone: (id: string) => boolean = () => false): Promise<boolean> => {
+  await Promise.all(l.map((s) => (s.why ? undefined : readUses(s, nodes.get(s.id) as Live, seen, gone))));
   const free = l.every((s) => !s.why && !s.uses);
   for (const s of l) if (free) delete s.kept; else s.kept = true;
   return free;
@@ -90,14 +106,16 @@ export const readSize = async (l: readonly SizeOff[], nodes: ReadonlyMap<string,
 /** THE CHECK'S READ over every set with a size off, parents first. `rewrites`: the variants this update writes from the plan. */
 export const readSizes = async (sets: readonly { off: SizeOff[]; nodes: ReadonlyMap<string, unknown> }[], root: Root, rewrites: ReadonlySet<string>, breathe?: () => Promise<void>): Promise<void> => {
   if (!sets.length) return;
-  const named = namedIn(root), gone = new Set(rewrites), tick = breathe && pacer(breathe);
+  const seen = seenIn(root), gone = new Set(rewrites), tick = breathe && pacer(breathe);
   for (const { off, nodes } of sets) for (const l of bySize(off).values()) {
-    if (await readSize(l, nodes, named, (id) => gone.has(id))) for (const s of l) gone.add(s.id);
+    if (await readSize(l, nodes, seen, (id) => gone.has(id))) for (const s of l) gone.add(s.id);
     await tick?.();
   }
 };
 
 const n = (k: number, one: string): string => `${k} ${one}${k === 1 ? '' : 's'}`;
+/** Why a size stays with a variant Prism3 can't remove with it. DRAFT. */
+export const notOurs = (name: string): string => `“${name}” isn’t one Prism3 built, or its name can’t be read`;
 /** DRAFT wording, pre-approved on #5556. */
 export const SIZES_COPY = {
   due: (k: number): string => `${k} to be removed by the Sizes setting`,

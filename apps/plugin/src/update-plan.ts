@@ -76,7 +76,7 @@ import { COVER_NAME, coverDue, holdsCover, coverDueLine, coverIsWork, coverPageO
 import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
 import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from './icon-retire';
-import { SIZES_COPY, keptSizeLines, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
+import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
 
 /** One member of a set as the dry run reads it. */
 /** The set's record of the members an update kept and marked deprecated (Q2): a JSON list of member names. */
@@ -779,6 +779,11 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     for (const l of ours) if (l !== keep) {
       if (l.merged && keep.m.stamp) merges.push({ member: l.m.name, into: keep.m.name }); else collapse.push(l.m.name);
     }
+  }
+  // #5556: a size goes whole, so a variant of it that is not ours to remove keeps it. A name with no size could be any size.
+  if (sizesOff.length) for (const [size, l] of bySize(sizesOff)) {
+    const other = [...unstamped, ...read.others].find((x) => (x.includes('size=') ? x.includes(`size=${size}`) : read.others.includes(x)));
+    if (other !== undefined) l[0].why ??= notOurs(other);
   }
   const adds = [...planned.keys()].filter((k) => !byTarget.has(k)).map((k) => planComponentName(planned.get(k)!));
   const renames = matched.filter((l) => l.m.stamp && l.target !== l.from).map((l) => ({ from: l.m.name, to: planComponentName(planned.get(l.target)!) }));

@@ -78,7 +78,7 @@ import type { Cause } from './messages';
 import { cause, runCause, mergeCauses, CAUSE_WHAT } from './causes';
 import { andList } from '../../studio/src/state/update-scope';
 import { UPDATES_OFF_COPY, writeUpdatesOff, type UpdatesOff } from './updates-off';
-import { SIZES_COPY, closeUp, keptSizeLines, bySize, namedIn, readSize, type SizeOff } from './size-removal';
+import { SIZES_COPY, closeUp, keptSizeLines, bySize, seenIn, readSize, type SizeOff } from './size-removal';
 import { RETIRE_COPY, holdUnproven, noneRetired, retiredLines, retireFaults, retireIcons, type IconsRetired, type Live as IconLive, type Root } from './icon-retire';
 import { COVER_NAME, coverIsWork, coverLine, coverPageOnlyLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 
@@ -772,7 +772,7 @@ const retire = (live: LiveSet, names: readonly string[], coordOf: (name: string)
  */
 const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: SetOutcome }[], root: Root, liveOf: (t: UpdateTarget, p: SetPreview) => Promise<LiveSet | undefined>, asked: ReadonlySet<string>, breathe?: () => Promise<void>): Promise<LiveSet[]> => {
   // Read once for the pass: every set's properties are written by now.
-  const named = asked.size ? namedIn(root) : new Map<string, string>();
+  const seen = seenIn(root);
   const tick = breathe && pacer(breathe), touched: LiveSet[] = [];
   for (const { t, p, o } of [...sets].reverse()) {
     const live = await liveOf(t, p);
@@ -787,7 +787,7 @@ const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: S
     const safe = t.single || kidsOf(live).some((x) => planned.has(String(x.name ?? '')));
     let removed = 0, left = 0;
     for (const l of bySize(p.sizesOff!.filter((s) => kids.has(s.id)).map((s) => ({ ...s }))).values()) {
-      if (take ? !await readSize(l, kids, named) : l[0].kept) kept.push(...l);
+      if (take ? !await readSize(l, kids, seen) : l[0].kept) kept.push(...l);
       else if (!take || !safe) left += l.length;
       else for (const s of l) try { (kids.get(s.id) as unknown as IconLive).remove(); removed++; } catch (e) { left++; o.misses.push(`${s.member}.remove -> REFUSED (${failureDetail(e)})`); }
       await tick?.();

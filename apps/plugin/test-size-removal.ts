@@ -33,6 +33,8 @@ import { BASELINE_KEY, writeBaseline } from './src/member-baseline';
 import { DEPRECATED_MARK, RETAINED_KEY, previewUpdate, previewVerdict, type UpdateHost } from './src/update-plan';
 import { sizesLeftOut } from './src/size-removal';
 import { materializerFor, sizePlanFor } from './src/brand-def';
+import { DOC_PANEL_KEY } from './src/doc-panel';
+import { SPEC_PANEL_KEY } from './src/spec-tag';
 import { parseCommand } from './src/agent-protocol';
 
 let failed = 0;
@@ -295,6 +297,48 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
   for (const x of [...ofSize('tag', 'large')]) drop(x);
   keep();
   await update(await check(), null);
+}
+
+/* ── what a person may be using that is easy to miss (review of #5862) ─────────────────────────────────────── */
+{
+  const T = ['tag', 'tag-group'];
+  /** The check and a ticked update with `put` in the file: what is offered of Tag, whether the size stayed, and the line. */
+  const tryWith = async (put: () => (() => void)): Promise<[boolean, boolean, string]> => {
+    keep(['small', 'medium'], T);
+    const undo = put();
+    const c = await check(T), u = await update(c, T, T);
+    const line = u.lines.find((l: string) => l.startsWith('tag large kept')) ?? '';
+    const out: [boolean, boolean, string] = [offer(c).includes('"tag"') || !c.sizes.kept.includes(line), ofSize('tag', 'large').length >= 15, line];
+    undo();
+    keep();
+    await update(await check(T), null, T);
+    return out;
+  };
+  const panel = (key: string): any => {
+    const f = w.shim.createFrame(); f.name = 'Tag usage'; w.page.appendChild(f);
+    f.setSharedPluginData(NS, key, j({ v: 1, def: 'tag', set: set('tag').id, state: 'live' }));
+    const i = ofSize('tag', 'large')[2].createInstance(); f.appendChild(i); if (!i.parent) i.parent = f;
+    return f;
+  };
+  for (const [label, key] of [['usage', DOC_PANEL_KEY], ['spec', SPEC_PANEL_KEY]] as const) {
+    const [offered, stayed, line] = await tryWith(() => { const f = panel(key); return () => drop(f); });
+    ok(!offered && stayed && line.includes('1 instance uses it (Tag usage on Components)'), `missed/${label} panel: an instance in a panel that is not as Prism3 drew it keeps the size (${line})`);
+  }
+  {
+    const [offered, stayed, line] = await tryWith(() => {
+      const own = w.shim.createComponentFromNode(w.shim.createFrame()); own.name = 'Broken'; w.cards.appendChild(own);
+      Object.defineProperty(own, 'componentPropertyDefinitions', { configurable: true, get: () => { throw new Error('Component set has existing errors'); } });
+      return () => drop(own);
+    });
+    ok(!offered && stayed && line.includes('component properties that may name it couldn’t be read (Broken)'), `missed/unread properties: a component whose properties can't be read keeps the size, and is named (${line})`);
+  }
+  for (const [label, name] of [['unreadable name', 'size=large, large copy'], ['not ours', 'type=select, selection=unselected, size=large, state=custom']] as const) {
+    const [offered, stayed, line] = await tryWith(() => {
+      const c = w.shim.createComponentFromNode(w.shim.createFrame()); c.name = name; set('tag').appendChild(c);
+      return () => drop(c);
+    });
+    ok(!offered && stayed && line.includes(`“${name}” isn’t one Prism3 built, or its name can’t be read`), `missed/${label}: a large variant Prism3 can't remove keeps the size whole, and is named (${line})`);
+  }
 }
 
 /* ── placed after the check ────────────────────────────────────────────────────────────────────────────────── */
