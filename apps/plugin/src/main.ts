@@ -82,7 +82,7 @@ import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComp
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
-import { NS, pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
+import { pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
 import { contractAsHeld, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { setNodeOf, showSetNode } from './show-set';
@@ -91,7 +91,7 @@ import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-m
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
 import { materializeForBrand, materializerFor, sizePlanFor } from './brand-def';
-import { dueOf, entryFor, formerEntry, needsPrint, printOf, printSteps, quietOf, readLedger, recordSets, type SetDue, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
+import { dueOf, entryFor, formerEntry, needsPrint, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
 import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, type KeyedNode, type ManifestEntry } from './component-manifest';
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
 import { presentNames, prebuildDependencies, alsoBuiltItem, DependencyBuildError, SWAP_TARGET, labelAfterBuilds } from './build-deps';
@@ -110,9 +110,9 @@ import type { NodeWriteCmd } from './agent-protocol';
 import type { ActionSink, AgentActions } from './agent-dispatch';
 import { AGENT_COMMANDS, failedResult } from './agent-protocol';
 import { dropFor as dropViewsFor, dropViews, keepView, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } from './member-views';
-import { RETAINED_KEY, breakingOf, type CheckProgress } from './update-plan';
-import { isRetired, retireNames, type Live, type Root } from './icon-retire';
-import { holdsFreed, sizesLeftOut, sizesOfferOf } from './size-removal';
+import { breakingOf, type CheckProgress } from './update-plan';
+import { isRetired, retireNames } from './icon-retire';
+import { sizesLeftOut, sizesOfferOf } from './size-removal';
 import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
@@ -1526,20 +1526,6 @@ const movedNow = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'names'
     return await movedSetsOf(byDef, panels, async (id) => (await figma.getNodeByIdAsync(id)) as unknown as MarkNode | null, docSettingsNow().panels);
   } catch { return []; }
 };
-/** #5556: `due`, with each set the ledger calls current that holds a retired size nothing uses any more read as due, so
- *  Update file offers its removal. Only while the brand turns a size off. Never throws: an unreadable set is left as it is. */
-const withFreed = async (due: Record<string, SetDue>, read: FileRead | null, input: BrandInput | undefined): Promise<Record<string, SetDue>> => {
-  const plan = read && sizePlanFor(brandOf(input));
-  if (plan) for (const id of Object.keys(due)) {
-    if (due[id].state !== 'current' || !plan.kept[id]) continue;
-    try {
-      const set = setNodeOf(read!, id, false, formerDefIds(id)) as (Live & { getSharedPluginData(ns: string, k: string): string }) | null;
-      const record = set?.getSharedPluginData(NS, RETAINED_KEY);
-      if (record && await holdsFreed(set!, plan, id, record, rootOver(read!) as unknown as Root)) due[id] = { state: 'due', reason: 'definition' };
-    } catch { /* as the ledger reads it */ }
-  }
-  return due;
-};
 const offOf = (found: Pick<Found, 'nodes' | 'kinds' | 'names'>, ids: readonly string[]): Record<string, UpdatesOff> => {
   const sets = new Map<string, SearchNode>();
   found.nodes.forEach((n, i) => { if (found.kinds[i] === 'COMPONENT_SET' && !sets.has(found.names[i])) sets.set(found.names[i], n); });
@@ -2001,7 +1987,7 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     // #4809: a set the census found with no panel is the Usage panels group's, not Due for its panel format.
     // #5012 (Q5012.1 B): the sets moved away from their furniture, from the read's own nodes.
     const moved = await movedNow(read);
-    const due = await withFreed(await timed('due (file)', () => dueOf(ledger, present, now, print, read.off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved)), read, input);
+    const due = await timed('due (file)', () => dueOf(ledger, present, now, print, read.off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved));
     // #3308 (Q3308.3 A): what Update file's run would build first for the usage panels, read from the same search.
     const docBlockLacks = findDocBlock({ root: rootOver(read) } as unknown as PanelApi) ? null : DOC_BLOCK_DEFS.filter((id) => !present.includes(id));
     // #3467 (Q3 A, Q4 A): what Set up file owns and the file lacks, beside `setUp`, which is unchanged (P8). Update file
@@ -2100,7 +2086,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
     const theme = themeDiffers(input);
-    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), due: await withFreed(dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), read, input), queued: queuedFor(present), ...unpaneled, ...await coverRowNow(lastSetUp) });
+    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...await coverRowNow(lastSetUp) });
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }

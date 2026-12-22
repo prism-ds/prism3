@@ -29,9 +29,8 @@ import { coordKey, coordPairs } from '@prism3/engine';
 import { figmaAnatomyMembers, planComponentName, planSetLayout, type AnatomyPlan, type ComponentDef, type SizePlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './build-deps';
 import { isLivePanel, type PNode } from './doc-panel';
-import { RETIRE_COPY, above, holdersIn, instancesOf, type Live, type Root } from './icon-retire';
+import { RETIRE_COPY, above, holdersIn, instancesOf, placesOf, type Live, type Root } from './icon-retire';
 import { labelColumns, readLabelColumn } from './label-columns';
-import { baselineDiff, baselineOf, readBaseline, snapshotMember } from './member-baseline';
 import { pacer } from './pace';
 import { isLiveSpecPanel } from './spec-tag';
 import { removable, sizeLines, type SetPreview } from './update-plan';
@@ -60,11 +59,6 @@ export const bySize = (off: readonly SizeOff[]): Map<string, SizeOff[]> => {
 };
 
 const PLACES = 20;
-const placeOf = (x: Live): string => {
-  const up = [x, ...above(x)];
-  const at = up.findIndex((p) => p.type === 'PAGE');
-  return at > 0 ? `${up[at - 1].name} on ${up[at].name}` : up[up.length - 1].name;
-};
 /** The components whose properties start on a variant (by id) or list it (by key), read once. */
 export type Named = ReadonlyMap<string, string>;
 export const namedIn = (root: Root): Named => {
@@ -83,7 +77,7 @@ const readUses = async (s: SizeOff, c: Live, named: Named, gone: (id: string) =>
   const uses = l?.filter((x) => !above(x).some((p) => gone(p.id) || isLivePanel(p as unknown as PNode) || isLiveSpecPanel(p)));
   delete s.uses; delete s.places;
   if (!uses) s.why = RETIRE_COPY.uncounted;
-  else if (uses.length) { s.uses = uses.length; s.places = [...new Set(uses.map(placeOf))].slice(0, PLACES); }
+  else if (uses.length) { s.uses = uses.length; s.places = placesOf(uses).slice(0, PLACES); }
   else if (by) s.why = RETIRE_COPY.named([by]);
 };
 /** One size read whole, all its variants asked at once: true when nothing keeps any of them. Else each reads `kept`. */
@@ -101,28 +95,6 @@ export const readSizes = async (sets: readonly { off: SizeOff[]; nodes: Readonly
     if (await readSize(l, nodes, named, (id) => gone.has(id))) for (const s of l) gone.add(s.id);
     await tick?.();
   }
-};
-
-/** A RETIRED SIZE NOTHING USES ANY MORE: whether `set`, current by the ledger, holds one a removal could take now, so Update
- *  file lists it again after its instances were swapped away. One edited by hand or with no record stays, so it never does. */
-export const holdsFreed = async (set: Live, plan: SizePlan, def: string, record: string, root: Root): Promise<boolean> => {
-  let listed: Set<string>;
-  try { listed = new Set((JSON.parse(record) as string[]).map((x) => coordKey(x) ?? '')); } catch { return false; }
-  const nodes = new Map((set.children ?? []).map((c) => [c.id, c] as const));
-  const off = [...nodes.values()].flatMap((c) => {
-    const size = sizeOf(c.name);
-    return !listed.has(coordKey(c.name) ?? '') || (plan.kept[def]?.includes(size) && !plan.nestedOnly[def]?.[size]) ? [] : [{ member: c.name, id: c.id }];
-  });
-  const named = off.length ? namedIn(root) : new Map<string, string>();
-  for (const l of bySize(off).values()) {
-    if (!await readSize(l, nodes, named)) continue;
-    const edited = await Promise.all(l.map(async (x) => {
-      const c = nodes.get(x.id)!, rec = readBaseline(c), d = rec && baselineDiff(rec, baselineOf(await snapshotMember(c)));
-      return !d || d.changed.length + d.added.length + d.removed.length > 0;
-    }));
-    if (!edited.includes(true)) return true;
-  }
-  return false;
 };
 
 const n = (k: number, one: string): string => `${k} ${one}${k === 1 ? '' : 's'}`;

@@ -178,7 +178,7 @@ export const instancesOf = async (c: Live): Promise<Live[] | null> => {
 };
 export const above = (x: Live): Live[] => { const out: Live[] = []; for (let p = x.parent; p && out.length < 1000; p = p.parent) out.push(p); return out; };
 /** The top layer each instance sits in and its page, each once: `Card on Cards`. */
-const placesOf = (xs: readonly Live[]): string[] => [...new Set(xs.map((x) => {
+export const placesOf = (xs: readonly Live[]): string[] => [...new Set(xs.map((x) => {
   const up = [x, ...above(x)];
   const at = up.findIndex((p) => p.type === 'PAGE');
   return at > 0 ? `${up[at - 1].name} on ${up[at].name}` : up[up.length - 1].name;

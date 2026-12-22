@@ -143,7 +143,7 @@ A size that Toast, Banner or another component nests keeps the variants they use
 
 **Prism3 can't see other files.** If a file that uses this library has an instance of a size you remove, that instance keeps its look and stops updating. Check those files before you publish the library.
 
-Swap the instances of a size that stayed, and its set is listed again so you can remove it. To bring a size back, add it to the list and import again: the next update builds it, or takes the mark off one that stayed. A size built again has new ids, so instances of the old one in other files don't reconnect.
+A size that stayed is offered again the next time its set is out of date. To remove it sooner, swap its instances, then delete its variants by hand: while the size is off, updates don't bring it back. To bring a size back, add it to the list and import again: the next update builds it, or takes the mark off one that stayed. A size built again has new ids, so instances of the old one in other files don't reconnect.
 
 ## Unused icons
 

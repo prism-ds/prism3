@@ -223,8 +223,6 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
 /* ── once its instances are gone ───────────────────────────────────────────────────────────────────────────── */
 {
   drop(placed);
-  const s3 = await states();
-  ok(s3.tag === 'due' && s3['checkbox-control'] === 'current', `freed/listed: a retired size nothing uses any more puts its set back in the Queue (${j(s3)})`);
   const c = await check(['tag']);
   const u = await update(c, ['tag'], ['tag']);
   ok(offer(c) === j([{ def: 'tag', sizes: ['large'], variants: 15 }]) && count().tag[2] === 0 && set('tag').getSharedPluginData(NS, RETAINED_KEY) === '' && u.headline === '✓ 15 removed by the Sizes setting', `freed/removed: and it goes when ticked, its record with it (${offer(c)}; ${u.headline})`);
