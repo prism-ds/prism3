@@ -679,11 +679,11 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     // `state` across the columns — the axis a designer reads a control's skin across, and the widest here.
     gridAxis: 'state',
     // TWO TEXT PROPERTIES (Option C, owner decision 2026-09-26), lowercase per #1333, projecting first in the
-    // panel: `placeholder` drives the placeholder layer and `value` the value layer, each with its own default.
+    // panel: `placeholder` drives the placeholder layer and `entered text` (#5577) the value layer, each with its own default.
     // "Entered text" is a generic scaffold in the field-message precedent, never a real product's copy.
     texts: {
       placeholder: { part: 'placeholder', default: 'Placeholder' },
-      value: { part: 'value', default: spec.valueDefault },
+      value: { part: 'value', default: spec.valueDefault, figmaName: 'entered text' },
     },
     // THREE NODE-VISIBILITY BOOLEANS (#1331/#1412/#1494), none a variant axis — each toggles a part's
     // `visible` in place, so none multiplies the set (still 84 members).

@@ -60,7 +60,7 @@ once, at the step that needs it:
    the KB brief and the brief → def field mapping (§0), the part tree (§2), nesting (§3),
    aspect-lock (§4), the naming canon (§6) and the no-truncation rule for text.
 2. **Before the paint and spacing bindings:** [`styling.md`](styling.md) — the structure / paint
-   split (§1), the idioms the corpus reaches for (§5) and brand settings.
+   split (§1), control heights as floors, the idioms the corpus reaches for (§5) and brand settings.
 3. **Before the gate run:** [`verification.md`](verification.md) — the gate lists, the whole run
    and the mutation that names your gate (§7), and which version number moves (§8).
 4. **Before you open the PR:** the checklist below.

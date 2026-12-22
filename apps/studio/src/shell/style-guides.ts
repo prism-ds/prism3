@@ -21,7 +21,7 @@ import { subscribe } from '../state/store';
 import type { ActionState, SgRunTable } from '../state/host-session';
 import type { StyleGuideCatalog, StyleGuideKind, StyleGuideOptions } from '../../../plugin/src/messages';
 import {
-  treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, byTitles, drawOptions, DEFAULT_OPTIONS,
+  treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS,
   keepSelection, savedOf, readSaved, selectionOf, drawnOf, addedWith, type SgNode, type PageOptions,
 } from '../state/style-guides';
 import { glyph, h, hook, switchEl, type P3Class } from './dom';
@@ -92,9 +92,6 @@ const S = {
   sel: new Set<number>(),
   view: null as string | null,
   open: new Set<string>(),
-  titles: '',
-  /** "Draw by table title" opened by hand, so a repaint keeps it open while its field is still empty (#2487 A12). */
-  titlesOpen: false,
   opt: { ...DEFAULT_OPTIONS } as PageOptions,
   /** How many tables the page's own run asked for, until the main thread lists them (0 when none is running). */
   pending: 0,
@@ -123,11 +120,10 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       S.sel = selectionOf(c, rec);
       S.view = rec?.view && c.collections.some((x) => x.id === rec.view) ? rec.view : null;
       S.open = defaultOpen(treesOf(c), S.view === null);
-      S.titles = rec?.titles ?? '';
       S.opt = { ...(rec?.opt ?? DEFAULT_OPTIONS) };
       S.catalog = c;
       S.restored = true;
-      S.savedJson = JSON.stringify(savedOf(c, S.sel, S.view, S.titles, S.opt));
+      S.savedJson = JSON.stringify(savedOf(c, S.sel, S.view, S.opt));
       return c;
     }
     if (c && c !== S.catalog) {
@@ -164,12 +160,11 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     const r = lend.read();
     const inPage = document.activeElement instanceof HTMLElement && page.contains(document.activeElement);
     const f = inPage ? keyOf(document.activeElement as HTMLElement) : null;
-    const caret = document.activeElement instanceof HTMLTextAreaElement ? document.activeElement.selectionStart : null;
     page.replaceChildren(...compose(cat));
     // #2909: Documentation keeps every change in the file, once the file's own record has been read in.
     // #4762: a settings change keeps Update file's queue as the file holds it (`added`): only the add action writes it.
     if (settings && cat && S.restored) {
-      const rec = savedOf(cat, S.sel, S.view, S.titles, S.opt);
+      const rec = savedOf(cat, S.sel, S.view, S.opt);
       const json = JSON.stringify(rec);
       if (json !== S.savedJson) { S.savedJson = json; settings.save({ ...rec, added: readSaved(settings.saved())?.added ?? [] }); }
     }
@@ -183,7 +178,6 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       const back = page.querySelector<HTMLElement>(f);
       if (back && !(back as HTMLButtonElement).disabled) {
         back.focus({ preventScroll: true });
-        if (back instanceof HTMLTextAreaElement && caret !== null) back.setSelectionRange(caret, caret);
         return;
       }
       // What had focus is gone (Cancel, once the run ends; a Draw it again that redrew): to Draw, or the run line.
@@ -355,7 +349,6 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       const st = boxOf(ts, S.sel);
       chips.append(box(`sg-kind-${k}`, `kind=${k}`, st, ts.length === 0, [h('span', undefined, KIND_LABEL[k]), h('span', 'p3-sg-n', String(n))], () => {
         if (st === 'on') for (const t of ts) S.sel.delete(t); else for (const t of ts) S.sel.add(t);
-        S.titles = '';
         paint();
       }));
     }
@@ -368,7 +361,6 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     bar.append(h('span', 'p3-sub p3-sg-grow', S.view === null ? 'Open a collection to pick its groups.' : 'Groups and variables in this collection.'),
       btn('p3-btn p3-btn-page p3-sg-all', 'sg-select-all', any ? 'Deselect all' : 'Select all', () => {
         for (const t of viewTables) if (any) S.sel.delete(t); else S.sel.add(t);
-        S.titles = '';
         paint();
       }));
     bar.lastElementChild!.setAttribute('data-key', 'all');
@@ -378,40 +370,6 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     trees.forEach((t, i) => { if (inView(i)) ul.append(row(t, 0)); });
     body.append(ul);
 
-    // Draw by table title (H8).
-    const det = hook(h('details', 'p3-sg-titles'), 'sg-titles');
-    if (S.titles || S.titlesOpen) det.open = true;
-    det.addEventListener('toggle', () => { S.titlesOpen = det.open; });
-    const sum = hook(h('summary', 'p3-sg-titles-sum'), 'sg-titles-summary');
-    // Keyed, so a repaint (a run's progress) puts focus back on it (#2487 A12).
-    sum.dataset.key = 'titles-sum';
-    sum.append(glyph('chevr'), h('span', undefined, 'Draw by table title'));
-    const ta = hook(h('textarea', 'p3-text-input p3-sg-textarea'), 'sg-titles-input');
-    ta.rows = 2; ta.spellcheck = false; ta.placeholder = 'Every table';
-    ta.dataset.key = 'titles';
-    ta.value = S.titles;
-    ta.setAttribute('aria-label', 'Table titles, one per line');
-    ta.setAttribute('aria-describedby', 'p3-sg-titles-h p3-sg-titles-e');
-    ta.oninput = () => {
-      S.titles = ta.value;
-      if (cat) {
-        const { tables } = byTitles(cat, ta.value, viewTables);
-        const named = ta.value.trim().length > 0;
-        for (const t of viewTables) S.sel.delete(t);
-        for (const t of named ? tables : viewTables) S.sel.add(t);
-      }
-      paint();
-    };
-    const hint = h('p', 'p3-sub', 'One title per line. Empty draws every table.');
-    hint.id = 'p3-sg-titles-h';
-    const unknown = cat ? byTitles(cat, S.titles, viewTables).unknown : [];
-    const err = hook(h('p', 'p3-sg-err', unknown.length ? `No table is titled ${unknown.map((n) => `“${n}”`).join(', ')}.` : ''), 'sg-titles-error');
-    err.id = 'p3-sg-titles-e';
-    const tb = h('div', 'p3-sg-titles-body');
-    sum.addEventListener('click', () => { if (!det.open) tb.dataset.enter = 'true'; });
-    tb.append(ta, hint, err);
-    det.append(sum, tb);
-    body.append(det);
     sec.append(body);
     return sec;
   };
@@ -463,7 +421,6 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       // A box: at or above the table level (P3 B). A later-phase row's box is off and cannot be checked (P5 A).
       r.append(box('sg-box', `box=${n.id}`, later ? 'off' : st, later, nameNodes, () => {
         if (st === 'on') for (const t of n.tables) S.sel.delete(t); else for (const t of n.tables) S.sel.add(t);
-        S.titles = '';
         paint();
       }));
     } else {
@@ -519,7 +476,7 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       a.onclick = () => {
         if (!cat || a.disabled) return;
         // #4762 (finding 2 a): the add replaces the queue with exactly the tables in view.
-        const own = savedOf(cat, S.sel, S.view, S.titles, S.opt);
+        const own = savedOf(cat, S.sel, S.view, S.opt);
         S.savedJson = JSON.stringify(own);
         // #4864 (the owner's decisions on #4926): a re-add, the queue already holding exactly these tables, says so.
         const added = addedWith(cat, S.sel, S.view);
@@ -593,8 +550,7 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
           const cat = S.catalog;
           const ix = cat ? cat.tables.findIndex((x) => x.key === t.key) : -1;
           if (!cat || ix < 0 || lend.read().busy) return;
-          // The mockup's retry: the title box names the table, so the tree shows what is drawn (P6).
-          S.titles = cat.tables[ix].title;
+          // The mockup's retry: the selection becomes that table, so the tree shows what is drawn (P6).
           S.sel = new Set([ix]);
           // #4480 (Q1 A): a table outside the collection in view would not be drawn, so the view opens to every collection.
           if (drawnOf(cat, S.sel, S.view).size === 0) S.view = null;
