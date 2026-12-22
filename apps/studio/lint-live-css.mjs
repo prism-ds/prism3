@@ -62,7 +62,7 @@
  *   - a rule added since the last `--accept` is unprotected until the next one. The gate prints that count
  *     every run, so it does not go quiet.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
@@ -331,13 +331,23 @@ const accept = async () => {
   writeFileSync(keyFile, JSON.stringify({ keys: keys.map(({ key, sel, conds }) => ({ key, sel, conds })), fingerprint: await sweepFingerprint(css) }));
   const seen = {}, coverage = {};
   try {
-    for (const s of suites) {
-      const out = join(tmp, `${s.name.replace(':', '-')}.json`);
+    // Side by side (#4520): each suite serves on a port of its own (`listen(0)`) and writes a file of its own, and one after
+    // another they took the sum of their times. Every suite runs to its end, then each is judged below in the list's order,
+    // so what is refused, and which suite a rule's witness names, do not depend on which finished first.
+    const outOf = (s) => join(tmp, `${s.name.replace(':', '-')}.json`);
+    const statuses = await Promise.all(suites.map((s) => new Promise((done) => {
       console.log(`live-css --accept: sweeping ${s.name} …`);
-      const status = run('node', ['--import', join(HERE, 'live-css-sweep.mjs'), s.script], {
+      const t0 = Date.now();
+      const child = spawn('node', ['--import', join(HERE, 'live-css-sweep.mjs'), s.script], {
         cwd: join(REPO, s.cwd), stdio: ['ignore', 'ignore', 'inherit'],
-        env: { ...process.env, LIVE_CSS_KEYS: keyFile, LIVE_CSS_OUT: out, LIVE_CSS_SUITE: s.name, LIVE_CSS_HOST: s.host ?? '' },
+        env: { ...process.env, LIVE_CSS_KEYS: keyFile, LIVE_CSS_OUT: outOf(s), LIVE_CSS_SUITE: s.name, LIVE_CSS_HOST: s.host ?? '' },
       });
+      const end = (status) => { console.log(`live-css --accept: ${s.name} ended after ${Math.round((Date.now() - t0) / 1000)}s`); done(status); };
+      child.on('error', (e) => end(String(e.message)));
+      child.on('close', (code, signal) => end(code ?? signal));
+    })));
+    for (const [i, s] of suites.entries()) {
+      const out = outOf(s), status = statuses[i];
       // A failing suite drew a partial app, and a partial sweep would record live rules as dead.
       if (status !== 0) { console.error(`✗ live-css --accept: ${s.name} exited ${status}; a partial sweep is not a baseline. Fix the suite first.`); process.exit(1); }
       const r = JSON.parse(readFileSync(out, 'utf8'));
