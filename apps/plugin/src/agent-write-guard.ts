@@ -12,7 +12,8 @@
  *     (`parseCommand` refuses any other key).
  *   · A VERSION FIRST (Q3147.12 A). `version` is required (`parseCommand` refuses a command without one, before
  *     anything runs). The named version is saved before the FIRST write, through `version-title.ts`, the plugin's one
- *     caller of the host's save. A run that refuses every edit writes nothing, so it saves no version either.
+ *     caller of the host's save. A run that refuses every edit writes nothing, so it saves no version either, unless the
+ *     refusals come after the save: a layer write's (#5317) second reading, and what the host itself refuses.
  *     An import by key brings a library component or style into the file, so it goes through `importing`, which saves
  *     the same version first (#5333). The save is one promise, so writes that overlap still save once (#5332).
  *   · ONLY WHAT IS LISTED. `write` takes only a target this guard handed out, so a command can write only the ids its
@@ -68,7 +69,7 @@ export type Refused = {
   id: string;
   reason: 'not-found' | 'unreadable' | 'protected' | 'not-instance' | 'unknown-property' | 'bad-value'
     // DRAFT (#5317): the layer writes' own reasons.
-    | 'in-instance' | 'not-a-layer' | 'not-text' | 'mixed' | 'font-unavailable';
+    | 'in-instance' | 'not-a-layer' | 'not-text' | 'mixed' | 'font-unavailable' | 'changed';
   rule?: ProtectRule; at?: string; prop?: string; detail?: string;
 };
 

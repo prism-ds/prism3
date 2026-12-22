@@ -334,7 +334,7 @@ export class NodeShim {
     // A field the host does not know throws, as in Figma (the list is the typings' `StyledTextSegment`).
     // A fixture that gives its own keeps it.
     raw.getStyledTextSegments ??= (fields: string[]) => {
-      const bad = fields.find((f) => !['fontSize', 'fontName', 'fontWeight', 'textDecoration', 'textCase', 'lineHeight', 'letterSpacing', 'fills', 'textStyleId', 'fillStyleId', 'listOptions', 'indentation', 'hyperlink', 'boundVariables'].includes(f));
+      const bad = fields.find((f) => !['fontSize', 'fontName', 'fontWeight', 'textDecoration', 'textCase', 'lineHeight', 'letterSpacing', 'fills', 'textStyleId', 'fillStyleId', 'listOptions', 'indentation', 'hyperlink', 'boundVariables', 'openTypeFeatures', 'paragraphIndent', 'paragraphSpacing', 'listSpacing', 'textWrapStyle', 'textStyleOverrides', 'textDecorationStyle', 'textDecorationOffset', 'textDecorationThickness', 'textDecorationColor', 'textDecorationSkipInk', 'fontStyle'].includes(f));
       if (bad) throw new Error(`in getStyledTextSegments: unknown field ${bad}`);
       return (spec.runs as unknown[] | undefined) ?? [{ characters: raw.characters, textStyleId: raw.textStyleId }];
     };
@@ -369,6 +369,8 @@ export class NodeShim {
         const f = t.fontName as { family: string; style: string } | undefined;
         if (prop === 'characters' && !shim.loaded.has(`${f?.family}|${f?.style}`)) throw new Error(`in set_characters: unloaded font "${f?.family} ${f?.style}"`);
         if (prop === 'annotations' && (v as Array<{ label?: string; labelMarkdown?: string }>).some((a) => a.label !== undefined && a.labelMarkdown !== undefined)) throw new Error('in set_annotations: label and labelMarkdown cannot both be set');
+        // #5317: a text layer that names itself after its text is renamed by new characters (`autoRename`).
+        if (prop === 'characters' && spec.autoRename) t.name = v;
         return Reflect.set(t, prop, v);
       },
       defineProperty(t, prop, d) { shim.writes.push(`define ${spec.id}.${String(prop)}`); return Reflect.defineProperty(t, prop, d); },

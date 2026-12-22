@@ -15,6 +15,7 @@
  *   guard/no-spec-override, guard/siblings, guard/kept-layers  read off the write log against lists typed here.
  *   guard/instance-sets  the fields a command may assign on an instance, and that another command's is a breach.
  *   rename/…  layout/…  annotate/…  text/…  each command's own rules, one arm per refusal.
+ *   during/…             what happens to a layer while a confirmed run waits for its version: deleted, edited, locked.
  *
  * INDEPENDENCE (docs/34). Every expected value is a literal typed here from the fixture below, or read from the shim's
  * log; the one value taken from the subject is `previewHash`, which a confirm must echo and nothing here predicts.
@@ -25,8 +26,16 @@
  *   · `inInstance` dropped from `setLayout` → `layout/instance`; numbers let through `parseLayouts` → `layout/raw`;
  *   · `annotate` writing only its own notes → `annotate/only-listed`; `kept` returning both texts → `annotate/only-listed`;
  *   · `inInstance` dropped from `setText` → `text/instance`; the font load dropped → `confirm/set-text`;
- *   · the mixed check dropped → `text/mixed`.
+ *   · the mixed check dropped → `text/mixed`;
+ *   · the second reading's `try` dropped → `during/deleted (<cmd>)`; the second reading dropped → `during/text`,
+ *     `during/annotation`, `during/restyle`; its `protectedBy` dropped → `during/lock`; each layer read before its own write
+ *     instead of all before the first → `during/own-write`;
+ *   · `seen` dropped from the hash → `annotate/reordered`; a field dropped from `RUN_FIELDS` → `text/run-fields`;
+ *   · the absolute check dropped → `layout/absolute`; the name not read after a write → `text/auto-rename`; the fonts not
+ *     asked for ahead of the plan → `text/fonts-together`.
  */
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { createDispatcher } from './src/agent-dispatch';
 import type { AgentResult } from './src/agent-protocol';
 import { layerEditsVerdict } from './src/agent-writes';
@@ -70,7 +79,9 @@ const PAGES: NodeSpec[] = [
       auto('A3', { layoutMode: 'GRID' }),
       { id: 'R1', type: 'RECTANGLE', name: 'Rectangle 4', annotations: NOTES() },
       { id: 'R2', type: 'RECTANGLE', name: 'Line', annotations: NOTES() },
-      text('T1'), text('T2'),
+      text('T1'), text('T2'), text('T3'),
+      text('TA', { autoRename: true }),
+      { id: 'AB', type: 'FRAME', name: 'Badge', layoutMode: 'NONE', layoutPositioning: 'ABSOLUTE', layoutSizingHorizontal: 'FIXED' },
       text('TM', { fontName: Symbol('mixed') as unknown as string }),
       text('TR', { runs: [{ characters: 'old ' }, { characters: 'TR' }] }),
       text('TB', { boundVariables: { characters: { type: 'VARIABLE_ALIAS', id: 'VT' } } }),
@@ -359,6 +370,101 @@ section('set-text (#5317)');
   const hang = Object.assign(fresh(), { loadFontAsync: () => new Promise<void>(() => undefined) });
   const h = await setText(hostOf(hang), { version: 'v', edits: [{ id: 'T1', characters: 'a' }] }, { fontTimeoutMs: 20 });
   ok(canon(h.refused) === canon([{ id: 'T1', reason: 'font-unavailable', detail: 'Inter Regular could not be loaded: no answer after 20 ms' }]), `#5317 text/font-timeout: a font that never loads refuses its own layer (${canon(h.refused)})`);
+}
+
+section('during — a confirm reads every layer again once its version is saved (#5835 review)');
+/** Preview, then confirm while `meanwhile` happens during the version save, as a designer's edit would. */
+const during = async (fx: NodeShim, cmd: string, args: Record<string, unknown>, meanwhile: () => void) => {
+  const p = data(await run(fx, cmd, args));
+  const save = fx.saveVersionHistoryAsync.bind(fx);
+  fx.saveVersionHistoryAsync = async (title: string, description?: string) => { const v = await save(title, description); meanwhile(); return v; };
+  fx.writes.length = 0;
+  const r = await run(fx, cmd, { ...args, confirm: true, previewHash: p.previewHash });
+  return { r, d: data(r) };
+};
+const CHANGED = (id: string) => ({ id, reason: 'changed', detail: 'the layer changed during the run' });
+{
+  const three: Array<[string, Record<string, unknown>, [string, string, string]]> = [
+    ['rename-layers', { renames: ['R1', 'R2', 'T1'].map((id) => ({ id, name: `new ${id}` })) }, ['R1', 'R2', 'T1']],
+    ['set-layout', { edits: ['A1', 'A2', 'F1'].map((id) => ({ id, itemSpacing: 'space/16' })) }, ['A1', 'A2', 'F1']],
+    ['annotate', { add: ['R1', 'R2', 'T1'].map((id) => ({ id, label: 'New' })) }, ['R1', 'R2', 'T1']],
+    ['set-text', { edits: ['T1', 'T2', 'T3'].map((id) => ({ id, characters: 'New' })) }, ['T1', 'T2', 'T3']],
+  ];
+  for (const [cmd, args, [a, b, c]] of three) {
+    const fx = fresh();
+    // The spec is the fixture's own object, so the flag is taken off again below.
+    const spec = fx.byId.get(b).__spec as NodeSpec;
+    const { r, d } = await during(fx, cmd, { version: 'v', ...args }, () => { spec.unreadable = true; });
+    delete spec.unreadable;
+    const changed = [...new Set((d.changed as Array<{ id: string }> | undefined ?? []).map((x) => x.id))];
+    ok(r.ok === true && canon(changed) === canon([a, c]) && canon(d.refused) === canon([{ id: b, reason: 'unreadable', detail: `node ${b} could not be read` }]) && d.version === 'v',
+      `#5317 during/deleted (${cmd}): a layer gone during the save is refused alone, and the others are written, listed and the version named (${canon(r.error ?? d)})`);
+  }
+
+  const tx = fresh();
+  const t = await during(tx, 'set-text', { version: 'v', edits: [{ id: 'T1', characters: 'Agent' }, { id: 'T2', characters: 'Agent' }] }, () => { tx.byId.get('T1').characters = 'Designer'; });
+  ok(tx.byId.get('T1').characters === 'Designer' && tx.byId.get('T2').characters === 'Agent' && canon(t.d.refused) === canon([CHANGED('T1')]),
+    `#5317 during/text: text edited during the save is kept (${canon([tx.byId.get('T1').characters, t.d.refused])})`);
+
+  const an = fresh();
+  const n = await during(an, 'annotate', { version: 'v', add: [{ id: 'R1', label: 'Agent' }] }, () => { an.byId.get('R1').annotations = [{ label: 'Designer' }]; });
+  ok(canon(an.byId.get('R1').annotations) === canon([{ label: 'Designer' }]) && canon(n.d.refused) === canon([CHANGED('R1')]),
+    `#5317 during/annotation: a note added during the save is kept (${canon([an.byId.get('R1').annotations, n.d.refused])})`);
+
+  const lk = fresh();
+  const l = await during(lk, 'rename-layers', { version: 'v', renames: [{ id: 'R1', name: 'New' }] }, () => { lk.byId.get('R1').locked = true; });
+  ok(lk.byId.get('R1').name === 'Rectangle 4' && canon(l.d.refused) === canon([{ id: 'R1', reason: 'protected', rule: 'locked', at: 'R1' }]),
+    `#5317 during/lock: a layer locked during the save is refused as protected (${canon(l.d.refused)})`);
+
+  // Part of the text restyled, the characters as they were: new characters would flatten it.
+  const rs = fresh();
+  const s = await during(rs, 'set-text', { version: 'v', edits: [{ id: 'T1', characters: 'Agent' }] }, () => { rs.byId.get('T1').getStyledTextSegments = () => [{ characters: 'old ' }, { characters: 'T1' }]; });
+  ok(rs.byId.get('T1').characters === 'old T1' && canon(s.d.refused) === canon([CHANGED('T1')]), `#5317 during/restyle: a restyle of part of the text during the save is kept (${canon(s.d.refused)})`);
+
+  // In Figma one write can move another listed layer's sizing. Modeled: A1's sizing reads from F1's gap.
+  const ow = fresh();
+  Object.defineProperty(ow.byId.get('A1'), 'layoutSizingHorizontal', { get: () => (ow.byId.get('F1').boundVariables ? 'FILL' : 'FIXED') });
+  const o = data((await both(ow, 'set-layout', { version: 'v', edits: [{ id: 'F1', itemSpacing: 'space/16' }, { id: 'A1', itemSpacing: 'space/16' }] })).r);
+  ok(o.refused.length === 0 && o.changed.length === 2, `#5317 during/own-write: what the run's own write moves is not someone else's edit (${canon(o)})`);
+
+  // Two notes with pins and no text: their labels read the same, so only the whole list tells them apart.
+  const ro = fresh();
+  ro.byId.get('R1').annotations = [{ properties: [{ type: 'width' }] }, { properties: [{ type: 'fills' }] }];
+  const args = { version: 'v', remove: [{ id: 'R1', index: 0 }] };
+  const p = data(await run(ro, 'annotate', args));
+  ro.byId.get('R1').annotations = [{ properties: [{ type: 'fills' }] }, { properties: [{ type: 'width' }] }];
+  const moved = await run(ro, 'annotate', { ...args, confirm: true, previewHash: p.previewHash });
+  ok(moved.error?.code === 'bad-args' && ro.byId.get('R1').annotations.length === 2, `#5317 annotate/reordered: notes swapped since the preview are refused, so the wrong one is not removed (${canon(moved.error ?? data(moved))})`);
+}
+{
+  // The fields a run can differ in, read from Figma's typings. The three left out: the run's own text and range.
+  // `fontWeight` and `fontStyle` follow `fontName`.
+  const dts = readFileSync(createRequire(import.meta.url).resolve('@figma/plugin-typings/plugin-api.d.ts'), 'utf8');
+  const block = /\ninterface StyledTextSegment \{\n([\s\S]*?)\n\}\n/.exec(dts)?.[1] ?? '';
+  const fields = [...block.matchAll(/^ {2}(?:readonly )?(\w+)\??:/gm)].map((m) => m[1]).filter((f) => !['characters', 'start', 'end', 'fontWeight', 'fontStyle'].includes(f));
+  const fx = fresh();
+  let asked: string[] = [];
+  fx.byId.get('T1').getStyledTextSegments = (f: string[]) => { asked = f; return [{}]; };
+  await run(fx, 'set-text', { version: 'v', edits: [{ id: 'T1', characters: 'x' }] });
+  const unasked = fields.filter((f) => !asked.includes(f));
+  ok(fields.length > 20 && unasked.length === 0, `#5317 text/run-fields: set-text asks about every field a run can differ in (${fields.length} in the typings; not asked: ${unasked.join(', ') || 'none'})`);
+}
+{
+  await refusals('layout', 'set-layout', [['absolute', { edits: [{ id: 'AB', sizing: { h: 'FILL' } }] }, { id: 'AB', reason: 'bad-value', prop: 'layoutSizingHorizontal', detail: "FILL needs a layer the parent's auto layout places, not an absolute one" }]]);
+
+  const fx = fresh();
+  const r = data((await both(fx, 'set-text', { version: 'v', edits: [{ id: 'TA', characters: 'Pay now' }] })).r);
+  ok(canon(r.changed) === canon([{ id: 'TA', prop: 'characters', before: 'old TA', after: 'Pay now' }, { id: 'TA', prop: 'name', before: 'TA', after: 'Pay now' }]),
+    `#5317 text/auto-rename: a layer named after its text lists its new name (${canon(r.changed)})`);
+
+  const asked: string[] = [];
+  const hang = Object.assign(fresh(), { loadFontAsync: (f: { family: string }) => { asked.push(f.family); return new Promise<void>(() => undefined); } });
+  for (const [id, family] of [['T1', 'A'], ['T2', 'B'], ['T3', 'C']]) hang.byId.get(id).fontName = { family, style: 'Regular' };
+  const going = setText(hostOf(hang), { version: 'v', edits: ['T1', 'T2', 'T3'].map((id) => ({ id, characters: 'x' })) }, { fontTimeoutMs: 200 });
+  await new Promise((done) => setTimeout(done, 50));
+  const early = [...asked];
+  await going;
+  ok(canon(early) === canon(['A', 'B', 'C']), `#5317 text/fonts-together: every face is asked for before the first times out (${canon(early)})`);
 }
 
 section('layer-edits — the row a confirmed run shows (#5317)');
