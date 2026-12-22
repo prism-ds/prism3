@@ -217,7 +217,7 @@ export const choiceTileGroup: ComponentDef = {
     composesWith: ['choice-tile', 'field-label', 'field-message'],
     alternativeTo: ['radio-group', 'checkbox-group'],
     replacesPatterns: [
-      'a grid of clickable <div> cards with a selected class and no group semantics',
+      'a grid of clickable div cards with a selected class and no group semantics',
       'cards that each repeat the same radio name with no shared label',
     ],
     supersededBy: [],

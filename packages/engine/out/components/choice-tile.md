@@ -105,7 +105,7 @@ Write to the length given; past it, the last column says what the component does
 - **Built from:** `radio-control`, `checkbox-control`, `focus-ring`
 - **Often used with:** `choice-tile-group`, `icon`
 - **Replaces:**
-  - a clickable \<div> styled as a selected card with no radio or checkbox behind it
+  - a clickable div styled as a selected card with no radio or checkbox behind it
 
 ## Building it in code
 

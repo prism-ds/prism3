@@ -103,7 +103,7 @@ Write to the length given; past it, the last column says what the component does
 - **Instead, consider:** `radio-group`, `checkbox-group`
 - **Often used with:** `icon`
 - **Replaces:**
-  - a grid of clickable \<div> cards with a selected class and no group semantics
+  - a grid of clickable div cards with a selected class and no group semantics
   - cards that each repeat the same radio name with no shared label
 
 ## Building it in code

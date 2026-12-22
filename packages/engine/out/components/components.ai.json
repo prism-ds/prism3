@@ -7145,7 +7145,7 @@
           "card"
         ],
         "replacesPatterns": [
-          "a clickable <div> styled as a selected card with no radio or checkbox behind it"
+          "a clickable div styled as a selected card with no radio or checkbox behind it"
         ]
       },
       "syncBoundary": [
@@ -7434,7 +7434,7 @@
           "card"
         ],
         "replacesPatterns": [
-          "a grid of clickable <div> cards with a selected class and no group semantics",
+          "a grid of clickable div cards with a selected class and no group semantics",
           "cards that each repeat the same radio name with no shared label"
         ]
       },

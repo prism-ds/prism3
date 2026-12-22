@@ -339,7 +339,7 @@ export const choiceTile: ComponentDef = {
   composition: {
     composesWith: ['radio-control', 'checkbox-control', 'focus-ring'],
     alternativeTo: [],
-    replacesPatterns: ['a clickable <div> styled as a selected card with no radio or checkbox behind it'],
+    replacesPatterns: ['a clickable div styled as a selected card with no radio or checkbox behind it'],
     supersededBy: [],
     planned: ['card'],
   },
