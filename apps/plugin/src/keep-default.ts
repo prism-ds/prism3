@@ -10,6 +10,11 @@
  * It reaches the instances in this file only. A file using the published library takes the new default when it accepts
  * the library's update, and no plugin run here can write to it.
  *
+ * NO PAUSE FROM THE DEFAULT'S EDIT TO THE LAST WRITE (#5846 review). `keepShown` is synchronous and takes no yield: once the
+ * default has moved, the next run can't tell which instances showed the old value, so a run stopped or closed between two
+ * writes would lose the rest for good. The pauses are all in `showing`, before anything is changed. So a stop finds
+ * either the old default with nothing written, or the new one with every value kept.
+ *
  * An instance inside another instance follows its own main component's copy, which is written first; it is written
  * itself only if it still reads the new default after that, so no needless override is left on a sublayer.
  */
@@ -41,14 +46,13 @@ export const showing = async (members: readonly KeepNode[], key: string, value: 
   return [...out];
 };
 
-/** Write `value` back onto each, after the default moved. A write the host refuses or drops is a miss, by name. */
-export const keepShown = async (set: string, property: string, key: string, value: boolean, list: readonly KeepNode[], breathe?: () => Promise<void>): Promise<{ kept: KeptDefault; misses: string[] }> => {
+/** Write `value` back onto each, right after the default moved, in the same turn: never `async`, never a yield. A write the host refuses or drops is a miss, by name. */
+export const keepShown = (set: string, property: string, key: string, value: boolean, list: readonly KeepNode[]): { kept: KeptDefault; misses: string[] } => {
   const misses: string[] = [];
-  let instances = 0, k = 0;
+  let instances = 0;
   for (const nested of [false, true]) {
     for (const i of list) {
       if (inInstance(i) !== nested) continue;
-      if (breathe && ++k % 24 === 0) await breathe();
       let why = '';
       try { if (!nested || valueOf(i, key) !== value) i.setProperties?.({ [key]: value }); } catch (e) { why = failureDetail(e); }
       if (valueOf(i, key) === value) instances++;

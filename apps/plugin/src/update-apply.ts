@@ -879,12 +879,12 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     const k = keyByBare.get(x.name);
     if (!k) continue;
     const want = x.type === 'BOOLEAN' ? x.to === 'true' : String(x.to);
-    // #5577: read before the default moves, written after (`keep-default.ts`).
+    // #5577: read before the default moves, written after, with no `await` between the two (`keep-default.ts`).
     const keep = x.type === 'BOOLEAN' ? keptSwitch(t.def, x.name, opts.ledger) : undefined;
     const shown = keep !== undefined && keep !== want ? await showing(kidsOf(live) as KeepNode[], k, keep, opts.yieldTo) : [];
     live.editComponentProperty?.(k, { defaultValue: want });
     if (shown.length) {
-      const r = await keepShown(p.set, x.name, k, keep!, shown, opts.yieldTo);
+      const r = keepShown(p.set, x.name, k, keep!, shown);
       if (r.kept.instances) (out.keptDefaults ??= []).push(r.kept);
       keepMisses.push(...r.misses);
     }

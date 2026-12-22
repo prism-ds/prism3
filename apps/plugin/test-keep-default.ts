@@ -17,6 +17,7 @@
  *   · the ledger's search-field `keep` entry removed → `switch/untouched keeps its label`;
  *   · the ledger's slider `keep` entry removed → `before/lands on both`;
  *   · `keepShown` writing nothing → `switch/untouched keeps its label`;
+ *   · an `await` on the run's yield back between the default's edit and the last write (`keepShown` async) → `switch/stopped`;
  *   · Slider's `header` led by `both` again → `variant/new default`.
  */
 import { makeShim, type Node, type Page } from './component-shim';
@@ -70,10 +71,10 @@ const world = async (plans: AnatomyPlan[], next: AnatomyPlan[]) => {
     m.getInstancesAsync = async () => list;
     return inst;
   };
-  const update = async (def: string, ledger = COMPONENT_RENAMES) => {
+  const update = async (def: string, ledger = COMPONENT_RENAMES, yieldTo?: () => Promise<void>) => {
     const targets = [{ def, plans: next }];
     const pre = await previewUpdate(host, targets, undefined, ledger);
-    return { pre: pre.sets[0]!, res: await applyUpdate(host, api, targets, previewHashOf(pre), { ledger }) };
+    return { pre: pre.sets[0]!, res: await applyUpdate(host, api, targets, previewHashOf(pre), { ledger, ...(yieldTo ? { yieldTo, chunk: 1 } : {}) }) };
   };
   // The nested sets are bare members here, with no text property to override, so an override on one is not this suite's miss.
   return { set, place, update, misses: built.misses.filter((m) => !/\.nestOverrides -> /.test(m)) };
@@ -116,6 +117,37 @@ console.log('placed instances keep their look when a default moves (#5577)');
   const v = applyVerdict(r.res);
   ok(v.ok && v.lines.includes('search-field: 3 placed instances keep "label" on. New ones start with it off.'), `switch/line: the result says how many kept it (${v.headline}; ${v.lines.join(' | ').slice(0, 260)})`);
   ok(JSON.stringify([...r.before]) === JSON.stringify([...idsOf(r.w.set())]), 'switch/ids: every member keeps its id and name');
+}
+
+/* ── a stop at any pause (#5846 review) ─────────────────────────────────────────────────────────────────── */
+{
+  // 60 untouched fields, 30 on each of two members, so a pause every 24 writes would fall between them. The run is stopped
+  // at its 1st pause, then its 2nd, and so on through the whole update; after each stop, and after the run that finishes
+  // the set, all 60 must still show their label. The first stops land before the default moves, the later ones after.
+  const now = defOf('search-field');
+  const fp = now.figmaProperties!;
+  const was: ComponentDef = { ...now, figmaProperties: { ...fp, booleans: { ...fp.booleans, showLabel: { ...(fp.booleans!.showLabel as object), default: true } as NonNullable<typeof fp.booleans>[string] } } };
+  const medium = (d: ComponentDef): AnatomyPlan[] => project(d).filter((p) => (p.size ?? p.coord.size) === 'medium' && p.coord.status === 'default');
+  const lost: string[] = [];
+  const defaults = new Set<string>();
+  let stops = 0;
+  for (let at = 1; at <= 60; at++) {
+    const w = await world(medium(was), medium(now));
+    const key = Object.keys(w.set().componentPropertyDefinitions as object).find((k) => k.split('#')[0] === 'label')!;
+    const names = (w.set().children as Node[]).map((m) => String(m.name));
+    const placed = [names[0], names[1]].flatMap((n) => Array.from({ length: 30 }, () => w.place(n)));
+    const showingNow = (): number => placed.filter((i) => (i.componentProperties as Record<string, { value: unknown }>)[key]?.value === true).length;
+    let n = 0;
+    await w.update('search-field', COMPONENT_RENAMES, async () => { if (++n >= at) throw new Error('stopped'); });
+    if (n < at) break;
+    stops++;
+    defaults.add(String((w.set().componentPropertyDefinitions as Record<string, { defaultValue?: unknown }>)[key]?.defaultValue));
+    const after = showingNow();
+    await w.update('search-field');
+    if (after !== 60 || showingNow() !== 60) lost.push(`stop ${at}: ${after} after it, ${showingNow()} after the next run`);
+  }
+  ok(stops >= 3 && defaults.has('false') && lost.length === 0,
+    `#5577 switch/stopped: stopped at each of its ${stops} pauses, then run again, all 60 placed fields keep their label (default read ${[...defaults].join(', ')} at the stops; ${lost[0] ?? 'none lost'})`);
 }
 
 /* ── the variant: Slider ────────────────────────────────────────────────────────────────────────────────── */

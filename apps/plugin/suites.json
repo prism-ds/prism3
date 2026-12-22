@@ -26,7 +26,7 @@
     { "file": "test-update-components.ts", "floor": 158, "shard": 4 },
     { "file": "test-update-apply.ts", "floor": 1231, "shard": 4 },
     { "file": "test-update-kept-run.ts", "floor": 27, "shard": 2 },
-    { "file": "test-keep-default.ts", "floor": 23, "shard": 2 },
+    { "file": "test-keep-default.ts", "floor": 24, "shard": 2 },
     { "file": "test-update-kept-main.ts", "floor": 16, "shard": 4 },
     { "file": "test-hand-edit-survival.ts", "floor": 61, "shard": 2 },
     { "file": "test-update-renamed-main.ts", "floor": 10, "shard": 2 },
