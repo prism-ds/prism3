@@ -53,10 +53,10 @@ export const AGENT_PROTOCOL_VERSION = 1;
 
 /** Every command this plugin answers, in the order the runbook documents them. Stable ids: renaming one
  *  is a breaking change for every agent that sends it, so it is a version bump, not an edit. */
-export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text'] as const;
+export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage'] as const;
 /** #3147 Phase 2a: the commands that only read nodes (`agent-reads.ts`). They post no verdict: like `status`, their value
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
-export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context'] as const;
+export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage'] as const;
 /** #5316 (#3147 Phase 2b): the commands that write listed nodes through the shared write guard (`agent-write-guard.ts`).
  *  Like the reads they post the agent no verdict (Q3147.14 A's proposal, §3): the facts are their `data`. Unlike the reads
  *  they write, so `context` lists them as writes; and since #5329 the panel's Activity row gets a verdict of their run.
@@ -104,9 +104,9 @@ export type AgentArgs = {
    *  panel's own rules: the sets that group lists (plus the Usage panels group), checked as the drawer checks them,
    *  against the file's stored brand. `confirm: false` (or
    *  absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { toAdd, due,
-   *  blocked, kept, off, notChecked, panels, guides (style-guide table keys), cover (missing or stale once a cover is added, else null) }, due: { <set>: why }, sets: each set as the check reads it, missing,
+   *  blocked, kept, off, notChecked, panels, guides (style-guide table keys), specs (component ids), cover (missing or stale once a cover is added, else null) }, due: { <set>: why }, sets: each set as the check reads it, missing,
    *  refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates
-   *  the `updates` sets as the panel's Update file does, then draws the tables `groups.guides` lists with Docs' saved options. `choices` are `update-components`' (default: keep hand edits); a Kept edits
+   *  the `updates` sets as the panel's Update file does, then draws the tables `groups.guides` lists with Docs' saved options, then the specs `groups.specs` lists. `choices` are `update-components`' (default: keep hand edits); a Kept edits
    *  set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the
    *  same `choices` to the check and its confirm. It runs nothing else in the Queue: File, Theme and Components ·
    *  added are `file-setup`, `apply-theme` and `build-components`. #5006: while usage panels are
@@ -120,8 +120,9 @@ export type AgentArgs = {
   /** #2283: the one-time Adopt (§10 Q4). Records and stamps members Prism3 did not build, so an update can
    *  bring them to the plan in place. No `def` means every set. */
   'adopt-members': { def?: string };
-  /** #2830 phase 2: draw the spec panel beside each family's usage panel. No `def` means every family whose lead's set
-   *  is in the file; a `def` draws that def's family. */
+  /** #2830 phase 2: draw the specs of the components Docs › Specs keeps, beside the usage panel or, with none, in its place.
+   *  No `def` means every kept component whose set is in the file; a `def` draws that one. With Specs on None, or for a
+   *  component the choice leaves out, it is refused and says how to add it: `docs-select`. */
   'draw-specs': { def?: string };
   /** #3147 Phase 2a. Writes nothing. Each listed node and its descendants to `depth` (0 to 3, default 1), depth first, at most `maxNodes` (1 to 2000, default 500) entries, each { id, parentId, type, name, page, size, locked, mainComponent: { key, name, remote, set } | null, childCount } plus, per `fields` (default all): `props` componentProperties, `bindings` boundVariables (variable names), `styles` textStyle, `layout` layout, `text` characters. Result data: { nodes, unreadable: [{ id, error }], truncated }. */
   inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number };
@@ -134,8 +135,8 @@ export type AgentArgs = {
   /** #3309. Writes nothing. The Activity drawer's runs this session, newest first, from the main thread's memory (`activity-log.ts`): each { seq, op, by: panel | agent, cmd, at, verdict: { type, ok }, headline, summary, lines, problems: [{ set, reasons }], causes: [{ kind, subject, what, reasons, step?, why?, stays?, todo? }], publish, steps: [{ title, op, state, words, lines, causes, publish }], built: { commit, build } }; `steps` is set on an Update file run, and empty on every other run. `running` lists what the drawer shows running now, each { op, by, phase, progress: { done, total } | null }. `since` keeps the runs after that seq; `limit` (1 to 50, default all) caps them. `kept` (#5343) is the file's History as it keeps it across sessions and people, newest first, at most 20, whatever `since` and `limit` say (a kept run has no seq): each { op, kind: ok | warn | bad, verdict, at, took, agent, by, summary, lines, causes, steps, publish, failed, engine, brand, rows }, `by` being who ran it. This session's finished runs are in both lists. Result data: { runs, total, latest, running, kept }. */
   activity: { since?: number; limit?: number };
   /** #3137 Q3137.7 A: the usage panels the Updates drawer's Clean up tab offers while Docs has panels off. `confirm: false`
-   *  (or absent) counts them; `confirm: true` removes each live panel that still holds what was drawn, never an edited one. */
-  'panels-clean': { confirm?: boolean };
+   *  (or absent) counts them; `of: 'specs'` reads the specs instead, removed only while Docs › Specs is None; `confirm: true` removes each live panel that still holds what was drawn, never an edited one. */
+  'panels-clean': { confirm?: boolean; of?: 'specs' };
   /** #4994: Components' boxes and a row's Remove in the Updates drawer's Queue: put `ids` in the file's add queue (`on: true`) or take them out
    *  (`on: false`), as the panel's write does; it writes no layer. The verdict is the queue as the file now holds it, the
    *  sets the file lacks and the engine builds: { type: add-queue, queued, error? }. */
@@ -147,6 +148,11 @@ export type AgentArgs = {
    *  them, and the Updates drawer's Queue lists the sets that have none, under Usage panels. The verdict is Docs' settings as kept: { type: doc-settings,
    *  settings: { panels, cover, styleGuide }, error? }. */
   'panels-add': Record<string, never>;
+  /** #5410: which components Docs keeps an output for, usage panels or specs, as its own page sets it. `choice` is `none`,
+   *  `all` (a component built later included) or `chosen`; `add` and `remove` pick components by id, which makes the choice
+   *  `chosen`. Update file draws the kept ones that are missing or behind; with None, the Updates drawer's Clean up tab offers the drawn ones nobody
+   *  has changed. The verdict is Docs' settings as kept, as `panels-add`'s. */
+  'docs-select': { output: 'usage-panels' | 'specs'; choice?: 'none' | 'all' | 'chosen'; add?: string[]; remove?: string[] };
   /** #4994: Docs › Style guides' selection, kept in the file as the page keeps it. `tables` are table keys from the file's
    *  catalog (`null` for every table; absent keeps the saved selection), `view` a collection id (`null` for every
    *  collection). `choice` is the file's choice: `none` draws no table, and the Updates drawer's Clean up offers the drawn ones
@@ -168,6 +174,8 @@ export type AgentArgs = {
   'swap-instances': { version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
   /** #5316. Attaches a text style to each listed text layer, only when the style's font family, font style and size all match the layer's; the font style is compared without its spaces or case, so Semi Bold matches SemiBold. Line height and letter spacing are not compared: each one the style changes is listed in `changed`. `mode: match-style` looks for the one text style that matches, among the file's local ones and any library text styles named by key in `styleKeys` (imported, with a timeout); `mode: instance-counterpart` takes the style of the same layer in the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is left as it is and listed in `unmatched`. `version` is required and saved before the first write or import, and the same layers are never written as for set-properties. Result data: { version, versionId, restyled, changed: [{ id, prop: textStyle | lineHeight | letterSpacing, before, after }], unmatched: [{ id, reason: not-text | mixed | no-style | ambiguous | mismatch | no-counterpart | font-unavailable, detail }], already, refused, styleKeys?: [{ key, name, detail? }], partial, notRun }. `already` lists the layers that had the style. `styleKeys`, with that arg, has a row for each key: the style's name, or null and why it could not be used. It holds the file as one operation, Layer edits, as set-properties does. */
   'restyle-text': { version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; styleKeys?: string[]; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
+  /** #5556. Writes nothing. How many instances of each size of each component set this file holds, so a brand can see which sizes are unused before its `componentSizes` turns one off. `defs` keeps only those component ids. Per component { def, name, id, page, canTurnOff, follows?, nestedBy?, incomplete?, noSize?, sizes: [{ size, incomplete?, variants, placed, inPrism3, inInstances, uncounted?, where?: [{ place, instances }], morePlaces? }] }. `placed` are a person's choice: on a page, in a component Prism3 did not build (a duplicate of one included), in a slot, or a nested layer changed from what its component holds. `inPrism3` are in components Prism3 built and the panels it drew, a person's edit inside such a component included. `inInstances` are layers that show what their instance's own component holds. When the three can't be told apart, it is `placed`. A size marked `incomplete` is not known to be unused, whatever its counts: the component's own `incomplete` says why, `noSize` counts the variants whose names give no size, and `uncounted` the variants whose instances could not all be read. `missing` are components not found under their names, so not counted. Files that use this library are not counted. Result data: { components, missing, unreadable, otherFiles }. */
+  'size-usage': { defs?: string[] };
   /** #2530, dev builds only: the body of an async function to run in the main thread (`dev-commands.ts`). */
   'run-code': RunCodeArgs;
   /** #2853: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload. */
@@ -487,6 +495,15 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       return { ok: true, command: { ...base, cmd: 'updates-off', args: { def: args.def, off: args.off } } };
     case 'panels-add':
       return { ok: true, command: { ...base, cmd: 'panels-add', args: {} } };
+    case 'docs-select': {
+      const ids = (v: unknown): boolean => v === undefined || (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === 'string' && !!x));
+      if (args.output !== 'usage-panels' && args.output !== 'specs') return fail('bad-args', 'docs-select needs args.output: usage-panels or specs');
+      if (args.choice !== undefined && args.choice !== 'none' && args.choice !== 'all' && args.choice !== 'chosen') return fail('bad-args', 'docs-select takes args.choice: none, all or chosen');
+      if (!ids(args.add) || !ids(args.remove)) return fail('bad-args', 'docs-select takes args.add and args.remove: component def ids');
+      if (args.choice === undefined && args.add === undefined && args.remove === undefined) return fail('bad-args', 'docs-select needs args.choice, args.add or args.remove');
+      const { output, choice, add, remove } = args as AgentArgs['docs-select'];
+      return { ok: true, command: { ...base, cmd: 'docs-select', args: { output, ...(choice ? { choice } : {}), ...(add ? { add } : {}), ...(remove ? { remove } : {}) } } };
+    }
     case 'style-guide-select': {
       if (args.tables !== undefined && args.tables !== null && !(Array.isArray(args.tables) && args.tables.every((x) => typeof x === 'string'))) {
         return fail('bad-args', 'style-guide-select takes args.tables: table keys, or null for every table');
@@ -630,7 +647,8 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       if (args.confirm !== undefined && typeof args.confirm !== 'boolean') {
         return fail('bad-args', 'panels-clean takes args.confirm: false (or none) to count, true to remove the unedited panels');
       }
-      return { ok: true, command: { ...base, cmd: 'panels-clean', args: args.confirm === undefined ? {} : { confirm: args.confirm } } };
+      if (args.of !== undefined && args.of !== 'specs') return fail('bad-args', 'panels-clean takes args.of: specs, or none for the usage panels');
+      return { ok: true, command: { ...base, cmd: 'panels-clean', args: { ...(args.confirm === undefined ? {} : { confirm: args.confirm }), ...(args.of ? { of: 'specs' as const } : {}) } } };
     // #3394: the one Theme write that takes changes rather than a whole brand.
     case 'set-override': {
       const changes = parseChanges(args.changes);
@@ -665,6 +683,9 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       if (typeof r === 'string') return fail('bad-args', r);
       return { ok: true, command: { ...base, cmd: 'restyle-text', args: { ...g, ...r } } };
     }
+    case 'size-usage':
+      if (args.defs !== undefined && !nonEmptyStrings(args.defs)) return fail('bad-args', 'size-usage takes args.defs: a non-empty array of component ids, such as button');
+      return { ok: true, command: { ...base, cmd: 'size-usage', args: args.defs === undefined ? {} : { defs: args.defs as string[] } } };
     case 'status':
     case 'context':
     case 'file-setup':

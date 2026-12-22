@@ -3365,11 +3365,7 @@
         ],
         "properties": [
           {
-            "name": "label",
-            "type": "BOOLEAN"
-          },
-          {
-            "name": "↳ label text",
+            "name": "label text",
             "type": "TEXT"
           },
           {

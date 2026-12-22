@@ -714,7 +714,7 @@ const RAIL_R1 = {
     // `foreground.brand-subtle` (primary 025, #f2f7ff) read 1.08:1 off the page, fainter than R1's boards.
     sel: { fill: '#dfe9f9', icon: '#0060e2', label: '#0d0d0e', weight: '600' }, line: '#e9e9e9' },
   dark: { rest: { fill: null, icon: '#808284', label: '#808284', weight: '400' }, hover: { fill: '#171718', icon: '#f7f7f7', label: '#f7f7f7', weight: '400' },
-    sel: { fill: '#000a29', icon: '#3380fb', label: '#f7f7f7', weight: '600' }, line: '#37383a' },   // primary 950 and 400 on #026DFD (#5185 slice E)
+    sel: { fill: '#000a29', icon: '#6ba1f8', label: '#f7f7f7', weight: '600' }, line: '#37383a' },   // primary 950 and 300 (400 until #5792's status backgrounds) on #026DFD (#5185 slice E)
 };
 /** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777; on the
  *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
@@ -1495,9 +1495,6 @@ const PROBE = (opt) => {
   const frame = document.querySelector('[data-p3="frame"]');
   const unparsed = [];
   const parse = (s, where) => {
-    // The `color(srgb …)` form a computed `color-mix()` comes back in, too (#5866: a result's mark on the Updates button).
-    const x = /^color\(srgb\s+([^)]+)\)$/.exec((s ?? '').trim());
-    if (x) { const p = x[1].split(/[\s/]+/).filter(Boolean).map(Number); return { r: p[0] * 255, g: p[1] * 255, b: p[2] * 255, a: p.length > 3 ? p[3] : 1 }; }
     const m = /^rgba?\(([^)]+)\)$/.exec((s ?? '').trim());
     if (!m) { unparsed.push(`${where} "${s}"`); return null; }
     const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number);
@@ -3571,6 +3568,14 @@ const UPD_BUTTON = `(() => { const b = document.querySelector('[data-p3="update-
   return { text: [...b.children].filter((x) => x.checkVisibility()).map((x) => x.textContent.trim()).join(' '), name: b.getAttribute('aria-label'),
     going: /updating|the agent is running/.test(b.getAttribute('aria-label') ?? ''), ariaBusy: b.getAttribute('aria-busy'), spins: b.querySelectorAll('.p3-spin').length,
     width: Math.round(b.getBoundingClientRect().width * 10) / 10 }; })()`;
+/** #5866: Documentation › Specs' Draw specs pressed in a wide window, its draw left out: a person's write, and a busy button. */
+const drawSpecs = async (page) => {
+  await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
+  await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
+  await hooks.need(page, '[data-p3="docs-specs-draw"]');
+  await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
+  await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-busy') === 'true', null, WAIT);
+};
 /** #2908: a busy control's spinner beside its label, never over it. `pendingLabel` (`shell/dom.ts`) draws the busy label
  *  as a "\u2026" cell (`.p3-spin`, the "\u2026" that turns into the arc) and then the words, so while the control is busy the
  *  cell's box, and the "\u2026" it draws, must not meet the words' text box. Measured as rendered: the cell by its box, the
@@ -6094,6 +6099,8 @@ const EMITTED_FLOOR = (() => {
   };
   const resolveHex = (tree, path, seen = 0) => {
     const v = leafAt(tree, path)?.$value;
+    // A see-through color (a quiet status background in dark, #5792) is an object in an overlay: its 8-digit hex.
+    if (v && typeof v === 'object' && typeof v.hex === 'string') return `${v.hex}${v.alpha < 1 ? Math.round(v.alpha * 255).toString(16).padStart(2, '0') : ''}`.toLowerCase();
     if (typeof v !== 'string' || seen > 20) return null;
     const m = /^\{(.+)\}$/.exec(v);
     return m ? resolveHex(tree, m[1], seen + 1) : v.toLowerCase();
@@ -6227,7 +6234,7 @@ const fillsGrounds = (page) => page.evaluate(() => {
     drawn: [...(host?.querySelectorAll('.psec') ?? [])].filter((x) => x.querySelector('.psec-t')?.textContent === 'Foreground')
       .flatMap((x) => [...x.querySelectorAll('.sg-cw')]).map((cw) => {
         const card = cw.querySelector('.sg-card'), lab = card?.querySelector('.sg-lab'), b = cw.querySelector('[data-p3="ratio-badge"][data-pair]');
-        const solid = (css) => { const c = parse(css); return c && c.a >= 0.999 ? hex(c) : null; };
+        const solid = (css) => { const c = parse(css); return c ? `${hex(c)}${c.a >= 0.999 ? '' : Math.round(c.a * 255).toString(16).padStart(2, '0')}` : null; };
         return { fillRole: card?.dataset.sgRole ?? null, inkRole: lab?.dataset.sgRole ?? null, fill: card ? solid(getComputedStyle(card).backgroundColor) : null, ink: lab ? solid(getComputedStyle(lab).color) : null,
           badge: b ? b.querySelector('.sg-ratio-n')?.textContent ?? '' : null, mark: b ? b.querySelector('.sg-ratio-mk svg')?.dataset.glyph ?? null : null };
       }),
@@ -6284,7 +6291,10 @@ for (const host of ['web', 'figma']) {
         if (d.inkRole !== inkRole) return [`${fillRole}: its text is ${d.inkRole}, not ${inkRole}`];
         if (d.badge === null) return [`${fillRole}: no badge of its drawn pairing`];
         if (d.fill !== floor.roles[fillRole] || d.ink !== floor.roles[inkRole]) return [`${inkRole} on ${fillRole}: renders ${d.ink} on ${d.fill}, the emission says ${floor.roles[inkRole]} on ${floor.roles[fillRole]}`];
-        const r = wcagHex(d.ink, d.fill);
+        // A see-through card (#5792) is measured as drawn, blended over the floor this section sits on.
+        const a = d.fill.length === 9 ? parseInt(d.fill.slice(7), 16) / 255 : 1;
+        const seen = `#${[1, 3, 5].map((i) => { const u = parseInt(floor.hex.slice(i, i + 2), 16), t = parseInt(d.fill.slice(i, i + 2), 16); return Math.round(u + (t - u) * a).toString(16).padStart(2, '0'); }).join('')}`;
+        const r = wcagHex(d.ink, seen);
         if (!(Math.abs(parseFloat(d.badge) - Math.floor(r * 100) / 100) <= 0.011)) return [`${inkRole} on ${fillRole} prints ${d.badge}, the drawn ${d.ink} on ${d.fill} measures ${r.toFixed(3)}:1`];
         // #2121: and its mark is the verdict of that measured ratio against the text's minimum, typed here (ON_FILL_MIN).
         const wantMark = r + 1e-9 < ON_FILL_MIN(mode, inkRole) ? 'x' : 'check';
@@ -21859,8 +21869,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       // #4992 S4 (B12): the run ended with the drawer shut, so the name says its result is not seen yet, in place of a count;
       // the Apply theme result planted above lands on a row of its own in History (the run's steps here are the update's
       // alone), a new result there.
-      ok(ran.length >= 1 && ran.every((m) => canon(m.input) === canon(HAIRLINE)) && dropped.text === null && dropped.name === 'Updates, the update finished, not seen yet, new result',
-        `${where}: Q810 A: the badge drops after a run: the panel asks for the count after the run's verdicts, and the answer (the brand applied, the sets written) leaves no badge, the name "Updates, the update finished, not seen yet, new result" as the name (${ran.length} asked; ${JSON.stringify(dropped)})`);
+      ok(ran.length >= 1 && ran.every((m) => canon(m.input) === canon(HAIRLINE)) && dropped.text === null && dropped.name === 'Updates Done, the update finished, not seen yet, new result',
+        `${where}: Q810 A: the badge drops after a run: the panel asks for the count after the run's verdicts, and the answer (the brand applied, the sets written) leaves no badge, the name "Updates Done, the update finished, not seen yet, new result" as the name (${ran.length} asked; ${JSON.stringify(dropped)})`);
       // #3421 (Q39 A): A SET ONLY THEME BLOCKS RIDES THE RUN. The check reads Select blocked only by variables Theme writes
       // (`themeBlocked`), so with Theme ticked the update step takes it, checks it again after Theme, and posts under the
       // new check's hash: the set's own hash moved, because Theme wrote what it binds (`recheckHolds`). What is read is
@@ -29126,6 +29136,41 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #5872: at 380 an agent's run that ended "With problems" printed its Agent tag and time over its own name, the text
+// column squeezed to 9px. The boxes are the drawn text's, by a Range: the name's element box stayed clear of the tag while
+// its words ran under it. EXPECTED, typed here: no shared pixel, a text column of 120px or more, the word and chevron
+// level with the name, the tag and time under it. MUTATION: the narrow rules for `.p3-hist-row` dropped from `chrome.css`
+// → the arm below, by name, in both themes.
+for (const theme of ['light', 'dark']) {
+  const where = `#5872 figma ${theme} 380`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
+  try {
+    await postMsg(page, { ...S5_KEPT, runs: S5_KEPT.runs.map((r) => (r.op === 'update' ? { ...r, agent: true } : r)) });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const g = await page.evaluate(() => {
+      const row = document.querySelector('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]');
+      const text = (sel) => { const n = row.querySelector(sel); if (!n?.checkVisibility()) return null; const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+      const name = text('[data-p3="history-run-name"]'), tag = text('.p3-op-agent'), when = text('[data-p3="history-run-when"]'), word = text('[data-p3="history-run-word"]');
+      const chev = row.querySelector('.p3-hist-chev').getBoundingClientRect(), col = row.querySelector('.p3-hist-text').getBoundingClientRect(), box = row.getBoundingClientRect();
+      const meet = (a, c) => (!a || !c ? null : Math.max(0, Math.min(a.r, c.r) - Math.max(a.l, c.l)) * Math.max(0, Math.min(a.b, c.b) - Math.max(a.t, c.t)));
+      const mid = (a) => (a.t + a.b) / 2;
+      return { overlap: [meet(name, tag), meet(name, when)], column: Math.round(col.width),
+        first: [word && Math.round(mid(word) - mid(name)), Math.round((chev.top + chev.bottom) / 2 - mid(name))],
+        below: !!tag && !!when && tag.t >= name.b && when.t >= name.b, inside: chev.right <= box.right + 0.5 };
+    });
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5872-history-${theme}-380.png`) });
+    ok(JSON.stringify(g.overlap) === '[0,0]' && g.column >= 120,
+      `${where}: an agent's "With problems" run prints neither its Agent tag nor its time over its name, and its text column is at least 120px (${JSON.stringify(g)})`);
+    ok(g.below && g.inside && Math.abs(g.first[0]) <= 4 && Math.abs(g.first[1]) <= 4,
+      `${where}: the word and chevron stay on the name's line, the Agent tag and time below the name (${JSON.stringify(g)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // A run this session: the drawer hands its rows to History as it ends, the row it held and the set it can't update among
 // them, and the file keeps them with the run (`history-keep`).
 const S5_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'popover'], setUp: true, queued: [],
@@ -29526,6 +29571,63 @@ for (const theme of ['light', 'dark']) {
 // `4992-S2 … Button runs …`; `setBusy` back on the button (#5866) → `4992-S2 … #5866: mid-run the
 // top bar's button …`; Stop's focus lost (`disabled` for `aria-disabled` while stopping) → `4992-S2 … Stop by
 // keyboard …`; the build's count given the head's rows → `4992-S2 … Badge runs in the sets step …`.
+if (runs('5866')) {
+console.log(`\n#5866 — the busy spinner draws a ring behind its arc\n${'='.repeat(78)}`);
+// The owner saw each spinner as a small curved stroke: only the arc's side of the circle was drawn. EXPECTED, typed
+// here: on the arc's side the ink of the words beside it, opaque; on the other three sides that same ink at 22%. The
+// ink is read off the words, never off the spinner's own rule or a token. ACTUAL: the ring's four computed border
+// colors. The controls are Documentation's Draw specs, busy while its draw is out (the bar's Updates button holds no
+// spinner), and the mark beside the Agent switch. No shipped primary button holds a spinner at rest, so the primary case
+// puts the primary class on the busy button.
+// MUTATION: the three sides back to `transparent` in `.p3-spin::before` (`chrome.css`) → the two plain arms, by name,
+// on both themes; `border-color` dropped from `.p3-btn-primary .p3-spin::before` → the primary arm, by name.
+const RING_ALPHA = 0.22;
+const rgbaOf = (c) => {
+  const m = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/.exec(c ?? '');
+  if (m) return [...m.slice(1, 4).map((v) => Math.round(v * 255)), m[4] === undefined ? 1 : Number(m[4])];
+  const r = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(c ?? '');
+  return r ? [...r.slice(1, 4).map(Number), r[4] === undefined ? 1 : Number(r[4])] : null;
+};
+/** The ring of the spinner in `box`, and the ink of the words in `box`. */
+const ringRead = (page, box) => page.evaluate((sel) => {
+  const el = document.querySelector(sel);
+  const spin = el?.querySelector('.p3-spin');
+  if (!spin || !spin.checkVisibility()) return null;
+  const a = getComputedStyle(spin, '::before');
+  return { sides: [a.borderTopColor, a.borderRightColor, a.borderBottomColor, a.borderLeftColor], width: parseFloat(a.borderTopWidth),
+    ink: getComputedStyle(spin.parentElement).color };
+}, box);
+const BUTTON_WORDS = '[data-p3="docs-specs-draw"] [data-p3="label-busy"]';
+const MARK = '[data-p3="agent-busy"]';
+for (const theme of ['light', 'dark']) {
+  const where = `#5866 figma ${theme}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+  try {
+    await drawSpecs(page);
+    await postMsg(page, { type: 'agent-link-state', state: { v: 1, on: true, since: '2026-10-01T09:00:00.000Z', engineVersion: 'x', build: 'x', pollMs: 1000, transports: { mailbox: true, bridge: false }, lastCommand: null, inboxError: null } });
+    await postMsg(page, { type: 'agent-started', id: 'r1', cmd: 'update-components', busy: true });
+    await settle(page);
+    const arm = (name, r) => {
+      const ink = rgbaOf(r?.ink);
+      const sides = (r?.sides ?? []).map(rgbaOf);
+      const same = (c) => !!c && !!ink && [0, 1, 2].every((i) => Math.abs(c[i] - ink[i]) <= 1);
+      ok(!!r && r.width > 0 && sides.length === 4 && same(sides[0]) && sides[0][3] === 1
+        && sides.slice(1).every((c) => same(c) && Math.abs(c[3] - RING_ALPHA) < 0.01),
+        `${where}: ${name}: the spinner draws all four sides, the arc in the words' ink and the other three at 22% of it (${JSON.stringify(r)})`);
+      return ink;
+    };
+    const plain = arm('a plain button', await ringRead(page, BUTTON_WORDS));
+    arm("the agent's mark beside the switch", await ringRead(page, MARK));
+    await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]').classList.add('p3-btn-primary'));
+    await settle(page);
+    const primary = arm('a primary button', await ringRead(page, BUTTON_WORDS));
+    ok(!!plain && !!primary && plain.join() !== primary.join(), `${where}: premise: the primary button's ink is not the plain one's (${JSON.stringify([plain, primary])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5866
 if (runs('4992-S2')) {
 console.log(`\n#4992 S2 — the run, inline on each row of the Updates drawer\n${'='.repeat(78)}`);
 const S2_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['badge'],
@@ -29658,6 +29760,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: `setBusy` back on the button → this arm, by name.
     ok(t0.busy === 'true' && t0.ariaBusy === null && t0.btn === 'Updates 2' && t0.btnName === 'Updates, updating, 1 of 3 done',
       `${where}: #5866: mid-run the top bar's button still reads "Updates 2" and is not busy; its name says "Updates, updating, 1 of 3 done" (${JSON.stringify([t0.busy, t0.ariaBusy, t0.btn, t0.btnName])})`);
+    // The host recounts after each step's result, so its answer lands mid-run, lower than the count the run began with.
+    await postMsg(page, { type: 'file-due', seq: 1e6 + 1, present: S2_FILE.present, theme: true, due: {}, queued: [] });
+    await settle(page);
+    const d0 = await runRead(page);
+    // MUTATION: the button's count not held while a run goes (`!drawn || jobOf(r) === null` → `true`) → this arm, by name.
+    ok(d0.btn === 'Updates 2' && d0.btnW === t0.btnW, `${where}: #5866: a recount that lands mid-run with a lower count leaves the button at "Updates 2" (${JSON.stringify([d0.btn, d0.btnW, t0.btnW])})`);
     step = 'focus stays on the page';
     // #5198 slice 1: the drawer is modal and the page under it inert, so the page holds focus only once the drawer is
     // closed; a reading from the run then repaints the button without taking focus from the page.
@@ -31083,8 +31191,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(ran.filter((x) => x.startsWith('keep:'))) === '["keep:update:ok"]',
       `${where}: #5176 the finished Update file run is sent to be kept in the file, once, its steps under it (${JSON.stringify(ran.filter((x) => x.startsWith('keep:')))})`);
     // MUTATION: a receipt counted as seen from the start (`seen: true` in `receiptOf`) → this arm, by name.
-    ok(!u0.open && JSON.stringify(u0.unseen) === '["Done","check"]' && u0.idle === 'Updates Done' && u0.btnName === 'Updates, the update finished, not seen yet',
-      `${where}: B12: the run ended while the drawer was closed, so the button says so, "Updates Done" with the check, named "Updates, the update finished, not seen yet" (${JSON.stringify([u0.open, u0.unseen, u0.idle, u0.btnName])})`);
+    ok(!u0.open && JSON.stringify(u0.unseen) === '["Done","check"]' && u0.idle === 'Updates Done' && u0.btnName === 'Updates Done, the update finished, not seen yet',
+      `${where}: B12: the run ended while the drawer was closed, so the button says so, "Updates Done" with the check, named "Updates Done, the update finished, not seen yet" (${JSON.stringify([u0.open, u0.unseen, u0.idle, u0.btnName])})`);
     step = 'the agent link in the name';
     const switchName = () => page.evaluate(() => document.querySelector('[data-p3="top-bar"] [data-p3="agent-toggle"]')?.getAttribute('aria-label') ?? null);
     await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
@@ -31097,9 +31205,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const sw1 = await switchName();
     // MUTATIONS: "agent link on" back on the Updates button's name (`historyWords` leading with it while the link is on)
     // → this arm, by name; the switch's name kept at "Agent link" while on (`agentSwitchName` dropped) → this arm, by name.
-    ok(l0.btnName === 'Updates, the update finished, not seen yet' && l1.btnName === 'Updates, the update finished, not seen yet'
+    ok(l0.btnName === 'Updates Done, the update finished, not seen yet' && l1.btnName === 'Updates Done, the update finished, not seen yet'
       && sw0 === 'Agent link, agent link on' && sw1 === 'Agent link',
-      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent switch is named "Agent link, agent link on" and off "Agent link"; the button that opens History is named "Updates, the update finished, not seen yet" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
+      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent switch is named "Agent link, agent link on" and off "Agent link"; the button that opens History is named "Updates Done, the update finished, not seen yet" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
     step = 'the receipt';
     await page.locator('[data-p3="update-file"]').focus();
     await page.keyboard.press('Enter');
@@ -31226,8 +31334,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await settle(page);
     const e1 = await s4Read(page);
     // MUTATION: a close drops an unseen receipt (`if (receipt?.seen) receipt = null` → `receipt = null`) → this arm, by name.
-    ok(!e1.open && JSON.stringify(e1.unseen) === '["Done","check"]' && e1.idle === 'Updates Done' && e1.btnName === 'Updates, the update finished, not seen yet',
-      `${where}: owner call 3: closed before its receipt was seen, the button still reads "Updates Done" with the check, named "Updates, the update finished, not seen yet" (${JSON.stringify([e1.open, e1.unseen, e1.idle, e1.btnName])})`);
+    ok(!e1.open && JSON.stringify(e1.unseen) === '["Done","check"]' && e1.idle === 'Updates Done' && e1.btnName === 'Updates Done, the update finished, not seen yet',
+      `${where}: owner call 3: closed before its receipt was seen, the button still reads "Updates Done" with the check, named "Updates Done, the update finished, not seen yet" (${JSON.stringify([e1.open, e1.unseen, e1.idle, e1.btnName])})`);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await settle(page);
@@ -31574,12 +31682,13 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 // #5866 (owner decisions, 2026-12-22): THE UPDATES BUTTON SAYS WHAT WAITS, AND NOTHING ELSE. In the plugin, light and dark:
 //   · its count is centered in its circle by what it DRAWS: the digits' pixels against the circle's, in a screenshot at
 //     device scale 2, at one digit and at two, at 1280 and at 380. A number can sit high in a box whose own line is centered;
-//   · an agent's run changes nothing it draws (a person's: section 10 and 4992-S2);
-//   · an agent's failure says "Failed" with its glyph in the count's place, legible on the button's fill;
+//   · an agent's run changes nothing it draws (a person's: section 10 and 4992-S2), nor does a recount or a result that
+//     lands before the run ends, an agent's or a person's;
+//   · an agent's failure says "Failed" with its glyph in the count's place and in the count's solid pill, legible on it;
 //   · the clean read-back the plugin makes at every opening is no run: the count stays;
-//   · in forced colors, where the circle's fill goes, the circle keeps an edge.
+//   · in forced colors, where the fill goes, the circle and the result's pill keep an edge.
 // EXPECTED is typed here. ACTUAL is the screenshot's pixels and the drawn DOM, never `chrome.css`.
-if (runs('5866')) {
+if (runs('5866-button')) {
 console.log(`\n#5866 — the Updates button\n${'='.repeat(78)}`);
 /** Where the digits' ink sits in the circle, in device pixels: the circle's own space over and under it, and on each side. The
  *  circle's box is read from the layout and its pixels from a screenshot; only pixels 1.5 device px inside its round edge are
@@ -31657,7 +31766,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       `${where}: an agent's run changes nothing the button draws, in its markup or in any computed style; only its name says it runs (${JSON.stringify([a0, changed.slice(0, 6)])})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-run-${theme}-${w}.png`) });
     step = "an agent's failure";
+    await postMsg(page, u66File(3));
     await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ update failed', summary: 'the file refused the write', lines: ['the file refused the write'] });
+    await settle(page);
+    const e0 = await page.evaluate(UPD_BUTTON);
+    // MUTATION: what the button draws not held while a run goes (`!drawn || jobOf(r) === null` → `true`) → this arm, by name.
+    ok(!!e0?.going && e0.text === 'Updates 11', `${where}: a lower count and the run's own result, landing before an agent's run ends, change nothing on the button (${JSON.stringify(e0)})`);
     await postMsg(page, { type: 'agent-finished', id: 'u1', cmd: 'update-file' });
     await railGone(page);
     await settle(page);
@@ -31666,24 +31780,55 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     // MUTATION: the agent's unseen result dropped (`worseOf(unseenRun, hs.word)` → `unseenRun`) → this arm, by name.
     ok(f0?.text === 'Updates Failed' && mark === 'error' && /a new failure/.test(f0.name ?? ''),
       `${where}: an agent's failed run says "Failed" with the failure glyph in the count's place, and in the name (${JSON.stringify([f0, mark])})`);
+    ok((f0?.name ?? '').startsWith('Updates Failed'), `${where}: the button's name opens with the words it shows, "Updates Failed" (${JSON.stringify(f0?.name)})`);
+    const pill = await page.evaluate(() => {
+      const b = document.querySelector('[data-p3="update-file"]'), r = b?.querySelector('[data-p3="update-unseen"]'), g = r?.querySelector('svg');
+      if (!g) return null;
+      const cs = getComputedStyle(r), bs = getComputedStyle(b), box = r.getBoundingClientRect();
+      return { fill: cs.backgroundColor, ink: cs.color, btn: [bs.backgroundColor, bs.color], h: box.height, round: parseFloat(cs.borderTopLeftRadius) >= box.height / 2, mark: getComputedStyle(g).color };
+    });
+    // MUTATION: the pill's fill dropped from `.p3-upd-result` → this arm, by name.
+    ok(!!pill && pill.fill === pill.btn[1] && pill.ink === pill.btn[0] && pill.fill !== pill.ink && pill.h === 18 && pill.round,
+      `${where}: "Failed" stands in the count's solid pill: filled in the button's text color, its word in the button's fill, 18px tall (${JSON.stringify(pill)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-failed-${theme}-${w}.png`) });
     check(await measure(page, `${where} / failed`, 'figma', w), `${where} / failed`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-file"]'] });
     if (w === 1280) {
       step = 'forced colors';
+      const EDGE = (hook) => { const c = document.querySelector(`[data-p3="${hook}"]`), cs = c && getComputedStyle(c); return cs && { drawn: c.checkVisibility(), edge: cs.borderTopWidth, style: cs.borderTopStyle, line: cs.borderTopColor, fill: cs.backgroundColor }; };
+      const edged = (x) => !!x && x.drawn && x.edge === '1px' && x.style === 'solid' && x.line !== x.fill;
+      await page.emulateMedia({ forcedColors: 'active' });
+      const fr = await page.evaluate(EDGE, 'update-unseen');
+      // MUTATION: the pill dropped from the forced-colors rule → this arm, by name.
+      ok(edged(fr), `${where}: in forced colors the result's pill keeps an edge (${JSON.stringify(fr)})`);
+      await page.emulateMedia({ forcedColors: 'none' });
       await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
       await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
       await settle(page);
       await page.emulateMedia({ forcedColors: 'active' });
-      const fc = await page.evaluate(() => { const c = document.querySelector('[data-p3="update-badge"]'), cs = c && getComputedStyle(c); return cs && { drawn: c.checkVisibility(), edge: cs.borderTopWidth, style: cs.borderTopStyle, line: cs.borderTopColor, fill: cs.backgroundColor }; });
+      const fc = await page.evaluate(EDGE, 'update-badge');
       // MUTATION: the badge's forced-colors edge dropped → this arm, by name.
-      ok(!!fc && fc.drawn && fc.edge === '1px' && fc.style === 'solid' && fc.line !== fc.fill, `${where}: in forced colors the count's circle keeps an edge (${JSON.stringify(fc)})`);
+      ok(edged(fc), `${where}: in forced colors the count's circle keeps an edge (${JSON.stringify(fc)})`);
+      await page.emulateMedia({ forcedColors: 'none' });
+      step = "a person's draw";
+      await updatesClosed(page);
+      const b0 = await count(11);
+      await drawSpecs(page);
+      await postMsg(page, u66File(3));
+      await settle(page);
+      const b1 = await page.evaluate(UPD_BUTTON);
+      await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 2 spec panels', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
+      await railGone(page);
+      await settle(page);
+      const b2 = await page.evaluate(UPD_BUTTON);
+      // MUTATION: the hold for Update file's run and an agent's alone (`jobOf(r) === null` → `!(r.run || ag)`) → this arm, by name.
+      ok(b0?.text === 'Updates 11' && b1?.text === 'Updates 11' && b2?.text === 'Updates Done', `${where}: a recount during a person's Draw specs waits for its end: "Updates 11" throughout, then "Updates Done" (${JSON.stringify([b0, b1, b2])})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-} // 5866
+} // 5866-button
 // #5823 (owner decision, 2026-12-22): THE RAIL SHOWS FOR ANY RUN WHILE THE DRAWER IS CLOSED, an agent's or a person's, and goes
 // with it. Held in the plugin at 1280 in both themes and at 380:
 //   · an agent's update that starts with the drawer closed brings the rail after a wait, never the drawer; focus stays put;

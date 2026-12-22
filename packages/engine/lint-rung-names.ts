@@ -122,6 +122,9 @@
  * expected rung is derived from the RULE (`RUNG_ORDER` minus one from `md`), never from the button's own
  * binding, so the two sides of the comparison stay independent.
  *
+ * Since #4017 (owner decision 3 of 2026-12-22) Button's own icons are 16 / 18 / 20, typed per size in px in
+ * `ICON_PX_LADDERS`. The offset above still holds for the defs left in `ICON_OFFSET_DEFS`.
+ *
  * And it is the rule that DISSOLVES the value-change objection instead of arguing with it. The choice
  * on `icon` looked like "preserve the brief's VALUE (20, so default `sm`) or preserve the brief's
  * POSITION (mid, so default `md` = 24)". Position wins, and the composition evidence is what decides
@@ -227,10 +230,8 @@ const DEFAULT_RUNG = 'md';
  * or that stops binding the named family at its default, fails as stale (docs/34).
  */
 const ICON_OFFSET_DEFS: Record<string, string> = {
-  button: 'icon.size.*',
-  'button-destructive': 'icon.size.*',
-  'button-neutral': 'icon.size.*',
-  // ToggleButton (#4112, owner OD-T1 A): Button's sizes, so Button's one-rung icon offset (#1350).
+  // ToggleButton (#4112, owner OD-T1 A): the one-rung icon offset Button had (#1350). Button itself left this list for
+  // `ICON_PX_LADDERS` (#4017). The other label-and-icon controls here follow it in a later PR (owner Q-FG3 A, 2026-12-22).
   'toggle-button': 'icon.size.*',
   // The Accordion's glyph, one rung below its control (owner QA of the live build, 2026-10-12, #2417): 16/20/24, so
   // its medium default is `sm`, as Button's is.
@@ -263,6 +264,18 @@ const ICON_OFFSET_DEFS: Record<string, string> = {
  * own binding — so the gate stays independent of the subject it checks (docs/34). Today this is `sm`.
  */
 const OFFSET_DEFAULT_RUNG = RUNG_ORDER[RUNG_ORDER.indexOf(DEFAULT_RUNG) - 1];
+
+/**
+ * THE OWNER-TYPED ICON LADDERS (#4017, owner decision 3 of 2026-12-22): a button's icons are 16 / 18 / 20px, the same as
+ * a field's. No offset from `md` says that, so each size is typed here in px and compared with the px the brand's tree
+ * emits at the bound token. Every size is held, not only the default: putting back 20 at medium or 24 at large each fails
+ * by name. Arm 3 leaves these families to this check. Both directions: a listed def must exist and bind the key.
+ */
+const ICON_PX_LADDERS: Record<string, Record<string, number>> = {
+  button: { small: 16, medium: 18, large: 20 },
+  'button-destructive': { small: 16, medium: 18, large: 20 },
+  'button-neutral': { small: 16, medium: 18, large: 20 },
+};
 
 /** Two rungs below `md` — `field-label`'s small label since #2266 (12px, `body.xs`), by the same rule-not-binding
  *  derivation as `OFFSET_DEFAULT_RUNG`. Today this is `xs`. */
@@ -741,8 +754,16 @@ const weightsOf = (paths: Set<string>): WeightAvailability => {
   return Object.fromEntries(Object.entries(out).map(([g, r]) => [g, WEIGHT_ROLE_ORDER.filter((x) => r.has(x))])) as WeightAvailability;
 };
 const trees = brands.map((b) => {
-  const paths = tierPaths(JSON.parse(readFileSync(join(OUT, `${b}.tokens.json`), 'utf8')) as Record<string, unknown>);
-  return { brand: b, paths, weights: weightsOf(paths) };
+  const tree = JSON.parse(readFileSync(join(OUT, `${b}.tokens.json`), 'utf8')) as Record<string, unknown>;
+  const paths = tierPaths(tree);
+  // An `icon.size.*` ref → the px its emitted alias lands on: the dimension primitive's own `$value`.
+  const valueAt = (path: string): unknown => (path.split('.').reduce<unknown>((n, seg) => (n as Record<string, unknown> | undefined)?.[seg], tree) as { $value?: unknown } | undefined)?.$value;
+  const root = Object.keys(tree).find((k) => !k.startsWith('$'))!;
+  const pxOf = (ref: string): number => {
+    const v = String(valueAt(`${root}.${ref}`));
+    return parseFloat(String(v.startsWith('{') ? valueAt(v.slice(1, -1)) : v));
+  };
+  return { brand: b, paths, pxOf, weights: weightsOf(paths) };
 });
 
 for (const def of componentDefs) {
@@ -940,6 +961,7 @@ for (const def of componentDefs) {
     else if (!defaultFamilies.size)
       failures.push(`${def.id}: size defaults to '${dflt}' and no binding reaches it, so the default rung cannot be checked.`);
     for (const [family, rungs] of defaultFamilies) {
+      if (def.id in ICON_PX_LADDERS && family === 'icon.size.*') continue; // held at every size, in px, below
       const want = expectedDefaultRung(def.id, family);
       const wrong = [...rungs].filter((r) => r !== want);
       if (!wrong.length) continue;
@@ -1025,6 +1047,20 @@ for (const [id, family] of Object.entries(ICON_OFFSET_DEFS)) {
   const seen = defaultFamiliesByDef.get(id);
   if (!seen || !seen.has(family))
     failures.push(`STALE ADMISSION: ICON_OFFSET_DEFS sanctions '${id}' offsetting family '${family}' at its default, but that family is not bound at the default size '${enumOf(def).default}'. The #1350 offset has nothing to apply to — remove the admission or restore the binding.`);
+}
+
+// #4017: the typed icon ladders, at every size in every brand. The px is read off the emitted tree.
+for (const [id, ladder] of Object.entries(ICON_PX_LADDERS)) {
+  const def = componentDefs.find((d) => d.id === id);
+  if (!def) { failures.push(`STALE ADMISSION: ICON_PX_LADDERS names '${id}', which is not a def any more. Remove it.`); continue; }
+  for (const [size, want] of Object.entries(ladder)) {
+    const ref = def.tokens?.[`size.${size}.icon`];
+    if (ref === undefined) { failures.push(`${id}: ICON_PX_LADDERS types a ${want}px icon at '${size}', but the def binds no 'size.${size}.icon'.`); continue; }
+    for (const { brand, pxOf } of trees)
+      if (pxOf(ref) !== want) failures.push(`${id} (brand '${brand}'): the icon at '${size}' is ${pxOf(ref)}px (${ref}), and the owner set 16 / 18 / 20px at small / medium / large (#4017, 2026-12-22): ${want}px here.`);
+  }
+  const untyped = enumOf(def).values.filter((v) => !(v in ladder));
+  if (untyped.length) failures.push(`${id}: size(s) ${untyped.join(', ')} have no px in ICON_PX_LADDERS. Type the owner's number for each.`);
 }
 
 // The Q297.2 two-rung admission, both directions (docs/34).

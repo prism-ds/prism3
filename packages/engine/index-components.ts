@@ -29,7 +29,7 @@ export type { BrandGlyph, BrandIcons, IconCoverage, IconCoverageEntry } from './
 export type { IconBrief, IconManifestEntry, IconSlotEntry, IconSlotManifest } from './icon-slots';
 export { diffAnatomy, layerPart, fieldCoverage, unclassifiedFields } from './anatomy-readback';
 export type { Divergence, HostNode, ReadPorts } from './anatomy-readback';
-export { componentSpec, specMaterialize } from './component-specs';
+export { componentSpec, partsBuiltHidden, specMaterialize } from './component-specs';
 export type { ComponentSpec, SpecValue } from './component-specs';
 export {
   brandMaterializer, componentDefsFileNames, exportComponentDefs, toSpecsComponents,
