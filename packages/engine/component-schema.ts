@@ -3524,14 +3524,18 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
  * A template naming an axis with NO declared values expands to `[]`, deliberately, and that is the
  * same signal the old `sizes: []` case gave: nothing to expand over, so the caller's "did this
  * resolve" check fails rather than silently filling the placeholder with the string "undefined".
+ *
+ * `excluded` (#2456) is the def's `excludeCoordinates`: a key is left out when one entry removes EVERY member that would
+ * read it, which is when the key names every axis the entry does. Title crosses ramp and size and has no `label` ×
+ * `x-small` member, so no key is owed there. An entry on an axis the key does not name still leaves members that read it.
  */
-export const expandKey = (key: string, axisValues: Record<string, readonly string[]>): string[] => {
-  let out = [key];
+export const expandKey = (key: string, axisValues: Record<string, readonly string[]>, excluded: readonly Record<string, readonly string[]>[] = []): string[] => {
+  let out: { k: string; at: Record<string, string> }[] = [{ k: key, at: {} }];
   for (const [axis, values] of Object.entries(axisValues)) {
-    if (!out.some((k) => k.includes(`{${axis}}`))) continue;
-    out = out.flatMap((k) => values.map((v) => k.replace(`{${axis}}`, v)));
+    if (!out.some(({ k }) => k.includes(`{${axis}}`))) continue;
+    out = out.flatMap(({ k, at }) => values.map((v) => ({ k: k.replace(`{${axis}}`, v), at: { ...at, [axis]: v } })));
   }
-  return out;
+  return out.filter(({ at }) => !excluded.some((entry) => Object.entries(entry).every(([a, vs]) => vs.includes(at[a] ?? '')))).map(({ k }) => k);
 };
 
 /**
@@ -5190,7 +5194,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     key === p.type || key === p.strokeWidth || (p.strokeEdges && Object.values(p.strokeEdges).includes(key)) ? { ...(def.variants ?? {}), state: statesOf(def) } : (def.variants ?? {});
   for (const [n, p] of Object.entries(parts))
     for (const key of bindingKeys(p))
-      for (const expanded of expandKey(key, keyAxes(p, key)))
+      for (const expanded of expandKey(key, keyAxes(p, key), def.figmaProperties?.excludeCoordinates))
         if (!(expanded in (def.tokens ?? {})))
           e.push(`anatomy part '${n}': binding key '${expanded}'${expanded === key ? '' : ` (from '${key}')`} is not a slot in tokens`);
   // A placeholder naming no declared axis expands to NOTHING and would otherwise reach the loop above

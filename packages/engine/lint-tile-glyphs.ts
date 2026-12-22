@@ -196,7 +196,7 @@ const READINGS: Readonly<Record<string, readonly [drawing: string, why: string]>
   'menu-item': ['menu', 'a part in its host\'s file; the drawing is one action in full ink in a faint menu'],
   'menu-group': ['menu', 'a part in its host\'s file, with no drawing of its own'],
   'scrim': ['veil', 'the owner\'s decision on the Scrim wireframe (#5436, comment 7777647450): a full-bleed fill like Veil\'s, so its drawing is reused'],
-  'title': ['field-label', 'PROVISIONAL, held for the owner (#2456): one line of text over a host, the nearest approved drawing; no drawing of its own'],
+  'title': ['field-label', 'one line of text over a host; the owner reuses the Field label drawing (#2456, Q-TR11 A)'],
 };
 const DRAWS: Readonly<Record<string, string>> = { ...Object.fromEntries(SAME.map((id) => [id, id])), ...Object.fromEntries(Object.entries(READINGS).map(([id, [d]]) => [id, d])) };
 

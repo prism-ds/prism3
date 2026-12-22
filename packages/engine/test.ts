@@ -81,6 +81,7 @@ import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
 import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
 import { renderMarkdown } from './emit-component-docs';
+import { titleRow } from './title-row';
 import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, EDGE_ADDS_NO_SIZE, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
@@ -45935,6 +45936,123 @@ arm: {
   const announce = def.anatomy?.codeOnly.find((c) => c.class === 'announcement')?.description ?? '';
   ok(def.tokens['motion.pulse'] === 'motion.duration.sweep' && /never speaks/.test(announce) && /aria-busy/.test(def.accessibility.aria) && /aria-hidden="true"/.test(def.accessibility.aria) && !def.props.some((p) => p.name === 'label'),
     `#4109 skeleton (OD-S3 A, OD-S7 A): the pulse runs on motion.duration.sweep, every shape is aria-hidden, the region owns aria-busy and the status, and there is no label prop`);
+}
+
+// ------------------------------------------------------------------- #2456: Title and the title row
+// Each owner decision (Q-TR1 to Q-TR11, 2026-12-21 and 2026-12-22) held against literals typed here: the members, the text
+// style each binds, and the line each stands on. ACTUAL is the def and its projected plans, and the styles are looked up in
+// what each example brand emits, so neither side is read off the other.
+// MUTATIONS, each failing by name: the `label` × `x-small` exclusion dropped → `title/members`; `excluded` no longer passed to
+// `expandKey` → `title/validator`; a listed category resolved against the other's weights → `title/draws`; `every` to `some` in
+// `applyWeightIntent`'s collapse → `title/one body weight`; the root's `sizing.y` to fixed → `title/height`; `firstLine`
+// off the helper's row → `title/row`.
+arm: {
+  const def = componentDefs.find((d) => d.id === 'title')!;
+  type PN = AnatomyPlan['root'];
+  const RAMPS = { label: ['medium', 'small', 'large'], body: ['medium', 'x-small', 'small', 'large'] } as const;
+  const STEP: Record<string, string> = { 'x-small': 'xs', small: 'sm', medium: 'md', large: 'lg' };
+  const NAMES = Object.entries(RAMPS).flatMap(([ramp, sizes]) => sizes.flatMap((size) => ['regular', 'bold'].flatMap((weight) => ['default', 'inverse'].map((surface) => `ramp=${ramp}, weight=${weight}, surface=${surface}, size=${size}`)))).sort();
+  const set = figmaAnatomySet(def, {});
+  const got = set.map(planComponentName);
+  ok(NAMES.length === 28 && JSON.stringify([...got].sort()) === JSON.stringify(NAMES) && got[0] === 'ramp=label, weight=regular, surface=default, size=medium' && figmaVariantCount(def) === 28,
+    `#2456 title/members: 28 members, both ramps at every size but label at x-small, both weights, both surfaces, label medium regular first (${got.length}; first ${got[0]}; extra ${got.filter((n) => !NAMES.includes(n)).slice(0, 2).join(' | ') || 'none'})`);
+  ok(!def.props.some((p) => p.name === 'as') && def.states.length === 0 && def.tileGlyph === componentDefs.find((d) => d.id === 'field-label')!.tileGlyph,
+    '#2456 title/decisions: no `as` prop (Q-TR9 A), no states, and Field label\'s drawing (Q-TR11 A)');
+
+  // THE VALIDATOR AND THE EXCLUSION. A key names every axis of the entry, so no member reads it: none is owed. Without the
+  // entry both are; and an entry that also names an axis the key does not still leaves a member that reads the key.
+  const missing = (excludeCoordinates: Record<string, string[]>[] | undefined): string[] =>
+    validateComponentDef({ ...def, figmaProperties: { ...def.figmaProperties!, excludeCoordinates } } as ComponentDef).errors.filter((e) => /is not a slot in tokens/.test(e));
+  const OWED = ['size.x-small.label.regular.text', 'size.x-small.label.bold.text'];
+  const names = (errs: string[]) => errs.length === 2 && OWED.every((k) => errs.some((e) => e.includes(`'${k}'`)));
+  const clean = validateComponentDef(def).errors;
+  ok(clean.length === 0 && names(missing(undefined)) && names(missing([{ ramp: ['label'], size: ['x-small'], surface: ['inverse'] }])),
+    `#2456 title/validator: a binding key no member reads is not owed, and one a member still reads is, by name (${clean[0] ?? 'clean'}; no entry ${missing(undefined).length}; a partial entry ${missing([{ ramp: ['label'], size: ['x-small'], surface: ['inverse'] }]).length})`);
+
+  // EVERY MEMBER DRAWS A STYLE THE BRAND SHIPS, in every example brand. `bold` is the heaviest the brand has for the ramp:
+  // ref-legacy-redesign's body stops at `emphasis`. The styles are the brand's own emitted composites.
+  const md = (f: string) => exampleTheme(f, () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, `./examples/${f}.design.md`), 'utf8')).input));
+  const brands = loadedRows([
+    ['prism3', md('prism3')], ['aurora', md('aurora')], ['harbor', md('harbor')], ['ref-legacy-redesign', md('ref-legacy-redesign')], ['ref-legacy', refLegacyTheme()],
+    ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
+  ] as [string, Theme | undefined][]) as [string, Theme][];
+  if (brands.length < 6) break arm;
+  const BODY_BOLD: Record<string, string> = { 'ref-legacy-redesign': 'emphasis' };
+  const textOf = (p: AnatomyPlan): PN => p.root.children[0]!;
+  const styleOff = (plans: AnatomyPlan[], bodyBold: string): string[] => plans.filter((p) => {
+    const c = p.coord as Record<string, string>, size = p.size ?? c.size!;
+    const role = c.weight === 'regular' ? 'default' : c.ramp === 'label' ? 'emphasis' : bodyBold;
+    return p.root.children.length !== 1 || textOf(p).type !== 'TEXT' || textOf(p).textStyle !== `${c.ramp}/${STEP[size]}/${role}`;
+  }).map((p) => `${planComponentName(p)}: ${textOf(p)?.textStyle}`);
+  const drawOff: string[] = [], heightOff: string[] = [], inkOff: string[] = [];
+  let drawn = 0, inks = 0;
+  for (const [id, theme] of brands) {
+    const plans = figmaAnatomySet(applyWeightIntent(def, weightAvailability(theme.typography)), {});
+    const emitted = new Set(theme.typography.composites.map((c) => figmaTextStyleName(`type.${c.path}`)));
+    drawn += plans.length;
+    if (plans.length !== 28) drawOff.push(`${id}: ${plans.length} members`);
+    drawOff.push(...styleOff(plans, BODY_BOLD[id] ?? 'strong').map((x) => `${id} ${x}`), ...plans.filter((p) => !emitted.has(String(textOf(p).textStyle))).map((p) => `${id} ${textOf(p).textStyle} is not emitted`));
+    // THE HEIGHT IS THE TEXT'S (#1758): the frame hugs down the page with no height, minimum or padding, and holds the text
+    // alone, so one line, two lines and 200% text each stand exactly as tall as their lines, and nothing is cut off.
+    const tr = buildTree(theme).tree as any;
+    const type = tr[Object.keys(tr)[0]!].type;
+    for (const p of plans) {
+      const r = p.root, t = textOf(p), c = p.coord as Record<string, string>;
+      const line = parseFloat(String(type[c.ramp!][STEP[p.size ?? c.size!]!]['line-box'].$value));
+      const b = r.bound as Record<string, string | undefined>;
+      const fixed = ['height', 'minHeight', 'paddingTop', 'paddingBottom'].filter((k) => b[k] !== undefined);
+      if (!(line > 0) || r.layoutMode !== 'HORIZONTAL' || r.counterAxisSizingMode !== 'AUTO' || fixed.length || r.placementHeight !== undefined || (r as { clipsContent?: boolean }).clipsContent || (t.bound as Record<string, unknown>).height !== undefined || t.layoutAlign === 'STRETCH')
+        heightOff.push(`${id} ${planComponentName(p)}: line ${line}, ${r.counterAxisSizingMode}, ${fixed.join('+') || 'nothing fixed'}, text ${t.layoutAlign}`);
+    }
+    // THE INK AT 4.5:1 on both surfaces, in every mode (Q-TR6 A: `inverse` binds the inverse ink).
+    for (const m of resolveAllModes(theme)) for (const [ink, ground] of [['text.primary', 'background.primary'], ['inverse.text.primary', 'inverse.background.primary']] as const) {
+      inks++;
+      const r = contrast(hexToRgb(m.roles[ink]!.hex), hexToRgb(m.roles[ground]!.hex));
+      if (r < 4.5) inkOff.push(`${id}/${m.mode} ${ink} ${r.toFixed(2)}`);
+    }
+  }
+  ok(drawn === 28 * 6 && drawOff.length === 0, `#2456 title/draws: every member draws its ramp's style at its size and weight, one the brand ships, in all ${brands.length} example brands (${drawn} drawn; off: ${drawOff.slice(0, 3).join('; ') || 'none'})`);
+  ok(heightOff.length === 0, `#2456 title/height: every member's box hugs its text and holds nothing else down the page, so wrapped or enlarged text grows it and none is cut off (off: ${heightOff.slice(0, 3).join('; ') || 'none'})`);
+  const paintOff = set.filter((p) => JSON.stringify([...new Set(planPaintVars(p.root))]) !== JSON.stringify([(p.coord as Record<string, string>).surface === 'inverse' ? 'color/inverse/text/primary' : 'color/text/primary'])).map(planComponentName);
+  ok(inks > 0 && inkOff.length === 0 && paintOff.length === 0, `#2456 title/ink (Q-TR6 A): the default surface takes text.primary and the inverse one its inverse, each at 4.5:1 or more in every mode (${inks} read; ${[...inkOff, ...paintOff].slice(0, 3).join('; ') || 'none off'})`);
+
+  // ONE BODY WEIGHT. The axis stays, because label still ships two, so a host's fixed coordinate resolves; regular and bold
+  // body then look the same. With one weight in BOTH categories the axis goes.
+  const one = figmaAnatomySet(applyWeightIntent(def, { label: ['default', 'emphasis'], body: ['default'] }), {});
+  const none = figmaAnatomySet(applyWeightIntent(def, { label: ['default'], body: ['default'] }), {});
+  ok(one.length === 28 && styleOff(one, 'default').length === 0 && none.length === 14 && !none.some((p) => /weight=/.test(planComponentName(p))),
+    `#2456 title/one body weight: 28 members stay, body regular and bold sharing one style and label keeping two; one weight in both ramps drops the axis (${one.length}, ${none.length}; off: ${styleOff(one, 'default').slice(0, 2).join('; ') || 'none'})`);
+
+  // THE ROW (Q-TR1 A), over a trial Toast that is never registered: its message becomes a nested Title, body small regular
+  // inverse. No shipped def uses the helper yet.
+  const toast = componentDefs.find((d) => d.id === 'toast')!;
+  const { glyphCell: _g, message: _m, content, ...kept } = toast.anatomy!.parts as Record<string, PartDef>;
+  const { 'glyph-cell': _c, type: _t, ...tokens } = toast.tokens;
+  const { message: _x, ...texts } = toast.figmaProperties!.texts ?? {};
+  const trial = {
+    ...toast, tokens, figmaProperties: { ...toast.figmaProperties!, texts }, composition: { ...toast.composition, composesWith: [...toast.composition.composesWith, 'title'] },
+    anatomy: { ...toast.anatomy!, parts: { ...kept, ...titleRow({
+      row: { name: 'content', grow: true, gap: content!.gap!, sizing: { x: 'hug', y: 'hug' } } as never,
+      glyph: { size: 'glyph-size', children: ['successGlyph'], presentWhen: { intent: ['success'] } },
+      title: { variant: { ramp: 'body', size: 'small', weight: 'regular', surface: 'inverse' }, text: 'Saved' },
+    }) } },
+  } as ComponentDef;
+  const errs = validateComponentDef(trial).errors;
+  const row = errs.length ? undefined : figmaAnatomySet(trial, { swapTarget: 'placeholder' }).find((p) => /intent=success/.test(planComponentName(p)))?.root.children.find((c) => c.name === 'content');
+  const cell = row?.children.find((c) => c.name === 'titleCell'), nested = cell?.children[0];
+  ok(!!row && JSON.stringify(row.children.map((c) => c.name)) === JSON.stringify(['glyphCell', 'titleCell']) && !!row.firstLine && row.counterAxisAlignItems === 'MIN' && cell?.layoutGrow === 1
+    && nested?.nestTarget === 'title' && JSON.stringify(nested.nestVariant) === JSON.stringify({ ramp: 'body', size: 'small', weight: 'regular', surface: 'inverse' }),
+    `#2456 title/row (Q-TR1 A): the helper puts a glyph cell and a cell growing beside it in a top-aligned first-line row, the text a nested Title at the host's coordinate (${errs[0] ?? 'validates'}; ${row?.children.map((c) => c.name).join(', ')}; ${JSON.stringify(nested?.nestVariant)})`);
+  // The heights rule on the row (#1758): nothing in it fixes or floors a height, and no child grows down a hugging column.
+  const downOff: string[] = [];
+  const walk = (n: PN): void => {
+    const b = n.bound as Record<string, unknown>;
+    if (n.name !== 'successGlyph' && (b.height !== undefined || b.minHeight !== undefined)) downOff.push(`${n.name} has a height`);
+    if (n.layoutMode === 'VERTICAL') downOff.push(...n.children.filter((c) => c.layoutGrow === 1).map((c) => `${c.name} grows down ${n.name}`));
+    n.children.forEach(walk);
+  };
+  if (row) walk(row);
+  ok(!!row && downOff.length === 0, `#2456 title/row height: the row and both cells hug their content, and nothing grows down a column (${downOff.join('; ') || 'none'})`);
 }
 
 // ------------------------------------------------------------------- #2428: Code input and its cell
