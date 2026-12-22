@@ -34794,7 +34794,10 @@ arm: {
       // 12 AS OF #5637 — a plan-byte move: the filled and ghost members name the transparent border as a bound paint
       // (`"strokes":"color/border/transparent"`) where they carried the shorter `clearStroke` flag. Re-pinned per the same
       // standing instruction; every chunk stays under budget.
-      ok(ibChunks.length === 12, `anatomy/icon-button: the set packs into 12 chunks (${ibChunks.length})`);
+      //
+      // 11 AS OF #5047 — a shell-byte move: a chunk whose plans set no nested text leaves that write out (`NEST_TEXTS`), and
+      // icon-button's set none. Re-pinned per the same standing instruction; every chunk stays under budget.
+      ok(ibChunks.length === 11, `anatomy/icon-button: the set packs into 11 chunks (${ibChunks.length})`);
       ok(ibChunks.every((c) => c.bytes <= SET_CHUNK_BYTES),
         `anatomy/icon-button: no chunk exceeds the byte budget (${ibChunks.map((c) => c.bytes).join(', ')} vs ${SET_CHUNK_BYTES})`);
       // And the chunks partition the set — no member dropped, none written twice. A packer that lost a
@@ -46464,11 +46467,11 @@ arm: {
   if (row) walk(row);
   ok(!!row && downOff.length === 0, `#2456 title/row height: the row and both cells hug their content, and nothing grows down a column (${downOff.join('; ') || 'none'})`);
 
-  // THE FIELDS TOAST DOES NOT USE, over two more trials that are never registered. BANNER'S SHAPE: a column holding an optional
-  // title over the body, and a close button after it. Its body fills where the shipped one hugs, which the projector
+  // THE FIELDS TOAST DOES NOT USE, over two more trials that are never registered. BANNER'S SHAPE BEFORE #5047: a column holding an optional
+  // title over the body, and a close button after it. Banner's own column is now one level down, in the row that wraps its action. Its body fills where the shipped one hugs, which the projector
   // refuses beside the helper's glyph cell (PR 5's to solve).
   const banner = componentDefs.find((d) => d.id === 'banner')!;
-  const { titleBox: _tb, title: _bt, container, content: column, bodyText, toneGlyph, ...bannerParts } = banner.anatomy!.parts as Record<string, PartDef>;
+  const { titleBox: _tb, title: _bt, container, content: _wrap, textColumn: column, bodyText, toneGlyph, ...bannerParts } = banner.anatomy!.parts as Record<string, PartDef>;
   const { kind: _ck, layout: _cl, children: _cc, ...bar } = container as unknown as Record<string, unknown>;
   const { 'title-type': _tt, 'title-offset': _to, ...bannerTokens } = banner.tokens;
   const { title: _bx, ...bannerTexts } = banner.figmaProperties!.texts ?? {};
