@@ -137,12 +137,12 @@ export const tab: ComponentDef = {
         kind: 'box',
         role: 'target',
         children: ['content', 'indicator', 'focusRing'],
-        layout: { direction: 'column', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'fixed' } },
-        height: 'size.{size}.height',
+        layout: { direction: 'column', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
+        minHeight: 'size.{size}.height',
         // THE BAR'S ROW (#2928): the indicator is pinned across the foot (`foot`), out of the flow, so this bottom inset
         // keeps its 2px clear and the label row sits where it did when the bar took a cell.
         padding: { block: 'pad-y', inlineLabel: 'pad-y', blockEnd: 'indicator-height' },
-        note: 'The tab body: a fixed-height column holding the label row above the underline. It hugs its label and paints nothing itself: no wash at hover or pressed.',
+        note: 'The tab body: a column with a minimum height, holding the label row above the underline. It hugs its label and paints nothing itself: no wash at hover or pressed.',
       },
       content: {
         kind: 'box', mirror: 'reverses',

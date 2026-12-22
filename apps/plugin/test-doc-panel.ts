@@ -3465,6 +3465,7 @@ section('specs/min height — every def that binds a minimum height shows it, la
   const rows = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} row ${part}: min height ${v}`);
   const WANT: Record<string, string[]> = {
     button: marks('root', HEIGHTS), 'button-destructive': marks('root', HEIGHTS), 'button-neutral': marks('root', HEIGHTS), 'toggle-button': marks('root', HEIGHTS),
+    'tab-item': marks('root', HEIGHTS), 'segmented-control-segment': marks('root', HEIGHTS),
     'checkbox-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)], 'radio-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)],
     'switch-row': marks('root', { small: HEIGHTS.small, medium: HEIGHTS.medium }),
     select: marks('control', SHARED), accordion: marks('header', SHARED),

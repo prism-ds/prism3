@@ -640,7 +640,7 @@
     },
     "tab-item": {
       "members": 30,
-      "sha256": "218c34e993c4e9226933cadb0760be5fc5dc564d3e6f60aaf4e8434259cab81f",
+      "sha256": "368aac7a5cf8a97d816b5cee8926a2b4a96c9c042c2f5a28cd73270df20abc2d",
       "properties": [
         "count:BOOLEAN",
         "label:TEXT",
@@ -693,7 +693,7 @@
     },
     "segmented-control-segment": {
       "members": 30,
-      "sha256": "9405347b121b08b1f804ae2e22963b10e1d65bfb803772d1b4027187b41a9f94",
+      "sha256": "1ac44c39ec9710bc0c23c7fed18973eb75670380ccce98e1f433edad06ecd456",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
@@ -701,7 +701,7 @@
     },
     "segmented-control-segment@outline-solid-tint": {
       "members": 30,
-      "sha256": "8359950cf83b491237ee433b7e412200de4b1ca29ddf40eae2def749066e9251",
+      "sha256": "efa8a2fa6b4f20912fbc85e16ed2325cd79dea033e51b8ddf2c88592ea9da643",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"
@@ -709,7 +709,7 @@
     },
     "segmented-control-segment@outline-none": {
       "members": 30,
-      "sha256": "0b73c9b075cf4340c72c3609709aebeb502ace398ccb7dae2d756d61642e8396",
+      "sha256": "f7284ccc19f9bc53cfca13a2db7478ded2050202368d221c2c36815ecd628adb",
       "properties": [
         "label:TEXT",
         "leading icon:BOOLEAN"

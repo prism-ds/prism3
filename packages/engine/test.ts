@@ -21143,6 +21143,74 @@ arm: {
       }
     }
 
+    // (1c) #1758 — THE TAB AND THE SEGMENT, one line at the old height. Both hug above a bound `minHeight`, and a part inside
+    // fills down it (`fillsAxis`: a bound floor bounds its axis). The room one line needs is summed off the plan: each frame's
+    // block padding plus its tallest child (a row) or its children stacked (a column), a text at the brand's emitted line box, a
+    // frame of fixed bound height at that height. FLOOR_PX, the icon px and the count badge's padding are typed here (docs/34).
+    // MUTATIONS: the `minHeight` clause out of `fillsAxis` fails the fill half of both rows; the segment's `inset` at space.100
+    // fails its height half at small.
+    {
+      const FLOOR_PX: Record<string, Record<string, number>> = {
+        compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 },
+      };
+      const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
+      const PX: Record<string, number> = { 'icon/size/xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24, 'border-width/none': 0, 'border-width/thick': 2 };
+      const spacePx = new Map(spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px]));
+      // An unbound side is 0; a bound name this table does not hold is NaN, which fails the row.
+      const pxOf = (v: string | undefined): number => v === undefined ? 0 : PX[v] ?? spacePx.get(v) ?? NaN;
+      type Node = AnatomyPlan['root'];
+      const lineBoxes = BL_BRANDS.map(([bid, t]) => {
+        const tr = buildTree(t).tree as any;
+        const label = tr[Object.keys(tr)[0]!].type.label;
+        return [bid, (style: string | undefined): number => parseFloat(String(label[style?.split('/')[1] ?? '']?.['line-box']?.$value))] as const;
+      });
+      const outOfFlow = (n: Node): boolean => !!(n.footPin || n.absoluteInset || n.absoluteCenter || n.pin);
+      const need = (n: Node, lineBox: (s: string | undefined) => number, isRoot = false): number => {
+        if (n.type === 'TEXT') return lineBox(n.textStyle);
+        // The count badge at medium: a label.sm line plus 2px (space.025) above and below.
+        if (n.nestTarget === 'badge') return lineBox('label/sm/emphasis') + 4;
+        if (!isRoot && n.bound.height !== undefined) return pxOf(n.bound.height);
+        const kids = n.children.filter((c) => !outOfFlow(c)).map((c) => need(c, lineBox));
+        const inner = n.layoutMode === 'VERTICAL' ? kids.reduce((a, b) => a + b, 0) : Math.max(...kids);
+        return pxOf(n.bound.paddingTop) + inner + pxOf(n.bound.paddingBottom);
+      };
+      for (const [id, filler] of [['tab-item', 'content'], ['segmented-control-segment', 'indicator']] as const) {
+        const def = componentDefs.find((d) => d.id === id)!;
+        const bad: string[] = [];
+        let checked = 0;
+        for (const density of ['compact', 'comfortable', 'spacious'] as const)
+          for (const p of figmaAnatomySet(applySpacingDensity(def, density), { swapTarget: 'placeholder' })) {
+            const r = p.root, size = p.size!, at = `${density} ${planComponentName(p)}`;
+            const column = r.layoutMode === 'VERTICAL';
+            if (r.bound.height !== undefined || r.bound.minHeight !== `size/${RUNG[size]}/height` || (column ? r.primaryAxisSizingMode : r.counterAxisSizingMode) !== 'AUTO')
+              bad.push(`${at}: height ${r.bound.height}, minHeight ${r.bound.minHeight}`);
+            const f = r.children.find((c) => c.name === filler);
+            if (!f || (column ? f.layoutGrow !== 1 : f.layoutAlign !== 'STRETCH') || ((f.layoutMode === 'VERTICAL') ? f.primaryAxisSizingMode : f.counterAxisSizingMode) !== 'FIXED')
+              bad.push(`${at}: '${filler}' does not fill the height`);
+            for (const [bid, lineBox] of lineBoxes) {
+              const h = need(r, lineBox, true);
+              checked++;
+              if (!(h <= FLOOR_PX[density]![size]!)) bad.push(`${bid} ${at}: one line needs ${h}px, the floor is ${FLOOR_PX[density]![size]}px`);
+            }
+          }
+        ok(checked > 0 && bad.length === 0,
+          `#1758 one-line height: ${id} hugs above a bound minHeight, '${filler}' fills it, and one line fits under it at every size, brand and density (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+      }
+      // THE RULE ON ITS OWN: a bound floor bounds its own axis and not the other, as the literal `minWidth` does.
+      const synth = (floor: object): ComponentDef => ({ id: 'synthetic-1758', anatomy: { root: 'root', parts: {
+        root: { kind: 'box', layout: { direction: 'row', sizing: { x: 'hug', y: 'hug' } }, children: ['kid'], ...floor },
+        kid: { kind: 'box', layout: { direction: 'row', sizing: { x: 'hug', y: 'hug' } }, grow: true, crossAxisFill: true },
+      } } }) as unknown as ComponentDef;
+      const got = [{}, { minHeight: 'k' }, { minWidthKey: 'k' }].map((f) => (['x', 'y'] as const).filter((ax) => fillsAxis(synth(f), 'kid', ax)).join('') || '-').join(' ');
+      ok(got === '- y x', `#1758 fillsAxis: no floor fills nothing, a bound minHeight fills y only, a minWidthKey fills x only (got '${got}')`);
+      // THE VALIDATOR'S OWN COPY of the rule: Tab.Item's growing `content` is refused by name once the floor goes, and passes with it.
+      const tabDef = componentDefs.find((d) => d.id === 'tab-item')!;
+      const { minHeight: _floor, ...bare } = tabDef.anatomy!.parts.container!;
+      const unfloored = { ...tabDef, anatomy: { ...tabDef.anatomy!, parts: { ...tabDef.anatomy!.parts, container: bare } } } as ComponentDef;
+      const refused = (d: ComponentDef) => validateComponentDef(d).errors.filter((e) => /'content' declares 'grow' but its parent 'container' does not bound/.test(e)).length;
+      ok(refused(tabDef) === 0 && refused(unfloored) === 1, `#1758 validator: a part grows down a hugging column with a bound minHeight, and is refused without it (${refused(tabDef)} and ${refused(unfloored)})`);
+    }
+
     // (2) "Attached to label" IS TODAY'S PLAN plus the floor: every member of every family, with the root's
     // `minWidth` set aside, is byte-identical to the unmaterialized def's — hug root, hugging label.
     {
@@ -23016,7 +23084,7 @@ arm: {
       for (const selection of ['unselected', 'selected']) for (const size of SIZES) for (const state of STATES5) {
         const m = memberOf(selection, size, state);
         const ind = m && findIn(m.root, 'indicator');
-        const got = { cell: m?.root.bound?.height, inset: m?.root.bound?.paddingLeft, cellPaint: Object.keys(m?.root.paints ?? {}).length, fill: ind?.paints?.fills, edge: ind?.paints?.strokes, weight: ind?.bound?.strokeWeight, effect: ind?.effectStyle, radius: ind?.bound?.topLeftRadius };
+        const got = { cell: m?.root.bound?.minHeight, inset: m?.root.bound?.paddingLeft, cellPaint: Object.keys(m?.root.paints ?? {}).length, fill: ind?.paints?.fills, edge: ind?.paints?.strokes, weight: ind?.bound?.strokeWeight, effect: ind?.effectStyle, radius: ind?.bound?.topLeftRadius };
         const want = { cell: `size/${RUNG[size]}/height`, inset: 'space/050', cellPaint: 0, fill: FILL[selection][state], edge: undefined, weight: undefined, effect: undefined, radius: 'radius/sm' };
         if (JSON.stringify(got) !== JSON.stringify(want)) indOff.push(`${selection}/${size}/${state}: ${JSON.stringify(got)} (want ${JSON.stringify(want)})`);
       }

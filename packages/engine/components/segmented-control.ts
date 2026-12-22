@@ -153,8 +153,8 @@ export const segmentedControlSegment: ComponentDef = {
         kind: 'box',
         role: 'target',
         children: ['indicator'],
-        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fill', y: 'fixed' } },
-        height: 'size.{size}.height',
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fill', y: 'hug' } },
+        minHeight: 'size.{size}.height',
         padding: { block: 'inset', inlineLabel: 'inset' },
         // BUILT AT A PLACEMENT WIDTH (#1757) so the indicator has a width to grow across; inside the control each
         // segment grows along the track and takes its equal share instead (Q278.4 A).

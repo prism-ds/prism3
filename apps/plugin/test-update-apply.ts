@@ -9270,6 +9270,50 @@ section('tab lines — a Tab and a Tabs built with filled lines take the strokes
   }
 }
 
+// #1758: Tab.Item and SegmentedControl.Segment moved from a fixed bound height to a bound minimum they hug above. THE FILE
+// is built from today's plans with the root's height put back as it was; the plan it updates to is the engine's own.
+// MUTATION: a def back on `height` fails `bound minimum/<id> premise`.
+section('bound minimum — a tab and a segment built at a fixed height take the minimum in place (#1758)');
+for (const id of ['tab-item', 'segmented-control-segment'] as const) {
+  const next = plansOf(id);
+  const mode = id === 'tab-item' ? 'primaryAxisSizingMode' : 'counterAxisSizingMode';
+  const old = next.map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    const b = q.root.bound as Record<string, string>;
+    b.height = b.minHeight!;
+    delete b.minHeight;
+    (q.root as unknown as Record<string, unknown>)[mode] = 'FIXED';
+    return q;
+  });
+  const w = await world(id, old);
+  const bv = (m: Node) => (m.boundVariables ?? {}) as Record<string, { id: string } | undefined>;
+  const heightVar = new Map(membersOf(w.set()).map((m) => [String(m.name), bv(m).height?.id]));
+  ok(membersOf(w.set()).length === 30 && membersOf(w.set()).every((m) => !!bv(m).height && !bv(m).minHeight && m[mode] === 'FIXED'),
+    `bound minimum/${id} premise: all 30 members of the file bind a fixed height and no minimum`);
+  // A designer's own label on a placed instance: the value the update must keep.
+  const key = Object.keys(w.set().componentPropertyDefinitions as Record<string, unknown>).find((k) => k.split('#')[0] === 'label')!;
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const inst = comps.find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
+  (inst.setProperties as (p: Record<string, string>) => void)({ [key]: 'Typed by hand' });
+  const before = identityOf(w.set());
+  const { pre, res } = await confirm(w, [{ def: id, plans: next }]);
+  const c = pre.sets[0].counts;
+  ok(!pre.sets[0].blockers.length && c.update === 30 && c.add === 0 && c.drop === 0 && pre.sets[0].replacements.length === 0,
+    `bound minimum/${id} dry run: 30 members to update, nothing added, dropped or replaced (${JSON.stringify(c)})`);
+  const after = identityOf(w.set());
+  const moved = [...before.members].flatMap(([name, b]) => [
+    ...(after.members.get(name)?.key === b.key && after.members.get(name)?.id === b.id ? [] : [name]),
+    ...[...b.kids].filter(([path, kid]) => after.members.get(name)?.kids.get(path) !== kid).map(([path]) => `${name}/${path}`)]);
+  ok(applyVerdict(res).ok && after.set.join() === before.set.join() && moved.length === 0,
+    `bound minimum/${id} in place: the set, every member and every child keeps its key and id (${applyVerdict(res).headline}; ${moved.length} moved)`);
+  const wrong = membersOf(w.set()).filter((m) => bv(m).height || !bv(m).minHeight || bv(m).minHeight!.id !== heightVar.get(String(m.name)) || m[mode] !== 'AUTO').map((m) => String(m.name));
+  ok(wrong.length === 0, `bound minimum/${id} written: every member hugs above a minimum bound to the variable its height held, and binds no height (${wrong.length} off: ${wrong.slice(0, 2).join('; ')})`);
+  const label = (inst.componentProperties as Record<string, { value: unknown }>)[key]?.value;
+  ok(label === 'Typed by hand', `bound minimum/${id} override kept: the placed instance keeps the label typed on it (${String(label)})`);
+  const post = (await previewUpdate(w.host, [{ def: id, plans: next }])).sets[0];
+  ok(post.counts.current === 30, `bound minimum/${id} settled: the next dry run reads every member current (${JSON.stringify(post.counts)})`);
+}
+
 void STYLE_FONT; void BASELINE_KEY;
 console.log(`\n${failed ? `❌ ${failed} FAILED` : '✓ all passed'} — ${executed} assertions executed`);
 if (failed) process.exit(1);
