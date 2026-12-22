@@ -347,8 +347,12 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     // comfortable: small 16/12/8, medium 16/12/8, large 24/16/12, with 6/8/8 block padding. The steps live in
     // `button-spacing.ts` (data only, so the studio can read them without importing a def).
     //
-    // `icon` — THE ONE-RUNG OFFSET (#1350, OWNER-DECIDED 2026-09-08). The control rung binds a glyph
-    // artboard ONE RUNG BELOW its own rung: small→xs (16), medium→sm (20), large→md (24). This is
+    // `icon` — 16 / 18 / 20 (#4017, OWNER-DECIDED 2026-12-22), the same icons a field of the same size takes:
+    // small→2xs, medium→xs, large→sm. It replaces #1350's one-rung offset (16 / 20 / 24), whose reasoning below
+    // still says why a button's icon is smaller than an icon button's. The scope is this family alone.
+    // `lint-rung-names.ts` holds all three sizes in typed px (`ICON_PX_LADDERS`) and fails by name on a revert.
+    //
+    // #1350 (2026-09-08), the offset this narrows: the icon sits below the control's own rung, which is
     // deliberately NOT #324's 1:1 identity any more, and the reversal is scoped to the TEXT-BEARING
     // button family (button / -destructive / -neutral) alone. #324/#756 built the identity so that a
     // control's icon matched a standalone `<Icon>` at the same size — a medium button's icon and a
@@ -357,10 +361,6 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     // (the old `lg`) was simply too big. `icon-button` is UNCHANGED — an icon-only control has no
     // label to lean on, so its glyph stays on the 1:1 ladder and still matches a standalone icon.
     // So the composition identity now holds for icon-button and is deliberately offset for buttons.
-    // `lint-rung-names.ts` arm 3 and `test.ts`'s icon-button↔button parity assertion both record this
-    // as a one-rung offset rather than an equality, and still FAIL BY NAME if the button icon drifts
-    // to any rung other than exactly one below `md` (docs/34 — the invariant changed shape, it did not
-    // disappear).
     ...(BUTTON_SPACING_AT['small']),
     'size.small.height': 'size.sm.height',
     // THE CODE-SIDE HIT-TARGET FLOOR, as a spacing step (owner Q141 revised, Q-HT1 A on #3408): the least hit area
@@ -369,7 +369,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     // it, since Figma has no hit areas: it is here so code reads the floor as a token, not a number.
     // `lint-hit-target.ts` holds each size to its own literal px.
     'size.small.hit-target': 'space.300',
-    'size.small.icon': 'icon.size.xs',
+    'size.small.icon': 'icon.size.2xs',
     'size.small.filled.type': 'type.label.sm.emphasis',
     'size.small.outline.type': 'type.label.sm.emphasis',
     // #2324 (owner Q110): a text button's label is underlined at rest and in every state; the underline is fixed.
@@ -377,7 +377,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     ...(BUTTON_SPACING_AT['medium']),
     'size.medium.height': 'size.md.height',
     'size.medium.hit-target': 'space.550',
-    'size.medium.icon': 'icon.size.sm',
+    'size.medium.icon': 'icon.size.xs',
     'size.medium.filled.type': 'type.label.md.emphasis',
     'size.medium.outline.type': 'type.label.md.emphasis',
     // #2324 (owner Q110): a text button's label is underlined at rest and in every state; the underline is fixed.
@@ -385,7 +385,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     ...(BUTTON_SPACING_AT['large']),
     'size.large.height': 'size.lg.height',
     'size.large.hit-target': 'space.550',
-    'size.large.icon': 'icon.size.md',
+    'size.large.icon': 'icon.size.sm',
     // RESOLVED #1260 (owner target 2026-09-17): a large button's label is 18px at emphasis (600),
     // bound to the `type.label.lg` rung MINTED for it — the body-lg SIZE (18) at the label tier's own
     // WEIGHT (emphasis/600). Before this, there was no `lg` rung so `large` reused `md` and a large
@@ -506,7 +506,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
       spinner: {
         kind: 'overlay',
         // THE SPINNER COMPONENT (#1670), swapped in at the member on the slot's own icon rung (a medium
-        // button's `icon.size.sm` → `spinner/small`). Before `spinner` existed the overlay took the caller's
+        // button's `icon.size.xs` → `spinner/x-small`). Before `spinner` existed the overlay took the caller's
         // icon placeholder, so a pending member showed a placeholder glyph where the spinner belongs.
         nests: 'spinner',
         nesting: { kind: 'swap' },
@@ -810,7 +810,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
       'Place the icons the way the brand\'s `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered',
       'Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button',
       'Give every size a minimum width of its height × the brand\'s `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button',
-      'On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size\'s label style and icon size (`type.label.sm.emphasis`, `icon.size.xs`) at the medium height and padding; small and large buttons keep their own',
+      'On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size\'s label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own',
       // #1752 — the fourth setting. Same shape as the line above: the setting, its option label, what it binds.
       'On a brand whose `buttonLabelWeight` is `default` (Default), set every size\'s label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`',
       // #2324 (owner Q110) — the text appearance's underline, fixed, and the fifth setting. DRAFT words, for the owner.

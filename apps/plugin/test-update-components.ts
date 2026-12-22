@@ -1161,7 +1161,7 @@ const buildSingle = async (id: string) => {
   for (const c of sp.comps()) (c.setSharedPluginData as (a: string, b: string, v: string) => void)(NS, BASELINE_KEY, '');
   const cap = await captureBaselines(sp.host, [sp.target]);
   const p = (await previewUpdate(sp.host, [sp.target])).sets[0];
-  ok(cap.sets[0]?.recorded === 4 && p.counts.current === 4, `single/spinner: the four spinner sizes are read, captured and current (${cap.sets[0]?.recorded}, ${JSON.stringify(p.counts)})`);
+  ok(cap.sets[0]?.recorded === 5 && p.counts.current === 5, `single/spinner: the five spinner sizes are read, captured and current (${cap.sets[0]?.recorded}, ${JSON.stringify(p.counts)})`);
 }
 
 /* ── dropped ─────────────────────────────────────────────────────────────────────────────────────────── */

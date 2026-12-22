@@ -129,7 +129,7 @@ Commands: `status`, `apply-theme {input, collisions?}` (a refused apply names ea
 `adopt-members`, `draw-specs`, and the panel-only actions (#4994) `add-queue {ids, on}`, `updates-off {def, off}`, `panels-add` and `style-guide-select {tables?, view?, add?}` — the same as the mailbox, run through the same handlers the panel's buttons reach — and the
 four read-only node commands (#3147 Phase 2a), `inspect {ids, depth?, fields?, maxNodes?}`, `component-keys {names?, sets?}`,
 `audit-frames {ids, legacy?, nameRule?}` and `snapshot {id, scale?}`, `activity {since?, limit?}` (#3309, the Activity
-drawer's runs this session; since #4875 each with its causes and Update file's steps, plus what is running now) and `context` (#3300, what the open file is: brand, sets, and what is read-only), which write nothing and answer in `result.data`
+drawer's runs this session; since #4875 each with its causes and Update file's steps, plus what is running now) `size-usage {defs?}` (#5556, how many instances each size of each component has in this file) and `context` (#3300, what the open file is: brand, sets, and what is read-only), which write nothing and answer in `result.data`
 (the full shapes: `docs/public/reference/commands.json`). `prune` with `confirm: true` deletes; send `confirm: false` first and report
 the preview. `status` lists every command the running build answers.
 

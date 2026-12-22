@@ -534,7 +534,10 @@
       "avoid_when": "Do not use as a solid brand fill (use `foreground.brand`) or for brand ink (use `text.brand`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.025}",
-        "dark": "{refds.core.palette.red.900}",
+        "dark": {
+          "color": "{refds.color.foreground.brand}",
+          "opacity": "{refds.opacity.20}"
+        },
         "hc-light": "{refds.core.palette.red.025}",
         "hc-dark": "{refds.core.palette.red.900}"
       },
@@ -564,7 +567,10 @@
       "avoid_when": "Do not use as a solid success fill (use `foreground.success`) or for success ink (use `text.success`).",
       "mode_overrides": {
         "light": "{refds.core.palette.green.025}",
-        "dark": "{refds.core.palette.green.900}",
+        "dark": {
+          "color": "{refds.color.foreground.success}",
+          "opacity": "{refds.opacity.20}"
+        },
         "hc-light": "{refds.core.palette.green.025}",
         "hc-dark": "{refds.core.palette.green.900}"
       },
@@ -594,7 +600,10 @@
       "avoid_when": "Do not use as a solid warning fill (use `foreground.warning`) or for warning ink (use `text.warning`).",
       "mode_overrides": {
         "light": "{refds.core.palette.amber.025}",
-        "dark": "{refds.core.palette.amber.900}",
+        "dark": {
+          "color": "{refds.color.foreground.warning}",
+          "opacity": "{refds.opacity.20}"
+        },
         "hc-light": "{refds.core.palette.amber.025}",
         "hc-dark": "{refds.core.palette.amber.900}"
       },
@@ -624,7 +633,10 @@
       "avoid_when": "Do not use as a solid danger fill (use `foreground.danger`) or for danger ink (use `text.danger`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.025}",
-        "dark": "{refds.core.palette.red.900}",
+        "dark": {
+          "color": "{refds.color.foreground.danger}",
+          "opacity": "{refds.opacity.20}"
+        },
         "hc-light": "{refds.core.palette.red.025}",
         "hc-dark": "{refds.core.palette.red.900}"
       },
@@ -654,7 +666,10 @@
       "avoid_when": "Do not use as a solid info fill (use `foreground.info`) or for info ink (use `text.info`).",
       "mode_overrides": {
         "light": "{refds.core.palette.info.025}",
-        "dark": "{refds.core.palette.info.900}",
+        "dark": {
+          "color": "{refds.color.foreground.info}",
+          "opacity": "{refds.opacity.20}"
+        },
         "hc-light": "{refds.core.palette.info.025}",
         "hc-dark": "{refds.core.palette.info.900}"
       },
@@ -1080,18 +1095,19 @@
     "interactive.primary.text.rest": {
       "$description": "primary interactive ink — rest (outline / text appearance)",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The ink for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "The ink for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.550}",
-        "dark": "{refds.core.palette.red.450}",
+        "dark": "{refds.core.palette.red.350}",
         "hc-light": "{refds.core.palette.red.650}",
         "hc-dark": "{refds.core.palette.red.350}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -1105,18 +1121,19 @@
     "interactive.primary.icon.rest": {
       "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The icon for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "The icon for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.550}",
-        "dark": "{refds.core.palette.red.450}",
+        "dark": "{refds.core.palette.red.350}",
         "hc-light": "{refds.core.palette.red.650}",
         "hc-dark": "{refds.core.palette.red.350}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -1134,7 +1151,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.650}",
-        "dark": "{refds.core.palette.red.350}",
+        "dark": "{refds.core.palette.red.250}",
         "hc-light": "{refds.core.palette.red.750}",
         "hc-dark": "{refds.core.palette.red.250}"
       },
@@ -1168,7 +1185,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.650}",
-        "dark": "{refds.core.palette.red.350}",
+        "dark": "{refds.core.palette.red.250}",
         "hc-light": "{refds.core.palette.red.750}",
         "hc-dark": "{refds.core.palette.red.250}"
       },
@@ -1202,7 +1219,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.750}",
-        "dark": "{refds.core.palette.red.250}",
+        "dark": "{refds.core.palette.red.150}",
         "hc-light": "{refds.core.palette.red.850}",
         "hc-dark": "{refds.core.palette.red.150}"
       },
@@ -1236,7 +1253,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.750}",
-        "dark": "{refds.core.palette.red.250}",
+        "dark": "{refds.core.palette.red.150}",
         "hc-light": "{refds.core.palette.red.850}",
         "hc-dark": "{refds.core.palette.red.150}"
       },
@@ -1270,7 +1287,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.550}",
-        "dark": "{refds.core.palette.red.450}",
+        "dark": "{refds.core.palette.red.350}",
         "hc-light": "{refds.core.palette.red.650}",
         "hc-dark": "{refds.core.palette.red.350}"
       },
@@ -1296,7 +1313,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.650}",
-        "dark": "{refds.core.palette.red.350}",
+        "dark": "{refds.core.palette.red.250}",
         "hc-light": "{refds.core.palette.red.750}",
         "hc-dark": "{refds.core.palette.red.250}"
       },
@@ -1322,7 +1339,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.750}",
-        "dark": "{refds.core.palette.red.250}",
+        "dark": "{refds.core.palette.red.150}",
         "hc-light": "{refds.core.palette.red.850}",
         "hc-dark": "{refds.core.palette.red.150}"
       },
@@ -1348,7 +1365,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.550}",
-        "dark": "{refds.core.palette.red.450}",
+        "dark": "{refds.core.palette.red.350}",
         "hc-light": "{refds.core.palette.red.650}",
         "hc-dark": "{refds.core.palette.red.350}"
       },
@@ -1374,7 +1391,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.650}",
-        "dark": "{refds.core.palette.red.350}",
+        "dark": "{refds.core.palette.red.250}",
         "hc-light": "{refds.core.palette.red.750}",
         "hc-dark": "{refds.core.palette.red.250}"
       },
@@ -1400,7 +1417,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{refds.core.palette.red.750}",
-        "dark": "{refds.core.palette.red.250}",
+        "dark": "{refds.core.palette.red.150}",
         "hc-light": "{refds.core.palette.red.850}",
         "hc-dark": "{refds.core.palette.red.150}"
       },
@@ -4727,18 +4744,19 @@
     "text.brand": {
       "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Brand identity",
-      "when_to_use": "Brand text — e.g. a brand accent or highlighted label. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid brand fill. Use `text.on-brand` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Brand text — e.g. a brand accent or highlighted label. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid brand fill. Use `text.on-brand` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.550}",
-        "dark": "{refds.core.palette.red.450}",
+        "dark": "{refds.core.palette.red.400}",
         "hc-light": "{refds.core.palette.red.700}",
         "hc-dark": "{refds.core.palette.red.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -4762,7 +4780,7 @@
       "avoid_when": "Do not use on a solid success fill. Use `text.on-success` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.green.550}",
-        "dark": "{refds.core.palette.green.400}",
+        "dark": "{refds.core.palette.green.300}",
         "hc-light": "{refds.core.palette.green.700}",
         "hc-dark": "{refds.core.palette.green.300}"
       },
@@ -4790,18 +4808,20 @@
     "text.warning": {
       "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Warning / caution signaling",
-      "when_to_use": "Warning text — e.g. a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid warning fill. Use `text.on-warning` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Warning text — e.g. a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid warning fill. Use `text.on-warning` there. Clears today on `background.tertiary` and `foreground.secondary`, but those surfaces sit below the contrast floor, so a brand change can drop it there. No contrast promise on `foreground.tertiary` — it sits below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include it.",
       "mode_overrides": {
         "light": "{refds.core.palette.amber.600}",
-        "dark": "{refds.core.palette.amber.450}",
+        "dark": "{refds.core.palette.amber.400}",
         "hc-light": "{refds.core.palette.amber.700}",
         "hc-dark": "{refds.core.palette.amber.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "background.tertiary",
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -4821,18 +4841,19 @@
     "text.danger": {
       "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Destructive / error signaling",
-      "when_to_use": "Danger text — e.g. an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid danger fill. Use `text.on-danger` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Danger text — e.g. an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid danger fill. Use `text.on-danger` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.550}",
-        "dark": "{refds.core.palette.red.450}",
+        "dark": "{refds.core.palette.red.400}",
         "hc-light": "{refds.core.palette.red.700}",
         "hc-dark": "{refds.core.palette.red.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -4852,18 +4873,19 @@
     "text.info": {
       "$description": "info text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Informational signaling",
-      "when_to_use": "Info text — e.g. an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid info fill. Use `text.on-info` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Info text — e.g. an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid info fill. Use `text.on-info` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.info.550}",
-        "dark": "{refds.core.palette.info.450}",
+        "dark": "{refds.core.palette.info.300}",
         "hc-light": "{refds.core.palette.info.700}",
         "hc-dark": "{refds.core.palette.info.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -5198,18 +5220,19 @@
     "text.link.default": {
       "$description": "Link text — default, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive text. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Hyperlinks and interactive text. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.550}",
-        "dark": "{refds.core.palette.red.450}",
+        "dark": "{refds.core.palette.red.350}",
         "hc-light": "{refds.core.palette.red.700}",
         "hc-dark": "{refds.core.palette.red.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -5227,7 +5250,7 @@
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.650}",
-        "dark": "{refds.core.palette.red.350}",
+        "dark": "{refds.core.palette.red.250}",
         "hc-light": "{refds.core.palette.red.800}",
         "hc-dark": "{refds.core.palette.red.200}"
       },
@@ -5255,7 +5278,7 @@
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.850}",
-        "dark": "{refds.core.palette.red.150}",
+        "dark": "{refds.core.palette.red.050}",
         "hc-light": "{refds.core.palette.red.950}",
         "hc-dark": "{refds.core.palette.red.025}"
       },
@@ -5279,18 +5302,19 @@
     "text.link.focused": {
       "$description": "Link text — focused, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive text when keyboard-focused. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Hyperlinks and interactive text when keyboard-focused. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.550}",
-        "dark": "{refds.core.palette.red.450}",
+        "dark": "{refds.core.palette.red.350}",
         "hc-light": "{refds.core.palette.red.700}",
         "hc-dark": "{refds.core.palette.red.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -5308,7 +5332,7 @@
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.750}",
-        "dark": "{refds.core.palette.red.250}",
+        "dark": "{refds.core.palette.red.150}",
         "hc-light": "{refds.core.palette.red.900}",
         "hc-dark": "{refds.core.palette.red.100}"
       },
@@ -5422,18 +5446,19 @@
     "icon.brand": {
       "$description": "brand icon — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Brand identity",
-      "when_to_use": "Brand icons — e.g. the icon beside a brand accent or highlighted label. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid brand fill. Use `icon.on-brand` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Brand icons — e.g. the icon beside a brand accent or highlighted label. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid brand fill. Use `icon.on-brand` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.550}",
-        "dark": "{refds.core.palette.red.450}",
+        "dark": "{refds.core.palette.red.400}",
         "hc-light": "{refds.core.palette.red.700}",
         "hc-dark": "{refds.core.palette.red.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -5457,7 +5482,7 @@
       "avoid_when": "Do not use on a solid success fill. Use `icon.on-success` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.green.550}",
-        "dark": "{refds.core.palette.green.400}",
+        "dark": "{refds.core.palette.green.300}",
         "hc-light": "{refds.core.palette.green.700}",
         "hc-dark": "{refds.core.palette.green.300}"
       },
@@ -5485,18 +5510,20 @@
     "icon.warning": {
       "$description": "warning icon — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Warning / caution signaling",
-      "when_to_use": "Warning icons — e.g. the icon beside a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid warning fill. Use `icon.on-warning` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Warning icons — e.g. the icon beside a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid warning fill. Use `icon.on-warning` there. Clears today on `background.tertiary` and `foreground.secondary`, but those surfaces sit below the contrast floor, so a brand change can drop it there. No contrast promise on `foreground.tertiary` — it sits below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include it.",
       "mode_overrides": {
         "light": "{refds.core.palette.amber.600}",
-        "dark": "{refds.core.palette.amber.450}",
+        "dark": "{refds.core.palette.amber.400}",
         "hc-light": "{refds.core.palette.amber.700}",
         "hc-dark": "{refds.core.palette.amber.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "background.tertiary",
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -5516,18 +5543,19 @@
     "icon.danger": {
       "$description": "danger icon — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Destructive / error signaling",
-      "when_to_use": "Danger icons — e.g. the icon beside an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid danger fill. Use `icon.on-danger` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Danger icons — e.g. the icon beside an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid danger fill. Use `icon.on-danger` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.550}",
-        "dark": "{refds.core.palette.red.450}",
+        "dark": "{refds.core.palette.red.400}",
         "hc-light": "{refds.core.palette.red.700}",
         "hc-dark": "{refds.core.palette.red.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -5547,18 +5575,19 @@
     "icon.info": {
       "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Informational signaling",
-      "when_to_use": "Info icons — e.g. the icon beside an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid info fill. Use `icon.on-info` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Info icons — e.g. the icon beside an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid info fill. Use `icon.on-info` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.info.550}",
-        "dark": "{refds.core.palette.info.450}",
+        "dark": "{refds.core.palette.info.300}",
         "hc-light": "{refds.core.palette.info.700}",
         "hc-dark": "{refds.core.palette.info.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -5893,18 +5922,19 @@
     "icon.link.default": {
       "$description": "Link icon — default, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive icon. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Hyperlinks and interactive icon. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.550}",
-        "dark": "{refds.core.palette.red.450}",
+        "dark": "{refds.core.palette.red.350}",
         "hc-light": "{refds.core.palette.red.700}",
         "hc-dark": "{refds.core.palette.red.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -5922,7 +5952,7 @@
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.650}",
-        "dark": "{refds.core.palette.red.350}",
+        "dark": "{refds.core.palette.red.250}",
         "hc-light": "{refds.core.palette.red.800}",
         "hc-dark": "{refds.core.palette.red.200}"
       },
@@ -5950,7 +5980,7 @@
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.850}",
-        "dark": "{refds.core.palette.red.150}",
+        "dark": "{refds.core.palette.red.050}",
         "hc-light": "{refds.core.palette.red.950}",
         "hc-dark": "{refds.core.palette.red.025}"
       },
@@ -5974,18 +6004,19 @@
     "icon.link.focused": {
       "$description": "Link icon — focused, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive icon when keyboard-focused. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Hyperlinks and interactive icon when keyboard-focused. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.550}",
-        "dark": "{refds.core.palette.red.450}",
+        "dark": "{refds.core.palette.red.350}",
         "hc-light": "{refds.core.palette.red.700}",
         "hc-dark": "{refds.core.palette.red.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -6003,7 +6034,7 @@
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.750}",
-        "dark": "{refds.core.palette.red.250}",
+        "dark": "{refds.core.palette.red.150}",
         "hc-light": "{refds.core.palette.red.900}",
         "hc-dark": "{refds.core.palette.red.100}"
       },
@@ -9127,11 +9158,17 @@
       "when_to_use": "The background blur behind a glass band over a photograph (`backdrop-filter: blur()` in code). Its fill is `color.glass.surface`.",
       "resolves_to": "32px"
     },
-    "icon.size.xs": {
-      "$description": "`icon.size.xs` — 16px artboard (fixed grid; pairs with `size.xs`)",
-      "meaning": "Icon size step xs",
+    "icon.size.2xs": {
+      "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small control)",
+      "meaning": "Icon size step 2xs",
       "when_to_use": "The rendered size of an icon glyph.",
       "resolves_to": "{refds.core.dimension.16}"
+    },
+    "icon.size.xs": {
+      "$description": "`icon.size.xs` — 18px artboard (fixed grid; between 2xs and sm)",
+      "meaning": "Icon size step xs",
+      "when_to_use": "The rendered size of an icon glyph.",
+      "resolves_to": "{refds.core.dimension.18}"
     },
     "icon.size.sm": {
       "$description": "`icon.size.sm` — 20px artboard (fixed grid; pairs with `size.sm`)",
@@ -9256,229 +9293,229 @@
     "space.0": {
       "$description": "`space.0` — 0px (0× 8px base)",
       "meaning": "Spacing step 0",
-      "when_to_use": "No padding, gap or margin. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "No padding, gap or margin. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.0}"
     },
     "space.100": {
       "$description": "`space.100` — 8px (1× 8px base)",
       "meaning": "Spacing step 100",
-      "when_to_use": "Padding and gaps inside one component, such as a field, a list row or a toast. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Padding and gaps inside one component, such as a field, a list row or a toast. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.8}"
     },
     "space.150": {
       "$description": "`space.150` — 12px (1.5× 8px base)",
       "meaning": "Spacing step 150",
-      "when_to_use": "Padding and gaps inside one component, such as a field, a list row or a toast. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Padding and gaps inside one component, such as a field, a list row or a toast. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.12}"
     },
     "space.200": {
       "$description": "`space.200` — 16px (2× 8px base)",
       "meaning": "Spacing step 200",
-      "when_to_use": "Padding and gaps inside one component, such as a field, a list row or a toast. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Padding and gaps inside one component, such as a field, a list row or a toast. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.16}"
     },
     "space.250": {
       "$description": "`space.250` — 20px (2.5× 8px base)",
       "meaning": "Spacing step 250",
-      "when_to_use": "Padding inside a large container, such as a card or dialog, and gaps between components. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Padding inside a large container, such as a card or dialog, and gaps between components. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.20}"
     },
     "space.300": {
       "$description": "`space.300` — 24px (3× 8px base)",
       "meaning": "Spacing step 300",
-      "when_to_use": "Padding inside a large container, such as a card or dialog, and gaps between components. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Padding inside a large container, such as a card or dialog, and gaps between components. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.24}"
     },
     "space.400": {
       "$description": "`space.400` — 32px (4× 8px base)",
       "meaning": "Spacing step 400",
-      "when_to_use": "Padding inside a large container, such as a card or dialog, and gaps between components. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Padding inside a large container, such as a card or dialog, and gaps between components. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.32}"
     },
     "space.500": {
       "$description": "`space.500` — 40px (5× 8px base)",
       "meaning": "Spacing step 500",
-      "when_to_use": "Gaps between groups of components. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Gaps between groups of components. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.40}"
     },
     "space.550": {
       "$description": "`space.550` — 44px (5.5× 8px base)",
       "meaning": "Spacing step 550",
-      "when_to_use": "Gaps between groups of components. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Gaps between groups of components. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.44}"
     },
     "space.600": {
       "$description": "`space.600` — 48px (6× 8px base)",
       "meaning": "Spacing step 600",
-      "when_to_use": "Gaps between groups of components. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Gaps between groups of components. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.48}"
     },
     "space.700": {
       "$description": "`space.700` — 56px (7× 8px base)",
       "meaning": "Spacing step 700",
-      "when_to_use": "Gaps between groups of components. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Gaps between groups of components. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.56}"
     },
     "space.800": {
       "$description": "`space.800` — 64px (8× 8px base)",
       "meaning": "Spacing step 800",
-      "when_to_use": "Gaps between groups of components. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Gaps between groups of components. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.64}"
     },
     "space.900": {
       "$description": "`space.900` — 72px (9× 8px base)",
       "meaning": "Spacing step 900",
-      "when_to_use": "Gaps between the sections of a page. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Gaps between the sections of a page. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.72}"
     },
     "space.1000": {
       "$description": "`space.1000` — 80px (10× 8px base)",
       "meaning": "Spacing step 1000",
-      "when_to_use": "Gaps between the sections of a page. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Gaps between the sections of a page. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.80}"
     },
     "space.1100": {
       "$description": "`space.1100` — 88px (11× 8px base)",
       "meaning": "Spacing step 1100",
-      "when_to_use": "Gaps between the sections of a page. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Gaps between the sections of a page. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.88}"
     },
     "space.1200": {
       "$description": "`space.1200` — 96px (12× 8px base)",
       "meaning": "Spacing step 1200",
-      "when_to_use": "Gaps between the sections of a page. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "Gaps between the sections of a page. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.96}"
     },
     "space.025": {
       "$description": "`space.025` — 2px (0.25× 8px base)",
       "meaning": "Spacing step 025",
-      "when_to_use": "The tightest gaps inside one control or message, such as an icon beside its text. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "The tightest gaps inside one control or message, such as an icon beside its text. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.2}"
     },
     "space.050": {
       "$description": "`space.050` — 4px (0.5× 8px base)",
       "meaning": "Spacing step 050",
-      "when_to_use": "The tightest gaps inside one control or message, such as an icon beside its text. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "The tightest gaps inside one control or message, such as an icon beside its text. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.4}"
     },
     "space.075": {
       "$description": "`space.075` — 6px (0.75× 8px base)",
       "meaning": "Spacing step 075",
-      "when_to_use": "The tightest gaps inside one control or message, such as an icon beside its text. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
+      "when_to_use": "The tightest gaps inside one control or message, such as an icon beside its text. Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.",
       "resolves_to": "{refds.core.dimension.6}"
     },
     "radius.none": {
       "$description": "radius none — 0px",
       "meaning": "Corner-radius role — none",
-      "when_to_use": "Corner rounding of surfaces and controls.",
+      "when_to_use": "A square corner, for a part that meets an edge, such as a full-bleed banner or a full-screen dialog. An image is square too.",
       "resolves_to": "{refds.core.dimension.0}"
     },
     "radius.sm": {
       "$description": "radius sm — 2px",
       "meaning": "Corner-radius role — sm",
-      "when_to_use": "Corner rounding of surfaces and controls.",
+      "when_to_use": "The corner of a field, unless the brand's control shape changes it, and of a status badge. Buttons start from `radius.md`.",
       "resolves_to": "{refds.core.dimension.2}"
     },
     "radius.md": {
       "$description": "radius md — 4px",
       "meaning": "Corner-radius role — md",
-      "when_to_use": "Corner rounding of surfaces and controls.",
+      "when_to_use": "The corner of a tooltip or a contained banner, and of a button unless the brand's control shape changes it. Fields start from `radius.sm`; a popover uses `radius.lg`.",
       "resolves_to": "{refds.core.dimension.4}"
     },
     "radius.lg": {
       "$description": "radius lg — 6px",
       "meaning": "Corner-radius role — lg",
-      "when_to_use": "Corner rounding of surfaces and controls.",
+      "when_to_use": "The corner of a menu or a popover. A tooltip uses `radius.md`; a toast uses `radius.xl`.",
       "resolves_to": "{refds.core.dimension.6}"
     },
     "radius.xl": {
       "$description": "radius xl — 8px",
       "meaning": "Corner-radius role — xl",
-      "when_to_use": "Corner rounding of surfaces and controls.",
+      "when_to_use": "The corner of a toast. A menu or a popover uses `radius.lg`; a dialog uses `radius.2xl`.",
       "resolves_to": "{refds.core.dimension.8}"
     },
     "radius.2xl": {
       "$description": "radius 2xl — 12px",
       "meaning": "Corner-radius role — 2xl",
-      "when_to_use": "Corner rounding of surfaces and controls.",
+      "when_to_use": "The corner of a dialog. Buttons start from `radius.md` and fields from `radius.sm`; the brand's control shape can change both.",
       "resolves_to": "{refds.core.dimension.12}"
     },
     "radius.3xl": {
       "$description": "radius 3xl — 16px",
       "meaning": "Corner-radius role — 3xl",
-      "when_to_use": "Corner rounding of surfaces and controls.",
+      "when_to_use": "A larger corner than a dialog has, for a large container. No component uses it; a dialog uses `radius.2xl`.",
       "resolves_to": "{refds.core.dimension.16}"
     },
     "radius.round": {
       "$description": "radius round — 128px (pill. For small fixed-size parts, such as a switch track, a radio or a badge count. A pill button binds `radius.capsule`)",
       "meaning": "Corner-radius role — round",
-      "when_to_use": "Corner rounding of surfaces and controls.",
+      "when_to_use": "The full round of a small, fixed-size part, such as a radio, a switch track or a count badge. A pill button uses `radius.capsule`.",
       "resolves_to": "{refds.core.dimension.128}"
     },
     "radius.capsule": {
       "$description": "radius capsule — 999px (off-grid literal. The pill a button binds under `controlShape: pill`, full at any height. Small fixed-size parts bind `radius.round`)",
       "meaning": "Corner-radius role — capsule",
-      "when_to_use": "Corner rounding of surfaces and controls.",
+      "when_to_use": "The full round of a part that can be any height: a progress bar, or a button when the brand's control shape is pill. A radio or a switch track uses `radius.round`.",
       "resolves_to": "999px"
     },
     "radius.hairline": {
       "$description": "radius hairline — 1px",
       "meaning": "Corner-radius role — hairline",
-      "when_to_use": "Corner rounding of surfaces and controls.",
+      "when_to_use": "The corner of a button, field or checkbox when the brand's control shape is hairline. In the default shape, buttons use `radius.md` and fields use `radius.sm`.",
       "resolves_to": "{refds.core.dimension.1}"
     },
     "border-width.none": {
       "$description": "border-width none — 0px",
       "meaning": "Border-width role — none",
-      "when_to_use": "Stroke width of borders, dividers and outlines.",
+      "when_to_use": "No stroke, for a side or a state that draws none, such as the sides of a full-bleed banner.",
       "resolves_to": "{refds.core.dimension.0}"
     },
     "border-width.hairline": {
       "$description": "border-width hairline — 1px (default border floor)",
       "meaning": "Border-width role — hairline",
-      "when_to_use": "Stroke width of borders, dividers and outlines.",
+      "when_to_use": "The default stroke: a divider, a field at rest or the edge of a contained banner. A checkbox or a selected tag uses `border-width.thick`.",
       "resolves_to": "{refds.core.dimension.1}"
     },
     "border-width.thick": {
       "$description": "border-width thick — 2px (emphasis / selected)",
       "meaning": "Border-width role — thick",
-      "when_to_use": "Stroke width of borders, dividers and outlines.",
+      "when_to_use": "A stronger stroke: the edge of a checkbox or a radio, a selected tag, or the line under the selected tab. A divider uses `border-width.hairline`.",
       "resolves_to": "{refds.core.dimension.2}"
     },
     "border-width.heavy": {
       "$description": "border-width heavy — 4px",
       "meaning": "Border-width role — heavy",
-      "when_to_use": "Stroke width of borders, dividers and outlines.",
+      "when_to_use": "The thickness of a drawn bar: a progress track or a medium slider's track. For the edge of a box, use `border-width.hairline` or `border-width.thick`.",
       "resolves_to": "{refds.core.dimension.4}"
     },
     "border-width.x-heavy": {
       "$description": "border-width x-heavy — 6px",
       "meaning": "Border-width role — x-heavy",
-      "when_to_use": "Stroke width of borders, dividers and outlines.",
+      "when_to_use": "The thickness of a large slider's track. A medium slider's track uses `border-width.heavy`.",
       "resolves_to": "{refds.core.dimension.6}"
     },
     "focus.ring.width": {
       "$description": "focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)",
       "meaning": "Focus-ring geometry — width",
-      "when_to_use": "The keyboard-focus ring drawn around a focused element. Its color is `color.border.focus`.",
+      "when_to_use": "The thickness of the focus ring, and of a field's border while the field has focus. Its color is `color.border.focus`.",
       "resolves_to": "{refds.core.dimension.2}"
     },
     "focus.ring.offset": {
       "$description": "focus ring offset — 2px (separates ring from the element edge)",
       "meaning": "Focus-ring geometry — offset",
-      "when_to_use": "The keyboard-focus ring drawn around a focused element. Its color is `color.border.focus`.",
+      "when_to_use": "The gap between a control and its focus ring, such as a button, a checkbox or a link. An accordion header or a navigation item uses `focus.ring.offset-field`.",
       "resolves_to": "{refds.core.dimension.2}"
     },
     "focus.ring.offset-field": {
       "$description": "focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)",
       "meaning": "Focus-ring geometry — offset-field",
-      "when_to_use": "The keyboard-focus ring drawn around a focused element. Its color is `color.border.focus`.",
+      "when_to_use": "The gap where the ring sits on the element's own edge, so nothing around it clips it: an accordion header or a navigation item. A button uses `focus.ring.offset`.",
       "resolves_to": "{refds.core.dimension.0}"
     },
     "focus.ring.style": {
       "$description": "focus ring style — solid (dashed/dotted fail at small sizes)",
       "meaning": "Focus-ring geometry — style",
-      "when_to_use": "The keyboard-focus ring drawn around a focused element. Its color is `color.border.focus`.",
+      "when_to_use": "The line style of the focus ring. Keep it solid: dashed and dotted lines break up at small sizes.",
       "resolves_to": "solid"
     },
     "size.xs.height": {
@@ -9502,7 +9539,7 @@
     "size.md.min-height": {
       "$description": "`size.md.min-height` — interactive target-size floor (WCAG 2.2 SC 2.5.5): max(`size.md.height` 44, 44) = 44px",
       "meaning": "Control size step md — min-height",
-      "when_to_use": "The min-height of a button, field or other control at the md size step. Take every dimension of one control from the same step.",
+      "when_to_use": "The smallest height of a touch target, 44px or more at every density. A small or medium field, a menu item, a navigation item and a slider take it, so each keeps a full-size target. A button takes the height of its own step, such as `size.sm.height`.",
       "resolves_to": "{refds.core.dimension.44}"
     },
     "size.lg.height": {
@@ -9840,25 +9877,25 @@
     "motion.easing-role.default": {
       "$description": "easing role 'default' → standard — the intent a transition names, so a mode can substitute a curve without redefining one",
       "meaning": "Easing role — default",
-      "when_to_use": "The easing curve of a transition, named by purpose. Reference the role, not the curve it maps to.",
+      "when_to_use": "A change in place, such as a hover, a switch thumb moving or an accordion opening. Something that arrives takes `motion.easing-role.enter`. Reference the role, not the curve it maps to.",
       "resolves_to": "{refds.motion.easing.standard}"
     },
     "motion.easing-role.enter": {
       "$description": "easing role 'enter' → decelerate — the intent a transition names, so a mode can substitute a curve without redefining one",
       "meaning": "Easing role — enter",
-      "when_to_use": "The easing curve of a transition, named by purpose. Reference the role, not the curve it maps to.",
+      "when_to_use": "Something arriving, such as a dialog, toast or tooltip opening: it slows into place. When it leaves, use `motion.easing-role.exit`. Reference the role, not the curve it maps to.",
       "resolves_to": "{refds.motion.easing.decelerate}"
     },
     "motion.easing-role.exit": {
       "$description": "easing role 'exit' → accelerate — the intent a transition names, so a mode can substitute a curve without redefining one",
       "meaning": "Easing role — exit",
-      "when_to_use": "The easing curve of a transition, named by purpose. Reference the role, not the curve it maps to.",
+      "when_to_use": "Something leaving, such as a dialog, toast or tooltip closing: it speeds up as it goes. When it arrives, use `motion.easing-role.enter`. Reference the role, not the curve it maps to.",
       "resolves_to": "{refds.motion.easing.accelerate}"
     },
     "motion.easing-role.emphasized": {
       "$description": "easing role 'emphasized' → expressive — the intent a transition names, so a mode can substitute a curve without redefining one",
       "meaning": "Easing role — emphasized",
-      "when_to_use": "The easing curve of a transition, named by purpose. Reference the role, not the curve it maps to.",
+      "when_to_use": "A rare moment that should stand out. No motion preset uses it by default; a change in place takes `motion.easing-role.default`. Reference the role, not the curve it maps to.",
       "resolves_to": "{refds.motion.easing.expressive}"
     },
     "motion.preset.state.duration": {
@@ -11232,7 +11269,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.link.visited",
+        "color.icon.link.pressed",
         "color.interactive.destructive.border.pressed",
         "color.interactive.destructive.icon.pressed",
         "color.interactive.destructive.indicator.pressed",
@@ -11253,7 +11290,7 @@
         "color.inverse.interactive.primary.text.pressed",
         "color.inverse.text.link.pressed",
         "color.inverse.text.link.visited",
-        "color.text.link.visited"
+        "color.text.link.pressed"
       ]
     },
     "core.palette.red.200": {
@@ -11284,19 +11321,15 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.link.pressed",
+        "color.icon.link.hover",
         "color.interactive.destructive.border.hover",
         "color.interactive.destructive.icon.hover",
         "color.interactive.destructive.indicator.hover",
         "color.interactive.destructive.text.hover",
         "color.interactive.primary.border.hover",
-        "color.interactive.primary.border.pressed",
         "color.interactive.primary.icon.hover",
-        "color.interactive.primary.icon.pressed",
         "color.interactive.primary.indicator.hover",
-        "color.interactive.primary.indicator.pressed",
         "color.interactive.primary.text.hover",
-        "color.interactive.primary.text.pressed",
         "color.inverse.icon.link.hover",
         "color.inverse.icon.link.pressed",
         "color.inverse.interactive.destructive.border.hover",
@@ -11313,7 +11346,7 @@
         "color.inverse.interactive.primary.text.pressed",
         "color.inverse.text.link.hover",
         "color.inverse.text.link.pressed",
-        "color.text.link.pressed"
+        "color.text.link.hover"
       ]
     },
     "core.palette.red.300": {
@@ -11364,18 +11397,15 @@
       "aliased_by": [
         "color.icon.brand-subtle",
         "color.icon.danger-subtle",
-        "color.icon.link.hover",
+        "color.icon.link.default",
+        "color.icon.link.focused",
         "color.interactive.destructive.border.rest",
         "color.interactive.destructive.icon.rest",
         "color.interactive.destructive.indicator.rest",
         "color.interactive.destructive.text.rest",
-        "color.interactive.primary.border.hover",
         "color.interactive.primary.border.rest",
-        "color.interactive.primary.icon.hover",
         "color.interactive.primary.icon.rest",
-        "color.interactive.primary.indicator.hover",
         "color.interactive.primary.indicator.rest",
-        "color.interactive.primary.text.hover",
         "color.interactive.primary.text.rest",
         "color.inverse.foreground.brand",
         "color.inverse.foreground.danger",
@@ -11401,7 +11431,8 @@
         "color.inverse.text.link.hover",
         "color.text.brand-subtle",
         "color.text.danger-subtle",
-        "color.text.link.hover"
+        "color.text.link.default",
+        "color.text.link.focused"
       ]
     },
     "core.palette.red.400": {
@@ -11411,6 +11442,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.brand",
+        "color.icon.danger",
         "color.interactive.destructive.border.rest",
         "color.interactive.destructive.fill.hover",
         "color.interactive.destructive.icon.rest",
@@ -11420,7 +11453,9 @@
         "color.inverse.interactive.destructive.border.rest",
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
-        "color.inverse.interactive.destructive.text.rest"
+        "color.inverse.interactive.destructive.text.rest",
+        "color.text.brand",
+        "color.text.danger"
       ]
     },
     "core.palette.red.450": {
@@ -11431,16 +11466,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.danger",
-        "color.icon.brand",
         "color.icon.brand-subtle",
-        "color.icon.danger",
         "color.icon.danger-subtle",
-        "color.icon.link.default",
-        "color.icon.link.focused",
-        "color.interactive.primary.border.rest",
-        "color.interactive.primary.icon.rest",
-        "color.interactive.primary.indicator.rest",
-        "color.interactive.primary.text.rest",
         "color.inverse.icon.brand",
         "color.inverse.icon.danger",
         "color.inverse.icon.link.default",
@@ -11453,12 +11480,8 @@
         "color.inverse.text.danger",
         "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
-        "color.text.brand",
         "color.text.brand-subtle",
-        "color.text.danger",
-        "color.text.danger-subtle",
-        "color.text.link.default",
-        "color.text.link.focused"
+        "color.text.danger-subtle"
       ]
     },
     "core.palette.red.500": {
@@ -11783,8 +11806,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.link.visited",
         "color.inverse.icon.link.visited",
-        "color.inverse.text.link.visited"
+        "color.inverse.text.link.visited",
+        "color.text.link.visited"
       ]
     },
     "core.palette.green.100": {
@@ -11852,10 +11877,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.success",
-        "color.icon.success",
         "color.inverse.icon.success",
-        "color.inverse.text.success",
-        "color.text.success"
+        "color.inverse.text.success"
       ]
     },
     "core.palette.green.450": {
@@ -12056,7 +12079,11 @@
       "meaning": "amber ramp — raw step 400",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.icon.warning",
+        "color.text.warning"
+      ]
     },
     "core.palette.amber.450": {
       "$description": "warning (amber) 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -12066,11 +12093,9 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.warning",
-        "color.icon.warning",
         "color.icon.warning-subtle",
         "color.inverse.icon.warning",
         "color.inverse.text.warning",
-        "color.text.warning",
         "color.text.warning-subtle"
       ]
     },
@@ -12718,11 +12743,9 @@
       "aliased_by": [
         "color.border.focus",
         "color.border.info",
-        "color.icon.info",
         "color.icon.info-subtle",
         "color.inverse.icon.info",
         "color.inverse.text.info",
-        "color.text.info",
         "color.text.info-subtle"
       ]
     },
@@ -13215,7 +13238,7 @@
         "grid.md.gutter",
         "grid.sm.gutter",
         "grid.sm.margin",
-        "icon.size.xs",
+        "icon.size.2xs",
         "radius.3xl",
         "space.200"
       ]
@@ -13224,7 +13247,10 @@
       "$description": "18px — dimension primitive",
       "meaning": "18px dimension primitive",
       "tier": "primitive",
-      "consume": "Private primitive — reference via space / radius / size / border-width / focus."
+      "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
+      "aliased_by": [
+        "icon.size.xs"
+      ]
     },
     "core.dimension.20": {
       "$description": "20px — dimension primitive",
@@ -14587,37 +14613,37 @@
       "$description": "shadow xs — elevation 1 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — xs (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — apply the elevation step directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — the smallest lift. No component uses it. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
     },
     "shadow.sm": {
       "$description": "shadow sm — elevation 2 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — sm (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — apply the elevation step directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — a small lift, one step above `shadow.xs`. No component uses it. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
     },
     "shadow.md": {
       "$description": "shadow md — elevation 3 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — md (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — apply the elevation step directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — a medium lift, one step below a menu. No component uses it; a menu uses `shadow.lg`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
     },
     "shadow.lg": {
       "$description": "shadow lg — elevation 4 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — lg (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — apply the elevation step directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — a menu, popover or toast, which floats over the page. A dialog uses `shadow.xl`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
     },
     "shadow.xl": {
       "$description": "shadow xl — elevation 5 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — xl (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — apply the elevation step directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — a dialog, the deepest shadow a component uses. A menu, popover or toast uses `shadow.lg`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
     },
     "shadow.2xl": {
       "$description": "shadow 2xl — elevation 6 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — 2xl (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — apply the elevation step directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — the largest lift, one step above a dialog. No component uses it; a dialog uses `shadow.xl`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
     },
     "shadow.inset": {
       "$description": "shadow inset — inner shadow for wells / pressed states / inputs",

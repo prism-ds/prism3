@@ -99,7 +99,10 @@
 /* The brand menu (S13.1) hangs under the switcher, from its left edge. Fixed, at its static position, so its height
    can be held to the window (100% of a fixed box's containing block is the viewport) and it scrolls rather than run
    off the bottom (#432), with the import box open, at 380 × 420 too. Four layout columns wide (concept's 288). */
-.p3-brandwrap { flex: 0 1 auto; min-width: 0; }
+/* The switcher never goes under its icon's width (#5823, owner decision, 2026-12-22): the chevron in the control's own
+   padding and edge, with the swatch and its gap where the tier draws one. When the row can't hold that beside the other
+   controls, the row wraps. Before it, the switcher shrank to nothing and its chevron was drawn under Reset. */
+.p3-brandwrap { flex: 0 1 auto; min-width: calc(2 * (var(--p3-bw-hairline) + var(--p3-space-150)) + var(--p3-space-200) + var(--p3-space-100) + var(--p3-icon-xs)); }
 .p3-menu.p3-brandmenu {
   position: fixed; top: auto; right: auto; margin-top: calc(var(--p3-ctl-h-sm) + var(--p3-space-050));
   min-width: 0; width: calc(var(--p3-l-col) * 4); max-width: calc(100% - 2 * var(--p3-space-300));
@@ -588,6 +591,7 @@
    beside the Reset tile (Q-UI10, no trim). The swatch is decorative: the visible name is the switcher's brand, and its
    accessible name. The wider tiers keep it. */
 .p3-frame[data-w="narrow"] .p3-brand > .p3-swatch { display: none; }
+.p3-frame[data-w="narrow"] .p3-brandwrap { min-width: calc(2 * (var(--p3-bw-hairline) + var(--p3-space-100)) + var(--p3-icon-xs)); }
 /* And the bar's spacer takes back the second gap it adds, so it costs the row one gap, not two: with the swatch gone the
    plugin's row was still 4px short of the whole name beside Reset, the Agent switch and Update file. Nothing moves while
    the row has room, since the spacer grows into it; `fitBar` counts the margin. */
@@ -629,9 +633,11 @@
 .p3-frame[data-w="narrow"] .p3-tile-start { position: static; }
 .p3-frame[data-w="narrow"] .p3-tile-start > .p3-tile-tip { left: 0; top: 100%; }
 /* `trim` (#2214, the owner's Q83 A): the first row still does not fit, so the brand switcher takes what is left of it and
-   cuts its name short with the ellipsis `.p3-brand-name` already draws; the spacer before Theme gives up its share. */
-.p3-frame[data-bar-fit="trim"] .p3-brandwrap { flex: 1 1 0; min-width: 0; }
-.p3-frame[data-bar-fit="trim"] .p3-bar-main > .p3-spacer { flex-grow: 0; }
+   cuts its name short with the ellipsis `.p3-brand-name` already draws, down to its icon's width (`.p3-brandwrap`). Below
+   that the row wraps (#5823) and the switcher takes its room back, never more than its whole name, so Reset stays beside
+   it; the spacer takes only what the switcher leaves. With no room for the name, the chevron keeps its place at the end. */
+.p3-frame[data-bar-fit="trim"] .p3-brandwrap { flex: 1000 1 0; max-width: max-content; }
+.p3-frame[data-bar-fit="trim"] .p3-brand { justify-content: flex-end; }
 .p3-frame[data-layout="panes"][data-w="narrow"][data-pane="preview"] :is(.p3-levers, .p3-nav, .p3-subnav) { display: none; }
 .p3-frame[data-layout="panes"][data-w="narrow"] .p3-pane-toggle { display: inline-flex; }
 .p3-frame[data-layout="panes"][data-w="narrow"] .p3-bar { position: static; }

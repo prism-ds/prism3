@@ -70,7 +70,7 @@ import type { ComponentDef } from './component-schema';
 import type { DocAxis, DocField } from './component-doc-sections';
 import { docSections, type DocHolds } from './component-doc-sections';
 import { componentDefs } from './components/index';
-import { componentSpec, projectComponentSpecs, renderSpecsMarkdown } from './component-specs';
+import { componentSpec, partsBuiltHidden, projectComponentSpecs, renderSpecsMarkdown } from './component-specs';
 import { ENGINE_VERSION } from './version';
 import { DISPOSITION_NAMES } from './code-only-register';
 import { projectDef } from './project-def';
@@ -266,7 +266,7 @@ export const renderMarkdown = (def: ComponentDef): string => {
 
   // #2830 — the spec model's Specs section, for a def built in the design file. Last, so the usage sections above
   // read first; the same model is `specs.json`.
-  if (def.figmaProperties) out.push(...renderSpecsMarkdown(componentSpec(def)));
+  if (def.figmaProperties) out.push(...renderSpecsMarkdown(componentSpec(def), partsBuiltHidden(def)));
 
   out.push('---', '');
   out.push(`Generated from the ${code(def.id)} component definition.`, '');
