@@ -1,0 +1,29 @@
+## (2026-12-22) — Title: one shared text part for the components that lead with a title (#2456, PR 2)
+
+**What changed.** A new component, `Title` (28 members: ramp, size, weight, surface), and an engine helper, `titleRow()`,
+that writes the row around it: a glyph cell beside a nested Title, centered on its first line. Nothing nests Title yet.
+Toast, List item and Banner follow, one PR each.
+
+**Why / what a diff cannot show.**
+
+- **The proposal said no executor change; there is one.** Every set of more than one member is listed in
+  `CANVAS_FURNITURE`, and the executor runs that list. `EXECUTOR_REVISION` is 93, reach `["title"]`, measured by
+  `lint-executor-reach.ts`: no set already in a file comes due.
+- **The validator ignored `excludeCoordinates`.** It expanded a binding key over every size and ramp, so it asked for the two
+  label × x-small keys no member reads. `expandKey` now takes the exclusions and leaves out a key only when one entry
+  removes every member that would read it. An entry that also names an axis the key does not still leaves a reader, so
+  that key is still owed.
+- **One weight axis over two type categories.** `weightIntent.group` may be a list, and each ref resolves against its own
+  category's weights. A brand that ships one body weight keeps all 28 members, with regular and bold body alike, because
+  label still ships two; the axis goes only when every category ships one.
+- **The heights rules (#1758).** Title hugs its one text and pads nothing, so more text makes it taller. The helper's row
+  and cells hug too, with no height or minimum, so nothing grows down a hugging column.
+
+**The trap for PR 5 (Banner).** A Banner row built with the helper validates and then the projector refuses it: "part
+'glyphCell' sits in a row a hugging text derives its width from … with no width the engine can state in px". Banner's body
+text hugs up to a width worked out from its row, and `shownFlowWidth` (`anatomy-figma.ts`) can state only a glyph's own
+size, not the width of a box around one. Giving the cell a fixed width does not help. PR 5 has to teach it a cell whose
+only child is an icon-sized glyph. Banner's templated tone glyph (#5582) passes through the helper as it is.
+
+**Held.** `componentSizes` keeps every Title size (Q-TR12 on #2456). Title's agent priority is 3 until its first host is
+registered. No live Figma file was opened.

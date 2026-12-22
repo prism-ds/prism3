@@ -8277,15 +8277,14 @@
         }
       ],
       "notes": {
-        "contested": [
-          "THE BRIEF'S `as` IS NOT A PROP HERE. The brief separates the semantic element from the size and ships both. This def keeps the separation and leaves the element to the host (Banner's `headingLevel`), because the approved proposal names four axes and one text. Whether Title takes an `as` of its own is an owner question on #2456.",
-          "The brief's `tone` (a semantic ink), `align`, `truncate`, `lineClamp` and `visuallyHidden` are not built: the proposal gives Title one ink per surface, and no shipped def truncates (D3).",
-          "The page (Subcomponents), the queue drawing (FieldLabel's, reused) and generation priority 3 are provisional, held for the owner on #2456. The priority scale's 6, a part a host nests, needs a registered host."
-        ],
+        "contested": [],
         "unverified": [
           "No live file has been opened: the 28 members are read back through the offline host model only."
         ],
         "evolution": [
+          "THE BRIEF'S `as` IS NOT A PROP HERE. The brief separates the semantic element from the size and ships both. This def keeps the separation and leaves the element to the host (Banner's `headingLevel`), because the approved proposal names four axes and one text (owner decision Q-TR9 A, 2026-12-22).",
+          "The brief's `tone` (a semantic ink), `align`, `truncate`, `lineClamp` and `visuallyHidden` are not built: the proposal gives Title one ink per surface, and no shipped def truncates (D3).",
+          "Its own page under Subcomponents and FieldLabel's queue drawing are owner decisions (Q-TR10 A, Q-TR11 A, 2026-12-22). Generation priority 3 holds until a host is registered: the scale's 6, a part a host nests, needs one.",
           "THE NAME AND THE AXES (#2456, owner decisions of 2026-12-21): Title; `surface` with default and inverse; text, size and weight exposed by a host that nests it. Banner and Toast do not expose it (Q-TR7 A, 2026-12-22), because the first-line pad is a number written at build and does not follow a size changed on a placed instance.",
           "The field is moving toward one text component whose element is a value of its own, and heading order toward lint rules (brief §13)."
         ],
