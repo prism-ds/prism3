@@ -358,6 +358,12 @@
             "components": [
               "skeleton"
             ]
+          },
+          {
+            "name": "↳ Title",
+            "components": [
+              "title"
+            ]
           }
         ]
       },
@@ -4183,6 +4189,54 @@
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/menu.md"
       },
       {
+        "id": "title",
+        "name": "Title",
+        "figmaName": "title",
+        "kind": "component set",
+        "page": "↳ Title",
+        "section": "Subcomponents",
+        "members": 28,
+        "variantProperties": [
+          {
+            "name": "ramp",
+            "values": [
+              "body",
+              "label"
+            ]
+          },
+          {
+            "name": "weight",
+            "values": [
+              "regular",
+              "bold"
+            ]
+          },
+          {
+            "name": "surface",
+            "values": [
+              "default",
+              "inverse"
+            ]
+          },
+          {
+            "name": "size",
+            "values": [
+              "medium",
+              "x-small",
+              "small",
+              "large"
+            ]
+          }
+        ],
+        "properties": [
+          {
+            "name": "title text",
+            "type": "TEXT"
+          }
+        ],
+        "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/title.md"
+      },
+      {
         "id": "tooltip",
         "name": "Tooltip",
         "figmaName": "tooltip",
@@ -4667,6 +4721,7 @@
       "step-item",
       "steps",
       "skeleton",
+      "title",
       "menu-item",
       "tooltip"
     ],

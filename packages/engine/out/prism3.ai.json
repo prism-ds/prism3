@@ -1154,7 +1154,7 @@
     "interactive.primary.fill.hover": {
       "$description": "primary interactive fill — hover, clears 3:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled primary interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.primary.on-fill`, which is gated against `interactive.primary.fill.rest` only; on this fill it drops below 4.5:1 in brand-b-dark mode.",
+      "when_to_use": "The fill of a filled primary interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.primary.on-fill`, which is gated against `interactive.primary.fill.rest` only; on this fill it drops below 4.5:1 in dark and brand-b-dark modes.",
       "avoid_when": "Do not use for another intent (use `interactive.neutral.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.primary.text.*` or `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{pds3.core.palette.primary.550}",
@@ -1178,7 +1178,7 @@
     "interactive.primary.fill.pressed": {
       "$description": "primary interactive fill — pressed, clears 3:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled primary interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.primary.on-fill`, which is gated against `interactive.primary.fill.rest` only; on this fill it drops below 4.5:1 in brand-b-dark mode.",
+      "when_to_use": "The fill of a filled primary interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.primary.on-fill`, which is gated against `interactive.primary.fill.rest` only; on this fill it drops below 4.5:1 in dark and brand-b-dark modes.",
       "avoid_when": "Do not use for another intent (use `interactive.neutral.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.primary.text.*` or `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{pds3.core.palette.primary.650}",
@@ -1254,7 +1254,7 @@
       "avoid_when": "Do not use on the page or on outline controls — use `interactive.primary.text.*`.",
       "mode_overrides": {
         "light": "{pds3.core.palette.white}",
-        "dark": "{pds3.core.palette.black}",
+        "dark": "{pds3.core.palette.white}",
         "hc-light": "{pds3.core.palette.white}",
         "hc-dark": "{pds3.core.palette.black}",
         "brand-b-light": "{pds3.core.palette.white}",
@@ -5027,7 +5027,7 @@
       "avoid_when": "Do not use on standard surfaces — use `text.primary` or `text.secondary`.",
       "mode_overrides": {
         "light": "{pds3.core.palette.white}",
-        "dark": "{pds3.core.palette.black}",
+        "dark": "{pds3.core.palette.white}",
         "hc-light": "{pds3.core.palette.white}",
         "hc-dark": "{pds3.core.palette.black}",
         "brand-b-light": "{pds3.core.palette.white}",
@@ -5595,7 +5595,7 @@
       "avoid_when": "Do not use on standard surfaces — use `icon.primary` or `icon.secondary`.",
       "mode_overrides": {
         "light": "{pds3.core.palette.white}",
-        "dark": "{pds3.core.palette.black}",
+        "dark": "{pds3.core.palette.white}",
         "hc-light": "{pds3.core.palette.white}",
         "hc-dark": "{pds3.core.palette.black}",
         "brand-b-light": "{pds3.core.palette.white}",

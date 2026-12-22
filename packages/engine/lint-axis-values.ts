@@ -666,7 +666,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'size',
     values: ['medium', 'x-small', 'small', 'large'],
-    defs: ['link', 'list-item', 'list'],
+    defs: ['link', 'list-item', 'list', 'title'],
     relation: 'superset',
     reason:
       'The canonical ladder plus a 12px rung below `small` (#3179, owner decision D-A5 A): a link in dense metadata, '
@@ -674,7 +674,8 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'already use for the rung below `small` (Q3179.1 A), so it is not a new vocabulary. Led by `medium`, the code '
       + 'default, then the ladder small to large (#2752, Q1 B); the code enum keeps the ladder\'s own order. List and List.Item '
       + 'join it (#3330, owner decisions Q1–Q4 A): a tight rule list, such as password requirements, in `type.body.xs`, '
-      + 'with every type at the step and the item following the list\'s size by name.',
+      + 'with every type at the step and the item following the list\'s size by name. Title joins it (#2456), so List.Item '
+      + 'can pass its size to the Title it will nest; its label ramp has no `x-small`, left out in `excludeCoordinates`.',
   },
   {
     axis: 'size',
@@ -861,7 +862,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'surface',
     values: ['default', 'inverse'],
-    defs: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'focus-ring', 'link'],
+    defs: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'focus-ring', 'link', 'title'],
     relation: 'sole',
     reason:
       'The ground a control sits on (#1134): `default` the page, `inverse` a dark or brand-filled band. THE '
@@ -873,6 +874,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'nested `focus-ring` by the same `follow: [\'surface\']`, and its inverse fill inherits the shared '
       + '`inverse.interactive.<family>.fill` role (white/black at rest since #1384, stepped 2 rungs per state since #1456). '
       + 'The flush icon-button siblings join in #2668 (Q386): no fill, so the axis changes the glyph ink only, for the Toast\'s close. '
+      + 'Title joins in #2456 (owner decision Q-TR6 A): text only, so the axis changes the ink, for the Toast\'s message. '
       + '`focus-ring`\'s axis was `color` until #1134 renamed it here; the two are one entry now because they '
       + 'are one distinction. ORDER matters as everywhere here: `default` is the rest coordinate the '
       + 'projector\'s inverse rewrite falls through to (an `inverse` coordinate binds `color.inverse.*`, a '
@@ -1018,7 +1020,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'weight',
     values: ['regular', 'bold'],
-    defs: ['field-label'],
+    defs: ['field-label', 'title'],
     relation: 'canonical',
     reason:
       'How heavy the label reads, held apart from how big it is — Prism 2\'s third form-label control '
@@ -1030,7 +1032,18 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'binding a different tier does not share. TWO values and not the weight-role ladder\'s five '
       + '(`subtle`, `default`, `emphasis`, `strong`, `max`): this axis is what a designer CHOOSES on a '
       + 'component, not what the type scale can express, and Prism 2 offers two. `canonical` since Link (#2580) '
-      + 'declared a second `weight` set against it.',
+      + 'declared a second `weight` set against it. Title joins it (#2456), the same two words across the label and body styles.',
+  },
+  {
+    axis: 'ramp',
+    values: ['body', 'label'],
+    defs: ['title'],
+    relation: 'sole',
+    reason:
+      'Which type family a Title is set in (#2456, the title row proposal): `label`, the tight emphatic styles a heading '
+      + 'over other text uses (Banner), or `body`, the reading styles a sentence uses (List.Item, Toast). The words are the '
+      + 'token groups\' own, `type.label.*` and `type.body.*`. `body` LEADS, so it is the code default and '
+      + 'Figma\'s default member: it holds all four sizes, so Figma lists them in the ladder\'s order (Q-TR13, held for the owner). A `title` value for `type.title.*` is left to the Card proposal (#2587).',
   },
   {
     axis: 'weight',

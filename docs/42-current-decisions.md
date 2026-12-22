@@ -161,6 +161,43 @@ decision recorded there is correct prose forever and is not this file's subject 
 | A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary | 2026-12-03 | `docs/29-tone-of-voice.md` §4.2 | #4886 |
 | `statusSubtleInks` removes the subtle inks, and they are brand-dependent (slice B) | 2026-12-08 | `docs/30-versioning-and-compatibility.md` | #5185 |
 | Studio: web and plugin first, brand startup first, the pull request carries a full ejection, ejection tracking parked (Q-SA1 to Q-SA13) | 2026-12-10 | `docs/49-studio-app-and-repo-sync.md` §10.1 | #5254 |
+| a switch spells its selection axis `[off, on]`; checkbox and radio keep `[unchecked, checked]` | 2026-09-07 | `docs/28-component-anatomy-schema.md` §5.7.1 | #1326 |
+| a DOM-backed boolean prop is bare, and a synthetic-state boolean takes `is` | 2026-09-07 | `docs/28-component-anatomy-schema.md` §5.7.2 | #1326 |
+| a composed component exposes its nested component's properties instead of multiplying them into its own set | 2026-09-08 | `docs/28-component-anatomy-schema.md` §5.7.3 | #1330 |
+| an icon in the Figma panel is a presence property and, under it, a `↳ swap` property, both lowercase, with the text property first | 2026-09-09 | `docs/28-component-anatomy-schema.md` §5.7.4 | #1380 |
+| a disabled field's label dims with it, through one mechanism | 2026-09-13 | `docs/28-component-anatomy-schema.md` §5.7.5 | #1339 |
+| a part's presence is a Figma boolean that shows or hides the node | 2026-09-14 | `docs/28-component-anatomy-schema.md` §5.7.6 | #1331 |
+| an interactive control's hit target clears 44px at comfortable and spacious, with the small button and compact density as named exceptions | 2026-09-16 | `docs/28-component-anatomy-schema.md` §5.7.7 | #1443 |
+| glyph ink binds an icon role, never the `text` role | 2026-09-17 | `docs/28-component-anatomy-schema.md` §5.7.8 | #1471 |
+| warning and success swap a field's border, as error does | 2026-09-18 | `docs/28-component-anatomy-schema.md` §5.7.9 | #1517 |
+| a control selected in place shows a subtle tint and a 2px outline, and its label keeps its weight | 2026-09-28 | `docs/28-component-anatomy-schema.md` §5.7.10 | #1743 |
+| flush alignment is for text buttons only (Q143) | 2026-10-08 | `docs/28-component-anatomy-schema.md` §5.7.11 | #2350 |
+| axis values take one order in every component (Q213) | 2026-10-10 | `docs/28-component-anatomy-schema.md` §5.7.12 | #2501 |
+| repeating children sit in a native slot named `items`, never behind a boolean per child (Q307) | 2026-10-14 | `docs/28-component-anatomy-schema.md` §5.7.13 | #2649 |
+| Figma property names are lowercase everywhere (Q345) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.14 | #2706 |
+| a border never binds an icon or text color role, and every disabled border binds `color.disabled.border` (Q346) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.15 | #2706 |
+| a group exposes its label's emphasis and weight, as a field does, with bold as the default (Q348) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.16 | #2706 |
+| a part that shouldn't be used outside its parent takes the `_` prefix (Q349) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.17 | #2706 |
+| part names follow one naming table, kept in the build-component skill (Q350) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.18 | #2706 |
+| a state a consumer sets has a prop on the component the consumer places (Q351) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.19 | #2706 |
+| every control that can be invalid uses the fields' `status` axis, never an `error` state (Q354) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.20 | #2706 |
+| the member Figma inserts carries the code default on every axis (Q347) | 2026-10-15 | `docs/28-component-anatomy-schema.md` §5.7.21 | #2752 |
+| every size axis leads with medium, and Button's icon axes lead with `false` (Q1 B, Q2 A) | 2026-10-16 | `docs/28-component-anatomy-schema.md` §5.7.22 | #2752 |
+| the main text is `label`, a glyph layer ends in `Glyph`, and root names come from a closed list (Q365) | 2026-10-16 | `docs/28-component-anatomy-schema.md` §5.7.23 | #2759 |
+| Pagination's current page is marked, not filled (Q381) | 2026-10-16 | `docs/28-component-anatomy-schema.md` §5.7.24 | #2665 |
+| a slot's preferred item never takes the `_` prefix (Q394) | 2026-10-17 | `docs/28-component-anatomy-schema.md` §5.7.25 | #2783 |
+| a selection mark binds its own shape role, `interactive.<c>.indicator.*`, and no shape binds a text role (Q1 A) | 2026-11-03 | `docs/28-component-anatomy-schema.md` §5.7.26 | #3346 |
+| a component gets a variant only when its layout or structure changes (Q3 A) | 2026-11-03 | `docs/28-component-anatomy-schema.md` §5.7.27 | #3383 |
+| Pagination's current-page underline is a selection mark and binds the indicator role (Q-CC12 A) | 2026-11-11 | `docs/28-component-anatomy-schema.md` §5.7.28 | #3554 |
+| the indicator role is for a mark on the page; a mark on a fill takes the fill's side (Q-CC13 A) | 2026-11-11 | `docs/28-component-anatomy-schema.md` §5.7.29 | #3554 |
+| a current page in a row may take the bold label, with its width reserved (Q-CC14 A) | 2026-11-11 | `docs/28-component-anatomy-schema.md` §5.7.30 | #3554 |
+| a glyph an axis picks is named for the axis value, and a fixed glyph for its shape (Q-CC27 A) | 2026-11-11 | `docs/28-component-anatomy-schema.md` §5.7.31 | #3554 |
+| Counter doesn't follow Control shape (Q-CS4 B) | 2026-11-15 | `docs/28-component-anatomy-schema.md` §5.7.32 | #3765 |
+| a navigation item's current page takes the indicator role Tabs uses, with a bold label whose width is reserved (Q1, Q4) | 2026-12-06 | `docs/28-component-anatomy-schema.md` §5.7.33 | #4981 |
+| in code, a control's height is a minimum that grows with its text (A1) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.34 | #1758 |
+| text wraps by default, as a Prism3 rule stricter than WCAG, and no shipped component truncates or clamps (E1, D3) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.35 | #1758 |
+| a one-line label's fallback comes first, at 320px and at 200% text, and wrapping is the last resort (C2) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.36 | #1758 |
+| the text cursor binds its own role, `color.field.caret` (D3) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.37 | #5564 |
 
 ## Known gaps, named rather than silent
 
