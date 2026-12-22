@@ -308,10 +308,10 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
   drop(late);
   // Placed while the update runs: after its own re-read of the file, as the version is saved.
   let mid: any = null;
-  const save = w.shim.saveVersionHistoryAsync;
-  w.shim.saveVersionHistoryAsync = async (...a: unknown[]) => { mid = w.card(ofSize('tag', 'large')[7], 'Mid-run'); return save.apply(w.shim, a); };
+  const saved = w.shim._versions as unknown[];
+  saved.push = (...a: unknown[]) => { mid = w.card(ofSize('tag', 'large')[7], 'Mid-run'); return Array.prototype.push.apply(saved, a); };
   const v = await update(await check(T), T, T);
-  w.shim.saveVersionHistoryAsync = save;
+  delete (saved as { push?: unknown }).push;
   ok(!!mid && count().tag[2] === 15 && says(v, 'tag large kept (15 variants): 1 instance uses it (Mid-run on Cards).'), `late/mid-run: one placed while the update runs keeps its size, because the removal counts last (${count().tag}; ${v.headline})`);
   drop(mid);
   keep();
