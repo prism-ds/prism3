@@ -5903,6 +5903,15 @@ arm: {
   const famTypo = (rows: (typeof FAM | typeof TF)[]) => verifyTypographyReadback({ collections: [], palette: [], color: [], font: { 'core/font': rows as never }, textStyles: ['x'] });
   ok(famTypo([TF, FAM]).ok && !famTypo([FAM]).ok && JSON.stringify(famTypo([FAM]).details.danglingAliases) === '["zzclient/core/font/family/body @Default -> zzclient/core/font/typeface/inter"]',
     `#5642 read-back: a family resolves to its typeface, and a missing typeface is named (${JSON.stringify(famTypo([FAM]).details.danglingAliases)})`);
+  // The same in a two-brand file, where the family aliases its twin and the twin aliases each brand's typeface. Only
+  // brand-b's typeface is missing, so the family's own alias still resolves. Mutation: the twins' aliases unread → this.
+  const LORA = { name: 'zzclient/core/font/typeface/lora', scopes: [], hidden: true, valuesByMode: { Default: 'Lora' } };
+  const FAM2 = { ...FAM, valuesByMode: { Default: { alias: 'zzclient/brand/core/font/family/body' } } };
+  const TWIN = { name: 'zzclient/brand/core/font/family/body', scopes: [], hidden: true, valuesByMode: { zzclient: { alias: 'zzclient/core/font/typeface/inter' }, 'brand-b': { alias: 'zzclient/core/font/typeface/lora' } } };
+  const twoBrand = (rows: unknown[]) => verifyTypographyReadback({ collections: [], palette: [], color: [], font: { 'core/font': rows as never }, brand: [TWIN], textStyles: ['x'] });
+  const lost = twoBrand([TF, FAM2]);
+  ok(twoBrand([TF, LORA, FAM2]).ok && !lost.ok && JSON.stringify(lost.details.danglingAliases) === '["zzclient/brand/core/font/family/body @brand-b -> zzclient/core/font/typeface/lora"]',
+    `#5642 read-back: in a two-brand file, one brand's missing typeface is named (${JSON.stringify(lost.details.danglingAliases)})`);
 }
 
 // INVERSE + neutralEmphasis + accentPalette (docs/20 §9/§10/§3, increment 4).
@@ -12412,6 +12421,24 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   let variantThrew = false;
   try { tBrand('lib-ok', { families: { body: 'Inter' }, typefaceLibrary: ['Fraunces', 'Fira Code'] }); } catch { variantThrew = true; }
   ok(!variantThrew, 'two DISTINCT faces in the library are accepted');
+
+  // #5642: two different names on one slug are refused wherever they meet, not only inside the library, and the message
+  // names both. The names are literals. Mutations: the binding check dropped → the first three; the library's → the fourth.
+  const clash = (typography: unknown, more: object = {}): string => {
+    try { brandTheme({ id: 'slug-clash', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography, ...more } as unknown as BrandInput); return 'accepted'; } catch (e) { return (e as Error).message; }
+  };
+  const names = (msg: string, a: string, b: string): boolean => msg.includes(`'${a}'`) && msg.includes(`'${b}'`);
+  const spelled = clash({ families: { display: 'DM Sans', body: 'DM-Sans' } });
+  ok(names(spelled, 'DM Sans', 'DM-Sans'), `#5642: two font names that share a slug are refused, both named (${spelled})`);
+  const kana = clash({ families: { display: 'ヒラギノ角ゴ', body: '游ゴシック' } });
+  ok(names(kana, 'ヒラギノ角ゴ', '游ゴシック'), `#5642: two fonts named only in a non-Latin script are refused, not merged (${kana})`);
+  const byMode = clash({ families: { display: 'Inter', body: 'Inter' } }, { customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { display: 'INTER.' } } } });
+  ok(names(byMode, 'Inter', 'INTER.'), `#5642: a mode's font that shares a slug with the brand's is refused (${byMode})`);
+  const libBound = clash({ families: { body: 'DM Sans' }, typefaceLibrary: ['DM-Sans'] });
+  ok(names(libBound, 'DM Sans', 'DM-Sans'), `#5642: a library font that shares a slug with a bound one is refused (${libBound})`);
+  // One such font builds, and so does one beside a Latin-named font.
+  const oneArabic = clash({ families: { display: 'الجزيرة', body: 'Noto Sans Arabic' } });
+  ok(oneArabic === 'accepted', `#5642: one font named only in Arabic script builds beside a Latin-named one (${oneArabic})`);
 }
 
 // ---- code is optional (#269, re-keyed by #415), and OFF unless named (#4806) ----

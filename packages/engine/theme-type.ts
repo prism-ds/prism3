@@ -1129,22 +1129,33 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}): FontFamil
  *  A library-only face has no binding to take a fallback tail from, so it gets the sans one. That is a
  *  real (small) guess: staging a mono face before binding it gives it a sans tail until a category
  *  claims it. Harmless because nothing consumes an unbound primitive's tail, and self-correcting
- *  because binding re-derives it — see the test that asserts exactly this transition. */
+ *  because binding re-derives it — see the test that asserts exactly this transition.
+ *
+ *  TWO DIFFERENT NAMES ON ONE SLUG ARE REFUSED (#5642), as `typefaceLibrary` refuses them within its own list. A slug
+ *  keeps only a–z and 0–9, so 'DM Sans' and 'DM-Sans' meet on one, and so do any two names with no Latin letter or digit
+ *  ('unnamed'). The first would win and the other font would vanish from the token files and Figma. Every mode's
+ *  families come through here, an added brand's included, so a clash between two brands is refused too. */
 export const deriveTypefaces = (library: string[] = [], ...bindingSets: FontFamilyBinding[][]): Typeface[] => {
   const out: Typeface[] = [];
+  // DRAFT wording, listed in the #5679 PR body.
+  const sameFont = (hit: Typeface, name: string): void => {
+    if (hit.name.trim() !== name.trim())
+      throw new Error(`typography: the font families '${hit.name.trim()}' and '${name.trim()}' both resolve to the token name '${hit.slug}', which keeps only the letters a–z and the numbers 0–9. If they are one font, spell it the same way everywhere. If they are two, use a name for each that differs in those characters, such as the font's Latin name.`);
+  };
   for (const bindings of bindingSets) {
     for (const f of bindings) {
       const name = must(f.stack[0], `the first family of a font stack`);
       const slug = typefaceSlug(name);
       const hit = out.find((t) => t.slug === slug);
-      if (hit) { hit.variable = hit.variable || f.variable; continue; }
+      if (hit) { sameFont(hit, name); hit.variable = hit.variable || f.variable; continue; }
       out.push({ slug, name, stack: f.stack, variable: f.variable });
     }
   }
   for (const raw of library) {
     const name = raw.trim();
     const slug = typefaceSlug(name);
-    if (out.some((t) => t.slug === slug)) continue;   // already bound — the binding's stack wins
+    const hit = out.find((t) => t.slug === slug);
+    if (hit) { sameFont(hit, name); continue; }   // already bound — the binding's stack wins
     out.push({ slug, name, stack: asStack(name, name, tailFor(name, SANS_FALLBACK)), variable: false });
   }
   return out;

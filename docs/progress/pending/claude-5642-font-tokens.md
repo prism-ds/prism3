@@ -9,3 +9,5 @@
 - **The typeface token's `figma.scope` hint is gone** from the token files, because its Figma row has no scope. This is #2736's rule, and its gate now covers typefaces.
 - **TokenPress** types `font/typeface/<name>` as `fontFamily`, by path, as it does `font/family/<name>` (#2616). The exporter comparison no longer excuses the typeface tier.
 - **Not verified in Figma:** that a text style follows the longer alias chain. The PR body carries the Mac job.
+- **Two font names on one slug are refused** (review S1). The slug keeps a–z and 0–9, so `DM Sans` and `DM-Sans`, or any two names written only in a non-Latin script, met on one typeface and the first replaced the second. `deriveTypefaces` refuses them, across modes, added brands and the library. One such font still builds, as `typeface/unnamed`. The RTL work (#5510) can use one of those per file, or a font's Latin name.
+- **The read-back checks a `brand` font variable's own alias** (review S2), so one brand's missing typeface is named.
