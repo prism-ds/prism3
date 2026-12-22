@@ -1720,7 +1720,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const done = (o: SetOutcome): number => o.updated.length - unfinishedOf(o).members.length;
   const updated = r.outcomes.reduce((k, o) => k + done(o), 0);
   const added = r.outcomes.reduce((k, o) => k + o.added, 0);
-  const deprecated = r.outcomes.reduce((k, o) => k + o.deprecated.length, 0);
+  const deprecated = r.outcomes.reduce((k, o) => k + o.deprecated.length + (o.combined?.length ?? 0), 0);
   const merged = r.outcomes.reduce((k, o) => k + (o.merged?.length ?? 0), 0);
   const renamed = r.outcomes.reduce((k, o) => k + o.renamed, 0);
   const moved = r.outcomes.reduce((k, o) => k + (o.moved ?? 0), 0);

@@ -80,7 +80,7 @@ const file = async (sets: readonly OldId[], hosts: readonly string[] = []) => {
     styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))],
     effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
     comps: [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) => names(p.root as unknown as PN))])].filter((n) => !n.startsWith('flush-icon-button')),
-    page, liveRoot: true, identities: true, liveComponents: true, scaleConstrained: true,
+    page, liveRoot: true, identities: true, liveComponents: true, scaleConstrained: true, compTexts: { button: { label: 'Button' } },
   }) as any;
   // THE PLACED INSTANCES, reached from their main as Figma reaches them. Set on every component as it is made, so the
   // members an update adds answer too.
@@ -227,7 +227,8 @@ section('stopped — a run that ended before the instances moved is finished by 
   const second = await run(w, [FLUSH]);
   const p = second.pre.sets[0];
   ok(p.counts.current === 120 && p.combine?.[0]?.instances === 1 && previewLine(p).includes('1 placed instance of flush-icon-button-primary to move here'), `stopped/still due: a set current in itself still lists the one left (${previewLine(p)})`);
-  ok(applyVerdict(second.res).ok && w.setOf(i.mainComponent)?.name === 'flush-icon-button' && String(i.mainComponent.name).includes('tone=primary') && description(w.set('flush-icon-button-primary')).startsWith(DEPRECATED_MARK),
+  ok(applyVerdict(second.res).ok && w.setOf(i.mainComponent)?.name === 'flush-icon-button' && String(i.mainComponent.name).includes('tone=primary') && description(w.set('flush-icon-button-primary')).startsWith(DEPRECATED_MARK)
+    && applyVerdict(second.res).headline === '✓ 1 marked deprecated',
     `stopped/finished: the next run moves it and marks the set (${applyVerdict(second.res).headline})`);
 }
 
@@ -263,7 +264,7 @@ section('scoped — a host updated without the flush icon button waits for it (#
 {
   const w = await file(['flush-icon-button', 'flush-icon-button-neutral'], ['toast']);
   const p = (await previewUpdate(w.host, [{ def: 'toast', plans: plansOf('toast') }])).sets[0];
-  ok(p.blockers.some((b) => b.includes('flush-icon-button')), `scoped/refused: Toast names what it waits for (${p.blockers.join('; ') || 'no blocker'})`);
+  ok(p.blockers.length === 1 && p.blockers[0].includes('Update flush-icon-button in the same run'), `scoped/refused: Toast names what it waits for (${p.blockers.join('; ') || 'no blocker'})`);
 }
 
 section('not ours — a designer\'s own set under one of the names is left alone (#5629)');

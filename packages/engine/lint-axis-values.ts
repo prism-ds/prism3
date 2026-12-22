@@ -819,6 +819,19 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'it is the code default and the look every placed Link has today, so an update gives every member it in place.',
   },
   {
+    axis: 'tone',
+    values: ['neutral', 'primary'],
+    defs: ['flush-icon-button'],
+    relation: 'overlapping',
+    reason:
+      'Which interactive color a flush icon button takes (#5629, owner decision C): `neutral` or `primary`, the token '
+      + 'tier\'s own names for the families it binds (`color.interactive.<tone>.*`). OVERLAPPING with `icon`\'s canonical set, '
+      + 'and named as such on purpose: both spell `primary`, and it is not one role in both. On `icon` it is the first text '
+      + 'rank (`color.icon.primary`); here it is the brand\'s interactive color, as on Button. `neutral` is Link\'s word for '
+      + 'the same quiet ink. No destructive: the owner left it out. `neutral` LEADS: the code default, the tone every host '
+      + 'nests, and the value an update gives every member of the old neutral set in place.',
+  },
+  {
     axis: 'style',
     values: ['standalone', 'inline'],
     defs: ['link'],

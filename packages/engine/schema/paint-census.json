@@ -135,38 +135,14 @@
     },
     "flush-icon-button": {
       "set": {
-        "members": 60,
-        "assignments": 132,
-        "sha256": "abaa6dd5adb026012bbd80477420575adc30e08defbc99764965a95e64b6d173"
+        "members": 120,
+        "assignments": 264,
+        "sha256": "f6aa66ce044a897077a8a792cf2c81b31c0e111a0b6ff76427646ef50d8898b6"
       },
       "grid": {
-        "members": 72,
-        "assignments": 156,
-        "sha256": "084bae6a12afd8a09d5eea9bf5b39477d65e7b978e92a50a9997001e5b15ada0"
-      }
-    },
-    "flush-icon-button-destructive": {
-      "set": {
-        "members": 60,
-        "assignments": 132,
-        "sha256": "753bea9a5952c4bb4fc533ee21e23897b209e2515815942df18f8a198085c702"
-      },
-      "grid": {
-        "members": 72,
-        "assignments": 156,
-        "sha256": "8977dce83c7ae6923680333cca306f00548ca7482d79971048505fb1a8f4a570"
-      }
-    },
-    "flush-icon-button-neutral": {
-      "set": {
-        "members": 60,
-        "assignments": 132,
-        "sha256": "01b9dc0457f942296d1aa79fb36c42ffb08f962bb114112a9647d5d5e65c510d"
-      },
-      "grid": {
-        "members": 72,
-        "assignments": 156,
-        "sha256": "2ad88ab427328fc88edbb686c09b4b2ab3500797b6d0383db860a4b0d5536a7a"
+        "members": 144,
+        "assignments": 312,
+        "sha256": "3896bc5bfc04cf6cc9823e5bf05f013de28671869cadff453ebaf61504d55fe9"
       }
     },
     "toggle-button": {

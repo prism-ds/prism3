@@ -1399,7 +1399,7 @@ const hasAxis = (set: unknown, axis: string): boolean => ((set as { children?: r
 export const oldSetsOf = (host: { root: { findAllWithCriteria(c: { types: string[] }): readonly unknown[] } }, def: string, live: unknown, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): { set: LiveSet; name: string; as: string }[] => {
   const c = combineOf(def, ledger);
   if (!c) return [];
-  const id = (n: unknown): string => String((n as { id?: unknown }).id ?? '');
+  const id = (n: unknown): string => String((n as { id?: unknown } | null)?.id ?? '');
   return (host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as LiveSet[])
     .map((set) => { const name = String((set as { name?: unknown }).name ?? ''); return { set, name, as: name === def ? c.aside : name }; })
     .filter((x) => [def, c.aside, ...c.left].includes(x.name) && id(x.set) !== id(live) && prism3Set(x.set as unknown as PNode));
@@ -1819,8 +1819,9 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   }), ...renamedInto]);
   // #5629: a combined def this run leaves out, whose id is still on an old set: the component itself is not in the file yet,
   // so a set nesting it is refused by name rather than written with nothing in its place.
+  const waits: string[] = [];
   for (const c of ledger) if (c.kind === 'combine' && !targets.some((t) => t.def === c.def)
-    && (host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as LiveSet[]).some((s) => (s as { name?: unknown }).name === c.def && !hasAxis(s, c.axis))) have.delete(c.def);
+    && (host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as LiveSet[]).some((s) => (s as { name?: unknown }).name === c.def && !hasAxis(s, c.axis))) { have.delete(c.def); waits.push(c.def); }
   // Its old name → its new one, so a set nesting it reads an instance of it as the planned set's, not the wrong one.
   const renames = new Map(viewed.flatMap(({ v }) => (v.kind === 'found' && v.from ? [[v.from, v.name] as const] : [])));
   // A single-component def's nodes are `<id>/<value>` (#3148): an instance of `<old id>/<value>` is the renamed one's.
@@ -1877,7 +1878,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     // (`prebuildDependencies`); an update does not build other components.
     // #3313's names, read once, plus what an unblocked target earlier in this run adds (#3343): no host read per set.
     const had = preview.blockers.length;
-    const lacks = await fileBlockers(host, t.plans, v.set, addedThisRun.size ? new Set([...have, ...addedThisRun]) : have);
+    const lacks = await fileBlockers(host, t.plans, v.set, addedThisRun.size ? new Set([...have, ...addedThisRun]) : have, waits);
     preview.blockers.push(...lacks.lines);
     // #3421: every blocker is a variable or a style the brand's Theme writes, so a run whose Theme step goes first can
     // update the set after it (Update file checks it again then). Never in the hash: the blockers already are.
@@ -2094,11 +2095,13 @@ const firstFewSets = (xs: readonly string[]): string => {
   const sets = [...new Set(xs.map(setOf))];
   return `${sets.slice(0, 3).flatMap((s) => xs.filter((x) => setOf(x) === s)).join(', ')}${sets.length > 3 ? `, and ${sets.length - 3} more` : ''}`;
 };
-const fileBlockers = async (host: UpdateHost, plans: readonly AnatomyPlan[], set: LiveSet, have: ReadonlySet<string>): Promise<{ lines: string[]; theme: number }> => {
+const fileBlockers = async (host: UpdateHost, plans: readonly AnatomyPlan[], set: LiveSet, have: ReadonlySet<string>, waits: readonly string[] = []): Promise<{ lines: string[]; theme: number }> => {
   const out: string[] = [];
   // #3421: how many of `out` are a variable or a text or effect style the plans name: what Apply Theme writes.
   let theme = 0;
-  const absent = absentNests(have, plans);
+  const lacks = absentNests(have, plans);
+  const absent = lacks.filter((a) => !waits.includes(a));
+  for (const a of lacks) if (waits.includes(a)) out.push(`It nests ${a}, which this file holds as an earlier component. Update ${a} in the same run`);
   if (absent.length) out.push(`Not in this file: ${absent.join(', ')}. Build ${[...new Set(absent.map((a) => a.split('/')[0]))].join(', ')} first, then run Update file again`);
   const roots = plans.map((x) => x.root);
   const vars = new Set((await host.variables.getLocalVariablesAsync()).map((v) => tailOf(v.name)).filter(Boolean) as string[]);
@@ -2116,7 +2119,7 @@ const fileBlockers = async (host: UpdateHost, plans: readonly AnatomyPlan[], set
   if (noEffect.length) theme++;
   if (noEffect.length) out.push(`effect style${noEffect.length === 1 ? '' : 's'} not in this file: ${firstFew(noEffect)}`);
   // Nests are named above, with what to build first; a swap target is named here.
-  const noSwap = planTargets(plans).filter((n) => !have.has(n) && !absent.includes(n));
+  const noSwap = planTargets(plans).filter((n) => !have.has(n) && !lacks.includes(n));
   if (noSwap.length) out.push(`component${noSwap.length === 1 ? '' : 's'} Prism3 swaps to ${noSwap.length === 1 ? 'is' : 'are'} not in this file: ${firstFewSets(noSwap)}`);
   if (!host.loadFontAsync) return { lines: out, theme };
   const fonts = new Map<string, { family: string; style: string }>();
