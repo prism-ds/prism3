@@ -33,5 +33,8 @@ first the order holds, and `body` becomes the default. Held for the owner as Q-T
 **`ui.html` had no room.** Main's was 2,794,737 B of 2,800,000 and Title adds about 6 KB, after its wording was cut to say
 each thing once. The branch carries #5788's head, which frees 172 KB there, as a normal merge. It must not land before #5788.
 
+**A 76th set crossed the Update check's call cap.** `test-open-large-file.ts` allowed 1,200,000 host calls; main made
+1,192,095 and Title takes it to 1,208,483. The cap is 1,300,000 now, raised for catalog growth as it was five times before.
+
 **Held.** `componentSizes` keeps every Title size (Q-TR12 on #2456). Title's agent priority is 3 until its first host is
 registered. No live Figma file was opened.

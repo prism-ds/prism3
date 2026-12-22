@@ -1093,7 +1093,10 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   // Textarea's `footer` axis (#5424, owner decision of 2026-12-15): 1,100,000 → 1,200,000. Its set grows from 84 members
   // to 336, and the check to 1,120,017 calls (fresh read 2,537,830), so 1,100,000 fails on this tree. 1,200,000 leaves about
   // 80,000, and the regressions this cap exists for still land at 2.5M.
-  const CHECK_CAP = 1_200_000;
+  // Title (#2456): 1,200,000 → 1,300,000. 76 sets and 28 more members, 1,208,483 calls (1,192,095 without it; fresh read
+  // 2,767,029), so 1,200,000 fails on this tree. 1,300,000 leaves about 91,000, and the regressions this cap exists for
+  // still land at 2.7M.
+  const CHECK_CAP = 1_300_000;
   const checkOf = async (): Promise<{ msg: any; calls: number; progress: { msg: any; turn: number; i: number }[]; answerAt: number }> => {
     const at = posted.length;
     calls = 0; callsIn.clear();
