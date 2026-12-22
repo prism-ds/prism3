@@ -26,7 +26,8 @@
  *
  * ── what it holds, each as a literal floor ─────────────────────────────────────────────────────
  *
- *   · TEXT at 4.5:1 (3:1 at a large size), every chrome text node, composited over the ground it is drawn on.
+ *   · TEXT at 4.5:1 (3:1 at a large size), every chrome text node, composited over the ground it is drawn on, with its
+ *     own `opacity` and every ancestor's (#5377).
  *   · EDGES AND INDICATORS at 3:1: each control's drawn edge against what is outside it (B1), a selected
  *     tab's underline, and every glyph against its ground.
  *   · FOCUS RINGS: every chrome control reached by Tab draws a ring at least 2px wide, at 3:1 against what
@@ -53,6 +54,11 @@
  *   · BEHAVIOR: the tab row navigates by click and by arrow key; the theme toggle applies and persists;
  *     the plugin follows Figma's theme live; search (Q3) types in order, keeps its caret, filters, and
  *     closes back to its icon.
+ *
+ * A SLIDER'S SPOKEN VALUE IS READ FROM THE ATTRIBUTE (#2308). Chromium's accessibility tree gives a range input's number
+ * even when `aria-valuetext` says something else: with `aria-valuetext="None"` it reads "0", in `getPartialAXTree` and in
+ * Playwright's ARIA snapshot alike (first seen in October 2026, measured again on Chromium 151.0.7922.34, on a bare page). So an arm on
+ * `aria-valuetext` reads the attribute; one that reads the tree would fail on a correct slider.
  *
  * THE PRODUCT MARK (owner, 2026-10-04), in section 1, every host × theme × width: the studio's top bar starts with
  * the mark, once, ahead of the brand switcher; it reads "Prism3 Studio" as text and as its accessible name, is not a
