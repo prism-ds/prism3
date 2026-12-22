@@ -65,7 +65,7 @@ changelog or a pending note, and a fold fails unless its version is exactly the 
 note it deleted appears under it. The semantic-conflict net is the fold PR's own CI, the first run of
 every gate over `main` plus the whole batch. How to fold: `CONTRIBUTING.md` §2.
 
-### Decided (2026-11-12, #3698 R1): the fold runs from a bot, and live output carries a build identity
+### Decided (2026-11-12, #3698): the fold runs from a bot, and live output carries a build identity (R1)
 
 The rule above accepted that `main` runs new behavior under the previous number between folds. The cost
 grew with the gap: #3698 counted 303 pending notes under one `ENGINE_VERSION`. The owner's answer has two
@@ -379,7 +379,7 @@ clamped along their own ramp where they miss their floor on the fill. An engine 
 `applyOutlineInteraction` rebinds it on Button, Icon button and Flush icon button only, so no def binds a
 `hover-fill` name directly. `test.ts` ("#3071 (E)") holds the guaranteed set free of the family.
 
-#### Decided (2026-12-08, #5185 slice B): `statusSubtleInks` removes the subtle inks, and they are brand-dependent
+#### Decided (2026-12-08, #5185): `statusSubtleInks` removes the subtle inks, and they are brand-dependent (slice B)
 
 The same shape as `outlineInteraction` and `typography.displayCeiling` above: a lever whose off setting removes paths.
 The twenty exist only for a brand that sets `statusSubtleInks: true`, so setting or unsetting it never moves

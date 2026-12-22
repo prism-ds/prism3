@@ -75,6 +75,8 @@
  * SCOPE NOT REPRESENTED against the stated `REQUIRED_DECISION_DOCS`, so a dead detector cannot report a clean
  * zero) · delete one doc's baseline rows and retitle its heading (fails as SCOPE NOT REPRESENTED and REQUIRED
  * DOC NOT INDEXED, #1162; before, the floor was read off the baseline and this reported clean).
+ * write a `Decided` heading in a spelling the parse cannot read (NEAR MISS, #1165; before, it was not a heading at all
+ * and reported clean) ·
  * delete a row from `docs/42`'s table, or cite an issue there its heading does not (DOCS/42 ROW MISSING / ROW
  * UNINDEXED, arm C, #4305; before, the table was never read and both passed).
  * Negative control: appending a heading plus its baseline row via `--accept` passes.
@@ -149,6 +151,16 @@ type Heading = { doc: string; date: string; issues: number[]; title: string; sec
  * from the heading it came from, and two spellings of one fact drift apart. Accept exactly what is
  * emitted.
  */
+/**
+ * A HEADING THAT OPENS WITH "Decided" AND DOES NOT PARSE IS REPORTED, NOT IGNORED (#1165). `HEADING_RE` alone decides what
+ * a decision is, so one that missed it (`#3698 R1`, `#2801, Q378`, a colon for the comma) was invisible to arm B: five
+ * real decisions sat outside the index that way. Loose on purpose, and never widened into the parse: this asks only
+ * whether a line looks like a decision heading. Every scanned heading that opens with the word is one or is a finding.
+ */
+const NEAR_RE = /^#{1,6}\s+(?:[\d.]+\s+)?Decided\b/i;
+const nearMisses = (src: string): { line: number; text: string }[] =>
+  src.split('\n').flatMap((text, i) => (NEAR_RE.test(text) && !HEADING_RE.test(text) ? [{ line: i + 1, text }] : []));
+
 const HEADING_RE = /^(#{2,4})\s+(?:([\d.]+)\s+)?Decided\s*\((\d{4}-\d{2}-\d{2})(?:,\s*(#\d+(?:\s*\+\s*#\d+)*))?\)\s*:\s*(.+?)\s*$/;
 
 /** Every `#NNN` in a captured ref list, in heading order. */
@@ -272,6 +284,7 @@ const untracked = listDocs('--others', '--exclude-standard');
 const tracked = [...listDocs('--cached'), ...untracked];
 
 const allHeadings: Heading[] = [];
+const nearFound: { doc: string; line: number; text: string }[] = [];
 for (const f of tracked) {
   let src: string;
   try {
@@ -280,9 +293,25 @@ for (const f of tracked) {
     continue;
   }
   allHeadings.push(...headingsIn(f, src));
+  nearFound.push(...nearMisses(src).map((n) => ({ doc: f, ...n })));
 }
 
 const failures: string[] = [];
+
+// ---- NEAR MISS (#1165), self-checked in both directions before it is used ----------------------
+{
+  const missed = ['### 9.11 Decided (2026-08-30: #1200): t', '### Decided (2026-08-30; #1200): t', '### Decided (2026-08-30, #1200, #1201): t', '### Decided (2026-08-30 – #1200): t',
+    '### Decided (2026-11-12, #3698 R1): t', '### Decided (2026-10-16, #2801, Q378): t', '##### Decided (2026-08-30, #1200): t', '### decided (2026-08-30, owner): t'];
+  const fine = ['### 9.11 Decided (2026-08-30, #1200): t', '### Decided (2026-08-30): t', '### Decided (2026-08-30, #1 + #2): t', '### What was decided', 'Decided (2026-08-30: #1200): prose, not a heading'];
+  for (const l of missed) if (!nearMisses(l).length) failures.push(`NEAR MISS SELF-CHECK: "${l}" is not reported`);
+  for (const l of fine) if (nearMisses(l).length) failures.push(`NEAR MISS SELF-CHECK: "${l}" is reported and is not a near miss`);
+}
+for (const n of nearFound)
+  failures.push(
+    `NEAR MISS: ${n.doc}:${n.line} — "${n.text.slice(0, 110)}" opens like a decision heading and does not parse, so the index ` +
+      `cannot see it. Write \`Decided (YYYY-MM-DD, #NNN): title\`, several issues as \`#1 + #2\`; a question id or a ` +
+      `slice name goes at the end of the title.`,
+  );
 
 // A baseline row carrying BOTH `issue` and `issues` — a fact about the FILE, checked before any row is
 // compared, and reported through this gate's own `failures` path rather than a bespoke exit.
