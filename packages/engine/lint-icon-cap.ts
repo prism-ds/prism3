@@ -22,8 +22,8 @@
  * sized ancestor's px times its `glyphInset`; and for the icon set's own glyph, its artboard. A node with none of these
  * fails as UNMEASURED: a size this gate cannot read is one it would pass.
  *
- * In EVERY example brand (`example-registry.ts`) at EVERY density, because a binding such as Switch's
- * `control.size.md.thumb` moves with density, and a brand's ladder may differ.
+ * In EVERY example brand (`example-registry.ts`) at EVERY density, because a `control.size.*` binding
+ * moves with density, and a brand's ladder may differ. No glyph binds one today (Switch's did until #5564).
  *
  * A glyph a component owns (`component-glyphs.ts`: the spinner, the progress ring, the tooltip arrow, Image's "no
  * image" and "image unavailable" marks) is not an icon and is not capped. Image's 180px marker is one since #5123 (the
@@ -54,9 +54,9 @@ export const CAP_PX = 56;
 /** The swap target the plugin passes (`apps/plugin/src/build-deps.ts`), so every icon slot projects as one. */
 const SWAP_TARGET = 'icon/placeholder';
 
-/** Each kind of glyph node, represented by one named part (`<def>.<part>`): an instance, a slot, an inset instance, a
- *  density-bound instance, and the set's own glyph. */
-const MUST_MEASURE = ['icon.glyph', 'banner.toneGlyph', 'button.leadingVisual', 'checkbox-control.glyph', 'switch-control.onGlyph', 'avatar.personGlyph'];
+/** Each kind of glyph node, represented by one named part (`<def>.<part>`): an instance, a slot, an inset instance, and
+ *  the set's own glyph. */
+const MUST_MEASURE = ['icon.glyph', 'banner.toneGlyph', 'button.leadingVisual', 'checkbox-control.glyph', 'avatar.personGlyph'];
 
 const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
 

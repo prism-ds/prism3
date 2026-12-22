@@ -1744,7 +1744,7 @@ export const figmaAnatomyPlan = (
     // A VARIANT gate composes with it, and it is evaluated HERE, before those lines, so an optional or
     // slot-named boolean part is never dropped ahead of its own gate. ONE path for both users (the #1743
     // merge of #1765): Tag's check (one part, present only at `type=select × selection=selected`) and
-    // switch-control's `state icon` (the check at `selection=on`, the X at `selection=off`). AND across axes,
+    // tooltip's `arrow` (four parts, one per `placement`). AND across axes,
     // and an axis the caller did not supply reads as ABSENT — the same rule the variant-gated branch below
     // applies. `figmaPropertyErrors` refuses a boolean on a STATE gate (`when`, or `presentWhen`'s `state`
     // key) and a boolean whose parts could both build at one member, so neither reaches this line.
@@ -3266,8 +3266,8 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
   }
   const a = def.anatomy!;
   const root = must(a.parts[a.root], `${def.id}: root part '${a.root}'`);
-  if (!root.layout || !root.height)
-    throw new Error(`${def.id}: the button levers need an auto-layout root that binds a height, and '${a.root}' does not`);
+  if (!root.layout || !root.minHeight)
+    throw new Error(`${def.id}: the button levers need an auto-layout root that binds a minHeight, and '${a.root}' does not`);
 
   let tokens = def.tokens;
   if (layout.content === 'smaller') {
@@ -3308,7 +3308,7 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
     if (n === undefined) throw new Error(`${def.id}: size '${v}' ${what} ${ref ?? '(unbound)'} does not resolve`);
     return n;
   };
-  const minWidth = Object.fromEntries(sizes.map((v) => [v, buttonMinWidth(at(root.height!, v, 'height'), layout.minWidthMultiplier)]));
+  const minWidth = Object.fromEntries(sizes.map((v) => [v, buttonMinWidth(at(root.minHeight!, v, 'height'), layout.minWidthMultiplier)]));
 
   const parts: Record<string, PartDef> = { ...a.parts, [a.root]: { ...root, minWidth } };
   if (layout.icons === 'edges') {
