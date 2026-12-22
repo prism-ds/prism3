@@ -39711,7 +39711,12 @@ arm: {
 // `token-contract.ts --accept` refuses a removal without a recorded replacement, so the entry is forced
 // at the moment of the rename rather than checked afterwards. Two gates, one property each.
 {
-  const map = renameMap();
+  // #4017: the arms below hold for a rename whose old name is RETIRED. A row marked `reused` is the opposite, its old name
+  // still emitted with another value, so it is taken out by that mark and held on its own first: exactly one, typed here.
+  const reused = renameMap().variables.filter((r) => r.reused);
+  ok(reused.map((r) => `${r.collection}: ${r.from} > ${r.to}, ${r.reused!.was} > ${r.reused!.now}`).join() === 'icon: icon/size/xs > icon/size/2xs, 16 > 18',
+    `rename-map #4017: exactly one row reuses a name still emitted, the 16px icon step (got ${JSON.stringify(reused)})`);
+  const map = { ...renameMap(), variables: renameMap().variables.filter((r) => !r.reused) };
   const figmaBrands = ['ref-legacy', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
   ok(figmaBrands.length >= 3,
     `rename-map: the emission covers ${figmaBrands.length} brands (floor 3) — a dropped brand must not read as a clean pass`);
@@ -40164,7 +40169,7 @@ arm: {
       claims.set(k, [...(claims.get(k) ?? []), d.path]);
     }
     const twice = [...claims.entries()].filter(([, paths]) => paths.length > 1);
-    const shippedRows = renameMap().variables;
+    const shippedRows = renameMap().variables.filter((r) => !r.reused);   // the DEPRECATIONS rows; #4017's is held above
     const dupShipped = shippedRows
       .map((r) => `${r.collection}|${r.from}|${r.to}`)
       .filter((k, i, a) => a.indexOf(k) !== i);
@@ -40615,7 +40620,7 @@ arm: {
   // rule can reach the other's collection" while two existed. With one collection the live question is
   // whether any row is keyed on a spelling a RULE would also rewrite, so the second half now asks that
   // directly — of the whole map, not of a second collection.
-  const shipped = renameMap().variables;
+  const shipped = renameMap().variables.filter((r) => !r.reused);   // #4017's one `icon` row is held in the rename-map section
   const colorContractRows = shipped.filter((r) => r.collection === 'color');
   const ruleReachable = colorContractRows.filter((r) =>
     MATERIALIZATION_RENAMES.some((rule) => rule.domain('color', `${CROOT}/${r.from}`, CROOT)));
@@ -47461,7 +47466,7 @@ arm: {
     // A member of a type outside the three has no marker child at all, so `k` is read optionally and the arm fails, not throws.
     const okRole = !k ? false : c.type === 'unordered' ? k.paints?.fills === 'color/icon/primary' && k.bound?.width === BULLET[c.size] && k.bound?.height === BULLET[c.size] && BUL_PX.get(k.bound.width) === BULLET_PX[c.size] && k.bound?.topLeftRadius === 'radius/round'
       : c.type === 'ordered' ? k.paints?.fills === 'color/text/primary' && k.textStyle === `body/${RUNG[c.size]}/default`
-      : c.type === 'icon' && k?.type === 'INSTANCE_SWAP' && k.swapTarget === 'icon/check' && k.bound?.width === `icon/size/${RUNG[c.size]}`;
+      : c.type === 'icon' && k?.type === 'INSTANCE_SWAP' && k.swapTarget === 'icon/check' && k.bound?.width === `icon/size/${c.size === 'x-small' ? '2xs' : RUNG[c.size]}`;   // 16px, `2xs` since #4017
     if (kids.length !== 1 || kids[0] !== want || !okRole) markerBad.push(`${planComponentName(p)}: ${kids.join('+')} ${JSON.stringify({ fills: k?.paints?.fills, ts: k?.textStyle, sw: k?.swapTarget, b: k?.bound?.width })}`);
   }
   ok(markerBad.length === 0,
@@ -55706,7 +55711,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5247, `componentSizes: the catalog projects 5,247 members (the plan's 5,203, plus Nav item's 16 and Title's 28) — got ${base}`);
+  ok(base === 5248, `componentSizes: the catalog projects 5,248 members (the plan's 5,203, plus Nav item's 16, Title's 28 and Spinner's 18px size) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
   ok(members(narrowed(largeOff)) - base === -1524, `componentSizes: large off everywhere removes 1,524 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.
@@ -55830,12 +55835,12 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const others = conv.components.list.filter((c) => c.kind === 'components' && !(c.id in STANDALONE)).map((c) => c.id);
   ok(others.length === 0, `#5477 figma-conventions lists no other def as components (${others.join(', ') || 'none'})`);
   // #5674: none of them has a variant property in Figma, so the file lists none, and says what `<value>` can be instead.
-  // Typed here: spinner's four sizes, one value of each long list, and nothing for scrim, which has no axis.
+  // Typed here: spinner's five sizes, one value of each long list, and nothing for scrim, which has no axis.
   // BY-NAME MUTATION: list `variantProperties` for every def in `emit-figma-conventions.ts`, then regenerate.
   type Listed = { id: string; variantProperties: unknown[]; values?: string[] };
   const listed = (id: string) => conv.components.list.find((c) => c.id === id) as unknown as Listed;
   for (const id of Object.keys(STANDALONE)) ok(listed(id).variantProperties.length === 0, `#5674 figma-conventions lists no variant property for ${id} (got ${JSON.stringify(listed(id).variantProperties).slice(0, 120)})`);
-  ok(JSON.stringify(listed('spinner').values) === '["x-small","small","medium","large"]' && listed('icon').values!.includes('search') && listed('scrim').values === undefined,
+  ok(JSON.stringify(listed('spinner').values) === '["2x-small","x-small","small","medium","large"]' && listed('icon').values!.includes('search') && listed('scrim').values === undefined,
     `#5674 figma-conventions lists what <value> can be for a standalone component (spinner ${JSON.stringify(listed('spinner').values)}; icon ${listed('icon').values?.length ?? 0}; scrim ${JSON.stringify(listed('scrim').values)})`);
 }
 
