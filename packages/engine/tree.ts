@@ -19,7 +19,7 @@ import { Theme, ShadowStep, ShadowLayer, ResolvedGradient, FacePin, ResolvedUnde
 import type { MotionPresetHalf } from './theme-motion';
 import type { WeightTarget } from './theme-type';
 import { SizeStep, ControlSizeStep, controlRadius, AAA_TARGET_PX, ICON_PAIRED } from './scale';
-import { resolveAllModes, ModeResult, OPACITY_STEPS } from './modes';
+import { resolveAllModes, ModeResult, OPACITY_STEPS, contrastOnSurface } from './modes';
 import { orderedRoleKeys } from './color-order';
 import { ENGINE_VERSION } from './version';
 import { springSettleMs, springLinearEasing } from './spring';
@@ -1569,8 +1569,8 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // which neither exit path reads. A partner missing from the mode counts as a failure, not a skip.
   for (const mr of modes) for (const r of Object.values(mr.roles)) if (r.alsoAgainst) {
     modeChecks++;
-    const partner = mr.roles[r.alsoAgainst.against];
-    if (partner && contrast(hexToRgb(r.hex), hexToRgb(partner.hex)) >= r.alsoAgainst.min) modePass++;
+    // A see-through partner (#5792) is measured as the colors it shows as, never as its opaque fill.
+    if (mr.roles[r.alsoAgainst.against] && contrastOnSurface(hexToRgb(r.hex), mr.roles, r.alsoAgainst.against, theme.colorFormat) >= r.alsoAgainst.min) modePass++;
   }
 
   // `+ 1` for `white-alpha.0` (#1318) — the one alpha leaf outside the 5–90 ramp steps.

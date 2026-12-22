@@ -438,7 +438,12 @@ const roleIn = (all: ReturnType<typeof resolveAllModes>, role: string, mode: str
 const base = allModes();
 for (const row of s4dRows) {
   const e = fillsRoles.find((x) => x.role === row.role)!;
-  const pals = [aliasPalette(e.light), aliasPalette(e.dark)];
+  // A quiet status background in dark is the solid fill at an opacity (#5792): its palette is that fill's, read through its tint.
+  const quiet = /^foreground\.(\w+)-subtle$/.exec(row.role)?.[1];
+  const tintOf = quiet ? tokens[ROOT].color.foreground[`${quiet}-subtle`].$extensions.prism3.modes.dark.tint : undefined;
+  const darkAlias = tintOf?.color === `{${ROOT}.color.foreground.${quiet}}` && tintOf.opacity === `{${ROOT}.opacity.20}`
+    ? tokens[ROOT].color.foreground[quiet!].$extensions.prism3.modes.dark.$value : e.dark;
+  const pals = [aliasPalette(e.light), aliasPalette(darkAlias)];
   const onColor = /\.on-/.test(row.role);
   const want = onColor ? FIXED_PALETTE : pals[0];
   const consistent = onColor ? pals.every((p) => p === null || p === FIXED_PALETTE) : pals[0] !== null && pals[0] === pals[1];

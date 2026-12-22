@@ -41,28 +41,73 @@
         },
         "brand-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.primary.900}",
-          "$description": "Subtle brand tint surface — banners, badges, selected rows"
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0078,
+              0.4275,
+              0.9922
+            ],
+            "alpha": 0.2,
+            "hex": "#026dfd"
+          },
+          "$description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
         },
         "success-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.900}",
-          "$description": "Subtle success tint surface — banners, badges, selected rows"
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.2627,
+              0.5137,
+              0.2784
+            ],
+            "alpha": 0.2,
+            "hex": "#438347"
+          },
+          "$description": "Subtle success tint surface — the solid success fill at `opacity.20`, see-through, for banners, badges and selected rows"
         },
         "warning-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.900}",
-          "$description": "Subtle warning tint surface — banners, badges, selected rows"
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.6235,
+              0.4196,
+              0
+            ],
+            "alpha": 0.2,
+            "hex": "#9f6b00"
+          },
+          "$description": "Subtle warning tint surface — the solid warning fill at `opacity.20`, see-through, for banners, badges and selected rows"
         },
         "danger-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.900}",
-          "$description": "Subtle danger tint surface — banners, badges, selected rows"
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.7882,
+              0.298,
+              0.2667
+            ],
+            "alpha": 0.2,
+            "hex": "#c94c44"
+          },
+          "$description": "Subtle danger tint surface — the solid danger fill at `opacity.20`, see-through, for banners, badges and selected rows"
         },
         "info-subtle": {
           "$type": "color",
-          "$value": "{pds3.core.palette.info.900}",
-          "$description": "Subtle info tint surface — banners, badges, selected rows"
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.1922,
+              0.4824,
+              0.698
+            ],
+            "alpha": 0.2,
+            "hex": "#317bb2"
+          },
+          "$description": "Subtle info tint surface — the solid info fill at `opacity.20`, see-through, for banners, badges and selected rows"
         }
       },
       "text": {
@@ -83,53 +128,53 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{pds3.core.palette.primary.400}",
+          "$value": "{pds3.core.palette.primary.300}",
           "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.450}",
+          "$value": "{pds3.core.palette.success.300}",
           "$description": "success text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.450}",
+          "$value": "{pds3.core.palette.warning.300}",
           "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.450}",
+          "$value": "{pds3.core.palette.danger.300}",
           "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{pds3.core.palette.info.450}",
+          "$value": "{pds3.core.palette.info.300}",
           "$description": "info text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.400}",
+            "$value": "{pds3.core.palette.primary.350}",
             "$description": "Link text — default, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.300}",
+            "$value": "{pds3.core.palette.primary.250}",
             "$description": "Link text — hover, 4.5:1 on `background.secondary`"
           },
           "visited": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.100}",
+            "$value": "{pds3.core.palette.primary.050}",
             "$description": "Link text — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.400}",
+            "$value": "{pds3.core.palette.primary.350}",
             "$description": "Link text — focused, 4.5:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.200}",
+            "$value": "{pds3.core.palette.primary.150}",
             "$description": "Link text — pressed, 4.5:1 on `background.secondary`"
           }
         }
@@ -189,53 +234,53 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{pds3.core.palette.primary.400}",
+          "$value": "{pds3.core.palette.primary.300}",
           "$description": "brand icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.450}",
+          "$value": "{pds3.core.palette.success.300}",
           "$description": "success icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{pds3.core.palette.warning.450}",
+          "$value": "{pds3.core.palette.warning.300}",
           "$description": "warning icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.450}",
+          "$value": "{pds3.core.palette.danger.300}",
           "$description": "danger icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{pds3.core.palette.info.450}",
+          "$value": "{pds3.core.palette.info.300}",
           "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.400}",
+            "$value": "{pds3.core.palette.primary.350}",
             "$description": "Link icon — default, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.300}",
+            "$value": "{pds3.core.palette.primary.250}",
             "$description": "Link icon — hover, 4.5:1 on `background.secondary`"
           },
           "visited": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.100}",
+            "$value": "{pds3.core.palette.primary.050}",
             "$description": "Link icon — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.400}",
+            "$value": "{pds3.core.palette.primary.350}",
             "$description": "Link icon — focused, 4.5:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{pds3.core.palette.primary.200}",
+            "$value": "{pds3.core.palette.primary.150}",
             "$description": "Link icon — pressed, 4.5:1 on `background.secondary`"
           }
         }
@@ -257,68 +302,68 @@
           "text": {
             "rest": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.400}",
+              "$value": "{pds3.core.palette.primary.350}",
               "$description": "primary interactive ink — rest (outline / text appearance)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.300}",
+              "$value": "{pds3.core.palette.primary.250}",
               "$description": "primary interactive ink — hover (outline / text appearance)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.200}",
+              "$value": "{pds3.core.palette.primary.150}",
               "$description": "primary interactive ink — pressed (outline / text appearance)"
             }
           },
           "icon": {
             "rest": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.400}",
+              "$value": "{pds3.core.palette.primary.350}",
               "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.300}",
+              "$value": "{pds3.core.palette.primary.250}",
               "$description": "primary interactive icon ink — hover (the glyph in an outline / ghost / text control)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.200}",
+              "$value": "{pds3.core.palette.primary.150}",
               "$description": "primary interactive icon ink — pressed (the glyph in an outline / ghost / text control)"
             }
           },
           "border": {
             "rest": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.400}",
+              "$value": "{pds3.core.palette.primary.350}",
               "$description": "primary interactive border — rest (the outline edge; follows the ink)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.300}",
+              "$value": "{pds3.core.palette.primary.250}",
               "$description": "primary interactive border — hover (the outline edge; follows the ink)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.200}",
+              "$value": "{pds3.core.palette.primary.150}",
               "$description": "primary interactive border — pressed (the outline edge; follows the ink)"
             }
           },
           "indicator": {
             "rest": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.400}",
+              "$value": "{pds3.core.palette.primary.350}",
               "$description": "primary interactive indicator — rest (the selection mark; matches the label)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.300}",
+              "$value": "{pds3.core.palette.primary.250}",
               "$description": "primary interactive indicator — hover (the selection mark; matches the label)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{pds3.core.palette.primary.200}",
+              "$value": "{pds3.core.palette.primary.150}",
               "$description": "primary interactive indicator — pressed (the selection mark; matches the label)"
             }
           }

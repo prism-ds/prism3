@@ -534,7 +534,10 @@
       "avoid_when": "Do not use as a solid brand fill (use `foreground.brand`) or for brand ink (use `text.brand`).",
       "mode_overrides": {
         "light": "{ads.core.palette.primary.025}",
-        "dark": "{ads.core.palette.primary.900}",
+        "dark": {
+          "color": "{ads.color.foreground.brand}",
+          "opacity": "{ads.opacity.20}"
+        },
         "hc-light": "{ads.core.palette.primary.025}",
         "hc-dark": "{ads.core.palette.primary.900}"
       },
@@ -564,7 +567,10 @@
       "avoid_when": "Do not use as a solid success fill (use `foreground.success`) or for success ink (use `text.success`).",
       "mode_overrides": {
         "light": "{ads.core.palette.success.025}",
-        "dark": "{ads.core.palette.success.900}",
+        "dark": {
+          "color": "{ads.color.foreground.success}",
+          "opacity": "{ads.opacity.20}"
+        },
         "hc-light": "{ads.core.palette.success.025}",
         "hc-dark": "{ads.core.palette.success.900}"
       },
@@ -594,7 +600,10 @@
       "avoid_when": "Do not use as a solid warning fill (use `foreground.warning`) or for warning ink (use `text.warning`).",
       "mode_overrides": {
         "light": "{ads.core.palette.warning.025}",
-        "dark": "{ads.core.palette.warning.900}",
+        "dark": {
+          "color": "{ads.color.foreground.warning}",
+          "opacity": "{ads.opacity.20}"
+        },
         "hc-light": "{ads.core.palette.warning.025}",
         "hc-dark": "{ads.core.palette.warning.900}"
       },
@@ -624,7 +633,10 @@
       "avoid_when": "Do not use as a solid danger fill (use `foreground.danger`) or for danger ink (use `text.danger`).",
       "mode_overrides": {
         "light": "{ads.core.palette.danger.025}",
-        "dark": "{ads.core.palette.danger.900}",
+        "dark": {
+          "color": "{ads.color.foreground.danger}",
+          "opacity": "{ads.opacity.20}"
+        },
         "hc-light": "{ads.core.palette.danger.025}",
         "hc-dark": "{ads.core.palette.danger.900}"
       },
@@ -654,7 +666,10 @@
       "avoid_when": "Do not use as a solid info fill (use `foreground.info`) or for info ink (use `text.info`).",
       "mode_overrides": {
         "light": "{ads.core.palette.info.025}",
-        "dark": "{ads.core.palette.info.900}",
+        "dark": {
+          "color": "{ads.color.foreground.info}",
+          "opacity": "{ads.opacity.20}"
+        },
         "hc-light": "{ads.core.palette.info.025}",
         "hc-dark": "{ads.core.palette.info.900}"
       },
@@ -1084,7 +1099,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.550}",
-        "dark": "{ads.core.palette.accent.400}",
+        "dark": "{ads.core.palette.accent.350}",
         "hc-light": "{ads.core.palette.accent.650}",
         "hc-dark": "{ads.core.palette.accent.350}"
       },
@@ -1110,7 +1125,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.550}",
-        "dark": "{ads.core.palette.accent.400}",
+        "dark": "{ads.core.palette.accent.350}",
         "hc-light": "{ads.core.palette.accent.650}",
         "hc-dark": "{ads.core.palette.accent.350}"
       },
@@ -1136,7 +1151,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.650}",
-        "dark": "{ads.core.palette.accent.300}",
+        "dark": "{ads.core.palette.accent.250}",
         "hc-light": "{ads.core.palette.accent.750}",
         "hc-dark": "{ads.core.palette.accent.250}"
       },
@@ -1164,7 +1179,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.650}",
-        "dark": "{ads.core.palette.accent.300}",
+        "dark": "{ads.core.palette.accent.250}",
         "hc-light": "{ads.core.palette.accent.750}",
         "hc-dark": "{ads.core.palette.accent.250}"
       },
@@ -1192,7 +1207,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.750}",
-        "dark": "{ads.core.palette.accent.200}",
+        "dark": "{ads.core.palette.accent.150}",
         "hc-light": "{ads.core.palette.accent.850}",
         "hc-dark": "{ads.core.palette.accent.150}"
       },
@@ -1220,7 +1235,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.750}",
-        "dark": "{ads.core.palette.accent.200}",
+        "dark": "{ads.core.palette.accent.150}",
         "hc-light": "{ads.core.palette.accent.850}",
         "hc-dark": "{ads.core.palette.accent.150}"
       },
@@ -1248,7 +1263,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.550}",
-        "dark": "{ads.core.palette.accent.400}",
+        "dark": "{ads.core.palette.accent.350}",
         "hc-light": "{ads.core.palette.accent.650}",
         "hc-dark": "{ads.core.palette.accent.350}"
       },
@@ -1274,7 +1289,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.650}",
-        "dark": "{ads.core.palette.accent.300}",
+        "dark": "{ads.core.palette.accent.250}",
         "hc-light": "{ads.core.palette.accent.750}",
         "hc-dark": "{ads.core.palette.accent.250}"
       },
@@ -1300,7 +1315,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.750}",
-        "dark": "{ads.core.palette.accent.200}",
+        "dark": "{ads.core.palette.accent.150}",
         "hc-light": "{ads.core.palette.accent.850}",
         "hc-dark": "{ads.core.palette.accent.150}"
       },
@@ -1326,7 +1341,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.550}",
-        "dark": "{ads.core.palette.accent.400}",
+        "dark": "{ads.core.palette.accent.350}",
         "hc-light": "{ads.core.palette.accent.650}",
         "hc-dark": "{ads.core.palette.accent.350}"
       },
@@ -1352,7 +1367,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.650}",
-        "dark": "{ads.core.palette.accent.300}",
+        "dark": "{ads.core.palette.accent.250}",
         "hc-light": "{ads.core.palette.accent.750}",
         "hc-dark": "{ads.core.palette.accent.250}"
       },
@@ -1378,7 +1393,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.750}",
-        "dark": "{ads.core.palette.accent.200}",
+        "dark": "{ads.core.palette.accent.150}",
         "hc-light": "{ads.core.palette.accent.850}",
         "hc-dark": "{ads.core.palette.accent.150}"
       },
@@ -4585,18 +4600,21 @@
     "text.brand": {
       "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Brand identity",
-      "when_to_use": "Brand text — e.g. a brand accent or highlighted label. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid brand fill. Use `text.on-brand` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Brand text — e.g. a brand accent or highlighted label. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
+      "avoid_when": "Do not use on a solid brand fill. Use `text.on-brand` there. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{ads.core.palette.primary.550}",
-        "dark": "{ads.core.palette.primary.450}",
+        "dark": "{ads.core.palette.primary.300}",
         "hc-light": "{ads.core.palette.primary.650}",
         "hc-dark": "{ads.core.palette.primary.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "background.tertiary",
+        "foreground.primary",
+        "foreground.secondary",
+        "foreground.tertiary"
       ],
       "contrast_with": [
         {
@@ -4616,18 +4634,19 @@
     "text.success": {
       "$description": "success text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Success / positive signaling",
-      "when_to_use": "Success text — e.g. a success confirmation. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid success fill. Use `text.on-success` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Success text — e.g. a success confirmation. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid success fill. Use `text.on-success` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.success.550}",
-        "dark": "{ads.core.palette.success.450}",
+        "dark": "{ads.core.palette.success.300}",
         "hc-light": "{ads.core.palette.success.700}",
         "hc-dark": "{ads.core.palette.success.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -4647,18 +4666,19 @@
     "text.warning": {
       "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Warning / caution signaling",
-      "when_to_use": "Warning text — e.g. a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid warning fill. Use `text.on-warning` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Warning text — e.g. a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid warning fill. Use `text.on-warning` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.warning.550}",
-        "dark": "{ads.core.palette.warning.450}",
+        "dark": "{ads.core.palette.warning.300}",
         "hc-light": "{ads.core.palette.warning.700}",
         "hc-dark": "{ads.core.palette.warning.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -4678,18 +4698,19 @@
     "text.danger": {
       "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Destructive / error signaling",
-      "when_to_use": "Danger text — e.g. an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid danger fill. Use `text.on-danger` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Danger text — e.g. an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid danger fill. Use `text.on-danger` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.danger.550}",
-        "dark": "{ads.core.palette.danger.450}",
+        "dark": "{ads.core.palette.danger.300}",
         "hc-light": "{ads.core.palette.danger.700}",
         "hc-dark": "{ads.core.palette.danger.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -4709,18 +4730,19 @@
     "text.info": {
       "$description": "info text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Informational signaling",
-      "when_to_use": "Info text — e.g. an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary` and `foreground.primary`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid info fill. Use `text.on-info` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Info text — e.g. an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.secondary`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid info fill. Use `text.on-info` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.info.550}",
-        "dark": "{ads.core.palette.info.450}",
+        "dark": "{ads.core.palette.info.300}",
         "hc-light": "{ads.core.palette.info.700}",
         "hc-dark": "{ads.core.palette.info.300}"
       },
       "sits_on": [
         "background.primary",
         "background.secondary",
-        "foreground.primary"
+        "foreground.primary",
+        "foreground.secondary"
       ],
       "contrast_with": [
         {
@@ -4859,7 +4881,7 @@
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.550}",
-        "dark": "{ads.core.palette.accent.400}",
+        "dark": "{ads.core.palette.accent.350}",
         "hc-light": "{ads.core.palette.accent.700}",
         "hc-dark": "{ads.core.palette.accent.300}"
       },
@@ -4885,7 +4907,7 @@
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.650}",
-        "dark": "{ads.core.palette.accent.300}",
+        "dark": "{ads.core.palette.accent.250}",
         "hc-light": "{ads.core.palette.accent.800}",
         "hc-dark": "{ads.core.palette.accent.200}"
       },
@@ -4913,7 +4935,7 @@
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.850}",
-        "dark": "{ads.core.palette.accent.100}",
+        "dark": "{ads.core.palette.accent.050}",
         "hc-light": "{ads.core.palette.accent.950}",
         "hc-dark": "{ads.core.palette.accent.025}"
       },
@@ -4941,7 +4963,7 @@
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.550}",
-        "dark": "{ads.core.palette.accent.400}",
+        "dark": "{ads.core.palette.accent.350}",
         "hc-light": "{ads.core.palette.accent.700}",
         "hc-dark": "{ads.core.palette.accent.300}"
       },
@@ -4967,7 +4989,7 @@
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.750}",
-        "dark": "{ads.core.palette.accent.200}",
+        "dark": "{ads.core.palette.accent.150}",
         "hc-light": "{ads.core.palette.accent.900}",
         "hc-dark": "{ads.core.palette.accent.100}"
       },
@@ -10069,8 +10091,7 @@
       "aliased_by": [
         "color.icon.brand",
         "color.inverse.icon.brand",
-        "color.inverse.text.brand",
-        "color.text.brand"
+        "color.inverse.text.brand"
       ]
     },
     "core.palette.primary.500": {
@@ -10599,8 +10620,7 @@
         "color.icon.link.visited",
         "color.interactive.primary.fill.pressed",
         "color.inverse.text.link.visited",
-        "color.text.link.pressed",
-        "color.text.link.visited"
+        "color.text.link.pressed"
       ]
     },
     "core.palette.accent.150": {
@@ -10618,7 +10638,8 @@
         "color.inverse.interactive.primary.icon.pressed",
         "color.inverse.interactive.primary.indicator.pressed",
         "color.inverse.interactive.primary.text.pressed",
-        "color.inverse.text.link.pressed"
+        "color.inverse.text.link.pressed",
+        "color.text.link.pressed"
       ]
     },
     "core.palette.accent.200": {
@@ -10630,15 +10651,10 @@
       "aliased_by": [
         "color.icon.link.pressed",
         "color.icon.link.visited",
-        "color.interactive.primary.border.pressed",
         "color.interactive.primary.fill.hover",
-        "color.interactive.primary.icon.pressed",
-        "color.interactive.primary.indicator.pressed",
-        "color.interactive.primary.text.pressed",
         "color.inverse.icon.link.visited",
         "color.inverse.text.link.pressed",
-        "color.text.link.hover",
-        "color.text.link.pressed"
+        "color.text.link.hover"
       ]
     },
     "core.palette.accent.250": {
@@ -10660,7 +10676,8 @@
         "color.inverse.interactive.primary.indicator.pressed",
         "color.inverse.interactive.primary.text.hover",
         "color.inverse.interactive.primary.text.pressed",
-        "color.inverse.text.link.hover"
+        "color.inverse.text.link.hover",
+        "color.text.link.hover"
       ]
     },
     "core.palette.accent.300": {
@@ -10673,19 +10690,14 @@
         "color.border.focus",
         "color.icon.link.hover",
         "color.icon.link.pressed",
-        "color.interactive.primary.border.hover",
         "color.interactive.primary.fill.focused",
         "color.interactive.primary.fill.pressed",
         "color.interactive.primary.fill.rest",
         "color.interactive.primary.fill.selected",
-        "color.interactive.primary.icon.hover",
-        "color.interactive.primary.indicator.hover",
-        "color.interactive.primary.text.hover",
         "color.inverse.icon.link.pressed",
         "color.inverse.text.link.hover",
         "color.text.link.default",
-        "color.text.link.focused",
-        "color.text.link.hover"
+        "color.text.link.focused"
       ]
     },
     "core.palette.accent.350": {
@@ -10710,7 +10722,9 @@
         "color.inverse.interactive.primary.text.hover",
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.link.default",
-        "color.inverse.text.link.focused"
+        "color.inverse.text.link.focused",
+        "color.text.link.default",
+        "color.text.link.focused"
       ]
     },
     "core.palette.accent.400": {
@@ -10723,16 +10737,10 @@
         "color.icon.link.default",
         "color.icon.link.focused",
         "color.icon.link.hover",
-        "color.interactive.primary.border.rest",
         "color.interactive.primary.fill.hover",
-        "color.interactive.primary.icon.rest",
-        "color.interactive.primary.indicator.rest",
-        "color.interactive.primary.text.rest",
         "color.inverse.icon.link.hover",
         "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
-        "color.text.link.default",
-        "color.text.link.focused",
         "gradient.glow"
       ]
     },
@@ -10958,7 +10966,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.inverse.text.link.visited"
+        "color.inverse.text.link.visited",
+        "color.text.link.visited"
       ]
     },
     "core.palette.success.100": {
@@ -11031,8 +11040,7 @@
         "color.border.success",
         "color.icon.success",
         "color.inverse.icon.success",
-        "color.inverse.text.success",
-        "color.text.success"
+        "color.inverse.text.success"
       ]
     },
     "core.palette.success.500": {
@@ -11220,8 +11228,7 @@
         "color.border.warning",
         "color.icon.warning",
         "color.inverse.icon.warning",
-        "color.inverse.text.warning",
-        "color.text.warning"
+        "color.inverse.text.warning"
       ]
     },
     "core.palette.warning.500": {
@@ -11409,8 +11416,7 @@
         "color.border.info",
         "color.icon.info",
         "color.inverse.icon.info",
-        "color.inverse.text.info",
-        "color.text.info"
+        "color.inverse.text.info"
       ]
     },
     "core.palette.info.500": {
@@ -11662,8 +11668,7 @@
         "color.border.danger",
         "color.icon.danger",
         "color.inverse.icon.danger",
-        "color.inverse.text.danger",
-        "color.text.danger"
+        "color.inverse.text.danger"
       ]
     },
     "core.palette.danger.500": {

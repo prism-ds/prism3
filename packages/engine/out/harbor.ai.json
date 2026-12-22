@@ -534,7 +534,10 @@
       "avoid_when": "Do not use as a solid brand fill (use `foreground.brand`) or for brand ink (use `text.brand`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.100}",
-        "dark": "{hds.core.palette.primary.900}",
+        "dark": {
+          "color": "{hds.color.foreground.brand}",
+          "opacity": "{hds.opacity.20}"
+        },
         "hc-light": "{hds.core.palette.primary.100}",
         "hc-dark": "{hds.core.palette.primary.900}"
       },
@@ -564,7 +567,10 @@
       "avoid_when": "Do not use as a solid success fill (use `foreground.success`) or for success ink (use `text.success`).",
       "mode_overrides": {
         "light": "{hds.core.palette.success.100}",
-        "dark": "{hds.core.palette.success.900}",
+        "dark": {
+          "color": "{hds.color.foreground.success}",
+          "opacity": "{hds.opacity.20}"
+        },
         "hc-light": "{hds.core.palette.success.100}",
         "hc-dark": "{hds.core.palette.success.900}"
       },
@@ -594,7 +600,10 @@
       "avoid_when": "Do not use as a solid warning fill (use `foreground.warning`) or for warning ink (use `text.warning`).",
       "mode_overrides": {
         "light": "{hds.core.palette.warning.100}",
-        "dark": "{hds.core.palette.warning.900}",
+        "dark": {
+          "color": "{hds.color.foreground.warning}",
+          "opacity": "{hds.opacity.20}"
+        },
         "hc-light": "{hds.core.palette.warning.100}",
         "hc-dark": "{hds.core.palette.warning.900}"
       },
@@ -624,7 +633,10 @@
       "avoid_when": "Do not use as a solid danger fill (use `foreground.danger`) or for danger ink (use `text.danger`).",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.100}",
-        "dark": "{hds.core.palette.danger.900}",
+        "dark": {
+          "color": "{hds.color.foreground.danger}",
+          "opacity": "{hds.opacity.20}"
+        },
         "hc-light": "{hds.core.palette.danger.100}",
         "hc-dark": "{hds.core.palette.danger.900}"
       },
@@ -654,7 +666,10 @@
       "avoid_when": "Do not use as a solid info fill (use `foreground.info`) or for info ink (use `text.info`).",
       "mode_overrides": {
         "light": "{hds.core.palette.info.100}",
-        "dark": "{hds.core.palette.info.900}",
+        "dark": {
+          "color": "{hds.color.foreground.info}",
+          "opacity": "{hds.opacity.20}"
+        },
         "hc-light": "{hds.core.palette.info.100}",
         "hc-dark": "{hds.core.palette.info.900}"
       },
@@ -1084,7 +1099,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.600}",
-        "dark": "{hds.core.palette.primary.450}",
+        "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.650}",
         "hc-dark": "{hds.core.palette.primary.350}"
       },
@@ -1109,7 +1124,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.600}",
-        "dark": "{hds.core.palette.primary.450}",
+        "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.650}",
         "hc-dark": "{hds.core.palette.primary.350}"
       },
@@ -1134,7 +1149,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.700}",
-        "dark": "{hds.core.palette.primary.350}",
+        "dark": "{hds.core.palette.primary.250}",
         "hc-light": "{hds.core.palette.primary.750}",
         "hc-dark": "{hds.core.palette.primary.250}"
       },
@@ -1162,7 +1177,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.700}",
-        "dark": "{hds.core.palette.primary.350}",
+        "dark": "{hds.core.palette.primary.250}",
         "hc-light": "{hds.core.palette.primary.750}",
         "hc-dark": "{hds.core.palette.primary.250}"
       },
@@ -1190,7 +1205,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.800}",
-        "dark": "{hds.core.palette.primary.250}",
+        "dark": "{hds.core.palette.primary.150}",
         "hc-light": "{hds.core.palette.primary.850}",
         "hc-dark": "{hds.core.palette.primary.150}"
       },
@@ -1218,7 +1233,7 @@
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.800}",
-        "dark": "{hds.core.palette.primary.250}",
+        "dark": "{hds.core.palette.primary.150}",
         "hc-light": "{hds.core.palette.primary.850}",
         "hc-dark": "{hds.core.palette.primary.150}"
       },
@@ -1246,7 +1261,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.600}",
-        "dark": "{hds.core.palette.primary.450}",
+        "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.650}",
         "hc-dark": "{hds.core.palette.primary.350}"
       },
@@ -1272,7 +1287,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.700}",
-        "dark": "{hds.core.palette.primary.350}",
+        "dark": "{hds.core.palette.primary.250}",
         "hc-light": "{hds.core.palette.primary.750}",
         "hc-dark": "{hds.core.palette.primary.250}"
       },
@@ -1298,7 +1313,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.800}",
-        "dark": "{hds.core.palette.primary.250}",
+        "dark": "{hds.core.palette.primary.150}",
         "hc-light": "{hds.core.palette.primary.850}",
         "hc-dark": "{hds.core.palette.primary.150}"
       },
@@ -1324,7 +1339,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.600}",
-        "dark": "{hds.core.palette.primary.450}",
+        "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.650}",
         "hc-dark": "{hds.core.palette.primary.350}"
       },
@@ -1350,7 +1365,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.700}",
-        "dark": "{hds.core.palette.primary.350}",
+        "dark": "{hds.core.palette.primary.250}",
         "hc-light": "{hds.core.palette.primary.750}",
         "hc-dark": "{hds.core.palette.primary.250}"
       },
@@ -1376,7 +1391,7 @@
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.800}",
-        "dark": "{hds.core.palette.primary.250}",
+        "dark": "{hds.core.palette.primary.150}",
         "hc-light": "{hds.core.palette.primary.850}",
         "hc-dark": "{hds.core.palette.primary.150}"
       },
@@ -4591,7 +4606,7 @@
       "avoid_when": "Do not use on a solid brand fill. Use `text.on-brand` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.600}",
-        "dark": "{hds.core.palette.primary.450}",
+        "dark": "{hds.core.palette.primary.400}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.300}"
       },
@@ -4622,7 +4637,7 @@
       "avoid_when": "Do not use on a solid success fill. Use `text.on-success` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.success.600}",
-        "dark": "{hds.core.palette.success.450}",
+        "dark": "{hds.core.palette.success.300}",
         "hc-light": "{hds.core.palette.success.750}",
         "hc-dark": "{hds.core.palette.success.300}"
       },
@@ -4653,7 +4668,7 @@
       "avoid_when": "Do not use on a solid warning fill. Use `text.on-warning` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.warning.600}",
-        "dark": "{hds.core.palette.warning.450}",
+        "dark": "{hds.core.palette.warning.300}",
         "hc-light": "{hds.core.palette.warning.700}",
         "hc-dark": "{hds.core.palette.warning.300}"
       },
@@ -4684,7 +4699,7 @@
       "avoid_when": "Do not use on a solid danger fill. Use `text.on-danger` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.600}",
-        "dark": "{hds.core.palette.danger.450}",
+        "dark": "{hds.core.palette.danger.300}",
         "hc-light": "{hds.core.palette.danger.700}",
         "hc-dark": "{hds.core.palette.danger.300}"
       },
@@ -4715,7 +4730,7 @@
       "avoid_when": "Do not use on a solid info fill. Use `text.on-info` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.info.600}",
-        "dark": "{hds.core.palette.info.450}",
+        "dark": "{hds.core.palette.info.300}",
         "hc-light": "{hds.core.palette.info.700}",
         "hc-dark": "{hds.core.palette.info.300}"
       },
@@ -4861,7 +4876,7 @@
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.600}",
-        "dark": "{hds.core.palette.primary.450}",
+        "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.300}"
       },
@@ -4886,7 +4901,7 @@
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.700}",
-        "dark": "{hds.core.palette.primary.350}",
+        "dark": "{hds.core.palette.primary.250}",
         "hc-light": "{hds.core.palette.primary.800}",
         "hc-dark": "{hds.core.palette.primary.200}"
       },
@@ -4914,7 +4929,7 @@
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.900}",
-        "dark": "{hds.core.palette.primary.150}",
+        "dark": "{hds.core.palette.primary.050}",
         "hc-light": "{hds.core.palette.primary.950}",
         "hc-dark": "{hds.core.palette.primary.025}"
       },
@@ -4942,7 +4957,7 @@
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.600}",
-        "dark": "{hds.core.palette.primary.450}",
+        "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.300}"
       },
@@ -4967,7 +4982,7 @@
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.800}",
-        "dark": "{hds.core.palette.primary.250}",
+        "dark": "{hds.core.palette.primary.150}",
         "hc-light": "{hds.core.palette.primary.900}",
         "hc-dark": "{hds.core.palette.primary.100}"
       },
@@ -5087,7 +5102,7 @@
       "avoid_when": "Do not use on a solid brand fill. Use `icon.on-brand` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.600}",
-        "dark": "{hds.core.palette.primary.450}",
+        "dark": "{hds.core.palette.primary.400}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.300}"
       },
@@ -5118,7 +5133,7 @@
       "avoid_when": "Do not use on a solid success fill. Use `icon.on-success` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.success.600}",
-        "dark": "{hds.core.palette.success.450}",
+        "dark": "{hds.core.palette.success.300}",
         "hc-light": "{hds.core.palette.success.750}",
         "hc-dark": "{hds.core.palette.success.300}"
       },
@@ -5149,7 +5164,7 @@
       "avoid_when": "Do not use on a solid warning fill. Use `icon.on-warning` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.warning.600}",
-        "dark": "{hds.core.palette.warning.450}",
+        "dark": "{hds.core.palette.warning.300}",
         "hc-light": "{hds.core.palette.warning.700}",
         "hc-dark": "{hds.core.palette.warning.300}"
       },
@@ -5180,7 +5195,7 @@
       "avoid_when": "Do not use on a solid danger fill. Use `icon.on-danger` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.600}",
-        "dark": "{hds.core.palette.danger.450}",
+        "dark": "{hds.core.palette.danger.300}",
         "hc-light": "{hds.core.palette.danger.700}",
         "hc-dark": "{hds.core.palette.danger.300}"
       },
@@ -5211,7 +5226,7 @@
       "avoid_when": "Do not use on a solid info fill. Use `icon.on-info` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.info.600}",
-        "dark": "{hds.core.palette.info.450}",
+        "dark": "{hds.core.palette.info.300}",
         "hc-light": "{hds.core.palette.info.700}",
         "hc-dark": "{hds.core.palette.info.300}"
       },
@@ -5357,7 +5372,7 @@
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.600}",
-        "dark": "{hds.core.palette.primary.450}",
+        "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.300}"
       },
@@ -5382,7 +5397,7 @@
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.700}",
-        "dark": "{hds.core.palette.primary.350}",
+        "dark": "{hds.core.palette.primary.250}",
         "hc-light": "{hds.core.palette.primary.800}",
         "hc-dark": "{hds.core.palette.primary.200}"
       },
@@ -5410,7 +5425,7 @@
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.900}",
-        "dark": "{hds.core.palette.primary.150}",
+        "dark": "{hds.core.palette.primary.050}",
         "hc-light": "{hds.core.palette.primary.950}",
         "hc-dark": "{hds.core.palette.primary.025}"
       },
@@ -5438,7 +5453,7 @@
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.600}",
-        "dark": "{hds.core.palette.primary.450}",
+        "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.300}"
       },
@@ -5463,7 +5478,7 @@
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.800}",
-        "dark": "{hds.core.palette.primary.250}",
+        "dark": "{hds.core.palette.primary.150}",
         "hc-light": "{hds.core.palette.primary.900}",
         "hc-dark": "{hds.core.palette.primary.100}"
       },
@@ -9922,7 +9937,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.link.visited",
+        "color.icon.link.pressed",
         "color.interactive.primary.border.pressed",
         "color.interactive.primary.icon.pressed",
         "color.interactive.primary.indicator.pressed",
@@ -9935,7 +9950,7 @@
         "color.inverse.interactive.primary.text.pressed",
         "color.inverse.text.link.pressed",
         "color.inverse.text.link.visited",
-        "color.text.link.visited"
+        "color.text.link.pressed"
       ]
     },
     "core.palette.primary.200": {
@@ -9957,15 +9972,11 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.link.pressed",
+        "color.icon.link.hover",
         "color.interactive.primary.border.hover",
-        "color.interactive.primary.border.pressed",
         "color.interactive.primary.icon.hover",
-        "color.interactive.primary.icon.pressed",
         "color.interactive.primary.indicator.hover",
-        "color.interactive.primary.indicator.pressed",
         "color.interactive.primary.text.hover",
-        "color.interactive.primary.text.pressed",
         "color.inverse.icon.link.hover",
         "color.inverse.icon.link.pressed",
         "color.inverse.interactive.primary.border.hover",
@@ -9978,7 +9989,7 @@
         "color.inverse.interactive.primary.text.pressed",
         "color.inverse.text.link.hover",
         "color.inverse.text.link.pressed",
-        "color.text.link.pressed"
+        "color.text.link.hover"
       ]
     },
     "core.palette.primary.300": {
@@ -10011,14 +10022,11 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.link.hover",
-        "color.interactive.primary.border.hover",
+        "color.icon.link.default",
+        "color.icon.link.focused",
         "color.interactive.primary.border.rest",
-        "color.interactive.primary.icon.hover",
         "color.interactive.primary.icon.rest",
-        "color.interactive.primary.indicator.hover",
         "color.interactive.primary.indicator.rest",
-        "color.interactive.primary.text.hover",
         "color.interactive.primary.text.rest",
         "color.inverse.border.focus",
         "color.inverse.foreground.brand",
@@ -10037,7 +10045,8 @@
         "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
         "color.inverse.text.link.hover",
-        "color.text.link.hover"
+        "color.text.link.default",
+        "color.text.link.focused"
       ]
     },
     "core.palette.primary.400": {
@@ -10047,7 +10056,9 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.interactive.primary.fill.hover"
+        "color.icon.brand",
+        "color.interactive.primary.fill.hover",
+        "color.text.brand"
       ]
     },
     "core.palette.primary.450": {
@@ -10058,13 +10069,6 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.focus",
-        "color.icon.brand",
-        "color.icon.link.default",
-        "color.icon.link.focused",
-        "color.interactive.primary.border.rest",
-        "color.interactive.primary.icon.rest",
-        "color.interactive.primary.indicator.rest",
-        "color.interactive.primary.text.rest",
         "color.inverse.border.focus",
         "color.inverse.icon.brand",
         "color.inverse.icon.link.default",
@@ -10075,10 +10079,7 @@
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.brand",
         "color.inverse.text.link.default",
-        "color.inverse.text.link.focused",
-        "color.text.brand",
-        "color.text.link.default",
-        "color.text.link.focused"
+        "color.inverse.text.link.focused"
       ]
     },
     "core.palette.primary.500": {
@@ -10313,8 +10314,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.link.visited",
         "color.inverse.icon.link.visited",
-        "color.inverse.text.link.visited"
+        "color.inverse.text.link.visited",
+        "color.text.link.visited"
       ]
     },
     "core.palette.neutral.100": {
@@ -10803,10 +10806,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.success",
-        "color.icon.success",
         "color.inverse.icon.success",
-        "color.inverse.text.success",
-        "color.text.success"
+        "color.inverse.text.success"
       ]
     },
     "core.palette.success.500": {
@@ -10996,10 +10997,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.warning",
-        "color.icon.warning",
         "color.inverse.icon.warning",
-        "color.inverse.text.warning",
-        "color.text.warning"
+        "color.inverse.text.warning"
       ]
     },
     "core.palette.warning.500": {
@@ -11187,10 +11186,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.info",
-        "color.icon.info",
         "color.inverse.icon.info",
-        "color.inverse.text.info",
-        "color.text.info"
+        "color.inverse.text.info"
       ]
     },
     "core.palette.info.500": {
@@ -11442,10 +11439,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.danger",
-        "color.icon.danger",
         "color.inverse.icon.danger",
-        "color.inverse.text.danger",
-        "color.text.danger"
+        "color.inverse.text.danger"
       ]
     },
     "core.palette.danger.500": {
