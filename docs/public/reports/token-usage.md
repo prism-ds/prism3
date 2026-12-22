@@ -3410,8 +3410,8 @@ Type: dimension. Bound by 29 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| accordion | `size.large.panel-pad-top`, `size.large.title-offset`, `size.medium.panel-pad-top`, `size.small.panel-pad-top` | content | every member (48 of 48) |
-|  |  | titleBox | size: large (16 of 48) |
+| accordion | `size.large.panel-pad-top`, `size.large.title-offset`, `size.medium.panel-pad-top`, `size.medium.title-offset`, `size.small.panel-pad-top` | content | every member (48 of 48) |
+|  |  | titleBox | size: large, medium (32 of 48) |
 | avatar | `presence-inset` | presenceRing | every member (30 of 30) |
 | badge | `size.medium.contained.dot.pad-x`, `size.medium.contained.dot.pad-y`, `size.medium.contained.gap`, `size.medium.inline.count.pad-x` (not drawn), `size.medium.inline.count.pad-y` (not drawn), `size.medium.inline.dot.pad-x` (not drawn), `size.medium.inline.dot.pad-y` (not drawn), `size.medium.inline.status.pad-x`, `size.medium.inline.status.pad-y`, `size.small.contained.dot.pad-x` (not drawn), `size.small.contained.dot.pad-y` (not drawn), `size.small.contained.gap`, `size.small.inline.count.pad-x` (not drawn), `size.small.inline.count.pad-y` (not drawn), `size.small.inline.dot.pad-x` (not drawn), `size.small.inline.dot.pad-y` (not drawn), `size.small.inline.status.pad-x`, `size.small.inline.status.pad-y` | surface | every member (50 of 50) |
 | button | `inset.flush` | container | appearance: text · inset: flush (144 of 576) |
@@ -3464,7 +3464,7 @@ Type: dimension. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| accordion | `size.medium.title-offset`, `size.small.title-offset` | titleBox | size: medium, small (32 of 48) |
+| accordion | `size.small.title-offset` | titleBox | size: small (16 of 48) |
 | avatar | `presence-ring` | presenceRing | every member (30 of 30) |
 | badge | `size.medium.contained.count.pad-y`, `size.small.contained.count.pad-y` (not drawn), `size.small.contained.status.pad-y` | surface | style: contained · type: count, status (20 of 50) |
 | tag | `size.small.dismissible.gap` | content | selection: unselected · size: small · type: dismissible (5 of 45) |

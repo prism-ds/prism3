@@ -27147,6 +27147,7 @@
             "size.large.panel-pad-top",
             "size.large.title-offset",
             "size.medium.panel-pad-top",
+            "size.medium.title-offset",
             "size.small.panel-pad-top"
           ],
           "parts": {
@@ -27155,10 +27156,11 @@
               "where": {}
             },
             "titleBox": {
-              "members": 16,
+              "members": 32,
               "where": {
                 "size": [
-                  "large"
+                  "large",
+                  "medium"
                 ]
               }
             }
@@ -27687,15 +27689,13 @@
       "components": {
         "accordion": {
           "keys": [
-            "size.medium.title-offset",
             "size.small.title-offset"
           ],
           "parts": {
             "titleBox": {
-              "members": 32,
+              "members": 16,
               "where": {
                 "size": [
-                  "medium",
                   "small"
                 ]
               }

@@ -21342,8 +21342,10 @@ arm: {
       // label line box (`type.label.{rung}.line-box`), never off the plan.
       const INSET_PX: Record<string, number> = { small: 4, medium: 6, large: 8 };
       // #2945 (owner Q585 A): the hug height per size, the taller of the glyph (16 / 18 / 20 since #4017) and the
-      // label's line box (14 / 16 / 21) plus the inset. Literals from the decisions, never read off the def or the plan.
+      // label's line box (14 / 16 / 21 in most brands) plus the inset. Literals from the decisions, never read off the def or the plan.
       const HUG_PX: Record<string, number> = { small: 20, medium: 24, large: 29 };
+      // One example brand's large label has a 22px line box, so its large tag is 1px taller. Typed.
+      const HUG_LARGE: Record<string, number> = { 'ref-legacy-redesign.design.md': 30 };
       // #2945 (owner Q592 A, Q592.1 A, Q592.2 A): the line spans the content. No inline padding anywhere on the path from
       // the frame's edge to the first and last glyph, no width floor, the × slot as wide as its glyph, and icon → label
       // and label → × both the dismissible visible distance. Literals from the decisions and the wireframe, in px.
@@ -21390,7 +21392,8 @@ arm: {
           const want = INSET_PX[size] + Math.max(0, icon - lineBox) / 2;
           measured++;
           if (!(Math.abs(labelBottom - want) <= 0.01)) gap.push(`${f} ${size} ${type} ${selection}: label bottom ${labelBottom} (want ${want})`);
-          if (frameH !== HUG_PX[size]) gap.push(`${f} ${size} ${type} ${selection}: height ${frameH} (want ${HUG_PX[size]}; the pill's rung is ${H})`);
+          const hug = size === 'large' ? HUG_LARGE[f] ?? HUG_PX.large : HUG_PX[size];
+          if (frameH !== hug) gap.push(`${f} ${size} ${type} ${selection}: height ${frameH} (want ${hug}; the pill's rung is ${H})`);
           const minW = figmaAnatomyPlan(applyMinWidthRatio(uDef, (ref) => px(ref)), size, { type, selection, state: 'rest' } as never).root.minWidth;
           if (minW !== undefined) gap.push(`${f} ${size} ${type} ${selection}: min width ${minW} (want none, Q592.1 A)`);
           // Every inline inset between the frame's edges and the outermost glyphs, in px: the frame, the content row, the
@@ -21408,7 +21411,7 @@ arm: {
         }
       }
       ok(exampleThemes.length === 5 && measured === 5 * 9 && gap.length === 0,
-        `#2887 underline label sits on its inset: in every example brand at every size, the label's line box ends inset + (glyph − line box) ÷ 2, or the inset where the line is the taller, above the frame's bottom, the tag hugs at 20 / 24 / 29px (#2945, Q585 A; #4017) with no width floor and no inline inset, the × slot 16 / 18 / 20px wide and icon → label and label → × 6 / 8 / 8px on a dismissible tag (Q592 A, Q592.1 A, Q592.2 A), and the check clears a 2px line by ≥ 2px (${exampleThemes.length} brands, ${measured} members; ${gap.slice(0, 3).join('; ') || 'ok'})`);
+        `#2887 underline label sits on its inset: in every example brand at every size, the label's line box ends inset + (glyph − line box) ÷ 2, or the inset where the line is the taller, above the frame's bottom, the tag hugs at 20 / 24 / 29px (30 in one brand; #2945, Q585 A; #4017) with no width floor and no inline inset, the × slot 16 / 18 / 20px wide and icon → label and label → × 6 / 8 / 8px on a dismissible tag (Q592 A, Q592.1 A, Q592.2 A), and the check clears a 2px line by ≥ 2px (${exampleThemes.length} brands, ${measured} members; ${gap.slice(0, 3).join('; ') || 'ok'})`);
 
       // CONTRAST (SC 1.4.11): the line is the tag's only boundary, so every line that marks a state clears 3:1 against the
       // page in every mode of every example brand, plus the focus ring. Recomputed from the roles' own colors.

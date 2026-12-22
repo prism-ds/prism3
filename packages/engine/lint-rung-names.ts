@@ -377,7 +377,7 @@ const BOX_UP_ONE_RUNG = RUNG_ORDER[RUNG_ORDER.indexOf(DEFAULT_RUNG) + 1];
  * they cross, and arm 2C skips it. Checked both directions: an entry whose family does not step down fails as stale.
  */
 const CORRECTION_FAMILIES: Record<string, { family: string; why: string }> = {
-  accordion: { family: 'space:title-offset', why: 'the title starts 2px under the indicator while its line (14, 16px) is shorter than the glyph (16, 18px), and level with it at large, where the 21px line is taller than the 20px glyph' },
+  accordion: { family: 'space:title-offset', why: 'the title starts 2px under the indicator at small, and level with it at medium and large, where its line already centers within 1px of the 18 and 20px glyph (#4017)' },
 };
 const correctionsUsed = new Set<string>();
 

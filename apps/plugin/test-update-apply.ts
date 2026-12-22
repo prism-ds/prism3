@@ -250,7 +250,7 @@
  *                  Mutation: the executor's bind loop skipping width and height on an existing node →
  *                  `stepdown/<id> rebound`, `stepdown/<id> verdict`.
  *   label icons/…  the seven controls with a label and an icon, built at 16 / 20 / 24, take 16 / 18 / 20 in place (#4017,
- *                  owner Q-FG3 A), and the Accordion that nests one of them loses its title's 2px at large. The variants
+ *                  owner Q-FG3 A), and the Accordion that nests one of them loses its title's 2px at medium and large. The variants
  *                  that come due are counted, a hand-sized icon and the text on a placed copy are kept. Mutation: a def's
  *                  medium back to `icon.size.sm` → `label icons/<id> written`.
  *   stretch/…      an axis the parent stretches (Accordion's indicator, FIXED on the host at medium and large where the
@@ -7971,10 +7971,10 @@ section('label icons — the seven controls built at 16 / 20 / 24 take 16 / 18 /
     await confirm(w, [{ def: 'toggle-button', plans: newPlans }]);
     ok((inst.componentProperties as Record<string, { value: unknown }>)[label]?.value === 'Follow', 'label icons/placed copy: it still reads what was typed into it');
   }
-  // THE ACCORDION: its 16 large variants lose the title's 2px, and nothing else is due.
+  // THE ACCORDION: its 32 medium and large variants lose the title's 2px, and nothing else is due.
   {
     const now = componentDefs.find((x) => x.id === 'accordion')!, newPlans = plansOf('accordion');
-    const old = { ...now, tokens: { ...now.tokens, 'size.large.title-offset': 'space.025' } } as typeof now;
+    const old = { ...now, tokens: { ...now.tokens, 'size.medium.title-offset': 'space.025', 'size.large.title-offset': 'space.025' } } as typeof now;
     const w = await world('accordion', figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), { extraVars: newPlans.flatMap((q) => planBoundVars(q.root)), varPx: PX });
     const names = new Map(((await w.api.variables.getLocalVariablesAsync()) as { id: string; name: string }[]).map((v) => [v.id, v.name.split('/').slice(-2).join('/')]));
     const titlePad = (m: Node): string | undefined => names.get((childNamed(childNamed(childNamed(m, 'header'), 'titleRow'), 'titleBox').boundVariables as Record<string, { id: string } | undefined>).paddingTop?.id ?? '');
@@ -7982,8 +7982,8 @@ section('label icons — the seven controls built at 16 / 20 / 24 take 16 / 18 /
     const was = titles(), before = identityOf(w.set());
     const { pre, res } = await confirm(w, [{ def: 'accordion', plans: newPlans }]);
     const c = pre.sets[0].counts;
-    ok(was === 'space/025 / space/025 / space/025' && titles() === 'space/025 / space/025 / space/0' && c.update === 16 && c.current === 32 && applyVerdict(res).ok && JSON.stringify(identityOf(w.set()).set) === JSON.stringify(before.set),
-      `label icons/accordion: 16 of 48 variants are due, and the title's top padding goes ${was} → ${titles()} (${JSON.stringify(c)}; ${applyVerdict(res).headline})`);
+    ok(was === 'space/025 / space/025 / space/025' && titles() === 'space/025 / space/0 / space/0' && c.update === 32 && c.current === 16 && applyVerdict(res).ok && JSON.stringify(identityOf(w.set()).set) === JSON.stringify(before.set),
+      `label icons/accordion: 32 of 48 variants are due, and the title's top padding goes ${was} → ${titles()} (${JSON.stringify(c)}; ${applyVerdict(res).headline})`);
   }
 }
 

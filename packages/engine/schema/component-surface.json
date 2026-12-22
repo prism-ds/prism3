@@ -570,7 +570,7 @@
     },
     "tag": {
       "members": 45,
-      "sha256": "28ff8a58f7619e7292af31369de90cf0d199122cc8e11af28707f3eca957593f",
+      "sha256": "aeac63a0c1340e68c2d18cd4e22eb291caccfd34334fab96f07bcec25e28cdcc",
       "properties": [
         "check icon:BOOLEAN",
         "label:TEXT",
@@ -579,7 +579,7 @@
     },
     "tag@outline-solid-tint": {
       "members": 45,
-      "sha256": "0dbab149961ec001f552a7704bebab56a40c1dd93bae8be51574b2d13a06668c",
+      "sha256": "694e5d7365ca395aebca1d56c086957183985ee583ac920ea3a28013b6af35ea",
       "properties": [
         "check icon:BOOLEAN",
         "label:TEXT",
@@ -588,7 +588,7 @@
     },
     "tag@outline-none": {
       "members": 45,
-      "sha256": "51d697e48f76b664a3ae8bac3c717385755450a002f2564a4f2f1c10c8ca9fb3",
+      "sha256": "4d587e759c243a758d93437206a5812734efd9c2b5bfa6157b1ade041f027a39",
       "properties": [
         "check icon:BOOLEAN",
         "label:TEXT",
@@ -597,7 +597,7 @@
     },
     "tag@button-label-default": {
       "members": 45,
-      "sha256": "0a1a3c568bb2b02a4dddbe7330c82235aefd633f60093334676bb7390149e26c",
+      "sha256": "fbde99141b5e9cb5de960f7765fb338f28eb332a8e128ec9975292a30bce7fd5",
       "properties": [
         "check icon:BOOLEAN",
         "label:TEXT",
@@ -606,7 +606,7 @@
     },
     "tag@button-smaller-label-default": {
       "members": 45,
-      "sha256": "0a1a3c568bb2b02a4dddbe7330c82235aefd633f60093334676bb7390149e26c",
+      "sha256": "fbde99141b5e9cb5de960f7765fb338f28eb332a8e128ec9975292a30bce7fd5",
       "properties": [
         "check icon:BOOLEAN",
         "label:TEXT",
@@ -615,7 +615,7 @@
     },
     "tag@button-text-fill-label-default": {
       "members": 45,
-      "sha256": "0a1a3c568bb2b02a4dddbe7330c82235aefd633f60093334676bb7390149e26c",
+      "sha256": "fbde99141b5e9cb5de960f7765fb338f28eb332a8e128ec9975292a30bce7fd5",
       "properties": [
         "check icon:BOOLEAN",
         "label:TEXT",
@@ -624,7 +624,7 @@
     },
     "tag@tag-underline": {
       "members": 45,
-      "sha256": "74863984e69fca45037bd6edd48463f8640533ae62920584c3c30675140848b2",
+      "sha256": "c93b84b5dcc550f5fa631cff4bb227780d5d62614e598973f5cbb119021f45c0",
       "properties": [
         "check icon:BOOLEAN",
         "label:TEXT",
@@ -668,7 +668,7 @@
     },
     "accordion": {
       "members": 48,
-      "sha256": "da07368dc9555802da724c8bfe4e7853a6c71197f42ced634ebf65ddf5e242db",
+      "sha256": "b97b1e849bc5f85ab71e80fa43686db7339b8cab5c1fc3fd9abc4ef998146d08",
       "properties": [
         "content:SLOT",
         "divider:BOOLEAN",
