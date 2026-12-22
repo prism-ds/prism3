@@ -17,7 +17,7 @@ allowed values and defaults, its parts with the tokens each may bind, when to us
 `avoidWhen`) and its partners. Pass the same `brand` you gave `theme_brand`, and the token names and values come back
 resolved for that brand. Build from that answer, not from what a component of the same name usually does elsewhere.
 A component `list_components` does not return does not exist yet: leave it out and name it ("Say what you can't
-build", above).
+build").
 
 When you finish, `score_consumption` runs the self-check (`finish.md`) for you: it flags invented
 names and raw primitives, and scores each `{fg, bg, kind}` pair in every mode. Give it each

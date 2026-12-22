@@ -39,7 +39,7 @@ a size, a radius, a duration), motion and reduced motion follow `prism3-motion`,
 wins on other web behavior. Its brand-specific copywriting rules don't apply.
 
 Then reread the brief against what you built. Each thing it asks for is either built from a Prism3
-component and its tokens, or named in your report as not built ("Say what you can't build", above).
+component and its tokens, or named in your report as not built ("Say what you can't build").
 Nothing is in between.
 
 **Render it and look before you write the ledger.** The checks above read names and ratios; they

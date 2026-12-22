@@ -645,7 +645,7 @@ const wholeSkill = (dir: string): string => ['SKILL.md', ...packsOf(dir)].map((f
  * round it: long lines pass a line cap, and the byte cap says nothing a reader can count.
  *
  * The cap is a literal, never derived from the files it holds (docs/34). When it was set the two split entries were 96
- * lines (6,958 bytes) and 104 lines (7,422 bytes). Don't raise it to pass: move text out.
+ * lines (6,958 bytes) and 104 lines (7,424 bytes). Don't raise it to pass: move text out.
  *
  * `NOT_SPLIT` admits the skills still in one file, by name. An admission fails once its entry fits, so a skill that is
  * split cannot stay exempt, and a new skill starts under the cap.
@@ -1711,6 +1711,14 @@ const RULE_PHRASES: RulePhrase[] = [
   rulePhrase('build-ui: look a name up before you write it', 'prism3-build-ui', '## Rules',
     [/\*\*Look a name up before you write it, every time\.\*\*/, /quietly stop applying/],
     '#5163, #5034 PR-F, owner decision Q-C B'),
+  // #5164 (#5749 review, finding 1): the floor holds for every control with text in it, so it is held to the rules every
+  // build reads, and the entry's row is held to send every build there. A row that listed the controls would go stale.
+  rulePhrase('build-ui: a control height is a floor in code', 'prism3-build-ui', '## Rules',
+    [/\*\*A control height is a floor in code\.\*\*/, /`min-block-size`, never `height`/],
+    '#1758, owner decision A1 (#5678)'),
+  rulePhrase('build-ui: every build is sent to rules.md', 'prism3-build-ui', '## What to read, and when',
+    [/^\| \*\*Every build\*\*[^|\n]*\| \[`rules\.md`\]\(rules\.md\)/m],
+    '#5164'),
   rulePhrase('build-ui: not complete until the token check passes, at most three passes', 'prism3-build-ui', '## The self-check',
     [/\*\*A task is not complete until the token check passes\.\*\*/, / score-consumption </, /`score_consumption`/, /at most three token-check passes\*\*/, /a fourth guess is another invented name/],
     '#5163, #5034 PR-F, owner decision Q-C B'),

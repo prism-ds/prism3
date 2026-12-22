@@ -38,6 +38,11 @@ The brand's density moves every one of those steps one position along the space 
 compact, up at spacious), so read the spec's step and apply the brand's density rather than
 copying a comfortable px value.
 
+**A control height is a floor in code.** On a box that holds text, write the `size.*` height as
+`min-block-size`, never `height`, so a wrapped label or larger text makes the control taller instead of
+clipping. This is Prism3's rule, stricter than WCAG, which asks that no text is lost at 200% (1.4.4) or with
+the reader's text spacing (1.4.12) and names no technique. A Figma file may draw the height as fixed.
+
 **3. Let modes resolve — don't hardcode a mode's value.**
 A color role resolves differently per mode (`light` / `dark` / `hc-light` / `hc-dark`; a brand
 may ship fewer, or more, such as `wireframe` or its own custom modes). Bind the **role**; the mode drives the value. Never copy a resolved hex into

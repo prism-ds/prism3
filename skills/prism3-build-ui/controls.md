@@ -4,11 +4,6 @@ Part of the `prism3-build-ui` skill. Start at [`SKILL.md`](SKILL.md), which says
 
 ## Controls, icons and struck text
 
-**A control height is a floor in code.** On a box that holds text, write the `size.*` height as
-`min-block-size`, never `height`, so a wrapped label or larger text makes the control taller instead of
-clipping. This is Prism3's rule, stricter than WCAG, which asks that no text is lost at 200% (1.4.4) or with
-the reader's text spacing (1.4.12) and names no technique. A Figma file may draw the height as fixed.
-
 **Icon names resolve through the brand's icon map.** Component docs name Prism3's icons (`status-warning`, `clear`,
 `show`). When the brand's `<brand>.ai.json` has an `icons` block, look each name up in the block's `map` before you
 draw it: a name the map holds is drawn as the icon it maps to, and `names` lists the set the brand ships. Read the
