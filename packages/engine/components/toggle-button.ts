@@ -222,14 +222,16 @@ export const toggleButton: ComponentDef = {
         paintSlots: ['overlay', 'fill', 'border'],
         role: 'target',
         children: ['leadingVisual', 'label', 'focusRing'],
-        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'fixed' } },
+        // HUGS ITS HEIGHT ABOVE A FLOOR (#1758, owner decision A1): a wrapped or enlarged label grows the button instead of
+        // spilling out of it. One line still measures the floor, held by name in `test.ts` ("#1758 one-line button height").
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
         padding: {
           block: 'size.{size}.padding-y',
           inlineLabel: 'size.{size}.padding-x',
           inlineVisual: 'size.{size}.padding-x-visual',
         },
         gap: 'size.{size}.gap',
-        height: 'size.{size}.height',
+        minHeight: 'size.{size}.height',
         radius: 'radius',
         strokeWidth: '{selection}.border-width',
         note: 'The button body. Unselected, it is Button.Neutral at the same appearance; selected, it takes a tint and a 2px outline, drawn inside the box so the button does not grow.',

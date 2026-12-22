@@ -80,7 +80,7 @@ Use a Banner for an important message the user should see and may need to act on
 - 1.4.11 Non-text Contrast (the edge clears 3:1 against the page and the glyph 3:1 against the fill, measured in every mode of the example brands)
 - 2.4.3 Focus Order (the action or the link is in the tab order, and a dismiss moves focus to a surviving element)
 - 2.4.4 Link Purpose (In Context) (the inline link sits in the sentence that gives it its purpose)
-- 2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area)
+- 2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area, which on a full-bleed banner stops at the banner's end edge: 42 wide at the default density, 36 at compact)
 - 2.2.1 Timing Adjustable (the reason errors go in a banner, which stays, rather than a toast, which goes away)
 
 ### Motion

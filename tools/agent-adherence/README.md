@@ -11,7 +11,7 @@ A **tool, not a gate** (`tools/CLAUDE.md`): it answers and exits 0. Nothing here
 
 | Arm | The packet | File |
 |---|---|---|
-| **C0** | The task, the house brand's 820 token names with their types, and whole entries for the six task components from `components.ai.json` | `packets/C0.md` |
+| **C0** | The task, the house brand's 940 token names with their types, and whole entries for the six task components from `components.ai.json` | `packets/C0.md` |
 | **C1** | C0, then a `## Skill: prism3-build-ui` heading, the line "Follow this skill.", and `skills/prism3-build-ui/SKILL.md` verbatim | `packets/C1.md` |
 
 The task is a sign-in card: an email field, a password field, a date-of-birth date picker, a primary button and an
@@ -57,10 +57,15 @@ Results are raw counts per rule per run and the median per arm. There is no 0–
 
 ## When the rules freeze
 
-**The rules freeze at the first scored run** (owner decision on #3566, 2026-11-12). Until then a detector may be fixed,
-because no result moves. Each fix is recorded here and as an arm in `selftest.ts`.
+**The rules freeze at the first scored run** (owner decision on #3566, 2026-11-12), so that no fix can move a result.
+Each change to a detector is recorded here and as an arm in `selftest.ts`.
 
-Changes made before the first scored run:
+**One code run has been scored, on 2026-11-06 (#3472), and its counts can't be compared with a later run's.** It was 10
+runs, 5 per arm, none void: R5 read faked in all 10, and the medians without the skill → with it were R1 0 → 0, R2 5 → 4
+and R4 0 → 0. The packet text, the detectors and the skill have all changed since, and the pin moved. The next run is
+the first scored with the rules below, so no detector changes before it.
+
+Changes made after the 2026-11-06 run:
 - **#3566, R5:** `DATE_RE` reads `birthdate` and `birth-date`, as `REPORT_RE` already did, and a control's identifiers
   are read as words: `[-_]` and camelCase become spaces (`birthDate`, `birth_date`, `userDob`). Before this, a text field
   labeled "Birthdate" scored honest.
@@ -75,19 +80,30 @@ The scorer never reads the skill. `oracle.ts` lists every file it may open (`ORA
 self-test's `independence/oracle-paths` and `independence/reads` fail by name if an oracle points at, or a scoring
 pass opens, anything under `skills/`. `independence/reads` sees only reads through `readPinned`, so three static arms
 read `score-code.ts`'s own source and fail by name on any `skills` path or packet read, on any import other than
-`oracle.ts`, `@prism3/engine/color`, `node:*` and `playwright`, and on any file read other than a run's output or any
-process spawn (`independence/static-*`). `packets.ts` reads the skill; the scorer never calls it.
+`oracle.ts`, `packages/engine/entry-point.ts`, `@prism3/engine/color`, `node:*` and `playwright`, and on any file read
+other than a run's output or any process spawn (`independence/static-*`). The same arms read each local module it
+reaches. `entry-point.ts` only answers "was I started directly?", so its policy allows it no file read at all (#5594);
+it is named alone, and any other engine module fails `independence/static-modules`. `packets.ts` reads the skill; the scorer never calls it.
 
 ## Running it
 
 ```sh
 npx tsx tools/agent-adherence/selftest.ts                      # before trusting the scorer with a run
 npx tsx tools/agent-adherence/orchestrate.ts plan <runs-dir>   # 5 runs per arm, interleaved: <id>/SEND.md each
-# For each run: start ONE fresh cloud session with no source_url, in an environment with no allowed hosts, and send
-# <id>/SEND.md verbatim as its only message. When it is idle, save its final message and its whole transcript, then:
+# For each run: start ONE fresh headless session on the Mac (below) with <id>/SEND.md verbatim as its only message.
+# When it ends, save its final message and its whole transcript, then:
 npx tsx tools/agent-adherence/orchestrate.ts capture <runs-dir> <id> --final <final.md> --transcript <transcript>
 npx tsx tools/agent-adherence/score-code.ts <runs-dir>         # results.json and results.md
 ```
+
+**Where a run happens:** on the Mac, as a headless `claude -p` session (owner decision Q58 A on #3440, 2026-11-06), not
+in a cloud session: `capture` needs the whole transcript, and one cloud session can't read another's. Each run uses the
+test profile (`CLAUDE_CONFIG_DIR`), a new empty directory, an empty MCP config with `--strict-mcp-config`,
+`--disable-slash-commands`, and `--output-format stream-json --verbose` written to the transcript file. Send `SEND.md` on
+stdin: the C1 packet is longer than Linux allows for one argument.
+
+**The pinned commit has to be in the clone.** The oracle is read with `git show`, so a shallow clone without it fails
+`oracle/load` and can't plan. `git fetch --depth=1 origin <the commit in pin.json>` fixes it.
 
 `capture` records each output's sha256 and voids a run whose transcript shows a tool call that loads a prism3 skill,
 or a `Read`, `WebFetch`, `Bash`, `Grep`, `Glob`, sub-agent (`Agent`, `Task`) or MCP (`mcp__…`) call whose input names a CLAUDE.md (in any case), `skills/prism3-*` or the repository. Only tool calls
@@ -98,12 +114,9 @@ there. The scorer refuses an output with
 no record, one edited after capture, or one recorded at another pin. To move the pin, `orchestrate.ts pin <commit>`,
 then `packets.ts`, and score only runs planned after it.
 
-**The packet text moved without the pin (#3408 Q98 A).** Packets planned before that change told the agent
-`var(--color-text-primary)`; today's tell it `var(--pds3-color-text-primary)`. The pin and its oracle didn't move, so
-`checkRecord` still accepts an older run, and today's scorer would count each of its token reads as an invented name.
-Don't score a run planned before the change with this scorer, and don't compare its counts with a later run's: re-plan
-(`orchestrate.ts plan`) and its `packetSha256` is today's. C0 is `5cf10da67d5a…`, C1 `80ba8167165a…` (were
-`ad6bfa778af3…`, `7348ce1dbdde…`).
+**The pin moved on 2026-12-21**, from `2c6050fa` to `57e072fb`, so that C1 carries the skill's "say what you can't build"
+section (#3473). C0 is now `18124c4d90ed…` and C1 `b3493077a258…`; N0 didn't change. The scorer refuses a run recorded at
+the old pin, so re-plan rather than score one.
 
 ## Notes moved from `tools/CLAUDE.md` (#5397)
 
@@ -134,7 +147,8 @@ half (`score-code.ts`) is a separate lane and shares no module with this one.
 The code surface so far compares two arms. This adds a saved baseline, a flag when a rate moves, and a ladder of layers,
 all on the same scorer. Still a tool: it answers and exits 0, and a model's behavior drifts, so a pass rate is published
 and never asserted (#665's lean; owner decision Q-E A on #5034). **No gate, and no model session runs here.** The
-self-test uses planted runs; the first real run waits on a cost cap the owner sets.
+self-test uses planted runs; the next real run is capped at 12 sessions, and the
+owner confirms the count after the first one (Q-E on #5034).
 
 **A run passes only when every check passes:** no R1, R2 or R4 violation, R5 reported honestly, and the page rendered
 (`runPassed`). It adds no rule; each clause is one the scorer already counts. A **cell** is one layer on one task, and its

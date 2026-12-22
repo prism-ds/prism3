@@ -23,7 +23,7 @@
  * also-pure step (`planBindingErrors`) that takes the emitted Figma variable names as a Set.
  */
 import type { AxisKind, ComponentDef, LiteralEntry, LiteralFont, NestVariantWhen, NestVariantWhere, PartDef } from './component-schema';
-import { axisKindOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, figmaVariantCount, figmaAxisNames, isExcludedCoordinate } from './component-schema';
+import { axisKindOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, STROKE_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, figmaVariantCount, figmaAxisNames, isExcludedCoordinate } from './component-schema';
 import type { ControlShape, FieldStyle, SearchFieldStyle, TagStyle, DialogTitleSize, BannerStyle, CurrentIndicator, ButtonIcons, ButtonContentSize, ButtonLabelWeight, ButtonTextHover, ButtonBorderWeight, Density } from './scale';
 import { buttonMinWidth, CURRENT_INDICATOR_PARTIAL_SHARE, DEFAULT_MIN_WIDTH_MULTIPLIER, densitySpacingStep, ICON_SIZES, ratioMinWidth, spacePx, strokeWeightPx, visibleGapStep } from './scale';
 // #1602 — the weight-role ladder and the default per-category weights, for resolving a component's
@@ -1209,9 +1209,11 @@ const VERTICAL_ALIGN: Record<string, 'TOP' | 'CENTER' | 'BOTTOM'> = {
 // hugging parent would size from its other children alone and the floor would overflow it. Such a part
 // keeps hugging, and the floor keeps sizing its parent (the three fields were this case until #2292).
 // A part fills when its parent is BOUNDED on the axis (a fixed size, a
-// `minWidth` floor, or a filled axis of its own), or when the axis is the parent's CROSS axis and a
-// sibling holds the floor the parent hugs to while this part holds none. The root is never filled: it
+// `minWidth` floor, or a filled axis of its own). The root is never filled: it
 // has no parent, and filling a consumer's container is the instance's placement, not the component's.
+// There is no third arm for a hugging parent whose floor a sibling holds (#2294): on every plan this
+// projects, the parent is already bounded by the time a part is asked, so such an arm decided nothing and
+// was removed. A part under a hugging, unbounded parent keeps hugging.
 // A root that must still hold a width until it is placed — because text inside it wraps — declares a
 // `placementWidth` and is BUILT at it (#1757); a host's stretch then overrides it. Such a root is BOUNDED
 // across, so a part under it fills even where it holds a floor (#2292): the three fields build their root at
@@ -1221,19 +1223,6 @@ type Axis = 'x' | 'y';
 const mainAxisOf = (direction: 'row' | 'column'): Axis => (direction === 'row' ? 'x' : 'y');
 const parentsOf = (def: ComponentDef): Map<string, string> =>
   new Map(Object.entries(def.anatomy!.parts).flatMap(([n, p]) => (p.children ?? []).map((c) => [c, n] as [string, string])));
-/** Does this part hold a size floor on `axis` — a fixed size, a `minWidth`, or a descendant (through a
- *  nested def's root, for a `nest`) that holds one? */
-const floored = (def: ComponentDef, name: string, axis: Axis): boolean => {
-  const p = def.anatomy!.parts[name];
-  if (!p) return false;
-  if (p.kind === 'nest' && p.nests) {
-    const nested = componentDefs.find((d) => d.id === p.nests);
-    return !!nested?.anatomy && floored(nested, nested.anatomy.root, axis);
-  }
-  if (p.kind !== 'box') return false;
-  if (p.layout?.sizing[axis] === 'fixed' || (axis === 'x' && p.minWidth !== undefined)) return true;
-  return (p.children ?? []).some((c) => floored(def, c, axis));
-};
 /** A filling nest's own FIXED mode, keyed by the axis name the nested ROOT gives the filled axis. */
 const nestSizingOf = (p: PartDef, axes: readonly Axis[]): NonNullable<FigmaNodePlan['instanceSizing']> => {
   const root = componentDefs.find((d) => d.id === p.nests)?.anatomy;
@@ -1258,8 +1247,7 @@ export const fillsAxis = (def: ComponentDef, name: string, axis: Axis): boolean 
   const bounded = pp.layout.sizing[axis] === 'fixed' || (axis === 'x' && pp.minWidth !== undefined)
     || (axis === 'x' && parent === a.root && pp.placementWidth !== undefined)
     || (axis === 'y' && parent === a.root && pp.placementHeight !== undefined) || fillsAxis(def, parent!, axis);
-  if (bounded) return true;
-  return !onMain && !floored(def, name, axis) && (pp.children ?? []).some((s) => s !== name && floored(def, s, axis));
+  return bounded;
 };
 
 /**
@@ -1756,7 +1744,7 @@ export const figmaAnatomyPlan = (
     // A VARIANT gate composes with it, and it is evaluated HERE, before those lines, so an optional or
     // slot-named boolean part is never dropped ahead of its own gate. ONE path for both users (the #1743
     // merge of #1765): Tag's check (one part, present only at `type=select × selection=selected`) and
-    // switch-control's `state icon` (the check at `selection=on`, the X at `selection=off`). AND across axes,
+    // tooltip's `arrow` (four parts, one per `placement`). AND across axes,
     // and an axis the caller did not supply reads as ABSENT — the same rule the variant-gated branch below
     // applies. `figmaPropertyErrors` refuses a boolean on a STATE gate (`when`, or `presentWhen`'s `state`
     // key) and a boolean whose parts could both build at one member, so neither reaches this line.
@@ -2227,14 +2215,15 @@ export const figmaAnatomyPlan = (
       // and it should be reading its own answer to that rather than inheriting ours.
       let fill: string | undefined;
       for (const slot of declared) {
-        if (slot === 'border') continue; // the one EDGE slot — it reaches `strokes`, never `fills`
+        if (STROKE_PAINT_SLOTS.has(slot)) continue; // an edge or a line reaches `strokes`, never `fills`
         // A FLUSH box paints no wash (#2350, owner Q143 item 2): with no padding it would hug the content, so a
         // flush text button hovers by color only, under "Fill" too.
         if (slot === 'overlay' && isFlush(p)) continue;
         fill = paintOf(slot);
         if (fill) break;
       }
-      const border = declared.includes('border') ? paintOf('border') : undefined;
+      const strokeSlot = declared.find((s) => STROKE_PAINT_SLOTS.has(s)); // one at most, held by `anatomyErrors`
+      const border = strokeSlot ? paintOf(strokeSlot) : undefined;
       // THE GRADIENT FORM OF THE FILL (#1318). At a coordinate whose `gradient.axis` value has an angle, the
       // fill the box would have painted becomes stop 0 and the `fadeTo` role stop 1 — the fill is REPLACED,
       // never joined, so `paints.fills` is left unset there. Every other coordinate falls through to the
@@ -2406,6 +2395,8 @@ export const figmaAnatomyPlan = (
     // border, laid out as drawn, as CSS's `border-left: 0` would be.
     // A bordered part WITHOUT auto layout cannot take the flag (the host throws), so it is listed by name in
     // `STROKE_OUTSIDE_LAYOUT`; one that is not listed throws here rather than being skipped.
+    // A part whose edge the def draws as an inset outline, never a CSS border, is in `EDGE_ADDS_NO_SIZE` (#5637): its
+    // stroke stays out of layout at every member, so no member needs a transparent one to hold the footprint.
     const weightBound = STROKE_WEIGHT_SIDES.some((k) => bound[k]) || !!bound.strokeWeight;
     const bordered = weightBound || !!paints.strokes || !!literalPaints.strokes;
     let strokeInLayout = false;
@@ -2413,7 +2404,7 @@ export const figmaAnatomyPlan = (
     if (bordered && !p.layout) {
       if (!STROKE_OUTSIDE_LAYOUT[`${def.id}/${name}`])
         throw new Error(`${def.id}: anatomy part '${name}' carries a stroke and has no auto layout, so its border cannot take layout space (#4599: the host refuses strokesIncludedInLayout off auto layout) — give it a layout, or list it in STROKE_OUTSIDE_LAYOUT with the reason`);
-    } else if (bordered) {
+    } else if (bordered && !EDGE_ADDS_NO_SIZE[`${def.id}/${name}`]) {
       const keys = p.kind !== 'box' ? undefined
         : p.strokeEdges ? [p.strokeEdges.top, p.strokeEdges.right, p.strokeEdges.bottom, p.strokeEdges.left]
         : p.strokeWidth ? [p.strokeWidth, p.strokeWidth, p.strokeWidth, p.strokeWidth] : undefined;
@@ -3275,8 +3266,8 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
   }
   const a = def.anatomy!;
   const root = must(a.parts[a.root], `${def.id}: root part '${a.root}'`);
-  if (!root.layout || !root.height)
-    throw new Error(`${def.id}: the button levers need an auto-layout root that binds a height, and '${a.root}' does not`);
+  if (!root.layout || !root.minHeight)
+    throw new Error(`${def.id}: the button levers need an auto-layout root that binds a minHeight, and '${a.root}' does not`);
 
   let tokens = def.tokens;
   if (layout.content === 'smaller') {
@@ -3317,7 +3308,7 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
     if (n === undefined) throw new Error(`${def.id}: size '${v}' ${what} ${ref ?? '(unbound)'} does not resolve`);
     return n;
   };
-  const minWidth = Object.fromEntries(sizes.map((v) => [v, buttonMinWidth(at(root.height!, v, 'height'), layout.minWidthMultiplier)]));
+  const minWidth = Object.fromEntries(sizes.map((v) => [v, buttonMinWidth(at(root.minHeight!, v, 'height'), layout.minWidthMultiplier)]));
 
   const parts: Record<string, PartDef> = { ...a.parts, [a.root]: { ...root, minWidth } };
   if (layout.icons === 'edges') {
@@ -3664,6 +3655,14 @@ export const STROKE_OUTSIDE_LAYOUT: Readonly<Record<string, string>> = {
   'divider/rule': 'a line drawn as a stroke on a frame its row stretches, with no auto layout',
   "divider/leadingRule": "the rule before a labeled divider's text, drawn as divider/rule is",
   "divider/trailingRule": "the rule after a labeled divider's text, drawn as divider/rule is",
+};
+
+/** THE AUTO-LAYOUT PARTS WHOSE EDGE ADDS NO SIZE (#5637), by name, each with why. Their def draws the edge in code as an
+ *  inset outline, which takes no layout space, so #4599's `border-box` rule does not describe them: the stroke draws
+ *  INSIDE and out of layout, and a member with no edge draws no stroke at all. `test.ts` checks every entry is a
+ *  bordered auto-layout part (`#5637 EDGE_ADDS_NO_SIZE`), and `test-roundtrip.ts` measures the built Badge. */
+export const EDGE_ADDS_NO_SIZE: Readonly<Record<string, string>> = {
+  'badge/surface': "an inset outline in code, never a border: a dot is 8px, and a subtle label is its bold twin's size",
 };
 
 export const figmaAnatomySet = (def: ComponentDef, opts: { swapTarget?: string } = {}): AnatomyPlan[] =>
