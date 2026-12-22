@@ -87,7 +87,7 @@ The owner's decisions, 2026-09-29. These are closed.
 
 16. **Tables flow left to right, a row per category** (2026-09-29; since #2801, for guides with no group only: see "guides grouped into titled sections" below). The owner: "Let's build these horizontal if we can instead of stacked vertically", amended the same day: "we should do horizontal, but … a new category of tokens … ideally starts on a new 'row'." On each page the generator's tables sit left to right within a category, top-aligned, and each category starts a new row below the previous one. The category is the token type the generator draws (color, dimension, font variables, text styles, and later each phase-3 type), and the gap between tables and between rows is 160px; both confirmed by the owner (decision 17). How it is laid out and kept: §6, "Placement".
 
-### Decided (2026-10-16, #2801, Q378): guides grouped into titled sections, inverse under its default
+### Decided (2026-10-16, #2801): guides grouped into titled sections, inverse under its default (Q378)
 
 The owner grouped the guides by hand in a test file and asked Prism3 to draw that layout itself. The wireframe was approved with its eight recommendations, and one change: inverse splits per family. These are closed. Decision 16's category rows now apply only to guides with no group (any guide a designer drags out of its group; the effect and gradient styles until #3135 gave them groups).
 
@@ -103,7 +103,7 @@ The owner grouped the guides by hand in a test file and asked Prism3 to draw tha
 - **A full run** removes an empty group Prism3 drew (no guide left, and nothing a designer added, only its title and an empty grid). It closes the grid over a removed guide (an empty column or inverse row is dropped, order kept), and re-stacks Prism3's groups that are still where it left them. A filtered or stopped run removes no group and closes no gap. When a group's height changed, it moves what sits below it, where the generator left it, by exactly that change. A group drawn in the same run is already placed against the page as it stands, so it is not moved.
 - **A renamed group keeps its title.** The title and the frame name are refreshed only while they still read what Prism3 wrote, the rule guides follow.
 
-### Decided (2026-10-18, #2816, Q412 A): the inverse row inside a group you made, and a confirmable cleanup
+### Decided (2026-10-18, #2816): the inverse row inside a group you made, and a confirmable cleanup (Q412 A)
 
 #2810's first real run, in a file with hand-made groups, adopted a hand-made Semantic colors frame that was one horizontal row, and appended the new inverse guides to the end of it (about 15,000px wide, no pairing). It also left the old single Inverse table in the designer's own Inverse frame, as a copy, with no way to clear it from the plugin.
 
@@ -126,7 +126,7 @@ The first real run of #2818 put the eight inverse guides in a second row inside 
 
 The owner ran Style guides on the template file and found the two style tables sitting loose on the page, outside the frame every other group uses. Each now has a group of its own in the engine table, titled as its guide is, Effect styles then Gradient styles, stacked last on the semantic page (after Fonts), 320 apart and left-aligned like the rest. A file whose tables an earlier build drew loose moves them into their groups on the next run, as #2801 does for any loose guide with no group record. Q6 A's rule still holds for any later type the table does not name.
 
-### Decided (2026-10-30, #3171, Q3171.1–7, all A): the Grids & layouts page
+### Decided (2026-10-30, #3171): the Grids & layouts page (Q3171.1–7, all A)
 
 The style guide drew no grid style, and the Container table sat in the Dimensions group on `↳ Primitive tokens`. Both are now drawn on `↳ Grids & layouts`, in two groups of the engine table's `layout` tier: **Grids** above **Containers**.
 

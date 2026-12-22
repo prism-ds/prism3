@@ -818,8 +818,8 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED",
-          "description": "the height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
+          "disposition": "CARRIED",
+          "description": "the height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
         },
         {
           "class": "responsive-layout",
@@ -858,6 +858,7 @@
           "Q831 A (2026-10-28) supersedes Q-S5 A's wait for artwork: Apple's black glyph and Facebook's blue one are derived from social/apple and social/facebook, scaled to the provider inset, so all eight pairs ship, 96 members. The membership stays data, for a future provider whose glyph is not in yet.",
           "The owner decided Q-S13 to Q-S17 as A (2026-10-29): a literal wash of black at 10% and 20% on a light fill and white on a dark one, which does not flip with the mode (Q-S13); Google's 8px gap with 12px at both sides, since its 10px gap is off the space scale (Q-S14); Continue with Facebook (Q-S15); glyph heights 16, 20 and 24 (Q-S16); and code offers only the styles whose artwork is in the design file, all eight today (Q-S17).",
           "Q846 A (2026-10-29): #3134 drew provider/apple and provider/facebook black, so each provider has one black glyph, painted white where the button's fill is dark (Apple black, Facebook blue). Every other mark is never retinted. The derived provider/apple-black, now a duplicate of provider/apple, was dropped; still 96 members.",
+          "The owner decided on #1758 (2026-12-21, A1, and 2026-12-22, Q2 A) that the height is a minimum the button hugs above, and that Google's top and bottom padding is smaller at compact so one line fits and the three providers stay level. Google's 14/20 label is taller than the other two at small, so its small padding is 4px (2 at compact) where theirs is 6 (4). None of the three publishes a top or bottom padding (Google's branding guidelines, Apple's HIG and Facebook's Login UX page, read 2026-12-22).",
           "Q837 A (2026-10-28): Facebook's blue moved from #1877f2 to its current brand blue, #0866ff, in both styles and in the facebook marks. White on it measures 4.82:1, so every style now clears 4.5:1 at rest and focus-visible; the Facebook hover and pressed states stay under it (see contested)."
         ],
         "projection": [
@@ -1938,7 +1939,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "semantics",
@@ -1993,6 +1994,11 @@
       },
       "docGaps": [
         {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
           "section": "content",
           "field": "content.dialogPattern",
           "reason": "empty"
@@ -2044,7 +2050,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "static-placeholder",
@@ -2107,6 +2113,11 @@
         ]
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
         {
           "section": "content",
           "field": "content.dialogPattern",
@@ -2280,11 +2291,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2385,11 +2391,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -2551,11 +2552,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2563,7 +2559,7 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
+          "reason": "listed earlier"
         }
       ]
     },
@@ -2657,11 +2653,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -2829,11 +2820,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2917,8 +2903,8 @@
       },
       "docGaps": [
         {
-          "section": "content",
-          "field": "content.emptyPattern",
+          "section": "styles",
+          "field": "variants.style",
           "reason": "empty"
         },
         {
@@ -3225,6 +3211,11 @@
         ]
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.status",
+          "reason": "empty"
+        },
         {
           "section": "styles",
           "field": "states",
@@ -3938,6 +3929,11 @@
           "description": "text expansion — in a horizontal list the label stays on one line and the list scrolls first, at 320 CSS px and at 200% text alike. A label wraps only when its one tab is still wider than the list, and it never truncates."
         },
         {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the tab taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
+        },
+        {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
           "description": "The hit-target expansion — a small tab is 36px tall on comfortable density; reaching 44px there is a code-side hit area larger than the visible box."
@@ -4526,11 +4522,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.composesWith",
           "reason": "empty"
@@ -4642,11 +4633,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.alternativeTo",
           "reason": "empty"
@@ -4694,6 +4680,11 @@
           "class": "forced-colors",
           "disposition": "UNSUPPORTED",
           "description": "forced-colors — the pill fill drops out, so give the selected option a system-color border or outline (for example 1px solid Highlight) and keep the bold label; the selection still shows."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the option taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
         },
         {
           "class": "hit-target",
@@ -5295,7 +5286,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "implementation",
@@ -5362,6 +5353,11 @@
         "projection": []
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
         {
           "section": "content",
           "field": "content.dialogPattern",
@@ -5516,7 +5512,7 @@
         {
           "section": "related",
           "field": "ai.commonPartners",
-          "reason": "empty"
+          "reason": "listed earlier"
         },
         {
           "section": "related",
@@ -5649,7 +5645,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The current page in code — a <span aria-current=\"page\">, never an <a>, and out of the Tab order. Its label stops at a max width with an ellipsis when the trail cannot fit (DRAFT 240px); ancestor labels never truncate."
+          "description": "The current page in code — a <span aria-current=\"page\">, never an <a>, and out of the Tab order. Its label wraps when the trail cannot fit, and the row grows taller: no max width, no fixed height and no line limit, so the full name stays visible at 200% text. A word longer than the line breaks (overflow-wrap: anywhere). Breadcrumbs sets when the label drops to its own line. Figma draws the label on one line. Ancestor labels never truncate."
         },
         {
           "class": "semantics",
@@ -5669,7 +5665,7 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — ancestor labels never truncate. A long trail first collapses whole steps, and below 480px, so at 320 CSS px too, one link up to the parent page takes its place by default. An ancestor label wraps only when its one link is still wider than the container. The collapse counts steps, not width, so 200% text alone does not start it."
+          "description": "text expansion — ancestor labels never truncate. A long trail first collapses whole steps, and below 480px, so at 320 CSS px too, one link up to the parent page takes its place by default. An ancestor label wraps only when its one link is still wider than the container. The collapse counts steps, not width, so 200% text alone does not start it. The current page's label wraps, so a longer translation makes the row taller."
         }
       ],
       "notes": {
@@ -5681,7 +5677,8 @@
           "2026-10-16 (#2666): built from the approved wireframe, every numbered call A. Sizes medium-first by the later owner rule Q359 B, which supersedes the proposal's small-first order.",
           "2026-10-16 (Q382 A, after QA): the separator is its own part, `_breadcrumb-separator`, chevron or slash, chosen once on Breadcrumbs through a `separator` axis the item carries.",
           "2026-11-11 (#3554 Q-CC17 A): the current page's text part is `label`, the main-text name, renamed in place through `COMPONENT_RENAMES`.",
-          "2026-12-17 (#3054, owner 2026-11-20): the item's Figma text property is `current page label` (was `label`; name DRAFT), so the panel says it labels the current page only. Renamed in place through `COMPONENT_RENAMES`; the code prop is still `label`."
+          "2026-12-17 (#3054, owner 2026-11-20): the item's Figma text property is `current page label` (was `label`; name DRAFT), so the panel says it labels the current page only. Renamed in place through `COMPONENT_RENAMES`; the code prop is still `label`.",
+          "2026-12-21 (#1758, owner decision B1): the current page's label wraps and the row grows taller. It was cut off at 240px, with no way to read the rest from the trail."
         ],
         "projection": []
       },
@@ -5753,7 +5750,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "Collapsing a long trail — above maxItems (5), keep itemsBeforeCollapse (1) and itemsAfterCollapse (2) and put the middle behind one overflow button. The root and the current page always stay visible. The collapse runs only at 480px and wider; below that the parent path takes over and the collapse never runs. Collapse by count only, for now: a width-measuring collapse (ResizeObserver) arrives with the menu, because a trail collapsed to fit cannot expand in place without wrapping. When it arrives it hides middle steps one at a time, from the root side, down to the root, the overflow button, the parent and the current page; if that still does not fit, only the current page's label truncates."
+          "description": "Collapsing a long trail — above maxItems (5), keep itemsBeforeCollapse (1) and itemsAfterCollapse (2) and put the middle behind one overflow button. The root and the current page always stay visible. The collapse runs only at 480px and wider; below that the parent path takes over and the collapse never runs. Collapse by count only, for now: a width-measuring collapse (ResizeObserver) arrives with the menu, because a trail collapsed to fit cannot expand in place without wrapping. When it arrives it hides middle steps one at a time, from the root side, down to the root, the overflow button, the parent and the current page; if that still does not fit, only the current page's label wraps. An ancestor label wraps only when its one link is wider than the container."
         },
         {
           "class": "responsive-layout",
@@ -5763,7 +5760,12 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "Long labels — ancestor labels never truncate. If the trail still does not fit once collapsed, only the current page's label stops at a max width (DRAFT 240px) with an ellipsis; the page's h1 carries the full name below it."
+          "description": "Long labels — ancestor labels never truncate. If the trail still does not fit once collapsed, only the current page's label wraps, and the row grows taller; its full name is always visible. An ancestor label wraps only when its one link is wider than the container."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED",
+          "description": "The row beside a long current page label — the <ol> is a wrapping flex row, aligned to the top. Every other step is at least one line of the label tall and centers its link or button and its separator in that line, so they sit on the label's first line. The current page's <li> takes flex: 1 1 10em, max-width: max-content and min-width: 0: a long label stays beside the other steps while about 10em is left, then drops to its own line and wraps at the trail's full width. A label that fits in less than 10em stays beside them. The em follows the text size, so the label drops sooner at 200% text. Figma draws every label on one line, so its centered row looks the same."
         },
         {
           "class": "responsive-layout",
@@ -5807,6 +5809,8 @@
           "The contrast figures (links lowest 4.94:1 on background.primary and 4.56:1 on background.secondary; the current page 15.98:1 and 14.05:1; the back chevron 4.26:1) were measured for the proposal from the committed emission; `test.ts` holds the link and current-page pairs over every committed brand and mode."
         ],
         "evolution": [
+          "2026-12-22 (#1758, owner decisions Q1 A and Q2 A on PR #5681): the ancestors and separators sit on a wrapped current page label's first line, and the label stays beside them while about 10em is left, then drops to its own line. Code guidance only: every label in the file is one line, where top and center alignment draw the same.",
+          "2026-12-21 (#1758, owner decision B1): the current page's label wraps. This replaces call 10 A, which cut it off at 240px.",
           "2026-11-18 (#2922, the wireframe's Q1–Q5 all A): the collapse stands as built. Count now, width with the menu; expand now, the menu the default when it ships; \"Show full path\" in both modes; the parent path below 480px; in Figma a middle item at kind overflow, with the collapsed and expanded trails written out in the docs and one line in the description.",
           "2026-10-16 (#2666): built from the approved wireframe, every numbered call A, on the items-slot pattern of #2649 (PR #2660, open at the time). Sizes medium-first by the later owner rule Q359 B, which supersedes the proposal's small-first order.",
           "2026-10-16 (Q382 A, after QA): one `separator` setting, chevron or slash, chevron by default, for every step, through `_breadcrumb-separator`. The overflow item and the parent path are unchanged."
@@ -6013,8 +6017,8 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED",
-          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the cell taller, and its number or word is not clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
+          "disposition": "CARRIED",
+          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the cell taller, and its number or word is not clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
         },
         {
           "class": "hit-target",
@@ -6397,7 +6401,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "implementation",
@@ -6453,6 +6457,11 @@
       },
       "docGaps": [
         {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
           "section": "content",
           "field": "content.dialogPattern",
           "reason": "empty"
@@ -6504,7 +6513,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "semantics",
@@ -6573,6 +6582,11 @@
         ]
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
         {
           "section": "content",
           "field": "content.dialogPattern",
@@ -6984,7 +6998,7 @@
         {
           "section": "related",
           "field": "ai.commonPartners",
-          "reason": "empty"
+          "reason": "listed earlier"
         },
         {
           "section": "related",
@@ -7060,8 +7074,8 @@
       },
       "docGaps": [
         {
-          "section": "content",
-          "field": "content.labelPattern",
+          "section": "styles",
+          "field": "variants.style",
           "reason": "empty"
         },
         {
@@ -7408,6 +7422,11 @@
       "docGaps": [
         {
           "section": "styles",
+          "field": "variants.orientation",
+          "reason": "empty"
+        },
+        {
+          "section": "styles",
           "field": "states",
           "reason": "empty"
         },
@@ -7439,7 +7458,7 @@
         {
           "section": "related",
           "field": "ai.commonPartners",
-          "reason": "empty"
+          "reason": "listed earlier"
         },
         {
           "section": "related",
@@ -8076,6 +8095,11 @@
       "docGaps": [
         {
           "section": "styles",
+          "field": "variants.type",
+          "reason": "empty"
+        },
+        {
+          "section": "styles",
           "field": "states",
           "reason": "empty"
         },
@@ -8112,11 +8136,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -8226,11 +8245,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {

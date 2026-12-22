@@ -47,8 +47,8 @@ import { tailOf, inCoreGroup } from './figma-names';
 
 /** A variable's per-mode value, as read back: either a resolved literal or the NAME of the variable
  *  it aliases (names — not Figma ids — so the snapshot is pure + serialisable). `null` alias = the
- *  mode carries a literal with no alias (shouldn't happen for our colour vars, but the read is
- *  faithful about it). A `number` is a FLOAT-axis literal (#146 — dims/space/opacity/…). `opacity` is set on a
+ *  mode aliases a variable the file no longer holds, so there is no name to give; every alias check
+ *  reports it (`missingTargets`, #5686). A `number` is a FLOAT-axis literal (#146 — dims/space/opacity/…). `opacity` is set on a
  *  tinted wash only (#1646): the alias is laid at that opacity — a percentage, or the name of the `opacity/<n>`
  *  variable it aliases (`null` when that variable cannot be found). */
 export type ReadValue = { alias: string | null; opacity?: number | string | null } | Rgba | number;
@@ -231,6 +231,15 @@ const RENAMED_ROLES = ['color/disabled/surface', 'color/disabled/on-disabled', '
 const sortScopes = (s: string[]): string => [...s].sort().join(',');
 const isAlias = (v: ReadValue): v is { alias: string | null } => typeof v === 'object' && v !== null && 'alias' in v;
 
+type AliasRow = { name: string; valuesByMode: Record<string, ReadValue> };
+/** Every alias, and every wash's opacity alias, whose target the file does not hold (#5686). The reader has no name for
+ *  one, so it hands over `null`; the row and mode that hold it are named instead. */
+const missingTargets = (rows: readonly AliasRow[]): string[] => rows.flatMap((v) => Object.entries(v.valuesByMode).flatMap(([m, val]) =>
+  isAlias(val) ? [...(val.alias === null ? [`${v.name} @${m} -> a variable not in this file`] : []), ...('opacity' in val && val.opacity === null ? [`${v.name} @${m} opacity -> a variable not in this file`] : [])] : []));
+/** A two-brand file's twins, by the axis that checks them: the colors, the `core/font` rows, and every other row. */
+const COLOR_TWIN = /\/brand\/(light|dark)\/color\//;
+const FONT_TWIN = /\/brand\/core\/font\//;
+
 /**
  * Verify a read-back snapshot against the materialisation contract. Pure — the plugin reads the live
  * file into a `ReadbackSnapshot`, then calls this; the same checks run on the shim in tests.
@@ -271,10 +280,11 @@ export const verifyReadback = (snap: ReadbackSnapshot, declared: DeclaredModesIn
 
   // aliasesResolve — every alias target name a colour var references must exist somewhere.
   const danglingAliases: string[] = [];
-  const brandColor = (snap.brand ?? []).filter((b) => /\/brand\/(light|dark)\/color\//.test(b.name));
+  const brandColor = (snap.brand ?? []).filter((b) => COLOR_TWIN.test(b.name));
   for (const v of [...snap.color, ...brandColor])
     for (const [m, val] of Object.entries(v.valuesByMode))
       if (isAlias(val) && val.alias && !allNames.has(val.alias)) danglingAliases.push(`${v.name} @${m} -> ${val.alias}`);
+  danglingAliases.push(...missingTargets([...snap.color, ...brandColor]));
   const aliasesResolve = danglingAliases.length === 0;
 
   // slotScopes — the per-slot scope contract survived (order-independent).
@@ -362,6 +372,8 @@ export const verifyFloatReadback = (snap: ReadbackSnapshot, expectWireframe: boo
     for (const v of vars)
       for (const [m, val] of Object.entries(v.valuesByMode))
         if (isAlias(val) && val.alias && !allFloatNames.has(val.alias)) danglingAliases.push(`${v.name} @${m} -> ${val.alias}`);
+  const brandFloat = (snap.brand ?? []).filter((b) => !COLOR_TWIN.test(b.name) && !FONT_TWIN.test(b.name));
+  danglingAliases.push(...missingTargets([...Object.values(float).flat(), ...brandFloat]));
 
   const dims = float['core/dimension'] ?? [];
   const dimensionsHidden = dims.length > 0 && dims.every((v) => v.hidden);
@@ -437,16 +449,23 @@ export const verifyTypographyReadback = (snap: ReadbackSnapshot): TypographyRead
   const present = Object.keys(font);
   const coreFontPresent = present.includes('core/font');
 
-  // Weight-role aliases (font/weight-role/* → font/weight/N) resolve within the font collections.
+  // Weight-role aliases (font/weight-role/* → font/weight/N) and family aliases (font/family/* → font/typeface/<name>,
+  // #5642) resolve within the font collections.
   const allFontNames = new Set<string>();
   for (const vars of Object.values(font)) for (const v of vars) allFontNames.add(v.name);
   // A family aliases its `brand` twin in a two-brand file (#4472, Q-BL2 A).
   for (const v of snap.brand ?? []) allFontNames.add(v.name);
   const danglingAliases: string[] = [];
-  for (const vars of Object.values(font))
+  // The twin's own alias must resolve too (#5642): it points at each brand's typeface, so both hops are checked, as
+  // `verifyReadback` checks a color twin's.
+  const brandFont = (snap.brand ?? []).filter((b) => /\/brand\/core\/font\//.test(b.name));
+  for (const vars of [...Object.values(font), brandFont])
     for (const v of vars)
       for (const [m, val] of Object.entries(v.valuesByMode))
         if (isAlias(val) && val.alias && !allFontNames.has(val.alias)) danglingAliases.push(`${v.name} @${m} -> ${val.alias}`);
+
+  // #5686: a missing target, on the font rows and on their twins in a two-brand file.
+  danglingAliases.push(...missingTargets([...Object.values(font).flat(), ...(snap.brand ?? []).filter((b) => FONT_TWIN.test(b.name))]));
 
   const textStyles = snap.textStyles ?? [];
   const checks = {

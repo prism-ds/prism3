@@ -769,7 +769,23 @@ const loadEmission = async (brand) => {
     }
     return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? { hex: v.toLowerCase(), against: m.against, min: m.min } : null;
   };
-  return { modes, role };
+  /** #5585: the palette step a role's alias lands on (`neutral.900`, `black-alpha.40`), and that step's hex and opacity, an
+   *  alpha step included (which `role` gives no hex for). Null for a role the tree does not hold. */
+  const primitive = (key, mode) => {
+    let n = at(`color.${key}`), path = null;
+    for (let hops = 0; n && hops < 8; hops++) {
+      const v = inMode(n, mode, base).$value;
+      if (typeof v !== 'string') return null;
+      if (!v.startsWith('{')) {
+        const x = /^(#[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(v);
+        return x && path ? { step: path.replace(/^core\.palette\./, ''), hex: x[1].toLowerCase(), op: x[2] ? `${Math.round(parseInt(x[2], 16) / 2.55)}%` : null } : null;
+      }
+      path = v.slice(1, -1).replace(`${rootKey}.`, '');
+      n = at(path);
+    }
+    return null;
+  };
+  return { modes, role, primitive };
 };
 const hexOf = (c) => (c ? `#${[c.r, c.g, c.b].map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}` : 'none');
 /** Node-side color math for the #812 check, where the colors come back from the page as strings. */
@@ -982,9 +998,9 @@ const settle = async (page, where) => {
  *
  *  `scheme` emulates the OS light/dark preference (#1031). Defaults to Playwright's own default so
  *  every existing caller is unchanged; only section 4 passes it, and what it is there to measure is
- *  that the answer does NOT depend on it. */
-const openBrand = async (brand, scheme, { interInstalled = false } = {}) => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true, ...(scheme ? { colorScheme: scheme } : {}) });
+ *  that the answer does NOT depend on it. `on` is the browser to open it in, this suite's own by default. */
+const openBrand = async (brand, scheme, { interInstalled = false, on = browser } = {}) => {
+  const ctx = await on.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true, ...(scheme ? { colorScheme: scheme } : {}) });
   if (interInstalled) await ctx.addInitScript(INTER_INSTALLED);
   const page = await ctx.newPage();
   await hooks.watch(page);
@@ -1385,7 +1401,13 @@ for (const brand of BRANDS) {
       if (place === FONT_STATUS.place) {
         // Specimen-marked since #2103 (painted inline in a brand role), so read from every row, not the chrome rows.
         const drawn = await page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] span.tf-stat')]
-          .map((n) => ({ text: n.textContent, role: n.dataset.sgRole ?? null, color: getComputedStyle(n).color })));
+          .map((n) => ({ text: n.textContent, role: n.dataset.sgRole ?? null, color: getComputedStyle(n).color, family: n.closest('tr')?.children[1]?.textContent.trim() ?? null })));
+        // #2867: which face gets which label. The expected label is the stub's own forcing (`INTER_INSTALLED`: Inter there,
+        // every other family absent), never `fontAvailable`'s answer; the family is the row's own Family cell.
+        // MUTATION: `fontAvailable`'s comparison inverted (`ui/fonts.ts`) → this arm, by name.
+        const mislabeled = drawn.filter((d) => !d.family || d.text !== (d.family === 'Inter' ? '✓ Installed' : '⚠ Not installed'));
+        ok(drawn.some((d) => d.family === 'Inter') && mislabeled.length === 0, `${where}: #2867 Inter's rows read "✓ Installed" and every other face's "⚠ Not installed", in all ${drawn.length} place(s)${
+          mislabeled.length ? ` — ${mislabeled.slice(0, 4).map((d) => `${d.family} reads "${d.text}"`).join(', ')}` : ''}`);
         for (const lab of FONT_STATUS.labels) {
           const st = rows.filter((r) => r.cls === lab.cls && r.text === lab.text);
           fontStatusSeen.set(`${brand} / ${mode} / ${lab.text}`, { drawn: st.length, worst: st.length ? Math.min(...st.map((r) => r.ratio)) : null });
@@ -1992,10 +2014,72 @@ const readSections = (page, hostSel) => page.evaluate((sel) => {
   const chipsWithBadge = [...(host?.querySelectorAll('.sg-pills') ?? [])].flatMap((w) => [...w.querySelectorAll('[data-p3="token-pill"]')].map((p) => {
     const role = p.textContent.replace(/^color\./, '').replace(/!$/, '');
     let n = p.closest('[data-p3="token-pill-wrap"]') ?? p; n = n.nextElementSibling;
-    return { role, badge: n?.getAttribute('data-p3') === 'ratio-badge' && n.dataset.role === role, section: w.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null };
+    // #5585: the badge now sits on the identity line after the pill, beside the hex, not directly after the pill.
+    const rb = n?.getAttribute('data-p3') === 'color-identity' ? n.querySelector('[data-p3="ratio-badge"]') : n;
+    return { role, badge: rb?.getAttribute('data-p3') === 'ratio-badge' && rb.dataset.role === role, section: w.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null };
   }));
-  return { sections, paint, badges, chipsWithBadge, tcRows };
+  // #5585: each swatch's color identity line, read as the page draws it: the role, the primitive and hex it prints, the hex
+  // button's tag and accessible name, the opacity, whether a ratio badge shares the line, and (in the Text color grid) its column.
+  const idents = [...(host?.querySelectorAll('[data-p3="color-identity"]') ?? [])].map((n) => {
+    const hx = n.querySelector('[data-p3="color-hex"]');
+    const cell = n.closest('.sg-tc'); const grid = cell?.parentElement?.classList.contains('sg-tcg') ? cell.parentElement : null;
+    return { role: n.dataset.role, prim: n.querySelector('[data-p3="color-primitive"]')?.textContent ?? '', hex: hx?.textContent ?? '', tag: hx?.tagName ?? '', label: hx?.getAttribute('aria-label') ?? '',
+      op: n.querySelector('[data-p3="color-opacity"]')?.textContent ?? null, ratio: !!n.querySelector('[data-p3="ratio-badge"]'), col: grid ? [...grid.children].indexOf(cell) % 3 : null,
+      section: n.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null };
+  });
+  const pillButtons = [...(host?.querySelectorAll('[data-p3="token-pill"]') ?? [])].filter((p) => p.closest('.sg-ground') && p.closest('.psec')?.querySelector('.psec-t')?.textContent !== 'Focus ring' && !p.textContent.startsWith('gradient.')).map((p) => ({ tag: p.tagName, label: p.getAttribute('aria-label') ?? '', text: p.textContent.replace(/!$/, '') }));
+  return { sections, paint, badges, chipsWithBadge, tcRows, idents, pillButtons };
 }, hostSel);
+/** #5585: the identity lines that do not say what the committed emission does for their role, each named: the primitive its alias
+ *  lands on, the hex, the opacity, and the hex a button named for what it copies. `modeOf` is the mode a line shows. */
+const offIdentities = (idents, emission, modeOf) => idents.flatMap((i) => {
+  const m = modeOf(i), want = emission?.primitive(i.role, m);
+  if (!want) return [`${i.role} in ${m}: the emission resolves no palette step for it`];
+  if (i.hex.toLowerCase() !== want.hex) return [`${i.role} in ${m}: prints ${i.hex}, the emission has ${want.hex}`];
+  if (i.prim !== want.step) return [`${i.role} in ${m}: its primitive reads "${i.prim}", the emission aliases ${want.step}`];
+  if (i.op !== want.op) return [`${i.role} in ${m}: its opacity reads ${i.op}, the emission has ${want.op}`];
+  if (i.tag !== 'BUTTON' || i.label !== `Copy ${i.hex}`) return [`${i.role}: its hex is a ${i.tag} named "${i.label}"`];
+  return [];
+});
+/** #5585: the token pills that are not a button copying a FULL, emitted token path ending in what the pill shows. A state's pill shows a
+ *  short label (`fill.rest`), which names no token, so its path is looked up in the emission, never read as the label. */
+const offPills = (pills, emission) => pills.flatMap((p) => {
+  const path = /^Copy (color\.\S+)$/.exec(p.label)?.[1];
+  if (p.tag !== 'BUTTON' || !path) return [`${p.text}: ${p.tag} named "${p.label}"`];
+  if (!emission?.primitive(path.slice('color.'.length), emission.modes[0])) return [`${p.text}: copies ${path}, which the emission does not hold`];
+  return path.includes(p.text) ? [] : [`${p.text}: copies ${path}, another token`];
+});
+/** #5585: click copy controls for real and read the clipboard back: each `[name, selector, text on the control, what must be copied]`, the last
+ *  two typed by the caller. The Copied state is read as drawn and as announced, in a status region that stood empty before the first click.
+ *  Then the first control again with the async clipboard refused (the plugin's iframe), and with every route refused. */
+const COPY_BLOCKED = 'Copy is blocked here. The value is selected: copy it from the keyboard.';
+const checkCopy = async (page, where, cases) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+  const status = () => page.evaluate(() => { const n = document.querySelector('#sg-copy-status'); return n && n.getAttribute('aria-live') === 'polite' ? n.textContent : null; });
+  const before = await status();
+  ok(before === '', `#5585 ${where}: the copy status region is in the page, polite and empty, before the first copy — read ${JSON.stringify(before)}`);
+  const press = async (sel, text) => {
+    await page.evaluate(() => navigator.clipboard.__proto__.writeText.call(navigator.clipboard, 'nothing copied'));
+    await page.evaluate(() => { document.querySelector('#sg-copy-status').textContent = ''; });
+    const btn = page.locator(sel).filter({ hasText: text }).first();
+    await hooks.click(btn);
+    await page.waitForFunction(() => document.querySelector('#sg-copy-status').textContent !== '', null, { timeout: 1200 }).catch(() => {});
+    const drawn = await btn.evaluate((n) => ({ shown: n.dataset.copied === 'true' ? getComputedStyle(n, '::after').content : null, ink: getComputedStyle(n).color, focused: document.activeElement === n, picked: String(getSelection()) }));
+    return { ...drawn, said: await status(), clip: await page.evaluate(() => navigator.clipboard.readText()) };
+  };
+  for (const [name, sel, text, want] of cases) {
+    const got = await press(sel, text);
+    ok(got.clip === want && got.shown === '"Copied"' && got.ink === 'rgba(0, 0, 0, 0)' && got.said === 'Copied', `#5585 ${where}: clicking ${name} puts ${want} on the clipboard, shows Copied in place of its own text and announces it — ${JSON.stringify(got)}`);
+  }
+  const [name, sel, text, want] = cases[0];
+  await page.evaluate(() => Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: async () => { throw new Error('refused'); } }));
+  const fell = await press(sel, text);
+  ok(fell.clip === want && fell.said === 'Copied' && fell.focused, `#5585 ${where}: with the async clipboard refused, ${name} still copies ${want} and keeps focus — ${JSON.stringify(fell)}`);
+  await page.evaluate(() => { document.execCommand = () => false; });
+  const blocked = await press(sel, text);
+  ok(blocked.clip === 'nothing copied' && blocked.shown === null && blocked.said === COPY_BLOCKED && blocked.picked === want, `#5585 ${where}: with every route refused, ${name} selects ${want} and says so — ${JSON.stringify(blocked)}`);
+  await page.evaluate(() => { delete navigator.clipboard.writeText; delete document.execCommand; getSelection()?.removeAllRanges(); });
+};
 /** THE TYPE SAMPLE'S ORACLE (#1942), from the brand's COMMITTED emission, never the renderer: the face each
  *  `core.font.family.<type>` resolves to in a mode (the mode's own value where the leaf carries one, its alias
  *  followed to the `core.font.typeface.*` it names), and the `type.*` styles the brand emits with their sizes. */
@@ -2089,6 +2173,23 @@ const checkSwatches = (where, got, emission, mode, modes) => {
 };
 const floor2 = (r) => Math.floor(r * 100) / 100;
 let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0;
+/** #5585 (owner, 2026-12-22): at each `[window width, tier]`, every graded line in a three-column card holds its primitive, hex and ratio on one
+ *  line, the hex at 10px and the text around it at `tier`. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
+const checkThreeColumnFit = async (page, where, widths) => {
+  const wasSize = page.viewportSize();
+  for (const [w, tier] of widths) {
+    await page.setViewportSize({ width: w, height: wasSize.height });
+    const fit = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} .sg-g3 [data-p3="color-identity"]`)].filter((l) => l.querySelector('[data-p3="ratio-badge"]')).map((l) => {
+      const [hex, prim, ratio] = ['color-hex', 'color-primitive', 'ratio-badge'].map((h) => l.querySelector(`[data-p3="${h}"]`));
+      const mid = (n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
+      return { role: l.dataset.role, one: [prim, ratio].every((n) => Math.abs(mid(n) - mid(hex)) < 6), sizes: [hex, prim, ratio].map((n) => getComputedStyle(n).fontSize).join(' ') };
+    }), SG_FILLS);
+    const wrapped = fit.filter((f) => !f.one).map((f) => f.role), sizes = [...new Set(fit.map((f) => f.sizes))];
+    ok(fit.length >= 25 && wrapped.length === 0, `#5585 ${where}: at ${w}, every three-column card keeps its primitive, hex and ratio on one line (${fit.length} lines)${wrapped.length ? ` — ${wrapped.length} wrap: ${wrapped.slice(0, 3).join(', ')}` : ''}`);
+    ok(JSON.stringify(sizes) === JSON.stringify([`10px ${tier} ${tier}`]), `#5585 ${where}: at ${w}, those lines draw the hex at 10px and the primitive and ratio at ${tier} — ${JSON.stringify(sizes)}`);
+  }
+  await page.setViewportSize(wasSize);
+};
 await hooks.arm('smoke arm 8 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
@@ -2250,6 +2351,38 @@ for (const brand of BRANDS) {
     // #1971: Background carries none, held above; every other chip of a graded role carries its badge.
     const noBadge = got.chipsWithBadge.filter((c) => { if (tcTokens.has(c.role) || FILLS_GROUNDS.includes(c.section)) return false; const r = emission?.role(c.role, mode); return r && r.against && r.against !== 'self' && !c.badge; }).map((c) => c.role);
     ok(noBadge.length === 0, `${where}: every chip of a role measured against another carries its ratio badge${noBadge.length ? ` — no badge: ${[...new Set(noBadge)].slice(0, 5).join(', ')}` : ''}`);
+    // #5585 (owner, 2026-12-21): under each swatch, the primitive and its hex, as the previewed mode draws it. The oracle is the
+    // committed emission, never this renderer: each identity's hex is the emission's hex for its role in ITS column's mode (the
+    // Text color grid's second column is the opposite mode), a real button named "Copy <hex>", and every token pill is a
+    // button named "Copy <path>". The primitive is the palette step the emission's own alias lands on.
+    const offIdent = offIdentities(got.idents, emission, (i) => (i.col === 1 ? opp : mode));
+    ok(got.idents.length >= 30 && offIdent.length === 0, `${where}: every swatch's identity line prints the primitive and the emitted hex of the previewed mode, as a copy button (${got.idents.length} lines)${offIdent.length ? ` — ${offIdent.slice(0, 3).join(' | ')}` : ''}`);
+    // Hand-typed, from the owner's own screenshot of the Inverse tier (2026-12-21): Prism3 in Light, `color.inverse.foreground.primary`
+    // is neutral.900, #171718, at 16.72:1. Not read from the emission or the renderer.
+    if (brand === 'Prism3' && mode === 'light') {
+      const lit = got.idents.find((i) => i.role === 'inverse.foreground.primary');
+      ok(lit?.prim === 'neutral.900' && lit?.hex === '#171718' && lit?.ratio === true, `${where}: the Inverse tier's first swatch reads neutral.900 \u00b7 #171718 with its ratio on the same line \u2014 drew ${JSON.stringify(lit)}`);
+      // A brand can name a color at length: 55 characters and its step, put in every line in place of its own name, stay in the card.
+      const past = await page.evaluate((sel) => {
+        const prims = [...document.querySelectorAll(`${sel} .sg-cw [data-p3="color-primitive"]`)], was = prims.map((n) => n.textContent);
+        prims.forEach((n) => { n.textContent = `${'a-very-long-brand-color-name-that-someone-typed-in-full'}.500`; });
+        const over = prims.map((n) => Math.round(n.getBoundingClientRect().right - n.closest('.sg-cw').getBoundingClientRect().right));
+        prims.forEach((n, i) => { n.textContent = was[i]; });
+        return { lines: prims.length, over: Math.max(...over) };
+      }, SG_FILLS);
+      ok(past.lines >= 30 && past.over <= 1, `#5585 ${where}: a 55-character color name stays inside its card (${past.lines} lines, ${past.over}px past at most)`);
+      const line = `${SG_FILLS} [data-p3="color-identity"][data-role="inverse.foreground.primary"] [data-p3="color-hex"]`;
+      await checkCopy(page, where, [['the hex', line, '', '#171718'], ['the token pill', `${SG_FILLS} [data-p3="token-pill"]`, 'color.inverse.foreground.primary', 'color.inverse.foreground.primary']]);
+    }
+    // #5585 (owner, 2026-12-22): from a 1280 window up, a three-column card keeps the ratio on the hex's own line. The hex holds its 10px,
+    // and only the text around it drops to 8px, at 1280 and 1366, where 9px would wrap. Five-column cards and phones may wrap.
+    await checkThreeColumnFit(page, where, [[1280, '8px'], [1366, '8px'], [1440, '9px']]);
+    const offPill = offPills(got.pillButtons, emission);
+    ok(got.pillButtons.length >= 30 && offPill.length === 0, `${where}: every token pill is a button that copies its full, emitted token path (${got.pillButtons.length})${offPill.length ? ` — ${offPill.slice(0, 3).join(' | ')}` : ''}`);
+    // #5585: Background, the grounds the owner tunes, carries the line too, with no ratio (#1971). The six planes, by name.
+    const bg = got.idents.filter((i) => i.section === 'Background').map((i) => `${i.role}${i.ratio ? ' with a ratio' : ''}`);
+    const PLANES = ['', 'inverse.'].flatMap((p) => ['primary', 'secondary', 'tertiary'].map((t) => `${p}background.${t}`));
+    ok(JSON.stringify(bg) === JSON.stringify(PLANES), `${where}: each of the six Background swatches carries its identity line, without a ratio — drew ${JSON.stringify(bg)}`);
     // Q46: every text token graded in a column's mode carries exactly one badge in that column, its own, and the
     // token column carries none. Which roles are graded is the emission's (an \`against\` other than itself).
     const graded = (role, m) => { const r = emission?.role(role, m); return !!(r && r.against && r.against !== 'self'); };
@@ -2309,6 +2442,25 @@ for (const brand of BRANDS) {
   }
   await ctx.close();
 }
+// #5585: the same fit with ordinary scrollbars drawn, which headless Chromium hides by default: they take 15px of the preview at 1280, where a
+// tier that began at a 500px ground never started. In a browser of its own, since the switch is the browser's.
+{
+  const barred = await launchWithoutWebFonts(chromium, { ignoreDefaultArgs: ['--hide-scrollbars'] });
+  try {
+    await boundEvaluates(barred, { ms: 60000, where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check') });
+    for (const brand of BRANDS) {
+      const { ctx, page } = await openBrand(brand, undefined, { on: barred });
+      await tabClick(page, 'color');
+      await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+      await hooks.need(page, SG_FILLS);
+      const where = `${brand} / Surfaces & fills / light, scrollbars drawn`;
+      const bar = await page.evaluate((sel) => { let w = 0; for (let n = document.querySelector(sel); n; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowY)) w = Math.max(w, n.offsetWidth - n.clientWidth); return w; }, SG_FILLS);
+      ok(bar >= 15, `#5585 ${where}: a scrollbar takes at least 15px beside the preview — ${bar}px`);
+      await checkThreeColumnFit(page, where, [[1280, '8px'], [1366, '8px'], [1440, '9px']]);
+      await ctx.close();
+    }
+  } finally { await barred.close(); }
+}
 });
 ok(fillsStates >= BRANDS.length * 2, `the Surfaces & fills sweep visited ${fillsStates} brand × mode states (floor ${BRANDS.length * 2})`);
 ok(fillsDrawnPairs >= BRANDS.length * 2 * 8, `the drawn-pairing badge arm measured ${fillsDrawnPairs} Subtle and Inverse cards (#1971 Q13(a); floor ${BRANDS.length * 2 * 8})`);
@@ -2332,9 +2484,12 @@ const gotoInteractive = async (page) => {
  * `settleModes` does. Bounded and named: a fit still owed after FIT_MS fails as `<label>: the mode control's fit was
  * still pending …` and returns false, with no retry. No mode control on the page owes nothing. A declaration, not a
  * `const`, so the arms above its line can call it.
+ * #5722: two frames first, as `settleModes` waits. After a page opens or the header resizes, the control says its fit is
+ * owed only at the next frame, so a read before it finds no flag and passes at once.
  */
 async function fitSettled(page, label) {
   const FIT_MS = 5000;
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   const done = await page.waitForFunction(() => !document.querySelector('[data-fit-pending]'), null, { timeout: FIT_MS }).then(() => true, () => false);
   if (!done) ok(false, `${label}: the mode control's fit was still pending after ${FIT_MS}ms (data-fit-pending), so which control is shown is not known yet`);
   return done;
@@ -2426,6 +2581,17 @@ for (const brand of BRANDS) {
     }
     ok(JSON.stringify(got.sections.map((x) => x.name)) === JSON.stringify(EXPECT_INTERACTIVE_ROOTS), `${where}: the preview draws exactly ${EXPECT_INTERACTIVE_ROOTS.join(', ')}, in order — drew ${got.sections.map((x) => x.name).join(', ')}`);
     checkSharedMarkers(where, got, EXPECT_INTERACTIVE_MARKER);
+    // #5585 (owner, 2026-12-21): every Rest, Hover and Pressed example carries ONE identity line, its primitive and its hex in
+    // THIS mode, read from the emission. Hand count: the Style guide's Primary, Neutral and Destructive columns, each in six
+    // rows (Filled, Outline, Text, Inverse, Inverse outline, Inverse text) of three states, are 3 x 6 x 3 = 54 examples at the
+    // least; the accent sets and the Disabled rows only add to it.
+    const stateCols = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} [data-p3="style-guide-state"]`)].map((c) => c.querySelectorAll('[data-p3="color-identity"]').length), SG_INTERACTIVE);
+    ok(stateCols.length >= 54 && stateCols.every((n) => n === 1), `${where}: each of the ${stateCols.length} state examples has exactly one identity line (at least 54: 3 columns x 6 rows x 3 states)${stateCols.every((n) => n === 1) ? '' : ` — line counts ${[...new Set(stateCols)].join(', ')}`}`);
+    const offIdI = offIdentities(got.idents, emission, () => mode);
+    ok(got.idents.length >= 54 && offIdI.length === 0, `${where}: every example's identity line prints the primitive and hex the emission has in ${mode}, as a copy button (${got.idents.length} lines)${offIdI.length ? ` — ${offIdI.slice(0, 3).join(' | ')}` : ''}`);
+    const offPillI = offPills(got.pillButtons, emission);
+    ok(got.pillButtons.length >= 54 && offPillI.length === 0, `${where}: every token pill is a button that copies its full, emitted token path, whatever short label it shows (${got.pillButtons.length})${offPillI.length ? ` — ${offPillI.slice(0, 3).join(' | ')}` : ''}`);
+    if (brand === 'Prism3' && mode === 'light') await checkCopy(page, where, [['a state\'s short pill', `${SG_INTERACTIVE} [data-p3="token-pill"]`, 'fill.rest', 'color.interactive.primary.fill.rest']]);
     // The Text row, per column and state, against the emitted ink.
     const text = await page.evaluate(READ_TEXT_ROWS, SG_INTERACTIVE);
     const offText = [];
@@ -2483,6 +2649,10 @@ for (const brand of BRANDS) {
       ok(!!sx && sx.root && sx.ground === page0, `${cw}: section ${name} is a specimen root on the emission's background.primary ${page0}${!sx ? ' — not drawn' : !sx.root ? ' — not a specimen root' : sx.ground !== page0 ? ` — on ${sx.ground}` : ''}`);
     }
     checkSharedMarkers(cw, con, EXPECT_CONTRAST_MARKER);
+    // #5585: the owner put Contrast's tiles in a later change, so its sections keep the chips they had: a pill that is no button
+    // and says what it resolves to on hover, and the ratio badge at its own 10.5px, with no identity line.
+    const conChips = await page.evaluate((sel) => { const h = document.querySelector(sel); const pills = [...h.querySelectorAll('[data-p3="token-pill"]')]; return { pills: pills.length, changed: pills.filter((p) => p.tagName !== 'SPAN' || !/ · #[0-9a-f]{6}/i.test(p.dataset.sgtip ?? '')).length, sizes: [...new Set([...h.querySelectorAll('[data-p3="ratio-badge"]')].map((b) => getComputedStyle(b).fontSize))] }; }, SG_CONTRAST);
+    ok(con.idents.length === 0 && conChips.pills >= 60 && conChips.changed === 0 && JSON.stringify(conChips.sizes) === '["10.5px"]', `${cw}: its sections keep their own chips, with no identity line — ${con.idents.length} lines, ${JSON.stringify(conChips)}`);
     const offCon = [];
     for (const n of con.paint) {
       const want = emission?.role(n.role, mode)?.hex;
@@ -2493,6 +2663,20 @@ for (const brand of BRANDS) {
     await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
     await hooks.need(page, SG_INTERACTIVE);
   }
+  await ctx.close();
+}
+// #5585: a pill whose pairing fails its floor is red with `!important`, so "Copied" printed over its name. The primary fill's third step is
+// below the floor on Prism3 in Light (1.15:1), and the palette's own pill then draws as failing.
+{
+  const { ctx, page } = await openBrand('Prism3');
+  await gotoInteractive(page);
+  await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="int-pick"]').first());
+  await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"]').nth(2));
+  await page.keyboard.press('Escape');
+  const FAILING = `${SG_INTERACTIVE} .sg-failpill[data-p3="token-pill"]`;
+  const red = await page.locator(FAILING).filter({ hasText: 'color.interactive.primary' }).first().waitFor({ timeout: 5000 }).then(() => true, () => false);
+  ok(red, '#5585 Prism3 / Interactive / light: a primary fill below its floor draws its pill as failing');
+  if (red) await checkCopy(page, 'Prism3 / Interactive / light, below its floor', [['a failing pill', FAILING, 'color.interactive.primary', 'color.interactive.primary.fill.rest']]);
   await ctx.close();
 }
 });
@@ -4480,12 +4664,24 @@ await hooks.arm('smoke arm 15 of 42', async () => {
   // so every click is a change and must write.
   const FLOORS = [3, 3.5, 4, 4.5];
   const at = FLOORS.findIndex((f) => String(f) === r0.checked[0]);
+  // #3687: the 4:1 click timed out because the 3.5:1 click before it started the edit-reveal's glide, and a glide's script
+  // scroll can wait forever on a commit that never completes (#4465, #5463): the page renders no frame and takes no input.
+  // Contrast opens on By ground, which has no section to reveal, so no chip here starts one. Count the scripted scrolls
+  // over the clicks and hold them at none: under load a glide drops steps (2 were seen), so an allowance could hide one.
+  // MUTATION: `preview/contrast.ts` opening on `sections` → the #3687 check below, by name.
+  await page.evaluate(() => {
+    const own = Element.prototype.scrollTo;
+    window.__p3Scrolls = 0;
+    Element.prototype.scrollTo = function (...a) { window.__p3Scrolls++; return own.apply(this, a); };
+  });
   for (const f of [...FLOORS.slice(at + 1), ...FLOORS.slice(0, at + 1)]) {
     await hooks.click(page.locator(`${dm} button[role="radio"][data-value="${f}"]`));
     await page.waitForFunction(([s, w]) => document.querySelector(`${s} button[aria-checked="true"]`)?.dataset.value === w, [dm, String(f)], { timeout: 5000 }).catch(() => {});
     const wrote = await persistedAt(page, 'disabledMin');
     ok(wrote === f, `${brand} / Interactive / disabledMin: ${f}:1 writes the number ${f} (wrote ${JSON.stringify(wrote)})`);
   }
+  const glided = await page.evaluate(() => window.__p3Scrolls);
+  ok(glided === 0, `#3687 ${brand} / Contrast / disabledMin: no floor chip scrolls the preview, so no click lands on a running glide (${glided} scripted scrolls in ${FLOORS.length} clicks)`);
   await hooks.click(page.locator(fullSwitch));
   await page.waitForFunction((s) => !document.querySelector(s), dm, { timeout: 5000 }).catch(() => {});
   const r1 = await page.evaluate(readNewChips, dm);
@@ -5475,14 +5671,36 @@ for (const width of [1280, 380]) {
         const want = radios.find(([, on]) => !on)?.[0];
         const baseTempo = input?.motionPersonality?.tempo;
         await hooks.click(page.locator(`${TEMPO} [role="radio"][data-value="${want}"]`));
-        // WHERE THE WRITE LANDS. With the added brand's first appearance previewed, the Theme edit targets that brand's mode
-        // (`modeLevers[bLight]`), never Light's and never the brand-wide value. The engine REFUSES a one-mode edit on an added
-        // brand today (its two modes "must hold the same non-color settings"), so the proof of the target is the refusal's own
-        // words naming the mode, with nothing written to Light or to the brand. Reported on #5345 as a finding for the owner.
-        const named = await page.waitForFunction((m) => document.body.innerText.includes(`modeLevers: '${m}'`), bLight, { timeout: 5000 }).then(() => true, () => false);
-        const b = await persistedBrand(page);
-        ok(named && b?.modeLevers?.light?.tempo === undefined && b?.motionPersonality?.tempo === baseTempo,
-          `#5345 step 2: with an added brand picked, a Theme edit targets that brand's mode and not Light or the brand, ${brand} (${at}) — chose ${want}; refusal names ${bLight}: ${named}; Light ${JSON.stringify(b?.modeLevers?.light?.tempo)}, brand ${JSON.stringify(b?.motionPersonality?.tempo)} (was ${JSON.stringify(baseTempo)})`);
+        // WHERE THE WRITE LANDS (#5734, owner option B): in every mode of the added brand, never in Light or the brand-wide
+        // value. EXPECTED typed here: the brief's own two mode names, and the value clicked. Then the steps #5734 measured:
+        // the main brand's edit lands beside it, the other mode shows the saved value and can change it, and a reload keeps
+        // it. Mutation that fails here BY NAME: `setModeLever` writing `mode` alone → `#5734 a Theme edit in …`.
+        const bModes = (input.customModes ?? []).filter((c) => c.brand === added[0]).map((c) => c.name);
+        const bDark = bModes.find((m) => m !== bLight);
+        const inBoth = (v) => waitPersisted(page, (i, [ms, t]) => ms.every((m) => i?.modeLevers?.[m]?.tempo === t), [bModes, v]);
+        const chip = () => page.locator(`${TEMPO} [role="radio"][aria-checked="true"]`).getAttribute('data-value');
+        const bar = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e?.checkVisibility() ? e.textContent : ''; });
+        const pickBrand = async (n) => { await openMenu(page); await hooks.click(page.locator(`${menuSel} [data-p3="brand-menu-brand"]`).nth(n)); await page.waitForSelector(menuSel, { state: 'detached', timeout: 5000 }).catch(() => {}); };
+        const landed = bModes.length === 2 && await inBoth(want);
+        let b = await persistedBrand(page);
+        ok(landed && await chip() === want && await bar() === '' && b?.modeLevers?.light === undefined && b?.motionPersonality?.tempo === baseTempo,
+          `#5734 a Theme edit in ${bLight} lands in both of that brand's modes, and not in Light or the brand, ${brand} (${at}) — chose ${want}; saved ${JSON.stringify(bModes.map((m) => b?.modeLevers?.[m]?.tempo))}, shown ${await chip()}, brand ${JSON.stringify(b?.motionPersonality?.tempo)} (was ${JSON.stringify(baseTempo)}), bar ${JSON.stringify(await bar())}`);
+        const third = radios.map(([v]) => v).find((v) => v !== want && v !== baseTempo);
+        await pickBrand(0);
+        await hooks.click(page.locator(`${TEMPO} [role="radio"][data-value="${third}"]`));
+        const mainLanded = await waitPersisted(page, (i, t) => i?.motionPersonality?.tempo === t, third);
+        ok(mainLanded && await inBoth(want), `#5734 the main brand's edit lands after it, and leaves the added brand's alone, ${brand} (${at}) — chose ${third}`);
+        await pickBrand(1);
+        await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${bDark}"]`));
+        await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true', bDark, { timeout: 5000 }).catch(() => {});
+        const shown = await chip();
+        await hooks.click(page.locator(`${TEMPO} [role="radio"][data-value="${third}"]`));
+        ok(shown === want && await inBoth(third) && await chip() === third, `#5734 ${bDark} shows the edit made in ${bLight}, and an edit there reaches both, ${brand} (${at}) — showed ${shown}, then chose ${third}`);
+        await page.reload({ waitUntil: 'networkidle' });
+        await gotoMotion(page);
+        await pickBrand(1);
+        b = await persistedBrand(page);
+        ok(await chip() === third && bModes.every((m) => b?.modeLevers?.[m]?.tempo === third), `#5734 a reload keeps the edit, ${brand} (${at}) — shows ${await chip()}, saved ${JSON.stringify(bModes.map((m) => b?.modeLevers?.[m]?.tempo))}`);
       }
     }
     // (d) "Add a brand…" opens Start in its add mode, and a plain visit to Start afterwards drops it
@@ -6606,6 +6824,8 @@ const REFUSED_CASES = [
   { label: 'background.secondary', mention: "'background.secondary'", edit: { overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } } },
   { label: 'background.primary', mention: "'background.primary'", edit: { overrides: { light: { 'background.primary': { palette: 'neutral', step: '200' } } } } },
   { label: 'modes bogus', mention: "'bogus'", edit: { modes: ['light', 'bogus'] } },
+  // #5734: an added brand saved with settings that differ between its modes. It opens as any refused brand does, unchanged.
+  { label: "#5734 an added brand's modes disagree", mention: "'brand-b-light'", edit: { modeLevers: { 'brand-b-light': { tempo: 'snappy' }, 'brand-b-dark': { tempo: 'relaxed' } } } },
 ];
 const storedRaw = (page) => page.evaluate(() => { try { return localStorage.getItem('prism3:brandInput'); } catch { return 'unreadable'; } });
 const readNotice = (page) => page.evaluate(() => {

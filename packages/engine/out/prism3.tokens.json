@@ -4458,8 +4458,7 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily",
-                  "scope": "FONT_FAMILY"
+                  "field": "fontFamily"
                 }
               }
             }
@@ -4483,8 +4482,7 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily",
-                  "scope": "FONT_FAMILY"
+                  "field": "fontFamily"
                 }
               }
             }
@@ -4507,8 +4505,7 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily",
-                  "scope": "FONT_FAMILY"
+                  "field": "fontFamily"
                 }
               }
             }
@@ -4531,8 +4528,7 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily",
-                  "scope": "FONT_FAMILY"
+                  "field": "fontFamily"
                 }
               }
             }
@@ -5240,12 +5236,14 @@
                   "brand-b-light": {
                     "$value": "{pds3.core.font.weight.400}",
                     "aliasOf": "pds3.core.font.weight.400",
-                    "weight": 400
+                    "weight": 400,
+                    "description": "weight role 'max' → 400 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)"
                   },
                   "brand-b-dark": {
                     "$value": "{pds3.core.font.weight.400}",
                     "aliasOf": "pds3.core.font.weight.400",
-                    "weight": 400
+                    "weight": 400,
+                    "description": "weight role 'max' → 400 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)"
                   }
                 }
               }
@@ -8318,6 +8316,60 @@
                   "contrast": 4.99,
                   "against": "background.primary",
                   "min": 3
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
+        },
+        "transparent": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.transparent}",
+          "$description": "Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "pds3.core.palette.transparent",
+              "contrast": 1,
+              "against": "self",
+              "modes": {
+                "dark": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-light": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-dark": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "brand-b-light": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "brand-b-dark": {
+                  "$value": "{pds3.core.palette.transparent}",
+                  "aliasOf": "pds3.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
                 }
               },
               "figma": {
@@ -14750,6 +14802,68 @@
                   "contrast": 4.64,
                   "against": "neutral.900",
                   "min": 4.5
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
+        },
+        "caret": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.neutral.950}",
+          "$description": "Form field caret — the text insertion point, the same color as `text.primary`, 7:1 on `background.secondary` behind the transparent fill",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "pds3.core.palette.neutral.950",
+              "contrast": 16,
+              "against": "background.secondary",
+              "min": 7,
+              "modes": {
+                "dark": {
+                  "$value": "{pds3.core.palette.neutral.025}",
+                  "aliasOf": "pds3.core.palette.neutral.025",
+                  "contrast": 16.72,
+                  "against": "background.secondary",
+                  "min": 7
+                },
+                "hc-light": {
+                  "$value": "{pds3.core.palette.black}",
+                  "aliasOf": "pds3.core.palette.black",
+                  "contrast": 21,
+                  "against": "background.secondary",
+                  "min": 15,
+                  "description": "Form field caret — the text insertion point, the same color as `text.primary`, 15:1 on `background.secondary` behind the transparent fill"
+                },
+                "hc-dark": {
+                  "$value": "{pds3.core.palette.white}",
+                  "aliasOf": "pds3.core.palette.white",
+                  "contrast": 21,
+                  "against": "background.secondary",
+                  "min": 15,
+                  "description": "Form field caret — the text insertion point, the same color as `text.primary`, 15:1 on `background.secondary` behind the transparent fill"
+                },
+                "brand-b-light": {
+                  "$value": "{pds3.core.palette.neutral.950}",
+                  "aliasOf": "pds3.core.palette.neutral.950",
+                  "contrast": 16,
+                  "against": "background.secondary",
+                  "min": 7
+                },
+                "brand-b-dark": {
+                  "$value": "{pds3.core.palette.neutral.025}",
+                  "aliasOf": "pds3.core.palette.neutral.025",
+                  "contrast": 16.72,
+                  "against": "background.secondary",
+                  "min": 7
                 }
               },
               "figma": {
@@ -22502,6 +22616,68 @@
                 }
               }
             }
+          },
+          "caret": {
+            "$type": "color",
+            "$value": "{pds3.core.palette.neutral.025}",
+            "$description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 7:1 on `inverse.background.secondary` behind the transparent fill",
+            "$extensions": {
+              "prism3": {
+                "role": "semantic",
+                "aliasOf": "pds3.core.palette.neutral.025",
+                "contrast": 16.72,
+                "against": "inverse.background.secondary",
+                "min": 7,
+                "modes": {
+                  "dark": {
+                    "$value": "{pds3.core.palette.neutral.950}",
+                    "aliasOf": "pds3.core.palette.neutral.950",
+                    "contrast": 16,
+                    "against": "inverse.background.secondary",
+                    "min": 7
+                  },
+                  "hc-light": {
+                    "$value": "{pds3.core.palette.white}",
+                    "aliasOf": "pds3.core.palette.white",
+                    "contrast": 21,
+                    "against": "inverse.background.secondary",
+                    "min": 15,
+                    "description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 15:1 on `inverse.background.secondary` behind the transparent fill"
+                  },
+                  "hc-dark": {
+                    "$value": "{pds3.core.palette.black}",
+                    "aliasOf": "pds3.core.palette.black",
+                    "contrast": 21,
+                    "against": "inverse.background.secondary",
+                    "min": 15,
+                    "description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 15:1 on `inverse.background.secondary` behind the transparent fill"
+                  },
+                  "brand-b-light": {
+                    "$value": "{pds3.core.palette.neutral.025}",
+                    "aliasOf": "pds3.core.palette.neutral.025",
+                    "contrast": 16.72,
+                    "against": "inverse.background.secondary",
+                    "min": 7
+                  },
+                  "brand-b-dark": {
+                    "$value": "{pds3.core.palette.neutral.950}",
+                    "aliasOf": "pds3.core.palette.neutral.950",
+                    "contrast": 16,
+                    "against": "inverse.background.secondary",
+                    "min": 7
+                  }
+                },
+                "figma": {
+                  "collection": "color",
+                  "modes": [
+                    "light",
+                    "dark",
+                    "hc-light",
+                    "hc-dark"
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -29476,7 +29652,7 @@
         "width": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.2}",
-          "$description": "focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance)",
+          "$description": "focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)",
           "$extensions": {
             "prism3": {
               "role": "semantic",

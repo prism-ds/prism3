@@ -163,6 +163,7 @@ export const REPORT_ARTIFACTS = [
   'component-comparison.md', 'component-comparison.json',
   'props-vocabulary.md', 'props-vocabulary.json',
   'icon-usage.md', 'icon-usage.json',
+  'agent-adherence.md', 'agent-adherence.json',
 ];
 
 // The FIGMA CONVENTIONS FILE (#2647): served docs beside the agent reference, generated from the code. In regen so

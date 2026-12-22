@@ -82,7 +82,6 @@ const SHARED_TOKENS: Record<string, string> = {
   // "Outline button border: Thick" rebinds the unselected key, the one at the hairline (`applyButtonLayout` step 6).
   'unselected.border-width': 'border-width.hairline',
   'selected.border-width': 'border-width.thick',
-  'focus-ring': 'color.border.focus',
   'ring-width': 'focus.ring.width',
   'ring-offset': 'focus.ring.offset',
   // Button's motion bindings (#3408 Q146 A), on the presets the `hover`, `pressed` and `pressed/release` patterns name
@@ -244,7 +243,8 @@ export const toggleButton: ComponentDef = {
       // Button's derivation, word for word: its PRESENCE opts this def into Button's six brand settings
       // (`isButtonFamily`, owner decision 3 A), so a toggle beside a Button takes the same floor, icons, content,
       // weight, text hover and edge. At the default multiplier the medium floor is 104px, as on Button.
-      'min-width': 'height × minWidthMultiplier — Spectrum computes it rather than authoring it, so a short label ("OK") cannot produce a stubby button',
+      // DRAFT wording (#641). `test.ts` works the formula before the dash and holds the built floor to it.
+      'min-width': 'height × buttonMinWidthMultiplier, rounded up to a multiple of 8px — one fixed number per size, worked out from the brand\'s heights at its baseline density, so a short label ("OK") cannot produce a stubby button',
       // Description only: `levers.controlShape.capsules` decides the reach, as on Button.
       'pill-radius': 'height ÷ 2 — only when the brand\'s control shape is pill; a literal radius token would be wrong at more than one height',
     },

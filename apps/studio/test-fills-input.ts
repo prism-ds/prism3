@@ -105,11 +105,14 @@ leaves(tokens[ROOT].color.inverse?.field, ['inverse', 'field'], emittedFields);
 /** The eight, literally: `field.fill` and the seven that had no editor before Q29. */
 const EXPECT_FIELD_ROLES = ['field.fill', 'field.border.rest', 'field.border.hover', 'field.placeholder',
   'inverse.field.fill', 'inverse.field.border.rest', 'inverse.field.border.hover', 'inverse.field.placeholder'];
+/** The text caret (#5564) follows `text.primary`, its override included, so it has no row of its own: read-only, below. */
+const CARET_ROLES = ['field.caret', 'inverse.field.caret'];
 const rowRoles = F.FIELD_ROWS.map((r) => r.role);
-ok(emittedFields.length === EXPECT_FIELD_ROLES.length && EXPECT_FIELD_ROLES.every((r) => emittedFields.some((e) => e.role === r)),
-  `the emission's field roles are the eight this test names (read ${emittedFields.map((e) => e.role).join(', ')})`);
-const noRow = emittedFields.filter((e) => rowRoles.filter((r) => r === e.role).length !== 1).map((e) => e.role);
-ok(noRow.length === 0, `every emitted field role has exactly one Fields row${noRow.length ? ` — no row, or more than one: ${noRow.join(', ')}` : ''}`);
+ok(emittedFields.length === EXPECT_FIELD_ROLES.length + CARET_ROLES.length && [...EXPECT_FIELD_ROLES, ...CARET_ROLES].every((r) => emittedFields.some((e) => e.role === r)),
+  `the emission's field roles are the eight this test names and the two carets (read ${emittedFields.map((e) => e.role).join(', ')})`);
+const editable = emittedFields.filter((e) => !CARET_ROLES.includes(e.role));
+const noRow = editable.filter((e) => rowRoles.filter((r) => r === e.role).length !== 1).map((e) => e.role);
+ok(noRow.length === 0, `every emitted field role but the carets has exactly one Fields row${noRow.length ? ` — no row, or more than one: ${noRow.join(', ')}` : ''}`);
 const strays = rowRoles.filter((r) => !emittedFields.some((e) => e.role === r));
 ok(strays.length === 0, `every Fields row names an emitted role${strays.length ? ` — not emitted: ${strays.join(', ')}` : ''}`);
 const missingLiteral = EXPECT_FIELD_ROLES.filter((r) => !rowRoles.includes(r));
@@ -117,7 +120,7 @@ ok(missingLiteral.length === 0, `the Fields rows carry each of the eight${missin
 // The palette: each role's emitted alias, in light and dark, is a neutral step or the transparent primitive.
 reset();
 const nPal = store.theme.roleToPalette.neutral;
-for (const e of emittedFields) {
+for (const e of editable) {
   const row = F.FIELD_ROWS.find((r) => r.role === e.role);
   const fromNeutral = (v: string): boolean => new RegExp(`^\\{${ROOT}\\.core\\.palette\\.(${nPal}\\.[0-9]+|transparent)\\}$`).test(v);
   ok(fromNeutral(e.light) && fromNeutral(e.dark) && !!row && F.paletteOf(row) === nPal,
@@ -330,10 +333,14 @@ const LEVER_ROLES: Record<string, string> = {
 /** Read-only, each with its declared reason. Literal. */
 const VEILS = ['dark.subtle', 'dark.medium', 'dark.strong', 'dark.clear', 'light.subtle', 'light.medium', 'light.strong', 'light.clear'].map((v) => `veil.${v}`);
 const READ_ONLY: Record<string, string> = {
+  'field.caret': 'the text insertion point, which follows text.primary and its override (#5564)',
+  'inverse.field.caret': 'the same on the band, following inverse.text.primary (#5564)',
   'scrim.default': 'a wash: no ramp step to swap in (a read-only row)',
   ...Object.fromEntries(VEILS.map((v) => [v, 'a wash: no ramp step to swap in'])),
   'border.focus': 'the focus ring, customizable in #1966 (a read-only row)',
   'inverse.border.focus': 'the focus ring, customizable in #1966 (a read-only row)',
+  // #5637: always fully transparent, and the engine refuses an override on it, so there is nothing to edit and no row.
+  'border.transparent': 'always fully transparent: it holds a border\'s width (no row, no override)',
   // #3049: the panel over the scrim. Its control is Dialog surface (`raisedSurface`), whose one home is Components ›
   // Dialog, so this page draws no picker for it: since #3093 a read-only row in Scrim whose link opens that lever.
   'foreground.raised': 'set by Dialog surface, in Components › Dialog (a read-only row whose link opens it)',
@@ -958,7 +965,8 @@ for (const [brand, input] of FLOOR_BRANDS) {
     // "Every other border": every role with a `border` segment but those the floor governs, which are typed here, so a
     // border that moves onto the floor fails by name rather than leaving the class quietly (#5185 review B2).
     const FLOOR_BORDERS = ['disabled.border'];
-    const isBorder = (k: string): boolean => /(^|\.)border(\.|$)/.test(k);
+    // The transparent border (#5637) is on no ground and has no contrast, so no line about contrast speaks of it.
+    const isBorder = (k: string): boolean => /(^|\.)border(\.|$)/.test(k) && k !== 'border.transparent';
     const governedBorders = g.groups.flatMap((x) => x.roles).filter(isBorder);
     ok(sortJ(governedBorders) === sortJ(FLOOR_BORDERS), `${at}: the only borders the floor governs are ${JSON.stringify(FLOOR_BORDERS)}, drawn in its Disabled group — read ${JSON.stringify(governedBorders)}`);
     const classes: Array<[string, (k: string) => boolean]> = [

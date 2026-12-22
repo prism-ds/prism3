@@ -41,6 +41,7 @@ import { BACKGROUND_FILLS_DESC, FIELDS_DESC, FOREGROUND_FILLS_DESC, SCRIM_DESC }
 import { modeLabel } from '../shell/preview';
 import { backgroundSection, borderSection, fieldsSection, focusRingSection, foregroundSection, iconSection, scrimSection, textColorSection } from './sections/index';
 import { SG_SURFACES, el, ground, oppositeOf, palSection, sgContext, specimen, tokenPillSpan, type SgRole } from './sections/kit';
+import { liveRegion } from './sections/copy';
 import { themeBadgeMarks } from './badge-marks';
 
 /** The line naming the Foreground section's ground (#1971), with the palette step the engine measures
@@ -62,17 +63,18 @@ export const mountSurfacesPreview = (host: HTMLElement, cleanups: (() => void)[]
   card.dataset.theme = 'light';
   stack.append(card);
   host.replaceChildren(stack);
+  liveRegion();
 
   const paint = (): void => {
     const all = resolvedModes(theme);
     const rolesByMode = new Map<string, Record<string, SgRole | undefined>>(all.map((x) => [x.mode as string, x.roles as Record<string, SgRole | undefined>]));
     const cur: string = rolesByMode.has(currentMode) ? currentMode : rp.modes[0];
     const ctx = (badges: boolean): ReturnType<typeof sgContext> => sgContext({
-      rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges,
+      rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges, identity: true,
       paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
     });
     const c = ctx(true);
-    // #1971 (Q81): Background, a ground itself, without badges.
+    // #1971 (Q81): Background, a ground itself, without badges: its identity line has no ratio (#5585).
     const plain = ctx(false);
     // The Page surface: the brand's own `background.primary`, with its own ink and border set.
     const page = SG_SURFACES[0];

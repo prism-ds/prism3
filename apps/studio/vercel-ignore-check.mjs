@@ -31,7 +31,7 @@
  * its planted bundle are described where it runs.
  *
  * #4921 widened that third question from the web bundle to everything the site build reads: the build's own code and
- * the files it copies (`index.html`, `docs/public/`, the hosted registry items), and the configs it reads without
+ * the files it copies (`index.html`, `docs/public/`, the hosted registry items, `skills/`), and the configs it reads without
  * importing them (the manifests, the lockfile, `vercel.json`, each tsconfig esbuild applies). That is what makes the script's
  * `EXCLUDED_PATHS` safe to grow: an entry that comes to cover any site input fails here, naming the file. Each entry is
  * also held live (it matches tracked files, all of them left out of the trigger paths).
@@ -42,6 +42,7 @@ import { webEntryPoints, specsChunkExternal, maintainerProsePlugin, SPECS_CHUNK_
 import { SOURCE_ROOTS as GLYPH_SOURCE_ROOTS } from './chrome/glyphs.mjs';
 import { DOCS_DIR } from './docs-route.mjs';
 import { HOSTED, registrySource } from './registry-hosted.mjs';
+import { skillFiles } from './skills-hosted.mjs';
 import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, copyFileSync, realpathSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -292,8 +293,8 @@ if (absent.length || unbacked.length) {
 }
 // WHAT THE SITE BUILD READS BESIDE THE BUNDLE (#4921). The web bundle is not all the site is made from. `build-site.mjs`
 // runs its own code and the esbuild plugins it passes (`strip-maintainer-prose.mjs` rewrites the specs chunk), and it
-// copies files no bundle imports: `index.html`, all of `docs/public/` (guide pages drawn from its markdown), and each
-// hosted registry item. A change to any of them can change the site, so each is held to a trigger path the same way.
+// copies files no bundle imports: `index.html`, all of `docs/public/` (guide pages drawn from its markdown), each
+// hosted registry item, and all of `skills/` (#5168). A change to any of them can change the site, so each is held to a trigger path the same way.
 // The build's code is what esbuild resolves from `build-site.mjs` as an entry, packages left out (they move with
 // `package-lock.json`). The copied files are listed from the same modules the build takes them from, and `docs/public/`
 // is listed whole, `_`-named templates included, because a guide page is rendered through one.
@@ -304,7 +305,7 @@ const siteCode = await build({
 const buildCode = Object.keys(siteCode.metafile.inputs).map((p) => repoRel(resolve(root, p)));
 const docsTree = readdirSync(DOCS_DIR, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile()).map((e) => repoRel(join(e.parentPath, e.name)));
-const copied = ['apps/studio/index.html', ...docsTree, ...HOSTED.map(registrySource)];
+const copied = ['apps/studio/index.html', ...docsTree, ...HOSTED.map(registrySource), ...skillFiles().map((f) => `skills/${f}`)];
 // WHAT CONFIGURES THE BUILD WITHOUT BEING IMPORTED (#4925 review). No metafile lists these, yet each can change the
 // site: the command Vercel runs, the workspace and dependency resolution, and the compiler options esbuild applies.
 // Two independent sources, neither read from the skip list (docs/34). CONFIG is typed by hand from what the build
@@ -349,6 +350,7 @@ const siteRepresented = [
   ['the page the site build copies (apps/studio/index.html)', siteInputs.includes('apps/studio/index.html')],
   ['a docs/public/ file the site build copies', siteInputs.some((f) => f.startsWith('docs/public/'))],
   ['a hosted registry item the site build copies', siteInputs.some((f) => f.startsWith('packages/engine/out/shadcn/'))],
+  ['a skills/ file the site build copies', siteInputs.some((f) => f.startsWith('skills/'))],
   // Each hand-typed config is checked by name, and must exist: a renamed manifest fails here rather than walking less.
   ...CONFIG.map((c) => [`the build config ${c}`, siteInputs.includes(c) && tracked.has(c)]),
   // The derived lookup is held on its own: it must find Studio's tsconfig and the engine's manifest from the inputs,
@@ -453,6 +455,7 @@ try {
   expect('a change to apps/plugin/package.json, the manifest esbuild reads for those two files, BUILDS (#4925)', decide(step('apps/plugin/package.json', 'plugin manifest')), 1);
   expect('a vercel.json change BUILDS', decide(step('vercel.json', 'vercel')), 1);
   expect('a docs/public change BUILDS — the site serves it at /docs (#2637)', decide(step('docs/public/llms.txt', 'served docs')), 1);
+  expect('a skills change BUILDS — the site serves them at /.well-known/skills/ (#5168)', decide(step('skills/x/SKILL.md', 'served skill')), 1);
   // #1953: the branch's newest commit is docs-only, but a commit since the last deployment changed the app.
   const deployed = git('rev-parse', 'HEAD');
   touch('apps/studio/src/main.ts', 'b\n'); git('add', '-A'); git('commit', '-qm', 'studio again');

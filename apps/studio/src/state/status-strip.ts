@@ -274,6 +274,8 @@ export const stripVerdict = (x: {
   readonly run: StripRun;
   readonly now: number;
   readonly nameOf: (id: string) => string;
+  /** #4100: icons were ticked for removal, so an update step that wrote no set says what it did in its own headline. */
+  readonly icons?: boolean;
 }): StripVerdict => {
   const clock = elapsed(x.now - x.run.startedAt);
   // #3308: a step that did all it was asked with problems (`warn`) did not stop the run, so it is not where it stopped.
@@ -299,7 +301,7 @@ export const stripVerdict = (x: {
   }
   // #4067: the update's count is its own verdict's sets written to (`wroteTo`), the number its headline gives, never
   // the in-place pass's progress, which counts only the sets whose members it writes (a run of 6 sets so counted wrote to 37).
-  const words = x.results.map((r) => (r.step === 'update' ? STRIP_COPY.updated(r.sets ?? u?.done ?? 0) : STRIP_COPY.done[r.step]));
+  const words = x.results.map((r) => (r.step === 'update' ? (x.icons && !(r.sets ?? u?.done) ? r.headline.replace(/^[✓✗⚠]\s*(.)/u, (_m, c: string) => c.toUpperCase()) : STRIP_COPY.updated(r.sets ?? u?.done ?? 0)) : STRIP_COPY.done[r.step]));
   // #3308: each step that had problems says so in its own headline, after the steps; the line is then a warning.
   const warned = x.results.filter((r) => r.warn).map((r) => `${r.headline.replace(/^[✓✗⚠]\s*/, '')}. `).join('');
   return { tone: warned ? 'warn' : 'ok', what: words.length === 1 ? words[0] : STRIP_COPY.fileUpdated, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };

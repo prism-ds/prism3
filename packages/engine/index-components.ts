@@ -22,7 +22,7 @@ export {
   isStandaloneComponentOf, standaloneComponentName,
 } from './anatomy-figma';
 export type { AnatomyPlan, ButtonLayout, FigmaNodePlan, SwapFound, WeightAvailability } from './anatomy-figma';
-export { applyIconMap, brandIconNames, effectiveIcons, iconCoverage, iconMapErrors, mappedIcon, withIconFallbacks } from './icon-map';
+export { applyIconMap, brandIconNames, iconCoverage, iconMapErrors, mappedIcon, withIconFallbacks } from './icon-map';
 export { ICON_BRIEFS, ICON_FALLBACKS, iconComponentDescription, iconSlotManifest } from './icon-slots';
 export { iconArtDuplicates } from './icon-art';
 export type { BrandGlyph, BrandIcons, IconCoverage, IconCoverageEntry } from './icon-map';
@@ -36,3 +36,5 @@ export {
 } from './component-defs-export';
 export { MAINTAINER_REGISTER, NAMES_A_TOOL, docSections, partName } from './component-doc-sections';
 export type { DocSection, DocSectionId } from './component-doc-sections';
+// The Sizes setting (#5556): validate, resolve over the catalog, narrow a def.
+export { componentSizesErrors, resolveComponentSizes, narrowSizes, applySizePlan, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED, type SizePlan, type ComponentSizesInput } from './component-sizes';

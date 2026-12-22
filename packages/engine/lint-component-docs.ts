@@ -51,7 +51,9 @@
  *      note anywhere on the page (`SPECIMEN` / `ANATOMY LINE` / `HELD-BACK NOTE`), and, since every part note
  *      became a caption (#3610, owner Q-UG1 A), no Anatomy line without one (`UNCAPTIONED PART`), with role and
  *      ARIA under one Screen readers row (`SCREEN READERS`); F5 the
- *      maintainer record's `docGaps` names every section not drawn and every part note held back.
+ *      maintainer record's `docGaps` names every section not drawn and every part note held back, and gives each Related
+ *      list off the page its true reason (#3630, `RELATED GAP`): `empty` only when the def names nothing in it,
+ *      `listed earlier` when the def does and an earlier list already draws every id.
  *   G  THE COMPONENT-DEFS EXPORT (#3425). `out/components/component-contracts.json` (#1325) is byte-identical to its
  *      compatibility copy `component-defs.json` (`DEFS TWIN`), which validates against the AUTHORED
  *      `schema/component-defs.schema.json`, its `format` names the schema's `$id`, its two version stamps are
@@ -163,6 +165,11 @@ const RELATED_ORDER = ['composesWith', 'alternativeTo', 'commonPartners', 'super
 type RelatedKey = (typeof RELATED_ORDER)[number];
 const relatedList = (def: ComponentDef, k: RelatedKey): readonly string[] => (k === 'commonPartners' ? def.ai.commonPartners : def.composition?.[k]) ?? [];
 const firstListOf = (def: ComponentDef, id: string): RelatedKey | undefined => RELATED_ORDER.find((k) => relatedList(def, k).includes(id));
+
+/** THE AXES NO PROP SETS (#4529), typed here: a field's one-value `style` is the brand's Field style setting, Image's
+ *  `status` follows the file's loading, and Page nav and Menu group have one value each. */
+const UNDRIVEN_AXES: readonly string[] = ['text-field.style', 'textarea.style', 'select.style', 'password-field.style', 'search-field.style',
+  'card-number-field.style', 'code-input-cell.style', 'image.status', 'page-nav.orientation', 'menu-group.type'];
 
 /** THE SECTION MAP — written here, never read from the projector. Each value's own section, and for a
  *  table its own row and column. `none` is a field the page deliberately leaves out. */
@@ -477,6 +484,19 @@ for (const def of componentDefs) {
       const other = lines.find(([o, ok]) => o === id && ok !== k);
       if (other && RELATED_ORDER.indexOf(k) > RELATED_ORDER.indexOf(other[1])) note(`RELATED TWICE: out/components/${def.id}.md names \`${id}\` under ${LABEL[other[1]]} and again under ${LABEL[k]} — a component is listed once, in the first list that names it (#3552 Q-UG3 A)`);
     }
+    // STYLES DESCRIPTION (#4529): every axis row says what sets it, or is one of the axes nothing sets, named here and
+    // recorded as a gap. A prop the row names is one the def declares.
+    for (const axis of Object.keys(def.variants)) {
+      const t = page.tables.get('## Styles');
+      const c = t?.header.indexOf('Description') ?? -1;
+      const got = t?.rows.find((cells) => cells[0]?.startsWith(`\`${axis}\``))?.[c]?.trim() ?? '';
+      const undriven = UNDRIVEN_AXES.includes(`${def.id}.${axis}`);
+      const recorded = ((maintEntries[def.id]?.docGaps ?? []) as { field?: string }[]).some((g) => g.field === `variants.${axis}`);
+      if ((got === '—' || got === '') !== undriven) note(`STYLES DESCRIPTION (page): out/components/${def.id}.md's \`${axis}\` row ${undriven ? 'has a description, and UNDRIVEN_AXES says no prop sets it' : 'has no description, and no reason is on record'} (found ${JSON.stringify(got.slice(0, 60))})`);
+      if (recorded !== undriven) note(`STYLES GAP: \`${def.id}\`'s \`${axis}\` axis is ${recorded ? '' : 'not '}in docGaps as variants.${axis}, and UNDRIVEN_AXES says it should ${undriven ? '' : 'not '}be`);
+      for (const p of /^Set by ((?:`[^`]+`(?: and )?)+)\./.exec(got)?.[1].match(/[^`]+(?=`(?: and |$))/g) ?? [])
+        if (!def.props.some((x) => x.name === p)) note(`STYLES DRIVER (page): out/components/${def.id}.md says \`${axis}\` is set by \`${p}\`, which is not a prop of \`${def.id}\``);
+    }
     for (const [axis, values] of Object.entries(def.variants)) extra(`the Styles \`Values\` cell of \`${axis}\``, values ?? [], cell('## Styles', axis, 'Values'));
     for (const pr of def.props) extra(`the Props \`Default\` cell of \`${pr.name}\``, pr.default === undefined ? [] : [String(pr.default)], cell('### Props', pr.name, 'Default'));
   }
@@ -591,6 +611,8 @@ const leaves = (v: unknown, out = new Set<string>()): Set<string> => {
 let sourceChecked = 0;
 let sectionsChecked = 0;
 let anatomyChecked = 0;
+/** #3630: Related lists the def authors and an earlier list has wholly drawn. */
+let heldLists = 0;
 let stripped = 0;
 const pageHeadings = (md: string) => md.split('\n').filter((l) => /^## /.test(l)).map((l) => l.slice(3).trim());
 for (const def of componentDefs) {
@@ -686,11 +708,21 @@ for (const def of componentDefs) {
   }
 
   // F5 — what is not drawn is recorded: each omitted section, and each part note held back.
-  const gaps: { section?: string; field?: string }[] = Array.isArray(maintEntries[def.id]?.docGaps) ? maintEntries[def.id].docGaps : [];
+  const gaps: { section?: string; field?: string; reason?: string }[] = Array.isArray(maintEntries[def.id]?.docGaps) ? maintEntries[def.id].docGaps : [];
   if (maintEntries[def.id] && !Array.isArray(maintEntries[def.id].docGaps)) note(`MAINTAINER SHAPE: \`${def.id}\` has no docGaps list in schema/component-maintainer.json`);
   for (const r of RULE) if (!r.brand && !expectedSections(def, []).includes(r) && !gaps.some((g) => g.section === r.id)) note(`GAP NOT RECORDED: \`${def.id}\` has no ${r.title} section and schema/component-maintainer.json's docGaps does not say so`);
   for (const [id, p] of notedParts(def)) if (MAINTAINER_MARK.test(p.note!) && !gaps.some((g) => g.field === `anatomy.parts.${id}.note`)) note(`GAP NOT RECORDED: \`${def.id}\` part \`${id}\`'s note is held back as maintainer prose and docGaps does not list anatomy.parts.${id}.note`);
+  // #3630 — a Related list off the page says why, read off the def's own lists and RELATED_ORDER above, never off the model.
+  for (const k of RELATED_ORDER) {
+    const authored = relatedList(def, k);
+    const want = !authored.length ? 'empty' : authored.every((id) => firstListOf(def, id) !== k) ? 'listed earlier' : undefined;
+    if (want === 'listed earlier') heldLists++;
+    const field = k === 'commonPartners' ? 'ai.commonPartners' : `composition.${k}`;
+    const got = gaps.filter((g) => g.field === field).map((g) => g.reason);
+    if (got.join() !== (want ?? '')) note(`RELATED GAP: \`${def.id}\`'s ${field} names ${authored.length} component(s), and docGaps should record ${want ? `'${want}'` : 'no gap'} for it (found ${got.length ? got.map((g) => `'${g}'`).join(', ') : 'no gap'})`);
+  }
 }
+if (!heldLists) note('RELATED GAP floor: no def has a Related list whose every id an earlier list names, so `listed earlier` was checked on nothing');
 
 // F3 — a section emptied of its data is not drawn, and is recorded as a gap. Run on every def: the corpus
 // alone has almost no empty sections, so without this the no-data rule would be checked on nothing.
@@ -911,6 +943,19 @@ for (const [id, e] of Object.entries<any>(entries)) walkStrings(e, '', (text, pa
   }
 });
 if (unbuiltChecked < 5) note(`NOT BUILT YET floor: only ${unbuiltChecked} "…, not built yet" phrase(s) found in components.ai.json — the scan has stopped seeing them`);
+
+// ---- ARM H2: a `planned` relation names nothing that is built (#4376) ----------------------------------------------------
+// `composition.planned` ships in components.ai.json as work not done yet, so a built component left there tells an agent
+// it can't be used. Oracle: the registry's ids. Subject: the field as the JSON ships it, read off disk.
+{
+  const built = new Set(componentDefs.map((d) => d.id));
+  let read = 0;
+  for (const [id, c] of Object.entries(entries as Record<string, { composition?: { planned?: string[] } }>)) for (const p of c.composition?.planned ?? []) {
+    read++;
+    if (built.has(p)) note(`PLANNED, BUT BUILT: \`${id}\` lists \`${p}\` under composition.planned, and \`${p}\` is a registered component — move it to the relation it really has, or drop it`);
+  }
+  if (read < 10) note(`PLANNED floor: only ${read} composition.planned entries found in components.ai.json — the arm is reading almost nothing`);
+}
 
 // ---- ARM I: a labeled field states its target size (#3554 M-A) --------------------------------------------------------
 // CardNumberField was the one field host with no 2.5.8 line; every sibling carried one. A def that nests FieldLabel is a

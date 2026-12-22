@@ -2292,6 +2292,16 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     const local = (await run('context', {})).r.result?.data as { prism3?: { source?: string; brand?: unknown } };
     ok(local?.prism3?.source === 'local' && canon(local.prism3.brand) === canon({ id: 'example', name: 'Example', modes: ['light', 'dark'] }),
       `context/brand: a stored brand reads as local, with its id, name and modes (${canon(local?.prism3)})`);
+    // #5729: a brand saved with an icon name #5131 removed reaches the panel as stored, so the panel can say what it moved,
+    // and opening writes nothing. Mutation: `restoreToUi` reading `restoreInput` → this arm.
+    const oldIcons = { id: 'example', name: 'Example', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, icons: { map: { home: 'eye' } } } as BrandInput;
+    const oldBlob = serializeBrandInput(oldIcons);
+    store.set(key, oldBlob);
+    posted.length = 0;
+    await toUi({ type: 'ui-ready' });
+    const sent = posted.filter((m) => m.type === 'restore-input');
+    ok(sent.length === 1 && canon(sent[0].input) === canon(oldIcons) && store.get(key) === oldBlob,
+      `#5729 open: the panel is sent the stored icon names, and the file's brand is not rewritten (${canon(sent[0]?.input?.icons)}, kept ${store.get(key) === oldBlob})`);
     store.set(key, '{"v":999}');
     const bad = (await run('context', {})).r.result?.data as { prism3?: { source?: string; brand?: unknown } };
     ok(bad?.prism3?.source === 'unreadable' && bad.prism3.brand === null, `context/brand: a stored brand this build cannot read says unreadable, not none (${canon(bad?.prism3)})`);
@@ -2305,7 +2315,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
   // The ledger is a typed literal in the record's own shape (`{ v: 1, sets }`), not built with `recordSets`.
   // (mutations: `lastBuilt` keeps the oldest, or never replaces the first → `context/ledger/lastBuilt`; the two reasons swapped → `context/ledger/due`)
   {
-    const key = k('', 'prism3:asBuilt');
+    const key = k('prism3', 'prism3:asBuilt');
     const had = store.get(key);
     store.set(key, JSON.stringify({ v: 1, sets: {
       badge: { def: 'not-a-def-hash', rev: EXECUTOR_REVISION, engine: '0.9.0' },
@@ -2563,7 +2573,8 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   // 1060, not 980, since #5185: each status and brand ink carries its own tint as a second pair (4 families × 5 inks × 4 modes).
   // 980 since #5185 slice B: the twenty subtle inks are opt-in and Aurora leaves them off (1060 − 20 × 4 modes).
   // 988 since #5196: the control track `track.fill` is two pairs a mode, its surface and the slider ink on it (980 + 2 × 4).
-  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 988 of 988 pairs at or above their minimum.',
+  // 996 since #5564: the text caret and its inverse twin, one pair each a mode (988 + 2 × 4).
+  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 996 of 996 pairs at or above their minimum.',
     `set-override/saved: "${verdictOf(go)?.headline}"`);
   const restore = posted.filter((m) => m.type === 'restore-input').pop();
   ok(JSON.stringify(restore?.input?.overrides) === JSON.stringify({ light: LIGHT }), 'set-override/restore: the panel is sent the brand the file now holds');

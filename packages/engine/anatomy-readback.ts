@@ -432,24 +432,13 @@ export const FIELDS: Record<string, FieldCheck> = {
       return off.length ? off.map((k) => `${k} ${str(n[k])}`).join(', ') : null;
     },
   },
-  // ── the border in layout and the transparent stroke (#4599) ───────────────────────────────────
+  // ── the border in layout (#4599) ───────────────────────────────────
   // The flag alone is not proof of effect: the host accepts `true` under CENTER and OUTSIDE and lays out as if it were
   // `false` (the Mac check of 2026-11-26). So the alignment is read with it; the content's offset is the round-trip
   // gate's to measure (`test-roundtrip.ts`, the footprint check).
   strokeInLayout: {
     show: () => 'stroke INSIDE, in layout',
     check: (_p, n) => (n.strokesIncludedInLayout === true && n.strokeAlign === 'INSIDE' ? null : `stroke ${str(n.strokeAlign)}, in layout ${str(n.strokesIncludedInLayout)}`),
-  },
-  // One SOLID at opacity 0, bound to nothing: CSS's `border-color: transparent`. A frame that came back with no stroke
-  // takes no layout space for its weight, which is the footprint drift this paint exists to prevent.
-  clearStroke: {
-    show: () => 'one transparent stroke',
-    check: (_p, n) => {
-      const arr = Array.isArray(n.strokes) ? (n.strokes as { type?: string; opacity?: number; boundVariables?: Record<string, unknown> }[]) : [];
-      const g = arr[0];
-      return arr.length === 1 && g?.type === 'SOLID' && g.opacity === 0 && !(g.boundVariables && Object.keys(g.boundVariables).length)
-        ? null : `${arr.length} stroke(s) ${JSON.stringify(arr.map((x) => ({ type: x?.type, opacity: x?.opacity })))}`;
-    },
   },
   // ── wrapping label (#1424) ─────────────────────────────────────────────────────────────────────
   // Two child/text-side properties the executor sets so a long label FILLS its row and reflows instead of
@@ -491,14 +480,20 @@ export const FIELDS: Record<string, FieldCheck> = {
   // zero (the taller side sits on the row's top). Where the status draws no glyph, the row's own `minHeight` (the glyph's
   // size, bound) stands in for it, so the caption still starts where it does beside a glyph. An executor that dropped
   // the write, padded the wrong cell, or took the line off a rounded box reads back wrong here whatever the plan says.
+  // #2456: the text's cell may head a column of the row, and the text may be an INSTANCE, whose one text layer is reached
+  // through `findAll`, as an instance's vectors are (`literalTint`): a snapshot carries both, and no other child of it.
   firstLine: {
     show: (p) => `${(p as { glyphCell: string }).glyphCell} centered on ${(p as { text: string }).text}'s first line`,
     check: (p, n) => {
       const f = p as { text: string; glyphCell: string; textCell: string };
       const kids = (x: HostNode | undefined): HostNode[] => (Array.isArray(x?.children) ? (x!.children as HostNode[]) : []);
-      const tc = kids(n).find((k) => k.name === f.textCell), gc = kids(n).find((k) => k.name === f.glyphCell);
-      const t = kids(tc).find((k) => k.name === f.text);
-      if (!tc || !t) return `NO ${!tc ? f.textCell : f.text}`;
+      const tc = kids(n).find((k) => k.name === f.textCell) ?? kids(n).map((k) => kids(k)[0]).find((k) => k?.name === f.textCell);
+      const gc = kids(n).find((k) => k.name === f.glyphCell);
+      const part = kids(tc).find((k) => k.name === f.text);
+      if (!tc || !part) return `NO ${!tc ? f.textCell : f.text}`;
+      const texts = part.type !== 'INSTANCE' ? [part] : typeof part.findAll === 'function' ? (part.findAll as (q: (x: HostNode) => boolean) => HostNode[])((x) => x.type === 'TEXT') : [];
+      const t = texts[0];
+      if (!t || texts.length !== 1) return `${texts.length} text layers in ${f.text}, not one`;
       const lh = t.lineHeight as { unit?: string; value?: number } | undefined, fs = t.fontSize;
       const line = lh?.unit === 'PIXELS' ? lh.value : lh?.unit === 'PERCENT' && typeof fs === 'number' && typeof lh.value === 'number' ? (lh.value / 100) * fs : undefined;
       if (typeof line !== 'number') return `NO PIXEL LINE HEIGHT on ${f.text} (lineHeight ${str(lh)}, fontSize ${str(fs)})`;

@@ -28,9 +28,9 @@ Shown on the default member: selection `unchecked`, size `medium`, status `defau
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `selection` | `unchecked`, `checked`, `indeterminate` | at runtime | — |
+| `selection` | `unchecked`, `checked`, `indeterminate` | at runtime | Set by `checked` and `indeterminate`. |
 | `size` | `medium`, `small`, `large` | once, when authored | Scales the control square (both axes from one key, square by construction), its corner and its glyph. The host row passes its own size through by follow, so the nested control tracks the row. |
-| `status` | `default`, `error` | at runtime | — |
+| `status` | `default`, `error` | at runtime | Set by `validation`. The validation status. error draws the danger border on the box at every interaction state; default is neutral. Set by the host row, or by the group around it, and followed here. |
 
 ### States
 
@@ -219,35 +219,35 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.selected` | — | — | — |
+| `control` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
 | `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=checked, status=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.hover` | — | — | — |
+| `control` | `color.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
 | `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=checked, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.pressed` | — | — | — |
+| `control` | `color.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
 | `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=checked, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.selected` | — | — | — |
+| `control` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
 | `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=checked, status=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.disabled.fill` | — | — | — |
+| `control` | `color.disabled.fill` | `color.border.transparent` | — | — |
 | `control/checkGlyph/glyph` | — | — | — | `color.disabled.on-fill` |
 
 **selection=checked, status=error, state=rest**
@@ -282,42 +282,42 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.disabled.fill` | — | — | — |
+| `control` | `color.disabled.fill` | `color.border.transparent` | — | — |
 | `control/checkGlyph/glyph` | — | — | — | `color.disabled.on-fill` |
 
 **selection=indeterminate, status=default, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.selected` | — | — | — |
+| `control` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
 | `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=indeterminate, status=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.hover` | — | — | — |
+| `control` | `color.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
 | `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=indeterminate, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.pressed` | — | — | — |
+| `control` | `color.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
 | `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=indeterminate, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.selected` | — | — | — |
+| `control` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
 | `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=indeterminate, status=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.disabled.fill` | — | — | — |
+| `control` | `color.disabled.fill` | `color.border.transparent` | — | — |
 | `control/dashGlyph/glyph` | — | — | — | `color.disabled.on-fill` |
 
 **selection=indeterminate, status=error, state=rest**
@@ -352,7 +352,7 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.disabled.fill` | — | — | — |
+| `control` | `color.disabled.fill` | `color.border.transparent` | — | — |
 | `control/dashGlyph/glyph` | — | — | — | `color.disabled.on-fill` |
 
 ### Nesting and properties
