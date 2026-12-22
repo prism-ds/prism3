@@ -2278,8 +2278,13 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
       on = drew || !guides.keys.length;
     }
     // #4876: then Specs, the step after it.
-    if (specs.length && on) await drawSpecs(undefined, 'due', sink);
+    let drew: Extract<MainToUi, { type: 'component-update-result' }> | null = null;
+    if (specs.length && on) await drawSpecs(undefined, 'due', { ...sink, post: (m) => { if (m.type === 'component-update-result') drew = m; else sink.post(m); } });
+    const sv = drew as Extract<MainToUi, { type: 'component-update-result' }> | null;
+    // One that didn't draw them all comes last, so the command never answers ok over it.
+    if (sv && (sv.ok || sv.completed)) sink.post(sv);
     if (did) noted.post(did);
+    if (sv && !sv.ok && !sv.completed) sink.post(sv);
   } catch (e) {
     const why = failureDetail(e);
     const headline = previewHash === null ? '✗ check failed' : '✗ update failed';
@@ -2517,14 +2522,18 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
     // file's step: the kept components whose spec is missing or behind now.
     await readSpecs(await readPresent());
     settleSpecs();
-    const kept = docSettingsNow().specs ?? NONE_KEPT, due = scope === 'due' ? specsDue() : null;
+    const kept = docSettingsNow().specs ?? NONE_KEPT;
     const refusal = specsRefusal(kept, defId === undefined ? undefined : leadOfFamily(defId));
     if (refusal) return postVerdict({ type: 'component-update-result', ok: false, headline: '✗ no specs drawn', summary: refusal, lines: [refusal], causes: [{ ...runCause('✗ no specs drawn', ''), reasons: [refusal] }] }, sink);
     await loadPagesYielding();
     const api = figma as unknown as SpecApi;
-    const all = specTargets(api, defId, scope === 'page' ? figma.currentPage : undefined);
-    const targets = all.targets.filter(({ def }) => keeps(kept, def.id) && (!due || due.includes(def.id))), skipped = all.skipped;
-    if (targets.length && !findDocBlock(api)) await specTemplate();
+    const pick = (): ReturnType<typeof specTargets> => {
+      const all = specTargets(api, defId, scope === 'page' ? figma.currentPage : undefined), due = scope === 'due' ? specsDue() : null;
+      return { targets: all.targets.filter(({ def }) => keeps(kept, def.id) && (!due || due.includes(def.id))), skipped: all.skipped };
+    };
+    let { targets, skipped } = pick();
+    // Picked again after it: under All the sets the template is made from are kept too, so this run draws theirs (#5804 review).
+    if (targets.length && !findDocBlock(api)) { await specTemplate(); await readSpecs(await readPresent()); ({ targets, skipped } = pick()); }
     const drawn: string[] = [], items: string[] = [...skipped];
     const materialize = materializerFor(brandInput); // #4237: the brand's levers once for the run, not once a set
     for (const { def, set } of targets) {

@@ -18,6 +18,7 @@
  *   5. `usage`: the same three choices for usage panels, and None's Clean up, with an edited panel kept.
  *   6. `older file`: a record from before the choice, in a file holding a spec, reads as Chosen with that spec's component; opening
  *      writes nothing; the next run settles it, and a spec deleted after that is drawn again.
+ *   7. `first run`: All in a file with no template: one run builds it and draws every spec, those of the sets it built too.
  *
  * INDEPENDENCE (docs/34): expected lists, words and counts are literals typed here. The place a spec takes is read off the usage
  * panel drawn there later, not from `panelSpot`.
@@ -165,6 +166,8 @@ const agent = async (cmd: string, args: Record<string, unknown> = {}): Promise<{
 };
 const record = (): any => JSON.parse(sharedData.get('prism3:prism3:docSettings') ?? 'null');
 const groups = async (): Promise<any> => (await agent('update-file')).data?.updateFile?.groups ?? {};
+/** Update file's update step over `defs`. */
+const update = async (defs: string[]): Promise<any> => { const c = await send({ type: 'update-check-request', defs }, ['update-check']); return send({ type: 'update-sets', defs, previewHash: c?.previewHash, handEdits: 'keep' }, ['component-update-result']); };
 /** Update file's Specs step, as the panel posts it. */
 const drawDue = async (): Promise<any> => send({ type: 'draw-specs', due: true }, ['component-update-result']);
 const eq = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -248,13 +251,26 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
     `back to All: the removed specs are drawn again, and the edited one is the same layer (${names(specs())})`);
 }
 
+/* -- 4b. a spec that is behind -- */
+{
+  // Every spec drawn from an older plan, as after a Prism3 release. (mutations: every drawn spec read as current (`readSpecs`) →
+  // `behind: listed`; a behind one drawn over whatever a designer did → `behind: redrawn`)
+  const was = specs(), n = Object.keys(was).length;
+  for (const p of Object.values(was)) (p as any).setSharedPluginData('prism3', 'specPanelPlan', 'an-older-plan');
+  ok(eq([...((await fileRead())?.specs ?? [])].sort(), Object.keys(was).sort()), `behind: listed, every spec drawn from an older plan (${names(was)})`);
+  await drawDue();
+  const now = specs();
+  ok(Object.keys(now).length === n && Object.entries(now).every(([id, p]) => p !== was[id]) && (await fileRead())?.specs === undefined, `behind: redrawn, and none is listed after (${names(now)})`);
+  ok(onPages().includes(was.badge) && wordsIn(was.badge, 'Ask before using this one') && String(was.badge.name).endsWith(' (edited)') && !onPages().includes(was.link),
+    `behind: the edited one is kept beside the new one, named so, and the rest are replaced (${was.badge.name})`);
+}
+
 /* -- 5. usage panels -- */
 {
   const v = (await agent('docs-select', { output: 'usage-panels', add: ['badge'] })).verdict;
   const f = await fileRead();
   ok(v?.settings?.panels === true && eq(v.settings.usage, { choice: 'chosen', list: ['badge'] }) && eq(v.settings.specs, { choice: 'all', list: ['badge'] }), `usage: Badge is picked, and the specs' choice is untouched (${JSON.stringify(v?.settings)})`);
   ok(eq(f?.unpaneled, ['badge']) && eq((await groups()).panels, ['badge']), `usage: Update file lists Badge's panel alone, for the panel and an agent (${JSON.stringify(f?.unpaneled)})`);
-  const update = async (defs: string[]): Promise<any> => { const c = await send({ type: 'update-check-request', defs }, ['update-check']); return send({ type: 'update-sets', defs, previewHash: c?.previewHash, handEdits: 'keep' }, ['component-update-result']); };
   await update(['badge']);
   const p = usagePanels().badge as { x?: number; y?: number; width?: number } | undefined, s = specs().badge as { x?: number; y?: number };
   ok(names(usagePanels()) === 'badge' && p?.x === stood.x && p?.y === stood.y, `#5412 the usage panel drawn later lands where the spec stood (${p?.x},${p?.y} vs ${stood.x},${stood.y})`);
@@ -306,12 +322,38 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   ok(sharedData.get(key) === old, 'older file: opening it writes nothing');
   const other = (await agent('panels-add')).verdict;
   ok(record()?.specs === undefined && eq(other?.settings?.specs, told?.specs), `older file: a save of something else decides nothing about its specs, and Docs still shows them (${JSON.stringify(record()?.specs)}, ${JSON.stringify(other?.settings?.specs)})`);
+  // An update of the sets settles it too, with no spec to draw. (mutation: `settleSpecs` dropped from `updateComponents`)
+  await update(['badge']);
+  ok(record()?.specs?.choice === 'chosen' && record().specs.list.includes('badge'), `older file: an update saves its specs as chosen (${JSON.stringify(record()?.specs)})`);
+  sharedData.set(key, old);
+  await fileRead();
   await drawDue();
   ok(record()?.specs?.choice === 'chosen' && record().specs.list.includes('badge') && record().panelsAdded === true && names(specs()) === kept, `older file: settled by its next run, with nothing drawn or lost (${JSON.stringify(record()?.specs)})`);
   (specs().badge as { remove?: () => void }).remove?.();
   ok(eq((await fileRead())?.specs, ['badge']), 'older file: a spec deleted after that is listed');
   const seen = (await agent('update-file')).data?.updateFile, applied = (await agent('update-file', { confirm: true, previewHash: seen?.previewHash })).verdict;
   ok(!!specs().badge, `older file: and an agent's Update file draws it again (${names(specs())}; ${said(applied)})`);
+}
+
+/* -- 7. All components, in a new file's first run -- */
+{
+  // The template and the sets it is made from are built by the same run, and All keeps them too. (mutation: the targets not
+  // picked again after `specTemplate` → `first run: nothing is left`)
+  freshFile();
+  await send({ type: 'file-setup' }, ['file-setup-result']);
+  await build('badge');
+  await build('divider');
+  await agent('docs-select', { output: 'specs', choice: 'all' });
+  ok(eq((await fileRead())?.specs, ['badge', 'divider']) && !setNamed('_Doc-block'), 'first run: Badge and Divider are listed, with no template in the file');
+  await drawDue();
+  ok(names(specs()) === 'badge,divider,focus-ring,tag' && (await fileRead())?.specs === undefined, `first run: nothing is left to draw after it (${names(specs())})`);
+  // A layer where a spec goes: the command's last answer says it wasn't drawn. (mutation: the update's own verdict posted
+  // last whatever the specs did → `not drawn: …`)
+  const set = onPages().find((n) => n.type === 'COMPONENT_SET' && n.name === 'tag')! as any, at = specs().tag as any;
+  const own = shim.createFrame() as any; own.name = 'Notes'; own.resize(200, 80); set.parent.appendChild(own); own.x = at.x; own.y = at.y;
+  at.remove();
+  const seen = (await agent('update-file')).data?.updateFile, v = (await agent('update-file', { confirm: true, previewHash: seen?.previewHash })).verdict;
+  ok(eq(seen?.groups?.specs, ['tag']) && v?.ok === false && !specs().tag && /"Notes" sits where the panel goes/.test(String(v?.summary)), `not drawn: an agent's Update file ends on the spec it couldn't draw (${said(v)})`);
 }
 
 console.log(failed ? `\n\u274c ${failed} FAILED \u2014 ${executed} assertions executed` : `\n\u2705 ALL PASS \u2014 ${executed} assertions executed`);

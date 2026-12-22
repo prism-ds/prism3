@@ -2,9 +2,9 @@
 
 **What changed.** Docs › Specs and Docs › Usage panels each have one choice for the file: None, All components or Chosen components. Update file draws the kept specs that are missing or behind, in a Specs row and a last step of its own, and None lets Clean up remove the drawn ones nobody has changed. An agent sets the choice with the new `docs-select`, and `update-file` lists and draws the same specs as the panel (`groups.specs`).
 
-**One set of rules.** `output-choice.ts` answers what is kept for the panel, the main thread and an agent. The chosen list is remembered under None and All, so going back finds it.
+**One set of rules.** `output-choice.ts` answers what is kept for the panel, the main thread and an agent. The chosen list is remembered under None and All, so going back finds it. The exception: picking a component while the file is on None starts a new list.
 
-**An older file.** A Docs record from before the choice has no `specs`. The specs the file already holds then stand as its Chosen list, and a file with none reads as None. The answer is saved by the next writing run, never on open, so a spec deleted after that is drawn again. A record with usage panels added reads as All components for them, which is what it did.
+**An older file.** A Docs record from before the choice has no `specs`. The specs the file already holds then stand as its Chosen list, and a file with none reads as None. The answer is saved by the next in-place update or specs draw, never on open, so a spec deleted after that is drawn again. A record with usage panels added reads as All components for them, which is what it did.
 
 **A spec without a usage panel (#5412)** takes the panel's place. It is drawn from `_Doc-block`, so a file without that template gets it, and the sets it is made from, before the first spec. No usage panel is added. A usage panel drawn later lands on that spot and the spec moves beside it, by the rule that already moved a spec with its set.
 

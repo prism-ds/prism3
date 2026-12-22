@@ -160,7 +160,7 @@ While Docs keeps no usage panels, the tab lists the usage panels it can remove, 
 Only a panel that still holds what Prism3 drew is removed, and the rows count those alone. A panel edited by hand stays, and so does a kept set's. <!-- src: apps/plugin/src/panel-census.ts@"export const removeUneditedPanels".."return { removed, kept, held, misses };\n};"#f74d0629 -->
 The group says so: "Panels edited by hand stay. Adding usage panels in Docs draws them back." <!-- src: apps/studio/src/state/update-file.ts@"cleanPanelsKeep: 'Panels" -->
 
-Specs work the same way: while Docs › Specs is set to **None**, the tab lists each spec nobody has changed, and one edited by hand stays. Going back to **Chosen components** finds the components you had chosen, and the next update draws the ones that were removed. <!-- src: apps/studio/src/state/update-file.ts@"cleanSpecLine: 'Spec".."cleanSpecsKeep: 'Specs" -->
+Specs work the same way: while Docs › Specs is set to **None**, the tab lists each spec nobody has changed, and one edited by hand stays. Going back to **Chosen components** finds the components you had chosen (picking a component while Docs is on **None** starts a new list instead), and the next update draws the ones that were removed. <!-- src: apps/studio/src/state/update-file.ts@"cleanSpecLine: 'Spec".."cleanSpecsKeep: 'Specs" -->
 
 ### When a mode is renamed
 
