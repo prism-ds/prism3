@@ -11,4 +11,4 @@
 
 **On Update.** 224 variants of the seven come due, and 32 medium and large ones in Accordion. Ids, typed text and hand-sized icons stay. No executor code moves, so `EXECUTOR_REVISION` stays put. `label icons/…` in `apps/plugin/test-update-apply.ts` holds the counts.
 
-**Provider rules.** Google's and Facebook's pages give no logo size in px. Google's says its logo's size can't be changed, which the size per button size already departed from (Q-S16). Apple's page could not be read.
+**Provider rules.** Facebook's logo has to be 16px or wider, and Google's to keep its proportions; both hold. Apple asks for the system's proportions (recorded on #5730), and at large its logo goes from 43% to 36% of the button's height. That is a question on the PR.
