@@ -2571,7 +2571,7 @@ section('theme font/… — Update redraws a panel nobody touched in place after
       const { api, sets } = await buildAll(p, ['button']);
       const set = sets[0];
       // The components the plan nests or swaps to, which the shim holds off the page: here on the page, where the update finds them.
-      for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close', 'spinner/small', 'spinner/x-small', 'spinner/medium'].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24 }));
+      for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close', 'spinner/small', 'spinner/2x-small', 'spinner/medium'].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24 }));
       for (const m of set.children) members.set(String(m.id), m);
       const panels = host([p]);
       // The file's styles, the brand's inline code style among them (#3552), so the Do item's code span is drawn in it.
@@ -3455,6 +3455,43 @@ section('specs/plan — the spec panel\'s content, from the spec model');
     `specs/plan text field: one specimen per size; the control pads space/200; 320 build width and 120 floor are literals (${ctl.map((m) => `${m.path.join('/') || 'root'}.${m.prop}=${m.label}`).join(', ')})`);
 }
 
+section('specs/transparent border — the border a box keeps where it draws none is named once per box, in words (#5637, owner decision 2026-12-22)');
+{
+  // THE ORACLE, typed here: the box that keeps one in each of the 20 sets, the sentence, and the three states that lose a
+  // visible border. Mutations: the lines dropped from `planSpecDef` → `specs/transparent border sets`; the variable no longer
+  // filtered from the tables → `specs/transparent border once`; the lost border back to "none" → `specs/transparent border lost`.
+  const EDGE = 'color/border/transparent';
+  const SAYS = `${EDGE} wherever the box has no visible border. It holds the border's width, so the box keeps one size across its variants and states.`;
+  const BOX: Record<string, string> = {
+    ...Object.fromEntries(['button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
+      'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'pagination-item', 'nav-item'].map((id) => [id, 'Container stroke'])),
+    'checkbox-control': 'Control stroke', counter: 'Control stroke', 'switch-control': 'Track stroke', '_slider-thumb': 'Hover halo stroke', 'step-item': 'Marker stroke',
+  };
+  const got: Record<string, string[]> = {}, listed: string[] = [], untrue: string[] = [];
+  let boxes = 0;
+  type P = { name: string; paints?: { strokes?: string }; literalPaints?: { strokes?: unknown }; children?: P[] };
+  const walk = (n: P, path = n.name): [string, P][] => [[path, n], ...(n.children ?? []).flatMap((c) => walk(c, `${path}/${c.name}`))];
+  for (const d of componentDefs.filter((x) => x.figmaProperties)) {
+    const blocks = planSpecDef(d).sections.find((x) => x.id === 'color')!.blocks;
+    const lines = blocks.flatMap((b) => (b.type === 'Field' ? [`${b.label} | ${b.text}`] : []));
+    if (lines.length) got[d.id] = lines;
+    for (const b of blocks) if (b.type === 'Colors') for (const r of b.rows) for (const x of r.bindings) if (x.variable === EDGE) listed.push(`${d.id}, ${b.title}, ${r.state}: ${x.part} ${x.role}`);
+    // The sentence is true of every member the executor builds: the box paints this variable or a visible stroke, never nothing.
+    const nodes = figmaAnatomySet(d, { swapTarget: SWAP_TARGET }).flatMap((pl) => walk(pl.root as unknown as P));
+    const held = new Set(nodes.filter(([, n]) => n.paints?.strokes === EDGE).map(([path]) => path));
+    for (const [path, n] of nodes) if (held.has(path)) { boxes++; if (!n.paints?.strokes && !n.literalPaints?.strokes) untrue.push(`${d.id} ${path}`); }
+  }
+  const off = [...new Set([...Object.keys(BOX), ...Object.keys(got)])].filter((id) => JSON.stringify(got[id]) !== JSON.stringify(BOX[id] ? [`${BOX[id]} | ${SAYS}`] : undefined));
+  ok(Object.keys(BOX).length === 20 && !off.length, `specs/transparent border sets: 20 sets name the box that keeps one, once, and say why, and no other set does${off.length ? ` — off: ${off.map((id) => `${id} (${(got[id] ?? ['no line']).join(' / ')})`).slice(0, 3).join('; ')}` : ''}`);
+  ok(boxes > 2171 && !untrue.length, `specs/transparent border true: on all ${boxes} built boxes there is this border or a visible one (${untrue.slice(0, 3).join(', ') || 'none without'})`);
+  const LOST = ['checkbox-control, Selection checked, status error, disabled: Control stroke', 'checkbox-control, Selection indeterminate, status error, disabled: Control stroke', 'switch-control, Selection on, status error, disabled: Track stroke'];
+  const missing = LOST.filter((l) => !listed.includes(l)), extra = listed.filter((l) => !LOST.includes(l));
+  ok(!missing.length, `specs/transparent border lost: a state that loses its visible border reads the variable, never "none"${missing.length ? ` — missing: ${missing.join('; ')}` : ''}`);
+  ok(!extra.length, `specs/transparent border once: no other state gains a row (${extra.length} extra${extra.length ? `: ${extra.slice(0, 2).join('; ')}` : ''})`);
+  const wallet = planSpecDef(def('wallet-button')).sections.find((x) => x.id === 'color')!.blocks.flatMap((b) => (b.type === 'Paragraph' ? [b.text] : []))[1];
+  ok(wallet === '15 members bind no visible color of their own; their nested parts carry theirs, in their own tables.', `specs/transparent border bare: a set with this border speaks of visible color (${wallet})`);
+}
+
 section('specs/min height — every def that binds a minimum height shows it, labeled as one (#1758, owner decision 2026-12-21)');
 {
   // THE ORACLE, typed from the defs: each size's minimum on each part the panel draws (`mark`), or lists under the
@@ -3476,7 +3513,7 @@ section('specs/min height — every def that binds a minimum height shows it, la
     'nav-item': marks('root', { '—': 'size/md/min-height' }),
     'pagination-item': marks('root', HEIGHTS),
     'menu-item': [...marks('root', { '—': 'size/md/min-height' }), ...rows('Trail cell', { '—': 'icon/size/sm' })],
-    'field-message': marks('root', { '—': 'icon/size/xs' }),
+    'field-message': marks('root', { '—': 'icon/size/2xs' }),
     progress: rows('Header', { medium: 'icon/size/md' }),
   };
   const binds = (n: Record<string, unknown>): boolean => typeof (n.bound as Record<string, unknown> | undefined)?.minHeight === 'string' || ((n.children ?? []) as Record<string, unknown>[]).some(binds);

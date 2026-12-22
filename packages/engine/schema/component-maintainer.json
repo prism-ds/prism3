@@ -1805,7 +1805,7 @@
         {
           "class": "live-geometry",
           "disposition": "LOWERED",
-          "description": "first-line inset, live — the glyph centers on the caption's first line (#3360). Code computes the two cells' top padding live from the caption's own line: `padding-block-start: max(0px, (var(--icon-size-xs) - 1lh) / 2)` on the caption's cell, and `max(0px, (1lh - var(--icon-size-xs)) / 2)` on the glyph's, with the caption's type set on the row so `1lh` is one caption line. Figma's padding binds one variable and takes no max or half of two, and no token carries the result (owner Q-FM1.1 B), so the executor writes the number at paste from the caption node's line height and the glyph variable's value. A brand that changes its caption type or glyph size moves the Figma inset on the next Update, not live."
+          "description": "first-line inset, live — the glyph centers on the caption's first line (#3360). Code computes the two cells' top padding live from the caption's own line: `padding-block-start: max(0px, (var(--icon-size-2xs) - 1lh) / 2)` on the caption's cell, and `max(0px, (1lh - var(--icon-size-2xs)) / 2)` on the glyph's, with the caption's type set on the row so `1lh` is one caption line. Figma's padding binds one variable and takes no max or half of two, and no token carries the result (owner Q-FM1.1 B), so the executor writes the number at paste from the caption node's line height and the glyph variable's value. A brand that changes its caption type or glyph size moves the Figma inset on the next Update, not live."
         },
         {
           "class": "semantics",
@@ -1838,7 +1838,7 @@
           "Whether warning is a distinct status — many systems fold it into helper/error; kept here as an optional soft caution (brief §4)."
         ],
         "unverified": [
-          "The 16px glyph beside an 11px caption, optically. `icon.size.xs` is the only 16px rung and is 16 in every brand (it aliases `dimension.16` on the fixed grid), while `type.caption.md` resolves `font.size.11` — so the ARTBOARD is 45% larger than the caption's type size. That is expected rather than wrong (an icon artboard is ink plus its surrounding air, and this set's ink fills roughly 58-71% of it), and the reference asks for a glyph \"at the same optical weight as the text\", which is a judgment no gate here makes. Check it in Figma against a real caption before treating the size as settled.",
+          "The 16px glyph beside an 11px caption, optically. `icon.size.2xs` is the only 16px rung and is 16 in every brand (it aliases `dimension.16` on the fixed grid), while `type.caption.md` resolves `font.size.11` — so the ARTBOARD is 45% larger than the caption's type size. That is expected rather than wrong (an icon artboard is ink plus its surrounding air, and this set's ink fills roughly 58-71% of it), and the reference asks for a glyph \"at the same optical weight as the text\", which is a judgment no gate here makes. Check it in Figma against a real caption before treating the size as settled.",
           "The first-line rule (#3360, owner Q-FM1 A) as Figma renders it. `test.ts` runs the paste executor with each corpus brand's caption metrics and glyph size and measures the glyph's middle against the caption's first-line middle for a one- and a two-line message; `test-write-components.ts` does the same through the plugin executor and the shim's layout model. A built file was not measured: the check assumes Figma sets a text node's first line in the top line box of its height, which holds because every emitted text style carries a `NONE` vertical trim and the plugin executor writes `leadingTrim: 'NONE'` on every text node (`claimDefaults`), and with no trim and a fixed or percent line height Figma stacks line boxes from the node's top. #3153's option rows rest on the same assumption."
         ],
         "evolution": [
@@ -3538,7 +3538,7 @@
         ],
         "evolution": [
           "Built from the proposal (#4110) with every owner decision at its recommendation (OD-A1 to OD-A8, all A, 2026-11-19): Avatar only, circle and square, five sizes on the icon ladder plus one minted 64px step, one initial below medium, one neutral backdrop, person and organization glyphs, a nested Badge dot for presence, and a required name with a decorative flag.",
-          "Owner decisions on the PR (2026-11-20): the x-large token is `icon.size.2xl` (OD-A3.1 A); the shape values align on Icon button's words, `circular | square`, one convention across the library; presence maps online = success, away = warning, busy = danger, offline = neutral; the x-large initials stay on `type.label.lg`; the glyph sizes stay as built (`icon.size.xs`, `xs`, `sm`, `md`, `xl`).",
+          "Owner decisions on the PR (2026-11-20): the x-large token is `icon.size.2xl` (OD-A3.1 A); the shape values align on Icon button's words, `circular | square`, one convention across the library; presence maps online = success, away = warning, busy = danger, offline = neutral; the x-large initials stay on `type.label.lg`; the glyph sizes stay as built (`icon.size.2xs`, `xs`, `sm`, `md`, `xl`).",
           "Owner decision (2026-11-20): the Figma text is one default, \"JD\", at every size, since a set-level text property holds one default; the one-letter rule at x-small and small is applied in code. Avatar has its own page under Components, beside Badge. The person and organization glyphs are approved as drawn, on the 24px grid. The presence-dot, badge-dot and shape descriptions are approved as written.",
           "The corner pin (`PartDef.corner`), first a glyph-only placement for the textarea grip, takes a box too, for the presence ring. Both executors already placed the pinned node by name, whatever its type.",
           "2026-12-08 (#5185, owner): the backdrop binds color.foreground.tertiary, a surface step, off the page ladder (it was color.background.tertiary). One step deeper, so it shows against the page and a card (1.39–1.58:1 against the page in light and dark); the initials on it clear 10.79:1 or more in every brand and mode (harbor light the lowest). In both high-contrast modes the backdrop is the page color, as before."
@@ -4237,7 +4237,7 @@
       "notes": {
         "contested": [
           "THE BUILDING-BLOCK SHAPE (owner Q183): four glyphs in one subcomponent. Its `indicator` was exposed on the Accordion until #2878 (Q-block A) made it an Accordion axis the nested instance follows, doubling the Accordion to 48 members. The name `_accordion-indicator` is the owner's; `Accordion.Indicator` as the display name is approved (Q241).",
-          "THE GLYPH SIZES (owner QA, 2026-10-12, superseding Q241.3): one rung below the control's, `icon.size.xs`, `sm`, `md` (16/20/24px). The first set, 20/24/32px, as Tab and Tag mapped theirs until #2725, read too large on the live build."
+          "THE GLYPH SIZES (owner QA, 2026-10-12, superseding Q241.3): one rung below the control's, `icon.size.2xs`, `sm`, `md` (16/20/24px). The first set, 20/24/32px, as Tab and Tag mapped theirs until #2725, read too large on the live build."
         ],
         "unverified": [],
         "evolution": [],
@@ -4453,7 +4453,7 @@
           "Whether the number glyph and the text's first line share one baseline on a real host: both bind the same type style and the number sits in a box one line tall, so they should; not measured on a built file."
         ],
         "evolution": [
-          "2026-11-03 (#3330): owner decisions Q1–Q4 A — an `x-small` size below `small`, for every type: `type.body.xs` 12/18 (Q3 A), a 16px bullet or number column (`space.200`), a 6px bullet (`space.075`), and a 16px check (`icon.size.xs`) in a 24px column (`space.300`, Q2 A). Named `x-small`, Link's word for the rung (Q1 A).",
+          "2026-11-03 (#3330): owner decisions Q1–Q4 A — an `x-small` size below `small`, for every type: `type.body.xs` 12/18 (Q3 A), a 16px bullet or number column (`space.200`), a 6px bullet (`space.075`), and a 16px check (`icon.size.2xs`) in a 24px column (`space.300`, Q2 A). Named `x-small`, Link's word for the rung (Q1 A).",
           "2026-10-29 (#3155): owner decisions — the bullet smaller, 6/8/8 (`space.075` / `100` / `100`, medium 8 the owner's, small and large Q3155.1 A), bound to the space ladder rather than the radio dot, so it no longer follows density or the radio dot setting; and the icon column one step wider, 32/40/48 (`space.400` / `500` / `600`, medium 40 the owner's, small and large Q3155.2 A), revising Q280.1 A's 24/32/40. The bullet and number column keeps Q340 A's 20/24/32.",
           "2026-10-13 (#2319): owner decisions Q273 — the read list now as List and List.Item (Q273.1), two components with every marker bound (Q273.2), the icon marker as a third type starting at check (Q273.3), body sm / md / lg (Q273.4), no nested list in Figma (Q273.5), no tone (Q273.6), category data (Q273.7), markers at the text's strength (Q273.8), native text lists for running text (Q273.9).",
           "2026-10-15 (#2727): owner decision Q340 A — the bullet and number marker column one step tighter, 20/24/32 (`space.250` / `300` / `400`), revising Q280.1 A's 24/32/40 for those two types; the icon column keeps 24/32/40, so the column is fixed per type rather than in every type, and an icon item's text edge sits further in."
@@ -4900,7 +4900,7 @@
         "evolution": [
           "2026-12-06 (#4981, owner decisions D3 and the 2026-12-06 confirmation 4): the `selection` axis, the current-page bar and the `current` prop retired (navigation rows are NavItem, which draws the bar on its own box; #4980's crowding); a `tone` axis, interactive (the default) or neutral, per instance. A neutral inline link keeps its underline at rest. The quiet look is neutral + standalone, which closes Q289.2 A's \"no quiet for now\". 192 → 256 members. The Current page indicator setting moved to NavItem.",
           "2026-11-05 (#3438, Q-TC1 B): a standalone link's trailing icon takes the visited icon color at :visited, beside the label's visited text color. Code only, as visited is; Figma carries no visited member.",
-          "2026-10-30 (#3179, owner decision D-A5 A): an x-small size at 12px, bound to type.body.xs.*, for dense metadata (the reference brand sets an order number and its Track order link at about 12px). 144 → 192 members. Revises Q297.1's \"no 12px link\". The icon stays 16px (icon.size.xs, the smallest rung, inside the 18px line). The word is x-small, Icon's and Spinner's (Q3179.1 A). The 18px line meets SC 2.5.8 through the code-side hit area, which lint-hit-target now holds by size.",
+          "2026-10-30 (#3179, owner decision D-A5 A): an x-small size at 12px, bound to type.body.xs.*, for dense metadata (the reference brand sets an order number and its Track order link at about 12px). 144 → 192 members. Revises Q297.1's \"no 12px link\". The icon stays 16px (icon.size.2xs, the smallest rung, inside the 18px line). The word is x-small, Icon's and Spinner's (Q3179.1 A). The 18px line meets SC 2.5.8 through the code-side hit area, which lint-hit-target now holds by size.",
           "2026-10-21 (#2872, owner decisions Q507): a current state for navigation rows. The runtime selection axis (unselected | selected, as Tab and Tag) on standalone links only, 96 → 144 members (2 A, 3 A); a 2px bar at the foot of the line box in the link icon color (1 C); hover on the current item changes the color only, with no underline (4). The code prop is current, rendering aria-current=\"page\". Reverses Q289.5 A for current; visited stays code only.",
           "2026-10-14 (#2580, owner decisions Q289): a standalone Link plus an inline look (1 A); style standalone | inline, standalone underlined at hover, pressed and focus, inline always (2 A); two weights, emphasis first and the default (3 B); one line tall with a code-side 24px hit area (4 A); visited and current code only (5 A); Button takes href, no LinkButton (6 A); Link / link, navigation, aliases text-link, anchor, hyperlink (7 A); the wording \"Link text\", \"(opens in new tab)\" and the summary (8 A).",
           "2026-10-14 (#2580, owner decisions Q297): the body type tier for both styles, 14 / 16 / 18px, with no 12px link (1); a trailing icon only, on standalone links only, 16px with 14px and 16px text and 20px with 18px text (2); the weight wording, with the values kept as emphasis | default (3)."
@@ -5500,11 +5500,12 @@
           "The aliases are judgment calls."
         ],
         "unverified": [
-          "The separator's contrast (lowest 3.51:1 on background.primary, 3.16:1 on background.secondary, measured for the proposal) is decorative and held to no floor."
+          "The separator's contrast (lowest 15.98:1 on background.primary, 14.05:1 on background.secondary, measured on #5519) is decorative and held to no floor."
         ],
         "evolution": [
           "2026-10-16 (Q382 A): split out of BreadcrumbItem as its own part, with a slash beside the chevron.",
-          "2026-10-22 (Q531 A): the slash is drawn for this project and the name stays BreadcrumbSeparator, matching BreadcrumbItem. The owner then made the slash a permanent icon in the set, which the part nests."
+          "2026-10-22 (Q531 A): the slash is drawn for this project and the name stays BreadcrumbSeparator, matching BreadcrumbItem. The owner then made the slash a permanent icon in the set, which the part nests.",
+          "2026-12-22 (#5519, owner decision A): both looks take the primary icon color, color.icon.primary, in place of the secondary one. The separator now matches the current page's text and is stronger than the links before it. Size and spacing are unchanged."
         ],
         "projection": []
       },
@@ -7246,7 +7247,8 @@
         ],
         "evolution": [
           "2026-12-06 (#4981, owner decisions D1–D4, the 2026-12-06 confirmations and indicator Q1–Q6): built as its own component, separate from Link; re-points the retired PageNav.Item, so a placed page navigation item becomes a horizontal Nav item in place.",
-          "2026-12-22 (#5115, owner decisions Q1 A to Q4 A): a horizontal item that opens a menu takes `expansion`, with a 16px arrow that alone changes when open, and is marked current while the current page is inside its menu. 32 members became 48; the 32 keep their names and layouts. The brief already listed this item as a disclosure button."
+          "2026-12-22 (#5115, owner decisions Q1 A to Q4 A): a horizontal item that opens a menu takes `expansion`, with a 16px arrow that alone changes when open, and is marked current while the current page is inside its menu. 32 members became 48; the 32 keep their names and layouts. The brief already listed this item as a disclosure button.",
+          "2026-12-22 (#5696, owner decision A): a horizontal item's leading icon is 16px, not 20px, so an item with an icon stays 48px tall, level with the plain items beside it. It was 52px. Vertical items keep 20px."
         ],
         "projection": []
       },
