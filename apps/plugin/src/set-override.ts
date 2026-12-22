@@ -23,7 +23,7 @@
  *
  * The copy below is the owner's, as drafted on #3394 (Q3394.5 A), except where a comment marks it DRAFT.
  */
-import { brandTheme, type BrandInput, resolveAllModes, withIconTwins, GROUND_INPUT, type ModeResult, type PrimitiveRef, contrast, floorRatio, formatRatio, hexToRgb } from '@prism3/engine';
+import { brandTheme, type BrandInput, resolveAllModes, withIconTwins, GROUND_INPUT, type ModeResult, type PrimitiveRef, contrastOnSurface, floorRatio, formatRatio, hexToRgb } from '@prism3/engine';
 import { canon } from './persist-figma';
 
 /** The most changes one call takes. A migration like #3336 is 13. */
@@ -158,7 +158,7 @@ const pairsOf = (all: readonly ModeResult[]): Map<string, OverridePair> => {
     for (const [role, r] of Object.entries(m.roles)) {
       if (r.min > 0 && r.against !== 'self') out.set(`${m.mode}|${role}|${r.against}`, { mode: m.mode, role, against: r.against, ratio: r.ratio, min: r.min });
       const a = r.alsoAgainst, partner = a ? m.roles[a.against] : undefined;
-      if (a && partner) out.set(`${m.mode}|${role}|${a.against}`, { mode: m.mode, role, against: a.against, ratio: contrast(hexToRgb(r.hex), hexToRgb(partner.hex)), min: a.min });
+      if (a && partner) out.set(`${m.mode}|${role}|${a.against}`, { mode: m.mode, role, against: a.against, ratio: contrastOnSurface(hexToRgb(r.hex), m.roles, a.against), min: a.min });   // a see-through partner as it shows (#5792)
     }
     for (const t of m.tierChecks ?? []) out.set(`${m.mode}|${t.role}|${t.against}`, { mode: m.mode, role: t.role, against: t.against, ratio: t.ratio, min: t.min });
   }

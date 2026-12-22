@@ -714,7 +714,7 @@ const RAIL_R1 = {
     // `foreground.brand-subtle` (primary 025, #f2f7ff) read 1.08:1 off the page, fainter than R1's boards.
     sel: { fill: '#dfe9f9', icon: '#0060e2', label: '#0d0d0e', weight: '600' }, line: '#e9e9e9' },
   dark: { rest: { fill: null, icon: '#808284', label: '#808284', weight: '400' }, hover: { fill: '#171718', icon: '#f7f7f7', label: '#f7f7f7', weight: '400' },
-    sel: { fill: '#000a29', icon: '#3380fb', label: '#f7f7f7', weight: '600' }, line: '#37383a' },   // primary 950 and 400 on #026DFD (#5185 slice E)
+    sel: { fill: '#000a29', icon: '#6ba1f8', label: '#f7f7f7', weight: '600' }, line: '#37383a' },   // primary 950 and 300 (400 until #5792's status backgrounds) on #026DFD (#5185 slice E)
 };
 /** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777; on the
  *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
@@ -6111,6 +6111,8 @@ const EMITTED_FLOOR = (() => {
   };
   const resolveHex = (tree, path, seen = 0) => {
     const v = leafAt(tree, path)?.$value;
+    // A see-through color (a quiet status background in dark, #5792) is an object in an overlay: its 8-digit hex.
+    if (v && typeof v === 'object' && typeof v.hex === 'string') return `${v.hex}${v.alpha < 1 ? Math.round(v.alpha * 255).toString(16).padStart(2, '0') : ''}`.toLowerCase();
     if (typeof v !== 'string' || seen > 20) return null;
     const m = /^\{(.+)\}$/.exec(v);
     return m ? resolveHex(tree, m[1], seen + 1) : v.toLowerCase();
@@ -6244,7 +6246,7 @@ const fillsGrounds = (page) => page.evaluate(() => {
     drawn: [...(host?.querySelectorAll('.psec') ?? [])].filter((x) => x.querySelector('.psec-t')?.textContent === 'Foreground')
       .flatMap((x) => [...x.querySelectorAll('.sg-cw')]).map((cw) => {
         const card = cw.querySelector('.sg-card'), lab = card?.querySelector('.sg-lab'), b = cw.querySelector('[data-p3="ratio-badge"][data-pair]');
-        const solid = (css) => { const c = parse(css); return c && c.a >= 0.999 ? hex(c) : null; };
+        const solid = (css) => { const c = parse(css); return c ? `${hex(c)}${c.a >= 0.999 ? '' : Math.round(c.a * 255).toString(16).padStart(2, '0')}` : null; };
         return { fillRole: card?.dataset.sgRole ?? null, inkRole: lab?.dataset.sgRole ?? null, fill: card ? solid(getComputedStyle(card).backgroundColor) : null, ink: lab ? solid(getComputedStyle(lab).color) : null,
           badge: b ? b.querySelector('.sg-ratio-n')?.textContent ?? '' : null, mark: b ? b.querySelector('.sg-ratio-mk svg')?.dataset.glyph ?? null : null };
       }),
@@ -6301,7 +6303,10 @@ for (const host of ['web', 'figma']) {
         if (d.inkRole !== inkRole) return [`${fillRole}: its text is ${d.inkRole}, not ${inkRole}`];
         if (d.badge === null) return [`${fillRole}: no badge of its drawn pairing`];
         if (d.fill !== floor.roles[fillRole] || d.ink !== floor.roles[inkRole]) return [`${inkRole} on ${fillRole}: renders ${d.ink} on ${d.fill}, the emission says ${floor.roles[inkRole]} on ${floor.roles[fillRole]}`];
-        const r = wcagHex(d.ink, d.fill);
+        // A see-through card (#5792) is measured as drawn, blended over the floor this section sits on.
+        const a = d.fill.length === 9 ? parseInt(d.fill.slice(7), 16) / 255 : 1;
+        const seen = `#${[1, 3, 5].map((i) => { const u = parseInt(floor.hex.slice(i, i + 2), 16), t = parseInt(d.fill.slice(i, i + 2), 16); return Math.round(u + (t - u) * a).toString(16).padStart(2, '0'); }).join('')}`;
+        const r = wcagHex(d.ink, seen);
         if (!(Math.abs(parseFloat(d.badge) - Math.floor(r * 100) / 100) <= 0.011)) return [`${inkRole} on ${fillRole} prints ${d.badge}, the drawn ${d.ink} on ${d.fill} measures ${r.toFixed(3)}:1`];
         // #2121: and its mark is the verdict of that measured ratio against the text's minimum, typed here (ON_FILL_MIN).
         const wantMark = r + 1e-9 < ON_FILL_MIN(mode, inkRole) ? 'x' : 'check';

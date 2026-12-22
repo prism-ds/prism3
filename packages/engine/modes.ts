@@ -851,6 +851,33 @@ export const overrideGroundRgb = (
   return page;
 };
 
+/**
+ * THE QUIET STATUS BACKGROUND IN DARK (#5792, owner Q5792.5 B, 2026-12-22). In a standard dark mode
+ * `foreground.<status>-subtle` is the solid status fill, `foreground.<status>`, at `opacity.20`: see-through, so it reads
+ * as a wash of the status color on the page and on a card. It was a near-black palette step at full chroma, so red read
+ * as maroon. Both sources are existing tokens (the `tint` model, #1614), so nothing is minted. Light, both high contrast
+ * modes and the inverse band keep the solid step, and a brand's own dark override of the role is that solid step.
+ */
+export const QUIET_STATUS_OPACITY = 20;
+/** The grounds a see-through status background sits on: the page, its second tier (the contrast floor by default), a card
+ *  and the raised panel. An ink on the background is held to its bar over every one of them. */
+export const QUIET_STATUS_GROUNDS = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'] as const;
+/** The color or colors a surface role shows as: its own when solid, or the blend over each of `QUIET_STATUS_GROUNDS` when
+ *  it is a see-through surface, at the alpha that ships. The one place a surface's `hex` may be read as what is seen. */
+export const shownColors = (roles: Readonly<Record<string, { hex: string; alpha?: number; tint?: TintSource; model?: ContrastModel } | undefined>>, key: string, format: Theme['colorFormat'] = 'hex'): RGB[] => {
+  const r = roles[key];
+  if (!r) return [];
+  const own = hexToRgb(r.hex);
+  if (!r.tint || r.alpha === undefined || r.model === 'ink-on-composite') return [own];
+  const a = emittedAlpha(r.alpha, format);
+  // Whole channel values, as a screen paints them, so a ratio printed from here is the one a designer measures.
+  const painted = (c: RGB): RGB => ({ r: Math.round(c.r), g: Math.round(c.g), b: Math.round(c.b) });
+  return QUIET_STATUS_GROUNDS.flatMap((g) => { const under = roles[g]; return under ? [painted(composite(hexToRgb(under.hex), own, a))] : []; });
+};
+/** An ink's lowest contrast on a surface role, over every color the surface shows as. */
+export const contrastOnSurface = (ink: RGB, roles: Parameters<typeof shownColors>[0], key: string, format: Theme['colorFormat'] = 'hex'): number =>
+  Math.min(...shownColors(roles, key, format).map((g) => contrast(ink, g)));
+
 const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<string, Step[]>): ModeResult => {
   const ns = theme.namespace;
   const r2p = theme.roleToPalette;
@@ -1142,7 +1169,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const LINK_STATE_DE = 7.0;
   // `d` overrides the walk direction — the page dir by default; the inverse-context text walks the OTHER
   // way (toward MORE contrast with the dark band, i.e. lighter in a light mode) so its ink comes forward.
-  const walk = (palette: string, fromNum: number, steps: number, d: number = dir, guard?: { surf: RGB; min: number }, percept?: number): Cand => {
+  const walk = (palette: string, fromNum: number, steps: number, d: number = dir, guard?: { surf: RGB; min: number; seen?: RGB[] }, percept?: number): Cand => {
     const pal = palOf(palette);
     const ramp = ramps.get(pal)!;
     const near = (n: number) => ramp.reduce((a, b) => (Math.abs(b.num - n) < Math.abs(a.num - n) ? b : a));
@@ -1183,7 +1210,9 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // reasons that have nothing to do with this bug. Same arithmetic ⇒ when every step qualifies,
     // the nth qualifying step IS the nth step, so a monotonic ramp is byte-identical and only the
     // non-monotonic region moves.
-    const clears = (r: RGB) => !guard || contrast(r, guard.surf) >= guard.min;
+    // `seen` (#5792): the see-through status backgrounds the ink is also drawn on, each held to at most the body floor. On
+    // a ramp that runs out (a yellow brand's link) the walk reflects toward the page, where the floor alone let it land.
+    const clears = (r: RGB) => !guard || (contrast(r, guard.surf) >= guard.min && (guard.seen ?? []).every((g) => contrast(r, g) >= Math.min(guard.min, BODY_TEXT_FLOOR)));
     // ---- PERCEPTIBILITY QUALIFIER (#1486) ---------------------------------------------------------
     // `percept` (link states only) tightens "a qualifying step" from "clears the floor" to "clears the
     // floor AND is at least `percept` ΔE (CIEDE2000) from the PREVIOUS qualifying state". `prev` starts
@@ -1252,6 +1281,26 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // The subtle tint SURFACE for a semantic role, resolved once. `foreground.<r>-subtle` paints it and
   // the semantic ink is gated against it (below), so the two must not be able to drift apart.
   const subtleTint = (r: Role): Cand => pStep(palOf(r2p[r]), tintStep);
+  // In a standard dark mode the page's tint is see-through instead (#5792, `QUIET_STATUS_OPACITY`): the solid fill this
+  // mode ships, a brand's override of that fill included, since the token aliases the fill role. `undefined` where the
+  // tint stays the solid step above.
+  const quietFill = (r: Role): Cand | undefined => {
+    if (cfg.family !== 'dark' || cfg.kind !== 'standard' || ovRgb.has(`foreground.${r}-subtle`)) return undefined;
+    const ov = ovRefs[`foreground.${r}`], solid = paletteRole(r, floorRgb, fillFloorMin);
+    return ov ? cand(`${ns}.${ov.palette}.${ov.step}`, ovRgb.get(`foreground.${r}`)!) : solid;
+  };
+  // Every color the page's tint shows as, for the inks that are placed on it: the solid step (or the brand's own), or the
+  // wash over each ground it sits on.
+  const subtleTintShown = (r: Role): RGB[] => {
+    const fill = quietFill(r);
+    if (!fill) return [asGround(`foreground.${r}-subtle`, subtleTint(r).rgb)];
+    const a = emittedAlpha(QUIET_STATUS_OPACITY / 100, theme.colorFormat);
+    const card = asGround('foreground.primary', cfg.fg.primary.rgb);
+    return [pageGroundRgb(), asGround('background.secondary', cfg.bg.secondary.rgb), card, asGround('foreground.raised', card)].map((g) => composite(g, fill.rgb, a));
+  };
+  // The see-through ones alone, for the walked ink states' guard. Empty in every mode whose tints are solid.
+  const quietSeen = SEMANTICS.flatMap((r) => (quietFill(r) ? subtleTintShown(r) : []));
+  const withQuiet = <G extends { surf: RGB; min: number }>(g: G | undefined): (G & { seen?: RGB[] }) | undefined => (g && quietSeen.length ? { ...g, seen: quietSeen } : g);
   /**
    * A CONTEXT to derive content ink against (#892). The page and the inverse band differ in exactly
    * these seven things and in nothing else, which is the claim `buildContent` makes by taking one of
@@ -1267,7 +1316,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // only, owner Q3212.3 B). Only the page context reads the setting; the inverse band always fits on its floor.
     secondary: { rgb: RGB; name: string; label: string };
     dir: number;                      // which way a stronger neutral steps here
-    tint: (r: Role) => Cand;          // the subtle tint a status ink is ALSO gated against
+    tint: (r: Role) => RGB[];         // the subtle tint a status ink is ALSO gated against, every color it shows as
     tintRole: (r: Role) => string;    // that tint's role name, the ink's second contracted pair (#5185)
     mutedStep: number;                // the muted-ink palette step
     page: boolean;                    // the `on-*` pairs exist only on the page — see the call site
@@ -1285,14 +1334,19 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // which erases the bold/muted distinction and drops the icon under 3:1 on `background.tertiary`.
   //
   // THE TINT IS THE ONE THE BRAND SHIPS (#979): a `foreground.<r>-subtle` override is an input, so it is the
-  // second ground here, through `asGround`, exactly as `on-<r>` reads `foreground.<r>`. Under "lowest step that
+  // second ground here, through each ground's `tint`, exactly as `on-<r>` reads `foreground.<r>`. Under "lowest step that
   // clears" the tint decides the value: Prism3 light ships its tints at 050, and its status text is 550 there,
   // not the 600 the derived 100 tint would ask for (#5193 B1).
   const semanticInkOn = (r: Role, min: number, g: Ground, lowest = false): RatedNum => {
-    const tintRgb = asGround(g.tintRole(r), g.tint(r).rgb);
-    return lowest && r !== 'brand'
-      ? lowestClearing(r2p[r], theme.roleAnchorStep[r], g.floor, min, g.dir, [tintRgb])
-      : chromatic(r2p[r], theme.roleAnchorStep[r], g.floor, min, false, [tintRgb]);
+    const tintRgbs = g.tint(r);
+    const pick = lowest && r !== 'brand'
+      ? lowestClearing(r2p[r], theme.roleAnchorStep[r], g.floor, min, g.dir, tintRgbs)
+      : chromatic(r2p[r], theme.roleAnchorStep[r], g.floor, min, false, tintRgbs);
+    // A see-through background (more than one color seen) can lift the ink onto the muted ink's own step, which would make the
+    // two the same color. It then takes the next step that clears (#5792), in every brand: turning the muted inks on
+    // (`statusSubtleInks`) adds them and moves nothing else.
+    return tintRgbs.length > 1 && pick.num === g.mutedStep
+      ? chromatic(r2p[r], pick.num, g.floor, min, false, tintRgbs, [pick.rgb]) : pick;
   };
 
   // Disabled-state contrast (theme-level). BOTH branches gate now: 'full' promises AA text at a
@@ -1502,8 +1556,14 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     put(`foreground.${r}`, f, `Bold ${r} fill — clears ${fillFloorMin}:1 on ${cfg.floorLabel}`, cfg.floorName, fillFloorMin);
   }
   // subtle semantic tint SURFACES (light banner/badge fills) — pair with text.{r}.
-  for (const r of SEMANTICS)
-    putSurf(`foreground.${r}-subtle`, subtleTint(r), `Subtle ${r} tint surface — banners, badges, selected rows`);
+  for (const r of SEMANTICS) {
+    const key = `foreground.${r}-subtle`, fill = quietFill(r);
+    if (!fill) { putSurf(key, subtleTint(r), `Subtle ${r} tint surface — banners, badges, selected rows`); continue; }
+    putSurf(key, fill, `Subtle ${r} tint surface — the solid ${r} fill at opacity.${QUIET_STATUS_OPACITY}, see-through, for banners, badges and selected rows`);
+    Object.assign(roleAt(key), { alpha: QUIET_STATUS_OPACITY / 100, tint: { fill: `foreground.${r}`, opacity: QUIET_STATUS_OPACITY } });
+    // What it looks like on the page, never the opaque fill: this map holds colors as seen.
+    rgbByRole.set(key, subtleTintShown(r)[0]!);
+  }
   // The same five for a banner or badge sitting on a dark hero / inverse band (#892).
   //
   // A PREREQUISITE, NOT A CONVENIENCE, and the reason is the load-bearing half of #892's
@@ -1692,10 +1752,12 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // with neutral, whose candidates carried none). Refused by name rather than hung.
     if (walkable && !Number.isFinite(restNum)) throw new Error(`modes: interactive.${name}.text walks from a rest candidate with no step number (${restCand.path})`);
     const byState: Record<string, Cand> = {};
+    // Only the primary ink is placed on a status background (`INK_SURFACES`).
+    const floorGuard = guardFrom(contrast(restCand.rgb, ground), ground, cfg.secondaryMin);
+    const inkGuard = name === 'primary' ? withQuiet(floorGuard) : floorGuard;
     for (const st of ['default', 'hover', 'pressed'] as const) {
       const stKey = st === 'default' ? 'rest' : st;
-      const c: Cand = (st === 'default' || !walkable) ? restCand
-        : walk(palette, restNum, stateRungs(st), dir, guardFrom(contrast(restCand.rgb, ground), ground, cfg.secondaryMin));
+      const c: Cand = (st === 'default' || !walkable) ? restCand : walk(palette, restNum, stateRungs(st), dir, inkGuard);
       put(`interactive.${name}.text.${stKey}`, rated(c, ground),
         `${name} interactive ink — ${stKey} (outline / text appearance)`, against, cfg.secondaryMin);
       // #1471 — the GLYPH ink, minted as its own role rather than borrowed from `text.*`. Its VALUE is the
@@ -1817,9 +1879,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // value in every example brand and mode today (measured), so no ink moves.
   const INK_SURFACES = [
     'background.primary', 'foreground.raised', 'foreground.primary',
-    ...SEMANTICS.map((r) => `foreground.${r}-subtle`),
   ];
-  const inkSurfaceRgbs = (): RGB[] => INK_SURFACES.map((k) => asGround(k, rgbByRole.get(k)!));
+  const inkSurfaceRgbs = (): RGB[] => [...INK_SURFACES.map((k) => asGround(k, rgbByRole.get(k)!)), ...SEMANTICS.flatMap(subtleTintShown)];
   const inkSurfaceMin = (min: number): number => Math.min(min, BODY_TEXT_FLOOR);
 
   // primary — the action palette, contrast-verified.
@@ -2439,8 +2500,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // light and hc-light (ref-legacy: 3.85 in both) — because a fixed step cannot respond to a raised bar.
     // Reading `tertiaryMin` makes HC escalate it to 4.5 like every other gated ink.
     //
-    // NOT enforced here: that muted stays a distinct step from bold. Nothing prevents a flat ramp
-    // from floating both onto the same rung; test.ts asserts the separation corpus-wide instead, so
+    // Enforced only over a see-through background (`semanticInkOn`, #5792), where the two did collide. Elsewhere nothing
+    // prevents a flat ramp from floating both onto the same rung; test.ts asserts the separation corpus-wide instead, so
     // a collision surfaces as a failure rather than needing speculative machinery now (cf. the L-01
     // distinctness note on interactive states above, which needed the mechanism because it HAD
     // collided).
@@ -2499,7 +2560,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       : chromatic(linkPal, linkAnchor, g.floor, p.semanticMin);
     // Guarded (#557) at the profile's OWN semanticMin — so `icon.link.*` under iconContrast '3:1'
     // is verified at 3, and `text.link.*` at the text bar, each against the floor `put` uses.
-    const linkGuard = guardFrom(contrast(linkBase.rgb, g.floor), g.floor, p.semanticMin);
+    const linkFloor = guardFrom(contrast(linkBase.rgb, g.floor), g.floor, p.semanticMin);
+    const linkGuard = g.page ? withQuiet(linkFloor) : linkFloor;
     // The engaged link states walk the action ramp by PERCEPTUAL interval, not a fixed rung count
     // (#1486): each is the Nth step that clears the floor AND is ≥ `LINK_STATE_DE` from the one before.
     // Depth order default → hover → pressed → visited: hover (1st) and pressed (2nd) are the even
@@ -2570,8 +2632,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Both passes run for every brand. The second used to be gated by the `inverse` lever; #895 removed
   // it, so the inverse content set is now as unconditional as the page one.
   // `pageSecondary` (the ground `text.secondary` is fitted on) is defined above `field.placeholder`, which shares it.
-  const pageGround: Ground = { base: baseRgb, baseName: 'background.primary', floor: floorRgb, floorName: cfg.floorName, floorLabel: cfg.floorLabel, secondary: pageSecondary, dir, tint: subtleTint, tintRole: (r) => `foreground.${r}-subtle`, mutedStep, page: true };
-  const inverseGround: Ground = { base: invRgb, baseName: 'inverse.background.primary', floor: invFloorRgb, floorName: 'inverse.background.secondary', floorLabel: 'inverse.background.secondary', secondary: { rgb: invFloorRgb, name: 'inverse.background.secondary', label: 'inverse.background.secondary' }, dir: -dir, tint: subtleTintInverse, tintRole: (r) => `inverse.foreground.${r}-subtle`, mutedStep: 1000 - mutedStep, page: false };
+  const pageGround: Ground = { base: baseRgb, baseName: 'background.primary', floor: floorRgb, floorName: cfg.floorName, floorLabel: cfg.floorLabel, secondary: pageSecondary, dir, tint: subtleTintShown, tintRole: (r) => `foreground.${r}-subtle`, mutedStep, page: true };
+  const inverseGround: Ground = { base: invRgb, baseName: 'inverse.background.primary', floor: invFloorRgb, floorName: 'inverse.background.secondary', floorLabel: 'inverse.background.secondary', secondary: { rgb: invFloorRgb, name: 'inverse.background.secondary', label: 'inverse.background.secondary' }, dir: -dir, tint: (r) => [asGround(`inverse.foreground.${r}-subtle`, subtleTintInverse(r).rgb)], tintRole: (r) => `inverse.foreground.${r}-subtle`, mutedStep: 1000 - mutedStep, page: false };
 
   for (const s of buildContent(textProfile, pageGround)) { put(`text.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`text.${s.key}`).alsoAgainst = s.also; }
   for (const s of buildContent(iconProfile, pageGround)) { put(`icon.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`icon.${s.key}`).alsoAgainst = s.also; }
@@ -2918,12 +2980,16 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const key = `glass.${name}`;
     let path: string, rgb: RGB, from: string;
     if (g.role) {
-      const src = roles[g.role];
+      const named = roles[g.role];
+      // A see-through status background (#5792) has no step to take an alpha of, so the glass keeps the solid tint step.
+      const quiet = named?.tint && SEMANTICS.find((x) => g.role === `foreground.${x}-subtle`);
+      const solid = quiet ? subtleTint(quiet) : undefined;
+      const src: { path: string; alpha?: number } | undefined = solid ? { path: solid.path } : named;
       if (!src) throw new Error(`glassRoles.${name}.role: '${g.role}' is not a color role in ${mode}`);
       const rest = src.path.slice(ns.length + 1);
       if (!src.path.startsWith(`${ns}.`) || src.alpha !== undefined || /-alpha(?:\.|$)/.test(rest) || rest === 'transparent')
         throw new Error(`glassRoles.${name}.role: '${g.role}' resolves to '${src.path}' in ${mode}, not an opaque palette color, so it has no alpha step to take`);
-      path = src.path; rgb = rgbByRole.get(g.role)!; from = `${g.role}'s color`;
+      path = src.path; rgb = solid?.rgb ?? rgbByRole.get(g.role)!; from = `${g.role}'s color`;
     } else {
       const [pal = '', step] = g.palette!.split('.');
       if (pal === 'white' || pal === 'black') {
@@ -3078,7 +3144,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     if (!r.alsoAgainst) continue;
     const me = rgbByRole.get(rolePath), partner = rgbByRole.get(r.alsoAgainst.against);
     if (!me || !partner) throw new Error(`${mode}: '${rolePath}' names alsoAgainst '${r.alsoAgainst.against}', which is not a role in this mode`);
-    const ratio = contrast(me, partner);
+    const ratio = contrastOnSurface(me, roles, r.alsoAgainst.against, theme.colorFormat);
     if (ratio < r.alsoAgainst.min) warnings.push({ role: rolePath, ratio, min: r.alsoAgainst.min, against: r.alsoAgainst.against });
   }
 
