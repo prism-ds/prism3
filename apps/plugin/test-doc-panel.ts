@@ -390,7 +390,9 @@ const mk = (type: string, name: string, children: N[] = [], extra: Record<string
       if (strictHeight && self.layoutSizingVertical === 'FIXED') return self._h as number;
       const pad = Number(self.paddingTop ?? 0) + Number(self.paddingBottom ?? 0);
       const gap = Number(self.itemSpacing ?? 0);
-      return pad + (self.layoutMode === 'VERTICAL' ? kids.reduce((a, c) => a + (c.height ?? 0), 0) + gap * (kids.length - 1) : Math.max(...kids.map((c) => c.height ?? 0)));
+      const hug = pad + (self.layoutMode === 'VERTICAL' ? kids.reduce((a, c) => a + (c.height ?? 0), 0) + gap * (kids.length - 1) : Math.max(...kids.map((c) => c.height ?? 0)));
+      // A hugging frame never goes under its `minHeight` (#1758), as Figma lays one out.
+      return Math.max(hug, typeof self.minHeight === 'number' ? self.minHeight : 0);
     },
     /** THE HOST'S OWN LAYOUT (#2916): a child of an auto-layout frame sits after the shown children before it, centered
      *  across when the frame centers, and any other node at its x and y. Written here, never read off the panel. */
@@ -748,7 +750,7 @@ const copyLayer = (src: Record<string, unknown>): N => {
   const bound = (src.boundVariables ?? {}) as Record<string, { value?: unknown } | undefined>;
   // A projection's plan names its variable (`bound`, #3774): the default brand's px, typed in `BRAND_PX`.
   const named = (src.bound ?? {}) as Record<string, unknown>;
-  for (const k of ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom', 'itemSpacing']) {
+  for (const k of ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom', 'itemSpacing', 'minHeight']) {
     const token = typeof named[k] === 'string' ? named[k] as string : '';
     const v = typeof bound[k]?.value === 'number' ? bound[k]!.value : token in BRAND_PX ? BRAND_PX[token] : src[k];
     if (typeof v === 'number') n[k] = v;
@@ -767,9 +769,9 @@ const copyLayer = (src: Record<string, unknown>): N => {
  *  hiding the layers that follow it. */
 const instanceOf = (sp: N, member: N): void => {
   for (const c of member.children) sp.appendChild!(copyLayer(c as never));
-  // The root's own padding and spacing, as the instance mirrors its main's (#2830's redlines read them).
+  // The root's own padding, spacing and height floor, as the instance mirrors its main's (#2830's redlines read them).
   const own = copyLayer({ ...(member as unknown as Record<string, unknown>), children: [] });
-  for (const k of ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom']) if (typeof own[k] === 'number') sp[k] = own[k];
+  for (const k of ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom', 'minHeight']) if (typeof own[k] === 'number') sp[k] = own[k];
   // #4070: a live specimen's own root reads its member's look, never set on it.
   const inh = sp._inh as Record<string, unknown> | undefined;
   if (inh) for (const f of SPECIMEN_TRACKED) if (member[f] !== undefined) inh[f] = member[f];
@@ -3320,7 +3322,7 @@ section('code/… — a code span is written without its backticks and drawn in 
   const SHAPES: [string, RegExp][] = [
     ['tag', /<\/?[a-z][a-z0-9]*(?:\s[^<>]*)?>/g], ['aria', /\baria-[a-z]+/g], ['attr', /\b[a-z][\w-]*="[^"]*"/g],
     ['selector', /\b[a-z]+\[[^\]]+\]/g], ['pseudo', /::?(?:focus-visible|focus|before)\b/g],
-    ['prop', /\b(?:htmlFor|onChange|onChangeEnd|readOnly|maxRows|autoComplete|brandName|renderInput|isInactive|buttonIcons|forwardRef|submitOnEnter|showStateLabel)\b/g],
+    ['prop', /\b(?:htmlFor|onChange|onChangeEnd|readOnly|maxRows|autoComplete|brandName|renderInput|isInactive|buttonIcons|forwardRef|submitOnEnter)\b/g],
   ];
   // Left plain on purpose: the Markdown page escapes a `|` inside a code span (`mdEscape`, for table cells), which a
   // list item would print as a backslash.
@@ -3420,8 +3422,8 @@ section('specs/plan — the spec panel\'s content, from the spec model');
   const reds = b0.sections.find((x) => x.id === 'spacing')!.blocks.flatMap((b) => (b.type === 'Redline' ? [b] : []));
   const med = (leading: boolean) => reds.find((r) => r.where.size === 'medium' && r.where.leading === String(leading));
   const lab = (r: typeof reds[number] | undefined, prop: string) => r?.marks.find((m) => m.prop === prop && !m.path.length)?.label;
-  ok(lab(med(false), 'paddingLeft') === 'space/200' && lab(med(true), 'paddingLeft') === 'space/150' && lab(med(false), 'height') === 'size/md/height',
-    `specs/plan redlines: medium pads space/200, space/150 on the icon side, at size/md/height (${lab(med(false), 'paddingLeft')}, ${lab(med(true), 'paddingLeft')}, ${lab(med(false), 'height')})`);
+  ok(lab(med(false), 'paddingLeft') === 'space/200' && lab(med(true), 'paddingLeft') === 'space/150' && lab(med(false), 'minHeight') === 'min height size/md/height' && lab(med(false), 'height') === undefined,
+    `specs/plan redlines: medium pads space/200, space/150 on the icon side, at a minimum of size/md/height and no set height (${lab(med(false), 'paddingLeft')}, ${lab(med(true), 'paddingLeft')}, ${lab(med(false), 'minHeight')}, ${lab(med(false), 'height')})`);
   ok(lab(med(false), 'minWidth') === 'min width 104 · derived' && reds.length === 6 && med(false)?.where.state === 'rest' && med(false)?.where.appearance === 'filled',
     `specs/plan members: each size at rest in the default appearance, without and with a leading visual (${reds.length} specimens; "${lab(med(false), 'minWidth')}")`);
   const tables = b0.sections.find((x) => x.id === 'color')!.blocks.flatMap((b) => (b.type === 'Colors' ? [b] : []));
@@ -3449,6 +3451,46 @@ section('specs/plan — the spec panel\'s content, from the spec model');
   ok(tfReds.length === 3 && ctl.some((m) => m.path.join('/') === 'control' && m.prop === 'paddingLeft' && m.label === 'space/200') && ctl.some((m) => m.prop === 'buildWidth' && m.label === 'build width 320 · literal')
     && ctl.some((m) => m.path.join('/') === 'control' && m.prop === 'minWidth' && m.label === 'min width 120 · literal'),
     `specs/plan text field: one specimen per size; the control pads space/200; 320 build width and 120 floor are literals (${ctl.map((m) => `${m.path.join('/') || 'root'}.${m.prop}=${m.label}`).join(', ')})`);
+}
+
+section('specs/min height — every def that binds a minimum height shows it, labeled as one (#1758, owner decision 2026-12-21)');
+{
+  // THE ORACLE, typed from the defs: each size's minimum on each part the panel draws (`mark`), or lists under the
+  // specimen (`row`). `—` is a set with no size axis.
+  const HEIGHTS = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
+  const SHARED = { small: 'size/md/min-height', medium: 'size/md/min-height', large: 'size/lg/height' };
+  const CELL = { small: 'type/body/xs/line-box', medium: 'type/body/sm/line-box', large: 'type/body/md/line-box' };
+  const marks = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} mark ${part}: min height ${v}`);
+  const rows = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} row ${part}: min height ${v}`);
+  const WANT: Record<string, string[]> = {
+    button: marks('root', HEIGHTS), 'button-destructive': marks('root', HEIGHTS), 'button-neutral': marks('root', HEIGHTS), 'toggle-button': marks('root', HEIGHTS),
+    'checkbox-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)], 'radio-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)],
+    'switch-row': marks('root', { small: HEIGHTS.small, medium: HEIGHTS.medium }),
+    select: marks('control', SHARED), accordion: marks('header', SHARED),
+    toast: [...marks('root', { '—': 'size/md/height' }), ...rows('Glyph cell', { '—': 'type/body/sm/line-box' })],
+    'nav-item': marks('root', { '—': 'size/md/min-height' }),
+    'menu-item': [...marks('root', { '—': 'size/md/min-height' }), ...rows('Trail cell', { '—': 'icon/size/sm' })],
+    'field-message': marks('root', { '—': 'icon/size/xs' }),
+    progress: rows('Header', { medium: 'icon/size/md' }),
+  };
+  const binds = (n: Record<string, unknown>): boolean => typeof (n.bound as Record<string, unknown> | undefined)?.minHeight === 'string' || ((n.children ?? []) as Record<string, unknown>[]).some(binds);
+  for (const d of componentDefs.filter((x) => x.figmaProperties)) {
+    // Which defs bind one is read off the plan the executor builds, so a def that starts to bind one owes a line above.
+    const bound = figmaAnatomySet(d, { swapTarget: SWAP_TARGET }).some((pl) => binds(pl.root as never));
+    if (!bound && !WANT[d.id]) continue;
+    const got = new Set<string>();
+    let size = '—';
+    for (const b of planSpecDef(d).sections.find((x) => x.id === 'spacing')!.blocks) {
+      if (b.type === 'Redline') {
+        size = b.where.size ?? '—';
+        for (const m of b.marks) if (m.prop === 'minHeight') got.add(`${size} mark ${m.path.join('/') || 'root'}: ${m.label}`);
+      } else if (b.type === 'Field') for (const t of b.text.split(' · ')) if (t.startsWith('min height')) got.add(`${size} row ${b.label}: ${t}`);
+    }
+    const want = WANT[d.id] ?? [];
+    const missing = want.filter((w) => !got.has(w)), extra = [...got].filter((g) => !want.includes(g));
+    ok(bound && want.length > 0 && !missing.length && !extra.length,
+      `specs/min height ${d.id}: ${want.length} minimum height(s), each labeled "min height" and its variable${missing.length ? `; missing ${missing.join(', ')}` : ''}${extra.length ? `; not expected ${extra.join(', ')}` : ''}${bound ? '' : '; the plan binds none'}`);
+  }
 }
 
 section('specs/no wrap — every string a color table writes fits its column, in every set (Q2830.8 A)');
@@ -3524,6 +3566,15 @@ const specPage = async (name: string) => {
   const lbl = (prop: string) => reds.filter((g) => g.name === `redline ${prop}`).map((g) => texts(g)[0]);
   ok(reds.length > 0 && !!first && lbl('paddingLeft').includes(`space/200 · ${first.paddingLeft}`) && lbl('paddingLeft').includes(`space/150 · ${Number(walk(sp!).filter((c) => c.name === 'specimen')[1]?.paddingLeft)}`),
     `specs/draw labels: variable · px, the px the specimen holds (${lbl('paddingLeft').slice(0, 3).join('; ')})`);
+  // The minimum is drawn from the part's top edge at its own length, not the part's: this host's minimums are under the
+  // heights its members take, so a line as long as the part fails here. The page holds Button's set alone: three sizes, two slot cases.
+  const mins = reds.filter((g) => g.name === 'redline minHeight').map((g) => {
+    const line = g.children[0], at = line.absoluteBoundingBox!;
+    return { text: texts(g)[0], long: at.height, on: specs.find((s) => Math.abs(s.absoluteBoundingBox!.y - at.y) < 1) };
+  });
+  const minOff = mins.filter((m) => !m.on || !(Number(m.on.minHeight) > 0) || m.long !== m.on.minHeight || !(m.long < m.on.height!) || !['sm', 'md', 'lg'].some((k) => m.text === `min height size/${k}/height · ${m.on!.minHeight}`));
+  ok(mins.length === 6 && !minOff.length,
+    `specs/draw min height: 6 specimens carry a minimum height, labeled as one and as long as the minimum (${mins.length} drawn; ${(minOff.length ? minOff : mins).slice(0, 3).map((m) => `"${m.text}", line ${m.long}, minimum ${m.on?.minHeight}, part ${m.on?.height}`).join('; ')})`);
   const magenta = reds.flatMap((g) => g.children).every((c) => JSON.stringify(c.fills).includes('"r":0.847'));
   ok(magenta && reds.every((g) => g.layoutPositioning === 'ABSOLUTE'), 'specs/draw magenta: every redline line and label is the fixed spec magenta, over the panel and outside its layout');
   const swatches = sp ? walk(sp).filter((c) => c.name === 'swatch') : [];

@@ -54,8 +54,10 @@ export const tabs: ComponentDef = {
 
   tokens: {
     'gap': 'space.0',
-    'fill': 'color.border.primary',
+    'border': 'color.border.primary',
     'baseline-height': 'border-width.hairline',
+    // The baseline's other three sides (#5564): the line is its bottom stroke only, at `baseline-height`.
+    'baseline-none': 'border-width.none',
   },
 
   anatomy: {
@@ -99,8 +101,11 @@ export const tabs: ComponentDef = {
       baseline: {
         kind: 'box',
         role: 'presentation',
-        paintSlots: ['fill'],
+        // A LINE IS A STROKE (#5564 T1): a 1px stroke on the bottom side of a 1px box, drawn inside, so the border role
+        // sits in a stroke slot. The box stays its own node, first in the list, so the tabs' bars paint over it (#3344).
+        paintSlots: ['border'],
         height: 'baseline-height',
+        strokeEdges: { top: 'baseline-none', right: 'baseline-none', bottom: 'baseline-height', left: 'baseline-none' },
         // PINNED ACROSS THE FOOT, NOT STRETCHED (#2928): a stretch under the hugging list turned its width FIXED at the
         // three default tabs, so a fourth tab added in the slot ran past the baseline. Out of the flow and constrained
         // `STRETCH`, the baseline follows the list's width at either alignment.
@@ -242,6 +247,7 @@ export const tabs: ComponentDef = {
     contested: [],
     unverified: [],
     evolution: [
+      '2026-12 (#5564, owner decision T1): the baseline is drawn as a 1px stroke on the bottom side of its box, inside, where it was a filled box. Same role, same thickness, same place.',
       '2026-10-10 (#2518): owner decision Q222 A, a centered alignment beside start. Centered tabs hug their labels and sit centered in a bar that spans its placement; the baseline spans the full width. The Figma member is built 480 wide (DRAFT).',
       '2026-10-09 (#2416): owner decisions Q177 (Tab nested in Tabs, the radio-group pattern for a variable child count; line tabs only; its own page), Q178 (primary label and 2px primary bar on the 1px border.primary baseline; no hover wash) and Q179 A (names, sizes, the count badge, six tabs at most with three shown, automatic activation, vertical and overflow code-only).',
     ],

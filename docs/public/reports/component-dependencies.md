@@ -262,7 +262,7 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | steps | step2 | nest | step-item | nest-fixed | status=current, orientation=horizontal, size=medium | orientation, size | — |
 | steps | step3 | nest | step-item | nest-fixed | status=upcoming, orientation=horizontal, size=medium | orientation, size | — |
 | switch-control | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
-| switch-row | control | nest | switch-control | nest-exposed | selection=off, state=rest, status=default | size, status | selection, state, showStateLabel |
+| switch-row | control | nest | switch-control | nest-exposed | selection=off, state=rest, status=default | size, status | selection, state |
 | tab-item | count | nest | badge | nest-fixed | type=count, style=contained, size=medium, emphasis=bold, tone=neutral | — | — |
 | tab-item | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
 | tabs | tab1 | nest | tab-item | nest-fixed | selection=selected, size=medium, state=rest | size | — |
