@@ -915,12 +915,24 @@
       "_accordion-indicator",
       "counter"
     ],
-    "progress-arc-determinate-medium": [],
-    "progress-arc-determinate-small": [],
-    "progress-arc-indeterminate-medium": [],
-    "progress-arc-indeterminate-small": [],
-    "progress-ring-medium": [],
-    "progress-ring-small": [],
+    "progress-arc-determinate-medium": [
+      "progress"
+    ],
+    "progress-arc-determinate-small": [
+      "progress"
+    ],
+    "progress-arc-indeterminate-medium": [
+      "progress"
+    ],
+    "progress-arc-indeterminate-small": [
+      "progress"
+    ],
+    "progress-ring-medium": [
+      "progress"
+    ],
+    "progress-ring-small": [
+      "progress"
+    ],
     "progress-stop": [
       "progress"
     ],

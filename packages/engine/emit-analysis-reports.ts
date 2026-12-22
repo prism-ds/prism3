@@ -553,6 +553,7 @@ export const iconUsage = () => {
   const ownGlyphs = new Set(Object.keys(COMPONENT_GLYPHS));
   type Use = { part: string; glyph: string; source: 'icon set' | 'component-owned' | 'any (prop)'; how: 'drawn' | 'swap default' | 'nested'; when?: Record<string, readonly string[]> };
   const components: Record<string, { glyphs: Use[]; iconSlots: string[] }> = {};
+  const drawnBy: Record<string, string[]> = {};
   for (const def of defs) {
     const glyphs: Use[] = [];
     const iconSlots: string[] = [];
@@ -565,6 +566,7 @@ export const iconUsage = () => {
         const source = templated ? 'any (prop)' : named.every((g) => iconSet.has(g)) ? 'icon set' : named.every((g) => ownGlyphs.has(g)) ? 'component-owned' : undefined;
         if (!source) throw new Error(`analysis reports: ${def.id}.${part} draws "${p.glyph}", which is neither in the icon set nor a component-owned glyph`);
         glyphs.push({ part, glyph: p.glyph, source, how: 'drawn', ...when });
+        for (const g of named) (drawnBy[g] ??= []).push(def.id);
       }
       // A slot that keeps its content's own paint hosts a provider logo, not an icon (#2343 PR 4): it is no icon slot, and
       // its default is a mark, which the mark set reports, not this one.
@@ -579,9 +581,10 @@ export const iconUsage = () => {
   }
   const glyphNames = uniqSorted([...iconSet, ...ownGlyphs]);
   // An icon's users are the slot manifest's `usedBy` (`icon-slots.ts`), so this report and `icon-slots.json` can't disagree
-  // (#5179). A component-owned glyph is not in the manifest, so its users are read from the rows above.
+  // (#5179). A component-owned glyph is not in the manifest, so its users are read from the
+  // expanded names above (#5694): a row keeps the name as the def writes it, template and all.
   const manifest = iconSlotManifest(defs).icons;
-  const byGlyph = Object.fromEntries(glyphNames.map((g) => [g, manifest[g]?.usedBy ?? uniqSorted(Object.entries(components).filter(([, c]) => c.glyphs.some((u) => u.glyph === g)).map(([id]) => id))]));
+  const byGlyph = Object.fromEntries(glyphNames.map((g) => [g, manifest[g]?.usedBy ?? uniqSorted(drawnBy[g] ?? [])]));
   return {
     iconSetSize: iconSet.size,
     components,
