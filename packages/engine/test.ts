@@ -40039,6 +40039,32 @@ arm: {
   }
 }
 
+// #5179 — the icon-usage report counts an icon a component sets on one it nests (`overrides.swaps`). EXPECTED SIDE: typed
+// from the defs, never read from the report or from `icon-slots.ts`. The rows and the inverse are built apart (the inverse
+// is the manifest's `usedBy`), so each has its own arm.
+{
+  const { iconUsage } = await import('./emit-analysis-reports');
+  const usage = iconUsage();
+  const NESTED = ['banner.close: close', 'breadcrumb-item.overflow: more-horizontal', 'counter.decrement: minus', 'counter.increment: plus',
+    'dialog.close: close', 'popover.close: close', 'toast.close: close'];
+  const rows = Object.entries(usage.components).flatMap(([id, c]) => c.glyphs.filter((u) => u.how === 'nested').map((u) => `${id}.${u.part}: ${u.glyph}`)).sort();
+  const lost = NESTED.filter((r) => !rows.includes(r)), added = rows.filter((r) => !NESTED.includes(r));
+  ok(!lost.length && !added.length && rows.length === NESTED.length,
+    `#5179: icon usage lists exactly the seven icons set on a nested component (missing: ${lost.join(', ') || 'none'}; extra: ${added.join(', ') || 'none'})`);
+  const USED: Record<string, string[]> = {
+    close: ['banner', 'dialog', 'popover', 'tag', 'toast'],
+    minus: ['_accordion-indicator', 'checkbox-control', 'counter'],
+    plus: ['_accordion-indicator', 'counter'],
+    'more-horizontal': ['breadcrumb-item', 'pagination-item'],
+    'status-info-solid': ['banner'],
+  };
+  for (const [g, want] of Object.entries(USED))
+    ok(JSON.stringify(usage.glyphs[g]) === JSON.stringify(want), `#5179: icon usage says ${g} is used by ${want.join(', ')} (got ${usage.glyphs[g]?.join(', ') || 'none'})`);
+  const wrongUnused = Object.keys(USED).filter((g) => usage.notDrawnByAnyComponent.includes(g));
+  ok(!wrongUnused.length && usage.notDrawnByAnyComponent.includes('edit'),
+    `#5179: icon usage lists edit as named by no component, and none of the icons above (wrongly listed: ${wrongUnused.join(', ') || 'none'})`);
+}
+
 // #4229 — `keysNotDrawn` probes every shared key of a def in ONE projection, not one projection per key. That is the
 // per-key answer only while no projection rule compares two keys' refs, so the two paths are compared here, over every
 // def whose answer is not empty and small enough to probe per key in a test, and over `banner`, whose projection reads
