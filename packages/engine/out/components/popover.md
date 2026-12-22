@@ -45,8 +45,6 @@ Use a Popover for content the user asks for that belongs next to the control tha
 - Open it from a button, on a press
 - Keep it short: a few lines, a few controls
 - Give it a title, or a label when it has none
-- Leave focus on the trigger when it only shows information
-- Return focus to the trigger when Escape closes it
 - Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.
 
 ### Don't
@@ -99,6 +97,9 @@ Titles are short and in sentence case. Body text says what the user needs and no
   - a dialog used for a few lines of detail
 
 ## Building it in code
+
+- Leave focus on the trigger when it only shows information
+- Return focus to the trigger when Escape closes it
 
 ### Props
 

@@ -312,9 +312,11 @@ export const popover: ComponentDef = {
       'Open it from a button, on a press',
       'Keep it short: a few lines, a few controls',
       'Give it a title, or a label when it has none',
+      'Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.',
+    ],
+    implementation: [
       'Leave focus on the trigger when it only shows information',
       'Return focus to the trigger when Escape closes it',
-      'Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.',
     ],
     dont: [
       'Open a popover on hover. Use a tooltip for a hint.',

@@ -308,7 +308,6 @@ export const codeInputCell: ComponentDef = {
 
   notes: {
     contested: [
-      FOCUS_EDGE_DEFAULT_NOTE,
       'The state names: the approved cell states say active and active filled; the closed state vocabulary has no `active`, so the cell spells them focus-visible and focus-visible-filled, Text field\'s names for the same ring and caret. Renaming them is a schema change held for the owner.',
       'The character weight: no guaranteed type role is above 18px, so the medium, large and x-large characters take the title steps in the brand\'s bold title weight (strong on most brands), and the small one Text field\'s body step in the default weight. A brand\'s own title ladder sets the exact size.',
     ],
@@ -316,6 +315,8 @@ export const codeInputCell: ComponentDef = {
       'The character\'s centering in Figma: the styled character centers its line box, so a brand font whose descender is deeper than the room above its figures sets the figure slightly high. Code trims to the cap height and centers the figure itself.',
     ],
     evolution: [
+      // Moved from `contested` (#4390): decided, so it is evolution.
+      FOCUS_EDGE_DEFAULT_NOTE,
       '2026-10-15 (#2428): owner decision Q329 A, the cell as a part in the code input\'s native items slot, its character edited on the cell; Q330 A, the four sizes.',
       '2026-10-17 (#2789): the character is trimmed to its cap height and baseline, so the cell centers the figure (owner QA 2026-10-16: the digit sat too high at medium and large; option A of the owner question on #2789).',
       '2026-10-22 (#2789): owner QA Q534, the character carries its size\'s text style in Figma, so it follows the brand\'s type. Figma keeps vertical trim inside the style, so the Figma character is no longer trimmed; code still trims.',
@@ -362,7 +363,7 @@ export const codeInput: ComponentDef = {
   category: 'form',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['code-input'],
-  summary: 'Field for a one-time code: one input, shown as a row of cells, one per character.',
+  summary: 'Field for a one-time code: one input, shown as a row of cells, one per character. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
   description:
     'A field for a short one-time code sent by text message, email or an authenticator app: four to eight characters. It shows the code as a row of cells, so the user sees how long the code is and how far they have got. Underneath is one input holding one string, so pasting the code or filling it from the message fills every cell. A label names it and a message under it says how many characters to enter and where the code was sent. Not for a code of unknown length or one inside a longer form (TextField with one-time-code autocomplete), and not for a password or a PIN the user keeps (PasswordField).',
 

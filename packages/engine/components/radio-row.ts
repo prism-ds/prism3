@@ -319,7 +319,7 @@ export const radioRow: ComponentDef = {
       // keeps the control and label TOP-aligned inside it, so a wrapping label holds the disc on its first line.
       // Draws nothing. Fills the row's width so the label has a bounded width to wrap in.
       content: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         gap: 'size.{size}.gap',
@@ -376,7 +376,7 @@ export const radioRow: ComponentDef = {
       // cell grows to it. FILLS the row's width beside the hugging cell, so both texts have a bounded width to wrap
       // in. Draws nothing.
       textStack: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         paddingTop: 'size.{size}.label-inset',

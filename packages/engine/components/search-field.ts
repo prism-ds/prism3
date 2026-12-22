@@ -72,6 +72,12 @@ const built: ComponentDef = makeTextField({
   codeOnly: [
     {
       class: 'responsive-layout',
+      disposition: 'lowered',
+      description:
+        'the HEIGHT — in code the input box\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed.',
+    },
+    {
+      class: 'responsive-layout',
       disposition: 'unsupported',
       description:
         'the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field\'s input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input\'s font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4).',
@@ -216,9 +222,6 @@ const built: ComponentDef = makeTextField({
 
   notes: {
     contested: [
-      FOCUS_EDGE_STATUS_NOTE,
-      FOCUS_EDGE_DEFAULT_NOTE,
-      'Its own style lever (owner decision Q514 taking Q?1 A), rather than a `style` variant on the set (B: 168 members, and style as a code coordinate, which #2721 kept out of every field) or both (C).',
       'The clear button is TextField\'s trailing glyph built hidden (Q?3 A), rather than an engine piece that ties a part\'s visibility to state (B) or a switch on by default that shows a clear button on an empty field (C, Prism 2).',
       'Four statuses kept (Q?6 A), rather than Prism 2\'s set with no status axis (B), so the field stays one factory call.',
     ],
@@ -226,6 +229,10 @@ const built: ComponentDef = makeTextField({
       'The leading glyph is built shown and starts at `search`, the clear glyph hidden at `clear` (`swapDefault`). That a live host keeps the swap defaults when a designer swaps a placed field\'s variant is the standing nesting caveat.',
     ],
     evolution: [
+      // Moved from `contested` (#4390): decided, so it is evolution.
+      FOCUS_EDGE_STATUS_NOTE,
+      FOCUS_EDGE_DEFAULT_NOTE,
+      'Its own style lever (owner decision Q514 taking Q?1 A), rather than a `style` variant on the set (B: 168 members, and style as a code coordinate, which #2721 kept out of every field) or both (C).',
       'Phase 2 (owner decision Q514 taking Q?7 A): suggestions as the user types, on the planned generic combobox (#2899).',
     ],
   },

@@ -53,6 +53,7 @@ import { parseDesignMd } from './design-md';
 import { brandTheme, weightAvailability } from './theme';
 import { componentDefs } from './components/index';
 import { ICON_NAMES } from './icon-glyphs';
+import { iconSlotManifest } from './icon-slots';
 import { COMPONENT_GLYPHS } from './component-glyphs';
 // The file list lives in `regen.ts`, which compares exactly these; `buildReports` refuses to write any other set.
 import { REPORT_ARTIFACTS, REPORTS_DIR } from './regen';
@@ -546,10 +547,11 @@ const renderPropsVocabulary = (v: ReturnType<typeof propsVocabulary>) => {
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════
 // 4. ICON USAGE
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════
-const iconUsage = () => {
+/** Exported so `test.ts` reads the rows from the builder (#5179). */
+export const iconUsage = () => {
   const iconSet = new Set<string>(ICON_NAMES);
   const ownGlyphs = new Set(Object.keys(COMPONENT_GLYPHS));
-  type Use = { part: string; glyph: string; source: 'icon set' | 'component-owned' | 'any (prop)'; how: 'drawn' | 'swap default'; when?: Record<string, readonly string[]> };
+  type Use = { part: string; glyph: string; source: 'icon set' | 'component-owned' | 'any (prop)'; how: 'drawn' | 'swap default' | 'nested'; when?: Record<string, readonly string[]> };
   const components: Record<string, { glyphs: Use[]; iconSlots: string[] }> = {};
   for (const def of defs) {
     const glyphs: Use[] = [];
@@ -570,11 +572,16 @@ const iconUsage = () => {
         iconSlots.push(part);
         if (p.swapDefault) glyphs.push({ part, glyph: p.swapDefault, source: 'icon set', how: 'swap default', ...when });
       }
+      // #5179: an icon the def sets on a component it nests, such as the close button's `close`.
+      for (const glyph of Object.values(p.overrides?.swaps ?? {})) glyphs.push({ part, glyph, source: 'icon set', how: 'nested', ...when });
     }
     if (glyphs.length || iconSlots.length) components[def.id] = { glyphs, iconSlots };
   }
   const glyphNames = uniqSorted([...iconSet, ...ownGlyphs]);
-  const byGlyph = Object.fromEntries(glyphNames.map((g) => [g, uniqSorted(Object.entries(components).filter(([, c]) => c.glyphs.some((u) => u.glyph === g)).map(([id]) => id))]));
+  // An icon's users are the slot manifest's `usedBy` (`icon-slots.ts`), so this report and `icon-slots.json` can't disagree
+  // (#5179). A component-owned glyph is not in the manifest, so its users are read from the rows above.
+  const manifest = iconSlotManifest(defs).icons;
+  const byGlyph = Object.fromEntries(glyphNames.map((g) => [g, manifest[g]?.usedBy ?? uniqSorted(Object.entries(components).filter(([, c]) => c.glyphs.some((u) => u.glyph === g)).map(([id]) => id))]));
   return {
     iconSetSize: iconSet.size,
     components,
@@ -715,11 +722,11 @@ const renderComparison = (c: ReturnType<typeof comparison>) => {
 const renderIcons = (i: ReturnType<typeof iconUsage>) => {
   const data = {
     $schema: 'prism3-report/icon-usage/1', generated: true, sources: [...SOURCES.slice(0, 2), 'packages/engine/icon-glyphs.ts', 'packages/engine/component-glyphs.ts'],
-    note: 'components.<id>.glyphs: each part that draws a fixed glyph (how: drawn) or starts its icon slot at one (how: swap default); source is the icon set, a component-owned glyph, or any glyph chosen through a prop. iconSlots: parts that take any icon. glyphs: the inverse, per glyph. notDrawnByAnyComponent: icon-set glyphs no definition names; each one is still reachable through Icon and every icon slot.',
+    note: 'components.<id>.glyphs: each part that draws a fixed glyph (how: drawn), starts its icon slot at one (how: swap default), or sets one on a component it nests (how: nested); source is the icon set, a component-owned glyph, or any glyph chosen through a prop. iconSlots: parts that take any icon. glyphs: the inverse, per glyph. For an icon-set glyph it is usedBy in packages/engine/out/components/icon-slots.json, so placeholder lists each component with an icon slot that names no default. notDrawnByAnyComponent: icon-set glyphs no definition names; each one is still reachable through Icon and every icon slot.',
     ...i,
   };
   const md: string[] = header('Icon usage', [
-    `Which glyphs each component draws. The icon set holds ${i.iconSetSize} glyphs; a component draws a glyph from it at a fixed part, starts an icon slot at one, or draws a glyph it owns (the spinner ring), which is kept out of the icon set.`,
+    `Which glyphs each component draws. The icon set holds ${i.iconSetSize} glyphs; a component draws a glyph from it at a fixed part, starts an icon slot at one, sets one on a component it nests, or draws a glyph it owns (the spinner ring), which is kept out of the icon set.`,
   ], 'icon-usage.json');
   md.push('## By component', '', '| Component | Part | Glyph | Source | How | Shown when |', '|---|---|---|---|---|---|');
   for (const [id, c] of Object.entries(i.components)) {
@@ -727,7 +734,7 @@ const renderIcons = (i: ReturnType<typeof iconUsage>) => {
   }
   md.push('', '### Icon slots', '', 'Parts that take any icon from the set. The file nominates the default unless the definition names one (a swap default above).', '', '| Component | Slots |', '|---|---|');
   for (const [id, c] of Object.entries(i.components)) if (c.iconSlots.length) md.push(`| ${id} | ${c.iconSlots.join(', ')} |`);
-  md.push('', '## By glyph', '', '| Glyph | Drawn by |', '|---|---|');
+  md.push('', '## By glyph', '', '`placeholder` lists each component with an icon slot that names no default.', '', '| Glyph | Drawn by |', '|---|---|');
   for (const [g, ids] of Object.entries(i.glyphs)) if (ids.length) md.push(`| ${code(g)} | ${ids.join(', ')} |`);
   md.push('', `## Glyphs no component names (${i.notDrawnByAnyComponent.length})`, '', 'Each is still reachable through Icon and through every icon slot.', '', i.notDrawnByAnyComponent.map(code).join(', '), '');
   return { md: md.join('\n'), json: data };

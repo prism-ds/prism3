@@ -65,6 +65,12 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
   codeOnly: [
     {
       class: 'responsive-layout',
+      disposition: 'lowered',
+      description:
+        'the HEIGHT — in code the input box\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed.',
+    },
+    {
+      class: 'responsive-layout',
       disposition: 'unsupported',
       description:
         'the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field\'s input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input\'s font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4).',
@@ -127,7 +133,7 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
       class: 'hit-target',
       disposition: 'lowered',
       description:
-        'the LABEL ROW\'S HEIGHT and the BUTTON\'S HIT AREA (#2804, owner decision Q380 A) — the button is a small Button at every field size, and the row is one label line tall: 18px for a small field, 21 for a medium one and 24 for a large one. In Figma the button stretches to the row. In code the button inside the row sets `block-size: auto` and `padding-block: 0`, so it is one line of its 14px label and the row takes the label\'s height. Figma draws the flush button at its label\'s width. In code the flush button\'s hit area is at least 44×44 at medium and large sizes, and at least 24×24 at small, through a transparent `::before` inset outward (Button\'s flush rule, #2408), so the label row does not move. At medium and large the row (21 and 24px) is shorter than 44, so the extension is ANCHORED: its bottom edge sits on the label row\'s bottom edge and it reaches up and sideways, never down into the input box (a centered 44 would reach 3.5 and 2px into the box). At small the 24×24 is centered and reaches 3px past the row, inside the 8px gap above the box. Either way it never overlaps the input\'s target.',
+        'the LABEL ROW\'S HEIGHT and the BUTTON\'S HIT AREA (#2804, owner decision Q380 A) — the button is a small Button at every field size, and the row is one label line tall: 18px for a small field, 21 for a medium one and 24 for a large one. In Figma the button stretches to the row. In code the button inside the row sets `min-block-size: 0`, `block-size: auto` and `padding-block: 0`, so it is one line of its 14px label and the row takes the label\'s height. Figma draws the flush button at its label\'s width. In code the flush button\'s hit area is at least 44×44 at medium and large sizes, and at least 24×24 at small, through a transparent `::before` inset outward (Button\'s flush rule, #2408), so the label row does not move. At medium and large the row (21 and 24px) is shorter than 44, so the extension is ANCHORED: its bottom edge sits on the label row\'s bottom edge and it reaches up and sideways, never down into the input box (a centered 44 would reach 3.5 and 2px into the box). At small the 24×24 is centered and reaches 3px past the row, inside the 8px gap above the box. Either way it never overlaps the input\'s target.',
     },
     {
       class: 'right-to-left',
@@ -220,18 +226,19 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
 
   notes: {
     contested: [
-      FOCUS_EDGE_STATUS_NOTE,
-      FOCUS_EDGE_DEFAULT_NOTE,
-      'The button\'s position (owner decision Q301.2 B): on the label row, end-aligned, rather than beside the box (A) or below the field (C). The button\'s code hit area does not move the row.',
-      'The button\'s size and the row\'s height (owner decision Q380 A, #2804): a small text Button at every field size, and a row one label line tall, rather than a button that follows the field\'s size and a row as tall as the button (36, 44 and 56px at small, medium and large). The label now sits 8px above the box at every size, where TextField\'s label sits, instead of 17, 19.5 and 24px. Link was considered for the control and declined: Show is an action, so it is a button for assistive tech (WCAG 4.1.2); the text appearance gives it the link look.',
       'The button\'s code-side hit area at medium and large (owner question on #2809, option A built): 44×44, anchored so its bottom edge sits on the label row\'s bottom edge, which keeps Button\'s 44 floor for a nested flush Button (#1741, Q170 B) without reaching into the input box. The alternatives: 24×24 at every size as a named exception to the floor (B), or a row that grows to 44 on coarse pointers only (C).',
-      'A changing name versus aria-pressed (owner decision Q301.5 A): the name changes Show/Hide and a polite announcement says the new state. The constant name with aria-pressed was declined, because the visible text could not then change to "Hide".',
     ],
     unverified: [
       'The button stretches to the label row (`STRETCH`, #2804) while Button\'s own height is bound to a 36px size. That a live host lets the row hug the label alone and sizes the instance to the row, with its label centered and not clipped, is modeled offline only.',
       'The nested button\'s text is set to "Show" on every member by a property override on the nested instance (`nestTexts`). Whether the live host keeps that override when a designer swaps a placed field\'s variant is the standing nesting caveat.',
     ],
     evolution: [
+      // Moved from `contested` (#4390): decided, so it is evolution.
+      FOCUS_EDGE_STATUS_NOTE,
+      FOCUS_EDGE_DEFAULT_NOTE,
+      'The button\'s position (owner decision Q301.2 B): on the label row, end-aligned, rather than beside the box (A) or below the field (C). The button\'s code hit area does not move the row.',
+      'The button\'s size and the row\'s height (owner decision Q380 A, #2804): a small text Button at every field size, and a row one label line tall, rather than a button that follows the field\'s size and a row as tall as the button (36, 44 and 56px at small, medium and large). The label now sits 8px above the box at every size, where TextField\'s label sits, instead of 17, 19.5 and 24px. Link was considered for the control and declined: Show is an action, so it is a button for assistive tech (WCAG 4.1.2); the text appearance gives it the link look.',
+      'A changing name versus aria-pressed (owner decision Q301.5 A): the name changes Show/Hide and a polite announcement says the new state. The constant name with aria-pressed was declined, because the visible text could not then change to "Hide".',
       'A later idea (owner, Q301.6): the Show/Hide button as its own subcomponent with a shown and a hidden variant, the field\'s value still changed by hand. Filed separately; not part of this def.',
     ],
   },

@@ -56,7 +56,7 @@ Use inside SegmentedControl only. An option names one value; selecting it change
 
 - Place an option outside a segmented control
 - Set selected on an option inside a control by hand
-- Wrap a label onto a second line; it breaks the shared track and makes the options uneven
+- Wrap a label onto a second line to make room; it breaks the shared track and makes the options uneven
 
 ## Accessibility
 
