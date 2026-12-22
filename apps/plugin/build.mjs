@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { dropMarkOutlinesPlugin, markOutlinesIn } from './drop-mark-outlines.mjs';
 import { maintainerProsePlugin } from './strip-maintainer-prose.mjs';
 import { slimReleaseIndexPlugin } from './slim-release-index.mjs';
 import { slimLeverManifestPlugin } from './slim-lever-manifest.mjs';
@@ -284,7 +285,8 @@ const buildUiHtml = async (id) => {
     // `chromeCss` resolves the virtual `p3:chrome-css` the studio's entry imports (UI redesign S1.1):
     // the shell's variables, fonts and rules as TEXT, so the UI stays one self-contained file. Without
     // it this build stops at `Could not resolve "p3:chrome-css"`.
-    plugins: [maintainerProsePlugin, chromeCss()],
+    // #5787: the panel never draws a provider mark, so their outlines stay out (`drop-mark-outlines.mjs`).
+    plugins: [maintainerProsePlugin, chromeCss(), dropMarkOutlinesPlugin],
     write: false,
     logLevel: 'silent',
   });
@@ -312,6 +314,13 @@ const buildUiHtml = async (id) => {
   }
   if (html.includes('src="./ui.ts"')) {
     throw new Error(`apps/plugin/${outName}/ui.html: the dev-only module tag survived into the build.`);
+  }
+  const outlines = await markOutlinesIn(js);
+  if (outlines) {
+    throw new Error(
+      `apps/plugin/${outName}/ui.html: ${outlines} provider mark outlines reached the panel, which never draws one. ` +
+        `Is dropMarkOutlinesPlugin still in this bundle's plugins? See #5787.`,
+    );
   }
   await assertIdentity('ui.html', html, id);
   await assertNoAbsolutePath('ui.html', html);
