@@ -347,7 +347,7 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         '1.4.11 Non-text Contrast (the provider picks each style for its ground: dark buttons on light grounds, light ones on dark grounds)',
         '2.4.7 Focus Visible (the focus ring outside the provider\'s fill)',
         '2.5.3 Label in Name (the visible wording is the accessible name)',
-        '2.5.8 Target Size (Minimum) (every size is at least 36px high and 140px wide, above the 24px floor)',
+        '2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density, and every size is at least 140px wide)',
         '4.1.2 Name, Role, Value (a native button)',
       ],
       keyboard: 'Tab reaches the button; Enter or Space starts the provider\'s sign-in.',
