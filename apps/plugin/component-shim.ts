@@ -1323,6 +1323,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // A MOVE, as Figma's `appendChild` is for a node that already has a parent (#2595): it leaves its old parent and
       // keeps its id. A fresh node's only parent is the page, which it leaves as it does in Figma.
       appendChild(c: Node) { detach(c); c.parent = node; (node.children as Node[]).push(c); },
+      // A GRID frame's own: the child lands in a cell, and says which.
+      appendChildAt(c: Node, row: number, column: number) { detach(c); c.parent = node; (node.children as Node[]).push(c); Object.assign(c, { gridRowAnchorIndex: row, gridColumnAnchorIndex: column }); },
       // #2265 PR 2 — REORDER WITHOUT REPLACING: Figma's `insertChild` moves a node that already has a parent, and
       // the node keeps its id. Modelled as a move for that reason, so an update that reorders keeps identity.
       insertChild(i: number, c: Node) {

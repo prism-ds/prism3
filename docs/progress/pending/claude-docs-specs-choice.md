@@ -15,3 +15,5 @@
 **A save names a choice only when it is what changed.** Two panels can be open on one file, and Docs sends its whole record, so an old copy could have put a choice back. Every other save leaves both choices out and the file keeps its own.
 
 **Trap for tests.** The shim's file search answers with stand-ins for sets, which have no parent, so a spec found no place to go. Its new `liveSets` option answers with the sets on the pages, and `test-docs-choices.ts` runs strict with it.
+
+**With the cover's add (#5414, #5415).** Update file runs usage panels, style guides, specs, then the cover, and an agent's `update-file` draws the same four. Every main-thread save that isn't about the cover sends no answer for it (`docsBase`), and saving the cover's answer says nothing of the two choices, so neither can undo the other. `test-docs-choices.ts` runs all four in one Update, by a person and by an agent, on a new file and an older one.
