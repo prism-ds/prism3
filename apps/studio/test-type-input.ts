@@ -571,6 +571,8 @@ ok(JSON.stringify(T.rowsOf(store.theme, 'display').map((r) => r.variant)) === '[
   store.rebuild();
   check('the 375/1280 default, min at 375', 'minViewport', 375, 375, 1280, null);
   check('the 375/1280 default, max at 1280', 'maxViewport', 1280, 375, 1280, null);
+  // #4538: a width of 0 or below is refused in the engine's sentence. Mutation: drop the helper's `min > 0` line.
+  check('#4538 a negative min', 'minViewport', -100, -100, 1280, 'The minimum viewport (-100px) must be above 0px.');
   check('min equal to the default max', 'minViewport', 1280, 1280, 1280, 'The minimum viewport (1280px) must be smaller than the maximum viewport (1280px).');
   check('max inverted below the default min', 'maxViewport', 320, 375, 320, 'The minimum viewport (375px) must be smaller than the maximum viewport (320px).');
   T.setResponsiveViewport('maxViewport', 800);

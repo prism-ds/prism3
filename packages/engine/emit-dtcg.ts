@@ -117,6 +117,11 @@ export const emitTheme = (theme: Theme, outDir: string, opts: { build?: string }
 // silently vouch for it (CR-04's root cause: a `{"type":"boolean"}` with no boolean branch
 // fell through and "matched" anything, incl. inside oneOf → `gradients: "banana"` passed).
 const KNOWN_TYPES = new Set(['object', 'array', 'number', 'integer', 'string', 'boolean', 'null']);
+/** Every schema keyword `validate` enforces, then the ones that only describe (#4095). A keyword outside this set throws,
+ *  as an unknown `type` does: `allOf` was skipped in silence, so `surfaces.light.base: "banana"` validated clean. */
+const KNOWN_KEYWORDS = new Set(['$ref', 'oneOf', 'anyOf', 'allOf', 'not', 'enum', 'const', 'type', 'properties', 'required', 'additionalProperties',
+  'propertyNames', 'items', 'minItems', 'maxItems', 'minimum', 'exclusiveMinimum', 'maximum', 'pattern', 'minLength',
+  '$schema', '$id', '$defs', 'title', 'description', 'default', 'deprecated']);
 // #4133, #4200 A (owner decisions 2026-11-19): every message says what failed and what the field takes, in the
 // voice standard's §3 pattern, "X is …; it takes …, such as …". These feed the CLI, validate_brand, theme_brand,
 // score_consumption and export_theme at once. DRAFT wording, for the owner's voice pass.
@@ -178,12 +183,13 @@ const takes = (schema: any, defs: any, sp = ''): string => {
   if (s.type === 'array') return 'a list';
   if (s.type === 'number' || s.type === 'integer') {
     const kind = s.type === 'integer' ? 'a whole number' : 'a number';
+    if (s.exclusiveMinimum !== undefined) return `${kind} above ${s.exclusiveMinimum}${s.maximum !== undefined ? ` and at most ${s.maximum}` : ''}`;
     if (s.minimum !== undefined && s.maximum !== undefined) return `${kind} from ${s.minimum} to ${s.maximum}`;
     if (s.minimum !== undefined) return `${kind} of at least ${s.minimum}`;
     if (s.maximum !== undefined) return `${kind} of at most ${s.maximum}`;
     return kind;
   }
-  if (s.type === 'string') return s.pattern ? patternTakes(s, sp) : 'a string';
+  if (s.type === 'string') return s.pattern ? patternTakes(s, sp) : s.minLength ? 'a string that isn\'t empty' : 'a string';
   if (s.type === 'boolean') return 'true or false';
   if (s.type === 'null') return 'null';
   return 'a value this schema describes';
@@ -215,6 +221,8 @@ const nearest = (k: string, known: string[]): string | undefined => {
 };
 // `sp` is the schema path of `schema` in `theme-schema.json` (#5330), so a field can say what it alone takes.
 const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string[] => {
+  for (const k of Object.keys(schema)) if (!KNOWN_KEYWORDS.has(k))
+    throw new Error(`the brand input schema uses the keyword "${k}" at ${path || 'the brand input'}, which the validator doesn't check yet. Teach emit-dtcg.ts's validator the keyword before the schema uses it.`);
   if (schema.$ref) return validate(data, defs[schema.$ref.split('/').pop()!], defs, path, `$defs.${schema.$ref.split('/').pop()}`);
   const at = path || 'the brand input';
   if (schema.oneOf) {
@@ -240,6 +248,10 @@ const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string
       e.push(`${at} needs one of: ${wants.join(' or ')}; add one of them`);
     }
   }
+  // `allOf` (#4095): every branch must pass. `theme-schema.json` gives each `surfaces.<mode>` tier its shape through one.
+  if (schema.allOf) schema.allOf.forEach((b: any, i: number) => e.push(...validate(data, b, defs, path, `${sp}.allOf[${i}]`)));
+  // `not` (#4095): the branch must fail. The schema uses it to keep a new curve's name off the six the engine ships.
+  if (schema.not && validate(data, schema.not, defs, path, `${sp}.not`).length === 0) e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}`);
   // Value constraints — type-INDEPENDENT. `enum` was previously only checked under
   // type:string, so a numeric enum (titleFloor: [16,18]) went unenforced (CR-04).
   if (schema.enum && !schema.enum.includes(data)) {
@@ -290,10 +302,11 @@ const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string
     // false, so an unchecked `Number('soft')` → NaN would validate as a legal number (M-14).
     const bad = typeof data !== 'number' || !Number.isFinite(data)
       || (t === 'integer' && !Number.isInteger(data))
-      || (schema.minimum !== undefined && data < schema.minimum) || (schema.maximum !== undefined && data > schema.maximum);
+      || (schema.minimum !== undefined && data < schema.minimum) || (schema.maximum !== undefined && data > schema.maximum)
+      || (schema.exclusiveMinimum !== undefined && data <= schema.exclusiveMinimum);
     if (bad) e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}`);
   } else if (t === 'string') {
-    if (typeof data !== 'string') e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}`);
+    if (typeof data !== 'string' || (schema.minLength !== undefined && data.length < schema.minLength)) e.push(`${at} is ${shapeOf(data)}; it takes ${takes(schema, defs, sp)}`);
     else if (schema.pattern && !new RegExp(schema.pattern).test(data))
       // #5131: `FPO-default-icon` is the one removed icon name outside the icon-name shape, so it is refused here, before
       // `icon-map.ts` can name its successor. DRAFT wording.

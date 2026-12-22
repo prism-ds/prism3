@@ -991,6 +991,7 @@ const NOTE_SWEEP: [string, Record<string, unknown>][] = [
   // #3335: the wash's opacity set under No hover fill is kept and ignored, with a note.
   ['outline wash under no hover fill', { outlineInteraction: 'none', outlineWash: { hover: 5 } }],
   ['grid margins off the spacing scale (#3052; md was 44 until space.550, #3408)', { layout: { marginOverrides: { md: 36, lg: 45 } } }],
+  ['an override on a breakpoint the brand does not have (#4542)', { layout: { breakpoints: [0, 768], columnOverrides: { xl: 8 } } }],
   ['caption sizes and letter spacing pins (#3077)', { typography: { sizes: { caption: { md: 10 } }, tracking: { display: 'open', label: 'open' } } }],
   ['line height pins (#3079)', { typography: { leading: { title: 'cozy', body: 'relaxed' } } }],
   // #5224: a derived weight the face lacks moves to the nearest it has: re-pointed, a literal, and in a mode.
@@ -1048,6 +1049,7 @@ const PRODUCERS: Producer[] = [
   { id: 'gradient', re: /^gradient: \d+ brand gradient/, kind: 'site' },
   { id: 'gradient: none', re: /^gradient: none — /, kind: 'site' },
   { id: 'layout', re: /^layout: \d+ breakpoints \([^)]*\); \d+-column grid/, kind: 'site' },
+  { id: 'layout: unused override', re: /^layout: (column|gutter|margin)Overrides\.\S+ is not used, because this brand has no \S+ breakpoint\.$/, kind: 'site' },
   { id: 'layout: dimension link', re: /^layout: the \S+ (gutter|margin) is [\d.]+px, which is not a spacing step, so it links to core dimension [\d.]+\.$/, kind: 'site' },
   { id: 'layout: off-scale', re: /^layout: the \S+ (gutter|margin) is [\d.]+px, which is on neither the spacing scale nor the dimension grid, so it ships as a plain value, flagged off-scale\.$/, kind: 'site' },
   { id: 'layout: except as noted', re: /from the spacing scale except as noted below; /, kind: 'fragment' },
@@ -1109,7 +1111,7 @@ const NOTES_UNREACHABLE = ['typography: empty display tier (the "below the usual
 // theme-brand.ts (`brandTheme`, in theme.ts until #3698 R5 split it per axis): 45 note pushes (#3052 added the grid-link notes' spread) + the one that copies vocabulary.ts's notes in. vocabulary.ts: 2.
 // #3284 added a pinned-action note (52). #4133 added the one that copies hex-anchors.ts's notes in (53), and hex-anchors.ts's own push.
 // #1729 added the palette swap's note (54). #3079 added the line height pin's note (55). #5224 added the moved weight's note (57).
-const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 57, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
+const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 58, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
 // The rules a NOTE must also pass, beyond §2 and `normative`. Each is a thing an engine note has carried.
 // `DM`: the first word of a face name, DM Sans, which the type summary note names (Prism3's heading face since #5384).
 const ALLCAPS_OK = new Set(['AA', 'AAA', 'WCAG', 'OKLCH', 'HC', 'DM']);

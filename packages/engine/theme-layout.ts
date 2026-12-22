@@ -50,6 +50,7 @@ export type TypeMode = 'mobile' | 'desktop';
 export const defaultTypeMode = (floorPx: number): TypeMode => (floorPx < DESKTOP_TYPE_FROM_PX ? 'mobile' : 'desktop');
 // Count-aware names: ≤5 tiers anchor at sm (sm/md/lg/xl/2xl — Tailwind); 6+ prepend
 // xs (xs/sm/md/lg/xl/2xl — Bootstrap), so a small-phone tier is labeled correctly.
+const BP_NAMES = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'];
 const bpNames = (n: number): string[] =>
   n <= 5 ? ['sm', 'md', 'lg', 'xl', '2xl'].slice(0, n) : ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'].slice(0, n);
 // Shallow gutter/margin ramps (px), anchored to Atlassian/Prism2; margin runs a
@@ -148,6 +149,11 @@ export const buildLayout = (input: BrandInput['layout'] = {}): LayoutAxis => {
   const breakpoints: Breakpoint[] = floors.map((px, i) => ({ name: names[i] ?? `bp${i}`, px }));
   // column ladder: smallest = 4, next = 8, top reaches the base count.
   const cols = (i: number): number => i === 0 ? Math.min(4, base) : i === n - 1 ? base : i === 1 ? Math.min(8, base) : base;
+  // #4542: an override keyed by a name no brand's breakpoint can have did nothing, with nothing said. A real name this
+  // brand's count doesn't reach (`2xl` with two breakpoints) still builds, and `brandTheme` notes it. DRAFT wording.
+  for (const field of ['columnOverrides', 'gutterOverrides', 'marginOverrides'] as const)
+    for (const k of Object.keys(input[field] ?? {})) if (!BP_NAMES.includes(k))
+      throw new Error(`layout.${field}.${k}: '${k}' is not a breakpoint. This brand's breakpoints are ${names.join(', ')}.`);
   const overrides = input.columnOverrides ?? {};
   const gutterOverrides = input.gutterOverrides ?? {};
   const marginOverrides = input.marginOverrides ?? {};

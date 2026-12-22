@@ -375,8 +375,12 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     });
     if (!same(italicHeld, italicH)) levers.italicDefault = italicHeld;
   }
+  // #5537: a category's roles are a set, read in `WEIGHT_ROLE_ORDER` whatever order the file writes them in, so two lists
+  // that differ only in order lose nothing and are not named.
+  const ordered = (k: keyof TypographyInput, v: unknown): unknown => (k !== 'weights' || !v ? v
+    : TYPE_GROUPS.map((g) => { const l = (v as NonNullable<TypographyInput['weights']>)[g]; return l && WEIGHT_ROLE_ORDER.filter((r) => l.includes(r)); }));
   for (const k of keysOf(yI, yH))
-    if (TYPOGRAPHY_FATE[k] === 'dropped' && !same(yI[k] ?? TYPOGRAPHY_UNSET_AS[k], yH[k] ?? TYPOGRAPHY_UNSET_AS[k])) drop(`typography.${k}`, keptOf(yH[k]));
+    if (TYPOGRAPHY_FATE[k] === 'dropped' && !same(ordered(k, yI[k] ?? TYPOGRAPHY_UNSET_AS[k]), ordered(k, yH[k] ?? TYPOGRAPHY_UNSET_AS[k]))) drop(`typography.${k}`, keptOf(yH[k]));
 
   // Surfaces: each mode takes the second brand's surfaces for its appearance (`{}` is the defaults).
   const surfacesI = (incoming.surfaces ?? {}) as Record<string, SurfaceMode | undefined>;

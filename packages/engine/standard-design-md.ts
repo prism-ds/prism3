@@ -60,14 +60,15 @@ const splitFrontmatter = (text: string): { fm: string; prose: string } => {
   if (firstLine !== '---') {
     throw new Error("standard design.md must open with a '---' YAML frontmatter fence on the first line");
   }
-  const rest = text.slice(nl + 1);
-  const close = rest.indexOf('\n---');
+  // The closing fence is a line that is EXACTLY `---`, as `design-md.ts` reads it (#4031). A prefix match closed the
+  // block at a line like `--- note ---`, and every group after it was dropped with nothing said.
+  const restLines = text.slice(nl + 1).split('\n');
+  const close = restLines.findIndex((l) => l.trim() === '---');
   if (close < 0) throw new Error("standard design.md frontmatter is not closed with a '---' line");
-  const fm = rest.slice(0, close);
-  const afterFence = rest.slice(close + 4);
-  const proseStart = afterFence.indexOf('\n');
-  const prose = (proseStart < 0 ? '' : afterFence.slice(proseStart + 1)).trim();
-  return { fm, prose };
+  const fm = restLines.slice(0, close).join('\n');
+  // DRAFT wording, for the owner (#4031).
+  if (!fm.trim()) throw new Error("standard design.md frontmatter is empty; it holds the brand's name and colors");
+  return { fm, prose: restLines.slice(close + 1).join('\n').trim() };
 };
 
 const asRecord = (v: unknown): Record<string, any> =>
@@ -223,6 +224,10 @@ export type StandardConversion = { input: BrandInput; classification: ColorClass
  *  and applied levers, for reporting). `id` overrides the name-derived slug. */
 export const standardToBrandInput = (std: StandardDesignMd, id?: string): StandardConversion => {
   const classification = classifyColors(std.colors);
+  // #4032: a type style with nothing under it parses to null, and reading its face threw a raw TypeError. DRAFT wording,
+  // for the owner. Refused here, not in the parser, which also runs on engine-native files to tell the dialects apart.
+  for (const [name, tok] of Object.entries(std.typography))
+    if (tok == null) throw new Error(`typography.${name} is empty; it takes a type style, such as { fontFamily: Inter, fontSize: 16px }`);
   const input: BrandInput = {
     id: id ?? idFromName(std.name),
     // #2892: the brief's name is the display name the library cover shows, not only the slug's source.
