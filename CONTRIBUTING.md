@@ -198,7 +198,7 @@ npx tsx packages/engine/emit-dtcg.ts                # every alias resolves + eve
 npx tsx packages/engine/emit-figma.ts               # the Figma import artifact
 npx tsx packages/engine/regen.ts --check            # no committed artifact has drifted (#281) — the only gate reading the committed tree
 npx tsx packages/engine/token-contract.ts --check   # the token-NAME contract hasn't broken (#464)
-npx tsx packages/engine/lint-contract-version.ts    # CONTRACT_VERSION against the MERGE BASE's (#2334):
+npx tsx packages/engine/lint-contract-version.ts    # each published version against the MERGE BASE's (#2334, #3978):
 npx tsx packages/engine/component-contract.ts --check
                                                     # the component contract and the component
 npx tsx packages/engine/emit-agent-reference.ts --check

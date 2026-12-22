@@ -62,6 +62,8 @@
  * whose queue failure is the one #4106 names (an entry carried by the PR ahead, two PRs raising the same revision).
  * `shadcn-vars.ts` has a queue case of the same shape: two queued PRs that each add a shadcn name and each raise the
  * map version to the same number.
+ * `lint-contract-version.ts` has two: two queued PRs that raise the component contract to the same number (#5520), and a
+ * queued PR that reshapes the format row the PR ahead took (#4512).
  * The executor gate imports `typescript`, so the clone gets one symlink, `node_modules` → this checkout's, read only:
  * it is a scratch clone, not a worktree, and no package manager touches it. `apps/plugin/lint-executor-reach.ts` joins
  * for the unset fail-closed case only: that case dies at base resolution, in about two seconds, before any measuring.
@@ -106,6 +108,8 @@ const NOTE = 'packages/engine/changes/replay-push-base.md';
 const VERSION = 'packages/engine/version.ts';
 const CONTRACT = 'packages/engine/schema/token-contract.json';
 const CONTRACT_RE = /^export const CONTRACT_VERSION = '(\d+)\.(\d+)\.(\d+)';/m;
+const COMPONENT_CONTRACT = 'packages/engine/schema/component-contract.json';
+const FORMATS = 'packages/engine/schema/format-history.json';
 const NOTE_TEXT = '---\nengine: minor\n---\nA replayed squash on main (lint-push-base.ts).\n';
 const NOTE_QUEUED = 'packages/engine/changes/replay-push-base-queued.md';
 const FRAGMENT_AHEAD = 'docs/progress/pending/replay-queue-ahead.md';
@@ -138,6 +142,22 @@ const contractMajor = (by: number): Edit => edit(VERSION, (t) => {
   return t.replace(CONTRACT_RE, (_, a, i, p) => `export const CONTRACT_VERSION = '${Number(a) + by}.${i}.${p}';`);
 });
 const GHOST_PATH = 'replay.ghost';
+/** `COMPONENT_CONTRACT_VERSION` raised over the tree's by one MAJOR or one MINOR. */
+const raiseComponents = (level: 'major' | 'minor'): Edit => edit(VERSION, (t) => {
+  const re = /^export const COMPONENT_CONTRACT_VERSION = '(\d+)\.(\d+)\.(\d+)';/m;
+  if (!re.test(t)) return die([`${VERSION} has no \`export const COMPONENT_CONTRACT_VERSION = 'M.m.p';\` — this check CANNOT RUN.`]);
+  return t.replace(re, (_, a, i) => `export const COMPONENT_CONTRACT_VERSION = '${level === 'major' ? `${Number(a) + 1}.0` : `${a}.${Number(i) + 1}`}.0';`);
+});
+/** A component name the baseline gains. */
+const componentName = (id: string): Edit => json(COMPONENT_CONTRACT, (v) => { v.components[id] = { name: id, status: 'draft', props: {}, states: [], variants: {}, slots: [] }; });
+/** The rows of the first format in the format record. */
+const firstRows = (v: { formats: Record<string, { version: string; by: string; shape: string; note: string }[]> }) => {
+  const rows = Object.values(v.formats)[0];
+  if (!rows?.length) return die([`${FORMATS} has no format with a row — this check CANNOT RUN.`]);
+  return rows;
+};
+const formatRow = (version: string, shape: string): Edit => json(FORMATS, (v) => { firstRows(v).push({ version, by: 'replay', shape, note: 'replayed' }); });
+const reshapeLast = (shape: string): Edit => json(FORMATS, (v) => { firstRows(v).at(-1)!.shape = shape; });
 /** `EXECUTOR_REVISION` raised by one. */
 const raiseRevision: Edit = edit(EXECUTOR_REVISION, (t) => {
   if (!REVISION_RE.test(t)) return die([`${EXECUTOR_REVISION} has no \`export const EXECUTOR_REVISION = <n>;\` — this check CANNOT RUN.`]);
@@ -257,6 +277,31 @@ const CASES: Case[] = [
     expect: 'passes',
   },
   {
+    gate: 'lint-contract-version', label: 'a squash drops a component name at the parent\'s number (#3978)',
+    parent: [componentName('replay-ghost')], squash: [restore(COMPONENT_CONTRACT)],
+    expect: { fails: 'the component contract made a MAJOR change since the base' },
+  },
+  {
+    gate: 'lint-contract-version', label: 'a squash drops a component name with a MAJOR increment (#3978)',
+    parent: [componentName('replay-ghost')], squash: [restore(COMPONENT_CONTRACT), raiseComponents('major')],
+    expect: 'passes',
+  },
+  {
+    gate: 'lint-contract-version', label: 'a squash drops a component schema fact at the parent\'s number (#3978)',
+    parent: [json(COMPONENT_CONTRACT, (v) => { v.schema.shape.push('# replay-ghost'); })], squash: [restore(COMPONENT_CONTRACT)],
+    expect: { fails: 'the component schema made a MAJOR change since the base' },
+  },
+  {
+    gate: 'lint-contract-version', label: 'a squash rewrites a recorded format row (#4512)',
+    parent: [], squash: [reshapeLast('0'.repeat(16))],
+    expect: { fails: 'FORMAT ROW MOVED' },
+  },
+  {
+    gate: 'lint-contract-version', label: 'a squash appends a format row (#4512)',
+    parent: [], squash: [formatRow('99.0', '0'.repeat(16))],
+    expect: 'passes',
+  },
+  {
     gate: 'shadcn-vars', label: 'a squash lowers the shadcn map version with no name moved',
     parent: [], squash: shadcnVersion(([a, i, p]) => [a - 1, i, p]),
     expect: { fails: 'MAP VERSION BELOW THE BASE' },
@@ -296,6 +341,13 @@ queued('shadcn-vars', 'adds a shadcn name at the map version the group ahead alr
   [...shadcnName('replay-ahead'), ...shadcnVersion(([a, i]) => [a, i + 1, 0])], shadcnName('replay-queued'),
   [...shadcnName('replay-queued'), ...shadcnVersion(([a, i]) => [a, i + 1, 0])],
   'PIN MOVED WITHOUT A MINOR RAISE');
+queued('lint-contract-version', 'adds a component name at the number the group ahead already raised to (#5520)',
+  [componentName('replay-ahead'), raiseComponents('minor')], [componentName('replay-queued')],
+  [componentName('replay-queued'), raiseComponents('minor')],
+  'the component contract made a MINOR change since the base');
+queued('lint-contract-version', 'reshapes the format row the group ahead took (#4512)',
+  [formatRow('99.0', '0'.repeat(16))], [reshapeLast('1'.repeat(16))], [formatRow('99.1', '1'.repeat(16))],
+  'FORMAT ROW MOVED');
 const QUEUE_GATES = ['lint-emission-version', 'lint-component-surface', 'lint-component-renames', 'lint-materialization-renames',
   'lint-contract-version', 'lint-progress-order', 'lint-executor-revision', 'lint-executor-reach', 'shadcn-vars'];
 for (const gate of QUEUE_GATES)
@@ -314,8 +366,8 @@ function restore(path: string): Edit {
 }
 
 /** Hand-counted, not derived: a replay that lost a case would otherwise report its smaller count as whole. */
-const EXPECTED_CASES = 14;
-const EXPECTED_QUEUE_CASES = 24;
+const EXPECTED_CASES = 19;
+const EXPECTED_QUEUE_CASES = 30;
 const GATES = ['lint-emission-version', 'lint-component-surface', 'lint-component-renames', 'lint-materialization-renames', 'lint-contract-version',
   'shadcn-vars'];
 

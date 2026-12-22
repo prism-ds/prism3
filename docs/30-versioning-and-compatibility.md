@@ -55,7 +55,8 @@ What this changes about the rule above, stated plainly, because the owner accept
   stamp pairs the version with `planStamp`, and `planStamp` still moves, so a stale member is still
   detected.
 - **Nothing about `CONTRACT_VERSION` moves.** A contract bump is rare and carries real baseline content,
-  so a PR still makes it, with its `--accept`, and two concurrent ones should meet.
+  so a PR still makes it, with its `--accept`. Two concurrent PRs that take the same number merge with no
+  conflict, so `lint-contract-version.ts` fails the second against the base's number (#5520).
 
 The two version gates keep their subjects and take the note as the bump: `lint-emission-version.ts`
 asks whether the diff adds a note declaring one, and `lint-component-surface.ts` asks the same of its
@@ -693,7 +694,7 @@ constants itself, in the PR that moves the surface; the fold assigns `ENGINE_VER
 
 **Stated limit.** Both sides of that number comparison live in the tree, so writing an old number back
 into `version.ts` **and** the baseline after an `--accept` passes `--check`. `lint-contract-version.ts`
-closes that hole for the token contract by reading the merge base; the component twin is a follow-up.
+closes that hole by reading the merge base, for the token contract and for both component numbers (#3978).
 
 **Renames** keep going through `component-renames.ts`, which migrates Figma instances in place. A rename
 recorded there is still MAJOR here: a name in code or in an agent's notes does not move with it.
