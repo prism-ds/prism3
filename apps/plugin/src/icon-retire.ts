@@ -13,8 +13,10 @@
  *   a copy                 its as-built record names another node (Figma's Duplicate copies stamp and record).
  *   no as-built record     a hand edit could not be told from what Prism3 drew.
  *   a record too old       it holds no hash of the artwork (before #3027) or of the prototype links, and the icon has
- *                          some: a redraw could not be told. An update may stay silent there; a delete may not.
+ *                          some: a redraw could not be told. An update may stay silent there; a delete may not. Nor
+ *                          may it once an update has upgraded that record (`Baseline.unproven`).
  *   edited by hand         its drawing differs from its record, or its description from the one Prism3 wrote.
+ *   a changed opacity      a bound paint's opacity, which an update reads as the theme's: a person may have set it.
  *   an unrecorded note     a description with no record (before #4408) that is no text Prism3 writes today.
  *   published              or Figma would not say: files using the library hold instances this one cannot see.
  *   in use                 one instance anywhere in the file keeps it, and it is listed with where.
@@ -93,8 +95,9 @@ const some = (where: readonly string[]): string => `${where.slice(0, 2).join(', 
 export const RETIRE_COPY = {
   copy: 'a copy of another icon',
   record: 'Prism3 has no record of how it was built',
-  early: 'its record is too old to show whether it was redrawn',
+  early: 'its record is too old to show whether it was edited',
   edited: 'edited by hand',
+  opacity: 'a color’s opacity changed since Prism3 drew it',
   note: 'Prism3 has no record of writing its description',
   published: 'published, so other files may use it',
   unknown: 'Figma didn’t say whether it is published',
@@ -127,11 +130,14 @@ const keepReason = async (c: Live): Promise<string | null> => {
   if (rec.id !== c.id) return RETIRE_COPY.copy;
   const snap = await snapshotMember(c);
   const now = baselineOf(snap);
-  // The STORED record, before the upgrade below: a path it holds no artwork for is one `baselineDiff` stays silent on.
-  if (Object.keys(now.art ?? {}).some((p) => rec.art?.[p] === undefined) || (snap.reactions?.length && rec.reactions === undefined)) return RETIRE_COPY.early;
+  // The STORED record, before the upgrade below: a path it holds no artwork for is one `baselineDiff` stays silent on. `unproven` is what an
+  // earlier update's upgrade took on trust, so the icon stays kept on every later check.
+  if (rec.unproven?.length || Object.keys(now.art ?? {}).some((p) => rec.art?.[p] === undefined) || (snap.reactions?.length && rec.reactions === undefined)) return RETIRE_COPY.early;
   const d = baselineDiff(upgradeRecord(rec, snap).record, now);
   // A marker says an update stopped inside it, so its differences are not all the designer's: kept either way.
   if (d.changed.length + d.added.length + d.removed.length || c.getSharedPluginData?.(NS, UPDATING_KEY)) return RETIRE_COPY.edited;
+  // The whole hash, which holds the bound paints' opacity `baselineDiff` leaves out as the theme's.
+  if (Object.keys(now.nodes).some((p) => now.nodes[p] !== rec.nodes[p])) return RETIRE_COPY.opacity;
   // The description under the deprecation marks, against the one Prism3 recorded.
   const text = ownDescription(String(c.description ?? ''));
   if (!descriptionIsOurs({ description: text, getSharedPluginData: (a, b) => c.getSharedPluginData?.(a, b) ?? '' })) return RETIRE_COPY.edited;

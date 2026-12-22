@@ -35,7 +35,9 @@
  *   · `unlist` not run → `lists/key dropped`; its refusal swallowed → `lists/refused`;
  *   · the per-icon guard dropped from `retireIcons` → `partial/deleted meanwhile`; `out` not the caller's → `partial/run fails`;
  *   · the component-set test dropped from `isRetired` → `guard/in a set`; its rename map → `guard/old name`;
- *   · `UPDATING_KEY` ignored → `guard/part-way`.
+ *   · `UPDATING_KEY` ignored → `guard/part-way`;
+ *   · `unproven` not read, or not written for a new artwork hash → `record/after an update`; not carried → `record/after two updates`; not
+ *     written for a moved whole hash → `record/opacity after an update`; the whole-hash test dropped → `record/opacity`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -343,7 +345,7 @@ const record = (c: any, edit: (b: any) => void): void => { const b = JSON.parse(
   record(c, (b) => { for (const k of Object.keys(b)) if (!['v', 'id', 'nodes'].includes(k)) delete b[k]; });
   if (!vec) throw new Error('premise: the icon holds no vector');
   vec.vectorPaths = [{ windingRule: 'NONZERO', data: 'M 0 0 L 9 9 Z' }];
-  const why = 'its record is too old to show whether it was redrawn';
+  const why = 'its record is too old to show whether it was edited';
   const b = await both(c);
   ok(holds(c) && b.check === why && b.kept === why, `record/no artwork: a redrawn icon whose record holds no artwork hash is kept (${says2(b)})`);
 }
@@ -352,7 +354,7 @@ const record = (c: any, edit: (b: any) => void): void => { const b = JSON.parse(
   record(c, (b) => { delete b.reactions; });
   Object.defineProperty(c, 'reactions', { configurable: true, get: () => [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }] });
   const b = await both(c);
-  ok(holds(c) && b.kept === 'its record is too old to show whether it was redrawn', `record/no links: so is one given a prototype link its record can't speak to (${says2(b)})`);
+  ok(holds(c) && b.kept === 'its record is too old to show whether it was edited', `record/no links: so is one given a prototype link its record can't speak to (${says2(b)})`);
 }
 {
   const c = await subject();
@@ -529,6 +531,44 @@ const namesTab = `a component property names it (${TAB})`;
   const c = await subject('FPO-default-icon');
   const b = await both(c);
   ok(b.check === 'offered' && !holds(c), `guard/old name: an icon still under a name from before a rename counts as the one it became (${b.check}; ${b.u.headline})`);
+}
+
+// Second review, B1 and S1: an ordinary update of the icon set upgrades old records, and must not turn an edit into
+// Prism3's. Last, because that update adds every icon the brand is missing, so `subject` can build no more after it.
+{
+  const rec = (c: any): any => JSON.parse(c.getSharedPluginData(NS, BASELINE_KEY));
+  const updateIcons = async (): Promise<any> => update(await check(['icon']), ['icon']);
+  /** The opacity of the icon's bound fill, as a person can set it. */
+  const fade = (c: any): void => {
+    const v = below(c).find((n: any) => n.type === 'VECTOR' && n.fills?.[0]?.boundVariables?.color) as any;
+    if (!v) throw new Error('premise: the icon has no bound fill');
+    v.fills = v.fills.map((f: any) => ({ ...f, opacity: 0.4 }));
+  };
+  const old = 'its record is too old to show whether it was edited';
+  const redrawn = await subject('minus-filled'); last = null;
+  const faded = await subject('plus-filled'); last = null;
+  const fadedOld = await subject('eye-off-filled'); last = null;
+  record(redrawn, (b) => { for (const k of Object.keys(b)) if (!['v', 'id', 'nodes'].includes(k)) delete b[k]; });
+  (below(redrawn).find((n) => n.type === 'VECTOR') as any).vectorPaths = [{ windingRule: 'NONZERO', data: 'M 0 0 L 9 9 Z' }];
+  fade(faded);
+  // A record from after the artwork hash and before the opacity-free one: only its whole hash shows the fade.
+  record(fadedOld, (b) => { for (const k of ['tint', 'fields', 'fv']) delete b[k]; });
+  fade(fadedOld);
+  const why = 'a color’s opacity changed since Prism3 drew it';
+  const f = await both(faded);
+  ok(holds(faded) && f.check === why && f.kept === why, `record/opacity: an icon whose bound fill was faded is kept (${says2(f)})`);
+  const first = reasonFor(redrawn, await check());
+  const u = await updateIcons();
+  ok(first === old && holds(redrawn) && !!rec(redrawn).art && !!rec(fadedOld).tint, `premise: an ordinary update of the icon set leaves the redrawn icon, and stores both old records upgraded (${first}; ${u.headline})`);
+  const b = await both(redrawn);
+  ok(holds(redrawn) && b.check === old && b.kept === old, `record/after an update: the redrawn icon is still kept on the next check, and when ticked (${says2(b)})`);
+  const o = await both(fadedOld);
+  ok(holds(fadedOld) && o.check === old && o.kept === old, `record/opacity after an update: so is the faded one, whose edit the upgrade took as the theme's (${says2(o)})`);
+  // One path back in the earlier format, so the second update upgrades the record again and has to carry what the first said.
+  record(redrawn, (x) => { delete x.fields['.']; });
+  const again = await updateIcons();
+  const d = await both(redrawn);
+  ok(holds(redrawn) && !!rec(redrawn).fields['.'] && d.check === old && d.kept === old, `record/after two updates: and on every check after that (${again.headline}; ${says2(d)})`);
 }
 
 /* ── the panel alone can ask ───────────────────────────────────────────────────────────────────────────────── */

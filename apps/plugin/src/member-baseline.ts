@@ -100,6 +100,10 @@
  * its whole hash still matches. The check reads a record through `upgradeRecord` and writes nothing; only a write path
  * (Update, capture-baseline) stores the result (`writeUpgrade`). The search widens a 32-bit hash's chance of a false
  * match on a searched node to about one in 400,000: the price of reading a theme's opacity as the host's.
+ * WHAT AN UPGRADE COULD NOT PROVE STAYS SAID (#4100), in `Baseline.unproven`: each path that gained an artwork hash its
+ * record never held, or whose whole hash moved. An update may take those as Prism3's; the icon delete may not, and
+ * without the list a redraw it kept would read as unedited once any update had upgraded the record. Nothing else reads
+ * it, and a member written again gets a new record without it.
  *
  * `v` is the format's version. A change to what is hashed changes every hash, so it raises `v`, and a
  * dry run that reads an older `v` reports the member as having no baseline rather than as hand-edited.
@@ -136,7 +140,7 @@ export type SnapNode = Record<string, unknown> & { name: string; type: string; c
  *  beside the node hashes rather than in the root's, so a record written before reactions existed hashes every node
  *  as it did and reads unchanged: a record without the field makes no claim about reactions either way, and the
  *  same `v` reads both. Absent too where the host has no reactions to read. */
-export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number };
+export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[] };
 
 /** A stamp Prism3 wrote (#2300): the engine version, a 16-hex plan stamp or `adopted`, and the executor revision
  *  (absent on a stamp from before #1098). Anything else is not Prism3's, however it got there. */
@@ -756,12 +760,14 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   const fields: Record<string, string> = stored.fv === FIELDS_V ? { ...(stored.fields ?? {}) } : {};
   const nodes = { ...stored.nodes };
   const upgraded: string[] = [];
+  const unproven = new Set(stored.unproven);
   for (const p of Object.keys(stored.nodes)) {
     if (currentAt(stored, p) || !(p in now.nodes)) continue;
     if (artDiffers(stored, now, p)) continue;
     const n = byPath.get(p);
     // The check's own comparison, else the whole hash with only the bound paints' opacity moved.
     if (hashDiffers(stored, now, p) && !(n && tintProven(n, stored.nodes[p]))) continue;
+    if (nodes[p] !== now.nodes[p] || (now.art?.[p] !== undefined && stored.art?.[p] === undefined)) unproven.add(p);
     nodes[p] = now.nodes[p];
     fields[p] = now.fields![p];
     for (const k of kinds) { if (now[k]?.[p] !== undefined) maps[k][p] = now[k]![p]; else delete maps[k][p]; }
@@ -772,6 +778,7 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   for (const k of kinds) if (Object.keys(maps[k]).length) record[k] = maps[k];
   record.fields = fields;
   record.fv = FIELDS_V;
+  if (unproven.size) record.unproven = [...unproven];
   return { record, upgraded };
 };
 
