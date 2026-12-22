@@ -945,6 +945,13 @@
       "section": null
     },
     {
+      "date": "2026-12-21",
+      "issue": 5510,
+      "title": "a brand's Arabic type is a mode, one size step up with taller lines",
+      "doc": "docs/10-figma-materialization.md",
+      "section": null
+    },
+    {
       "date": "2026-12-22",
       "issue": 5629,
       "title": "Flush icon button is one component with a `tone`, neutral or primary (C)",
