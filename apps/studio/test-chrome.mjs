@@ -27,7 +27,8 @@
  *
  * ── what it holds, each as a literal floor ─────────────────────────────────────────────────────
  *
- *   · TEXT at 4.5:1 (3:1 at a large size), every chrome text node, composited over the ground it is drawn on.
+ *   · TEXT at 4.5:1 (3:1 at a large size), every chrome text node, composited over the ground it is drawn on, with its
+ *     own `opacity` and every ancestor's (#5377).
  *   · EDGES AND INDICATORS at 3:1: each control's drawn edge against what is outside it (B1), a selected
  *     tab's underline, and every glyph against its ground.
  *   · FOCUS RINGS: every chrome control reached by Tab draws a ring at least 2px wide, at 3:1 against what
@@ -54,6 +55,11 @@
  *   · BEHAVIOR: the tab row navigates by click and by arrow key; the theme toggle applies and persists;
  *     the plugin follows Figma's theme live; search (Q3) types in order, keeps its caret, filters, and
  *     closes back to its icon.
+ *
+ * A SLIDER'S SPOKEN VALUE IS READ FROM THE ATTRIBUTE (#2308). Chromium's accessibility tree gives a range input's number
+ * even when `aria-valuetext` says something else: with `aria-valuetext="None"` it reads "0", in `getPartialAXTree` and in
+ * Playwright's ARIA snapshot alike (first seen in October 2026, measured again on Chromium 151.0.7922.34, on a bare page). So an arm on
+ * `aria-valuetext` reads the attribute; one that reads the tree would fail on a correct slider.
  *
  * THE PRODUCT MARK (owner, 2026-10-04), in section 1, every host × theme × width: the studio's top bar starts with
  * the mark, once, ahead of the brand switcher; it reads "Prism3 Studio" as text and as its accessible name, is not a
@@ -1514,9 +1520,26 @@ const openButtonOptions = async (page) => {
   await page.waitForFunction(() => !!document.querySelector('[data-p3="button-options-section"]')?.getClientRects().length, null, { timeout: 5000 });
 };
 
+/** #5377: the fades found under their floor when the probe began to count `opacity`, each filed for the owner, since how
+ *  the faded thing looks is a design call. A node inside one is excused only when it clears its floor unfaded, so a weak
+ *  color there still fails; `fadedSeen` counts what each excused, and the section that draws it fails once that is none, so
+ *  an entry cannot outlive its fix. Add none without an issue. */
+const KNOWN_FADED = [{ issue: 5770, sel: '.p3-upd-pick[data-held="true"]' }];
+const fadedSeen = new Map(KNOWN_FADED.map((k) => [k.issue, 0]));
+/** The nodes of `list` under their floor, less those a known fade alone puts there. */
+const underFloor = (list, floorOf) => list.filter((n) => {
+  if (n.off >= 0 || n.r >= floorOf(n)) return false;
+  if (n.faded < 0 || n.full < floorOf(n)) return true;
+  const { issue } = KNOWN_FADED[n.faded];
+  fadedSeen.set(issue, fadedSeen.get(issue) + 1);
+  return false;
+});
+
 // ── the in-page probe ────────────────────────────────────────────────────────────────────────────
 /** Everything measurable about the chrome in its current state. */
 const PROBE = (opt) => {
+  /** The index of the known fade (`KNOWN_FADED`) an element is inside, or -1. */
+  const fadedIn = (el) => opt.faded.findIndex((sel) => el.closest(sel));
   const frame = document.querySelector('[data-p3="frame"]');
   const unparsed = [];
   const parse = (s, where) => {
@@ -1541,6 +1564,23 @@ const PROBE = (opt) => {
     }
     const canvas = parse(getComputedStyle(document.body).backgroundColor, 'body background') ?? { r: 255, g: 255, b: 255, a: 1 };
     return acc ? over(acc, { ...canvas, a: 1 }) : { ...canvas, a: 1 };
+  };
+  /** The contrast an element's ink reaches on screen, `opacity` included (#5377). Every node from the element up lays its
+   *  background under what is drawn so far, then fades the whole by its own `opacity`, as the browser composites a group;
+   *  the ink and the ground go through it side by side, so a fade shared with the ground counts as what it leaves of the
+   *  difference. With no opacity on the way up it is the ink over `groundOf`. */
+  const inkRatio = (el, ink, fades = true) => {
+    const under = (top, c) => { const k = c.a * (1 - top.a); return { r: top.r + c.r * k, g: top.g + c.g * k, b: top.b + c.b * k, a: top.a + k }; };
+    let fg = { r: ink.r * ink.a, g: ink.g * ink.a, b: ink.b * ink.a, a: ink.a }, bg = { r: 0, g: 0, b: 0, a: 0 };   // premultiplied
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      const c = parse(cs.backgroundColor, `${n.tagName} background`);
+      if (c) { fg = under(fg, c); bg = under(bg, c); }
+      const o = fades ? Number(cs.opacity) : 1;
+      if (o < 1) { for (const x of [fg, bg]) { x.r *= o; x.g *= o; x.b *= o; x.a *= o; } }
+    }
+    const canvas = { ...(parse(getComputedStyle(document.body).backgroundColor, 'body background') ?? { r: 255, g: 255, b: 255 }), a: 1 };
+    return ratio(under(fg, canvas), under(bg, canvas));
   };
   const label = (el) => {
     const hk = el.getAttribute('data-p3');
@@ -1607,11 +1647,10 @@ const PROBE = (opt) => {
     const cs = getComputedStyle(el);
     const ink = parse(cs.color, `${label(el)} color`);
     if (!ink) continue;
-    const g = groundOf(el);
     const px = parseFloat(cs.fontSize), weight = Number(cs.fontWeight);
     const large = px >= 24 || (px >= 18.66 && weight >= 700);
     // X4 A: an off node's own ink rides along, so an exempted label is held to its appearance's ink, not only its control.
-    text.push({ el: label(el), r: fl(ratio(over(ink, g), g)), large, off: offOf(el), ink: cs.color, canary: !!el.closest('[data-ccanary]') });
+    text.push({ el: label(el), r: fl(inkRatio(el, ink)), full: fl(inkRatio(el, ink, false)), faded: fadedIn(el), large, off: offOf(el), ink: cs.color, canary: !!el.closest('[data-ccanary]') });
     el.setAttribute('data-cprobe', cs.fontFamily.includes(opt.monoAlias) ? 'mono' : 'text');
   }
   // fields: the value a field draws, on its own fill
@@ -1620,8 +1659,7 @@ const PROBE = (opt) => {
   for (const el of drawn.filter((n) => n.matches('input:not([type="checkbox"]):not([type="range"]):not([type="color"]), select, textarea'))) {
     const cs = getComputedStyle(el);
     const ink = parse(cs.color, `${label(el)} color`);
-    const g = groundOf(el);
-    if (ink) fields.push({ el: label(el), r: fl(ratio(over(ink, g), g)), scheme: cs.colorScheme, off: offOf(el), canary: el.hasAttribute('data-ccanary') });
+    if (ink) fields.push({ el: label(el), r: fl(inkRatio(el, ink)), scheme: cs.colorScheme, off: offOf(el), canary: el.hasAttribute('data-ccanary') });
   }
   // controls, their kinds, targets, edges
   const controls = [];
@@ -1703,9 +1741,8 @@ const PROBE = (opt) => {
   const glyphs = [];
   for (const svg of drawn.filter((n) => n.matches('svg.p3-ico'))) {
     const c = parse(getComputedStyle(svg).color, `${label(svg.parentElement)} glyph`);
-    const g = groundOf(svg.parentElement);
     // #3439: a mark inside a check's own box sits on the box's fill, so a disabled one is held to the box's roles (DB1 A).
-    if (c) glyphs.push({ el: `glyph in ${label(svg.parentElement)}`, r: fl(ratio(over(c, g), g)), off: offOf(svg), ink: getComputedStyle(svg).color, canary: !!svg.closest('[data-ccanary]'), inBox: !!svg.closest('.p3-check-box') });
+    if (c) glyphs.push({ el: `glyph in ${label(svg.parentElement)}`, r: fl(inkRatio(svg, c)), full: fl(inkRatio(svg, c, false)), faded: fadedIn(svg), off: offOf(svg), ink: getComputedStyle(svg).color, canary: !!svg.closest('[data-ccanary]'), inBox: !!svg.closest('.p3-check-box') });
   }
   // shadows, on every chrome element and its pseudo-elements, drawn or not. T5's sanctioned use (#3113, the owner,
   // 2026-10-28), typed here and nowhere read from the stylesheet: the Activity drawer's own box-shadow, while it overlays the
@@ -2087,7 +2124,7 @@ const PLANT_CANARY = (sel) => {
 };
 const exemptionCanary = async (page, sel = '[data-p3="bp-row"] input:disabled') => {
   const p = await page.evaluate(PLANT_CANARY, sel);
-  const m = p.planted ? await page.evaluate(PROBE, { kinds: CONTROL_KINDS, inspectLegacy: INSPECT_LEGACY, monoAlias: MONO_ALIAS }) : null;
+  const m = p.planted ? await page.evaluate(PROBE, { kinds: CONTROL_KINDS, inspectLegacy: INSPECT_LEGACY, monoAlias: MONO_ALIAS, faded: KNOWN_FADED.map((k) => k.sel) }) : null;
   // The probe marks every text node it read for the font read (`data-cprobe`), which this never takes: clear the marks
   // too, or the next `measure` reads them on a page that hides them (#2909: Theme's tabs on Components).
   await page.evaluate(() => { for (const n of document.querySelectorAll('[data-ccanary]')) n.remove(); for (const n of document.querySelectorAll('[data-coff]')) n.removeAttribute('data-coff');
@@ -2108,12 +2145,12 @@ const measure = async (page, where, host, w) => {
   // and hide a tooltip the probe saw drawn. After two frames the hover the probe reads is the one the font read sees.
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await holdSpin(page, true);
-  let m = await page.evaluate(PROBE, { kinds: CONTROL_KINDS, inspectLegacy: INSPECT_LEGACY, monoAlias: MONO_ALIAS });
+  let m = await page.evaluate(PROBE, { kinds: CONTROL_KINDS, inspectLegacy: INSPECT_LEGACY, monoAlias: MONO_ALIAS, faded: KNOWN_FADED.map((k) => k.sel) });
   let fonts = await fontsDrawn(page);
   // Once more if the page re-rendered under the font read (a node went between the two reads); twice is a failure.
   if (!fonts) {
     await page.evaluate(() => { for (const n of document.querySelectorAll('[data-coff]')) n.removeAttribute('data-coff'); });
-    m = await page.evaluate(PROBE, { kinds: CONTROL_KINDS, inspectLegacy: INSPECT_LEGACY, monoAlias: MONO_ALIAS });
+    m = await page.evaluate(PROBE, { kinds: CONTROL_KINDS, inspectLegacy: INSPECT_LEGACY, monoAlias: MONO_ALIAS, faded: KNOWN_FADED.map((k) => k.sel) });
     fonts = await fontsDrawn(page);
     if (!fonts) throw new Error(`${where}: the page re-rendered under the font read twice running`);
   }
@@ -2207,7 +2244,7 @@ const check = (m, where, column, floor = FLOORS[column], { state = 'page', extra
   }
   // text (an exempted node, below, is held to the exemption's conditions instead of the floor)
   ok(m.text.length >= floor.text, `${where}: measured ${m.text.length} chrome text nodes (floor ${floor.text})`);
-  const dim = m.text.filter((t) => t.r < (t.large ? LARGE_TEXT_MIN : TEXT_MIN) && t.off < 0);
+  const dim = underFloor(m.text, (t) => (t.large ? LARGE_TEXT_MIN : TEXT_MIN));
   ok(dim.length === 0, `${where}: every chrome text node clears ${TEXT_MIN}:1 (${LARGE_TEXT_MIN}:1 large)${dim.length ? ` — ${dim.slice(0, 4).map((t) => `text ${t.el} ${t.r}:1`).join(' | ')}` : ''}`);
   const fdim = m.fields.filter((f) => f.r < TEXT_MIN && f.off < 0);
   ok(fdim.length === 0, `${where}: every chrome field inks its value at ${TEXT_MIN}:1${fdim.length ? ` — ${fdim.map((f) => `${f.el} ${f.r}:1`).join(' | ')}` : ''}`);
@@ -2232,7 +2269,7 @@ const check = (m, where, column, floor = FLOORS[column], { state = 'page', extra
   // THE CONTRAST EXEMPTION: every node it exempted is still held to all three of its conditions.
   checkExempt(m, where);
   ok(m.glyphs.length >= floor.glyphs, `${where}: measured ${m.glyphs.length} glyphs (floor ${floor.glyphs})`);
-  const faint = m.glyphs.filter((g) => g.r < NONTEXT_MIN && g.off < 0);
+  const faint = underFloor(m.glyphs, () => NONTEXT_MIN);
   ok(faint.length === 0, `${where}: every glyph clears ${NONTEXT_MIN}:1${faint.length ? ` — ${faint.slice(0, 4).map((g) => `${g.el} ${g.r}:1`).join(' | ')}` : ''}`);
   // fonts
   ok(m.fonts.length >= floor.fonts, `${where}: read the drawn fonts of ${m.fonts.length} chrome text elements (floor ${floor.fonts})`);
@@ -3688,7 +3725,13 @@ const POST_SETTLE_MS = 50;
  *  order), so a write the same handler posted after the awaited ones is read too. A miss returns what did land, and
  *  the arm fails by name with it. With `n` 0: the settle step, POST_SETTLE_MS and no more, for a read that asserts
  *  nothing was posted, or that only clears the record. Until #4073 every read was the 50 ms settle, and a post that
- *  landed later read as `posted []`. */
+ *  landed later read as `posted []`.
+ *
+ *  WHAT AN ABSENCE READ (`n` 0) CAN'T SEE (#5178). A post already queued when the read starts arrives before the read's own
+ *  timer, whatever the window. The window only adds a post scheduled within POST_SETTLE_MS on a timer: one planted 20 ms
+ *  late fails the `#533 … posts no run-ended` arms by name, and one planted 120 ms late passes them. So an absence arm
+ *  claims "not posted in the action's own task, or within 50 ms of it", never "not posted at all". A longer window only
+ *  moves that line; an arm that needs more waits for a sign from the app that the run is over, then reads. */
 const takeFrom = (page, key, n = 0, type = null) => page.evaluate(async ({ key, n, type, wait, floor }) => {
   const rec = window[key];
   const t0 = performance.now();
@@ -15545,7 +15588,7 @@ for (const host of ['web', 'figma']) {
 } // x4a
 
 // =============================================================================================
-// 29. #2175 (owner decision PN1 B, 2026-10-05): Pinned is the third neutral source on Color › Palettes
+// 29-pinned. #2175 (owner decision PN1 B, 2026-10-05): Pinned is the third neutral source on Color › Palettes
 // =============================================================================================
 // "Pinned" sits beside "Follow primary" and "Custom tint" in the Neutrals section; exactly one is selected, and Pinned is
 // selected exactly when the brand carries `neutral.anchor`. Its color field appears under the choice only while Pinned
@@ -16145,6 +16188,9 @@ const PROMOTED = {
   motion: { Presets: ((l) => l?.tip ?? l?.description)(manifest.levers.find((l) => l.key === 'motionPersonality.presets')) },
 };
 if (runs('30')) ok(Object.values(PROMOTED).every((p) => Object.values(p).every((t) => typeof t === 'string' && t.length > 20)), `BG1 A: every promoted lever's help text is typed or read from the manifest (${JSON.stringify(PROMOTED)})`);
+/** #2252: the one promoted lever that is neither a group nor a single control: its rows are each a control named by its own
+ *  label ("Primary, Light: …"), so no part of it takes the section's title. */
+const NAMELESS_LEVER = 'Page background fills';
 /** BG1 A's subgroup labels, the owner's approved words, exactly (not by their start). */
 const BG1_SUBS = ['Default', 'Inverse'];   // #3366 added the contrast floor between them (Q3366.1 A); #4804 moved it to Color › Contrast
 /** TY1 A: each Type section and the lever hook it must hold (and the one it must not); HP2: the old title and description,
@@ -16302,6 +16348,8 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
     const tally = { L1: 0, L2: 0, L3: 0, TH: 0, info: 0, tokenLabels: 0, hints: 0, swept: 0 };
     const sgTally = { L1: 0, L2: 0, L3: 0, TH: 0, info: 0, tokenLabels: 0, hints: 0, swept: 0 };
     const visited = new Set();
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Accessibility.enable');
     try {
       if (w <= 560) await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.w === 'narrow');
       for (const place of HEADING_PAGES[host]) {
@@ -16372,6 +16420,24 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
         for (const title of Object.keys(PROMOTED[place] ?? {})) {
           const sec = m.sections.find((x) => x.title === title);
           ok(sec?.row?.info?.label === `About ${title}`, `BG1 A ${at}: section "${title}": its ⓘ sits beside the title, in its row — read ${JSON.stringify(sec?.row ?? null)}`);
+        }
+        // #2252: and the lever it was promoted from takes the section's title as its accessible name, the browser's COMPUTED
+        // name (CDP), never the attribute: a fieldset's own, or, for a lever that is no group, one of its controls'. The hidden
+        // legend names nothing. MUTATION: `promoteLever` setting no `aria-labelledby` (`ui/lever-kit.ts`) → this arm, by name.
+        if (w === 1280 && theme === 'light') for (const title of Object.keys(PROMOTED[place] ?? {}).filter((t) => t !== NAMELESS_LEVER)) {
+          const marked = await page.evaluate((t) => {
+            const sec = [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec')].find((x) => x.querySelector('.p3-lsec-title')?.textContent.trim() === t);
+            const el = sec?.querySelector('[data-promoted="true"]');
+            for (const n of document.querySelectorAll('[data-axq]')) n.removeAttribute('data-axq');
+            const nodes = !el ? [] : el.matches('fieldset') ? [el] : [...sec.querySelectorAll('input, select, textarea, button[role], [role="group"], [role="radiogroup"]')];
+            for (const n of nodes) n.setAttribute('data-axq', '');
+            return { group: !!el?.matches('fieldset'), n: nodes.length };
+          }, title);
+          const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+          const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-axq]' });
+          const names = [];
+          for (const nodeId of nodeIds) names.push((await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false })).nodes.find((x) => !x.ignored)?.name?.value ?? '');
+          ok(names.includes(title), `#2252 ${at}: the lever promoted into "${title}" has that as its accessible name — ${marked.group ? 'its group' : 'its controls'} read ${JSON.stringify(names.slice(0, 6))}`);
         }
         // BG1 A: Background fills' subgroups read exactly "Default" and "Inverse".
         if (place === 'color-fills') {
@@ -22899,6 +22965,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+ok(fadedSeen.get(5770) > 0, `#5377: the held rows' fade (#5770) still puts text or a glyph under its floor here (${fadedSeen.get(5770)} excused); once none is, remove its KNOWN_FADED entry`);
 } // 3137
 // =============================================================================================
 // §3133 — A DUE SET'S TAG STAYS INSIDE UPDATE FILE (#3133)
