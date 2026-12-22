@@ -137,6 +137,13 @@ then `packets.ts`, and score only runs planned after it.
 section (#3473). C0 is now `18124c4d90ed…` and C1 `b3493077a258…`; N0 didn't change. The scorer refuses a run recorded at
 the old pin, so re-plan rather than score one.
 
+**Before the pin moves past #5164,** decide what C1 carries. At the current pin `skills/prism3-build-ui/SKILL.md` is the whole
+skill. From #5164 it is a short entry that sends the agent to reference files, and the packet tells the agent not to look for
+other files. So C1 built from `SKILL.md` alone would leave out most of the rules, and a lower score would measure the missing
+files, not the skill. To measure the same thing as before, have `packets.ts` append every `.md` file in the skill's folder
+after `SKILL.md`, and pin each one (`PACKET_PATHS`). To measure the split itself, give the agent the folder and let it open
+files, which also needs a change to the contamination check: it voids a run that reads `skills/prism3-*`.
+
 ## Notes moved from `tools/CLAUDE.md` (#5397)
 
 The agent-adherence test's code surface (#3440, Q3440.1–.6 all A): does a fresh, context-free agent follow Prism3's

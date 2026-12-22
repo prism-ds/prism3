@@ -3,6 +3,54 @@
   "$mode": "Default",
   "variables": [
     {
+      "name": "pds3/core/font/typeface/dm-sans",
+      "resolvedType": "STRING",
+      "scopes": [],
+      "description": "Font family — DM Sans",
+      "value": "DM Sans",
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--pds3-core-font-typeface-dm-sans)"
+      }
+    },
+    {
+      "name": "pds3/core/font/typeface/inter",
+      "resolvedType": "STRING",
+      "scopes": [],
+      "description": "Font family — Inter",
+      "value": "Inter",
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--pds3-core-font-typeface-inter)"
+      }
+    },
+    {
+      "name": "pds3/core/font/typeface/jetbrains-mono",
+      "resolvedType": "STRING",
+      "scopes": [],
+      "description": "Font family — JetBrains Mono",
+      "value": "JetBrains Mono",
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--pds3-core-font-typeface-jetbrains-mono)"
+      }
+    },
+    {
+      "name": "pds3/core/font/typeface/instrument-serif",
+      "resolvedType": "STRING",
+      "scopes": [],
+      "description": "Font family — Instrument Serif",
+      "value": "Instrument Serif",
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--pds3-core-font-typeface-instrument-serif)"
+      }
+    },
+    {
       "name": "pds3/core/font/family/display",
       "resolvedType": "STRING",
       "scopes": [

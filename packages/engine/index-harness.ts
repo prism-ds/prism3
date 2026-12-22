@@ -16,3 +16,5 @@ export { comparisonBase, integrationBase, mergeGroupBase } from './comparison-ba
 export { isEntry } from './entry-point';
 export { factsPagesSnapshot } from './fixtures/file-facts-pages';
 export { scanFileFacts, sourceFromSnapshot } from './file-facts';
+// #5685: the read-back's field table, so a plugin test reads each planned value as the check prints it.
+export { FIELDS as READBACK_FIELDS } from './anatomy-readback';

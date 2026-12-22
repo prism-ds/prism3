@@ -20,6 +20,12 @@ its "2 moderate" stayed the same while three of them had no row.
 **Since `style-dictionary` 5.8.1 (2026-12-21)** all five are fixed: it takes `glob` 15.0.9 and `minimatch` 11.0.21,
 outside every row's range, so those rows are gone. `test.ts` fails if either falls back into range.
 
+**Since #5646 (2026-12-22)** `semver` 6.3.1 is 6.3.2 in the lockfile, outside GHSA-rfgr-cjwv-66j6's range, so
+`npm audit` at the root lists nothing. TokenPress's Style Dictionary 3 test keeps its own lockfile,
+`apps/tokenpress/tests/sd/package-lock.json`, which the root audit never reads. Style Dictionary 3.9.1 and 3.9.2 take
+`glob` 10, inside three of the ranges above, so that test is pinned to 3.9.0, which takes `glob` 7. The two build the
+same files from the test's tokens. To audit that lockfile, run `npm audit` in its folder.
+
 **The review date is enforced.** Each row's last cell reads "advisory until `<date>`", the form
 `packages/engine/lint-advisory-expiry.ts` reads in every tracked file. On that day the gate fails and
 names the row. `test.ts` (#3505) checks that the gate sees every row.
