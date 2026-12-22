@@ -147,7 +147,7 @@ export const title: ComponentDef = {
     primaryPurpose: 'Set the title or lead text of a composed component in one shared text part.',
     whenToUse: 'As the title or lead text of a component you compose, when no component already draws that text.',
     avoidWhen: 'As the name of a form field (use FieldLabel), or for text a component already draws, such as the title of a Banner or the text of a List.Item. Not for paragraphs of body copy.',
-    commonPartners: ['banner', 'toast', 'list-item', 'icon'],
+    commonPartners: ['icon'],
     triggerKeywords: ['title', 'component title', 'row title', 'lead text'],
     generationPriority: 3,
   },

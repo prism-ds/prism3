@@ -82,7 +82,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Often used with:** `banner`, `toast`, `list-item`, `icon`
+- **Often used with:** `icon`
 - **Replaces:**
   - a text layer styled by hand inside each component
 

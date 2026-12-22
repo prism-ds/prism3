@@ -26,6 +26,11 @@ size, not the width of a box around one. Giving the cell a fixed width does not 
 only child is an icon-sized glyph. Banner's templated tone glyph (#5582) works in the
 helper as it is: with the body set to fill instead of hug, all ten trial members project.
 
+**The trap for PR 4 (List item).** `titleRow()` builds List item's bullet and icon rows, but not its numbered one. The
+first-line rule checks that every part in the glyph cell binds the row's glyph size, and the number is text, which has no
+size: "firstLine glyph key 'size.{size}.{type}.lead' is not the size of 'number' in 'glyphCell'". PR 4 has to teach the rule
+a text marker, or keep the number's row out of the helper. `#2456 title/row number` in `test.ts` fails when that changes.
+
 **`body` leads the ramp, not `label`.** Figma lists a set's sizes in the order its members first show them. The label ramp
 has no extra-small size, so with it first Figma lists x-small last, against the size order the owner set (#2752). With `body`
 first the order holds, and `body` becomes the default. Held for the owner as Q-TR13 on #2456.

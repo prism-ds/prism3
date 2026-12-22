@@ -45950,7 +45950,10 @@ arm: {
 // MUTATIONS, each failing by name: the `label` × `x-small` exclusion dropped → `title/members`; `excluded` no longer passed to
 // `expandKey` → `title/validator`; a listed category resolved against the other's weights → `title/draws`; `every` to `some` in
 // `applyWeightIntent`'s collapse → `title/one body weight`; the root's `sizing.y` to fixed → `title/height`; `firstLine`
-// off the helper's row → `title/row`.
+// off the helper's row → `title/row`; in the helper, `trailing` dropped → `title/row trailing`, the column cell's stretch
+// (`crossAxisFill` and the `fill` sizing, either of which holds it) or its `optional` dropped → `title/row column`, `follow`
+// or `expose` dropped → `title/row follow`, `width` dropped → `title/row width`; `banner` back in `commonPartners` →
+// `title/partners`.
 arm: {
   const def = componentDefs.find((d) => d.id === 'title')!;
   type PN = AnatomyPlan['root'];
@@ -45965,6 +45968,8 @@ arm: {
     `#2456 title/members: 28 members, both ramps at every size but label at x-small, both weights, both surfaces, body medium regular first (${got.length}; first ${got[0]}; extra ${got.filter((n) => !NAMES.includes(n)).slice(0, 2).join(' | ') || 'none'})`);
   ok(!def.props.some((p) => p.name === 'as') && def.states.length === 0 && def.tileGlyph === componentDefs.find((d) => d.id === 'field-label')!.tileGlyph,
     '#2456 title/decisions: no `as` prop (Q-TR9 A), no states, and Field label\'s drawing (Q-TR11 A)');
+  const drawnElsewhere = def.ai.commonPartners!.filter((id) => def.ai.avoidWhen.includes(componentDefs.find((d) => d.id === id)!.name));
+  ok(drawnElsewhere.length === 0, `#2456 title/partners: no component it is often used with is one it says to avoid it for (${drawnElsewhere.join(', ') || 'none'})`);
 
   // THE VALIDATOR AND THE EXCLUSION. A key names every axis of the entry, so no member reads it: none is owed. Without the
   // entry both are; and an entry that also names an axis the key does not still leaves a member that reads the key.
@@ -46060,6 +46065,68 @@ arm: {
   };
   if (row) walk(row);
   ok(!!row && downOff.length === 0, `#2456 title/row height: the row and both cells hug their content, and nothing grows down a column (${downOff.join('; ') || 'none'})`);
+
+  // THE FIELDS TOAST DOES NOT USE, over two more trials that are never registered. BANNER'S SHAPE: a column holding an optional
+  // title over the body, and a close button after it. Its body fills where the shipped one hugs, which the projector
+  // refuses beside the helper's glyph cell (PR 5's to solve).
+  const banner = componentDefs.find((d) => d.id === 'banner')!;
+  const { titleBox: _tb, title: _bt, container, content: column, bodyText, toneGlyph, ...bannerParts } = banner.anatomy!.parts as Record<string, PartDef>;
+  const { kind: _ck, layout: _cl, children: _cc, ...bar } = container as unknown as Record<string, unknown>;
+  const { 'title-type': _tt, 'title-offset': _to, ...bannerTokens } = banner.tokens;
+  const { title: _bx, ...bannerTexts } = banner.figmaProperties!.texts ?? {};
+  const { presentWhen: tones, optional: _go, ...tone } = toneGlyph as unknown as Record<string, unknown>;
+  const bannerTrial = {
+    ...banner, tokens: bannerTokens, composition: { ...banner.composition, composesWith: [...banner.composition.composesWith, 'title'] },
+    figmaProperties: { ...banner.figmaProperties!, texts: bannerTexts, booleans: { ...banner.figmaProperties!.booleans, title: { part: 'titleCell', default: true }, icon: { part: 'glyphCell', default: true } } },
+    anatomy: { ...banner.anatomy!, parts: { ...bannerParts, toneGlyph: tone, bodyText: { ...bodyText, wrap: true }, content: { ...column, children: ['titleCell', 'bodyRow', 'body content', 'actions'] }, ...titleRow({
+      row: { name: 'container', ...bar } as never,
+      glyph: { size: 'glyph-size', children: ['toneGlyph'], presentWhen: tones as never, optional: true },
+      title: { variant: { ramp: 'label', size: 'medium', weight: 'bold', surface: 'default' }, optional: true },
+      column: 'content', trailing: ['close'],
+    }) } },
+  } as unknown as ComponentDef;
+  const bannerErrs = validateComponentDef(bannerTrial).errors;
+  const bars = bannerErrs.length ? undefined : refusable('#2456 title/row column: the Banner-shaped trial', () => figmaAnatomySet(bannerTrial, { swapTarget: 'placeholder' }));
+  const barRoot = bars?.find((p) => /tone=info/.test(planComponentName(p)))?.root;
+  const stack = barRoot?.children.find((c) => c.name === 'content'), head = stack?.children[0];
+  const kidsOf = (n?: PN): string => (n?.children ?? []).map((c) => c.name).join(', ');
+  ok(bars?.length === 10 && kidsOf(barRoot) === 'glyphCell, content, close',
+    `#2456 title/row trailing (Q-TR1 A): the host's close button follows the glyph cell and the column (${bannerErrs[0] ?? 'validates'}; ${bars?.length} members; ${kidsOf(barRoot)})`);
+  ok(head?.name === 'titleCell' && head.layoutAlign === 'STRETCH' && head.layoutGrow === undefined && head.counterAxisSizingMode === 'FIXED' && head.visibleProp === 'title',
+    `#2456 title/row column (Q-TR1 A): the title's cell heads the column, stretched across it and never growing down it, and hides with its toggle (${kidsOf(stack)}; ${head?.layoutAlign}, grow ${head?.layoutGrow}, across ${head?.counterAxisSizingMode}, toggle ${head?.visibleProp})`);
+
+  // LIST ITEM'S SHAPE: a marker column of one width per type, and a title that follows the item's size and exposes its text.
+  // Bullet and icon only. The number is text, so it has no size for the first-line rule to match, and the row is refused
+  // with it (PR 4's to solve: when it is, the last check here fails, and `title-row.ts`'s note goes with it).
+  const list = componentDefs.find((d) => d.id === 'list-item')!;
+  const { row: listRow, markerBox: _mb, label: _ll, bullet, number, icon } = list.anatomy!.parts as Record<string, PartDef>;
+  const { kind: _lk, layout: _lo, children: _lc, ...item } = listRow as unknown as Record<string, unknown>;
+  const listTrial = (types: string[]): ComponentDef => {
+    const LEAD = 'size.{size}.{type}.lead', numbered = types.includes('ordered');
+    const kept = Object.entries(list.tokens).filter(([k]) => !/\.(line-box|bullet|icon)$/.test(k) && (numbered || !/^label$|\.text$|\.ordered\./.test(k)));
+    const lead = list.variants.size!.flatMap((s) => [[`size.${s}.unordered.lead`, list.tokens[`size.${s}.bullet`]], [`size.${s}.icon.lead`, list.tokens[`size.${s}.icon`]], ...(numbered ? [[`size.${s}.ordered.lead`, list.tokens[`size.${s}.icon`]]] : [])]);
+    return {
+      ...list, tokens: Object.fromEntries([...kept, ...lead]), variants: { ...list.variants, type: types }, composition: { ...list.composition, composesWith: [...list.composition.composesWith, 'title'] },
+      figmaProperties: { ...list.figmaProperties!, texts: numbered ? { value: list.figmaProperties!.texts!.value } : {} },
+      anatomy: { ...list.anatomy!, parts: { bullet: { ...bullet, size: LEAD }, icon: { ...icon, size: LEAD }, ...(numbered ? { number } : {}), ...titleRow({
+        row: { name: 'row', ...item } as never,
+        glyph: { size: LEAD, children: ['bullet', ...(numbered ? ['number'] : []), 'icon'], width: 'size.{size}.{type}.marker-column' },
+        title: { variant: { ramp: 'body', size: 'medium', weight: 'regular', surface: 'default' }, follow: ['size'], expose: ['title', 'weight'] },
+      }) } },
+    } as unknown as ComponentDef;
+  };
+  const listDef = listTrial(['unordered', 'icon']), listErrs = validateComponentDef(listDef).errors;
+  const items = listErrs.length ? undefined : refusable('#2456 title/row follow: the List item-shaped trial', () => figmaAnatomySet(listDef, { swapTarget: 'placeholder' }));
+  const partsOf = (p: AnatomyPlan) => ({ size: p.size ?? (p.coord as Record<string, string>).size!, marker: p.root.children[0], nested: p.root.children[1]?.children[0] });
+  const followOff = (items ?? []).filter((p) => { const { size, nested: t } = partsOf(p); return JSON.stringify(t?.nestVariant) !== JSON.stringify({ ramp: 'body', size, weight: 'regular', surface: 'default' }) || JSON.stringify(t?.nestExpose) !== JSON.stringify(['title', 'weight']); });
+  ok(items?.length === 8 && followOff.length === 0,
+    `#2456 title/row follow (Q-TR1 A): the nested Title takes the host's size and exposes what the host lists (${listErrs[0] ?? 'validates'}; ${items?.length} members; off: ${followOff.map((p) => `${planComponentName(p)} ${JSON.stringify(partsOf(p).nested?.nestVariant)}`).slice(0, 2).join('; ') || 'none'})`);
+  const COLUMN: Record<string, string> = { 'unordered/x-small': '200', 'unordered/small': '250', 'unordered/medium': '300', 'unordered/large': '400', 'icon/x-small': '300', 'icon/small': '400', 'icon/medium': '500', 'icon/large': '600' };
+  const widthOff = (items ?? []).filter((p) => { const { size, marker: m } = partsOf(p); return m?.bound.width !== `space/${COLUMN[`${(p.coord as Record<string, string>).type}/${size}`]}` || m?.primaryAxisSizingMode !== 'FIXED'; });
+  ok(!!items && widthOff.length === 0, `#2456 title/row width: the marker's cell keeps one fixed width per type and size (off: ${widthOff.map((p) => `${planComponentName(p)} ${String(partsOf(p).marker?.bound.width)}`).slice(0, 2).join('; ') || 'none'})`);
+  const numberErrs = validateComponentDef(listTrial(['unordered', 'ordered', 'icon'])).errors;
+  ok(numberErrs.length === 1 && /firstLine glyph key .* is not the size of 'number' in 'glyphCell'/.test(numberErrs[0]!),
+    `#2456 title/row number: a text marker is refused in the glyph cell, by name, until the rule can take one (${numberErrs.join(' | ') || 'accepted: update the note in title-row.ts'})`);
 }
 
 // ------------------------------------------------------------------- #2428: Code input and its cell

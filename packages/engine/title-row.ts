@@ -12,6 +12,13 @@
  * It returns parts, not a component: spread them into `anatomy.parts` beside the host's own. The host writes the glyph
  * parts, the column and the trailing parts, binds the glyph's size key, lists `title` in `composesWith`, and keeps its
  * padding off both cells, which `firstLine` pads itself. The validator holds all of that by name (`firstLine`'s rules).
+ *
+ * WHICH HOST NEEDS WHICH FIELD, each tested on a trial host (`#2456 title/row` in `test.ts`): Toast, `presentWhen`, `sizing`
+ * and `text`; Banner, `column`, `trailing` and `optional`; List.Item, `width`, `follow` and `expose`.
+ *
+ * TWO HOSTS IT CAN'T BUILD AS THEY SHIP. List.Item's number marker is text, so it has no size to match `glyph.size`, and the
+ * validator refuses the row: its bullet and icon types build, its numbered type doesn't (PR 4). Banner's body text hugs, and
+ * the projector can't state the width of the glyph's cell beside it (PR 5).
  */
 import type { BoxPart, NestPart, NestingRelation, PartDef } from './component-schema';
 
@@ -21,7 +28,8 @@ export type TitleCoordinate = { ramp: 'label' | 'body'; size: 'x-small' | 'small
 export interface TitleRow {
   /** The row's part name, and the host's own fields on it: the gap, its width and fill, padding, paint, note. */
   row: { name: string } & Omit<BoxPart, 'kind' | 'layout' | 'children' | 'firstLine'> & { sizing?: NonNullable<BoxPart['layout']>['sizing'] };
-  /** The binding key of the glyph's size, which every sized child of the cell binds, and the host's parts in the cell. */
+  /** The binding key of the glyph's size, and the host's parts in the cell. Every child has to bind that key as its `size`: the
+   *  validator checks each one, so a text child, which has no size, is refused. */
   glyph: { size: string; children: string[] } & Pick<BoxPart, 'presentWhen' | 'optional' | 'width' | 'note'>;
   title: { variant: TitleCoordinate; follow?: readonly string[]; expose?: readonly string[]; optional?: boolean; text?: string; note?: string };
   /** The host's column part holding `titleCell` first. Absent, the cell sits in the row and grows across it. */
