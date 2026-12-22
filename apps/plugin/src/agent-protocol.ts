@@ -150,7 +150,8 @@ export type AgentArgs = {
   'panels-add': Record<string, never>;
   /** #5410: which components Docs keeps an output for, usage panels or specs, as its own page sets it. `choice` is `none`,
    *  `all` (a component built later included) or `chosen`; `add` and `remove` pick components by id, which makes the choice
-   *  `chosen`. Update file draws the kept ones that are missing or behind; with None, the Updates drawer's Clean up tab offers the drawn ones nobody
+   *  `chosen`. Update file draws the kept ones that are missing or behind, and under
+   *  `chosen` updates any other already drawn (#5411); with None, the Updates drawer's Clean up tab offers the drawn ones nobody
    *  has changed. The verdict is Docs' settings as kept, as `panels-add`'s. */
   'docs-select': { output: 'usage-panels' | 'specs'; choice?: 'none' | 'all' | 'chosen'; add?: string[]; remove?: string[] };
   /** #4994: Docs › Style guides' selection, kept in the file as the page keeps it. `tables` are table keys from the file's

@@ -16,6 +16,7 @@
  *   4. `none again`: Clean up takes the specs nobody changed and leaves the edited one, with the designer's own layers; back to
  *      Chosen and to All, the picks return, the edited spec is still the same layer, and the removed ones are drawn again.
  *   5. `usage`: the same three choices for usage panels, and None's Clean up, with an edited panel kept.
+ *   5c. `outside`: a spec or a usage panel already drawn outside Chosen is kept up to date, and one deleted stays deleted (#5411).
  *   6. `older file`: a record from before the choice, in a file holding a spec, reads as Chosen with that spec's component; opening
  *      writes nothing; the next run settles it, and a spec deleted after that is drawn again.
  *   7. `first run`: All in a file with no template: one run builds it and draws every spec, those of the sets it built too.
@@ -316,6 +317,57 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   ok(eq(record()?.specs, { choice: 'all', list: ['badge'] }) && record()?.cover === false, `stale save: specs keep the file's choice, and the save's own change is kept (${JSON.stringify(record()?.specs)})`);
   const add = (await agent('panels-add')).verdict;
   ok(add?.settings?.panels === true && add.settings.usage?.choice === 'all', `stale save: an add brings usage panels back (${JSON.stringify(add?.settings?.usage)})`);
+}
+
+/* -- 5c. drawings outside Chosen stay up to date (#5411, owner decision 2026-12-22, A) -- */
+{
+  // Specs, then usage panels: every component drawn under All, then narrowed to Badge. One outside the list that falls behind is
+  // listed and drawn again; one deleted is not; under None nothing is. (mutations: `withDrawn` answering the list alone →
+  // `outside: specs behind` and `outside: usage panel behind`; the update's own census dropped (`updateTargets`) → `outside:
+  // usage panel drawn again`; the ledger read without the drawn panels → `outside: usage panel behind`; a deleted one counted as
+  // drawn → `outside: a deleted`)
+  const old = (n: Node, key: string): void => (n as any).setSharedPluginData('prism3', key, 'an-older-plan');
+  await agent('docs-select', { output: 'usage-panels', choice: 'none' });
+  await agent('docs-select', { output: 'specs', choice: 'all' });
+  await drawDue();
+  await agent('docs-select', { output: 'specs', choice: 'none' });
+  await agent('docs-select', { output: 'specs', add: ['badge'] });
+  const f0 = await fileRead(), before = specs();
+  ok(['badge', 'divider', 'link', 'tag'].every((id) => before[id]) && f0?.specs === undefined, `outside: narrowing to Badge leaves every spec, and none is due (${names(before)}; ${JSON.stringify(f0?.specs)})`);
+  old(before.divider, 'specPanelPlan');
+  (before.tag as any).remove();
+  const f1 = await fileRead();
+  ok(eq(f1?.specs, ['divider']) && eq((await groups()).specs, ['divider']), `outside: specs behind: Divider's is listed, for the panel and an agent, and Tag's, deleted, is not (${JSON.stringify(f1?.specs)})`);
+  await drawDue();
+  ok(!!specs().divider && specs().divider !== before.divider && specs().link === before.link && !specs().tag && (await fileRead())?.specs === undefined, `outside: specs drawn again: Divider's alone (${names(specs())})`);
+  old(specs().link, 'specPanelPlan');
+  await agent('docs-select', { output: 'specs', choice: 'none' });
+  ok((await fileRead())?.specs === undefined, 'outside: specs under None: one that is behind is not listed');
+
+  await agent('docs-select', { output: 'usage-panels', choice: 'all' });
+  await update(['divider', 'link', 'tag']);
+  await agent('docs-select', { output: 'usage-panels', choice: 'none' });
+  await agent('docs-select', { output: 'usage-panels', add: ['badge'] });
+  const panels = usagePanels(), due = async (): Promise<string[]> => { const d = (await fileRead())?.due ?? {}; return Object.keys(d).filter((id) => d[id].reason === 'panel').sort(); };
+  ok(['badge', 'divider', 'link', 'tag'].every((id) => panels[id]) && eq(await due(), []), `outside: narrowing to Badge leaves every usage panel, and none is due (${names(panels)}; ${JSON.stringify(await due())})`);
+  // An older Prism3 drew Divider's and Tag's panels, as the file's own record of them says; then Tag's was deleted.
+  const key = 'prism3:prism3:asBuilt', ledger = JSON.parse(sharedData.get(key)!), had = JSON.stringify(ledger);
+  const aged = (o: any): void => { for (const [k, v] of Object.entries(o ?? {})) if (v && typeof v === 'object') { if ((k === 'divider' || k === 'tag') && 'panel' in v) (v as any).panel = 1; else aged(v); } };
+  aged(ledger);
+  ok(JSON.stringify(ledger) !== had, 'fixture: outside: the record names both usage panels');
+  sharedData.set(key, JSON.stringify(ledger));
+  old(panels.divider, 'docPanelPlan');
+  (panels.tag as any).remove();
+  const listed = await due();
+  ok(eq(listed, ['divider']), `outside: usage panel behind: Divider is due for its panel, and Tag, whose panel was deleted, is not (${JSON.stringify(listed)})`);
+  const u = await update(['divider', 'tag']), now = usagePanels();
+  ok(!!now.divider && now.divider !== panels.divider && now.link === panels.link && !now.tag && eq(await due(), []), `outside: usage panel drawn again: Divider's, and a deleted one stays deleted (${names(now)}; ${said(u)})`);
+  // A release: Divider's entry names an older engine, and the next write records it again. The record of its panel stays (`recordSets`).
+  const entry = (): any => { let hit: any; const walk = (o: any): void => { for (const [k, v] of Object.entries(o ?? {})) if (v && typeof v === 'object') { if (k === 'divider' && 'engine' in v) hit = v; else walk(v); } }; const all = JSON.parse(sharedData.get(key)!); walk(all); return { all, hit }; };
+  const e = entry(), was = e.hit.panel; e.hit.engine = '0.0.1'; sharedData.set(key, JSON.stringify(e.all));
+  await build('spinner');
+  const settled = await due(), after = entry().hit;
+  ok(after.engine !== '0.0.1' && was !== undefined && after.panel === was && eq(settled, []), `outside: recorded again: a release leaves Divider's usage panel up to date (${JSON.stringify({ engine: after.engine, was, panel: after.panel })})`);
 }
 
 /* -- 6. a file set up by an older version -- */
