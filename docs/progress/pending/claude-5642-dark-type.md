@@ -8,4 +8,4 @@
 - No committed brand reaches this, so `regen` moves nothing.
 - A weight only Dark uses keeps its hidden `core/font/weight/<n>` variable, because the token files have it too.
 - **Unchanged on purpose:** a plain custom mode with its own type still gets a `core` mode (Q1 waits for docs/47 phase 3). The older tests that read `dark` as their example of a font mode now read a custom mode.
-- **A file that already has the `dark` mode keeps it**, with its old type, until Clean up removes it. The run log naming every such mode is Q4's PR.
+- **A file that already has the `dark` mode keeps it**, with its old type, until Clean up removes it. The run log names it (#5671, Q4 A).
