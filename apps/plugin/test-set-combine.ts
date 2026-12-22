@@ -28,6 +28,8 @@ import { makeShim, type Node, type Page } from './component-shim';
 import { breakingOf, breakingSummary, DEPRECATED_MARK, previewLine, previewUpdate, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
 
+import { reduceFailure } from '../studio/src/state/report';
+
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
   executed++;
@@ -221,7 +223,7 @@ section('stopped — a run that ended before the instances moved is finished by 
   i.swapComponent = () => { throw new Error('locked'); };
   const first = await run(w, [FLUSH]);
   const v = applyVerdict(first.res);
-  ok(!v.ok && v.lines.some((l) => l.includes('NOT MOVED (locked)')) && !description(w.set('flush-icon-button-primary')).startsWith(DEPRECATED_MARK),
+  ok(!v.ok && v.lines.some((l) => l.includes('NOT MOVED, REFUSED (Error: locked)')) && !description(w.set('flush-icon-button-primary')).startsWith(DEPRECATED_MARK),
     `stopped/first run: the button that would not move is named, and its set is not marked done (${v.headline})`);
   i.swapComponent = go;
   const second = await run(w, [FLUSH]);
@@ -254,10 +256,13 @@ section('lost override — one the host drops is named, never silent (#5629)');
 {
   const w = await file(['flush-icon-button', 'flush-icon-button-neutral']);
   const i = w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST), { fields: ['fills'] });
+  i.name = 'Zork secret close';
   const go = i.swapComponent;
   i.swapComponent = function (c: Node) { go.call(this, c); this.overrides = []; };
   const { res } = await run(w, [FLUSH]);
   ok(!applyVerdict(res).ok && applyVerdict(res).lines.some((l) => l.includes('override LOST: fills')), `lost override/named: the result names the instance and what it lost (${applyVerdict(res).headline})`);
+  const line = applyVerdict(res).lines.find((l) => l.includes('override LOST')) ?? '';
+  ok(line.includes('Zork secret close') && !reduceFailure(line).includes('Zork'), `lost override/report: the drawer shows the layer's name, and Report a problem leaves it out (${reduceFailure(line)})`);
 }
 
 section('scoped — a host updated without the flush icon button waits for it (#5629)');

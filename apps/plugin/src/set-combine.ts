@@ -14,6 +14,8 @@
  *
  * NOTHING IS REMOVED. The old set stays, for files that use the library.
  */
+import { failureDetail } from './host-detail';
+
 type Prop = { type?: string; value?: unknown };
 export type PlacedNode = {
   id?: unknown; name?: unknown; type?: unknown; parent?: unknown; width?: unknown; height?: unknown;
@@ -41,11 +43,12 @@ export const moveInstances = async (pairs: readonly { from: OldMember; to: OldMe
     for (const i of await placedOf(from)) was.set(String(i.id), { props: { ...i.componentProperties }, fields: changed(i), w: Number(i.width), h: Number(i.height) });
     await breathe?.();
   }
-  const said = (i: PlacedNode): string => `${String(i.name ?? 'instance')} (${String(i.id)})`;
+  // The slot carries' own form (#4351): Report a problem cuts a line at ` instance "`, since the name is the designer's.
+  const said = (i: PlacedNode): string => `placed instance "${String(i.name ?? '')}" (${String(i.id)})`;
   // The outer ones first: an instance nested in another follows its main by itself, unless a designer swapped it there.
   for (const inner of [false, true]) for (const { from, to } of pairs) for (const i of await placedOf(from)) {
     if (nested(i) !== inner) continue;
-    try { i.swapComponent!(to); } catch (e) { misses.push(`${said(i)} -> NOT MOVED (${String((e as Error)?.message ?? e)})`); }
+    try { i.swapComponent!(to); } catch (e) { misses.push(`${said(i)} -> NOT MOVED, REFUSED (${failureDetail(e)})`); }
   }
   let moved = 0;
   for (const { to } of pairs) {
@@ -61,7 +64,7 @@ export const moveInstances = async (pairs: readonly { from: OldMember; to: OldMe
         }
         if (Object.keys(back).length) i.setProperties!(back);
         if (Math.abs(Number(i.width) - w.w) > 0.5 || Math.abs(Number(i.height) - w.h) > 0.5) i.resize?.(w.w, w.h);
-      } catch (e) { misses.push(`${said(i)} -> icon or size NOT KEPT (${String((e as Error)?.message ?? e)})`); }
+      } catch (e) { misses.push(`${said(i)} -> icon or size REFUSED (${failureDetail(e)})`); }
       const now = changed(i);
       const lost = w.fields.filter((f) => { const at = now.indexOf(f); if (at < 0) return true; now.splice(at, 1); return false; });
       if (lost.length) misses.push(`${said(i)} -> override LOST: ${[...new Set(lost)].join(', ')}`);
