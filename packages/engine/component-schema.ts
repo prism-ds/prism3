@@ -2886,12 +2886,12 @@ export const validateComponentDef = (
       for (const [k, ref] of typeUnderAxis) {
         const g = (ref as string).split('.')[1];
         if (!(groups as readonly string[]).includes(g as string))
-          errors.push(`weightIntent: token '${k}' → '${ref}' is category '${g}' but weightIntent.group is '${groups.join(', ')}' — a weight resolves only against a category the axis lists`);
+          errors.push(`weightIntent: token '${k}' → '${ref}' is category '${g}' but weightIntent.group is '${groups.join(', ')}'`);
       }
       // A listed category nothing binds would hold the axis open for a weight no member draws.
       for (const g of groups)
         if (!typeUnderAxis.some(([, ref]) => (ref as string).split('.')[1] === g))
-          errors.push(`weightIntent.group lists '${g}', and no \`type.${g}.*\` token is keyed under axis '${axis}' — the category resolves nothing`);
+          errors.push(`weightIntent.group lists '${g}', and no \`type.${g}.*\` token is keyed under axis '${axis}'`);
     }
     // #1746 — NO EXCLUSION MAY NAME THE WEIGHT AXIS. Refused here rather than rewritten in
     // `applyWeightIntent`, because the axis exists only in some brands: where the brand ships one weight

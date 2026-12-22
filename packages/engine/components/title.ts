@@ -32,14 +32,14 @@ export const title: ComponentDef = {
   tileGlyph: TILE_GLYPHS['field-label'],
   summary: 'One run of text in a label or body style, for a component to nest as its title.',
   description:
-    'The title or lead text of a component, as a part of its own: one run of text in a label or body style, at one of four sizes and two weights. It wraps, and it sets no space around itself; the component that holds it does. On a dark or brand-filled surface it takes the inverse ink.',
+    'The title or lead text of a component: one run of text in a label or body style, at one of four sizes and two weights. It wraps. The component that holds it sets the space around it.',
 
   props: [
-    { name: 'title', type: 'string | node', required: true, description: 'The text: a short title, or the one sentence a component leads with. Sentence case. It wraps.' },
-    { name: 'ramp', type: "enum: 'label' | 'body'", values: ['label', 'body'], default: 'label', required: false, description: 'Which type styles the text uses. label is the tight style of a short title over other text; body is the reading style of a sentence. The component that holds the title sets it.' },
-    { name: 'size', type: "enum: 'x-small' | 'small' | 'medium' | 'large'", values: ['x-small', 'small', 'medium', 'large'], default: 'medium', required: false, description: 'The step within the ramp. x-small is for body only: the label styles have no step that small.' },
-    { name: 'weight', type: "enum: 'regular' | 'bold'", values: ['regular', 'bold'], default: 'regular', required: false, description: 'How heavy the text reads. regular is the brand\'s reading weight, and bold the heaviest weight the brand ships for the ramp.' },
-    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the text sits on: default for a normal page, inverse for a dark or brand-filled band. The component that holds the title sets it.' },
+    { name: 'title', type: 'string | node', required: true, description: 'The text: a short title, or the one sentence a component leads with.' },
+    { name: 'ramp', type: "enum: 'label' | 'body'", values: ['label', 'body'], default: 'label', required: false, description: 'The type styles the text uses: label for a short title over other text, body for a sentence.' },
+    { name: 'size', type: "enum: 'x-small' | 'small' | 'medium' | 'large'", values: ['x-small', 'small', 'medium', 'large'], default: 'medium', required: false, description: 'The step within the ramp. x-small is for body only.' },
+    { name: 'weight', type: "enum: 'regular' | 'bold'", values: ['regular', 'bold'], default: 'regular', required: false, description: 'How heavy the text reads. bold is the heaviest weight the brand ships for the ramp.' },
+    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the text sits on: default for a normal page, inverse for a dark or brand-filled band.' },
   ],
 
   states: [],
@@ -84,7 +84,7 @@ export const title: ComponentDef = {
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
         placementWidth: 320,
         children: ['label'],
-        note: 'The box around the text. It adds no padding, so a host can center a glyph on the first line.',
+        note: 'The box around the text. It adds no padding.',
       },
       label: {
         kind: 'text',
@@ -117,7 +117,7 @@ export const title: ComponentDef = {
       '1.4.12 Text Spacing (targets: no fixed height around the text)',
     ],
     focus: 'None. A title is not interactive.',
-    aria: 'Where the title names its component, the component points at it with `aria-labelledby`. Size and weight never stand in for a heading: a title that heads a section renders as `<h2>` to `<h6>`, at the level the page needs, whatever its size.',
+    aria: 'Where the title names its component, the component points at it with `aria-labelledby`.',
   },
 
   content: {
@@ -126,7 +126,7 @@ export const title: ComponentDef = {
   contentModel: { title: { kind: 'text', overflow: 'wrap' } },
 
   docs: {
-    usage: 'Use it for the title or lead text of a component you compose: beside a glyph or a marker, or over a body. Pick the ramp by the job (label for a short title over other text, body for a sentence), then the size and weight. Set surface to inverse on a dark or brand-filled band. The space around it belongs to the component that holds it.',
+    usage: 'Use it for the title or lead text of a component you compose: beside a glyph or a marker, or over a body.',
     do: [
       'Use the label ramp for a short title and the body ramp for a sentence',
       'Set `surface=inverse` on a dark or brand-filled band, so the text keeps its contrast',
@@ -135,18 +135,17 @@ export const title: ComponentDef = {
     dont: [
       'Pick a size or a weight to signal a heading level: the level comes from the page',
       'Add padding inside it to line it up with a glyph',
-      'Nest one title in another to mix styles',
     ],
     implementation: [
-      'Render the element from the page\'s structure: a heading at the right level, a `<p>`, or the text of the host\'s own element. The size never decides it.',
+      'Render the element from the page\'s structure, whatever the size: `<h2>` to `<h6>` for a title that heads a section, or a `<p>`',
       'Align text with `text-align: start`, so it follows the reading direction',
     ],
-    contentGuidelines: 'Write a title in sentence case, short enough to read at a glance, with no period. When the text is a full sentence, punctuate it as one.',
+    contentGuidelines: 'Write a title short enough to read at a glance. When the text is a full sentence, punctuate it as one.',
   },
 
   ai: {
     primaryPurpose: 'Set the title or lead text of a composed component in one shared text part.',
-    whenToUse: 'As the title or lead text of a component you compose, beside a glyph or a marker or over a body, when no component already draws that text.',
+    whenToUse: 'As the title or lead text of a component you compose, when no component already draws that text.',
     avoidWhen: 'As the name of a form field (use FieldLabel), or for text a component already draws, such as the title of a Banner or the text of a List.Item. Not for paragraphs of body copy.',
     commonPartners: ['banner', 'toast', 'list-item', 'icon'],
     triggerKeywords: ['title', 'component title', 'row title', 'lead text'],

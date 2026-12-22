@@ -3500,7 +3500,7 @@ export const applyWeightIntent = (authored: ComponentDef, avail: WeightAvailabil
     const segs = ref.split('.');
     const roleFor = rolesOf.get(must(segs[1], `${def.id}: ${ref}'s category`));
     if (!roleFor)
-      throw new Error(`${def.id}: weight-intent type ref '${ref}' is in category '${segs[1]}' but weightIntent.group is '${[...rolesOf.keys()].join(', ')}' — a weight resolves only against a category the axis lists`);
+      throw new Error(`${def.id}: weight-intent type ref '${ref}' is in category '${segs[1]}' but weightIntent.group is '${[...rolesOf.keys()].join(', ')}'`);
     // The underlined twin keeps its `-link` suffix (#2580): `strong-link` → `emphasis-link`, not `emphasis`.
     const link = must(segs[segs.length - 1], `${def.id}: ${ref}'s tail`).endsWith('-link') ? '-link' : '';
     segs[segs.length - 1] = roleFor.get(intent)! + link;
