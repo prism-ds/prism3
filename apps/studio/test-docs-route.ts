@@ -32,6 +32,13 @@
  * numbered step(s) in an <ol>`; "On this page" not drawn → `draws "On this page" from its N ## heading(s)`;
  * Previous and Next swapped → `Previous and Next follow index.md's order`; the bold pass closing inside `***` →
  * `article tags nest well formed` (build-components).
+ *
+ * AGENT ENTRY POINTS (#5171). `/llms.txt` and `/llms-full.txt` are drawn from `docs/public/llms.txt` and the pages it
+ * links. The oracle is those files, read here: every relative link in `docs/public/llms.txt` is looked for under `/docs/`
+ * and fetched, and every page's text, comments out and link targets off, must be in the full file whole. Mutations this
+ * fails by name: the root copy written with its links as they are → `every link in /llms.txt resolves`; the pages cut to
+ * their first → `/llms-full.txt holds guides/<name>.md whole`; the build not writing it → `the site build writes
+ * public/llms.txt, byte for byte what the dev server answers`.
  */
 import { createServer, request } from 'node:http';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -200,6 +207,32 @@ try {
   const landingGuides = [...landing.matchAll(/<ul class="glist"[\s\S]*?<\/ul>/g)].flatMap((m) => [...m[0].matchAll(/href="guides\/([^"]+)"/g)].map((x) => x[1]));
   ok(JSON.stringify(landingGuides) === JSON.stringify(order), "the landing page lists the guide pages in index.md's order", `got ${landingGuides.join(', ')}`);
 
+  // ── Agent entry points (#5171) ───────────────────────────────────────────────────────────────────
+  const llmsMd = readFileSync(join(REPO, 'docs/public/llms.txt'), 'utf8');
+  const targets = (s: string): string[] => [...s.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]);
+  const local = targets(llmsMd).filter((t) => !/^[a-z]+:/i.test(t));
+  /** Text with its links' targets off and its whitespace folded, so a page compares the same whatever its links point at. */
+  const words = (s: string): string => s.replace(/[ \t]*<!--[\s\S]*?-->/g, '').replace(/\]\([^)\s]+\)/g, ']').replace(/\s+/g, ' ').trim();
+  for (const path of ['/llms.txt', '/llms-full.txt', '/docs/llms-full.txt']) {
+    const r = await get(path);
+    const body = r.body.toString('utf8');
+    ok(r.status === 200 && r.type.startsWith('text/plain'), `#5171: GET ${path} answers 200 text/plain`, `got ${r.status} ${r.type}`);
+    ok(words(body).startsWith(words(llmsMd)), `#5171: ${path} opens with docs/public/llms.txt's own text`);
+    const broken: string[] = [];
+    const here = targets(body).filter((t) => !/^[a-z]+:/i.test(t));
+    for (const t of new Set(here)) {
+      const to = new URL(t, `http://docs.test${path}`).pathname;
+      const got = to.startsWith('/docs/') ? (await get(to)).status : 0;
+      if (got !== 200) broken.push(`${t} → ${got || 'outside /docs/'}`);
+    }
+    ok(here.length >= local.length && broken.length === 0, `#5171: every link in ${path} resolves (${here.length}, floor ${local.length})`, broken.join('; '));
+  }
+  const full = (await get('/llms-full.txt')).body.toString('utf8');
+  const linked = local.map((t) => t.split('#')[0]).filter((t) => t.endsWith('.md'));
+  ok(names.every((n) => linked.includes(`guides/${n}.md`)), '#5171: docs/public/llms.txt links every guide, so the full file can hold them all', names.filter((n) => !linked.includes(`guides/${n}.md`)).join(', '));
+  for (const f of new Set(linked)) ok(words(full).includes(words(readFileSync(join(REPO, 'docs/public', f), 'utf8'))), `#5171: /llms-full.txt holds ${f} whole`);
+  ok(!full.includes('<!--'), '#5171: /llms-full.txt carries no HTML comment');
+
   // The deploy: the real site build, as a child process, writes the bytes the dev server answers.
   const build = spawnSync(process.execPath, [join(HERE, 'build-site.mjs')], { cwd: HERE, encoding: 'utf8', env: { ...process.env, VERCEL_GIT_COMMIT_SHA: '' } });
   ok(build.status === 0, 'build-site.mjs exits 0', `exit ${build.status}\n${(build.stderr || build.stdout || '').slice(-800)}`);
@@ -207,6 +240,10 @@ try {
     const built = join(HERE, 'public/docs/guides', `${n}.html`);
     const served = (await get(`/docs/guides/${n}.html`)).body;
     ok(existsSync(built) && readFileSync(built).equals(served), `public/docs/guides/${n}.html is what GET /docs/guides/${n}.html answers, byte for byte`);
+  }
+  for (const f of ['llms.txt', 'llms-full.txt', 'docs/llms.txt', 'docs/llms-full.txt']) {
+    const built = join(HERE, 'public', f);
+    ok(existsSync(built) && readFileSync(built).equals((await get(`/${f}`)).body), `#5171: the site build writes public/${f}, byte for byte what the dev server answers`);
   }
   ok(!existsSync(join(HERE, 'public/docs/guides/_page.html')), 'the site build does not publish the _page.html template');
 

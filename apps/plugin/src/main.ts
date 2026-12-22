@@ -2190,7 +2190,7 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
 };
 
 /**
- * UPDATE FILE FOR AN AGENT (#4994 PR A): Update file's Update step, planned and applied by the panel's own code, so a
+ * UPDATE FILE FOR AN AGENT (#4994 PR A): the Updates drawer's Components · out of date group, planned and applied by the panel's own code, so a
  * bridge run and a panel run cannot diverge (JOB 129: the panel listed nothing, `update-components` listed 74). It reads
  * what the checklist reads as it opens (`fileSetsOf`, which `readFileSets` answers the panel from), against the file's stored brand (no Theme step: an agent writes
  * a theme with `apply-theme`); takes the checklist's default ticks (`defaultTicks`: every Due set, the Usage panels group
@@ -3102,7 +3102,7 @@ export const ACTIONS: AgentActions = {
   prune: guarded('prune', prune, (confirm) => confirm),
   seedFromFile,
   updateComponents: guarded('build-components', updateComponents),
-  // #4994 PR A: Update file's Update step for an agent, through `updateComponents` under this one hold.
+  // #4994 PR A: the Updates drawer's Components · out of date group for an agent, through `updateComponents` under this one hold.
   updateFile: guarded('build-components', updateFile),
   // #4994 PR B: the panel's own writes, for the agent's commands of the same names.
   updatesOff: setUpdatesOffGuarded,
