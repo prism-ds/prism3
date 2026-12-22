@@ -2315,7 +2315,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
   // The ledger is a typed literal in the record's own shape (`{ v: 1, sets }`), not built with `recordSets`.
   // (mutations: `lastBuilt` keeps the oldest, or never replaces the first → `context/ledger/lastBuilt`; the two reasons swapped → `context/ledger/due`)
   {
-    const key = k('', 'prism3:asBuilt');
+    const key = k('prism3', 'prism3:asBuilt');
     const had = store.get(key);
     store.set(key, JSON.stringify({ v: 1, sets: {
       badge: { def: 'not-a-def-hash', rev: EXECUTOR_REVISION, engine: '0.9.0' },

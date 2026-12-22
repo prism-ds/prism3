@@ -723,8 +723,14 @@ class N {
   findOne(pred: (n: N) => boolean): N | null { return this.findAll(pred)[0] ?? null; }
   findAllWithCriteria(c: { types: string[] }): N[] { return this.findAll((n) => c.types.includes(n.type)); }
   getStyledTextSegments(): { fontName: unknown }[] { return this.segments ?? [{ fontName: this.fontName }]; }
-  setPluginData(k: string, v: string): void { this.pluginData[k] = v; }
-  getPluginData(k: string): string { return this.pluginData[k] ?? ''; }
+  // #4154: Figma keeps private plugin data per plugin id and shared data per namespace. `pluginData` is the shared data
+  // under `prism3`, where the marks live; `own` is the private data, one map per plugin id, and `N.plugin` the one running.
+  static plugin = 'prism3-theming-plugin';
+  own: Record<string, Record<string, string>> = {};
+  setSharedPluginData(ns: string, k: string, v: string): void { if (ns !== 'prism3') throw new Error(`a mark under the namespace ${ns}`); this.pluginData[k] = v; }
+  getSharedPluginData(ns: string, k: string): string { return ns === 'prism3' ? this.pluginData[k] ?? '' : ''; }
+  setPluginData(k: string, v: string): void { (this.own[N.plugin] ??= {})[k] = v; }
+  getPluginData(k: string): string { return this.own[N.plugin]?.[k] ?? ''; }
   setExplicitVariableModeForCollection(collection: unknown, modeId: string): void {
     // Under dynamic-page the collection OBJECT is required — an id string throws in the host.
     if (!collection || typeof collection !== 'object' || typeof (collection as { id?: unknown }).id !== 'string') throw new Error('collection object required');
@@ -1709,6 +1715,95 @@ const main = async (): Promise<void> => {
     const s = styleGuideSummary(again);
     ok(s.summary.includes('Text: 1 added, 1 removed, 1 changed'), '6: the summary names the changes');
     ok(s.summary.includes('1 table Prism3 no longer draws was deleted, unedited: Style guide — Scrim'), '6: the summary names the deleted table');
+  }
+
+  console.log('6c. the offline build knows the tables the online build drew (#4154)');
+  {
+    // Prism3 ships two plugins with different ids, and Figma keeps private plugin data per id. The marks were private, so
+    // the offline build found no table in a file the online build had drawn, and drew every table again beside it.
+    const c = await fullFile();
+    await draw(c.api, contract);
+    const ids = (): string => JSON.stringify([...tablesOn(c.sem), ...tablesOn(c.prim)].map((t) => t.id).sort());
+    const before = ids(), many = tablesOn(c.sem).length + tablesOn(c.prim).length;
+    N.plugin = 'prism3-theming-plugin-offline';
+    try {
+      const r = await draw(c.api, contract);
+      const guides = (p: N): number => p.children.filter((n) => /^Style guide — /.test(n.name) || n.findOne((k) => /^Style guide — /.test(k.name)) !== null).length;
+      ok(many > 10 && ids() === before && r.tables.every((t) => t.status === 'updated'),
+        `6c: #4154 the offline build updates the ${many} tables the online build drew, in place, and draws none again (${JSON.stringify([...new Set(r.tables.map((t) => t.status))])}; ${tablesOn(c.sem).length + tablesOn(c.prim).length} tables)`);
+      ok(guides(c.sem) > 0, '6c: premise: the semantic page holds style guides');
+      // A file drawn before #4154: the online build's marks are its private data. Its own next run finds them.
+      const old = await fullFile();
+      N.plugin = 'prism3-theming-plugin';
+      await draw(old.api, contract);
+      const was = JSON.stringify([...tablesOn(old.sem), ...tablesOn(old.prim)].map((t) => t.id).sort());
+      for (const p of [old.sem, old.prim]) for (const n of p.findAll(() => true)) { if (Object.keys(n.pluginData).length) n.own[N.plugin] = n.pluginData; n.pluginData = {}; }
+      const o = await draw(old.api, contract);
+      ok(o.tables.length === many && o.tables.every((t) => t.status === 'updated') && JSON.stringify([...tablesOn(old.sem), ...tablesOn(old.prim)].map((t) => t.id).sort()) === was,
+        `6c: #4154 a file drawn before keeps its tables: the build that drew it updates them in place and moves their marks to shared data (${JSON.stringify([...new Set(o.tables.map((t) => t.status))])})`);
+      // A NAME A DESIGNER TYPED survives the offline build's run, whatever the online build ran first: nothing, every
+      // table, one table (a filtered run), or a run stopped after one. A partial run shares every table's marks, so each
+      // table's name cells, name record, header and grid must be shared with it.
+      // (mutations: `NAME_CELL_KEY` out of `INNER_KEYS`, `NAMES_KEY` out of `MARK_KEYS`, or only the table's frame
+      // shared → the filtered and stopped rows)
+      // The last row's name cell sits in a frame a designer drew around it: names are read at any depth of the grid.
+      // (mutation: only the grid's own children share a name cell's mark → that row)
+      const rows: [string, ((api: StyleGuideApi) => Promise<StyleGuideResult>) | null, boolean?][] = [
+        ['nothing', null],
+        ['every table', (api) => draw(api, contract, { titleCell: true })],
+        ['only Radius', (api) => draw(api, contract, { titleCell: true, tables: [radiusKey] })],
+        ['a run stopped after one table', (api) => draw(api, contract, { titleCell: true }, { stop: () => true })],
+        ['only Radius, the name cell in a frame', (api) => draw(api, contract, { titleCell: true, tables: [radiusKey] }), true],
+      ];
+      let radiusKey = '';
+      for (const [what, first, framed] of rows) {
+        N.plugin = 'prism3-theming-plugin';
+        const f = await phase2File();
+        await draw(f.api, contract, { titleCell: true });
+        radiusKey = tableFrame(f.sem, 'Radius')!.pluginData['prism3-style-guide'];
+        const space = tableFrame(f.sem, 'Space')!, spaceId = space.id;
+        const nameText = (w: N): N | undefined => { const g = gridOf(w); return cellAt(g, rowOf(g, '050', 1), 0)?.findOne((k) => k.type === 'TEXT') ?? undefined; };
+        nameText(space)!.characters = 'Gutter small';
+        if (framed) {
+          const g = gridOf(space), r = rowOf(g, '050', 1), cell = cellAt(g, r, 0)!, box = f.api.createFrame() as unknown as N;
+          box.appendChild(cell);
+          g.appendChildAt(box, r, 0);
+          ok(cell.parent === box && box.parent === g && !!cell.pluginData['prism3-style-guide-name'], '6c: premise: the name cell sits in a frame in the grid');
+        }
+        for (const p of [f.sem, f.prim]) for (const n of p.findAll(() => true)) { if (Object.keys(n.pluginData).length) n.own[N.plugin] = n.pluginData; n.pluginData = {}; }
+        const ran = first ? await first(f.api) : null;
+        const partial = what.startsWith('only Radius') ? ran?.tables.length === 1 && ran.tables[0].status === 'updated' : what.startsWith('a run stopped') ? ran?.stopped?.done === 1 && ran.tables[0].name !== space.name : true;
+        N.plugin = 'prism3-theming-plugin-offline';
+        await draw(f.api, contract, { titleCell: true });
+        const kept = f.sem.findOne((n) => n.id === spaceId);
+        const doubled = [...tablesOn(f.sem), ...tablesOn(f.prim)].filter((w) => w.children.filter((k) => k.name === 'Table').length !== 1 || w.children.length !== new Set(w.children.map((k) => k.name)).size).map((w) => w.name);
+        ok(partial && !!kept && nameText(kept)?.characters === 'Gutter small',
+          `6c: #4154 a file drawn before, then ${what} online, then every table offline: the name a designer typed is kept ("${kept ? nameText(kept)?.characters : 'no table'}"${partial ? '' : '; premise: the online run was not partial'})`);
+        ok(!doubled.length, `6c: #4154 and each table holds one header and one grid, after ${what} online (${doubled.join(', ') || 'none doubled'})`);
+      }
+      // AN UNEDITED TABLE IS NOT READ AS EDITED: its fingerprint finds the header and the grid by their marks at any depth.
+      // Here each sat in a designer's frame when the table was last drawn, then the online build ran over Radius alone.
+      // (mutation: `PART_KEY` shared on the table's own children only → both tables read as edited)
+      N.plugin = 'prism3-theming-plugin';
+      const u = await phase2File();
+      await draw(u.api, contract, { titleCell: true });
+      const boxed = ([['Density', 'header'], ['Step', 'table']] as const).map(([title, part]) => {
+        const t = [u.prim, u.sem].map((p) => tableFrame(p, title)).find((x) => !!x)!, layer = t.children.find((k) => k.pluginData['prism3-style-guide-part'] === part)!;
+        const box = u.api.createFrame() as unknown as N;
+        box.layoutMode = 'VERTICAL';
+        t.insertChild(t.children.indexOf(layer), box);
+        box.appendChild(layer);
+        return t.name;
+      });
+      await draw(u.api, contract, { titleCell: true });
+      for (const p of [u.sem, u.prim]) for (const n of p.findAll(() => true)) { if (Object.keys(n.pluginData).length) n.own[N.plugin] = n.pluginData; n.pluginData = {}; }
+      await draw(u.api, contract, { titleCell: true, tables: [radiusKey] });
+      for (const v of u.vars) { if (/^density\//.test(v.name)) v.name = v.name.replace(/^density\//, 'dense/'); if (/^metrics\/step\//.test(v.name)) v.name = v.name.replace('/step/', '/rung/'); }
+      N.plugin = 'prism3-theming-plugin-offline';
+      const gone = await draw(u.api, contract, { titleCell: true });
+      ok(JSON.stringify([...gone.deleted].sort()) === JSON.stringify([...boxed].sort()) && !gone.kept.length,
+        `6c: #4154 a table nobody edited, its header or grid in a frame, does not read as edited to the offline build after only Radius online (deleted: ${gone.deleted.join(', ') || 'none'}; kept: ${gone.kept.map((k) => `${k.name}, ${k.reason}`).join('; ') || 'none'})`);
+    } finally { N.plugin = 'prism3-theming-plugin'; }
   }
 
   console.log('7. skips');
