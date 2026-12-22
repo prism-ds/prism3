@@ -2933,11 +2933,6 @@
         },
         {
           "section": "content",
-          "field": "content.emptyPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
           "field": "content.dialogPattern",
           "reason": "empty"
         },

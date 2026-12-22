@@ -54385,6 +54385,22 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
 }
 
+// #4018: a def with a `placeholder` prop and an `empty` state states its empty-state guidance in `content.emptyPattern`.
+// The fields it must reach are typed here, so a renamed prop or state cannot empty the scan (docs/34). Mutation: delete
+// Select's emptyPattern -> the arm names select.
+{
+  const FIELDS4018 = ['text-field', 'textarea', 'password-field', 'search-field', 'card-number-field', 'select'];
+  const holds = componentDefs.filter((d) => d.props.some((p) => p.name === 'placeholder') && (d.states as readonly string[]).includes('empty'));
+  const unreached = FIELDS4018.filter((id) => !holds.some((d) => d.id === id));
+  const silent = holds.filter((d) => !d.content?.emptyPattern?.trim()).map((d) => d.id);
+  ok(unreached.length === 0 && silent.length === 0,
+    `#4018 every def with a placeholder and an empty state states content.emptyPattern (${holds.length} read; without one: ${silent.join(', ') || 'none'}; not reached: ${unreached.join(', ') || 'none'})`);
+  // Select has no clear action, so its guidance promises none.
+  const sel = componentDefs.find((d) => d.id === 'select')!.content?.emptyPattern ?? '';
+  ok(/optional placeholder/.test(sel) && /never an instruction/.test(sel) && !/clear|back to empty/i.test(sel),
+    `#4018 Select's empty pattern states the placeholder rule and promises no way to clear a choice (got: "${sel}")`);
+}
+
 // #5624 (owner-approved DRAFT wording): a Save or Submit button stages a switch only when it commits THESE SAME controls, not when
 // it sits anywhere on the screen or in the flow. Every expected string is typed here, not read from a def (docs/34). `has` must appear
 // in each place and the old phrases must appear in none. Mutation: put "anywhere in the flow" back in switch-row.ts or the skill → the
