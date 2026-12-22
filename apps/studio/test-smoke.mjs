@@ -775,13 +775,16 @@ const loadEmission = async (brand) => {
   /** #5585: the palette step a role's alias lands on (`neutral.900`, `black-alpha.40`), and that step's hex and opacity, an
    *  alpha step included (which `role` gives no hex for). Null for a role the tree does not hold. */
   const primitive = (key, mode) => {
-    let n = at(`color.${key}`), path = null;
+    let n = at(`color.${key}`), path = null, wash = null;
     for (let hops = 0; n && hops < 8; hops++) {
-      const v = inMode(n, mode, base).$value;
+      // A see-through role names its fill and its opacity step instead of one alias (#5792): follow the fill, print the step.
+      const m = inMode(n, mode, base);
+      if (m.tint) wash = `${/\.opacity\.(\d+)\}$/.exec(m.tint.opacity)?.[1]}%`;
+      const v = m.tint?.color ?? m.$value;
       if (typeof v !== 'string') return null;
       if (!v.startsWith('{')) {
         const x = /^(#[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(v);
-        return x && path ? { step: path.replace(/^core\.palette\./, ''), hex: x[1].toLowerCase(), op: x[2] ? `${Math.round(parseInt(x[2], 16) / 2.55)}%` : null } : null;
+        return x && path ? { step: path.replace(/^core\.palette\./, ''), hex: x[1].toLowerCase(), op: wash ?? (x[2] ? `${Math.round(parseInt(x[2], 16) / 2.55)}%` : null) } : null;
       }
       path = v.slice(1, -1).replace(`${rootKey}.`, '');
       n = at(path);

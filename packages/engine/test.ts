@@ -496,7 +496,8 @@ const refusable = <T,>(name: string, build: () => T): T | undefined => {
 const seenAs = (roles: Record<string, any>, key: string): RGB[] => {
   const top = roles[key];
   if (top?.alpha === undefined || top.alpha >= 1) return [hexToRgb(top.hex)];
-  return ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => composite(hexToRgb(roles[g].hex), hexToRgb(top.hex), top.alpha));
+  return ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => composite(hexToRgb(roles[g].hex), hexToRgb(top.hex), top.alpha))
+    .map((c) => ({ r: Math.round(c.r), g: Math.round(c.g), b: Math.round(c.b) }));   // as a screen paints it
 };
 /** An ink's lowest contrast on a surface role, as seen. */
 const onSeen = (ink: string, roles: Record<string, any>, key: string): number => Math.min(...seenAs(roles, key).map((g) => contrast(hexToRgb(ink), g)));

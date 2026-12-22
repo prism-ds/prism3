@@ -34,7 +34,7 @@
  * writes are surface writes, like the Page's and the band's, never `setRoleOverride`: `setSurfaceTier` (the
  * page's type) and `setInverseTier` (the band's type). Auto clears the input, pruning as an override clears.
  */
-import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes } from '@prism3/engine';
+import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes, shownColors, hex } from '@prism3/engine';
 import { brandState, getPath, setPath, theme } from './store';
 import { resolvedModes } from './verdict';
 import { STATUS_ROLES } from './palette-input';
@@ -42,15 +42,15 @@ import { floorResetText, groundStepsOf } from './floor-refusal';
 
 /** A resolved role, the slice the levers read. `alpha` is set on a translucent role (a wash: the scrim, the
  *  veils), whose `hex` is its opaque base, never the color anyone sees. */
-export type FillRole = { hex: string; path?: string; ratio?: number; min?: number; against?: string; alpha?: number; alsoAgainst?: { against: string; min: number } };
+export type FillRole = { hex: string; path?: string; ratio?: number; min?: number; against?: string; alpha?: number; tint?: { fill: string; opacity: number }; alsoAgainst?: { against: string; min: number } };
 /** The other grounds a fill row's role is also held to its own floor on (#5185): the engine's `alsoAgainst`
  *  (`border.tertiary` clears 3:1 on every page and surface tier, and names the one it measures lowest on), as hexes
  *  for the step picker's `also`. A second ground held to a different bar (`inverse.foreground.tertiary` against its
- *  ink at 4.5:1) is not the floor the picker draws, so it is left out. */
+ *  ink at 4.5:1) is not the floor the picker draws, so it is left out. A see-through ground (a quiet status
+ *  background in dark, #5792) gives every color it shows as. */
 export const alsoGroundsOf = (role: FillRole, roles: Readonly<Record<string, FillRole | undefined>>): string[] => {
   const a = role.alsoAgainst;
-  const hex = a && a.min === role.min ? roles[a.against]?.hex : undefined;
-  return hex ? [hex] : [];
+  return a && a.min === role.min ? shownColors(roles, a.against).map(hex) : [];
 };
 /** Every role in `mode`, resolved from the current theme (one `resolveAllModes` per theme, shared). */
 export const rolesIn = (mode: string): Record<string, FillRole | undefined> =>

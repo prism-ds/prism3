@@ -868,7 +868,9 @@ export const shownColors = (roles: Readonly<Record<string, { hex: string; alpha?
   const own = hexToRgb(r.hex);
   if (!r.tint || r.alpha === undefined || r.model === 'ink-on-composite') return [own];
   const a = emittedAlpha(r.alpha, format);
-  return QUIET_STATUS_GROUNDS.flatMap((g) => { const under = roles[g]; return under ? [composite(hexToRgb(under.hex), own, a)] : []; });
+  // Whole channel values, as a screen paints them, so a ratio printed from here is the one a designer measures.
+  const painted = (c: RGB): RGB => ({ r: Math.round(c.r), g: Math.round(c.g), b: Math.round(c.b) });
+  return QUIET_STATUS_GROUNDS.flatMap((g) => { const under = roles[g]; return under ? [painted(composite(hexToRgb(under.hex), own, a))] : []; });
 };
 /** An ink's lowest contrast on a surface role, over every color the surface shows as. */
 export const contrastOnSurface = (ink: RGB, roles: Parameters<typeof shownColors>[0], key: string, format: Theme['colorFormat'] = 'hex'): number =>
