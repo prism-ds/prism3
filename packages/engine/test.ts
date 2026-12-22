@@ -53946,6 +53946,21 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const follow = resolveComponentSizes({ 'checkbox-control': ['small', 'medium'] }, componentDefs);
   ok(follow.kept['checkbox-control']?.includes('large') === true && follow.keptFor['checkbox-control']?.large?.includes('Checkbox.Row') === true,
     `componentSizes: a follow nest keeps the size its parent keeps (Checkbox control large, kept for Checkbox row; got ${JSON.stringify(follow.keptFor)})`);
+  // A size kept for a follow nest is kept whole: with only the child's sizes off, its parent still asks for them in
+  // every status, so no member goes. The counts are the full catalog's, typed here.
+  const WHOLE: Record<string, { sizes: string[]; members: number }> = {
+    'checkbox-control': { sizes: ['medium'], members: 90 },
+    'checkbox-row': { sizes: ['medium'], members: 6 },
+    'radio-control': { sizes: ['medium'], members: 60 },
+    'radio-row': { sizes: ['medium'], members: 6 },
+    'tag': { sizes: ['medium'], members: 45 },
+    'switch-control': { sizes: ['medium'], members: 40 },
+    'flush-icon-button-neutral': { sizes: ['small', 'medium'], members: 60 },
+  };
+  for (const [id, w] of Object.entries(WHOLE)) {
+    const got = figmaVariantCount(narrowed({ [id]: w.sizes }).find((d) => d.id === id)!);
+    ok(got === w.members, `#5556: ${id} keeps all ${w.members} members when only its own sizes are off, because its parent follows them (got ${got})`);
+  }
   // Field label follows the fields and keeps its own default; a part follows its parent.
   const fields = resolveComponentSizes(Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([id]) => id !== 'link').map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')])), componentDefs);
   ok(fields.kept['field-label']?.join() === 'small,medium' && fields.kept['tab-item']?.join() === 'medium,small', `componentSizes: Field label and Tab item follow (got ${fields.kept['field-label']}, ${fields.kept['tab-item']})`);
