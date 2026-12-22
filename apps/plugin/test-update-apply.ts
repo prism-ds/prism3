@@ -4333,6 +4333,53 @@ for (const [def, renames] of RENAMES_5577) {
   ok(!post.rename.length && !post.add.length && !post.remove.length, `#5577 rename/settled: ${def}: a second dry run lists no property change (${JSON.stringify(post)})`);
 }
 {
+  // PROGRESS'S `label` SWITCH IS REMOVED and its text loses the arrow (owner decision, 2026-12-22). Typed here from the
+  // decision: a placed bar keeps its words, and one whose label was off shows it again. Mutation: the `property-rename`
+  // entry dropped from COMPONENT_RENAMES → `#5577 progress/dry run` and `#5577 progress/words kept`.
+  const DEF = 'progress', FROM = '↳ label text', TO = 'label text', SWITCH = 'label';
+  const planned = plansOf(DEF);
+  type PNode = { name: string; propertyRef?: { field: string; prop: string }; visibleProp?: string; children?: PNode[] };
+  const labels = (n: PNode): PNode[] => [...(n.propertyRef?.prop === TO || n.propertyRef?.prop === FROM ? [n] : []), ...(n.children ?? []).flatMap(labels)];
+  const old = planned.map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    for (const l of labels(q.root as unknown as PNode)) { l.propertyRef!.prop = FROM; l.visibleProp = SWITCH; }
+    return q;
+  });
+  const drawn = planned.flatMap((p) => labels(p.root as unknown as PNode));
+  ok(drawn.length === 4 && drawn.every((l) => l.propertyRef!.prop === TO && l.visibleProp === undefined), `premise: ${DEF}: the 4 linear members draw '${TO}' with no switch on it (${drawn.length})`);
+  const misses: string[] = [];
+  const w = await world(DEF, old, { allowMisses: misses });
+  const defsOf = (): Record<string, { type: string }> => w.set().componentPropertyDefinitions as Record<string, { type: string }>;
+  const keyOf = (name: string): string => Object.keys(defsOf()).find((k) => k.split('#')[0] === name) ?? '';
+  const textKey = keyOf(FROM), switchKey = keyOf(SWITCH), id = textKey.slice(textKey.lastIndexOf('#'));
+  ok(defsOf()[textKey]?.type === 'TEXT' && defsOf()[switchKey]?.type === 'BOOLEAN', `premise: ${DEF}: the file's set declares '${FROM}' and the switch '${SWITCH}' (${Object.keys(defsOf()).join(', ')})`);
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const place = (props: Record<string, string | boolean>): Node => {
+    const inst = comps.find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
+    (inst.setProperties as (p: Record<string, string | boolean>) => void)(props);
+    return inst;
+  };
+  const shown = place({ [textKey]: 'Uploading photo.jpg' }), off = place({ [textKey]: 'Saving your changes', [switchKey]: false });
+  const words = (n: Node): unknown => Object.entries(n.componentProperties as Record<string, { value: unknown }>).find(([k]) => k.endsWith(id))?.[1].value;
+  const before = identityOf(w.set());
+  const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
+  const pr = pre.sets[0].properties;
+  ok(JSON.stringify(pr.rename.map((r) => [r.from, r.to])) === JSON.stringify([[FROM, TO]]) && pr.remove.length === 1 && JSON.stringify(pr.remove).includes(`"${SWITCH}`) && !pr.add.length && !pr.retype.length,
+    `#5577 progress/dry run: '${FROM}' → '${TO}', the '${SWITCH}' switch removed, and nothing else (${JSON.stringify(pr)})`);
+  const res = await applyUpdate(w.host, w.api as any, [{ def: DEF, plans: planned }], previewHashOf(pre));
+  ok(misses.length > 0 ? applyVerdict(res).completed : applyVerdict(res).ok, `#5577 progress/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
+  ok(keyOf(TO) === `${TO}${id}` && !keyOf(FROM) && !keyOf(SWITCH), `#5577 progress/in place: '${TO}' is under the id it had, and no '${SWITCH}' switch is left (${Object.keys(defsOf()).join(', ')})`);
+  ok(words(shown) === 'Uploading photo.jpg' && words(off) === 'Saving your changes', `#5577 progress/words kept: both placed bars keep what was typed into them (${JSON.stringify([words(shown), words(off)])})`);
+  const layers = membersOf(w.set()).flatMap((m) => ((m as { findAll?: (f: (x: Node) => boolean) => Node[] }).findAll?.((x) => x.type === 'TEXT' && x.name === 'label') ?? []))
+    .filter((n) => (n.componentPropertyReferences as Record<string, string> | null)?.characters === `${TO}${id}`);
+  ok(layers.length === 4 && layers.every((n) => n.visible !== false && !(n.componentPropertyReferences as Record<string, string>).visible),
+    `#5577 progress/label shows: on all ${layers.length} linear members the label is drawn and no switch hides it, so a bar placed with its label off shows it again`);
+  const after = identityOf(w.set());
+  ok(after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key), '#5577 progress/keys: the set and every member keep their keys and ids');
+  const post = (await previewUpdate(w.host, [{ def: DEF, plans: planned }])).sets[0].properties;
+  ok(!post.rename.length && !post.add.length && !post.remove.length, `#5577 progress/settled: a second dry run lists no property change (${JSON.stringify(post)})`);
+}
+{
   // BANNER'S SLOT: its layer `richBody` → `body content`, its property `richBody` → `↳ body content`. Two old names meet here: `body` was the slot before
   // #3225 and is a switch since, and the ledger's `body` chain now ends at a name the set does not hold yet, so only the
   // type tells the switch from the slot. Mutation: drop the type check in `update-plan.ts` and `#5577 slot/dry run` and
@@ -4946,23 +4993,23 @@ section('page — an update re-spaces the sets Prism3 built on a page as a new b
     `page/untouched: a frame Prism3 didn't build, and the page header, stay where they were (${noteAt} → ${JSON.stringify([note.x, note.y])}; header ${headerAt} → ${JSON.stringify([header.x, header.y])})`);
   // IN ORDER, AS LITTLE AS IT TAKES: a note far right in the row pulls no set past it, and a set Prism3 didn't build stays
   // put as an obstacle the later set goes around, never jumps over. Squeezed to 100 apart, too close, with the note
-  // moved into the row: 0..780, then 940 and 1880. (864, 1024 and 2048 before #4599: the shim now resolves `space/*`
-  // and the border widths at their real px, and each button lays its border out; the measured set is 780 wide.)
+  // moved into the row: 0..828, then 988 and 1976. The measured set is 828 wide (780 before #4017, whose buttons
+  // bind other icon variables, which this shim sizes by name; 864 before #4599.)
   const squeeze = (): void => { for (let k = 1; k < sets.length; k++) sets[k].x = Number(sets[k - 1].x) + Number(sets[k - 1].width) + 100; };
   squeeze();
   note.x = 9000; note.y = 0;
   const pre2 = await previewUpdate(host, targets);
-  ok(JSON.stringify(pre2.sets.map((p) => p.setMove?.to ?? null)) === JSON.stringify([null, { x: 940, y: 0 }, { x: 1880, y: 0 }]),
+  ok(JSON.stringify(pre2.sets.map((p) => p.setMove?.to ?? null)) === JSON.stringify([null, { x: 988, y: 0 }, { x: 1976, y: 0 }]),
     `page/in order: a note far right in the row pulls no set past it; the sets take the fresh spacing (${JSON.stringify(pre2.sets.map((p) => p.setMove?.to ?? null))})`);
   const neutral = sets[2];
   const stampsWas = membersOf(neutral).map((m) => (m.getSharedPluginData as (a: string, b: string) => string)(NS, STAMP_KEY));
   for (const m of membersOf(neutral)) (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, STAMP_KEY, '');
   neutral.x = 1700;
   const pre3 = await previewUpdate(host, targets.slice(0, 2));
-  // button at 0..780; the unbuilt set at 1700..2480; button-destructive would sit at 940..1720, which overlaps it, so it
-  // goes past it: 2480 + 160 = 2640. The unbuilt set never moves.
+  // button at 0..828; the unbuilt set at 1700..2528; button-destructive would sit at 988..1816, which overlaps it, so it
+  // goes past it: 2528 + 160 = 2688. The unbuilt set never moves.
   await applyUpdate(host, api, targets.slice(0, 2), previewHashOf(pre3));
-  ok(pre3.sets[1]?.setMove?.to.x === 2640 && Number(sets[1].x) === 2640 && Number(neutral.x) === 1700,
+  ok(pre3.sets[1]?.setMove?.to.x === 2688 && Number(sets[1].x) === 2688 && Number(neutral.x) === 1700,
     `page/around: a set Prism3 didn't build stays put, and the set that would overlap it goes just past it, in the dry run and the apply (${JSON.stringify(pre3.sets[1]?.setMove ?? null)}; applied at ${sets[1].x}; the unbuilt set at ${neutral.x})`);
   membersOf(neutral).forEach((m, k) => (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, STAMP_KEY, stampsWas[k]));
   note.x = 0; note.y = 6000;
@@ -4987,63 +5034,62 @@ section('page — an update re-spaces the sets Prism3 built on a page as a new b
   twin[1].name = nameWas;
   // THE RE-SPACING ONLY MAKES ROOM (owner decision Q248 A): a set moves only when it sits closer to its left neighbour
   // than a fresh build's 160, or at the old rule's 400 (#2723), and then to exactly 160. Each laid out by hand here,
-  // button at 0..780 (864 before #4599, as above).
+  // button at 0..828 (as above).
   const movesOf = async () => (await previewUpdate(host, targets)).sets.map((p) => p.setMove?.to ?? null);
   // Spaced wider than a fresh build: 600 apart. Nothing moves. Mutation: the "only when too close" check removed → this.
-  sets[1].x = 780 + 600; sets[2].x = sets[1].x + 780 + 600;
+  sets[1].x = 828 + 600; sets[2].x = sets[1].x + 828 + 600;
   const wider = await movesOf();
   ok(JSON.stringify(wider) === JSON.stringify([null, null, null]),
     `page/wider: sets a designer spaced wider than a fresh build (600 apart) stay exactly where they are (${JSON.stringify(wider)})`);
   // A second row: button-neutral below the first row (its top under the first row's 4984, 3480 before #1758's hug), its x inside button's span.
   // It has no Prism3 set to its left in its own row, so it stays; button-destructive, 100 from button, still moves.
   // Mutation: the left neighbour taken from any row, not the set's own → this.
-  sets[1].x = 780 + 100; sets[2].x = 300; sets[2].y = 8000;
+  sets[1].x = 828 + 100; sets[2].x = 300; sets[2].y = 8000;
   const rows = await movesOf();
-  ok(JSON.stringify(rows) === JSON.stringify([null, { x: 940, y: 0 }, null]),
+  ok(JSON.stringify(rows) === JSON.stringify([null, { x: 988, y: 0 }, null]),
     `page/second row: a set in a second row below the first stays where it is, never lifted into the first; the too-close set in the first row still moves (${JSON.stringify(rows)})`);
   sets[2].y = 0;
-  // Too close by a little, 100 apart: it moves to exactly 160 clear (940), no further, and the set beyond it, already
-  // 980 clear of where it lands (and 1040 from where it was, not the old rule's 400), stays. Mutation: the move sent
+  // Too close by a little, 100 apart: it moves to exactly 160 clear (988), no further, and the set beyond it, already
+  // 884 clear of where it lands (and 944 from where it was, not the old rule's 400), stays. Mutation: the move sent
   // past a fixed step rather than to `SET_GAP` → this.
-  sets[1].x = 780 + 100; sets[2].x = 2700;
+  sets[1].x = 828 + 100; sets[2].x = 2700;
   const enough = await movesOf();
-  ok(JSON.stringify(enough) === JSON.stringify([null, { x: 940, y: 0 }, null]),
-    `page/just enough: a set 100 from its neighbour moves just far enough to sit 160 clear (940), and the one beyond, already clear, stays (${JSON.stringify(enough)})`);
-  // NEVER ONTO A SET THAT STAYS (the UI lane's repro on #2548): button at 0, button-destructive at 876 (96 clear, too
-  // close), a frame of the designer's at 1600..1700, button-neutral at 1780 (1000 clear of button, so it stays). Pushed
-  // past the frame alone, button-destructive would land at 1860, over button-neutral (1780..2560); it goes past that set
-  // too, to 2560 + 160 = 2720. (960, a frame at 1800, button-neutral at 1920 and 2944 before #4599, on an 864 set: at
-  // 940..1720 the frame has to sit inside the set's new span to be in its way.) Read after the APPLY, from the page: no two nodes in the row overlap. Mutation: the
+  ok(JSON.stringify(enough) === JSON.stringify([null, { x: 988, y: 0 }, null]),
+    `page/just enough: a set 100 from its neighbour moves just far enough to sit 160 clear (988), and the one beyond, already clear, stays (${JSON.stringify(enough)})`);
+  // NEVER ONTO A SET THAT STAYS (the UI lane's repro on #2548): button at 0, button-destructive at 924 (96 clear, too
+  // close), a frame of the designer's at 1600..1700, button-neutral at 1780 (952 clear of button, so it stays). Pushed
+  // past the frame alone, button-destructive would land at 1860, over button-neutral (1780..2608); it goes past that set
+  // too, to 2608 + 160 = 2768. (At 988..1816 the frame has to sit inside the set's new span to be in its way.) Read after the APPLY, from the page: no two nodes in the row overlap. Mutation: the
   // obstacle push reading only the nodes Prism3 didn't build → this, and `page/respace onto a set` below.
   const post = { type: 'FRAME', name: 'my post-it', x: 1600, y: 0, width: 100, height: 200, children: [] } as unknown as Node;
   page.children.push(post);
-  sets[1].x = 876; sets[2].x = 1780;
+  sets[1].x = 924; sets[2].x = 1780;
   const pre5 = await previewUpdate(host, targets);
   await applyUpdate(host, api, targets, previewHashOf(pre5));
   const row = page.children.filter((n) => n.type === 'COMPONENT_SET' || n === post) as Node[];
   const box = (n: Node) => [Number(n.x), Number(n.y), Number(n.width), Number(n.height)];
   const over = row.flatMap((a, i) => row.slice(i + 1).filter((b) => { const [ax, ay, aw, ah] = box(a), [bx, by, bw, bh] = box(b); return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by; }).map((b) => `${a.name} over ${b.name}`));
-  ok(over.length === 0 && Number(sets[1].x) === 2720 && Number(sets[2].x) === 1780 && Number(post.x) === 1600,
-    `page/never onto a set: a set pushed past a frame of the designer's goes past the Prism3 set that stays there too (2720), and after the apply no two nodes in the row overlap (${over.join(', ') || 'none overlap'}; at ${JSON.stringify(sets.map((st) => Number(st.x)))}; the frame at ${post.x})`);
+  ok(over.length === 0 && Number(sets[1].x) === 2768 && Number(sets[2].x) === 1780 && Number(post.x) === 1600,
+    `page/never onto a set: a set pushed past a frame of the designer's goes past the Prism3 set that stays there too (2768), and after the apply no two nodes in the row overlap (${over.join(', ') || 'none overlap'}; at ${JSON.stringify(sets.map((st) => Number(st.x)))}; the frame at ${post.x})`);
   page.children.splice(page.children.indexOf(post), 1);
   // A SET WHOSE ONLY STAMPS ARE NOT PRISM3'S is a designer's set, by the members' shared test (`builtByPrism3`, #2510),
   // so it stays put as an obstacle and does not hold the page still as a set the update didn't read. button-neutral at
   // 1700, read by neither update: first every stamp malformed, then a single valid stamp copied with its record from
-  // another member (a Duplicate), the rest blank. Either way button-destructive goes around it, to 2640. Mutation: the
+  // another member (a Duplicate), the rest blank. Either way button-destructive goes around it, to 2688. Mutation: the
   // set-level check reading "any member has a stamp" again → this.
   const nm = membersOf(neutral);
   const pdOfM = (m: Node, k: string): string => (m.getSharedPluginData as (a: string, b: string) => string)(NS, k);
   const putM = (m: Node, k: string, v: string): void => (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, k, v);
   const was6 = nm.map((m) => [pdOfM(m, STAMP_KEY), pdOfM(m, BASELINE_KEY)]);
-  const around = async (): Promise<number | null> => { sets[1].x = 780 + 100; neutral.x = 1700; return (await previewUpdate(host, targets.slice(0, 2))).sets[1]?.setMove?.to.x ?? null; };
+  const around = async (): Promise<number | null> => { sets[1].x = 828 + 100; neutral.x = 1700; return (await previewUpdate(host, targets.slice(0, 2))).sets[1]?.setMove?.to.x ?? null; };
   for (const m of nm) putM(m, STAMP_KEY, 'not a stamp');
   const malformed = await around();
   nm.forEach((m, k) => putM(m, STAMP_KEY, k === 1 ? was6[0][0] : ''));
   putM(nm[1], BASELINE_KEY, was6[0][1]);
   const copied = await around();
   nm.forEach((m, k) => { putM(m, STAMP_KEY, was6[k][0]); putM(m, BASELINE_KEY, was6[k][1]); });
-  ok(malformed === 2640 && copied === 2640,
-    `page/not ours by its stamps: a set whose stamps are all malformed, or whose one stamp is a copy, is a designer's set the moving set goes around (malformed → ${malformed}, copied → ${copied}; want 2640 each)`);
+  ok(malformed === 2688 && copied === 2688,
+    `page/not ours by its stamps: a set whose stamps are all malformed, or whose one stamp is a copy, is a designer's set the moving set goes around (malformed → ${malformed}, copied → ${copied}; want 2688 each)`);
 }
 
 /* ── sets beside a wide page header go below it (#2802, owner decision Q379 A) ───────────────────────────── */
@@ -7900,6 +7946,42 @@ section('stepdown — Segmented control, Tab and Tag move their glyph one rung d
     const post = (await previewUpdate(w.host, [{ def: id, plans: newPlans }])).sets[0];
     ok(post.counts.current === members && post.handEdits.length === 0, `stepdown/${id} current: the next dry run reads all ${members} current (${JSON.stringify(post.counts)})`);
   }
+}
+
+section('button icons — a file built at 16 / 20 / 24 takes 16 / 18 / 20 in place, the pending spinner with it (#4017)');
+{
+  // THE FILE AS A BUILD BEFORE #4017 LEFT IT, reconstructed from today's def by putting its two bindings back.
+  // EXPECTED, typed from the owner's decision of 2026-12-22. Mutation: medium back to `icon.size.sm` → `button icons/written`.
+  const id = 'button';
+  const now = componentDefs.find((x) => x.id === id)!;
+  const old = { ...now, tokens: { ...now.tokens, 'size.medium.icon': 'icon.size.sm', 'size.large.icon': 'icon.size.md' } } as typeof now;
+  const PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'size/sm/height': 36, 'size/md/height': 44, 'size/lg/height': 56 };
+  // One slice of the 576: every size with an icon on each side, at rest and pending.
+  const slice = (d: ComponentDef) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }).filter((q) => ['rest', 'pending'].includes(String(q.coord.state)) && q.coord.appearance === 'filled' && q.coord.surface === 'default');
+  const newPlans = slice(now);
+  // The spinner sizes the new plans swap in are in the file: Update file runs Spinner before the sets that nest it.
+  const w = await world(id, slice(old), { extraVars: newPlans.flatMap((q) => planBoundVars(q.root)), extraComps: newPlans.flatMap((q) => planComps(q.root)), varPx: PX });
+  const sizeOf = (m: Node): string => /size=(small|medium|large)/.exec(String(m.name))?.[1] ?? '?';
+  const PARTS = ['leadingVisual', 'trailingVisual', 'spinner'];
+  const read = (): string => {
+    const seen: Record<string, Set<string>> = {};
+    for (const m of membersOf(w.set())) for (const g of (m.children as Node[]).filter((c) => PARTS.includes(String(c.name))))
+      (seen[`${sizeOf(m)} ${g.name === 'spinner' ? 'spinner' : 'icon'}`] ??= new Set()).add(`${String(g.width)}×${String(g.height)}`);
+    return Object.entries(seen).map(([k, v]) => `${k} ${[...v].join('+')}`).sort().join(', ');
+  };
+  const heights = (): string => ['small', 'medium', 'large'].map((z) => [...new Set(membersOf(w.set()).filter((m) => sizeOf(m) === z).map((m) => m.height))].join('+')).join('/');
+  ok(read() === 'large icon 24×24, large spinner 24×24, medium icon 20×20, medium spinner 20×20, small icon 16×16, small spinner 16×16', `premise: the old buttons carry 16 / 20 / 24px icons and spinners (${read()})`);
+  const before = identityOf(w.set()), oldHeights = heights();
+  const { pre, res } = await confirm(w, [{ def: id, plans: newPlans }]);
+  const c = pre.sets[0].counts;
+  ok(c.update > 0 && c.add === 0 && c.drop === 0 && !pre.sets[0].blockers.length && applyVerdict(res).ok,
+    `button icons/dry run: members update in place, none added or dropped, and the update applies (${JSON.stringify(c)}; ${applyVerdict(res).headline})`);
+  ok(read() === 'large icon 20×20, large spinner 20×20, medium icon 18×18, medium spinner 18×18, small icon 16×16, small spinner 16×16', `button icons/written: icons and the pending spinner are 16 / 18 / 20px (${read()})`);
+  ok(heights() === oldHeights, `button icons/heights: no button's height moves (${oldHeights} → ${heights()})`);
+  const after = identityOf(w.set());
+  ok(JSON.stringify(after.set) === JSON.stringify(before.set) && JSON.stringify([...after.members]) === JSON.stringify([...before.members]), 'button icons/kept: the set and every member keep their keys and ids');
+  const post = (await previewUpdate(w.host, [{ def: id, plans: newPlans }])).sets[0];
+  ok(post.counts.current === newPlans.length, `button icons/current: the next dry run reads all ${newPlans.length} current (${JSON.stringify(post.counts)})`);
 }
 
 /* ── stretched mode (#2696) ──────────────────────────────────────────────────────────────────────────── */

@@ -373,7 +373,7 @@ section('status');
   // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
   const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
     'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'];
+    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'];
   for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, [...release, 'scan-facts']]] as const) {
     g.PRISM3_DEV = dev;
     const { id: sid } = await send('status', {}, `cmds-${build}`);
@@ -422,7 +422,7 @@ const CASES: Case[] = [
 // `test-update-file-command.ts` plans one file through both and holds each to typed groups.
 // #4994 PR B: the panel-action commands answer with the panel's own message, not a verdict this table compares; each is
 // held beside the panel's path in `test-panel-actions-command.ts`.
-const AGENT_ONLY = ['update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select'];
+const AGENT_ONLY = ['update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select'];
 // #5316: the node writes are held in `test-agent-writes.ts`, against the shim's write log.
 ok(new Set(CASES.map((c) => c.cmd)).size + 1 + AGENT_ONLY.length + READ_COMMANDS.length + NODE_WRITE_COMMANDS.length === AGENT_COMMANDS.length && AGENT_ONLY.every((c) => (AGENT_COMMANDS as readonly string[]).includes(c)),
   'every write/read command has a case here (status is covered above, the agent-only commands and the node reads below, the node writes in test-agent-writes.ts)');
@@ -529,6 +529,9 @@ section('update — the dry run and the baseline capture reach their handlers, r
   // handler, or scoped 'file' → `specs/panel` fails.)
   {
     const seenS: unknown[][] = [];
+    // #5416: a file that keeps no specs refuses the draw (`test-docs-choices.ts`), so this one keeps them for these arms.
+    const keepSpecs = (choice: string): Promise<void> => toUi({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null, specs: { choice, list: [] } } });
+    await keepSpecs('all');
     const origS = actions.drawSpecs;
     actions.drawSpecs = (...a: unknown[]) => { seenS.push(a); return origS(...a); };
     posted.length = 0;
@@ -554,6 +557,7 @@ section('update — the dry run and the baseline capture reach their handlers, r
     const rA = await newest();
     ok(rA.op === 'specs' && rA.by === 'agent' && rA.cmd === 'draw-specs',
       `specs/activity-agent: an agent's draw-specs is logged as op 'specs' (${JSON.stringify({ op: rA.op, by: rA.by, cmd: rA.cmd })})`);
+    await keepSpecs('none');
     // A component update after it stays the components row's.
     const uc = await send('update-components', { def: 'no-such-def' });
     await tick();
@@ -2881,8 +2885,8 @@ section('doc-settings — Documentation\'s settings are kept in the file and rea
   posted.length = 0;
   await toUi({ type: 'doc-settings-save', settings: { panels: false, cover: false, styleGuide: { view: 'Theme', options: { rem: true } }, junk: 1 } });
   const echo = posted.find((m) => m?.type === 'doc-settings');
-  ok(JSON.stringify(echo?.settings) === JSON.stringify({ panels: false, cover: false, styleGuide: { view: 'Theme', options: { rem: true } } }),
-    `doc-settings/save: the save is answered with the record kept, unknown keys dropped — ${JSON.stringify(echo)}`);
+  ok(JSON.stringify(echo?.settings) === JSON.stringify({ panels: false, cover: false, styleGuide: { view: 'Theme', options: { rem: true } }, specs: { choice: 'none', list: [] } }),
+    `doc-settings/save: the save is answered with the record kept, unknown keys dropped, the specs' choice the file already held kept (#5410) — ${JSON.stringify(echo)}`);
   posted.length = 0;
   await toUi({ type: 'ui-ready' });
   const back = posted.find((m) => m?.type === 'doc-settings');

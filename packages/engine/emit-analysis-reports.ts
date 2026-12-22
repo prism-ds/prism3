@@ -123,7 +123,9 @@ const nodeRefs = (n: FigmaNodePlan): string[] => {
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════
 // 1. TOKEN USAGE
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════
-type PartUse = { members: number; where: Record<string, string[]> };
+type PartUse = { members: number; where: Record<string, string[]>;
+  /** Where the part is built hidden (#4081): Accordion's panel at `expansion=collapsed`. Absent on every other part. */
+  hiddenAt?: Record<string, string[]> };
 type CompUse = { keys: string[]; keysNotDrawn?: string[]; parts: Record<string, PartUse> };
 
 /** Every token name a plan node binds, its children's included, as the plan writes it (no mapping to the emission). */
@@ -199,7 +201,7 @@ export const keysNotDrawn = (def: ComponentDef): { dropped: Set<string>; via: 'o
 
 const tokenUsage = () => {
   // ref → component → { declared keys, part → coordinate values seen }
-  const uses = new Map<string, Map<string, { keys: Set<string>; parts: Map<string, { members: number; seen: Map<string, Set<string>> }> }>>();
+  const uses = new Map<string, Map<string, { keys: Set<string>; parts: Map<string, { members: number; seen: Map<string, Set<string>>; hidden: Record<string, string>[]; shown: Record<string, string>[] }> }>>();
   const at = (ref: string, id: string) => {
     let byComp = uses.get(ref);
     if (!byComp) uses.set(ref, (byComp = new Map()));
@@ -228,17 +230,19 @@ const tokenUsage = () => {
       for (const [k, v] of Object.entries(coord)) (axes.get(k) ?? axes.set(k, new Set()).get(k)!).add(v);
       // One member can bind the same token on the same part through two APIs; count the member once.
       const seenHere = new Set<string>();
-      const visit = (n: FigmaNodePlan): void => {
+      // `hidden`: this node or one that holds it is BUILT hidden by a variant (#4081), not by a switch a designer turns on.
+      const visit = (n: FigmaNodePlan, above = false): void => {
+        const hidden = above || (n.visible === false && !n.visibleProp);
         for (const ref of nodeRefs(n)) {
           drawn.add(ref);
           const mark = `${ref}\u0000${n.name}`;
           const u = at(ref, def.id);
           let p = u.parts.get(n.name);
-          if (!p) u.parts.set(n.name, (p = { members: 0, seen: new Map() }));
-          if (!seenHere.has(mark)) { seenHere.add(mark); p.members++; }
+          if (!p) u.parts.set(n.name, (p = { members: 0, seen: new Map(), hidden: [], shown: [] }));
+          if (!seenHere.has(mark)) { seenHere.add(mark); p.members++; (hidden ? p.hidden : p.shown).push(coord); }
           for (const [k, v] of Object.entries(coord)) (p.seen.get(k) ?? p.seen.set(k, new Set()).get(k)!).add(v);
         }
-        n.children.forEach(visit);
+        n.children.forEach((c) => visit(c, hidden));
       };
       visit(plan.root);
     }
@@ -263,7 +267,10 @@ const tokenUsage = () => {
         const where: Record<string, string[]> = {};
         for (const [axis, vals] of [...p.seen].sort(([a], [b]) => cmp(a, b)))
           if (!sameSet([...vals], all[axis] ?? [])) where[axis] = [...vals].sort();
-        parts[part] = { members: p.members, where };
+        // The one axis that says where it is hidden: the values its hidden members hold and its shown members do not.
+        const vals = (list: Record<string, string>[], axis: string): string[] => uniqSorted(list.map((c) => c[axis]));
+        const axis = p.hidden.length ? Object.keys(all).find((a) => vals(p.hidden, a).every((v) => !vals(p.shown, a).includes(v))) : undefined;
+        parts[part] = { members: p.members, where, ...(axis ? { hiddenAt: { [axis]: vals(p.hidden, axis) } } : {}) };
       }
       const dropped = [...u.keys].filter((k) => notDrawnKeys.get(id)?.has(k)).sort();
       components[id] = { keys: [...u.keys].sort(), ...(dropped.length && u.parts.size ? { keysNotDrawn: dropped } : {}), parts };
@@ -607,14 +614,15 @@ const header = (title: string, intro: string[], twin: string): string[] => [
 const whereText = (u: PartUse, total: number): string => {
   const axes = Object.entries(u.where);
   const span = axes.length ? axes.map(([a, v]) => `${a}: ${v.join(', ')}`).join(' · ') : 'every member';
-  return `${span} (${u.members} of ${total})`;
+  const hidden = u.hiddenAt ? `, hidden at ${Object.entries(u.hiddenAt).map(([a, v]) => `${a}=${v.join(' or ')}`).join(', ')}` : '';
+  return `${span}${hidden} (${u.members} of ${total})`;
 };
 
 const renderTokenUsage = (t: ReturnType<typeof tokenUsage>) => {
   const used = Object.keys(t.tokens).length;
   const data = {
     $schema: 'prism3-report/token-usage/1', generated: true, sources: SOURCES,
-    note: 'tokens: every token a definition declares or the design-file projection binds, keyed by path below the root. components.<id>.keys are the definition binding keys that name it; keysNotDrawn lists those of them no member draws, when another key draws the same token; parts.<part>.where lists, per axis, the values the part is bound at — an axis bound at every value is left out, so an empty where means every member. byComponent is the inverse. unused lists emitted tokens nothing binds.',
+    note: 'tokens: every token a definition declares or the design-file projection binds, keyed by path below the root. components.<id>.keys are the definition binding keys that name it; keysNotDrawn lists those of them no member draws, when another key draws the same token; parts.<part>.where lists, per axis, the values the part is bound at — an axis bound at every value is left out, so an empty where means every member; parts.<part>.hiddenAt names the axis values where the part is there and built hidden. byComponent is the inverse. unused lists emitted tokens nothing binds.',
     summary: { emitted: t.universe, used, unusedSemantic: t.unused.semantic.length, unusedPrimitive: t.unused.primitive.length, components: Object.keys(t.perComponent).length },
     tokens: t.tokens, byComponent: t.perComponent, unused: t.unused,
   };

@@ -157,6 +157,7 @@ export const WRITES: Record<string, string> = {
   'add-queue': 'The file\'s add queue only (shared plugin data): no layer, no named version.',
   'updates-off': 'The set\'s updates-off mark only (plugin data on the set).',
   'panels-add': 'Docs\' settings in the file\'s plugin data: usage panels added.',
+  'docs-select': 'Docs\' settings in the file\'s plugin data: which components usage panels or specs are kept for.',
   'style-guide-select': 'Docs\' settings in the file\'s plugin data: the style-guide selection, and with add the style-guide queue.',
   'capture-baseline': 'Plugin data only: the as-built record on members built before it existed.',
   'adopt-members': 'Plugin data only: records and stamps members Prism3 did not build, so an update can bring them to the plan.',

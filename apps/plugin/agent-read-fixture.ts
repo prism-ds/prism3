@@ -323,7 +323,7 @@ export const contextExpected = (fileName: string, engineVersion: string) => ({
   },
   commands: {
     read: ['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage', 'scan-facts'],
-    write: ['apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'panels-clean', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'run-code'],
+    write: ['apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'panels-clean', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'run-code'],
   },
   readFirst: ['prism3://skills/prism3-rebind', 'prism3://skills/prism3-build-ui', 'prism3://commands'],
   engineMcp: { server: 'prism3-engine', for: 'validate or change the brand input', tools: ['validate_brand', 'theme_brand', 'export_theme'] },

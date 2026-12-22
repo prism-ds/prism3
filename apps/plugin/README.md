@@ -291,6 +291,12 @@ once its labels are drawn (`seatNewSet`), and Update moves a set that sits too c
 400-frame rule put it. Gated by `test-canvas-furniture.ts`, which draws every def and measures the 160 on every
 shared page.
 
+**Which components get a usage panel or a spec (#5410).** Docs keeps one choice for each: None, All components or Chosen
+components, by family lead (`src/output-choice.ts`, kept in the Docs record, `src/doc-settings.ts`). The panel, an agent's
+`docs-select` and every draw read it. A record from before the choice reads as Chosen with the specs the file holds, settled by
+the file's next in-place update or specs draw. A spec with no usage panel beside its set takes the panel's place (#5412); a draw the choice leaves out is
+refused (#5416). `test-docs-choices.ts` holds it.
+
 **The usage panel (#846 phase 2, wireframe approved 2026-10-19).** Beside every set the furniture labels, a build or an
 update draws the component's usage doc as a frame at least 560px wide, 40px right of the set and top-aligned with it
 (`src/doc-panel.ts`). Its sections are the engine's doc section model (`component-doc-sections.ts`), the one the
@@ -403,7 +409,7 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   `{v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result|error, progress?}`, the
   commands (`AGENT_COMMANDS`: `status`, `apply-theme`, `build-components`, `file-setup`, `style-guide`, `prune`,
   `readback`, `update-components`, `capture-baseline`, `adopt-members`, `draw-specs`, the four read-only node
-  commands below, `activity`, `panels-clean`, `context` and `set-override`) and the validation both transports share. Unknown command, wrong version and malformed args are failed results,
+  commands below, `activity`, `panels-clean`, `docs-select`, `context` and `set-override`) and the validation both transports share. Unknown command, wrong version and malformed args are failed results,
   never silence.
 - ✅ **Color overrides** (#3394, Q3394.1–.7 A) — `set-override` (`src/set-override.ts` plans, `main.ts`'s `setOverride`
   writes) changes Theme color overrides: 1 to 32 changes, all or nothing, judged on the final state. A preview writes

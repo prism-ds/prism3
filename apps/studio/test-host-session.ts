@@ -67,7 +67,7 @@ ok(typeof (globalThis as { document?: unknown }).document === 'undefined', 'prem
 
 const init = initialHostSession();
 ok(same(plain(init), {
-  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, overrideState: null, layerEditsState: null,
+  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
   pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
@@ -515,9 +515,9 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
 {
   // #4881 (owner decision A): the page's lead sets land in their own slot and repaint the Spec drawings tab (`host`); an
   // empty list is kept as empty, not as unknown, since it holds Draw specs off; the same list again moves nothing.
-  const btn = step(init, { kind: 'spec-page', defs: ['button'] });
-  const none = step(btn.next, { kind: 'spec-page', defs: [] });
-  const again = step(btn.next, { kind: 'spec-page', defs: ['button'] });
+  const btn = step(init, { kind: 'spec-page', defs: ['button'], leads: ['button', 'badge'] });
+  const none = step(btn.next, { kind: 'spec-page', defs: [], leads: ['button', 'badge'] });
+  const again = step(btn.next, { kind: 'spec-page', defs: ['button'], leads: ['button', 'badge'] });
   ok(same(btn.next.specPage, ['button']) && same(btn.topics, ['host']),
     `#4881 spec-page: the page's lead sets land in the slot and only host is invalidated (${JSON.stringify(btn.next.specPage)}, ${JSON.stringify(btn.topics)})`);
   ok(same(none.next.specPage, []) && same(none.topics, ['host']), `#4881 spec-page: a page with none reads empty, not unknown (${JSON.stringify(none.next.specPage)})`);

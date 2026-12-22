@@ -6612,10 +6612,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.primary.900}",
-                  "aliasOf": "pds3.core.palette.primary.900",
+                  "$value": "#026dfd33",
+                  "tint": {
+                    "color": "{pds3.color.foreground.brand}",
+                    "opacity": "{pds3.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{pds3.core.palette.primary.025}",
@@ -6636,10 +6640,14 @@
                   "against": "self"
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.brand-b-primary.900}",
-                  "aliasOf": "pds3.core.palette.brand-b-primary.900",
+                  "$value": "#7269ca33",
+                  "tint": {
+                    "color": "{pds3.color.foreground.brand}",
+                    "opacity": "{pds3.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "brand-b-hc-light": {
                   "$value": "{pds3.core.palette.brand-b-primary.025}",
@@ -6678,10 +6686,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.success.900}",
-                  "aliasOf": "pds3.core.palette.success.900",
+                  "$value": "#43834733",
+                  "tint": {
+                    "color": "{pds3.color.foreground.success}",
+                    "opacity": "{pds3.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle success tint surface — the solid success fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{pds3.core.palette.success.025}",
@@ -6702,10 +6714,14 @@
                   "against": "self"
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.success.900}",
-                  "aliasOf": "pds3.core.palette.success.900",
+                  "$value": "#43834733",
+                  "tint": {
+                    "color": "{pds3.color.foreground.success}",
+                    "opacity": "{pds3.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle success tint surface — the solid success fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "brand-b-hc-light": {
                   "$value": "{pds3.core.palette.success.025}",
@@ -6744,10 +6760,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.warning.900}",
-                  "aliasOf": "pds3.core.palette.warning.900",
+                  "$value": "#9f6b0033",
+                  "tint": {
+                    "color": "{pds3.color.foreground.warning}",
+                    "opacity": "{pds3.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle warning tint surface — the solid warning fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{pds3.core.palette.warning.025}",
@@ -6768,10 +6788,14 @@
                   "against": "self"
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.warning.900}",
-                  "aliasOf": "pds3.core.palette.warning.900",
+                  "$value": "#9f6b0033",
+                  "tint": {
+                    "color": "{pds3.color.foreground.warning}",
+                    "opacity": "{pds3.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle warning tint surface — the solid warning fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "brand-b-hc-light": {
                   "$value": "{pds3.core.palette.warning.025}",
@@ -6810,10 +6834,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.danger.900}",
-                  "aliasOf": "pds3.core.palette.danger.900",
+                  "$value": "#c94c4433",
+                  "tint": {
+                    "color": "{pds3.color.foreground.danger}",
+                    "opacity": "{pds3.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle danger tint surface — the solid danger fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{pds3.core.palette.danger.025}",
@@ -6834,10 +6862,14 @@
                   "against": "self"
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.danger.900}",
-                  "aliasOf": "pds3.core.palette.danger.900",
+                  "$value": "#c94c4433",
+                  "tint": {
+                    "color": "{pds3.color.foreground.danger}",
+                    "opacity": "{pds3.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle danger tint surface — the solid danger fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "brand-b-hc-light": {
                   "$value": "{pds3.core.palette.danger.025}",
@@ -6876,10 +6908,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.info.900}",
-                  "aliasOf": "pds3.core.palette.info.900",
+                  "$value": "#317bb233",
+                  "tint": {
+                    "color": "{pds3.color.foreground.info}",
+                    "opacity": "{pds3.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle info tint surface — the solid info fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{pds3.core.palette.info.025}",
@@ -6900,10 +6936,14 @@
                   "against": "self"
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.info.900}",
-                  "aliasOf": "pds3.core.palette.info.900",
+                  "$value": "#317bb233",
+                  "tint": {
+                    "color": "{pds3.color.foreground.info}",
+                    "opacity": "{pds3.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle info tint surface — the solid info fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "brand-b-hc-light": {
                   "$value": "{pds3.core.palette.info.025}",
@@ -7175,9 +7215,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.primary.400}",
-                  "aliasOf": "pds3.core.palette.primary.400",
-                  "contrast": 4.79,
+                  "$value": "{pds3.core.palette.primary.300}",
+                  "aliasOf": "pds3.core.palette.primary.300",
+                  "contrast": 6.89,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -7205,9 +7245,9 @@
                   "min": 4.5
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.brand-b-primary.450}",
-                  "aliasOf": "pds3.core.palette.brand-b-primary.450",
-                  "contrast": 4.6,
+                  "$value": "{pds3.core.palette.brand-b-primary.300}",
+                  "aliasOf": "pds3.core.palette.brand-b-primary.300",
+                  "contrast": 7.45,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -7253,9 +7293,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.success.450}",
-                  "aliasOf": "pds3.core.palette.success.450",
-                  "contrast": 4.67,
+                  "$value": "{pds3.core.palette.success.300}",
+                  "aliasOf": "pds3.core.palette.success.300",
+                  "contrast": 7.65,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -7283,9 +7323,9 @@
                   "min": 4.5
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.success.450}",
-                  "aliasOf": "pds3.core.palette.success.450",
-                  "contrast": 4.67,
+                  "$value": "{pds3.core.palette.success.300}",
+                  "aliasOf": "pds3.core.palette.success.300",
+                  "contrast": 7.65,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -7331,9 +7371,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.warning.450}",
-                  "aliasOf": "pds3.core.palette.warning.450",
-                  "contrast": 4.6,
+                  "$value": "{pds3.core.palette.warning.300}",
+                  "aliasOf": "pds3.core.palette.warning.300",
+                  "contrast": 7.33,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -7361,9 +7401,9 @@
                   "min": 4.5
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.warning.450}",
-                  "aliasOf": "pds3.core.palette.warning.450",
-                  "contrast": 4.6,
+                  "$value": "{pds3.core.palette.warning.300}",
+                  "aliasOf": "pds3.core.palette.warning.300",
+                  "contrast": 7.33,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -7409,9 +7449,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.danger.450}",
-                  "aliasOf": "pds3.core.palette.danger.450",
-                  "contrast": 4.56,
+                  "$value": "{pds3.core.palette.danger.300}",
+                  "aliasOf": "pds3.core.palette.danger.300",
+                  "contrast": 7.42,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -7439,9 +7479,9 @@
                   "min": 4.5
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.danger.450}",
-                  "aliasOf": "pds3.core.palette.danger.450",
-                  "contrast": 4.56,
+                  "$value": "{pds3.core.palette.danger.300}",
+                  "aliasOf": "pds3.core.palette.danger.300",
+                  "contrast": 7.42,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -7487,9 +7527,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.info.450}",
-                  "aliasOf": "pds3.core.palette.info.450",
-                  "contrast": 4.63,
+                  "$value": "{pds3.core.palette.info.300}",
+                  "aliasOf": "pds3.core.palette.info.300",
+                  "contrast": 7.5,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -7517,9 +7557,9 @@
                   "min": 4.5
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.info.450}",
-                  "aliasOf": "pds3.core.palette.info.450",
-                  "contrast": 4.63,
+                  "$value": "{pds3.core.palette.info.300}",
+                  "aliasOf": "pds3.core.palette.info.300",
+                  "contrast": 7.5,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -7936,9 +7976,9 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{pds3.core.palette.primary.400}",
-                    "aliasOf": "pds3.core.palette.primary.400",
-                    "contrast": 4.79,
+                    "$value": "{pds3.core.palette.primary.350}",
+                    "aliasOf": "pds3.core.palette.primary.350",
+                    "contrast": 5.77,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -7966,9 +8006,9 @@
                     "min": 4.5
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.palette.brand-b-primary.450}",
-                    "aliasOf": "pds3.core.palette.brand-b-primary.450",
-                    "contrast": 4.6,
+                    "$value": "{pds3.core.palette.brand-b-primary.350}",
+                    "aliasOf": "pds3.core.palette.brand-b-primary.350",
+                    "contrast": 6.4,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -8014,9 +8054,9 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{pds3.core.palette.primary.300}",
-                    "aliasOf": "pds3.core.palette.primary.300",
-                    "contrast": 6.89,
+                    "$value": "{pds3.core.palette.primary.250}",
+                    "aliasOf": "pds3.core.palette.primary.250",
+                    "contrast": 8.13,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -8044,9 +8084,9 @@
                     "min": 4.5
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.palette.brand-b-primary.350}",
-                    "aliasOf": "pds3.core.palette.brand-b-primary.350",
-                    "contrast": 6.4,
+                    "$value": "{pds3.core.palette.brand-b-primary.250}",
+                    "aliasOf": "pds3.core.palette.brand-b-primary.250",
+                    "contrast": 8.64,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -8092,9 +8132,9 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{pds3.core.palette.primary.100}",
-                    "aliasOf": "pds3.core.palette.primary.100",
-                    "contrast": 12.75,
+                    "$value": "{pds3.core.palette.primary.050}",
+                    "aliasOf": "pds3.core.palette.primary.050",
+                    "contrast": 14.64,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -8122,9 +8162,9 @@
                     "min": 4.5
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.palette.brand-b-primary.150}",
-                    "aliasOf": "pds3.core.palette.brand-b-primary.150",
-                    "contrast": 11.4,
+                    "$value": "{pds3.core.palette.brand-b-primary.050}",
+                    "aliasOf": "pds3.core.palette.brand-b-primary.050",
+                    "contrast": 14.74,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -8170,9 +8210,9 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{pds3.core.palette.primary.400}",
-                    "aliasOf": "pds3.core.palette.primary.400",
-                    "contrast": 4.79,
+                    "$value": "{pds3.core.palette.primary.350}",
+                    "aliasOf": "pds3.core.palette.primary.350",
+                    "contrast": 5.77,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -8200,9 +8240,9 @@
                     "min": 4.5
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.palette.brand-b-primary.450}",
-                    "aliasOf": "pds3.core.palette.brand-b-primary.450",
-                    "contrast": 4.6,
+                    "$value": "{pds3.core.palette.brand-b-primary.350}",
+                    "aliasOf": "pds3.core.palette.brand-b-primary.350",
+                    "contrast": 6.4,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -8248,9 +8288,9 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{pds3.core.palette.primary.200}",
-                    "aliasOf": "pds3.core.palette.primary.200",
-                    "contrast": 9.47,
+                    "$value": "{pds3.core.palette.primary.150}",
+                    "aliasOf": "pds3.core.palette.primary.150",
+                    "contrast": 11.07,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -8278,9 +8318,9 @@
                     "min": 4.5
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.palette.brand-b-primary.250}",
-                    "aliasOf": "pds3.core.palette.brand-b-primary.250",
-                    "contrast": 8.64,
+                    "$value": "{pds3.core.palette.brand-b-primary.150}",
+                    "aliasOf": "pds3.core.palette.brand-b-primary.150",
+                    "contrast": 11.4,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -9317,9 +9357,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.primary.400}",
-                  "aliasOf": "pds3.core.palette.primary.400",
-                  "contrast": 4.79,
+                  "$value": "{pds3.core.palette.primary.300}",
+                  "aliasOf": "pds3.core.palette.primary.300",
+                  "contrast": 6.89,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -9347,9 +9387,9 @@
                   "min": 4.5
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.brand-b-primary.450}",
-                  "aliasOf": "pds3.core.palette.brand-b-primary.450",
-                  "contrast": 4.6,
+                  "$value": "{pds3.core.palette.brand-b-primary.300}",
+                  "aliasOf": "pds3.core.palette.brand-b-primary.300",
+                  "contrast": 7.45,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -9395,9 +9435,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.success.450}",
-                  "aliasOf": "pds3.core.palette.success.450",
-                  "contrast": 4.67,
+                  "$value": "{pds3.core.palette.success.300}",
+                  "aliasOf": "pds3.core.palette.success.300",
+                  "contrast": 7.65,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -9425,9 +9465,9 @@
                   "min": 4.5
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.success.450}",
-                  "aliasOf": "pds3.core.palette.success.450",
-                  "contrast": 4.67,
+                  "$value": "{pds3.core.palette.success.300}",
+                  "aliasOf": "pds3.core.palette.success.300",
+                  "contrast": 7.65,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -9473,9 +9513,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.warning.450}",
-                  "aliasOf": "pds3.core.palette.warning.450",
-                  "contrast": 4.6,
+                  "$value": "{pds3.core.palette.warning.300}",
+                  "aliasOf": "pds3.core.palette.warning.300",
+                  "contrast": 7.33,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -9503,9 +9543,9 @@
                   "min": 4.5
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.warning.450}",
-                  "aliasOf": "pds3.core.palette.warning.450",
-                  "contrast": 4.6,
+                  "$value": "{pds3.core.palette.warning.300}",
+                  "aliasOf": "pds3.core.palette.warning.300",
+                  "contrast": 7.33,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -9551,9 +9591,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.danger.450}",
-                  "aliasOf": "pds3.core.palette.danger.450",
-                  "contrast": 4.56,
+                  "$value": "{pds3.core.palette.danger.300}",
+                  "aliasOf": "pds3.core.palette.danger.300",
+                  "contrast": 7.42,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -9581,9 +9621,9 @@
                   "min": 4.5
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.danger.450}",
-                  "aliasOf": "pds3.core.palette.danger.450",
-                  "contrast": 4.56,
+                  "$value": "{pds3.core.palette.danger.300}",
+                  "aliasOf": "pds3.core.palette.danger.300",
+                  "contrast": 7.42,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -9629,9 +9669,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.info.450}",
-                  "aliasOf": "pds3.core.palette.info.450",
-                  "contrast": 4.63,
+                  "$value": "{pds3.core.palette.info.300}",
+                  "aliasOf": "pds3.core.palette.info.300",
+                  "contrast": 7.5,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -9659,9 +9699,9 @@
                   "min": 4.5
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.info.450}",
-                  "aliasOf": "pds3.core.palette.info.450",
-                  "contrast": 4.63,
+                  "$value": "{pds3.core.palette.info.300}",
+                  "aliasOf": "pds3.core.palette.info.300",
+                  "contrast": 7.5,
                   "against": "neutral.900",
                   "min": 4.5
                 },
@@ -10078,9 +10118,9 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{pds3.core.palette.primary.400}",
-                    "aliasOf": "pds3.core.palette.primary.400",
-                    "contrast": 4.79,
+                    "$value": "{pds3.core.palette.primary.350}",
+                    "aliasOf": "pds3.core.palette.primary.350",
+                    "contrast": 5.77,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -10108,9 +10148,9 @@
                     "min": 4.5
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.palette.brand-b-primary.450}",
-                    "aliasOf": "pds3.core.palette.brand-b-primary.450",
-                    "contrast": 4.6,
+                    "$value": "{pds3.core.palette.brand-b-primary.350}",
+                    "aliasOf": "pds3.core.palette.brand-b-primary.350",
+                    "contrast": 6.4,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -10156,9 +10196,9 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{pds3.core.palette.primary.300}",
-                    "aliasOf": "pds3.core.palette.primary.300",
-                    "contrast": 6.89,
+                    "$value": "{pds3.core.palette.primary.250}",
+                    "aliasOf": "pds3.core.palette.primary.250",
+                    "contrast": 8.13,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -10186,9 +10226,9 @@
                     "min": 4.5
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.palette.brand-b-primary.350}",
-                    "aliasOf": "pds3.core.palette.brand-b-primary.350",
-                    "contrast": 6.4,
+                    "$value": "{pds3.core.palette.brand-b-primary.250}",
+                    "aliasOf": "pds3.core.palette.brand-b-primary.250",
+                    "contrast": 8.64,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -10234,9 +10274,9 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{pds3.core.palette.primary.100}",
-                    "aliasOf": "pds3.core.palette.primary.100",
-                    "contrast": 12.75,
+                    "$value": "{pds3.core.palette.primary.050}",
+                    "aliasOf": "pds3.core.palette.primary.050",
+                    "contrast": 14.64,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -10264,9 +10304,9 @@
                     "min": 4.5
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.palette.brand-b-primary.150}",
-                    "aliasOf": "pds3.core.palette.brand-b-primary.150",
-                    "contrast": 11.4,
+                    "$value": "{pds3.core.palette.brand-b-primary.050}",
+                    "aliasOf": "pds3.core.palette.brand-b-primary.050",
+                    "contrast": 14.74,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -10312,9 +10352,9 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{pds3.core.palette.primary.400}",
-                    "aliasOf": "pds3.core.palette.primary.400",
-                    "contrast": 4.79,
+                    "$value": "{pds3.core.palette.primary.350}",
+                    "aliasOf": "pds3.core.palette.primary.350",
+                    "contrast": 5.77,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -10342,9 +10382,9 @@
                     "min": 4.5
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.palette.brand-b-primary.450}",
-                    "aliasOf": "pds3.core.palette.brand-b-primary.450",
-                    "contrast": 4.6,
+                    "$value": "{pds3.core.palette.brand-b-primary.350}",
+                    "aliasOf": "pds3.core.palette.brand-b-primary.350",
+                    "contrast": 6.4,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -10390,9 +10430,9 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{pds3.core.palette.primary.200}",
-                    "aliasOf": "pds3.core.palette.primary.200",
-                    "contrast": 9.47,
+                    "$value": "{pds3.core.palette.primary.150}",
+                    "aliasOf": "pds3.core.palette.primary.150",
+                    "contrast": 11.07,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -10420,9 +10460,9 @@
                     "min": 4.5
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.palette.brand-b-primary.250}",
-                    "aliasOf": "pds3.core.palette.brand-b-primary.250",
-                    "contrast": 8.64,
+                    "$value": "{pds3.core.palette.brand-b-primary.150}",
+                    "aliasOf": "pds3.core.palette.brand-b-primary.150",
+                    "contrast": 11.4,
                     "against": "neutral.900",
                     "min": 4.5
                   },
@@ -10939,9 +10979,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.400}",
-                      "aliasOf": "pds3.core.palette.primary.400",
-                      "contrast": 5.2,
+                      "$value": "{pds3.core.palette.primary.350}",
+                      "aliasOf": "pds3.core.palette.primary.350",
+                      "contrast": 6.26,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -10967,9 +11007,9 @@
                       "min": 4.5
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.450}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.450",
-                      "contrast": 4.99,
+                      "$value": "{pds3.core.palette.brand-b-primary.350}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.350",
+                      "contrast": 6.94,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -11013,9 +11053,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.300}",
-                      "aliasOf": "pds3.core.palette.primary.300",
-                      "contrast": 7.47,
+                      "$value": "{pds3.core.palette.primary.250}",
+                      "aliasOf": "pds3.core.palette.primary.250",
+                      "contrast": 8.81,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -11041,9 +11081,9 @@
                       "min": 4.5
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.350}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.350",
-                      "contrast": 6.94,
+                      "$value": "{pds3.core.palette.brand-b-primary.250}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.250",
+                      "contrast": 9.37,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -11087,9 +11127,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.200}",
-                      "aliasOf": "pds3.core.palette.primary.200",
-                      "contrast": 10.27,
+                      "$value": "{pds3.core.palette.primary.150}",
+                      "aliasOf": "pds3.core.palette.primary.150",
+                      "contrast": 12,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -11115,9 +11155,9 @@
                       "min": 4.5
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.250}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.250",
-                      "contrast": 9.37,
+                      "$value": "{pds3.core.palette.brand-b-primary.150}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.150",
+                      "contrast": 12.36,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -11163,9 +11203,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.400}",
-                      "aliasOf": "pds3.core.palette.primary.400",
-                      "contrast": 5.2,
+                      "$value": "{pds3.core.palette.primary.350}",
+                      "aliasOf": "pds3.core.palette.primary.350",
+                      "contrast": 6.26,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -11191,9 +11231,9 @@
                       "min": 4.5
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.450}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.450",
-                      "contrast": 4.99,
+                      "$value": "{pds3.core.palette.brand-b-primary.350}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.350",
+                      "contrast": 6.94,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -11237,9 +11277,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.300}",
-                      "aliasOf": "pds3.core.palette.primary.300",
-                      "contrast": 7.47,
+                      "$value": "{pds3.core.palette.primary.250}",
+                      "aliasOf": "pds3.core.palette.primary.250",
+                      "contrast": 8.81,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -11265,9 +11305,9 @@
                       "min": 4.5
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.350}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.350",
-                      "contrast": 6.94,
+                      "$value": "{pds3.core.palette.brand-b-primary.250}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.250",
+                      "contrast": 9.37,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -11311,9 +11351,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.200}",
-                      "aliasOf": "pds3.core.palette.primary.200",
-                      "contrast": 10.27,
+                      "$value": "{pds3.core.palette.primary.150}",
+                      "aliasOf": "pds3.core.palette.primary.150",
+                      "contrast": 12,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -11339,9 +11379,9 @@
                       "min": 4.5
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.250}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.250",
-                      "contrast": 9.37,
+                      "$value": "{pds3.core.palette.brand-b-primary.150}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.150",
+                      "contrast": 12.36,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -11387,9 +11427,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.400}",
-                      "aliasOf": "pds3.core.palette.primary.400",
-                      "contrast": 5.2,
+                      "$value": "{pds3.core.palette.primary.350}",
+                      "aliasOf": "pds3.core.palette.primary.350",
+                      "contrast": 6.26,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -11415,9 +11455,9 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.450}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.450",
-                      "contrast": 4.99,
+                      "$value": "{pds3.core.palette.brand-b-primary.350}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.350",
+                      "contrast": 6.94,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -11461,9 +11501,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.300}",
-                      "aliasOf": "pds3.core.palette.primary.300",
-                      "contrast": 7.47,
+                      "$value": "{pds3.core.palette.primary.250}",
+                      "aliasOf": "pds3.core.palette.primary.250",
+                      "contrast": 8.81,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -11489,9 +11529,9 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.350}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.350",
-                      "contrast": 6.94,
+                      "$value": "{pds3.core.palette.brand-b-primary.250}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.250",
+                      "contrast": 9.37,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -11535,9 +11575,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.200}",
-                      "aliasOf": "pds3.core.palette.primary.200",
-                      "contrast": 10.27,
+                      "$value": "{pds3.core.palette.primary.150}",
+                      "aliasOf": "pds3.core.palette.primary.150",
+                      "contrast": 12,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -11563,9 +11603,9 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.250}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.250",
-                      "contrast": 9.37,
+                      "$value": "{pds3.core.palette.brand-b-primary.150}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.150",
+                      "contrast": 12.36,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -11611,9 +11651,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.400}",
-                      "aliasOf": "pds3.core.palette.primary.400",
-                      "contrast": 5.2,
+                      "$value": "{pds3.core.palette.primary.350}",
+                      "aliasOf": "pds3.core.palette.primary.350",
+                      "contrast": 6.26,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -11639,9 +11679,9 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.450}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.450",
-                      "contrast": 4.99,
+                      "$value": "{pds3.core.palette.brand-b-primary.350}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.350",
+                      "contrast": 6.94,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -11685,9 +11725,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.300}",
-                      "aliasOf": "pds3.core.palette.primary.300",
-                      "contrast": 7.47,
+                      "$value": "{pds3.core.palette.primary.250}",
+                      "aliasOf": "pds3.core.palette.primary.250",
+                      "contrast": 8.81,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -11713,9 +11753,9 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.350}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.350",
-                      "contrast": 6.94,
+                      "$value": "{pds3.core.palette.brand-b-primary.250}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.250",
+                      "contrast": 9.37,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -11759,9 +11799,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.200}",
-                      "aliasOf": "pds3.core.palette.primary.200",
-                      "contrast": 10.27,
+                      "$value": "{pds3.core.palette.primary.150}",
+                      "aliasOf": "pds3.core.palette.primary.150",
+                      "contrast": 12,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -11787,9 +11827,9 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.250}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.250",
-                      "contrast": 9.37,
+                      "$value": "{pds3.core.palette.brand-b-primary.150}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.150",
+                      "contrast": 12.36,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -11845,7 +11885,7 @@
                         "color": "{pds3.color.interactive.primary.fill.rest}",
                         "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 6.93,
+                      "contrast": 8.18,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.hover",
@@ -11893,7 +11933,7 @@
                         "color": "{pds3.color.interactive.primary.fill.rest}",
                         "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 6.37,
+                      "contrast": 8.61,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.hover",
@@ -11958,7 +11998,7 @@
                         "color": "{pds3.color.interactive.primary.fill.rest}",
                         "opacity": "{pds3.opacity.20}"
                       },
-                      "contrast": 8.59,
+                      "contrast": 10.04,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
@@ -12002,7 +12042,7 @@
                         "color": "{pds3.color.interactive.primary.fill.rest}",
                         "opacity": "{pds3.opacity.20}"
                       },
-                      "contrast": 7.71,
+                      "contrast": 10.17,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
@@ -12064,7 +12104,7 @@
                         "color": "{pds3.color.interactive.primary.fill.rest}",
                         "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 9.53,
+                      "contrast": 11.14,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
@@ -12108,7 +12148,7 @@
                         "color": "{pds3.color.interactive.primary.fill.rest}",
                         "opacity": "{pds3.opacity.10}"
                       },
-                      "contrast": 8.61,
+                      "contrast": 11.35,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"

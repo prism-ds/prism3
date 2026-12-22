@@ -69,7 +69,8 @@
  *                        projector. This is the #1257 CAUSE rather than its symptom: before the fix
  *                        no colour mode entry had an `aliasOf` at all, so the overlay had nothing
  *                        correct to copy and any fix confined to the projector would have had to
- *                        invent one.
+ *                        invent one. A see-through entry names a `tint` instead (#5792): the fill role and the
+ *                        opacity step, which must resolve to the color it ships.
  *
  * FLOORS (`docs/34` shape 9). Every arm is a statement about a set and passes vacuously over an empty
  * one — a renamed artifact or a changed extension shape would take the census to zero and this would
@@ -128,6 +129,25 @@ const resolvePath = (canon: Map<string, Node>, path: string): unknown => {
   return undefined;
 };
 
+/** A shipped color as `r,g,b,a`, from hex or `rgb()` / `rgba()`, the two notations `out/` holds. The alpha is kept to the
+ *  two places both can carry. */
+const rgbaOf = (v: unknown): string | undefined => {
+  if (typeof v !== 'string') return undefined;
+  const h = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(v), f = /^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)$/.exec(v);
+  const of = (rgb: number[], a: number): string => `${rgb.join(',')},${a.toFixed(2)}`;
+  if (h) return of([0, 2, 4].map((k) => parseInt(h[1].slice(k, k + 2), 16)), h[2] ? parseInt(h[2], 16) / 255 : 1);
+  return f ? of([f[1], f[2], f[3]].map(Number), f[4] === undefined ? 1 : Number(f[4])) : undefined;
+};
+/** The color a tint's two references make in one mode, as `rgbaOf` writes it: the fill role's own value there, at the
+ *  opacity step. `undefined` when either doesn't resolve, which the caller reports. */
+const tintColor = (canon: Map<string, Node>, mode: string, tint: Node): string | undefined => {
+  const at = (ref: unknown): string | undefined => typeof ref === 'string' && /^\{.+\}$/.test(ref) ? ref.slice(1, -1) : undefined;
+  const fill = canon.get(at(tint.color) ?? '');
+  const own = (((fill?.$extensions as Node | undefined)?.prism3 as Node | undefined)?.modes as Record<string, Node> | undefined)?.[mode]?.$value ?? fill?.$value;
+  const color = rgbaOf(at(own) ? resolvePath(canon, at(own)!) : own), opacity = resolvePath(canon, at(tint.opacity) ?? '');
+  return color?.endsWith(',1.00') && typeof opacity === 'number' ? color.replace(/1\.00$/, opacity.toFixed(2)) : undefined;
+};
+
 const brands = [...new Set(
   readdirSync(OUT).filter((f) => f.endsWith('.overlay.tokens.json')).map((f) => f.split('.')[0]),
 )].sort();
@@ -141,6 +161,7 @@ const failures: string[] = [];
 const perBrand: string[] = [];
 let overlaysRead = 0;
 let aliasedAsserted = 0;
+let tinted = 0;
 
 for (const brand of brands) {
   const canonPath = join(OUT, `${brand}.tokens.json`);
@@ -163,6 +184,14 @@ for (const brand of brands) {
       // tier and demanding one would be inventing a field, not restoring one.
       if (typeof ((leaf.$extensions as Node).prism3 as Node).aliasOf !== 'string') continue;
       modeEntries++;
+      // A see-through entry has no single primitive to name: its provenance is `tint`, the fill role and the opacity step it
+      // is made of (#5792). It counts only where those two, resolved here, are the color that ships.
+      if (typeof e.aliasOf !== 'string' && e.tint !== undefined) {
+        tinted++;
+        const made = tintColor(canon, mode, e.tint as Node);
+        if (made === undefined || made !== rgbaOf(e.$value)) failures.push(`${brand}: canonical leaf '${path}' mode '${mode}' says it is ${JSON.stringify(e.tint)}, which resolves to ${String(made)}, and it ships ${String(e.$value)} — its tint does not describe its value (#5792, arm D)`);
+        continue;
+      }
       if (typeof e.aliasOf !== 'string') {
         missingAlias++;
         if (missingAlias <= 3) failures.push(`${brand}: canonical leaf '${path}' mode '${mode}' carries no aliasOf, but its base leaf is aliased — the mode's value has no provenance for the overlay to copy (#1257 arm D)`);
@@ -230,6 +259,10 @@ for (const brand of brands) {
 const FLOOR = 1500;
 if (aliasedAsserted < FLOOR)
   failures.push(`only ${aliasedAsserted} aliased overlay leaves examined corpus-wide, floor ${FLOOR} — the census collapsed, so the arms above are reporting on a set too small to mean anything (docs/34 shape 9)`);
+
+// FLOOR: the see-through entries, five statuses in every brand's dark (#5792). None read means the arm's branch is dead.
+if (tinted < 5 * brands.length)
+  failures.push(`only ${tinted} see-through mode entries read, floor ${5 * brands.length} — the dark status backgrounds stopped being see-through, or stopped naming their tint (#5792)`);
 
 console.log(`overlay provenance — aliased leaves per metadata-keeping overlay, built from the committed canonical trees (#2552):`);
 for (const line of perBrand) console.log(line);
