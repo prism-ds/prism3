@@ -152,7 +152,7 @@ Keyed by `size`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.050` | — | — | — | — |
 | `container/items` | — | `space.100` | — | — | — | — |
-| `container/backGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/backGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small**
 
@@ -160,7 +160,7 @@ Keyed by `size`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.050` | — | — | — | — |
 | `container/items` | — | `space.050` | — | — | — | — |
-| `container/backGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/backGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 ### Color
 

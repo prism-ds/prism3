@@ -112,8 +112,8 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       if (k === 'primary') return inv ? 'Inverse surface — the opposite-polarity fill' : 'Surface on the page — a card';
       if (k === 'secondary') return inv ? 'Inverse surface, second tier' : 'Second surface — a panel or nested container';
       if (k === 'tertiary') return inv ? 'Inverse surface, third tier' : 'Third surface step';
-      // #3049: the panel over the scrim. It has no inverse twin: a dialog never renders inside an inverse band.
-      if (k === 'raised' && !inv) return 'Panel over the scrim — dialogs and sheets. A card uses foreground/primary';
+      // #3049: the raised panel. It has no inverse twin: a dialog never renders inside an inverse band.
+      if (k === 'raised' && !inv) return 'Raised panel — dialogs, sheets, popovers and menus. A card uses foreground/primary';
       if (k.endsWith('-subtle')) return `Subtle ${k.slice(0, -'-subtle'.length)} tint — banners, badges, selected rows`;
       return `Bold ${k} fill — ${claim}`;
     }
@@ -261,7 +261,8 @@ export const figmaRadiusDescription = (key: string, px: number): string =>
   key === 'none' ? 'No corner radius — 0px' : `${px}px corner radius${key === 'round' ? ' (pill)' : ''}`;
 export const figmaBorderWidthDescription = (px: number): string => (px ? `${px}px stroke` : 'No stroke — 0px');
 export const figmaIconSizeDescription = (px: number, rung: string): string =>
-  rung === '2xl' ? `${px}px icon artboard — an x-large avatar, past the control sizes` : `${px}px icon artboard — pairs with size/${rung}`;
+  `${px}px icon artboard — ${rung === '2xl' ? 'an x-large avatar, past the control sizes'
+    : rung === '2xs' ? 'the icon in a small control' : rung === 'xs' ? 'between 2xs and sm' : `pairs with size/${rung}`}`;
 export const figmaOpacityDescription = (pct: number): string => `${pct}% opacity`;
 export const figmaBlurDescription = (key: string, px: number): string =>
   key === 'glass' ? `${px}px background blur — the glass effect style binds it` : `${px}px blur`;
@@ -434,6 +435,12 @@ export const figmaTextStyleDescription = (s: { words: string; group: string; var
 /** A `font-fluid/*` size variable: the rung's size in each Figma mode. */
 export const figmaFluidSizeDescription = (words: string, byMode: Array<[string, number]>): string =>
   `${words} size — ${byMode.map(([m, px]) => `${px}px ${m}`).join(', ')}`;
+
+/** A `script/*` variable (#5510): the text it sets, whose value each script holds. DRAFT, as is the fluid line below. */
+export const figmaScriptDescription = (words: string): string => `${cap(words)} in each script`;
+/** A `script-fluid/<script>/*` variable (#5510): one script's value where it changes with the screen size. */
+export const figmaScriptFluidDescription = (words: string, script: string, byMode: Array<[string, number]>): string =>
+  `${cap(words)} in ${cap(script)} — ${byMode.map(([m, px]) => `${px}px ${m}`).join(', ')}`;
 
 /** `font/typeface/<name>` (#5642): the face, one per font family. The families that point here carry the fallbacks. */
 export const figmaTypefaceDescription = (face: string): string => `Font family — ${face}`;

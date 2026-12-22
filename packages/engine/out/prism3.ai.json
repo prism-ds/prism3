@@ -422,16 +422,16 @@
       ]
     },
     "foreground.raised": {
-      "$description": "Raised surface — the panel a dialog or sheet draws over the scrim. The card surface (`foreground.primary`) unless the brand sets it to the page or to white; in dark modes it is always the card surface",
+      "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface",
       "meaning": "Surface for cards, panels and other containers",
-      "when_to_use": "The panel over the scrim — a dialog, bottom sheet, full-screen panel or end drawer. It is the card surface unless the brand sets it to the page or to white in light modes; in dark modes it is always the card surface, so the panel keeps its lift.",
-      "avoid_when": "Do not use for a card, sheet or panel that is not over the scrim (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
+      "when_to_use": "The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark modes it is always the card surface, so the panel keeps its lift.",
+      "avoid_when": "Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
-        "light": "{pds3.core.palette.neutral.025}",
+        "light": "{pds3.core.palette.white}",
         "dark": "{pds3.core.palette.neutral.900}",
         "hc-light": "{pds3.core.palette.white}",
         "hc-dark": "{pds3.core.palette.black}",
-        "brand-b-light": "{pds3.core.palette.neutral.025}",
+        "brand-b-light": "{pds3.core.palette.white}",
         "brand-b-dark": "{pds3.core.palette.neutral.900}",
         "brand-b-hc-light": "{pds3.core.palette.white}",
         "brand-b-hc-dark": "{pds3.core.palette.black}"
@@ -9582,11 +9582,17 @@
       "when_to_use": "The background blur behind a glass band over a photograph (`backdrop-filter: blur()` in code). Its fill is `color.glass.surface`.",
       "resolves_to": "32px"
     },
-    "icon.size.xs": {
-      "$description": "`icon.size.xs` — 16px artboard (fixed grid; pairs with `size.xs`)",
-      "meaning": "Icon size step xs",
+    "icon.size.2xs": {
+      "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small control)",
+      "meaning": "Icon size step 2xs",
       "when_to_use": "The rendered size of an icon glyph.",
       "resolves_to": "{pds3.core.dimension.16}"
+    },
+    "icon.size.xs": {
+      "$description": "`icon.size.xs` — 18px artboard (fixed grid; between 2xs and sm)",
+      "meaning": "Icon size step xs",
+      "when_to_use": "The rendered size of an icon glyph.",
+      "resolves_to": "{pds3.core.dimension.18}"
     },
     "icon.size.sm": {
       "$description": "`icon.size.sm` — 20px artboard (fixed grid; pairs with `size.sm`)",
@@ -12528,7 +12534,6 @@
         "color.border.tertiary",
         "color.field.caret",
         "color.foreground.primary",
-        "color.foreground.raised",
         "color.icon.primary",
         "color.interactive.neutral.border.rest",
         "color.interactive.neutral.icon.rest",
@@ -14465,7 +14470,7 @@
         "grid.md.gutter",
         "grid.sm.gutter",
         "grid.sm.margin",
-        "icon.size.xs",
+        "icon.size.2xs",
         "radius.3xl",
         "space.200"
       ]
@@ -14474,7 +14479,10 @@
       "$description": "18px — dimension primitive",
       "meaning": "18px dimension primitive",
       "tier": "primitive",
-      "consume": "Private primitive — reference via space / radius / size / border-width / focus."
+      "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
+      "aliased_by": [
+        "icon.size.xs"
+      ]
     },
     "core.dimension.20": {
       "$description": "20px — dimension primitive",

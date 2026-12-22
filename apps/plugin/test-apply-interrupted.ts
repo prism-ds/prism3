@@ -19,7 +19,7 @@ import { FileShim } from './file-shim';
 import { APPLY_STAGES, runApplyTheme, themePlans, type ThemePace } from './src/apply-theme';
 import { themeDue, emissionOf, EMISSION_KEY } from './src/theme-emission';
 import { NS } from './src/persist-figma';
-import { resolveCutPlan } from './src/preload-fonts';
+import { resolveCutPairs, resolveCutPlan } from './src/preload-fonts';
 
 let executed = 0, failed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -180,8 +180,7 @@ console.log('\n#1728 — the cut variable is resolved before the variable stage 
     ] },
   ] as any;
   const host = new Map([['Playfair Display', ['SemiBold Italic', 'SemiBold']], ['Inter', ['Semi Bold Italic', 'Semi Bold']]]);
-  for (const [how, text] of [['the text plan', [{ fontStyleVar: CUT, fontFamilyVar: FAM }]], ['the paste pairs', [[CUT, FAM]]]] as const) {
-    const r = resolveCutPlan(plan, text as any, host);
+  for (const [how, r] of [['the text plan', resolveCutPlan(plan, [{ fontStyleVar: CUT, fontFamilyVar: FAM }] as any, host)], ['the paste pairs', resolveCutPairs(plan, [[CUT, FAM]], host)]] as const) {
     const twin = r.plans[1].rows[0].valuesByMode;
     ok(JSON.stringify(twin) === JSON.stringify(['Semi Bold Italic', 'SemiBold Italic']),
       `#5347 the cut twin is respelled for each brand's family, through ${how} (twin ${JSON.stringify(twin)})`);

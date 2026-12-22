@@ -6,14 +6,15 @@
  * emitted DTCG handoff. So a brand never retunes this file, and the projection has no second source of values.
  *
  * WHAT DECIDED EACH ROW. The owner's decisions on #2997 (2026-11-19): Q2997.1 B (`card` is `background.primary`, the
- * page white, edged by `border`), and every other question as recommended — Q2997.2 A (`popover`), 3 A (`accent`),
+ * page white, edged by `border`), and every other question as recommended — 3 A (`accent`),
  * 4 A (`muted`), 9 A (`destructive-foreground` is emitted), 10 A (`chart-*`), 11 A (`sidebar`), 12 B (each
  * `--radius-*` rung set from our scale), 16 A (`--font-sans` and `--font-mono` only). The proposal's §2 table gives the
- * reasons row by row; this file does not restate them.
+ * reasons row by row; this file does not restate them. `popover` follows #5812 (owner decision 2026-12-22), which
+ * replaced Q2997.2 A's card color.
  *
  * WHAT HOLDS IT. Gate 3 (`shadcn-vars.ts --check`) holds the keys of `SHADCN_VARS` against the pinned shadcn variable
  * set in `schema/shadcn-vars.json`, both ways. Gate 4 (`lint-shadcn-contract.ts`) holds the rows that a Prism3
- * component contract also binds (Button, Text Field, Focus Ring) to that binding, and every role here to the
+ * component contract also binds (Button, Text Field, Focus Ring, Popover, Menu) to that binding, and every role here to the
  * guaranteed name surface in `schema/token-contract.json`. Neither gate reads its expectation from this file.
  *
  * VERSIONING (#2997 §9). `SHADCN_MAP_VERSION` records which shadcn variable set the output targets. MAJOR when an
@@ -34,8 +35,9 @@ export const SHADCN_COLOR_VARS: Readonly<Record<string, string>> = {
   // Q2997.1 B: shadcn's own look, the page surface plus a `border` edge, not Prism3's gray card fill.
   'card': 'color.background.primary',
   'card-foreground': 'color.text.primary',
-  // Q2997.2 A: `foreground.raised` is ruled out off the scrim by its own avoid_when.
-  'popover': 'color.foreground.primary',
+  // #5812 (owner decision 2026-12-22, amending Q2997.2 A): the raised surface Prism3's own Popover and Menu panels bind,
+  // so shadcn's popovers, menus and select lists match them and follow the brand's Dialog surface setting.
+  'popover': 'color.foreground.raised',
   'popover-foreground': 'color.text.primary',
   'primary': 'color.interactive.primary.fill.rest',
   'primary-foreground': 'color.interactive.primary.on-fill',
@@ -111,9 +113,9 @@ export const SHADCN_FONT_FALLBACK: Readonly<Record<string, string>> = {
 };
 
 /** Rows no Prism3 component contract binds for the same job, so gate 4 has nothing to hold them to yet. When a
- *  matching contract lands (Card, Menu), its row leaves this list and joins the gate's anchors. */
+ *  matching contract lands (Card), its row leaves this list and joins the gate's anchors. */
 export const SHADCN_UNANCHORED = [
-  'background', 'foreground', 'card', 'card-foreground', 'popover', 'popover-foreground', 'muted', 'muted-foreground',
+  'background', 'foreground', 'card', 'card-foreground', 'muted', 'muted-foreground',
   'accent', 'accent-foreground', 'border', 'chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5',
   'sidebar', 'sidebar-foreground', 'sidebar-primary', 'sidebar-primary-foreground', 'sidebar-accent',
   'sidebar-accent-foreground', 'sidebar-border', 'sidebar-ring', 'radius',

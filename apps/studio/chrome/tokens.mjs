@@ -152,7 +152,7 @@ export const TILE_VARS = [
   ['track-h', 'control.size.sm.track', D],
   ['track-w', 'control.size.sm.width', D], ['thumb', 'control.size.sm.thumb', D],
   ['thumb-inset', 'control.size.sm.inset', D], ['dot', 'control.size.sm.dot', D],
-  ['icon-xs', 'icon.size.xs', D],
+  ['icon-xs', 'icon.size.2xs', D],   // the chrome's own name for its 16px icon; the token is `2xs` since #4017
   ['hit-min', 'core.dimension.24', D], ['swatch-h', 'core.dimension.40', D],
   // type: sizes, weights, leading and tracking. The families are chrome constants (CHROME_FONTS). #3083 (the owner's
   // Q3083.1 A, 2026-10-28): body and controls (`fs-14`) take 12, section and dialog titles (`fs-16`) take 14, each a
@@ -207,7 +207,7 @@ export const BRAND_RE = /(core\.palette\.(primary|accent))|\.brand\b|\.brand-|\.
  * - `tool-accent` (#4810, the owner's option B, 2026-12-03): the tool's own accent, Prism3's accent (violet until
  *   #5185 slice E, teal since: owner decision 7, 2026-12-09, #5205), `core.palette.accent.600` in light and
  *   `core.palette.accent.300` in dark. It revisits FR1 A for this one color
- *   only. The chrome is built from Prism3's default theme alone, so the loaded brand never moves it. Two steps, so the
+ *   only. #5825 (owner decision, 2026-12-22) adds the progress fills to where it is drawn. The chrome is built from Prism3's default theme alone, so the loaded brand never moves it. Two steps, so the
  *   entry binds a path per theme: the light step in dark, or the dark step in light, fails like any other path.
  * - `rail-sel-fill` and `rail-sel-ink` (#5135, the owner's R1, 2026-12-07, "R1, blue, all recommendations"): the
  *   rail's current tile, a soft blue tint (`core.palette.primary.050` in light since item 8 on #5205, 2026-12-09; `core.palette.primary.950` in dark,

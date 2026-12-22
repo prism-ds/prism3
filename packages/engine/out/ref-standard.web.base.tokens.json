@@ -3276,8 +3276,8 @@
         },
         "raised": {
           "$type": "color",
-          "$value": "{rsds.core.palette.neutral.025}",
-          "$description": "Raised surface — the panel a dialog or sheet draws over the scrim. The card surface (`foreground.primary`) unless the brand sets it to the page or to white; in dark modes it is always the card surface"
+          "$value": "{rsds.core.palette.white}",
+          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface"
         },
         "brand": {
           "$type": "color",
@@ -6994,10 +6994,15 @@
     },
     "icon": {
       "size": {
-        "xs": {
+        "2xs": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.16}",
-          "$description": "`icon.size.xs` — 16px artboard (fixed grid; pairs with `size.xs`)"
+          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small control)"
+        },
+        "xs": {
+          "$type": "dimension",
+          "$value": "{rsds.core.dimension.18}",
+          "$description": "`icon.size.xs` — 18px artboard (fixed grid; between 2xs and sm)"
         },
         "sm": {
           "$type": "dimension",

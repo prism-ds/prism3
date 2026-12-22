@@ -431,7 +431,7 @@ const comparison = () => {
 
   // ── size rungs: set, declared order and default ──
   const sized = rows.filter((r) => r.sizes.length);
-  const canonicalOrder = ['x-small', 'small', 'medium', 'large'];
+  const canonicalOrder = ['2x-small', 'x-small', 'small', 'medium', 'large'];
   for (const r of sized) {
     const ordered = [...r.sizes].sort((a, b) => canonicalOrder.indexOf(a) - canonicalOrder.indexOf(b));
     if (r.sizes.join() !== ordered.join())

@@ -696,8 +696,8 @@ export type FigmaPropertyPlan =
   /** A NATIVE SLOT (#2417): no default (Figma refuses one for SLOT), and declared by the slot node itself, which
    *  `createSlot` makes and the combine merges by name. The executors verify it rather than add it. */
   | { name: string; type: 'SLOT'; slotSettings?: SlotSettingsPlan; preferred?: string[]; preferredWhenBuilt?: string[];
-      /** #5577: the slot's layer name, where the property's differs. Figma names the property for the layer, so the
-       *  executors rename the property from this to `name`. */
+      /** #5577: the slot's part name, where the property's differs. Figma names the property for the layer, so the
+       *  executors rename the property from this to `name`, and Figma then names the layer for it (`layerPart`, #5789). */
       layer?: string };
 
 export type AnatomyPlan = {
@@ -1948,7 +1948,7 @@ export const figmaAnatomyPlan = (
     const q = a.parts[sib];
     if (q?.kind === 'vector' && q.size) {
       const ref = resolveKey(q.size, 'size');
-      const step = /^icon\.size\.([a-z]+)$/.exec(ref)?.[1];
+      const step = /^icon\.size\.([a-z0-9]+)$/.exec(ref)?.[1];
       const px = ICON_SIZES.find((s) => s.name === step)?.px;
       if (px !== undefined) return px;
       throw new Error(`${def.id}: part '${sib}' sits in a row a hugging text derives its width from, and its size '${ref}' is not an icon size the engine holds in px`);

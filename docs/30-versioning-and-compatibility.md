@@ -415,7 +415,7 @@ Every bump after 14.0.0 has added guaranteed paths and removed or retyped none, 
 | 14.9.0 | #2973 (#2971) | `container.min`, the 320px narrowest column Banner's width floor binds |
 | 14.10.0 | #2792 (#2669) | `border-width.x-heavy`, the 6px track of the large Slider |
 | 14.11.0 | #3019 (#2869) | `blur.glass` and `color.glass.surface`, the glass treatment's blur radius and translucent fill |
-| 14.12.0 | #3049 | `color.foreground.raised`, the panel over the scrim that Dialog binds: the card surface unless the brand's `raisedSurface` says otherwise |
+| 14.12.0 | #3049 | `color.foreground.raised`, the panel over the scrim that Dialog binds: the card surface unless the brand's `raisedSurface` says otherwise (white by default in light since #3103, a value change) |
 | 14.13.0 | #3153 | `type.body.{xs,sm,md,lg}.line-box` and `control.size.{sm,md,lg}.label-inset`: an option row's control cell follows its label's own line box, and the label sets down where the control is taller |
 | 14.14.0 | #3402 (#3346) | `color.interactive.{primary,neutral,destructive}.indicator.{rest,hover,pressed}` and their `color.inverse.interactive.*` twins: the selection mark |
 | 14.15.0 | #3501 (#3475) | `type.caption.{md,lg}.line-box`, the caption twin of the label and body line boxes |
@@ -463,6 +463,7 @@ conforming projection; the CSS build reads them from a CSS-only source (`package
 |---|---|---|
 | a path is **removed** | MAJOR | a consumer reference resolves to nothing |
 | a path's `$type` **changes** | MAJOR | same name, new meaning — breaks a consumer that did nothing |
+| a path's **name is given to another step** (`REASSIGNED_PATHS`) | MAJOR | the old reference still resolves, to something else, with no error |
 | a path is **added** | MINOR | a new name cannot break an existing reference |
 | only `brandDependent` moved | none | says something changed about the corpus, not the promise |
 | only values changed | none | that is the engine working — declare an engine bump in a change note (`fold.ts` assigns `ENGINE_VERSION`) |
@@ -537,6 +538,21 @@ brand inks are off by default, so no client developer receives twenty colors no 
 | 18.1.0 | #5196 (owner decision 2026-12-19, family A, one name) | `color.track.fill`, the control track: the slider rail's fill in a new `track` group built like `field`, 3:1 on every `background.*` step and under the neutral selection ink at rest. 1 path |
 | 18.2.0 | #5564 (owner decisions D3 and the name, 2026-12-21) | `color.field.caret` and `color.inverse.field.caret`, the text caret: `text.primary`'s value, scoped as a fill, gated on the field's own ground. 2 paths |
 | 18.3.0 | #5637 (owner option B, 2026-12-21, and the name, 2026-12-22) | `color.border.transparent`, the transparent border: alpha 0 in every mode, the width of a border on a box that draws none in one variant or state. No inverse twin. 1 path |
+
+### The icon size scale is renamed (19.0.0, #4017)
+
+Owner decision 2026-12-22. **Breaking:** `icon.size.xs` was 16px and is now 18px. The 16px step is `icon.size.2xs`.
+
+- **What a code consumer does:** replace every `icon.size.xs` with `icon.size.2xs` (in CSS, `--<root>-icon-size-xs` with
+  `--<root>-icon-size-2xs`) to keep 16px. A reference left as it is still resolves and draws 2px larger. `sm` (20), `md`
+  (24), `lg` (32), `xl` (40) and `2xl` (64) don't change. Icon's and Spinner's `size` move the same way: `x-small` becomes
+  `2x-small`.
+- **Why the names gate can't see it alone:** both paths are live, so a comparison of names reads one added path, a MINOR.
+  `DEPRECATIONS` can't record it either, because an entry there says its path is gone. `REASSIGNED_PATHS` in `version.ts`
+  records it instead, the baseline carries it as `reassigned`, and an entry the baseline lacks classifies MAJOR.
+- **In Figma nothing changes size.** `rename-map.ts` renames the file's own `icon/size/xs` to `icon/size/2xs` and keeps its
+  id, then a new `xs` is created at 18px. The two share a name across versions, so the value decides which one a file
+  holds: at 18px it is the new one and is left alone. `docs/44` §11 has the cases.
 
 ## Deprecations
 

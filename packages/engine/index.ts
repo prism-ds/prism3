@@ -81,6 +81,7 @@ export type { MotionPattern, MotionTrack } from './motion-patterns';
 export type { Lever } from './levers';
 // #5729: a stored brand's old icon names, moved to their successors at load. New input never passes through it.
 export { migrateIconNames } from './icon-map';
+export { raiseMinViewport } from './min-viewport';
 // Q-HC2: a stored brand's custom mode moved off a generated high-contrast name, at load. New input never passes through it.
 export { renameClashingModes } from './mode-clash';
 export type { ModeRename } from './mode-clash';
@@ -103,7 +104,7 @@ export { BUTTON_SPACING } from './button-spacing';
 export { default as EXAMPLE_BRANDS_JSON } from './schema/example-brands.json';
 export { EXAMPLE_DESCRIPTIONS } from './example-registry';
 export {
-  COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty,
+  COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
   slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf,
 } from './component-renames';
 export type { ComponentRename } from './component-renames';

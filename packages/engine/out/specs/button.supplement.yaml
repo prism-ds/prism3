@@ -203,15 +203,15 @@ anatomy:
           color/pds3/color/inverse/interactive/primary/on-fill:
             dtcg: pds3.color.inverse.interactive.primary.on-fill
             css: "--pds3-color-inverse-interactive-primary-on-fill"
+          icon/pds3/icon/size/2xs:
+            dtcg: pds3.icon.size.2xs
+            css: "--pds3-icon-size-2xs"
           icon/pds3/icon/size/md:
             dtcg: pds3.icon.size.md
             css: "--pds3-icon-size-md"
           icon/pds3/icon/size/sm:
             dtcg: pds3.icon.size.sm
             css: "--pds3-icon-size-sm"
-          icon/pds3/icon/size/xs:
-            dtcg: pds3.icon.size.xs
-            css: "--pds3-icon-size-xs"
   trailingVisual:
     $extensions:
       com.prism3:
@@ -254,15 +254,15 @@ anatomy:
           color/pds3/color/inverse/interactive/primary/on-fill:
             dtcg: pds3.color.inverse.interactive.primary.on-fill
             css: "--pds3-color-inverse-interactive-primary-on-fill"
+          icon/pds3/icon/size/2xs:
+            dtcg: pds3.icon.size.2xs
+            css: "--pds3-icon-size-2xs"
           icon/pds3/icon/size/md:
             dtcg: pds3.icon.size.md
             css: "--pds3-icon-size-md"
           icon/pds3/icon/size/sm:
             dtcg: pds3.icon.size.sm
             css: "--pds3-icon-size-sm"
-          icon/pds3/icon/size/xs:
-            dtcg: pds3.icon.size.xs
-            css: "--pds3-icon-size-xs"
   spinner:
     $extensions:
       com.prism3:
@@ -280,15 +280,15 @@ anatomy:
           color/pds3/color/inverse/interactive/primary/on-fill:
             dtcg: pds3.color.inverse.interactive.primary.on-fill
             css: "--pds3-color-inverse-interactive-primary-on-fill"
+          icon/pds3/icon/size/2xs:
+            dtcg: pds3.icon.size.2xs
+            css: "--pds3-icon-size-2xs"
           icon/pds3/icon/size/md:
             dtcg: pds3.icon.size.md
             css: "--pds3-icon-size-md"
           icon/pds3/icon/size/sm:
             dtcg: pds3.icon.size.sm
             css: "--pds3-icon-size-sm"
-          icon/pds3/icon/size/xs:
-            dtcg: pds3.icon.size.xs
-            css: "--pds3-icon-size-xs"
   focusRing:
     $extensions:
       com.prism3:

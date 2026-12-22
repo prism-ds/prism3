@@ -118,6 +118,7 @@
  * #1516); a genuine member whose id moved names no other member. v1 records carry no id, so they read as no
  * record, and `capture-baseline` records them again.
  */
+import { layerPart } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH, readReactions, reactionsSignature, type ReadReaction } from './reactions';
 
@@ -144,7 +145,7 @@ export const BASELINE_V = 3;
 /** A node as the snapshot holds it: plain data, read once, so the hash and the read-back both read the
  *  same values, and nothing reads a getter Figma forbids under `documentAccess: dynamic-page`. `reactions` is on
  *  the member root only (#2466): its own prototype reactions, each destination resolved against its siblings. */
-export type SnapNode = Record<string, unknown> & { name: string; type: string; children?: SnapNode[]; reactions?: ReadReaction[] };
+export type SnapNode = Record<string, unknown> & { name: string; type: string; layer?: string; children?: SnapNode[]; reactions?: ReadReaction[] };
 
 /** The record stored on a member. `id` is the node it was written on (v2); absent only on a record computed from a
  *  snapshot rather than written to a node. `reactions` (#2466) is the hash of the member's own prototype reactions,
@@ -340,7 +341,10 @@ export const snapshotMember = async (root: unknown): Promise<SnapNode> => {
   const seen = new Map<unknown, Record<string, unknown> | null>();
   const walk = async (raw: unknown, parentWidth: unknown, parentHeight: unknown, isRoot = false): Promise<SnapNode> => {
     const n = raw as LiveNode;
-    const out: SnapNode = { name: String(n.name ?? ''), type: String(n.type ?? '') };
+    // A native slot is read under its PART's name (#5789), so every reader finds it by the plan's. Its layer's own name is kept
+    // beside it for the hash, which records before this hold it in.
+    const name = String(n.name ?? ''), part = isRoot ? name : layerPart(n);
+    const out: SnapNode = { name: part, type: String(n.type ?? ''), ...(part !== name ? { layer: name } : {}) };
     if (isRoot) { const r = await readReactions(n); if (r) out.reactions = r; }
     for (const k of SNAP_KEYS) {
       let v: unknown;
@@ -448,7 +452,7 @@ export const nodeSignature = (n: SnapNode): string => JSON.stringify(signatureOf
 
 const signatureOf = (n: SnapNode, lean = false): Record<string, unknown> => {
   const bv = (n.boundVariables ?? {}) as Record<string, unknown>;
-  const sig: Record<string, unknown> = { type: n.type, kids: (n.children ?? []).map((c) => c.name) };
+  const sig: Record<string, unknown> = { type: n.type, kids: (n.children ?? []).map((c) => c.layer ?? c.name) };
   for (const k of AS_IS) if (n[k] !== undefined) sig[k] = round(n[k]);
   for (const k of BINDABLE) {
     const b = idOf(bv[k]);
@@ -625,9 +629,10 @@ export const nodesByPath = (root: SnapNode): Map<string, SnapNode> => {
     out.set(path, n);
     const seen = new Map<string, number>();
     for (const c of n.children ?? []) {
-      const k = (seen.get(c.name) ?? 0) + 1;
-      seen.set(c.name, k);
-      const seg = k === 1 ? c.name : `${c.name}#${k}`;
+      const at = c.name.replace(/^↳ /, '');   // as `plainPaths` reads a record's
+      const k = (seen.get(at) ?? 0) + 1;
+      seen.set(at, k);
+      const seg = k === 1 ? at : `${at}#${k}`;
       walk(c, path === '.' ? seg : `${path}/${seg}`);
     }
   };
@@ -701,13 +706,17 @@ export const recordFormat = (node: unknown): number | null => {
   } catch { return null; }
 };
 
+/** #5789 — paths stored as JSON, each layer name read without a leading `↳ `: a record written before a slot was read under
+ *  its part's name holds Banner's as `content/↳ body content`. The hashes beside them are as they were. */
+export const plainPaths = (raw: string): string => raw.replace(/(["/])↳ /g, '$1');
+
 /** The stored baseline, or `null` for a member that has none, an unreadable one, or one in another `v`. */
 export const readBaseline = (node: unknown): Baseline | null => {
   let raw = '';
   try { raw = (node as DataNode).getSharedPluginData?.(NS, BASELINE_KEY) ?? ''; } catch { return null; }
   if (!raw) return null;
   try {
-    const b = JSON.parse(raw) as Baseline;
+    const b = JSON.parse(plainPaths(raw)) as Baseline;
     return b && b.v === BASELINE_V && b.nodes && typeof b.nodes === 'object' ? b : null;
   } catch { return null; }
 };

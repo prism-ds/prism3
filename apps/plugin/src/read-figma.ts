@@ -22,7 +22,7 @@
  * `VariablesApi` port with the write executor, so it's unit-testable against the same in-memory
  * shim (see `apps/plugin/test-readback.ts`).
  */
-import { type ReadbackSnapshot, type ReadValue, axisSource, inAxis, BRAND_COLLECTION } from '@prism3/engine/figma';
+import { type ReadbackSnapshot, type ReadValue, axisSource, inAxis, BRAND_COLLECTION, SCRIPT_COLLECTION } from '@prism3/engine/figma';
 import type { VariablesApi, VariableAlias, AliasWithOpacity, ReadVarValue } from './write-figma';
 import { plannedModeNames } from './write-figma';
 
@@ -128,7 +128,7 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
 
   // TYPOGRAPHY (#237) — the `core/font`/`type-sets` axes, same per-mode shape as FLOAT (family STRING
   // values are surfaced as strings; weight-role aliases → target NAME). Keyed by axis key.
-  const FONT_AXES = ['core/font', 'type-sets'];
+  const FONT_AXES = ['core/font', 'type-sets', SCRIPT_COLLECTION];   // #5510: `script` only in a file with `scripts`
   const font: NonNullable<ReadbackSnapshot['font']> = {};
   for (const key of FONT_AXES) {
     const coll = collections.find((c) => c.name === axisSource(key).collection);

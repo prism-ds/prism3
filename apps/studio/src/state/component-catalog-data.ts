@@ -13,7 +13,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "icon",
     "name": "Icon",
     "category": "foundations",
-    "summary": "Glyph from the icon set at 16/20/24/32px. Decorative unless labeled; never interactive.",
+    "summary": "Glyph from the icon set at 16/18/20/24/32px. Decorative unless labeled; never interactive.",
     "unit": "components",
     "spacing": [],
     "page": "Icons & assets",
@@ -1054,7 +1054,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "glyph": null,
     "buildable": true,
     "reason": null,
-    "members": 4,
+    "members": 5,
     "nests": []
   },
   {
@@ -1641,7 +1641,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "_breadcrumb-separator",
     "name": "BreadcrumbSeparator",
     "category": "navigation",
-    "summary": "The mark between two breadcrumb steps: a chevron or a slash, in the secondary icon color.",
+    "summary": "The mark between two breadcrumb steps: a chevron or a slash, in the primary icon color.",
     "unit": "variants",
     "spacing": [],
     "page": "Breadcrumbs",

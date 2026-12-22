@@ -163,10 +163,10 @@ export const PRODUCT_VARS = [
   // light, `accent.300` in dark. Read from the default theme the chrome is built from, never the loaded brand, so the
   // tool's color does not move with the brand beside it. It follows Prism3's own accent (owner decision 7, 2026-12-09,
   // #5205): violet until #5185 slice E moved that accent to sky, teal on these two steps since. It reads the accent palette, so `brandLeaks` lets it through
-  // by this name, on these two paths, only (BRAND_ALLOW, `tokens.mjs`). One rule reads it, the top tab row's
-  // selected underline, until the owner reviews the next use: SCOPED_ALLOW (`esbuild-plugin.mjs`) binds it to these two
-  // paths and that rule.
-  ['tool-accent', 'core.palette.accent.600', 'core.palette.accent.300', C, 'the top tab row\'s selected underline (#4810)'],
+  // by this name, on these two paths, only (BRAND_ALLOW, `tokens.mjs`). The top tab
+  // row's selected underline reads it and, since #5825 (owner decision, 2026-12-22), every progress bar's and ring's fill:
+  // SCOPED_ALLOW (`esbuild-plugin.mjs`) binds it to these two paths and those rules.
+  ['tool-accent', 'core.palette.accent.600', 'core.palette.accent.300', C, 'the top tab row\'s selected underline (#4810) and the progress fills (#5825)'],
   // S12: the start window's width unit, from the dimension grid: the window is five of these (640px, the mockup's) and
   // the guard over it three and three quarters (480px).
   ['dlg-unit', 'core.dimension.128', 'core.dimension.128', D, 'the start window\'s and the guard\'s widths'],
@@ -251,6 +251,9 @@ export const PRODUCT_PAIRS = [
   // and against the hairline under it. The other tab rows keep the text ink ("top tab underline only").
   ['tool-accent', 'levers-bg', 3, 'selected tab underline on the levers header'],
   ['tool-accent', 'line-1', 3, 'selected tab underline against the tab row\'s hairline'],
+  // #5825: a progress bar's or ring's fill, on its track (`line-1`, the row above, the same pair) and on the panel it sits
+  // in: the drawer, the rail and the pages are all `bg-page`.
+  ['tool-accent', 'bg-page', 3, 'progress fill on the panel (#5825)'],
   // #4803: the held selected segment keeps the live ink, so its label clears the text floor on its gray, in both themes.
   ['text', 'held-fill', 4.5, 'the held selected segment\'s label on its gray (#4803)'],
   // #5205 item 1: the held selected segment's edge shows against the control's track and against its own gray. The floor
@@ -274,7 +277,7 @@ export const SHELL_VARS = [
   'ok-icon', 'bad-icon', 'dot',
   // edges (B1), hover and focus
   'edge', 'edge-bar', 'field-edge-hover', 'ctl-edge', 'focus-ring', 'focus-width', 'focus-offset',
-  // #4810: the tool accent, on the top tab row's selected underline only.
+  // #4810, #5825: the tool accent, on the top tab row's selected underline and the progress fills.
   'tool-accent',
   // the inverse fill: Apply, and nothing else
   'inv-bg', 'inv-bg-2', 'inv-text',

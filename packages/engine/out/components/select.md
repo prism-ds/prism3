@@ -23,14 +23,14 @@ Shown on the default member: size `medium`, style `outline`, status `default`.
 2. **Leading visual** (optional) — An optional purpose glyph before the value, aria-hidden. Absent by default; the caller nominates the icon.
 3. **Placeholder** — The prompt before a choice is made, in the placeholder ink (the disabled ink when disabled). Shown on the empty control: rest, hover, focus and disabled. Wraps rather than truncating, and the control grows taller.
 4. **Value** — The chosen option, shown when the select is filled or read-only; a long value wraps and the field grows taller.
-5. **Chevron glyph** — The downward chevron that shows the field opens a menu, decorative, in the value's color.
+5. **Chevron glyph** — The downward chevron that shows the field opens a menu, decorative, in the value's color. Its center lines up with a text field's trailing icon.
 6. **Message** (optional) — Helper or validation text, hidden until the field has something to say; it takes the field's status and width.
 
 ## Styles
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium`, `small`, `large` | once, when authored | Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Every size keeps the 44px target: small is smaller type and padding, not a smaller target; large is taller. small is for fine pointers only: on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea. |
+| `size` | `medium`, `small`, `large` | once, when authored | Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea. |
 | `style` | `outline` | once, when authored | — |
 | `status` | `default`, `error`, `warning`, `success` | at runtime | Set by `validation`. The validation state. Each non-default status swaps the control border to its own boundary (border-only — error → danger, warning → warning, success → success) and sets the nested message to the matching status; default is neutral. The values align with FieldMessage's status axis, so this drives the nested message directly. |
 
@@ -40,7 +40,7 @@ Shown on the default member: size `medium`, style `outline`, status `default`.
 
 ## Usage guidelines
 
-Use to choose one value from a known, bounded set where the options are not worth showing all at once. Always render a visible label (the nested FieldLabel); show the constraint in helper text before failure; drive the nested FieldMessage's status from the validation state. The open menu is the platform's — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one on fine pointers only — on a touch screen the small control renders at 16px, because a smaller control makes iOS zoom the page on focus.
+Use to choose one value from a known, bounded set where the options are not worth showing all at once. Always render a visible label (the nested FieldLabel); show the constraint in helper text before failure; drive the nested FieldMessage's status from the validation state. The open menu is the platform's — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one that lines up with small Buttons. Use medium for touch: small is under the 44px target and does not grow there. On a touch screen the small control's text renders at 16px, because smaller text makes iOS zoom the page on focus.
 
 **In RTL.** The layout mirrors: the start edge is on the right. An icon in the leading visual flips only if it points a direction, such as an arrow. The chevron glyph does not mirror.
 
@@ -131,7 +131,7 @@ Write to the length given; past it, the last column says what the component does
 | `isPending` | boolean | `false` | no | Async options are loading — a spinner replaces the chevron and the control sets aria-busy. Not an empty state: the option list is still arriving. The same name Button and TextField use. |
 | `id` | string | — | no | Wiring + form submission; auto-generated with useId if omitted, tying the label to the control and stitching the aria-describedby chain to the message. |
 | `name` | string | — | no | A real control name so the field works uncontrolled, in a native form, and with Server Actions. |
-| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Every size keeps the 44px target: small is smaller type and padding, not a smaller target; large is taller. small is for fine pointers only: on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea. |
+| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea. |
 
 ## Specs
 
@@ -147,7 +147,8 @@ Generated from the plan that builds the design-file component: 84 members. Value
 | `container/control/content` | frame | every member |
 | `container/control/content/leadingVisual` | swap | every member |
 | `container/control/content/placeholder` | text | state=rest or hover or focus-visible or disabled |
-| `container/control/chevronGlyph` | instance | every member |
+| `container/control/chevronCell` | frame | every member |
+| `container/control/chevronCell/chevronGlyph` | instance | every member |
 | `container/message` | instance | every member |
 | `container/control/content/value` | text | state=filled or focus-visible-filled or read-only |
 
@@ -166,8 +167,9 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=medium, state=hover**
 
@@ -176,8 +178,9 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=medium, state=filled**
 
@@ -186,8 +189,9 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=medium, state=focus-visible**
 
@@ -196,8 +200,9 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=medium, state=focus-visible-filled**
 
@@ -206,8 +211,9 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=medium, state=disabled**
 
@@ -216,8 +222,9 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=medium, state=read-only**
 
@@ -226,148 +233,163 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=small, state=rest**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, state=hover**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, state=filled**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, state=focus-visible**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 5px (derived: padding + border) / 17px (derived: padding + border) / 5px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, state=focus-visible-filled**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 5px (derived: padding + border) / 17px (derived: padding + border) / 5px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, state=disabled**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, state=read-only**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.md.min-height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.050` / `space.200` / `space.050` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.sm.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
-| `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=large, state=rest**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.300` / `space.100` / `space.300` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
 **size=large, state=hover**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.300` / `space.100` / `space.300` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
 **size=large, state=filled**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.300` / `space.100` / `space.300` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
 **size=large, state=focus-visible**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 9px (derived: padding + border) / 25px (derived: padding + border) / 9px (derived: padding + border) / 25px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
 **size=large, state=focus-visible-filled**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | 9px (derived: padding + border) / 25px (derived: padding + border) / 9px (derived: padding + border) / 25px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `focus.ring.width` |
+| `container/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `focus.ring.width` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
 **size=large, state=disabled**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.300` / `space.100` / `space.300` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
 **size=large, state=read-only**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
-| `container/control` | `space.100` / `space.300` / `space.100` / `space.300` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
+| `container/control` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 120px (literal) | min height `size.lg.height`; radius `radius.sm`; stroke `border-width.hairline` |
 | `container/control/content` | — | `space.100` | — | — | — | — |
 | `container/control/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/control/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/control/chevronCell/chevronGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 
 ### Type
 
@@ -393,7 +415,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.field.border.rest` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/placeholder` | — | — | `color.text.secondary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=default, state=hover**
 
@@ -402,7 +424,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.field.border.hover` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/placeholder` | — | — | `color.text.secondary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=default, state=filled**
 
@@ -411,7 +433,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.field.border.rest` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/value` | — | — | `color.text.primary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=default, state=focus-visible**
 
@@ -420,7 +442,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.focus` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/placeholder` | — | — | `color.text.secondary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=default, state=focus-visible-filled**
 
@@ -429,7 +451,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.focus` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/value` | — | — | `color.text.primary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=default, state=disabled**
 
@@ -438,7 +460,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.disabled.fill` | `color.disabled.border` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.disabled.on-fill` |
 | `container/control/content/placeholder` | — | — | `color.disabled.on-fill` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.disabled.on-fill` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.disabled.on-fill` |
 
 **status=default, state=read-only**
 
@@ -447,7 +469,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.field.border.rest` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/value` | — | — | `color.text.primary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=error, state=rest**
 
@@ -456,7 +478,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/placeholder` | — | — | `color.text.secondary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=error, state=hover**
 
@@ -465,7 +487,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/placeholder` | — | — | `color.text.secondary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=error, state=filled**
 
@@ -474,7 +496,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/value` | — | — | `color.text.primary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=error, state=focus-visible**
 
@@ -483,7 +505,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/placeholder` | — | — | `color.text.secondary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=error, state=focus-visible-filled**
 
@@ -492,7 +514,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/value` | — | — | `color.text.primary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=error, state=disabled**
 
@@ -501,7 +523,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.disabled.fill` | `color.disabled.border` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.disabled.on-fill` |
 | `container/control/content/placeholder` | — | — | `color.disabled.on-fill` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.disabled.on-fill` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.disabled.on-fill` |
 
 **status=error, state=read-only**
 
@@ -510,7 +532,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/value` | — | — | `color.text.primary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=warning, state=rest**
 
@@ -519,7 +541,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/placeholder` | — | — | `color.text.secondary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=warning, state=hover**
 
@@ -528,7 +550,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/placeholder` | — | — | `color.text.secondary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=warning, state=filled**
 
@@ -537,7 +559,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/value` | — | — | `color.text.primary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=warning, state=focus-visible**
 
@@ -546,7 +568,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/placeholder` | — | — | `color.text.secondary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=warning, state=focus-visible-filled**
 
@@ -555,7 +577,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/value` | — | — | `color.text.primary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=warning, state=disabled**
 
@@ -564,7 +586,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.disabled.fill` | `color.disabled.border` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.disabled.on-fill` |
 | `container/control/content/placeholder` | — | — | `color.disabled.on-fill` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.disabled.on-fill` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.disabled.on-fill` |
 
 **status=warning, state=read-only**
 
@@ -573,7 +595,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/value` | — | — | `color.text.primary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=success, state=rest**
 
@@ -582,7 +604,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/placeholder` | — | — | `color.text.secondary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=success, state=hover**
 
@@ -591,7 +613,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/placeholder` | — | — | `color.text.secondary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=success, state=filled**
 
@@ -600,7 +622,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/value` | — | — | `color.text.primary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=success, state=focus-visible**
 
@@ -609,7 +631,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/placeholder` | — | — | `color.text.secondary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=success, state=focus-visible-filled**
 
@@ -618,7 +640,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/value` | — | — | `color.text.primary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **status=success, state=disabled**
 
@@ -627,7 +649,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.disabled.fill` | `color.disabled.border` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.disabled.on-fill` |
 | `container/control/content/placeholder` | — | — | `color.disabled.on-fill` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.disabled.on-fill` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.disabled.on-fill` |
 
 **status=success, state=read-only**
 
@@ -636,13 +658,13 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/value` | — | — | `color.text.primary` | — |
-| `container/control/chevronGlyph` | — | — | — | `color.icon.primary` |
+| `container/control/chevronCell/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 ### Nesting and properties
 
 - `container/label` nests `field-label` at `size=medium, emphasis=primary, weight=regular, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `emphasis`, `weight`
 - `container/control/content/leadingVisual` is a swap slot, property `↳ swap leading icon`, shown by `leading icon`
-- `container/control/chevronGlyph` nests `icon/chevron-down`
+- `container/control/chevronCell/chevronGlyph` nests `icon/chevron-down`
 - `container/message` nests `field-message` at `status=default`; follows `status`
 
 | Property | Type | Default |

@@ -23,8 +23,9 @@
 
 /** One declared change to a def's variant coordinates. `issue` is the issue that made the change. */
 export type ComponentRename =
-  /** A value on one axis renamed, e.g. `size` `sm` → `small`. */
-  | { readonly def: string; readonly kind: 'value'; readonly axis: string; readonly from: string; readonly to: string; readonly issue: number }
+  /** A value on one axis renamed, e.g. `size` `sm` → `small`. With `reused` (#4017), `from` is still a planned value and
+   *  names another size: the member under it is the old one or the new one, and its width in px says which (`ledgerForMember`). */
+  | { readonly def: string; readonly kind: 'value'; readonly axis: string; readonly from: string; readonly to: string; readonly issue: number; readonly reused?: { readonly was: number; readonly now: number } }
   /** An axis renamed, its values kept, e.g. `tone` → `appearance`. */
   | { readonly def: string; readonly kind: 'axis'; readonly from: string; readonly to: string; readonly issue: number }
   /** A value that LEFT its axis for a coordinate on others (#2751, owner Q354): `state=error` became
@@ -283,6 +284,10 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // carries each placed item's label into NavItem's own `label`. Anything else set on the nested link (its trailing
   // icon, used as a has-children chevron) has no place on a horizontal Nav item and is listed by name.
   { def: 'nav-item', kind: 'nest-text', nest: 'link', from: 'label', to: 'label', issue: 5094 },
+  // #4017 (owner decision 2026-12-22) — the icon scale's 16px step is `2xs` and `xs` is 18px, so Spinner's 16px size is
+  // `2x-small` and `x-small` is 18px. The 16px component is renamed in place and keeps its id, so a placed spinner stays
+  // 16px; the 18px one is then added. Icon's `size` is a code prop with no Figma axis, so it has no entry.
+  { def: 'spinner', kind: 'value', axis: 'size', from: 'x-small', to: '2x-small', issue: 4017, reused: { was: 16, now: 18 } },
   // #5476 (owner decisions Q5476.1–.5 A, 2026-12-16) — a property that a switch shows or hides is named with a leading
   // `↳ `, so the panel reads it as that switch's child. Renamed in place, so every placed instance keeps its values. An
   // update renames and never reorders: Figma has no reorder call, so an existing set keeps its panel order (the owner
@@ -449,6 +454,20 @@ export const renameCoordinate = (def: string, key: string, ledger: readonly Comp
   }
   const out = keyOf(pairs);
   return { key: out, renamed: out !== key };
+};
+
+/** The ledger as it applies to ONE existing member of `def` (#4017): a value entry whose `from` is a name in use again is
+ *  left out when the member under it is the new one. It is new at the new width; and where the set already has a member
+ *  on `to`, at any width but the old one, so a resized new member is never taken for the old. */
+export const ledgerForMember = (
+  def: string, key: string, width: number, held: (key: string) => boolean, ledger: readonly ComponentRename[] = COMPONENT_RENAMES,
+): { ledger: readonly ComponentRename[]; reused: boolean } => {
+  const hit = ledger.find((r): r is Extract<ComponentRename, { kind: 'value' }> => r.def === def && r.kind === 'value' && !!r.reused
+    && coordPairs(key).some(([a, v]) => a === r.axis && v === r.from));
+  if (!hit?.reused) return { ledger, reused: false };
+  const to = keyOf(coordPairs(key).map(([a, v]) => [a, a === hit.axis ? hit.to : v] as const));
+  const isNew = width === hit.reused.now || (width !== hit.reused.was && held(to));
+  return isNew ? { ledger: ledger.filter((r) => r !== hit), reused: false } : { ledger, reused: true };
 };
 
 /** Whether the ledger declares that `axis=value` (or the whole axis, or the whole def) on `def` was
