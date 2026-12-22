@@ -79,7 +79,7 @@
  *      no cell past the last column when REM is off. The column lists are literals, one per table and setting.
  *  26. THE BUILD STYLE GUIDES PAGE (UI redesign S11.2): the catalog the page is offered (`catalogFor`), its 29 titles typed
  *      here; every variable listed under the table that drew it, read back off each drawn frame's own row record; the
- *      later-phase variables with no table; the text styles last; `isSetUp` needing both cell sets and both pages.
+ *      later-phase variables with no table; the text styles last; `isSetUp` needing both pages, and not the cell sets.
  *  27. A RUN TABLE BY TABLE: its list first, then each table drawing and done.
  *  28. ONE FAILED TABLE (owner decision P6): the host refusing the Accent table fails that table with its words, the run
  *      draws the other 29, the verdict is "⚠ 29 drawn, 1 failed", and a redraw by the table's key draws it alone.
@@ -1831,7 +1831,20 @@ const main = async (): Promise<void> => {
     const r2 = await draw(bare.api, contract);
     ok(r2.tables.length === 31 && r2.tables.every((t) => t.status === 'skipped' && t.reason === 'no-cells'), '7: no cell sets — every table skipped');
     const s2 = styleGuideSummary(r2);
-    ok(!s2.ok && s2.headline === '✗ style guide skipped' && s2.summary.includes('Set up file adds them'), '7: the verdict says Set up file adds the cells');
+    ok(!s2.ok && s2.headline === '✗ style guide skipped' && s2.summary.includes('this file has no File Components page for the style-guide cells, and Set up file adds it'), '7: with nowhere to build the cells, the verdict says what adds the page');
+
+    // #5826: `buildCells` is asked once, after the version is saved and before any table, only while a cell set is missing and a
+    // table has its page. (mutations: asked before `beforeWrite` → `order`; asked with no page to draw on → `no page`)
+    const order = async (ps: N[], has: boolean): Promise<string> => {
+      const s = makeShim(ps, c2, v2), said: string[] = [], fc = ps.find((p) => p.name === FC)!;
+      if (has) await ensureStyleGuideCells(s.api, fc);
+      const r = await runStyleGuide(s.api, contract, {}, { beforeWrite: async () => { said.push('version'); }, buildCells: async () => { said.push('cells'); await ensureStyleGuideCells(s.api, fc); }, onTable: () => { if (said.at(-1) !== 'tables') said.push('tables'); } });
+      return `${said.join(',')}:${r.tables.filter((t) => t.status === 'created').length}`;
+    };
+    const first = await order([page(PRIM), page(SEM), page(FC)], false), later = await order([page(PRIM), page(SEM), page(FC)], true), nowhere = await order([page(FC)], false);
+    ok(first === 'version,cells,tables:31', `7 #5826 order: the first run saves a version, builds the cells, then draws every table (${first})`);
+    ok(later === 'version,tables:31', `7 #5826 later: a run in a file that has them builds none (${later})`);
+    ok(nowhere === 'tables:0', `7 #5826 no page: with no page to draw a table on, it builds no cells and saves no version (${nowhere})`);
 
     const nohdr = page(FC);
     const s3 = makeShim([page(PRIM), page(SEM), nohdr], c2, v2);
@@ -3079,7 +3092,7 @@ const main = async (): Promise<void> => {
     set.remove();
     const rs = await draw(ns.api, contract);
     ok(setsNamed(ns.pages, '_style-guide-spacing-cells').length === 0 && rs.unbound === 5 && !styleGuideSummary(rs).ok && styleGuideSummary(rs).headline === '⚠ 5 specimens unbound'
-      && rs.misses.includes('5 display=filled spacing specimens are not drawn: this file has no _style-guide-spacing-cells set, which Set up file adds (Dimension: 0, 4, 8 and 2 more)'),
+      && rs.misses.includes('5 display=filled spacing specimens are not drawn: this file has no _style-guide-spacing-cells set. It needs the File Components page, which Set up file adds (Dimension: 0, 4, 8 and 2 more)'),
       `24: with no spacing set, every spacing specimen is counted and the run is not a pass: ${rs.unbound} — "${styleGuideSummary(rs).headline}"`);
     // (5) ONE VERDICT PER SPECIMEN: a bracket whose padding bind the host refuses counts once, in one report line.
     const one = await shimOwner(null);
@@ -3277,8 +3290,8 @@ const main = async (): Promise<void> => {
     const fc25 = page(FC);
     const noPages = makeShim([page('Cover'), fc25], [], []);
     await ensureStyleGuideCells(noPages.api, fc25);
-    ok(isSetUp(bare.api.root) === false && isSetUp(noPages.api.root) === false,
-      `26: pages without the cell sets, or the cell sets without the pages, are not set up (${isSetUp(bare.api.root)}, ${isSetUp(noPages.api.root)})`);
+    ok(isSetUp(bare.api.root) === true && isSetUp(noPages.api.root) === false,
+      `26: the token pages are set up without the cell sets (#5826), and the cell sets without the pages are not (${isSetUp(bare.api.root)}, ${isSetUp(noPages.api.root)})`);
     // PHASE 2'S FILE: a text style under the text-style table, and (#2353) an opacity under the Opacity table. Nothing in
     // it is left for a later phase now; table -1 is asserted in 35.
     const f25b = await phase2File();
@@ -3429,7 +3442,7 @@ const main = async (): Promise<void> => {
     const one = (reason: 'no-page' | 'no-cells'): string => styleGuideSummary({ tables: [{ key: 'k', title: 'Brand', page: '↳ Semantic tokens', status: 'skipped', reason }], stale: [], replaced: [], deleted: [], kept: [], unbound: 0, notes: [], misses: [], unmatched: [] }).summary;
     ok(one('no-page').includes('1 table skipped — this file has no Semantic tokens page') && !one('no-page').includes('1 tables'),
       `30 #2261: one table skipped for a missing page reads "1 table skipped" (${one('no-page')})`);
-    ok(one('no-cells').includes('1 table skipped — this file has no style-guide cell sets') && !one('no-cells').includes('1 tables'),
+    ok(one('no-cells').includes('1 table skipped — this file has no File Components page') && !one('no-cells').includes('1 tables'),
       `30 #2261: one table skipped for missing cell sets reads "1 table skipped" (${one('no-cells')})`);
 
     // #2269: a filtered run of several palettes on a page that already holds content draws them apart, from each other

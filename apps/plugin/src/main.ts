@@ -54,6 +54,7 @@ import { animationStylesLeftNotes, animationStylesNote } from './write-animation
 import { styleRenamedNote } from './rename-styles';
 import { applyComponentPlan, partialWriteOf } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
+import { rereadAfter } from './run-read';
 import { saveBeforeBuild, saveVersion } from './version-title';
 import { applyUpdate, applyVerdict, otherMisses, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
@@ -1643,6 +1644,8 @@ const docSettingsNow = () => {
   const s = readDocSettings(figma.root, legacyHasPanels ?? false, legacyHasCover);
   return s.specs || !legacySpecs ? s : { ...s, specs: legacySpecs };
 };
+/** #5826: whether Docs keeps a usage panel or a spec for any component, the only things drawn from `_Doc-block`. */
+const docBlockKept = (): boolean => { const s = docSettingsNow(); return [usageOf(s), s.specs ?? NONE_KEPT].some((c) => c.choice === 'all' || (c.choice === 'chosen' && c.list.length > 0)); };
 /** The record as a save of something else sends it: without the choices, and with no answer for the cover (null), so the file
  *  keeps its own, undecided included. */
 const docsBase = () => { const { specs: _s, usage: _u, ...rest } = docSettingsNow(); return { ...rest, cover: null }; };
@@ -2031,10 +2034,6 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     const due = await timed('due (file)', () => dueOf(ledger, present, now, print, read.off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved));
     // #3308 (Q3308.3 A): what Update file's run would build first for the usage panels, read from the same search.
     const docBlockLacks = findDocBlock({ root: rootOver(read) } as unknown as PanelApi) ? null : DOC_BLOCK_DEFS.filter((id) => !present.includes(id));
-    // #3467 (Q3 A, Q4 A): what Set up file owns and the file lacks, beside `setUp`, which is unchanged (P8). Update file
-    // shows its Set up file step while this lists anything. CAUGHT: a failed read lists nothing, as before this read.
-    let setupIncomplete: string[] = [];
-    try { setupIncomplete = await setupIncompleteOf({ root: rootOver(read), variables: figma.variables } as unknown as IncompleteApi); } catch { /* none listed */ }
     // #4809: a legacy Docs record is decided by the census this read ran, so Docs learns whether panels count as added.
     // #5414: and the cover, by the file's own.
     const setUp = isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]);
@@ -2044,6 +2043,11 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     await readSpecs(read, input);
     // #5410: and so is one from before the specs' choice, by the specs the file holds.
     if (readStoredPanels(figma.root) === 'legacy' || readStoredCover(figma.root) === 'legacy' || !readDocSettings(figma.root).specs) postToUi({ type: 'doc-settings', settings: docSettingsNow() });
+    // #3467 (Q3 A, Q4 A): what Set up file owns and the file lacks, beside `setUp` (P8). Update file shows its Set up file
+    // step while this lists anything. CAUGHT: a failed read lists nothing. After the reads above, which decide what an older
+    // Docs record keeps (#5826).
+    let setupIncomplete: string[] = [];
+    try { setupIncomplete = await setupIncompleteOf({ root: rootOver(read), variables: figma.variables } as unknown as IncompleteApi, docBlockKept()); } catch { /* none listed */ }
     // #4100: how many of the read's icons nothing builds any more, so the Queue asks the check about them even with no set due.
     const names = retireNames(brandOf(input)?.icons);
     const retired = read.nodes.filter((n, i) => read.kinds[i] === 'COMPONENT' && isRetired(n, read.names[i], names)).length;
@@ -2428,8 +2432,16 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // #3017: the usage panel is drawn only for a target `updateTargets` gave its `doc`, so the apply honors Documentation's
     // Usage panels switch as the check does. Without this a set whose furniture was redrawn got its panel back with the switch off.
     // #4954: the set's own outcomes go back to the apply, so its line names what was drawn, not what the check listed.
+    let templated = false;
     const furnish = async (def: string, _set: unknown, file: unknown): Promise<FurnitureOutcome[]> => {
       const paneled = !!targets.find((t) => t.def === def)?.doc;
+      // #5826: Set up file builds `_Doc-block` only once Docs asks for it, so the first panels drawn in a file that holds its
+      // sets and not it build it here, after the run's version is saved. Once a run; its page is read again after.
+      if (paneled && !templated) {
+        templated = true;
+        const root = (file as PanelApi).root, has = new Set((root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly { name?: unknown }[]).map((n) => n.name));
+        if (!findDocBlock({ root }) && DOC_BLOCK_DEFS.every((id) => has.has(id))) await rereadAfter(root, [await templateNow()]);
+      }
       const got = await furnishUpdate(file as FurnitureApi, { outcomes: [{ def }] }, targets, paneled ? (set, d) => panelFor(set, d, file as PanelApi) : undefined);
       furniture.push(...got);
       return got;
@@ -2549,8 +2561,13 @@ const specsRefusal = (kept: OutputChoice, lead: string | undefined): string | nu
 const specTemplate = async (): Promise<void> => {
   const lacks = DOC_BLOCK_DEFS.filter((id) => !presentNames(figma as unknown as DepHost).has(id));
   if (lacks.length) return buildComponents(lacks[0], { post: () => undefined, data: () => undefined }, { docBlock: 'specs' });
+  await templateNow();
+};
+/** `_Doc-block` built from the sets it is made from, which the file holds, and ready to draw with. Returns its page. */
+const templateNow = async (): Promise<unknown> => {
   const page = fileComponentsPageOf(figma as unknown as Parameters<typeof fileComponentsPageOf>[0]);
-  if (page) try { await ensureDocBlock(figma as unknown as DocBlockApi, page as unknown as Parameters<typeof ensureDocBlock>[1]); await docBlockListed(figma as unknown as DocBlockApi, () => handBack()(LISTED_WAIT_MS)); } catch { /* named as missing below */ }
+  if (page) try { await ensureDocBlock(figma as unknown as DocBlockApi, page as unknown as Parameters<typeof ensureDocBlock>[1]); await docBlockListed(figma as unknown as DocBlockApi, () => handBack()(LISTED_WAIT_MS)); } catch { /* the draw names it as missing */ }
+  return page;
 };
 const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'due', outer: ActionSink): Promise<void> => {
   // #4893: its verdict is a `component-update-result`, the components operation's kind, but the drawer shows it under
@@ -2672,7 +2689,7 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     }
     const page = scaffold.fileComponentsPage;
     let assetNote = '';
-    let assets: { built?: string[]; fontMisses?: string[]; skipped?: boolean; tidied?: boolean; styleGuideCells?: unknown; furnitureTemplates?: unknown; docBlock?: unknown } = {};
+    let assets: { built?: string[]; fontMisses?: string[]; skipped?: boolean; tidied?: boolean; furnitureTemplates?: unknown; docBlock?: unknown } = {};
     if (page) {
       // IDEMPOTENT ASSET BUILD: skipped when the page already holds either set, in any case (`ensureFileComponents`).
       const res = await ensureFileComponents(figma, page);
@@ -2691,15 +2708,15 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
       if (tpl.built.length) assetNote += `, built ${tpl.built.join(' + ')}` +
         (tpl.backdropBinding === 'no-variable' ? ' (the backdrop binds to the inverse background once the theme is applied)' : '') +
         (tpl.fontMisses.length ? ` (⚠ ${tpl.fontMisses.slice(0, 2).join('; ')})` : '');
-      // THE USAGE PANEL'S BLOCKS (#846), built from the file's own Badge, Tag, List.Item and Divider and its theme.
-      const docBlock = await ensureDocBlock(figma as unknown as DocBlockApi, page);
+      // THE USAGE PANEL'S BLOCKS (#846), built from the file's own Badge, Tag, List.Item and Divider and its theme, only while
+      // Docs keeps a usage panel or a spec (#5826); one already there is repaired either way. An older Docs record is
+      // decided by what the file holds, read now.
+      await panelsAddedNow();
+      if (!readDocSettings(figma.root).specs) try { await readSpecs(await readPresent()); } catch { /* none kept */ }
+      const docBlock = await ensureDocBlock(figma as unknown as DocBlockApi, page, docBlockKept());
       assets = { ...assets, docBlock };
       assetNote += docBlockNote(docBlock);
-      // The style-guide cell sets (#259) beside them — adopted wherever the file already has them, in any case.
-      const cells = await ensureStyleGuideCells(figma, page);
-      assets = { ...assets, styleGuideCells: cells };
-      if (cells.built.length) assetNote += `, built ${cells.built.join(' + ')}${cells.fontMisses.length ? ` (⚠ ${cells.fontMisses.slice(0, 2).join('; ')})` : ''}`;
-      if (cells.adopted.length) assetNote += `, style-guide cells already present: ${cells.adopted.map((a) => a.page ? `${a.name} on ${a.page}` : a.name).join(', ')}`;
+      // NOT the style-guide cell sets (#5826, owner decision 2026-12-22): the first style-guide run builds them (`styleGuide`).
     } else {
       assetNote = ', ⚠ no File Components page — helper components not built';
     }
@@ -2758,10 +2775,16 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
     // #4476: the run's hand-back, taken once `PACE_MS` of work has run and spaced out while a hidden window throttles it.
     const hand = handBack();
     await loadPagesYielding(undefined, hand.every);
+    let cells = null as Awaited<ReturnType<typeof ensureStyleGuideCells>> | null;
     const result = await runStyleGuide(figma, contract, options, {
       yieldTo: hand,
       // A NAMED VERSION BEFORE THE FIRST WRITE (#2828); a host that refuses ends the run in the catch below.
       beforeWrite: (tables) => saveVersion(figma, { run: 'style-guide', tables }).then(() => undefined),
+      // #5826: the cells the tables are made from, on the first run that draws one. Adopted wherever the file has them.
+      buildCells: async () => {
+        const page = fileComponentsPageOf(figma as unknown as Parameters<typeof fileComponentsPageOf>[0]);
+        if (page) cells = await ensureStyleGuideCells(figma, page as unknown as Parameters<typeof ensureStyleGuideCells>[1]);
+      },
       onProgress: (p) => {
         if (p.done > 0) console.log(`[prism3 #1778] style guide: table ${p.done} of ${p.total}, ${p.title}, ${p.tableMs}ms`);
         sink.post({ type: 'style-guide-progress', done: p.done, total: p.total, tableMs: p.tableMs, ...(hand.throttled ? { throttled: true as const } : {}) });
@@ -2774,9 +2797,10 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
     // #4992 S5 (B9): an agent's style guide stopped after a table because a person asked: its result says so.
     if (!panel && result.stopped) agentStop.took();
     sink.data({ styleGuide: result });
-    // The contract note is one more item, joined by `. ` like the rest (#2177).
-    const summary = contractNote ? `${v.summary}. ${contractNote}` : v.summary;
-    const lines = withBuildLine(contractNote ? [...v.lines, contractNote] : v.lines);
+    // The contract note is one more item, joined by `. ` like the rest (#2177), and so are the cells this run built (#5826).
+    const notes = [...(cells?.built.length ? [`Built ${cells.built.join(', ')}${cells.fontMisses.length ? ` (⚠ ${cells.fontMisses.slice(0, 2).join('; ')})` : ''}`] : []), ...(contractNote ? [contractNote] : [])];
+    const summary = [v.summary, ...notes].join('. ');
+    const lines = withBuildLine([...v.lines, ...notes]);
     sink.post({ type: 'style-guide-result', ok: v.ok, headline: v.headline, summary: appendBuildNote(summary, PRISM3_BUILD), lines, ...(result.stopped ? { stopped: result.stopped } : {}),
       ...(result.retired?.length ? { retired: result.retired } : {}) });
   } catch (e) {

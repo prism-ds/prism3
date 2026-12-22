@@ -19,7 +19,8 @@
  *   6. `older file`: a record from before the choice, in a file holding a spec, reads as Chosen with that spec's component; opening
  *      writes nothing; the next run settles it, and a spec deleted after that is drawn again.
  *   7. `first run`: All in a file with no template: one run builds it and draws every spec, those of the sets it built too.
- *   8. `together`: the cover, style guides, usage panels and specs in one Update.
+ *   8. `together`: the cover, style guides, usage panels and specs in one Update. #5826: before anything is asked for, Set up file
+ *      builds none of the parts they are drawn from; that Update builds them.
  *
  * INDEPENDENCE (docs/34): expected lists, words and counts are literals typed here. The place a spec takes is read off the usage
  * panel drawn there later, not from `panelSpot`.
@@ -27,7 +28,8 @@
  * MUTATIONS, each failing by name: `specsRefusal` returning null -> `none: agent, one component`, `chosen: another component`; the
  * template not built (`specTemplate` skipped) -> `chosen: the step draws`; `keeps` reading All as the list -> `all: a set built
  * later`; `specPanelUnedited` answering true -> `none again: the edited spec`; `legacySpecs` left null -> `older file: reads`;
- * `settleSpecs` not saving -> `older file: settled`.
+ * `settleSpecs` not saving -> `older file: settled`; Set up file building the cells or `_Doc-block` whatever Docs keeps ->
+ * `… set up: no part`; the style-guide run given no `buildCells`, or the update's `templateNow` dropped -> `… everything due`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -413,18 +415,23 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
     return v?.ok || v?.completed ? [] : [said(v)];
   };
   const SET_IDS = ['badge', 'divider', 'focus-ring', 'tag'];
+  /** The parts only Docs' drawings use: the panels' and specs' blocks, and the style guides' cells (#5826). */
+  const DOCS_PARTS = ['_Doc-block', '_style-guide-swatches', '_style-guide-text-cells', '_style-guide-spacing-cells'];
   for (const [who, run] of [['person', person], ['agent', byAgent]] as const) for (const age of ['new', 'older'] as const) {
     const at = `together, ${who}, ${age} file`;
     freshFile();
     await send({ type: 'file-setup' }, ['file-setup-result']);
     persistInput(root as never, brand);
     for (const id of ['focus-ring', 'tag', 'list-item', 'badge', 'divider']) await build(id);
-    // The template usage panels are drawn from: Set up file builds it once the sets it is made from are in the file.
-    await send({ type: 'file-setup' }, ['file-setup-result']);
-    ok(setNamed('_Doc-block'), `fixture: ${at}: the usage panels' template is built`);
+    // #5826: with every set the template is made from in the file and nothing asked for in Docs, Set up file builds no part only
+    // Docs uses, says nothing of one, and the drawer lists nothing missing.
+    const again0 = await send({ type: 'file-setup' }, ['file-setup-result']), read0 = await fileRead();
+    ok(again0?.ok === true && !DOCS_PARTS.some(setNamed) && !/_Doc-block|style-guide/.test(again0.summary) && read0?.setUp === true && !('setupIncomplete' in read0),
+      `${at}: set up: no part only Docs uses is built or asked for (${DOCS_PARTS.filter(setNamed).join(', ') || 'none'}; ${JSON.stringify(read0?.setupIncomplete ?? null)}; ${again0?.summary})`);
     const empty4 = (await listed()).rows;
     ok(eq(empty4, { cover: null, guides: [], panels: [], specs: [] }) && await run().then((b) => !b.length) && !covers().length && names(specs()) === '' && names(usagePanels()) === '' && !Object.keys(guides()).length,
       `${at}: nothing added: nothing is listed, and a run draws none of the four (${JSON.stringify(empty4)})`);
+    ok(!DOCS_PARTS.some(setNamed), `${at}: nothing added: and the run builds no part only Docs uses (${DOCS_PARTS.filter(setNamed).join(', ') || 'none'})`);
     // Everything chosen: the cover in the panel, the rest by whoever drives.
     await save({ cover: true });
     if (who === 'person') { await save({ usage: { choice: 'all', list: [] } }); await save({ panels: true, specs: { choice: 'all', list: [] } }); await save({ panels: true, styleGuide: withChoice(await cat(), readSaved(record()?.styleGuide) ?? readSaved({})!, 'all') }); }
@@ -436,6 +443,7 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
       `${at}: everything due: all four are listed, the panel's and an agent's lists the same (${JSON.stringify(all4.rows)})`);
     ok(eq(all4.steps, ['update', 'guides', 'specs', 'cover']), `${at}: steps: the run goes panels, style guides, specs, cover (${all4.steps.join(', ')})`);
     const bad = await run(), left = (await listed()).rows;
+    ok(DOCS_PARTS.every((n) => onPages().filter((x) => x.type === 'COMPONENT_SET' && x.name === n).length === 1), `${at}: everything due: the run builds each part it draws from, once (${DOCS_PARTS.filter((n) => !setNamed(n)).join(', ') || 'none missing'})`);
     ok(!bad.length && covers().length === 1 && eq(Object.keys(guides()).sort(), [...GUIDES].sort()) && names(usagePanels()) === SET_IDS.join(',') && names(specs()) === SET_IDS.join(',') && eq(left, { cover: null, guides: [], panels: [], specs: [] }),
       `${at}: everything due: one run draws all four and leaves nothing listed (${JSON.stringify({ bad, left, covers: covers().length, guides: Object.keys(guides()), panels: names(usagePanels()), specs: names(specs()) })})`);
 

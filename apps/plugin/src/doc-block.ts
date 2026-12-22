@@ -290,8 +290,9 @@ export const docBlockThemed = async (api: Pick<DocBlockApi, 'variables'>): Promi
 /**
  * Build `_Doc-block` on `page` unless it is there already, from the file's Badge, Tag, List.Item and Divider sets and
  * its semantic variables. Never throws for a missing piece: what the build needs and the file lacks is returned.
+ * `build` off (#5826: Docs keeps no usage panel and no spec), one already there is still repaired, and none is built.
  */
-export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Promise<DocBlockResult> => {
+export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage, build = true): Promise<DocBlockResult> => {
   const out: DocBlockResult = { status: 'skipped', missing: [], misses: [] };
   const has = page.findOne?.((node) => {
     const n = node as { type?: unknown; name?: unknown };
@@ -302,6 +303,7 @@ export const ensureDocBlock = async (api: DocBlockApi, page: TemplatesPage): Pro
     const repaired = repairDocBlock(has, api, misses);
     return { ...out, status: 'present', repaired, misses: [...new Set(misses)] };
   }
+  if (!build) return out;
   const sets = api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly DNode[];
   const setOf = (name: string) => sets.find((s) => s.type === 'COMPONENT_SET' && s.name === name);
   const parts = Object.fromEntries(Object.entries(BLOCK_PARTS).map(([k, p]) => [k, setOf(p.set)])) as Record<keyof typeof BLOCK_PARTS, DNode | undefined>;
@@ -501,6 +503,7 @@ export const builtDocBlockItem = (r: DocBlockResult | null): string =>
 export const docBlockNote = (r: DocBlockResult): string => {
   if (r.status === 'present') return r.misses.length ? `, ${DOC_BLOCK_SET} kept (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : '';
   if (r.status === 'built') return `, built ${DOC_BLOCK_SET}${r.misses.length ? ` (⚠ not found: ${r.misses.slice(0, 3).join('; ')})` : ''}`;
+  if (!r.missing.length) return '';   // #5826: nothing in Docs needs it
   const sets = r.missing.filter((m) => m !== 'theme');
   const needs = [...(r.missing.includes('theme') ? ['run Update file with Theme ticked'] : []), ...(sets.length ? [`build ${sets.join(', ')}`] : [])];
   return `, ${DOC_BLOCK_SET} not built: usage panels need it. ${needs.join(' and ').replace(/^./, (c) => c.toUpperCase())}, then run Set up file again`;
