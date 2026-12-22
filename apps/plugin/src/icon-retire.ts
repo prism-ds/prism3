@@ -190,7 +190,7 @@ const placedByHand = (x: Live): boolean => !above(x).some((p) => p.type === 'INS
 const holdersIn = (root: Root): Live[] => (root.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }) as readonly Live[]).filter((h) => h.parent?.type !== 'COMPONENT_SET');
 /** Built by Prism3 and still its to update. A Duplicate's records name the nodes it was copied from, so it is the
  *  designer's here, as a set whose updates are off is. */
-const prism3s = (h: Live): boolean => !readUpdatesOff(h) && (h.type === 'COMPONENT_SET' ? h.children ?? [] : [h]).some((m) => stamped(m) && readBaseline(m)?.id === m.id);
+export const prism3s = (h: Live): boolean => !readUpdatesOff(h) && (h.type === 'COMPONENT_SET' ? h.children ?? [] : [h]).some((m) => stamped(m) && readBaseline(m)?.id === m.id);
 const iconSwaps = new Map<string, boolean>();
 /** Whether Prism3's own plan for the set declares this property as an icon swap, whose list the build writes. A property a
  *  designer added to the set is not in the plan. */
