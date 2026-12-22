@@ -46,7 +46,12 @@ export const runBannerUpdate = async (o: RunOpts = {}) => {
   const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
   const log: string[] = [];
   let logging = false;
-  const show = (v: unknown): string => (typeof v === 'function' ? 'fn' : v && typeof v === 'object' ? ((v as Node).type ? `<${String((v as Node).type)} ${String((v as Node).id)}>` : JSON.stringify(v)) : JSON.stringify(v) ?? 'undefined');
+  const isNode = (v: unknown): v is Node => !!v && typeof v === 'object' && typeof (v as Node).type === 'string' && Array.isArray((v as Node).children);
+  const show = (v: unknown): string => {
+    if (isNode(v)) return `<${String(v.type)} ${String(v.id)}>`;
+    if (typeof v === 'function') return 'fn';
+    try { return JSON.stringify(v, (_k, x) => (isNode(x) ? `<${String(x.type)} ${String(x.id)}>` : typeof x === 'symbol' ? 'symbol' : x)) ?? 'undefined'; } catch { return 'unshowable'; }
+  };
   const wrapped = new WeakMap<object, Map<string, unknown>>();
   const wrapNode = (raw: Node): Node => {
     const p: Node = new Proxy(raw, {
