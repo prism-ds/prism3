@@ -93,6 +93,10 @@ for each `core.font.typeface.*` token. Every `core/font/family/*` aliases its ty
 `brand` twin, and the twin aliases each brand's typeface. Names that differ only in letter case or spacing are one
 typeface, under one spelling; two other names that share a token name are refused.
 
+A **plain custom mode** with its own family, weight or italic default adds a second mode to the font file
+(`core.font.<mode>.json`). **Dark never does** (#5642, owner decision Q3 A, 2026-12-21): Figma uses Light's type in
+Dark, and Apply Theme's run log says so. The token files and the CSS keep Dark's own type.
+
 **(b) Reference-with-known-deltas** — `text-styles.json` (36 styles) is the **as-imported
 snapshot**, i.e. the *pre-fix* state: it has the `text/` prefix, line-height in **px**,
 letter-spacing baked px, `fontStyle` baked. `emit-figma` intentionally **differs** here by

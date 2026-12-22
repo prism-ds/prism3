@@ -3904,7 +3904,7 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — the label never wraps or truncates in a horizontal list; the list scrolls instead."
+          "description": "text expansion — in a horizontal list the label stays on one line and the list scrolls first, at 320 CSS px and at 200% text alike. A label wraps only when its one tab is still wider than the list, and it never truncates."
         },
         {
           "class": "hit-target",
@@ -3996,7 +3996,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "Overflow — a horizontal list never wraps. When the tabs do not fit, it scrolls with a fade at the cut edge, or ends in a \"More\" menu."
+          "description": "Overflow — a horizontal list never wraps its tabs onto a second row. When the tabs do not fit, it first scrolls with a fade at the cut edge, or ends in a \"More\" menu, at 320 CSS px and at 200% text alike. A label wraps only when its one tab is still wider than the list."
         },
         {
           "class": "right-to-left",
@@ -4097,7 +4097,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "the labeled divider in code — a non-empty `label` makes it; there is no separate prop. Markup: `<div class=\"divider\" data-labeled><span class=\"divider-line\" aria-hidden=\"true\"></span><span class=\"divider-label\">Or</span><span class=\"divider-line\" aria-hidden=\"true\"></span></div>`, with `display: flex; align-items: center; gap: var(--space-300)` on the wrapper, `flex: 1 1 0; block-size: var(--border-width-hairline); background: var(--color-border-secondary)` on each line (`--color-border-primary` at subtle), and `font: var(--type-label-md-default); color: var(--color-text-secondary); white-space: nowrap` on the label. Vertical, the same three spans with `flex-direction: column; gap: var(--space-150); inline-size: max-content; min-block-size: 56px` on the wrapper and `flex: 1 1 0; inline-size: var(--border-width-hairline)` on each line, the label upright between them. `inset=\"none\"` only: refuse (or ignore) a label on an inset divider."
+          "description": "the labeled divider in code — a non-empty `label` makes it; there is no separate prop. Markup: `<div class=\"divider\" data-labeled><span class=\"divider-line\" aria-hidden=\"true\"></span><span class=\"divider-label\">Or</span><span class=\"divider-line\" aria-hidden=\"true\"></span></div>`, with `display: flex; align-items: center; gap: var(--space-300)` on the wrapper, `flex: 1 1 0; block-size: var(--border-width-hairline); background: var(--color-border-secondary)` on each line (`--color-border-primary` at subtle), and `font: var(--type-label-md-default); color: var(--color-text-secondary)` on the label, which has no `white-space: nowrap`: the lines shrink to nothing before it wraps. Vertical, the same three spans with `flex-direction: column; gap: var(--space-150); inline-size: max-content; min-block-size: 56px` on the wrapper and `flex: 1 1 0; inline-size: var(--border-width-hairline)` on each line, the label upright between them. `inset=\"none\"` only: refuse (or ignore) a label on an inset divider."
         },
         {
           "class": "semantics",
@@ -4112,7 +4112,7 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — the label hugs its word and the lines take what is left, so a longer translation shortens both lines equally. Keep it to one or two words; the label does not wrap."
+          "description": "text expansion — the label hugs its word and the lines take what is left, so a longer translation shortens both lines equally. In a horizontal divider the lines give way first, at 320 CSS px and at 200% text alike, and the label wraps only when it no longer fits between the two gaps, which do not shrink. Keep it to one or two words."
         }
       ],
       "notes": {
@@ -4677,7 +4677,7 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — a label never wraps or truncates; the control renders a select instead when the longest translated label no longer fits."
+          "description": "text expansion — the control first renders a select instead when the longest translated label no longer fits, at 320 CSS px and at 200% text alike. A label wraps only when its one option is still wider than the container, and it never truncates."
         }
       ],
       "notes": {
@@ -4777,7 +4777,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "Overflow — the control never wraps or scrolls; when the options do not fit, render a select instead."
+          "description": "Overflow — the control never scrolls or wraps its options onto a second row; when the options do not fit, first render a select instead, at 320 CSS px and at 200% text alike. A label wraps only when its one option is still wider than the container."
         },
         {
           "class": "right-to-left",
@@ -5633,7 +5633,7 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — ancestor labels never wrap or truncate; a long trail collapses whole steps instead."
+          "description": "text expansion — ancestor labels never truncate. A long trail first collapses whole steps, and below 480px, so at 320 CSS px too, one link up to the parent page takes its place by default. An ancestor label wraps only when its one link is still wider than the container. The collapse counts steps, not width, so 200% text alone does not start it."
         }
       ],
       "notes": {
@@ -5994,7 +5994,7 @@
       "notes": {
         "contested": [
           "HELD FOR THE OWNER (#2665): the name Pagination.Item (the proposal said PaginationItem; the skill names a family part Family.Part; the id is `pagination-item` by Q394 A), the aliases page-item and pagination-page, the label inset past two digits (space.100), and the forced-colors system color on the current page.",
-          "HELD FOR THE OWNER (Q414 A built): the `labeled` axis name and its false/true values (the word beside the chevron in simple), the two TEXT properties \"previous label\" and \"next label\" with their props previousLabel and nextLabel (one caption per property, #1567), the 4px (space.050) gap between chevron and word, the chevrons at the gap icon's glyph rung in the neutral icon ink, and the disabled inks at an end.",
+          "HELD FOR THE OWNER (Q414 A built): the `labeled` axis name and its false/true values (the word beside the chevron in simple), the two TEXT properties \"↳ previous label\" and \"↳ next label\" with their props previousLabel and nextLabel (one caption per property, #1567), the 4px (space.050) gap between chevron and word, the chevrons at the gap icon's glyph rung in the neutral icon ink, and the disabled inks at an end.",
           "HELD FOR THE OWNER: the gap icon's ink role, color.icon.primary: the owner asked for the page numbers' ink (QA, 2026-10-19), and this is the plain icon role with that value in every brand and mode, rather than the numbers' interactive.neutral.text.rest itself, since the icon is not a control."
         ],
         "unverified": [
@@ -6632,11 +6632,11 @@
           "HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the title text property reads \"title text\" beside the \"title\" toggle, as Dialog's description does; the action row offset (space.150); the page under Components rather than a new feedback section.",
           "HELD FOR THE OWNER (Q533.4): full-bleed is built on the recommended answer, a 960 bar, square, edged top and bottom only (the proposal's own top and bottom edge, now that the stroke binds per side, #2695). The alternatives are on #2786.",
           "The brief's bold (high-contrast) emphasis is not built (Q327.1 A); it can follow, held on #3038.",
-          "HELD FOR THE OWNER (#3225, DRAFT): the slot part is renamed `richBody`, so its SLOT property reads richBody in the panel, because a set holds one property per name and the approved `body` boolean needs `body`; the link gap is space.050, about one word space; the link text is the nested Link's own label, set on the instance as the action's \"Action\" is, because a host property cannot reach a nested instance's layer."
+          "HELD FOR THE OWNER (#3225, DRAFT): the link gap is space.050, about one word space; the link text is the nested Link's own label, set on the instance as the action's \"Action\" is, because a host property cannot reach a nested instance's layer."
         ],
         "unverified": [
           "That a live host keeps `layoutWrap: WRAP` together with BASELINE alignment on the body row, and wraps the link under the hugging body text at a narrow width (#3225). The shim reads both fields back; it does not model the second line.",
-          "That a boolean can toggle a native slot's visibility on a live host (`rich body`), and that Update's property rename carries the SLOT property from body to richBody in place (#3225).",
+          "That a boolean can toggle a native slot's visibility on a live host (`rich body`), and that Update's property rename carries the SLOT property from richBody to ↳ body content in place, with the layer keeping the plain name (#3225, #5577).",
           "That a placed banner with a host narrower than its built width keeps the body inside the banner: the body text hugs at a max width frozen at the built width, as every hugging text does (#1762).",
           "That the native slot keeps a designer's body content across a tone or edge switch, as it does across the accordion's expansion switch.",
           "Whether the nested buttons' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466)."
@@ -7218,7 +7218,7 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — a horizontal item never wraps: the host moves items that do not fit into a More disclosure. A vertical item wraps to two lines at most, then the label is rewritten."
+          "description": "text expansion — a horizontal item stays on one line: the host first moves items that do not fit into a More disclosure (PageNav wraps whole items onto a second line instead), at 320 CSS px and at 200% text alike. A horizontal label wraps only when its one item is still wider than the row. A vertical item wraps to two lines at most, then the label is rewritten."
         }
       ],
       "notes": {

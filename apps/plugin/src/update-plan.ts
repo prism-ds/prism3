@@ -1003,10 +1003,12 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     }
     // A PROPERTY RENAMED IN THE LEDGER (#2759): the set's property under its old name, where the plan wants the new
     // name and the set has none, is renamed in place, so every instance keeps the value a designer gave it. Its old
-    // name is then read as the new one, so it is neither removed nor added below.
+    // name is then read as the new one, so it is neither removed nor added below. A rename keeps the type, so a property of
+    // another type under an old name is not the one the ledger means: Banner's `body` was the slot, and is a switch (#5577).
+    // A slot property still under its layer's name (a build stopped before it was renamed, #5577) is that same property.
     for (const [name, h] of [...have]) {
-      const to = renameProperty(defId, name, ledger);
-      if (to === null || have.has(to) || !wanted.some((w) => w.name === to)) continue;
+      const to = renameProperty(defId, name, ledger) ?? wanted.find((w) => w.type === 'SLOT' && w.layer === name)?.name ?? null;
+      if (to === null || have.has(to) || !wanted.some((w) => w.name === to && w.type === h.type)) continue;
       properties.rename.push({ name: to, type: h.type, from: name, to });
       have.delete(name);
       have.set(to, h);
@@ -1020,7 +1022,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       if (w.type === 'INSTANCE_SWAP' || w.type === 'SLOT') continue;
       if (h.defaultValue !== w.default) properties.edit.push({ name: w.name, type: w.type, from: String(h.defaultValue), to: String(w.default) });
     }
-    for (const [name, h] of have) if (!wanted.some((w) => w.name === name)) properties.remove.push({ name, type: h.type });
+    // A second slot property under a wanted slot's layer name is not removed here: the executor's merge pass re-points its
+    // slots at the kept one, then deletes it (#5577). Removed first, it would leave those slots with no property.
+    for (const [name, h] of have) if (!wanted.some((w) => w.name === name || (h.type === 'SLOT' && w.type === 'SLOT' && w.layer === name))) properties.remove.push({ name, type: h.type });
   }
 
   const needsChoice: Choice[] = [];

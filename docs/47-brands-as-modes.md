@@ -2,7 +2,7 @@
 
 **Status:** decided by the owner; phase 2 of §3 is built, phase 5's engine side (the brand layer in the Figma
 emission), and phase 6's writer (Apply Theme writes the layer, and the prism3 example is two brands, §4.5); the rest is
-not, #5642's four decisions of 2026-12-21 included (§4.6 to §4.9). On 2026-12-09 the owner set the multi-brand
+not. Of #5642's four decisions of 2026-12-21, §4.7 and §4.8 are built. On 2026-12-09 the owner set the multi-brand
 model in Figma: a `brand` layer under today's collections (§2.16, §2.17), which replaces §2.2's color pairs and the
 per-collection modes phase 2 first built. This is the design record for #4472: it holds the owner's decisions, the model
 they set, the build plan, and the questions still open. The proposal the decisions answer
@@ -367,12 +367,11 @@ styles follow the longer alias chain still needs a check in Figma; #5679 carries
 
 ### 4.8 Decided (2026-12-21, #5642): Figma uses Light's type in Dark, and the run log says so
 
-#5642 Q3 A. Dark with its own family, weight or default italic is to stop adding a `dark` mode to `core`. Figma shows
+#5642 Q3 A. Dark with its own family, weight or default italic adds no `dark` mode to `core`. Figma shows
 Light's type in Dark, and Apply Theme's run log says so. Code keeps Dark's own type, so for such a brand Figma and code
 differ, as they already do for density and text spacing (#5279).
 
-**Not built.** Today the emission still writes the `dark` mode, and a frame switched to Dark on `color` keeps Light's type
-unless `core` is switched too.
+**Built in #5677.** The Figma emission writes no `dark` mode on `core`. A plain custom mode still adds its own (§4.6).
 
 ### 4.9 Decided (2026-12-21, #5642): an extra `core` mode in a file is never removed without a confirm, and the run log names every one
 

@@ -267,6 +267,12 @@ export const weightFallbackNote = (fallbacks: readonly { family: string; asked: 
  */
 export const retiredWeightsItem = (removed: readonly string[]): string =>
   removed.length ? `Removed ${removed.length} font weight variable${removed.length === 1 ? '' : 's'} the brand no longer uses (${removed.map((n) => n.split('/').pop()).join(', ')}).` : '';
+/**
+ * #5642 (owner decision Q3 A): Figma uses Light's type in Dark, so a brand whose Dark has its own type is told. Wording
+ * DRAFT, for the owner. Empty when Dark's type is Light's, so the clause drops out.
+ */
+export const darkTypeNote = (ownType: boolean): string =>
+  ownType ? "Dark uses Light's type in Figma. Code keeps Dark's own type." : '';
 /** The same clause as `partialWriteItem`, joined to the failure's cause by its ` — ` (#2177 split the two). */
 export const partialWriteNote = (f: PartialWriteFacts): string => {
   const item = partialWriteItem(f);

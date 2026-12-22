@@ -187,7 +187,7 @@ export const breadcrumbItem: ComponentDef = {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'text expansion — ancestor labels never wrap or truncate; a long trail collapses whole steps instead.',
+          'text expansion — ancestor labels never truncate. A long trail first collapses whole steps, and below 480px, so at 320 CSS px too, one link up to the parent page takes its place by default. An ancestor label wraps only when its one link is still wider than the container. The collapse counts steps, not width, so 200% text alone does not start it.',
       },
     ],
   },
