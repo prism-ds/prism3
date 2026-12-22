@@ -327,6 +327,7 @@ import { READBACK_FIELDS as FIELDS } from '@prism3/engine/harness';
 import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, heldOf, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
+import { recordMade } from './src/made-properties';
 import { readFileSync } from 'node:fs';
 import { UPDATE_COPY } from '../studio/src/state/update-file';
 
@@ -391,6 +392,8 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
   const built = await applyComponentPlan(plans, api);
   if (o.allowMisses) o.allowMisses.push(...built.misses);
   else if (built.misses.length) throw new Error(`premise: ${id} built with ${built.misses.length} miss(es): ${built.misses[0]}`);
+  // As `main.ts` records after a build (#5895): the properties Prism3 made, so an update can remove the ones it drops.
+  for (const n of page.children) if (n.type === 'COMPONENT_SET') recordMade(n, plans, []);
   if (o.unavailableFonts) (api as any)._unavailableAfter = o.unavailableFonts;
   // The update reads SETS as the file holds them (live nodes); the executor's own lookups stay the shim's.
   const host = {

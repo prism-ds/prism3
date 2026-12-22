@@ -197,6 +197,18 @@ const c1 = await send({ type: 'update-check-request', defs: [...IDS] }, ['update
 ok(!!c1?.previewHash && recheckHolds([...IDS], c0?.sets ?? [], c1?.sets ?? []) && (c1?.sets ?? []).every((c: any) => !c.blocked),
   `main/checked again: after Theme, main.ts reads both sets unblocked under a new hash (${JSON.stringify((c1?.sets ?? []).map((c: any) => [c.def, c.blocked]))})`);
 
+// 2c. #5895: A DESIGNER'S OWN PROPERTIES on tag, a set from before Prism3 recorded which it made: one linked to a layer's
+// visibility on one variant, one linked to nothing. Prism3's own four are typed. Each must outlive the stopped update and
+// the finished one below.
+const tagProps = (): string[] => Object.entries((setOf('tag') as any).componentPropertyDefinitions as Record<string, { type: string }>).filter(([, d]) => d.type !== 'VARIANT').map(([k]) => k.split('#')[0]).sort();
+const madeOnTag = (): string[] => JSON.parse((setOf('tag') as any).getSharedPluginData('prism3', 'madeProperties') || '[]');
+const ownBefore = tagProps();
+const badgeKey = (setOf('tag') as any).addComponentProperty('Show my badge', 'BOOLEAN', true) as string;
+(setOf('tag') as any).addComponentProperty('My note', 'TEXT', 'x');
+const linkedTo = ((setOf('tag').children as Node[])[0].children as Node[])[0] as any;
+linkedTo.componentPropertyReferences = { ...(linkedTo.componentPropertyReferences ?? {}), visible: badgeKey };
+ok(ownBefore.length === 4 && tagProps().length === 6 && !madeOnTag().length, `premise: tag holds Prism3's four properties and a designer's two, with no record (${tagProps().join(', ')})`);
+
 // 2b. #3424 — A RUN THAT STOPS INSIDE A SET: tag alone, and the host throws once on a member's content partway through
 // the build's pass (`unlockAspectRatio` stands for the class of stop, as in `test-update-apply.ts`'s stop section). The
 // set is left part updated, so main.ts must leave its ledger entry as it was: the set still reads due, and Update
@@ -224,6 +236,16 @@ const c1b = await send({ type: 'update-check-request', defs: [...IDS] }, ['updat
 const u = await send({ type: 'update-sets', defs: [...IDS], previewHash: c1b?.previewHash, handEdits: 'keep' }, ['component-update-result']);
 ok(u?.type === 'component-update-result' && u.ok === true && String(u.headline).includes('1 set kept edits over changes'),
   `main/update: the update answers ok, and its headline names the set that kept edits (${JSON.stringify(u?.headline)})`);
+
+// #5895. Mutation: `properties.remove` taking every property the plan lacks (`ours` not asked) → `#5895 main/kept`.
+const KEPT_WORDS = '2 properties kept, as Prism3 has no record of adding them: "Show my badge", "My note"';
+ok(JSON.stringify(tagProps()) === JSON.stringify([...ownBefore, 'My note', 'Show my badge'].sort()) && linkedTo.componentPropertyReferences?.visible === badgeKey,
+  `#5895 main/kept: a designer's two properties outlive the update, and the linked one stays linked (${tagProps().join(', ')}; ${linkedTo.componentPropertyReferences?.visible})`);
+const rowTag = c1b?.sets?.find((c: any) => c.def === 'tag');
+ok(String(rowTag?.rebuilds).includes(KEPT_WORDS) && (u?.lines ?? []).some((l: string) => l.startsWith('tag: ') && l.includes(KEPT_WORDS)),
+  `#5895 main/named: the check's row and the result both name them (${rowTag?.rebuilds}; ${(u?.lines ?? []).find((l: string) => l.startsWith('tag: '))})`);
+// Mutation: `recordMade` dropped from the update → `#5895 main/recorded`.
+ok(JSON.stringify(madeOnTag().map((k) => k.split('#')[0]).sort()) === JSON.stringify(ownBefore), `#5895 main/recorded: the update records Prism3's four as its own, and not the designer's two (${madeOnTag().join(', ')})`);
 
 // 4. What main.ts wrote, and what it reads after: tag current, radio-control kept.
 const ledger = readLedger(root as never) as Record<string, { held?: { members: number; changes: readonly string[] } }>;
@@ -312,6 +334,14 @@ const fOff = await send({ type: 'file-sets-request' }, ['file-sets']);
 // #4809: tag has no panel, so the read lists it for one (`unpaneled`) and it reads current, not due for a panel it lacks.
 ok(tagOff?.panel === undefined && tagOff?.changed === undefined && fOff?.due?.tag?.state === 'current' && (fOff?.unpaneled ?? []).includes('tag'),
   `main/panel read once per run: an update that drew no panel records no panel format, so tag is listed for its panel (${JSON.stringify({ panel: tagOff?.panel, changed: tagOff?.changed, due: fOff?.due?.tag, unpaneled: fOff?.unpaneled })})`);
+
+// 7. #5895: A BUILD RECORDS WHAT IT MADE, so the set's first update already knows. Divider, built by main.ts. Mutation:
+// `recordMade` dropped from the build → `#5895 main/build recorded`.
+await send({ type: 'build-components', def: 'divider' }, ['component-result']);
+const divider = pages.flatMap((p) => p.children).find((n) => n.type === 'COMPONENT_SET' && String(n.name) === 'divider') as any;
+const dividerProps = Object.entries((divider?.componentPropertyDefinitions ?? {}) as Record<string, { type: string }>).filter(([, d]) => d.type !== 'VARIANT').map(([k]) => k).sort();
+const dividerMade = (JSON.parse(divider?.getSharedPluginData('prism3', 'madeProperties') || '[]') as string[]).sort();
+ok(dividerProps.length > 0 && JSON.stringify(dividerMade) === JSON.stringify(dividerProps), `#5895 main/build recorded: main.ts records every property a build made (${dividerMade.join(', ')} of ${dividerProps.join(', ')})`);
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
