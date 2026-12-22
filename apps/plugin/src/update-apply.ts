@@ -1332,7 +1332,7 @@ export const applyUpdate = async (
     const live = t ? await liveFor(host, t, p.set, opts.ledger) : undefined;
     if (!live) continue;
     // #4100: before any icon gets a new record.
-    if (p.set === 'icon' && ready.some((r) => r.p === p && !r.stampOnly && !r.descOnly)) await holdUnproven(kidsOf(live), choiceFor(opts.choices, p.set) !== 'keep');
+    if (p.set === 'icon' && ready.some((r) => r.p === p && !r.stampOnly && !r.descOnly)) await holdUnproven(kidsOf(live), choiceFor(opts.choices, p.set) !== 'keep', noRecordFor(opts.choices, p.set) !== 'skip');
     for (const m of kidsOf(live)) {
       // A copy carries the record of the member it was copied from (#2300): only a member's own record is upgraded.
       const rec = readBaseline(m);

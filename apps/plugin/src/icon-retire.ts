@@ -149,10 +149,11 @@ const recordReason = async (c: Live): Promise<string | null> => {
 };
 /** AN UPDATE NEVER MAKES AN ICON LOOK UNEDITED: called before an update writes the icons, each of which then gets a new
  *  record of itself as it stands, a person's leftover edit included. One whose record can't clear it now is marked, and
- *  stays kept. An edit the update keeps needs no mark (`rewrites` false), because its record keeps the old hash. */
-export const holdUnproven = async (icons: readonly unknown[], rewrites: boolean): Promise<void> => {
+ *  stays kept. An edit the update keeps needs no mark (`rewrites` false), because its record keeps the old hash.
+ *  Nor does one with no record that the update skips (`bare` false): it is left exactly as it is. */
+export const holdUnproven = async (icons: readonly unknown[], rewrites: boolean, bare: boolean): Promise<void> => {
   for (const c of icons as readonly Live[]) {
-    if (!stamped(c)) continue;
+    if (!stamped(c) || (!bare && !readBaseline(c))) continue;
     const why = await recordReason(c);
     if (why && (rewrites || (why !== RETIRE_COPY.edited && why !== RETIRE_COPY.opacity) || c.getSharedPluginData?.(NS, UPDATING_KEY))) markUnproven(c);
   }
