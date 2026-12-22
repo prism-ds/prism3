@@ -29548,6 +29548,61 @@ for (const theme of ['light', 'dark']) {
 // `4992-S2 … Button runs …`; the button's run count dropped (`runBadge` never written) → `4992-S2 … the top bar's
 // button is the run's status …`; Stop's focus lost (`disabled` for `aria-disabled` while stopping) → `4992-S2 … Stop by
 // keyboard …`; the build's count given the head's rows → `4992-S2 … Badge runs in the sets step …`.
+if (runs('5866')) {
+console.log(`\n#5866 — the busy spinner draws a ring behind its arc\n${'='.repeat(78)}`);
+// The owner saw each spinner as a small curved stroke: only the arc's side of the circle was drawn. EXPECTED, typed
+// here: on the arc's side the ink of the words beside it, opaque; on the other three sides that same ink at 22%. The
+// ink is read off the words, never off the spinner's own rule or a token. ACTUAL: the ring's four computed border
+// colors. The controls are the two an agent's run turns busy (the bar's Updates button and the mark beside the switch).
+// No shipped primary button holds a spinner at rest, so the primary case puts the primary class on the busy button.
+// MUTATION: the three sides back to `transparent` in `.p3-spin::before` (`chrome.css`) → the two plain arms, by name,
+// on both themes; `border-color` dropped from `.p3-btn-primary .p3-spin::before` → the primary arm, by name.
+const RING_ALPHA = 0.22;
+const rgbaOf = (c) => {
+  const m = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/.exec(c ?? '');
+  if (m) return [...m.slice(1, 4).map((v) => Math.round(v * 255)), m[4] === undefined ? 1 : Number(m[4])];
+  const r = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(c ?? '');
+  return r ? [...r.slice(1, 4).map(Number), r[4] === undefined ? 1 : Number(r[4])] : null;
+};
+/** The ring of the spinner in `box`, and the ink of the words in `box`. */
+const ringRead = (page, box) => page.evaluate((sel) => {
+  const el = document.querySelector(sel);
+  const spin = el?.querySelector('.p3-spin');
+  if (!spin || !spin.checkVisibility()) return null;
+  const a = getComputedStyle(spin, '::before');
+  return { sides: [a.borderTopColor, a.borderRightColor, a.borderBottomColor, a.borderLeftColor], width: parseFloat(a.borderTopWidth),
+    ink: getComputedStyle(spin.parentElement).color };
+}, box);
+const BUTTON_WORDS = '[data-p3="update-file"] [data-p3="label-busy"]';
+const MARK = '[data-p3="agent-busy"]';
+for (const theme of ['light', 'dark']) {
+  const where = `#5866 figma ${theme}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+  try {
+    await postMsg(page, { type: 'agent-link-state', state: { v: 1, on: true, since: '2026-10-01T09:00:00.000Z', engineVersion: 'x', build: 'x', pollMs: 1000, transports: { mailbox: true, bridge: false }, lastCommand: null, inboxError: null } });
+    await postMsg(page, { type: 'agent-started', id: 'r1', cmd: 'update-components', busy: true });
+    await settle(page);
+    const arm = (name, r) => {
+      const ink = rgbaOf(r?.ink);
+      const sides = (r?.sides ?? []).map(rgbaOf);
+      const same = (c) => !!c && !!ink && [0, 1, 2].every((i) => Math.abs(c[i] - ink[i]) <= 1);
+      ok(!!r && r.width > 0 && sides.length === 4 && same(sides[0]) && sides[0][3] === 1
+        && sides.slice(1).every((c) => same(c) && Math.abs(c[3] - RING_ALPHA) < 0.01),
+        `${where}: ${name}: the spinner draws all four sides, the arc in the words' ink and the other three at 22% of it (${JSON.stringify(r)})`);
+      return ink;
+    };
+    const plain = arm('a plain button', await ringRead(page, BUTTON_WORDS));
+    arm("the agent's mark beside the switch", await ringRead(page, MARK));
+    await page.evaluate(() => document.querySelector('[data-p3="update-file"]').classList.add('p3-btn-primary'));
+    await settle(page);
+    const primary = arm('a primary button', await ringRead(page, BUTTON_WORDS));
+    ok(!!plain && !!primary && plain.join() !== primary.join(), `${where}: premise: the primary button's ink is not the plain one's (${JSON.stringify([plain, primary])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5866
 if (runs('4992-S2')) {
 console.log(`\n#4992 S2 — the run, inline on each row of the Updates drawer\n${'='.repeat(78)}`);
 const S2_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['badge'],
