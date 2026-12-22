@@ -133,7 +133,7 @@ three have since shipped.
    the emitted token tree for every size step.
 2. **`icon.size.*`** — at the time of the survey there was **no `icon` category in the
    token tree at all**. That gap is closed: the emitted tree now has a top-level
-   `icon.size.{xs,sm,md,lg,xl}` category, so a button's leading visual has a size to bind
+   `icon.size.{2xs,xs,sm,md,lg,xl,2xl}` category, so a button's leading visual has a size to bind
    to. The KB's `icon.md` brief remains the anatomy reference
    (`components/_schema.md` cites it, "Icon's grid/stroke optical metrics").
 3. **`size.*.padding-x-visual`** — the slot-side padding from §2.3, splitting `padding-x`
@@ -542,13 +542,14 @@ token names are the API. Where they collide the engine wins, and the def records
 **What collides.** The KB briefs and the emitted tier use **the same rung names for different values**,
 offset by exactly one rung:
 
-| | 16 | 20 | 24 | 32 | 40 |
-|---|---|---|---|---|---|
-| `components/icon.md` §15 | `sm` | `md` *(default)* | `lg` | `xl` | — |
-| engine `icon.size.*` | `xs` | `sm` | `md` *(default)* | `lg` | `xl` |
+| | 16 | 18 | 20 | 24 | 32 | 40 |
+|---|---|---|---|---|---|---|
+| `components/icon.md` §15 | `sm` | — | `md` *(default)* | `lg` | `xl` | — |
+| engine `icon.size.*` | `2xs` | `xs` | `sm` | `md` *(default)* | `lg` | `xl` |
 
 On the overlap the **values agree exactly**. Nothing is *wrong*; the two just name one ladder
-differently, and the engine carries one extra rung on top. That agreement is what makes it dangerous
+differently, and the engine carries an extra rung on top and, since #4017, an 18px one between 16 and 20. (Until then
+the engine's 16 was `xs`; `2xs` is the same step renamed.) That agreement is what makes it dangerous
 rather than obvious: a def adopting the brief's names makes `icon.size.md` mean **24** in the token layer
 and **20** in the component API. Both halves stay valid — the token resolves, the enum typechecks, every
 gate passes — and the divergence is visible only to someone reading two files side by side. It is #708's

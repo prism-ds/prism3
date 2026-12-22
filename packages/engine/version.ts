@@ -895,9 +895,13 @@ export const CONTRACT_VERSION = '19.0.0';
  * 7.0.0 (the contract, MAJOR): the icon set's 23 deprecated names removed (#5131, owner decision of 2026-12-21). They
  *   were `aliases` on `icon` since 5.0.0; a brand input or a def that uses one now fails, naming its successor
  *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
+ * 8.0.0 (the contract, MAJOR): Icon's and Spinner's sizes follow the icon size tokens (#4017, owner decision of
+ *   2026-12-22). `2x-small` is added at 16px, and `x-small`, which was 16px, is 18px. The gate reads an added value, a
+ *   MINOR; it is raised as a MAJOR because `x-small` still resolves and draws larger. The migration is `x-small` →
+ *   `2x-small`. In Figma `spinner/x-small` is renamed `spinner/2x-small` in place. Other components' `x-small` don't move.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '7.0.0';
+export const COMPONENT_CONTRACT_VERSION = '8.0.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

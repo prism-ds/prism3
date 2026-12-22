@@ -175,7 +175,7 @@ const ICON_DEF = 'icon';
  *     comparison page's viewBox, radius 10, a 2-unit band).
  *   · `arc` — the head's length as a fraction of the circle, on the centerline, starting at twelve o'clock.
  *   · `trackOpacity` — the faint full ring's layer opacity.
- *   · `strokePx` — the band as RENDERED at each size member: the owner's table (2px at 24, 1.33 at 16,
+ *   · `strokePx` — the band as RENDERED at each size member: the owner's table (2px at 24, 1.33 at 16, 1.5 at 18,
  *     1.67 at 20, 2.67 at 32). Read from the member's frame binding through `RUNG_PX`, the icon ladder as
  *     the owner wrote it, so a size that stops scaling the band is caught at the member it breaks.
  */
@@ -185,7 +185,7 @@ const COMPOSED_GLYPH: Record<string, {
 }> = {
   'spinner.ringGlyph': {
     glyph: 'spinner', ringRadius: 10, band: 2, arc: 0.33, trackOpacity: 0.2,
-    strokePx: { 'x-small': 1.33, small: 1.67, medium: 2, large: 2.67 },
+    strokePx: { '2x-small': 1.33, 'x-small': 1.5, small: 1.67, medium: 2, large: 2.67 },
     why: 'The indeterminate spinner (#1670): a faint full ring under a round-capped head arc, one static member per size.',
   },
 };
