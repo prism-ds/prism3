@@ -156,7 +156,7 @@ export const breadcrumbSeparator: ComponentDef = {
     evolution: [
       '2026-10-16 (Q382 A): split out of BreadcrumbItem as its own part, with a slash beside the chevron.',
       '2026-10-22 (Q531 A): the slash is drawn for this project and the name stays BreadcrumbSeparator, matching BreadcrumbItem. The owner then made the slash a permanent icon in the set, which the part nests.',
-      '2026-12-22 (#4525, owner decision A): shown as `Breadcrumb.Separator`, the dotted form every other child component uses. The id is unchanged.',
+      '2026-12-22 (#4525, owner decision A): shown as `Breadcrumb.Separator`, the dotted form other child components use. The id is unchanged.',
     ],
   },
 };
