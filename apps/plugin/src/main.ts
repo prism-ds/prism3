@@ -2302,7 +2302,8 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
   const refused: { def: string; reason: string }[] = [];
   // #2909, #4809: a set's usage panel rides its update only while usage panels are added in this file.
   const panels = await panelsAddedNow();
-  const materialize = materializerFor(brandInput), sizing = sizePlanFor(brandInput);
+  const materialize = materializerFor(brandInput);
+  const sizing = sizePlanFor(brandInput); // #5556
   // #3354: the hand-back is the run's (#4476), so while a hidden window throttles it the projection stretches its pace as
   // the apply does; a plain `pacer` waited a whole minute for each 50 ms of a set's members.
   const log = (globalThis as { PRISM3_OPEN_TIMINGS?: unknown }).PRISM3_OPEN_TIMINGS;
