@@ -14863,6 +14863,17 @@ for (const { w, h } of WIDTHS) {
             `${where}: #5068 a stored brand with only caption in its link list loads, and the strip names the change with a Close (${JSON.stringify({ ...ll, line: ll.line.slice(0, 120) })})`);
           await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
           await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
+          // #5729: a brand stored with an icon name #5131 removed loads, and the strip names the move and what saves it.
+          await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'legacy-icons', overrides: undefined, icons: { map: { home: 'eye' } } });
+          await page.waitForFunction(() => /updated to load/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          const li = await page.evaluate(() => {
+            const e = document.querySelector('[data-p3="error-bar"]');
+            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
+          });
+          ok(li.shown && li.line === "This file's saved brand was updated to load in this version: Icons use their new names: 'eye' is now 'show'. Update file saves the change to the file." && li.brand.includes('legacy-icons'),
+            `${where}: #5729 a stored brand with an old icon name loads, and the strip names the move (${JSON.stringify(li)})`);
+          await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
+          await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
         }
         // #5068: the web's saved brand (`prism3:brandInput`), stored before #5069 with only title ticked, loads on reload with
         // body and caption back, the strip says so once, and the migrated brand is saved back, so the next reload loads it
@@ -14929,6 +14940,32 @@ for (const { w, h } of WIDTHS) {
           });
           ok(!!planted && wb.name === 'edited-5068' && !wb.shown && wb.leaveAsks === true,
             `${where}: #5068 a compliant brand beside an old-style baseline keeps its baseline, so its edits still count as unsaved after a reload (#3880) (${JSON.stringify({ origin: planted, ...wb })})`);
+          // #5729: the web's saved brand with an icon name #5131 removed. It loads with the note, and opening writes nothing: the
+          // bytes stay as stored, so the next reload says it again. An edit saves it under the new name, and then the note ends.
+          // Mutation: `bootSaves` left true (`entry.ts`) → `#5729 opening does not rewrite …`.
+          const oldIcons = await page.evaluate((v) => {
+            const o = JSON.parse(v); o.input.icons = { map: { home: 'eye' } };
+            const t = JSON.stringify(o); localStorage.setItem('prism3:brandInput', t); return t;
+          }, blob0);
+          const readIcons = () => page.evaluate(() => {
+            const e = document.querySelector('[data-p3="error-bar"]'); const blob = localStorage.getItem('prism3:brandInput');
+            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-p3="refused-brand"]'), blob, icons: JSON.parse(blob)?.input?.icons ?? null };
+          });
+          const opened = [];
+          for (let i = 0; i < 2; i++) {
+            await page.reload({ waitUntil: 'networkidle' });
+            await hooks.need(page, '[data-p3="frame"]');
+            opened.push(await readIcons());
+          }
+          ok(opened.every((r) => r.shown && !r.refused && r.line === "The saved brand was updated to load in this version: Icons use their new names: 'eye' is now 'show'. Your next edit saves the change in this browser."),
+            `${where}: #5729 a saved web brand with an old icon name loads, and the strip names the move and what saves it (${JSON.stringify(opened.map((r) => r.line))})`);
+          ok(opened.every((r) => r.blob === oldIcons), `${where}: #5729 opening does not rewrite the saved web brand (${JSON.stringify(opened.map((r) => r.icons))})`);
+          await page.evaluate(() => window.__prism3TestEdit('name', 'edited-5729'));
+          await page.waitForFunction(() => JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.name === 'edited-5729', null, { timeout: 5000 }).catch(() => {});
+          await page.reload({ waitUntil: 'networkidle' });
+          await hooks.need(page, '[data-p3="frame"]');
+          const after = await readIcons();
+          ok(!after.shown && JSON.stringify(after.icons) === JSON.stringify({ map: { home: 'show' } }), `${where}: #5729 the next edit saves the new icon name, and the reload after it shows no note (${JSON.stringify({ shown: after.shown, icons: after.icons })})`);
           await page.evaluate(([v, o]) => { localStorage.setItem('prism3:brandInput', v); if (o) localStorage.setItem('prism3:origin', o); else localStorage.removeItem('prism3:origin'); }, [blob0, origin0]);
           await page.reload({ waitUntil: 'networkidle' });
           await hooks.need(page, '[data-p3="frame"]');
