@@ -28612,7 +28612,11 @@ arm: {
               // default, so every arm written before it still sees the keyless components it was written against.
               ...(opts.compKeys ? { key: `CK:${name}` } : {}),
               createInstance: () => {
-                const inst = mkNode('INSTANCE'); const vec = mkNode('VECTOR'); inst.findAll = () => [vec];
+                const inst = mkNode('INSTANCE'); const vec = mkNode('VECTOR');
+                // #2456 — its text layers, found by a search and never as children, one per TEXT property `compTexts` gives
+                // the component, at this file's text metrics. Mirrors `apps/plugin/component-shim.ts`.
+                const texts = Object.keys(opts.compTexts?.[owner.type === 'PAGE' ? name : owner.name] ?? {}).map((k) => ({ name: k, type: 'TEXT', ...(opts.textMetrics ?? { fontSize: 16, lineHeight: { unit: 'PERCENT', value: 150 } }) }));
+                inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...texts].filter(pred) : [vec]);
                 Object.defineProperty(inst, 'mainComponent', { configurable: true, enumerable: false, writable: true, value: { name, type: 'COMPONENT', parent: { ...owner } } });
                 // #2343 PR 4 — the main component's own extent, which the paste executor reads for a slot under `aspectLock`:
                 // a provider logo is its artboard (a card tile 32×20), anything else the 24×24 icon artboard.
@@ -28677,7 +28681,7 @@ arm: {
                   (inst.children as Record<string, unknown>[]).push(kid);
                   return kid;
                 });
-                if (itemKids.length) inst.findAll = (pred?: (n: unknown) => boolean) => [vec, ...itemKids].filter((k) => !pred || pred(k));
+                if (itemKids.length) inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...itemKids, ...texts].filter(pred) : [vec, ...itemKids]);
                 // AN INSTANCE INHERITS ITS MAIN COMPONENT'S ROOT BINDINGS (#1388, #1290). The focus-ring
                 // main component binds width AND height to its `nominal-side` (`size.md.height`, the
                 // buildable-alone square), so a nested ring instance carries those bindings until the host
