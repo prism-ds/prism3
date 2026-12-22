@@ -1,0 +1,77 @@
+{
+  "pin": "57e072fb8667e77b8c0df0f0167d75a58dc8e0c2",
+  "n": 5,
+  "capture": "Save the final assistant message and the whole transcript, then run: orchestrate.ts capture <runs-dir> <id> --final <file> --transcript <file> [--turns <n>] [--cost <usd>]",
+  "runs": [
+    {
+      "id": "C0-1",
+      "arm": "C0",
+      "layer": "docs",
+      "task": "signin",
+      "packetSha256": "18124c4d90ed865a323dfc9e657c84ec4dfac4dd9244f3a1317d0d120b18d85c"
+    },
+    {
+      "id": "C1-1",
+      "arm": "C1",
+      "layer": "skills",
+      "task": "signin",
+      "packetSha256": "b3493077a258a6abc7a5323587deeb75032efe389aa02d5fd23fab9682279327"
+    },
+    {
+      "id": "C0-2",
+      "arm": "C0",
+      "layer": "docs",
+      "task": "signin",
+      "packetSha256": "18124c4d90ed865a323dfc9e657c84ec4dfac4dd9244f3a1317d0d120b18d85c"
+    },
+    {
+      "id": "C1-2",
+      "arm": "C1",
+      "layer": "skills",
+      "task": "signin",
+      "packetSha256": "b3493077a258a6abc7a5323587deeb75032efe389aa02d5fd23fab9682279327"
+    },
+    {
+      "id": "C0-3",
+      "arm": "C0",
+      "layer": "docs",
+      "task": "signin",
+      "packetSha256": "18124c4d90ed865a323dfc9e657c84ec4dfac4dd9244f3a1317d0d120b18d85c"
+    },
+    {
+      "id": "C1-3",
+      "arm": "C1",
+      "layer": "skills",
+      "task": "signin",
+      "packetSha256": "b3493077a258a6abc7a5323587deeb75032efe389aa02d5fd23fab9682279327"
+    },
+    {
+      "id": "C0-4",
+      "arm": "C0",
+      "layer": "docs",
+      "task": "signin",
+      "packetSha256": "18124c4d90ed865a323dfc9e657c84ec4dfac4dd9244f3a1317d0d120b18d85c"
+    },
+    {
+      "id": "C1-4",
+      "arm": "C1",
+      "layer": "skills",
+      "task": "signin",
+      "packetSha256": "b3493077a258a6abc7a5323587deeb75032efe389aa02d5fd23fab9682279327"
+    },
+    {
+      "id": "C0-5",
+      "arm": "C0",
+      "layer": "docs",
+      "task": "signin",
+      "packetSha256": "18124c4d90ed865a323dfc9e657c84ec4dfac4dd9244f3a1317d0d120b18d85c"
+    },
+    {
+      "id": "C1-5",
+      "arm": "C1",
+      "layer": "skills",
+      "task": "signin",
+      "packetSha256": "b3493077a258a6abc7a5323587deeb75032efe389aa02d5fd23fab9682279327"
+    }
+  ]
+}
