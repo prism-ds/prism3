@@ -76,6 +76,14 @@ A plain divider holds no copy. A labeled divider holds one short word, such as O
 
 - **Labels:** A labeled divider names the choice between two groups of actions with one short word, such as Or, in sentence case. To title the group below, use a heading.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | 1 words, at most 2 | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Often used with:** `accordion`, `list`, `menu`, `dialog`
