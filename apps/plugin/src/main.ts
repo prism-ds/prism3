@@ -19,7 +19,7 @@
  * `document`/`window` reference is a COMPILE error — the two-context split is enforced by types.
  */
 import { movedSetsOf, type MarkNode } from './set-moved';
-import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem } from './apply-summary';
+import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote } from './apply-summary';
 import { ENGINE_VERSION, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
@@ -39,7 +39,7 @@ import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
 import { computePrunePlan, supersededBrandModesItem, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
-import { isRefusal, rootOf, verifyReadback } from '@prism3/engine/figma';
+import { darkHasOwnType, isRefusal, rootOf, verifyReadback } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
 import { brandLayerItem, brandLayerChangeNotes } from './write-brand';
 import { brandFontGapLines } from './preload-fonts';
@@ -637,6 +637,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       weightFallbackNote(weightFallbacks),
       // #5355: a brand's font this Figma doesn't have, found before the write too. Warned, never refused.
       ...brandFontGapLines(brandFonts),
+      // #5642 (owner decision Q3 A): Figma uses Light's type in Dark.
+      darkTypeNote(darkHasOwnType(plans.theme)),
       `Palette: ${r.paletteTotal} (+${r.paletteCreated})`, `Color: ${r.colorTotal} (+${r.colorCreated})`,   // #4185 B row 3: labels (owner, 2026-11-20)
       `Layout: ${f.collections.length} collections (+${floatCreated})`,   // #4185 B row 3 (DRAFT): words, not abbreviations
       `Styles: ${s.effects.total} effects (+${s.effects.created}, ${s.effects.bound} bound) / ${s.paints.total} gradients (+${s.paints.created}, ${s.paints.bound} stops bound) / ${gs.total} grid styles (+${gs.created})`,
@@ -2981,10 +2983,10 @@ const panelsAdd = async (sink: ActionSink): Promise<void> => {
 };
 /** #4994 PR B: Docs › Style guides' selection and its add (`shell/style-guides.ts`), from the catalog the page lists
  *  (`readStyleGuideCatalog`) with the page's own record rules: `savedOf` keeps the selection by table key (`null` for
- *  every table) with the collection in view, the title box and the options as saved; a selection change keeps the queue
+ *  every table) with the collection in view and the options as saved; a selection change keeps the queue
  *  as the file holds it, and the add replaces it with the tables in view (`addedWith`, #4762 finding 2 a). A table key
  *  the catalog does not list is refused, so nothing is saved. */
-const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | null; titles?: string; add?: boolean }, sink: ActionSink): Promise<void> => {
+const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | null; add?: boolean }, sink: ActionSink): Promise<void> => {
   try {
     const cat = await readStyleGuideCatalog();
     const was = docSettingsNow();
@@ -2993,7 +2995,7 @@ const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | n
     if (unknown.length) throw new Error(`no style-guide table ${unknown.join(', ')} in this file — it lists ${cat.tables.map((t) => t.key).join(', ') || 'none'}`);
     const sel = a.tables === undefined ? selectionOf(cat, rec) : selectionOf(cat, a.tables === null ? null : { ...(rec ?? readSaved({})!), tables: a.tables });
     const view = a.view === undefined ? rec?.view ?? null : a.view;
-    const own = savedOf(cat, sel, view, a.titles ?? rec?.titles ?? '', rec?.opt ?? readSaved({})!.opt);
+    const own = savedOf(cat, sel, view, rec?.opt ?? readSaved({})!.opt);
     const queued = rec?.added ?? [];
     const added = a.add ? addedWith(cat, sel, view) : queued;
     saveDocs({ ...was, styleGuide: { ...own, added } }, a.add ? (queued.length === added.length && added.every((k) => queued.includes(k)) ? 'again' : 'new') : undefined, sink);

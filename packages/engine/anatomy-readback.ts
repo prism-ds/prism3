@@ -698,6 +698,16 @@ export const FIELDS: Record<string, FieldCheck> = {
     check: (p, n, ports, _root, plan) => (plan?.slotPreferred ? null : preferredNames([], p as readonly string[], n, ports)),
   },
 
+  // #5577 — the SLOT property's own name, where a switch shows the slot and it differs from the layer's.
+  slotProp: {
+    show: (p) => `slot ← ${String(p)}`,
+    check: (p, n) => {
+      const got = (n.componentPropertyReferences as Record<string, unknown> | null | undefined)?.slotContentId;
+      if (got === undefined || got === null) return 'no slot property referenced (slotContentId unset)';
+      return String(got).split('#')[0] === p ? null : `slot → ${String(got)}`;
+    },
+  },
+
   // ── node-visibility boolean (#1331) ────────────────────────────────────────────────────────────
   // The part is BUILT with this visibility (false = hidden by default), read back off the host: an
   // executor that dropped the write, or a shim that ignored it, reads back `true` and fails here. Only

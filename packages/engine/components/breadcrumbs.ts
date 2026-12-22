@@ -167,7 +167,7 @@ export const breadcrumbs: ComponentDef = {
         class: 'responsive-layout',
         disposition: 'unsupported',
         description:
-          'Collapsing a long trail — above maxItems (5), keep itemsBeforeCollapse (1) and itemsAfterCollapse (2) and put the middle behind one overflow button. The root and the current page always stay visible. The collapse runs only at 480px and wider; below that the parent path takes over and the collapse never runs. Collapse by count only, for now: a width-measuring collapse (ResizeObserver) arrives with the menu, because a trail collapsed to fit cannot expand in place without wrapping. When it arrives it hides middle steps one at a time, from the root side, down to the root, the overflow button, the parent and the current page; if that still does not fit, only the current page\'s label wraps.',
+          'Collapsing a long trail — above maxItems (5), keep itemsBeforeCollapse (1) and itemsAfterCollapse (2) and put the middle behind one overflow button. The root and the current page always stay visible. The collapse runs only at 480px and wider; below that the parent path takes over and the collapse never runs. Collapse by count only, for now: a width-measuring collapse (ResizeObserver) arrives with the menu, because a trail collapsed to fit cannot expand in place without wrapping. When it arrives it hides middle steps one at a time, from the root side, down to the root, the overflow button, the parent and the current page; if that still does not fit, only the current page\'s label wraps. An ancestor label wraps only when its one link is wider than the container.',
       },
       {
         class: 'responsive-layout',
@@ -179,7 +179,7 @@ export const breadcrumbs: ComponentDef = {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'Long labels — ancestor labels never truncate. If the trail still does not fit once collapsed, only the current page\'s label wraps, and the row grows taller; its full name is always visible.',
+          'Long labels — ancestor labels never truncate. If the trail still does not fit once collapsed, only the current page\'s label wraps, and the row grows taller; its full name is always visible. An ancestor label wraps only when its one link is wider than the container.',
       },
       {
         class: 'responsive-layout',

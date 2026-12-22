@@ -407,7 +407,10 @@ each projects. Content is always a swap: `figmaName` `↳ swap leading icon` / `
 `↳ ` prefix (U+21B3 + space) making Figma nest it beneath the presence toggle, while the key stays the
 idiomatic code prop (`leadingIcon`, validated against `props`). A required single icon has no presence
 toggle, so its swap takes `figmaName: 'swap icon'` — no `↳`, nothing to nest under (icon-button). The
-component's text property (`label` / `value`) projects first, at the top of the panel. All lowercase.
+component's text property (`label` / `entered text`) projects first, at the top of the panel. A text or a
+slot that a switch shows also takes the `↳ ` and sits under its switch, and a text is named `<switch> text`
+(`body`, then `↳ body text`). A text that only a variant shows takes the `↳ ` where the owner has decided it
+(Textarea's `↳ count`). All lowercase.
 
 Presence is where the split lives, and it turns on one question — does the glyph's presence move the
 container's geometry?
