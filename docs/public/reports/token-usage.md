@@ -3456,7 +3456,7 @@ Type: dimension. Bound by 4 component(s).
 
 ### `space.050`
 
-Type: dimension. Bound by 21 component(s).
+Type: dimension. Bound by 22 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3482,6 +3482,7 @@ Type: dimension. Bound by 21 component(s).
 | pagination-item | `gap` | container | every member (87 of 87) |
 | radio-row | `description-gap` | textStack | every member (6 of 6) |
 | segmented-control-segment | `inset` | container | every member (30 of 30) |
+| sign-in-button | `size.small.google.padding-y` | container | provider: google · size: small · style: dark, light, neutral (12 of 96) |
 | skeleton | `bar-inset` | firstLine | shape: text (2 of 4) |
 |  |  | lastLine | shape: text (2 of 4) |
 |  |  | middleLine | shape: text (2 of 4) |
@@ -3512,7 +3513,7 @@ Type: dimension. Bound by 23 component(s).
 | search-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | segmented-control-segment | `size.small.gap` | content | size: small (10 of 30) |
 | select | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
-| sign-in-button | `size.small.apple.padding-y`, `size.small.facebook.padding-y`, `size.small.google.padding-y` | container | size: small (32 of 96) |
+| sign-in-button | `size.small.apple.padding-y`, `size.small.facebook.padding-y` | container | provider: apple, facebook · size: small · style: black, blue, outline, white (20 of 96) |
 | step-item | `size.small.gap` | container | size: small (8 of 16) |
 | steps | `size.small.gap` | items | size: small (2 of 4) |
 | switch-row | `size.small.pad-y` | row | size: small (2 of 4) |
@@ -4621,9 +4622,9 @@ Declared, not drawn: `color.disabled.text`
 
 ### sign-in-button
 
-19 token(s); 96 design-file member(s).
+20 token(s); 96 design-file member(s).
 
-`border-width.hairline`, `color.border.transparent`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `icon.size.xs`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.075`, `space.100`, `space.150`, `space.200`, `space.300`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
+`border-width.hairline`, `color.border.transparent`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `icon.size.xs`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.300`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
 
 Drawn, not declared: `color.border.transparent`
 

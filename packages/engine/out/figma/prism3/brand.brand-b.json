@@ -8610,7 +8610,10 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/display",
       "value": "Instrument Serif",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/instrument-serif"
+      },
       "hiddenFromPublishing": true
     },
     {
@@ -8619,7 +8622,10 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/title",
       "value": "Instrument Serif",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/instrument-serif"
+      },
       "hiddenFromPublishing": true
     },
     {
@@ -8628,7 +8634,10 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/body",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true
     },
     {
@@ -8637,7 +8646,10 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/label",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true
     },
     {
@@ -8646,7 +8658,10 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/caption",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true
     },
     {
@@ -8655,7 +8670,10 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/eyebrow",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true
     },
     {
@@ -8664,7 +8682,10 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/code",
       "value": "JetBrains Mono",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/jetbrains-mono"
+      },
       "hiddenFromPublishing": true
     },
     {

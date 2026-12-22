@@ -63,7 +63,7 @@ import { rerecordSpecPanels } from './spec-panel';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { RETAINED_KEY, REACTIONS, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
+import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { fillNestText, type NestNode, type NestTextOutcome } from './nest-text-carry';
@@ -543,7 +543,11 @@ export const heldOf = (p: SetPreview, members: ReadonlyMap<string, unknown>, cho
     const node = nodeAt(plans.get(at)?.root, path);
     const own = node?.paints ? JSON.stringify(node.paints) : null;
     const mine = onPart.filter((c) => c.sample.includes(h.member) || (c.field === 'paints' && own !== null && c.to === own));
-    for (const c of mine.length ? mine : onPart) for (const w of changeWords(c)) changes.add(w);
+    // A side that fills its container has no sizing mode in Figma's panel, so where the node's changes fill a side, its
+    // sizing mode is said as that fill, once, and the count is the panel's. Never dropped: the fill may be sampled elsewhere.
+    const root = plans.get(at)?.root;
+    const shown = (c: (typeof onPart)[number]) => (SIZING_MODES.includes(c.field) ? onPart.find((f) => FILLS.some((k) => k === f.field && node?.[k] !== undefined) && sideWord(f, root) === sideWord(c, root)) : undefined) ?? c;
+    for (const c of mine.length ? mine : onPart) for (const w of changeWords(shown(c), root)) changes.add(w);
     if (!onPart.length) changes.add(path === '.' ? 'the member' : path);
   }
   return names.size ? { members: [...names], changes: [...changes] } : null;
@@ -555,28 +559,84 @@ const nodeAt = (n: AnatomyPlan['root'] | undefined, path: string): AnatomyPlan['
   for (const seg of path.split('/')) at = at?.children?.find((c) => c.name === seg);
   return at;
 };
+/** #5685: a host value in the words Figma's panel uses. DRAFT wording for the owner. */
+const HOST_WORD: Record<string, string> = {
+  AUTO: 'hug contents', FIXED: 'fixed', MIN: 'start', CENTER: 'center', MAX: 'end', SPACE_BETWEEN: 'space between', BASELINE: 'baseline',
+  HORIZONTAL: 'horizontal', VERTICAL: 'vertical', WRAP: 'on', NO_WRAP: 'off', HEIGHT: 'auto height', WIDTH_AND_HEIGHT: 'auto width', NONE: 'none', true: 'on', false: 'off',
+};
+/** The dry run's value as said: its quotes and its own leading key (`minWidth 120`) dropped, a host word in ours. */
+const said = (to: string): string => { const v = to.replace(/^"([\s\S]*)"$/, '$1').replace(/^[a-z]+[A-Z]\w* (\W )?|^(width|height|opacity) /, ''); return HOST_WORD[v] ?? v; };
+/** A linked property reads `<field> <arrow> <property>`: the property. The arrow is not typed here, since the panel's font lacks it. */
+const linked = (to: string): string => to.replace(/^\w+ \S /, '');
+const instanceOf = (to: string): string => to.replace(/^an instance of /, '').replace(/ \(the component of that name.*$/, '');
+const parsed = (to: string): unknown => { try { return JSON.parse(to); } catch { return to; } };
+const list = (v: unknown): string => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : [v]).join(', ');
+/** Which side of a node an axis is, by its own direction: a row's main axis is its width. `size` where no plan says. */
+const sideOf = (n: AnatomyPlan['root'] | undefined, main: boolean): string => (n?.layoutMode ? ((n.layoutMode === 'HORIZONTAL') === main ? 'width' : 'height') : 'size');
+const alignOf = (n: AnatomyPlan['root'] | undefined, main: boolean): string => ({ width: 'horizontal alignment', height: 'vertical alignment' })[sideOf(n, main)] ?? 'alignment';
+type PlainWord = [string | ((n: AnatomyPlan['root'] | undefined, parent: AnatomyPlan['root'] | undefined) => string), ((to: string) => string)?];
+const ABSOLUTE: PlainWord = ['position', () => 'absolute'];
+/** #5685: THE PLAIN WORD FOR EVERY OTHER FIELD A CHANGE CAN NAME (the readback's `FIELDS`, and the dry run's own), each
+ *  with its value in words. `kept report/plain fields` holds the list to every field the plans carry. DRAFT wording. */
+const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
+  type: ['layer type', (to) => said(to).toLowerCase().replace(/_/g, ' ')], children: ['layer'], stamp: ['Prism3 version', () => 'current'],
+  layoutMode: ['direction'], layoutWrap: ['wrap'],
+  primaryAxisSizingMode: [(n) => sideOf(n, true)], counterAxisSizingMode: [(n) => sideOf(n, false)],
+  primaryAxisAlignItems: [(n) => alignOf(n, true)], counterAxisAlignItems: [(n) => alignOf(n, false)],
+  layoutGrow: [(_, p) => sideOf(p, true), () => 'fill container'], layoutAlign: [(_, p) => sideOf(p, false), () => 'fill container'],
+  instanceSizing: ['size', () => 'fixed'], layoutPositioning: ['position', () => 'in auto layout'],
+  pin: ['position', (to) => to.replace(/^ABSOLUTE, constraints (MIN|MAX), (.*) from that edge$/, (_, e, px) => `absolute, ${px} from the ${HOST_WORD[e]}`)],
+  absoluteInset: ABSOLUTE, absoluteCenter: ABSOLUTE, absoluteScale: ABSOLUTE, cornerInset: ABSOLUTE, footPin: ABSOLUTE, atNextStart: ABSOLUTE,
+  minWidth: ['min width'], maxWidth: ['max width'], placementWidth: ['width'], placementHeight: ['height'],
+  minLines: ['min height', (to) => to.replace('minHeight = ', '')], paddingPx: ['padding', (to) => list(parsed(to))],
+  aspectRatio: ['aspect ratio', (to) => String(Math.round(Number(said(to)) * 100) / 100)], aspectLock: ['aspect ratio'],
+  glyphPx: ['icon size'], glyphInset: ['icon size', (to) => to.replace(/ of the parent's box.*$/, ' of its frame')], glyphSvg: ['icon drawing', () => "Prism3's"], glyph: ['icon drawing'],
+  firstLine: ['icon alignment', () => 'centered on the first line'],
+  clipsContent: ['clip content'], overflowDirection: ['scrolling'], strokeInLayout: ['border', () => 'inside, included in layout'], clearStroke: ['border', () => 'transparent'],
+  zeroOpacity: ['opacity'], visible: ['visibility', (to) => (to.endsWith('true') ? 'shown' : 'hidden')],
+  characters: ['text', (to) => to], textStyle: ['text style'], effectStyle: ['effect style'], textAutoResize: ['text resizing'],
+  literalFont: ['font', (to) => { const f = parsed(to) as { family?: string; style?: string; size?: number }; return `${f.family} ${f.style} ${f.size}`; }],
+  literalTint: ['color'], gradientFill: ['gradient fill', (to) => list(((parsed(to) as { stops?: { variable?: string }[] }).stops ?? []).map((x) => x.variable))],
+  propertyRef: ['linked property', linked], visibleProp: ['visibility property', linked], slotProp: ['slot property', linked],
+  swapTarget: ['component', instanceOf], nestTarget: ['component', instanceOf], nestVariant: ['variant'],
+  nestExpose: ['exposed properties', (to) => to.replace(/^.*\[(.*)\]\)$/, '$1')], nestOverrides: ['nested properties'],
+  nestTexts: ['nested text', (to) => list(parsed(to.replace(/^[^{]*/, '')))],
+  slotPreferred: ['preferred components', (to) => list(parsed(to))], slotPreferredWhenBuilt: ['preferred components', (to) => list(parsed(to.replace(/^[^[]*(\[.*\]).*$/, '$1')))],
+  slotSettings: ['slot limits', (to) => { const v = parsed(to) as { minChildren?: number; maxChildren?: number; allowPreferredValuesOnly?: boolean; displayEmptyByDefault?: boolean };
+    return [v.minChildren !== undefined ? `at least ${v.minChildren}` : '', v.maxChildren !== undefined ? `at most ${v.maxChildren}` : '', v.allowPreferredValuesOnly ? 'preferred components only' : '', v.displayEmptyByDefault ? 'shown when empty' : ''].filter(Boolean).join(', '); }],
+  fills: ['fill'], strokes: ['border'], fill: ['fill'], [REACTIONS]: [REACTIONS],
+  [MOVES]: [MOVES, (to) => (to === '.' ? 'the member' : to)],
+};
+
+const SIZING_MODES: readonly string[] = ['primaryAxisSizingMode', 'counterAxisSizingMode'];
+const FILLS = ['layoutGrow', 'layoutAlign'] as const;
+/** The side a sizing change is on, as `changeWords` says it. */
+const sideWord = (c: SetPreview['changes'][number], root?: AnatomyPlan['root']): string => changeWords(c, root)[0].split(' → ')[0];
 /** #3421 (DRAFT wording, Q3421.2): one dry-run change, in the designer's words: `border → <variable>` on the member,
- *  `<part>: fill → <variable>` on a part. A paint change names each paint the plan binds; any other change its field. */
+ *  `<part>: fill → <variable>` on a part. A paint change names each paint the plan binds; any other change its field in
+ *  its plain word (#5685), and a field with no word yet the layer alone, never its key (owner Q826 A). */
 const PAINT_WORD: Record<string, string> = { fills: 'fill', strokes: 'border' };
-const changeWords = (c: SetPreview['changes'][number]): string[] => {
+const changeWords = (c: SetPreview['changes'][number], root?: AnatomyPlan['root']): string[] => {
   const at = c.part === '.' ? '' : `${c.part}: `;
-  if (c.field === 'paints') {
-    try {
-      const to = JSON.parse(c.to) as Record<string, unknown>;
-      const words = Object.entries(to).map(([k, v]) => `${at}${PAINT_WORD[k] ?? k} → ${typeof v === 'string' ? v : JSON.stringify(v)}`);
-      if (words.length) return words;
-    } catch { /* not the dry run's JSON: named by its field below */ }
+  const layer = c.part === '.' ? 'the member' : c.part;
+  if (c.field === 'paints' || c.field === 'literalPaints') {
+    const to = parsed(c.to);
+    const words = to && typeof to === 'object' ? Object.entries(to).map(([k, v]) => (PAINT_WORD[k] ? `${at}${PAINT_WORD[k]} → ${list(v)}` : layer)) : [];
+    return words.length ? [...new Set(words)] : [layer];
   }
   // A field binding (`bound`) reads `width→<var>, height→<var>, …`: each field in its plain word, each word once.
   if (c.field === 'bound') {
     const words = new Map<string, string>();
     for (const pair of c.to.split(', ')) {
       const [f, v] = pair.split('→');
-      if (f && v !== undefined) { const w = KEPT_FIELD_WORD[f] ?? f; if (!words.has(w)) words.set(w, v); }
+      if (f && v !== undefined) { const w = KEPT_FIELD_WORD[f]; if (!words.has(w ?? '')) words.set(w ?? '', v); }
     }
-    if (words.size) return [...words].map(([w, v]) => `${at}${w} → ${v}`);
+    return words.size ? [...words].map(([w, v]) => (w ? `${at}${w} → ${v}` : layer)) : [layer];
   }
-  return [`${at}${c.field} → ${c.to}`];
+  const plain = PLAIN_FIELD_WORD[c.field];
+  if (!plain) return [layer];
+  const word = typeof plain[0] === 'string' ? plain[0] : plain[0](nodeAt(root, c.part), nodeAt(root, c.part.includes('/') ? c.part.slice(0, c.part.lastIndexOf('/')) : '.'));
+  return [`${at}${word} → ${(plain[1] ?? said)(c.to)}`];
 };
 
 /** The members `plan` left for the current stamp alone (#2379). Each is checked against its record first, and again
