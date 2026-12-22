@@ -27,7 +27,7 @@ import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './design-md';
 import { readFailure, writeFailure } from './fs-errors';
 import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
-import { applyIconMap, iconCoverage, mappedIcon } from './icon-map';
+import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIcons } from './icon-map';
 import { componentDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
 import { iconArtDuplicates } from './icon-art';
@@ -52088,6 +52088,54 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     try { brandTheme({ ...exampleBrands()['aurora'], icons: { map: { [from]: 'plus' } } } as unknown as BrandInput); } catch (e) { msg = (e as Error).message; }
     ok(!(ICON_NAMES as readonly string[]).includes(from) && !(from in ICON_PATHS) && msg.includes(`icons.map.${from}: `) && msg.includes(`use '${to}'`),
       `#5131 '${from}' draws nothing and a brand map that uses it is refused, naming '${to}' (got ${JSON.stringify(msg)})`);
+  }
+  // #5729 — A SAVED BLOCK'S OLD NAMES MOVE TO THEIR SUCCESSORS (`migrateIconNames`, called on a stored brand at load only).
+  // Every name from the typed table above, in each of the three places a block names an icon. EXPECTED blocks are typed.
+  // Mutations that fail here by name: the value rewrite dropped (`now(to)` → `to`) → `… as a map value`; the old names read
+  // before the current ones → `#5729 conflict …`; the table walked backwards → `#5729 two old names …`.
+  {
+    const A = { path: 'M4 4h16v16H4z' }, B = { path: 'M6 6h12v12H6z' };
+    const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+    const takes = (icons: unknown): string => { try { brandTheme({ ...exampleBrands()['aurora'], icons } as unknown as BrandInput); return ''; } catch (e) { return (e as Error).message; } };
+    for (const [from, to] of Object.entries(REMOVED)) {
+      const said = [{ from, to }];
+      const cases: [string, BrandIcons, BrandIcons][] = [
+        ['a map key', { map: { [from]: 'mine' }, glyphs: { mine: A } }, { map: { [to]: 'mine' }, glyphs: { mine: A } }],
+        ['a map value', { map: { home: from } }, { map: { home: to } }],
+        ['a glyphs key', { glyphs: { [from]: A } }, { glyphs: { [to]: A } }],
+      ];
+      for (const [where, stored, want] of cases) {
+        const bytes = JSON.stringify(stored), m = migrateIconNames(stored);
+        ok(takes(stored).includes(`'${from}'`) && same(m.icons, want) && same(m.renamed, said) && m.dropped.length === 0 && takes(m.icons) === '' && JSON.stringify(stored) === bytes,
+          `#5729 '${from}' as ${where} is refused as new input, and a saved one becomes '${to}' and builds (got ${JSON.stringify(m)}, ${JSON.stringify(takes(m.icons))})`);
+      }
+    }
+    const current: BrandIcons = { map: { show: 'mine' }, glyphs: { mine: A } };
+    ok(migrateIconNames(current).icons === current && migrateIconNames(undefined).icons === undefined, '#5729 a block with no old name, or no block, comes back as given');
+    const wrong = { map: { eye: 'mine', nonsense: 'plus' }, glyphs: { mine: A } };
+    ok(takes(migrateIconNames(wrong).icons).includes("'nonsense' is not a Prism3 icon"), '#5729 an entry wrong for another reason is still refused after the move');
+    // The new name's own setting stands, in either form, and the old one is named as dropped.
+    const kept = [{ from: 'eye', to: 'show', kept: 'show' }];
+    const both: [string, BrandIcons, BrandIcons][] = [
+      ['map beside map', { map: { eye: 'a', show: 'b' }, glyphs: { a: A, b: B } }, { map: { show: 'b' }, glyphs: { a: A, b: B } }],
+      ['art beside art', { glyphs: { eye: A, show: B } }, { glyphs: { show: B } }],
+      ['old map beside new art', { map: { eye: 'a' }, glyphs: { a: A, show: B } }, { glyphs: { a: A, show: B } }],
+      ['old art beside new map', { map: { show: 'b' }, glyphs: { eye: A, b: B } }, { map: { show: 'b' }, glyphs: { b: B } }],
+    ];
+    for (const [what, stored, want] of both) {
+      const m = migrateIconNames(stored);
+      ok(same(m.icons, want) && same(m.dropped, kept) && takes(m.icons) === '', `#5729 conflict, ${what}: what was set for 'show' stands and eye's is named as dropped (got ${JSON.stringify(m)})`);
+    }
+    ok(migrateIconNames({ map: { eye: 'a', show: 'a' }, glyphs: { a: A } }).dropped.length === 0, '#5729 an old and a new name set to the same thing drop nothing');
+    const two = migrateIconNames({ map: { 'eye-filled': 'b', eye: 'a' }, glyphs: { a: A, b: B } });
+    ok(two.icons?.map?.show === 'a' && same(two.dropped, [{ from: 'eye-filled', to: 'show', kept: 'eye' }]) && takes(two.icons) === '',
+      `#5729 two old names with one successor: eye, which show replaced, stands over the retired eye-filled, whatever the stored order (got ${JSON.stringify(two)})`);
+    // The brand's own art under an old name, and a value that would then name a mapped icon.
+    const ownArt = migrateIconNames({ map: { show: 'eye', search: 'eye' }, glyphs: { eye: A } });
+    ok(same(ownArt.icons, { map: { search: 'show' }, glyphs: { show: A } }) && ownArt.dropped.length === 0 && takes(ownArt.icons) === '',
+      `#5729 an icon mapped to its own art under the old name keeps that art under the new one (got ${JSON.stringify(ownArt)})`);
+    const chain = migrateIconNames({ map: { search: 'eye-filled', eye: 'a' }, glyphs: { a: A } });
+    ok(same(chain.icons?.map, { search: 'a', show: 'a' }) && takes(chain.icons) === '', `#5729 a value that now names a mapped icon follows it (got ${JSON.stringify(chain)})`);
   }
   ok(iconSuccessor('status-warning') === undefined && iconSuccessor('constructor') === undefined, '#5131 a current name, or no icon name at all, has no successor');
   // A DEF THAT USES A REMOVED NAME FAILS ITS PROJECTION, naming the successor, in each of the three fields that name one.
