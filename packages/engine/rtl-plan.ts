@@ -1,11 +1,24 @@
-/** Prism3 engine — a component's right-to-left Figma plan, made from its left-to-right one (#5510 step 2).
+/** Prism3 engine — a brand's right-to-left component sets, made from its left-to-right plans (#5510 steps 2 and 5).
  *
- *  PURE — no `node:*`, no I/O. INTERNAL: no entry (`index*.ts`) exports it and no executor reads it yet, so it adds
- *  nothing to a bundle. What will use it is a later step of #5510.
+ *  PURE — no `node:*`, no I/O. `rtlSets` is the entry: it takes the components a brand lists (`rtlComponents`,
+ *  `rtl-components.ts`) and that brand's own definitions, and gives the sets to build. NO SURFACE BUILDS THEM YET: the
+ *  executors and the plugin are later steps of #5510.
  *
- *  THE CONTRACT DRIVES IT. What moves is what each part's `mirror` field says (`component-schema.ts`) and nothing else:
- *  a row that states nothing is left as drawn, never guessed at. The parts whose silence leaves a member wrong are listed
- *  by name in `test.ts` (`RTL_UNSTATED`).
+ *  THE SETS LIVE IN THE CORE LIBRARY, beside the ones they come from (owner, 2026-12-21). They are not in the component
+ *  registry, because in code one component serves both directions. So each takes a name of its own:
+ *
+ *    - `rtl/<component>`   a component a brand can list, whether it listed it or another listed one nests it.
+ *    - `_rtl/<component>`  a part they need, which Figma leaves out of a published library: Field label, Field message,
+ *                          and an icon that has to be drawn mirrored (Textarea's resize grip).
+ *
+ *  Four steps per set: project the brand's own definition, cut the states and the footer, mirror, then rename and point
+ *  each nested instance at the right-to-left set of what it holds. Whatever has none (Checkbox control, the other
+ *  icons) keeps its name. Everything is read off the left-to-right plan, so a change to a size or an icon there arrives
+ *  here by itself.
+ *
+ *  THE CONTRACT DRIVES THE MIRROR. What moves is what each part's `mirror` field says (`component-schema.ts`) and nothing
+ *  else: a row that states nothing is left as drawn, never guessed at. `unstatedParts` finds the parts whose silence
+ *  leaves a member wrong, and `rtlSets` refuses a component that has one. `test.ts` lists the rest (`RTL_UNSTATED`).
  *
  *    - `reverses`   the box's in-flow children swap order (a row), its start and end alignment swap (a row's main axis, a
  *                   column's cross axis), its left and right padding, corners and stroke weights swap, and a child it
@@ -13,19 +26,15 @@
  *    - `mirrors`    a glyph drawn in the component is drawn mirrored.
  *    - `per-glyph`  the same, when the glyph is in `RTL_MIRRORED_GLYPHS`.
  *    - `never`, or absent: as drawn.
- *
- *  A NESTED INSTANCE IS NOT TOUCHED, whatever its `mirror`: it keeps its left-to-right name, and a glyph is redrawn
- *  under its own. The right-to-left sets live in the core library under an `rtl/` prefix (#5510, owner decision
- *  2026-12-21), so pointing a nested instance at its `rtl/` set, and finding the mirrored icons names of their own, is
- *  a later step's job. This one reads and writes part names only.
  */
 import type { AnatomyPlan, FigmaNodePlan } from './anatomy-figma';
-import { figmaAnatomySet } from './anatomy-figma';
-import type { ComponentDef } from './component-schema';
+import { ICON_DEF_ID, figmaAnatomySet, iconComponentName, standaloneComponentName } from './anatomy-figma';
+import type { ComponentDef, PartDef } from './component-schema';
 import { RTL_MIRRORED_GLYPHS } from './icon-set';
+import { RTL_CHOICES } from './rtl-components';
 
 /** What a right-to-left node says that a left-to-right plan has no field for. NO EXECUTOR READS THESE YET: both place a
- *  `cornerInset` child at the right and an `atNextStart` child at its sibling's left, always. */
+ *  `cornerInset` child at the right and an `atNextStart` child at its sibling's left, and align text left, always. */
 export type RtlFields = {
   /** With `cornerInset`: the child sits in the bottom LEFT corner. */
   cornerEdge?: 'MIN';
@@ -33,13 +42,15 @@ export type RtlFields = {
   nextEdge?: 'MAX';
   /** The row was `SPACE_BETWEEN` with one child, which Figma packs at the left. It is `MAX` here; mirroring back restores it. */
   loneSpaceBetween?: true;
+  /** On every text node of a right-to-left set. It shows where text is wider than its words, or wraps. */
+  textAlignHorizontal?: 'RIGHT';
 };
 export type RtlNodePlan = Omit<FigmaNodePlan, 'children'> & RtlFields & { children: RtlNodePlan[] };
 export type RtlPlan = Omit<AnatomyPlan, 'root'> & { root: RtlNodePlan };
 
-/** The states a right-to-left set is built at (#5510): direction does not change how the others look. `rtlAnatomySets`
- *  has the one exception. */
-export const RTL_STATES: readonly string[] = ['rest', 'disabled'];
+/** The states a right-to-left set is built at (#5510): direction does not change how the others look, and a page with
+ *  Arabic values in its fields needs `filled`. A set that has no state axis, or lacks one of these, has what it has. */
+export const RTL_STATES: readonly string[] = ['rest', 'filled', 'disabled'];
 
 const PATH_ARITY: Readonly<Record<string, number>> = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 };
 
@@ -105,6 +116,13 @@ const reverseFlow = (children: RtlNodePlan[]): RtlNodePlan[] => {
   return slots.flatMap((s) => (s.flow ? flow.pop()! : s).nodes);
 };
 
+const mirrorSvg = (svg: string, width: number): string => svg.replace(/( d=")([^"]*)"/g, (_, open: string, d: string) => `${open}${mirrorPath(d, width)}"`);
+
+/** Whether `part` draws `glyph` mirrored. `mirrors` holds whatever glyph the part names, so an icon a brand puts in its
+ *  place mirrors too. */
+const flips = (part: PartDef | undefined, glyph: string): boolean =>
+  part?.mirror === 'mirrors' || (part?.mirror === 'per-glyph' && RTL_MIRRORED_GLYPHS.has(glyph));
+
 /**
  * One member's plan mirrored, by `def`'s `mirror` fields. `def` is the def the plan was projected from, brand settings
  * applied. Mirroring a mirrored plan gives the original back.
@@ -115,9 +133,7 @@ export const mirrorPlan = (def: ComponentDef, plan: RtlPlan): RtlPlan => {
     const out: RtlNodePlan = { ...n, children: n.children.map(mirrored) };
     if (n.type === 'GLYPH' && n.glyphSvg && n.glyphViewBox) {
       const glyph = (part?.glyph ?? '').replace(/\{([^}]+)\}/g, (_, axis: string) => plan.coord[axis] ?? '');
-      const [width] = n.glyphViewBox;
-      if (part?.mirror === 'mirrors' || (part?.mirror === 'per-glyph' && RTL_MIRRORED_GLYPHS.has(glyph)))
-        out.glyphSvg = n.glyphSvg.replace(/( d=")([^"]*)"/g, (_, open: string, d: string) => `${open}${mirrorPath(d, width)}"`);
+      if (flips(part, glyph)) out.glyphSvg = mirrorSvg(n.glyphSvg, n.glyphViewBox[0]);
     }
     if (part?.mirror !== 'reverses') return out;
 
@@ -142,26 +158,108 @@ export const mirrorPlan = (def: ComponentDef, plan: RtlPlan): RtlPlan => {
   return { ...plan, root: mirrored(plan.root) };
 };
 
+const ICON = `${ICON_DEF_ID}/`;
+/** The icon a nested instance draws, by its glyph name, or `undefined` when it nests something else. */
+const iconOf = (n: RtlNodePlan): string | undefined => (n.nestTarget?.startsWith(ICON) ? n.nestTarget.slice(ICON.length) : undefined);
+
 /**
- * The right-to-left sets of `defs`, by def id: each def's members at `RTL_STATES`, or every member where it has no state
- * axis, mirrored. ONE EXCEPTION TO THE CUT: a state another def in the list nests is kept on the set it nests, because
- * the instance has no right-to-left member to be made from otherwise
- * (Slider's value inputs are Text fields at `filled`). The whole state is kept, so the grid stays full.
+ * The parts of `def` that hold something at a start or an end and state no `mirror`, over `plans` (its left-to-right
+ * members): a mirrored member would leave each as drawn, and so be wrong.
  */
-export const rtlAnatomySets = (defs: readonly ComponentDef[]): Map<string, RtlPlan[]> => {
-  const sets = new Map(defs.map((def) => [def.id, { def, plans: figmaAnatomySet(def), states: new Set(RTL_STATES) }]));
-  const kept = (s: { plans: AnatomyPlan[]; states: Set<string> }): AnatomyPlan[] => s.plans.filter((p) => p.coord.state === undefined || s.states.has(p.coord.state));
-  let grew = true;
-  const keep = (id: string | undefined, state: string | undefined): void => {
-    const states = id === undefined ? undefined : sets.get(id)?.states;
-    if (states && state !== undefined && !states.has(state)) { states.add(state); grew = true; }
+export const unstatedParts = (def: ComponentDef, plans: readonly RtlPlan[]): string[] => {
+  const out = new Set<string>();
+  const walk = (n: RtlNodePlan): void => {
+    n.children.forEach(walk);
+    if (def.anatomy?.parts[n.name]?.mirror !== undefined) return;
+    const flow = n.children.filter((c) => !outOfFlow(c) && !c.atNextStart);
+    // A left stroke as wide as its box fills it (Step item's vertical line), so it has no side.
+    const uneven = [n.bound, n.paddingPx ?? {}].some((r: Record<string, unknown>) =>
+      Object.keys(r).some((k) => k.includes('Left') && r[k] !== r[k.replace('Left', 'Right')] && !(k === 'strokeLeftWeight' && r[k] === r.width)));
+    const row = n.layoutMode === 'HORIZONTAL' && (flow.length > 1
+      || (flow.length === 1 && n.primaryAxisAlignItems !== 'CENTER' && n.primaryAxisSizingMode === 'FIXED' && !flow[0]!.layoutGrow));
+    const column = n.layoutMode === 'VERTICAL' && n.counterAxisAlignItems !== 'CENTER' && flow.some((c) => c.layoutAlign !== 'STRETCH')
+      && (n.counterAxisSizingMode === 'FIXED' || flow.length > 1);
+    const icon = iconOf(n);
+    if (uneven || row || column || (icon !== undefined && (RTL_MIRRORED_GLYPHS.has(icon) || n.cornerInset))) out.add(n.name);
   };
-  const nests = (n: FigmaNodePlan): void => {
-    keep(n.nestTarget, n.nestVariant?.state);
-    keep(n.nestPrefer, n.nestVariant?.state);
-    for (const i of n.nestItemPrefer ?? []) keep(i.prefer, i.variant.state);
-    n.children.forEach(nests);
+  plans.forEach((p) => walk(p.root));
+  return [...out];
+};
+
+/** One right-to-left set to build. */
+export type RtlSet = {
+  /** The Figma name: `rtl/text-field`, `_rtl/field-label`, `_rtl/icon/resize-grip`. */
+  name: string;
+  /** The component it is made from, whose page it sits on. */
+  source: string;
+  /** The left-to-right Figma name it mirrors: `source`, or `icon/<glyph>`. */
+  mirrors: string;
+  /** A part, kept out of the published library by its `_`. */
+  hidden: boolean;
+  /** Its members, each under the set's own `component`. An icon's is one standalone component, as the icon set's are. */
+  plans: RtlPlan[];
+};
+
+/** The components a brand may list, by id. A list, so an inherited key (`constructor`) finds nothing. */
+const LISTED: readonly string[] = Object.keys(RTL_CHOICES);
+/** The parts a listed component nests that are built whole, hidden, and never listed themselves. */
+const RTL_PARTS: readonly string[] = ['field-label', 'field-message'];
+
+/**
+ * The right-to-left sets for the components in `ids`, with everything they need, nested sets before the sets that hold
+ * them. `defs` is the catalog with the brand's settings applied, and `opts` is what its left-to-right sets are projected
+ * with. No `ids`, no sets. THROWS on a component that cannot be listed, or whose `mirror` data is incomplete, by name.
+ */
+export const rtlSets = (ids: readonly string[] | undefined, defs: readonly ComponentDef[], opts: { swapTarget?: string } = {}): RtlSet[] => {
+  const sets = new Map<string, RtlSet>();
+  const defOf = (id: string): ComponentDef => {
+    const def = defs.find((d) => d.id === id);
+    if (!def) throw new Error(`rtlSets: '${id}' is not a component`);
+    return def;
   };
-  while (grew) { grew = false; for (const s of sets.values()) for (const p of kept(s)) nests(p.root); }
-  return new Map([...sets].map(([id, s]) => [id, kept(s).map((p) => mirrorPlan(s.def, p))]));
+  /** `icon/<glyph>` drawn mirrored, whichever glyph it is: the part that nests it said so. */
+  const icon = (glyph: string): string => {
+    const mirrors = iconComponentName(glyph);
+    if (!sets.has(mirrors)) {
+      const component = `_rtl/${ICON_DEF_ID}`;
+      const plan = figmaAnatomySet(defOf(ICON_DEF_ID), opts).find((p) => p.coord.name === glyph);
+      if (!plan) throw new Error(`rtlSets: '${mirrors}' is not in the icon set`);
+      const flip = (n: RtlNodePlan): RtlNodePlan => ({ ...n, ...(n.glyphSvg && n.glyphViewBox ? { glyphSvg: mirrorSvg(n.glyphSvg, n.glyphViewBox[0]) } : {}), children: n.children.map(flip) });
+      sets.set(mirrors, { name: standaloneComponentName(component, glyph), source: ICON_DEF_ID, mirrors, hidden: true, plans: [{ ...plan, component, root: flip(plan.root) }] });
+    }
+    return sets.get(mirrors)!.name;
+  };
+  /** The name to use for a nested component: its right-to-left set's, made on the way if it can have one, or its own. */
+  const nameOf = (id: string): string => (LISTED.includes(id) || RTL_PARTS.includes(id) ? add(id) : id);
+  const add = (id: string): string => {
+    const hidden = RTL_PARTS.includes(id), name = `${hidden ? '_rtl' : 'rtl'}/${id}`;
+    if (sets.has(id)) return name;
+    const def = defOf(id), parts = def.anatomy?.parts ?? {};
+    const cut = Object.entries(RTL_CHOICES[id]?.cut ?? {});
+    const plans: RtlPlan[] = figmaAnatomySet(def, opts).filter((p) => hidden
+      || ((p.coord.state === undefined || RTL_STATES.includes(p.coord.state)) && cut.every(([axis, values]) => values.includes(p.coord[axis]!))));
+    const unstated = unstatedParts(def, plans);
+    if (unstated.length) throw new Error(`rtlSets: '${id}' can't be built right to left yet; its ${unstated.join(', ')} ${unstated.length > 1 ? "don't" : "doesn't"} say how to mirror`);
+    const point = (n: RtlNodePlan): RtlNodePlan => {
+      const out: RtlNodePlan = { ...n, children: n.children.map(point) };
+      const glyph = iconOf(n);
+      if (n.type === 'TEXT') out.textAlignHorizontal = 'RIGHT';
+      if (glyph !== undefined) { if (flips(parts[n.name], glyph)) out.nestTarget = icon(glyph); }
+      else if (n.nestTarget) out.nestTarget = nameOf(n.nestTarget);
+      if (n.nestPrefer) out.nestPrefer = nameOf(n.nestPrefer);
+      if (n.nestItemPrefer) out.nestItemPrefer = n.nestItemPrefer.map((i) => ({ ...i, prefer: nameOf(i.prefer) }));
+      if (n.slotPreferred) out.slotPreferred = n.slotPreferred.map(nameOf);
+      if (n.slotPreferredWhenBuilt) out.slotPreferredWhenBuilt = n.slotPreferredWhenBuilt.map(nameOf);
+      return out;
+    };
+    const built = plans.map((p) => { const m = mirrorPlan(def, p); return { ...m, component: name, root: point(m.root) }; });
+    // Set here, after `point` has made what these plans nest, so the map's order is a build order.
+    sets.set(id, { name, source: id, mirrors: id, hidden, plans: built });
+    return name;
+  };
+  for (const id of ids ?? []) {
+    if (!LISTED.includes(id)) throw new Error(`rtlSets: '${id}' has no right-to-left version`);
+    add(id);
+  }
+  return [...sets.values()];
 };
