@@ -198,7 +198,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | a one-line label's fallback comes first, at 320px and at 200% text, and wrapping is the last resort (C2) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.36 | #1758 |
 | the text cursor binds its own role, `color.field.caret` (D3) | 2026-12-21 | `docs/28-component-anatomy-schema.md` §5.7.37 | #5564 |
 | Flush icon button is one component with a `tone`, neutral or primary (C) | 2026-12-22 | `docs/28-component-anatomy-schema.md` §5.7.38 | #5629 |
-| white is the default Dialog surface, in light and high contrast light; Popover and Menu share it (amends Q3049.4, #3049) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` | #3103 |
+| white is the default Dialog surface, in light and high contrast light; Popover and Menu share it (amends Q3049.4, #3049), and so does the shadcn and Tailwind themes' `popover` (#5812) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` | #3103 |
 
 ## Known gaps, named rather than silent
 
