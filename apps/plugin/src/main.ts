@@ -55,7 +55,7 @@ import { styleRenamedNote } from './rename-styles';
 import { applyComponentPlan, partialWriteOf } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { saveBeforeBuild, saveVersion } from './version-title';
-import { applyUpdate, applyVerdict, otherMisses, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, CHANGED_SINCE_CHECK, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
+import { applyUpdate, applyVerdict, otherMisses, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
@@ -82,7 +82,7 @@ import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComp
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
-import { restoreInput, holdsInput, canon, savedInputReply } from './persist-figma';
+import { restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { setNodeOf, showSetNode } from './show-set';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
@@ -110,6 +110,7 @@ import type { ActionSink, AgentActions } from './agent-dispatch';
 import { AGENT_COMMANDS, failedResult } from './agent-protocol';
 import { dropFor as dropViewsFor, dropViews, keepView, keptView, noteVariables, variablesPrint, viewEpoch, watchViews } from './member-views';
 import { breakingOf, type CheckProgress } from './update-plan';
+import { isRetired, retireNames } from './icon-retire';
 import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
@@ -1963,7 +1964,10 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     try { setupIncomplete = await setupIncompleteOf({ root: rootOver(read), variables: figma.variables } as unknown as IncompleteApi); } catch { /* none listed */ }
     // #4809: a legacy Docs record is decided by the census this read ran, so Docs learns whether panels count as added.
     if (readStoredPanels(figma.root) === 'legacy') postToUi({ type: 'doc-settings', settings: docSettingsNow() });
-    return { type: 'file-sets', present, setUp: isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]), due, queued: queuedFor(present), ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...(atOpen ? { atOpen: true as const } : {}) };
+    // #4100: how many of the read's icons nothing builds any more, so the Queue asks the check about them even with no set due.
+    const names = retireNames(brandOf(input)?.icons);
+    const retired = read.nodes.filter((n, i) => read.kinds[i] === 'COMPONENT' && isRetired(n, read.names[i], names)).length;
+    return { type: 'file-sets', ...(retired ? { retired } : {}), present, setUp: isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]), due, queued: queuedFor(present), ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...(atOpen ? { atOpen: true as const } : {}) };
   }
 };
 /**
@@ -2130,6 +2134,10 @@ const checkSets = async (defs: readonly string[], input?: BrandInput): Promise<v
     postToUi({ type: 'update-check', previewHash: '', missing: [], refused: [], sets: [], error: (e as Error)?.message ?? String(e) });
   }
 };
+/** #5622: the hashes the checks have given since the plugin opened, so a confirm's refusal says "the file changed" only of
+ *  one a check gave. `sets` is the panel's check and `update-components`'; `file` is `update-file`'s own.
+ *  Only an agent's confirm is told so: the panel sends no hash a person typed, so its refusal keeps the first sentence. */
+const issued = { sets: new Set<string>(), file: new Set<string>() };
 /** #4994 PR A: the scoped check itself, the panel's (`checkSets`) and the agent's `update-file`'s: the update's dry run
  *  over `defs`, its `previewHash`, and each set as the checklist reads it (`checkedSetOf`). `onProgress` gets each reading
  *  with the check's total and how many sets were settled before it started (a def the engine could not plan). */
@@ -2140,12 +2148,14 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
   // #3364: a variable's value edited since the pass read (no document change is heard for it) drops every kept read.
   const total = targets.length + refused.length;
   const r = await previewUpdate(figma as unknown as UpdateHost, targets, breathe, undefined, { view: keptView, under: async (h) => noteVariables(await variablesPrint(h)) },
-    onProgress ? (p) => onProgress(p, total, refused.length) : undefined);
+    onProgress ? (p) => onProgress(p, total, refused.length) : undefined, retireNames(brandOf(input)?.icons));
   r.refused.push(...refused);
   // `previewUpdate` adds a preview for each target it found, in the targets' order, and names the rest as missing or
   // refused, so the found targets pair with the previews one to one.
   const found = targets.filter((t) => !r.missing.includes(t.def) && !r.refused.some((x) => x.def === t.def));
-  return { r, check: { previewHash: previewHashOf(r), missing: r.missing, refused: r.refused, sets: r.sets.map((p, i) => checkedSetOf(p, found[i]?.def ?? p.set)) } };
+  const previewHash = previewHashOf(r);
+  issued.sets.add(previewHash);
+  return { r, check: { previewHash, missing: r.missing, refused: r.refused, ...(r.retire ? { retire: r.retire } : {}), sets: r.sets.map((p, i) => checkedSetOf(p, found[i]?.def ?? p.set)) } };
 };
 
 /**
@@ -2187,17 +2197,18 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     const note = leftOut ? `Usage panels left out: ${leftOut.sets.join(', ')}. This file has no _Doc-block. Run build-components first (it builds ${leftOut.lacks.join(', ')} and _Doc-block), then update-file again.` : null;
     const noted: ActionSink = note ? { ...sink, post: (m) => sink.post(m.type === 'component-update-result' ? withNoteAhead(m, note) : m) } : sink;
     if (previewHash === null) {
+      issued.file.add(check.previewHash);
       sink.data({ updateFile: {
         mode: 'check', previewHash: check.previewHash, updates,
         groups: { toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, kept, off: offSetsOf(componentDefs, f), notChecked: unrecordedOf(componentDefs, f), panels },
         due: Object.fromEntries([...due, ...kept, ...offSetsOf(componentDefs, f)].map((id) => [id, f.due[id]])),
-        sets: check.sets, missing: check.missing, refused: check.refused,
+        sets: check.sets, missing: check.missing, refused: check.refused, ...(check.retire ? { retire: check.retire } : {}),
         ...(leftOut ? { panelsLeftOut: leftOut } : {}),
       } });
       postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, noted);
       return;
     }
-    if (previewHash !== check.previewHash) return postVerdict({ type: 'component-update-result', ...applyVerdict({ outcomes: [], missing: [], refused: [], refusedAll: CHANGED_SINCE_CHECK }) }, sink);
+    if (previewHash !== check.previewHash) return postVerdict({ type: 'component-update-result', ...applyVerdict({ outcomes: [], missing: [], refused: [], refusedAll: staleRefusal(previewHash, (h) => issued.file.has(h)) }) }, sink);
     // Nothing the update step would act on: the panel runs no Update step then, so this writes nothing and answers the check.
     if (!updates.length) return postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, noted);
     const hash = recheckFirst(updates, scope, check) ? (await checkScoped(updates, undefined)).check.previewHash : check.previewHash;
@@ -2278,10 +2289,12 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
       // #4656: an agent's check reports each set it has read over the agent link, as its apply below reports each set.
       const agent = sink === uiSink ? null : agentReadings(sink, 'update');
       const r = await previewUpdate(figma as unknown as UpdateHost, targets, breathe, undefined, undefined,
-        agent ? (p) => agent({ phase: 'check', item: p.next, done: p.done, total: p.total }) : undefined);
+        agent ? (p) => agent({ phase: 'check', item: p.next, done: p.done, total: p.total }) : undefined, retireNames(brandOf(input)?.icons));
       r.refused.push(...refused);
       // The hash a confirm must echo, over the file as this check read it (#2265 PR 2).
-      sink.data({ update: { mode: 'preview', previewHash: previewHashOf(r), ...r } });
+      const given = previewHashOf(r);
+      issued.sets.add(given);
+      sink.data({ update: { mode: 'preview', previewHash: given, ...r } });
       postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, sink);
       return;
     }
@@ -2322,7 +2335,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const progress = (p: ApplyProgress): void => { last = p; say(p, false); };
     again = () => { if (last) say(last, true); };
     const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress, stop: agentStop.asked };
-    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...pacing });
+    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { ...(sink === uiSink ? {} : { issued: (h: string) => issued.sets.has(h) }), descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing });
     r.refused.push(...refused);
     // #4992 S5 (B9): the agent's update stopped at a boundary because a person asked: its result says so.
     if (!panel && r.halted) agentStop.took();
@@ -2726,7 +2739,7 @@ const seedFromFile = async (sink: ActionSink): Promise<void> => {
  */
 const restoreToUi = (): void => {
   try {
-    const input = restoreInput(figma.root);
+    const input = storedInput(figma.root);   // as stored: the panel migrates it and says what changed (#4206, #5729)
     // #1197: absence is now REPORTED rather than left as silence. The UI's start moment has to tell
     // "this file has no brand" from "the restore has not landed yet", and those are indistinguishable
     // when absence posts nothing. The outcomes below are total over this read: a brand, a refusal, and, for a file
@@ -3341,7 +3354,8 @@ onUiMessage((msg: UiToMain) => {
       // #2909: Update file's in-place update of the sets its checklist ticked, under the check's hash. Guarded, as the
       // agent's confirmed `update-components` is: the same action.
       // #3421 (Q39 A): a Kept edits set's own choice rides `sets` (`UpdateChoices.sets`), over the one for every set.
-      void ACTIONS.updateComponents(msg.defs, msg.previewHash, { handEdits: msg.handEdits, ...(keptChoices(msg.sets) ? { sets: keptChoices(msg.sets) } : {}) }, msg.input, uiSink);
+      void ACTIONS.updateComponents(msg.defs, msg.previewHash, { handEdits: msg.handEdits, ...(keptChoices(msg.sets) ? { sets: keptChoices(msg.sets) } : {}),
+        ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}) }, msg.input, uiSink);
       return;
     case 'update-stop':
       // #3170 Q3170.4 A: read by the panel's running update at its next set boundary; nothing running, nothing to stop.

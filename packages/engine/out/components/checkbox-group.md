@@ -31,7 +31,7 @@ Shown on the default member: size `medium`, status `default`.
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `size` | `medium`, `small`, `large` | once, when authored | Scales the group — the label's type and every row (control square, label ramp, gap) together, passed into the nested FieldLabel and rows by follow, so the group scales with the rest of the form. |
-| `status` | `default`, `error` | at runtime | — |
+| `status` | `default`, `error` | at runtime | Set by `validation`. The group's validation status. error passes to every row, which draws the danger border on each box, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. Set it here, never on one row. |
 
 ## Usage guidelines
 
@@ -81,6 +81,14 @@ The group label names the decision; the rows carry the short options. Group erro
 
 - **Labels:** The group label names the decision or asks the question ("Notification preferences", "Which contact methods?"), abstracting the shared word up so its rows read the short remainder ("Email", "SMS", "Push"). Sentence case, no trailing colon — FieldLabel's rules.
 - **Errors:** Group-level and specific — "Select at least one option", stating what is wrong and how to fix it (SC 3.3.3), never "Invalid". The group sets status=error on every row (the danger border on each box) and shows the message once, under the options.
+
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `checkbox-row`, 1 or more | — | — |
 
 ## Related components
 

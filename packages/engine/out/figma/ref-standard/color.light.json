@@ -944,6 +944,27 @@
       }
     },
     {
+      "name": "rsds/color/border/transparent",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Transparent border — holds the width of a border where none is drawn",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-border-transparent)"
+      }
+    },
+    {
       "name": "rsds/color/icon/primary",
       "resolvedType": "COLOR",
       "scopes": [
@@ -3211,6 +3232,28 @@
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-field-placeholder)"
+      }
+    },
+    {
+      "name": "rsds/color/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Form field caret — 7:1 on background/secondary",
+      "value": {
+        "r": 0.05098039284348488,
+        "g": 0.05098039284348488,
+        "b": 0.054901961237192154,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/neutral/950"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-field-caret)"
       }
     },
     {
@@ -5907,6 +5950,28 @@
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-inverse-field-placeholder)"
+      }
+    },
+    {
+      "name": "rsds/color/inverse/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Form field caret — 7:1 on inverse/background/secondary",
+      "value": {
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/neutral/025"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-inverse-field-caret)"
       }
     }
   ]

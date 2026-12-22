@@ -6252,6 +6252,68 @@
         }
       ]
     },
+    "field.caret": {
+      "$description": "Form field caret — the text insertion point, the same color as `text.primary`, 7:1 on `background.secondary` behind the transparent fill",
+      "meaning": "Form input / field chrome",
+      "when_to_use": "The text insertion point inside a field: `caret-color` in code, a filled bar in a design file. It matches `text.primary`. The fill is transparent, so the ground behind it decides: clears 7:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
+      "avoid_when": "Do not use for the entered value (use `text.primary`) or an icon (use `icon.primary`).",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.neutral.950}",
+        "dark": "{rsds.core.palette.neutral.025}",
+        "hc-light": "{rsds.core.palette.black}",
+        "hc-dark": "{rsds.core.palette.white}"
+      },
+      "sits_on": [
+        "background.primary",
+        "background.secondary",
+        "background.tertiary",
+        "foreground.primary",
+        "foreground.secondary",
+        "foreground.tertiary"
+      ],
+      "tracks": [
+        "text.primary"
+      ],
+      "contrast_with": [
+        {
+          "token": "background.secondary",
+          "min": "7:1",
+          "ratio": 16,
+          "requirement": "MUST clear 7:1 against `background.secondary` in light and dark modes, and 15:1 in hc-light and hc-dark modes."
+        }
+      ]
+    },
+    "inverse.field.caret": {
+      "$description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 7:1 on `inverse.background.secondary` behind the transparent fill",
+      "meaning": "Form input / field chrome (inverse ground)",
+      "when_to_use": "The text insertion point inside a field: `caret-color` in code, a filled bar in a design file. It matches `inverse.text.primary`. The fill is transparent, so the ground behind it decides: clears 7:1 in every mode on `inverse.background.primary`, `inverse.background.secondary`, `inverse.background.tertiary`, `inverse.foreground.primary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary`. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
+      "avoid_when": "Do not use on the page ground; that is `field.caret`. Do not use for the entered value (use `inverse.text.primary`) or an icon (use `inverse.icon.primary`).",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.neutral.025}",
+        "dark": "{rsds.core.palette.neutral.950}",
+        "hc-light": "{rsds.core.palette.white}",
+        "hc-dark": "{rsds.core.palette.black}"
+      },
+      "sits_on": [
+        "inverse.background.primary",
+        "inverse.background.secondary",
+        "inverse.background.tertiary",
+        "inverse.foreground.primary",
+        "inverse.foreground.secondary",
+        "inverse.foreground.tertiary"
+      ],
+      "tracks": [
+        "inverse.text.primary"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.background.secondary",
+          "min": "7:1",
+          "ratio": 16.72,
+          "requirement": "MUST clear 7:1 against `inverse.background.secondary` in light and dark modes, and 15:1 in hc-light and hc-dark modes."
+        }
+      ]
+    },
     "border.primary": {
       "$description": "Default border — decorative, ~1.4:1",
       "meaning": "Separation / structure",
@@ -6301,6 +6363,18 @@
           "requirement": "MUST clear 3:1 against `background.tertiary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
+    },
+    "border.transparent": {
+      "$description": "Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode",
+      "meaning": "Separation / structure",
+      "when_to_use": "The border of a box that draws none in this variant or state, while another variant or state of the same box draws one. It holds that border's width, so the box keeps one size.",
+      "avoid_when": "Do not use as a general invisible border: where no variant or state draws a border, set no border. Do not use to add space (use `space.*`) or to hide a boundary that has to be perceived (use `border.tertiary`). Fully transparent in every mode, on the page and on an inverse band alike.",
+      "mode_overrides": {
+        "light": "{rsds.core.palette.transparent}",
+        "dark": "{rsds.core.palette.transparent}",
+        "hc-light": "{rsds.core.palette.transparent}",
+        "hc-dark": "{rsds.core.palette.transparent}"
+      }
     },
     "border.brand": {
       "$description": "brand border — SC 1.4.11 non-text contrast, 3:1",
@@ -8075,7 +8149,7 @@
       "resolves_to": "{rsds.core.dimension.6}"
     },
     "focus.ring.width": {
-      "$description": "focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance)",
+      "$description": "focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)",
       "meaning": "Focus-ring geometry — width",
       "when_to_use": "The keyboard-focus ring drawn around a focused element. Its color is `color.border.focus`.",
       "resolves_to": "{rsds.core.dimension.2}"
@@ -9715,6 +9789,7 @@
         "color.background.primary",
         "color.background.secondary",
         "color.background.tertiary",
+        "color.field.caret",
         "color.foreground.primary",
         "color.foreground.raised",
         "color.foreground.secondary",
@@ -9735,6 +9810,7 @@
         "color.inverse.background.primary",
         "color.inverse.background.secondary",
         "color.inverse.background.tertiary",
+        "color.inverse.field.caret",
         "color.inverse.foreground.primary",
         "color.inverse.foreground.secondary",
         "color.inverse.foreground.tertiary",
@@ -9768,6 +9844,7 @@
         "color.background.primary",
         "color.background.secondary",
         "color.background.tertiary",
+        "color.field.caret",
         "color.foreground.primary",
         "color.foreground.raised",
         "color.foreground.secondary",
@@ -9788,6 +9865,7 @@
         "color.inverse.background.primary",
         "color.inverse.background.secondary",
         "color.inverse.background.tertiary",
+        "color.inverse.field.caret",
         "color.inverse.foreground.primary",
         "color.inverse.foreground.secondary",
         "color.inverse.foreground.tertiary",
@@ -9817,6 +9895,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.transparent",
         "color.field.fill",
         "color.inverse.field.fill",
         "color.veil.dark.clear"
@@ -10568,6 +10647,7 @@
       "aliased_by": [
         "color.background.primary",
         "color.border.tertiary",
+        "color.field.caret",
         "color.icon.primary",
         "color.interactive.neutral.border.rest",
         "color.interactive.neutral.icon.rest",
@@ -10576,6 +10656,7 @@
         "color.interactive.neutral.text.rest",
         "color.inverse.background.primary",
         "color.inverse.border.tertiary",
+        "color.inverse.field.caret",
         "color.inverse.icon.primary",
         "color.inverse.interactive.neutral.border.rest",
         "color.inverse.interactive.neutral.icon.rest",
@@ -10594,6 +10675,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.tertiary",
+        "color.field.caret",
         "color.foreground.primary",
         "color.foreground.raised",
         "color.icon.on-brand",
@@ -10605,6 +10687,7 @@
         "color.interactive.neutral.text.rest",
         "color.inverse.background.primary",
         "color.inverse.border.tertiary",
+        "color.inverse.field.caret",
         "color.inverse.icon.primary",
         "color.inverse.interactive.neutral.border.rest",
         "color.inverse.interactive.neutral.icon.rest",

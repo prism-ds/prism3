@@ -85,7 +85,7 @@ The accessible name is a verb naming the action ("Close", "Increase quantity"), 
 
 - **Built from:** `focus-ring`
 - **Instead, consider:** `icon-button-neutral`
-- **Often used with:** `icon`, `counter`
+- **Often used with:** `icon`, `counter`, `dialog`, `toast`, `breadcrumb-item`, `banner`, `popover`
 - **Replaces:**
   - an `<svg>` with a click handler and no button
   - an IconButton with its padding overridden to zero
@@ -179,60 +179,70 @@ Keyed by `shape`, `surface`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **shape=flush, surface=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.neutral.icon.hover` |
 
 **shape=flush, surface=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.neutral.icon.pressed` |
 
 **shape=flush, surface=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **shape=flush, surface=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.disabled.icon` |
 
 **shape=flush, surface=inverse, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.neutral.icon.rest` |
 
 **shape=flush, surface=inverse, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.neutral.icon.hover` |
 
 **shape=flush, surface=inverse, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.neutral.icon.pressed` |
 
 **shape=flush, surface=inverse, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.interactive.neutral.icon.rest` |
 
 **shape=flush, surface=inverse, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/icon` | — | — | — | `color.inverse.disabled.icon` |
 
 **shape=round, surface=default, state=rest**

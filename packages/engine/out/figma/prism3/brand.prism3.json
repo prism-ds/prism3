@@ -751,6 +751,23 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/light/color/border/transparent",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/border/transparent in light",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/light/color/icon/primary",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -2294,6 +2311,23 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/550"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/light/color/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/field/caret in light",
+      "value": {
+        "r": 0.05098039284348488,
+        "g": 0.05098039284348488,
+        "b": 0.054901961237192154,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/950"
       },
       "hiddenFromPublishing": true
     },
@@ -4253,6 +4287,23 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/light/color/inverse/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/field/caret in light",
+      "value": {
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/025"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/dark/color/background/primary",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -4997,6 +5048,23 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/primary/400"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/border/transparent",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/border/transparent in dark",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/transparent"
       },
       "hiddenFromPublishing": true
     },
@@ -6544,6 +6612,23 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/neutral/450"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
+      "name": "pds3/brand/dark/color/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/field/caret in dark",
+      "value": {
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/025"
       },
       "hiddenFromPublishing": true
     },
@@ -8503,12 +8588,32 @@
       "hiddenFromPublishing": true
     },
     {
+      "name": "pds3/brand/dark/color/inverse/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Each brand's value for color/inverse/field/caret in dark",
+      "value": {
+        "r": 0.05098039284348488,
+        "g": 0.05098039284348488,
+        "b": 0.054901961237192154,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/palette/neutral/950"
+      },
+      "hiddenFromPublishing": true
+    },
+    {
       "name": "pds3/brand/core/font/family/display",
       "resolvedType": "STRING",
       "scopes": [],
       "description": "Each brand's value for core/font/family/display",
       "value": "DM Sans",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/dm-sans"
+      },
       "hiddenFromPublishing": true
     },
     {
@@ -8517,7 +8622,10 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/title",
       "value": "DM Sans",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/dm-sans"
+      },
       "hiddenFromPublishing": true
     },
     {
@@ -8526,7 +8634,10 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/body",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true
     },
     {
@@ -8535,7 +8646,10 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/label",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true
     },
     {
@@ -8544,7 +8658,10 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/caption",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true
     },
     {
@@ -8553,7 +8670,10 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/eyebrow",
       "value": "Inter",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/inter"
+      },
       "hiddenFromPublishing": true
     },
     {
@@ -8562,7 +8682,10 @@
       "scopes": [],
       "description": "Each brand's value for core/font/family/code",
       "value": "JetBrains Mono",
-      "alias": null,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/core/font/typeface/jetbrains-mono"
+      },
       "hiddenFromPublishing": true
     },
     {

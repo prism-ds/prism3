@@ -29,7 +29,7 @@ Shown on the default member: selection `unselected`, appearance `outline`, size 
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `selection` | `unselected`, `selected` | at runtime | — |
+| `selection` | `unselected`, `selected` | at runtime | Set by `selected` and `defaultSelected`. |
 | `appearance` | `outline`, `text` | at runtime | outline = a neutral border, for a toggle on its own; text = no border at rest, for a quiet toolbar. There is no filled appearance, so selected stays the strongest look. |
 | `size` | `medium`, `small`, `large` | once, when authored | Control size, as on Button: drives height, padding and label type. |
 
@@ -271,6 +271,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 
@@ -278,6 +279,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 
@@ -285,6 +287,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 
@@ -292,6 +295,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 
@@ -299,6 +303,7 @@ Keyed by `selection`, `appearance`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/label` | — | — | `color.disabled.text` | — |
 | `container/leadingVisual` | — | — | — | `color.disabled.icon` |
 

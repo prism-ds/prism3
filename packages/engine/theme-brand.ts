@@ -10,13 +10,14 @@ import type { ModeName } from './modes';
 import { resolveVocabulary } from './vocabulary';
 import { resolveHexAnchors } from './hex-anchors';
 import { iconMapErrors } from './icon-map';
+import { componentSizesErrors } from './component-sizes';
 import { type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
 import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
 import { faceLacks, knownWeightsOf, nearestWeight } from './face-weights';
-import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
+import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
 import { buildShadow, darkShadowSeed, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
 import { buildLayout, gridGapNotes } from './theme-layout';
 import { buildGradient } from './theme-gradient';
@@ -52,7 +53,8 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const hexed = resolveHexAnchors(brandInput);
   notes.push(...hexed.notes);
   const resolved = resolveVocabulary(hexed.input);
-  const input = resolved.input as BrandInput;
+  // #5642: one font spelled two ways, by case or spacing, is one name past this line.
+  const input = oneSpellingPerFont(resolved.input as BrandInput);
   notes.push(...resolved.notes);
   // #3875: the id names every file the CLI writes (`<id>.tokens.json` and the rest, `emit-dtcg.ts`), so a separator in
   // it wrote outside --out ('../escaped') or failed mid-write ('a/b'), and an empty id wrote hidden dotfiles. Refused
@@ -326,6 +328,10 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (value !== undefined && !(options as readonly unknown[]).includes(value))
       throw new Error(`${path}: ${JSON.stringify(value)} is invalid — must be one of ${options.join('/')}`);
   }
+  // The Sizes setting (#5556): every rule, by name (`component-sizes.ts`). Checked against its own tables, so the brand
+  // build refuses a bad list without reading the component catalog.
+  const sizeErrors = componentSizesErrors(input.componentSizes);
+  if (sizeErrors.length) throw new Error(sizeErrors.join('\n'));
   // The brand icon map (#3076): every rule, by name (`icon-map.ts`). The first broken one stops the build.
   const iconErrors = iconMapErrors(input.icons);
   if (iconErrors.length) throw new Error(iconErrors.join('; '));

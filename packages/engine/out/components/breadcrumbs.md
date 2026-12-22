@@ -31,7 +31,7 @@ Shown on the default member: path `full`, separator `chevron`, size `medium`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `path` | `full`, `parent` | once, when authored | — |
+| `path` | `full`, `parent` | once, when authored | Set by `responsive`. Below 480px, show one link up to the parent page in place of the trail. Turn it off where the full trail fits. |
 | `separator` | `chevron`, `slash` | once, when authored | The mark between steps, the same for every step: a chevron pointing toward the current page, or a slash. |
 | `size` | `medium`, `small` | once, when authored | The body type size, 14 or 16px, passed to every item. Medium suits a trail beside 16px body copy; small, a quieter line above a page title. |
 

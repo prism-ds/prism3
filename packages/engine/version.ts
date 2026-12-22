@@ -792,7 +792,17 @@ export const ENGINE_VERSION = '0.240.0';
  * `track` group built like `field`: the slider rail's fill, gated at 3:1 on every `background.*` step and under the
  * neutral selection ink at rest. One added path; nothing removed or retyped (710 guaranteed).
  */
-export const CONTRACT_VERSION = '18.1.0';
+/**
+ * 18.2.0 (#5564, owner decisions D3 and the name, 2026-12-21): MINOR. The text caret gets its own role in the field
+ * group, `color.field.caret`, and its inverse twin `color.inverse.field.caret`: `text.primary`'s value, scoped as a
+ * fill, contracted on the field's own ground. Two added paths; nothing removed or retyped (712 guaranteed).
+ */
+/**
+ * 18.3.0 (#5637, owner option B and the name, 2026-12-22): MINOR. The transparent border, `color.border.transparent`:
+ * alpha 0 in every mode, the width of a border on a box that draws none in one variant or state. It has no inverse twin.
+ * One added path; nothing removed or retyped (713 guaranteed).
+ */
+export const CONTRACT_VERSION = '18.3.0';
 
 /**
  * THE COMPONENT VERSIONS (#1325 Option 3, #1326 decision 3, owner decision Q-CC1 A, 2026-11-18). Two more numbers,

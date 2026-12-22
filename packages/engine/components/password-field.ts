@@ -97,7 +97,7 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
       class: 'platform-owned',
       disposition: 'lowered',
       description:
-        'the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser\'s native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder\'s muted one.',
+        'the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser\'s native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder\'s muted one.',
     },
     {
       class: 'implementation',

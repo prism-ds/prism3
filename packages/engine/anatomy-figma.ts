@@ -546,11 +546,6 @@ export type FigmaNodePlan = {
    *  and the rest weight is held as a literal reserve in `paddingPx`, so the content sits where it sits at rest.
    *  Carried ONLY on a bordered auto-layout frame, so every other plan is byte-identical. */
   strokeInLayout?: true;
-  /** A TRANSPARENT STROKE (#4599, Q1 A): a member of a bordered part whose def paints no stroke there still draws
-   *  one, a solid at opacity 0, so the border's weight is in layout at every member and the footprint does not move
-   *  across the axis (a filled button against its outline sibling). CSS's `border-color: transparent`, line for
-   *  line. Carried ONLY where the frame binds a weight and resolves no stroke paint. */
-  clearStroke?: true;
   /** For a child of an auto-layout row: OUT OF FLOW, pinned to one inline edge (#1667, `PartDef.pin`). The
    *  PARENT applies it after its flow pass, as it does every absolute child: `layoutPositioning: 'ABSOLUTE'`,
    *  `x` at `inset` px from the `edge` (`MIN` left, `MAX` right), vertically centered, and
@@ -2392,8 +2387,8 @@ export const figmaAnatomyPlan = (
 
     // THE BORDER IN LAYOUT (#4599, owner decisions Q1 A and Q2 A on #4674). A part that binds a stroke weight or
     // paints a stroke is BORDERED. On an auto-layout frame its weight takes layout space at REST, as CSS lays out a
-    // `border-box` border: `strokeInLayout`. Where the def paints no stroke the member draws a transparent one
-    // (`clearStroke`), so the weight is in layout at every member and the footprint holds across the axis. At a
+    // `border-box` border: `strokeInLayout`. Where the def paints no stroke the member binds the transparent
+    // edge (`TRANSPARENT_EDGE`), so the weight is in layout at every member and the footprint holds across the axis. At a
     // member whose side weights differ from the rest weights (a focused field's 2px edge, a selected tag's thick
     // one) the heavier stroke draws inside, out of layout, and each side's rest weight is added to that side's
     // padding as a literal reserve (`paddingPx`, the #1667 precedent), so the content sits where it sits at rest.
@@ -2407,7 +2402,6 @@ export const figmaAnatomyPlan = (
     const weightBound = STROKE_WEIGHT_SIDES.some((k) => bound[k]) || !!bound.strokeWeight;
     const bordered = weightBound || !!paints.strokes || !!literalPaints.strokes;
     let strokeInLayout = false;
-    let clearStroke = false;
     if (bordered && !p.layout) {
       if (!STROKE_OUTSIDE_LAYOUT[`${def.id}/${name}`])
         throw new Error(`${def.id}: anatomy part '${name}' carries a stroke and has no auto layout, so its border cannot take layout space (#4599: the host refuses strokesIncludedInLayout off auto layout) — give it a layout, or list it in STROKE_OUTSIDE_LAYOUT with the reason`);
@@ -2436,7 +2430,7 @@ export const figmaAnatomyPlan = (
           paddingPx[side] = was + base;
           delete bound[side];
         });
-      clearStroke = !paints.strokes && !literalPaints.strokes;
+      if (!paints.strokes && !literalPaints.strokes) paints.strokes = TRANSPARENT_EDGE;
     }
 
     const out: FigmaNodePlan = {
@@ -2501,9 +2495,8 @@ export const figmaAnatomyPlan = (
       ...(p.kind === 'box' && p.minWidth !== undefined && !isFlush(p) ? { minWidth: minWidthAt(name, p.minWidth) } : {}),
       // THE RESERVED SIDES (#1667), computed with the padding above — see `paddingPx`.
       ...(Object.keys(paddingPx).length ? { paddingPx } : {}),
-      // THE BORDER IN LAYOUT and THE TRANSPARENT STROKE (#4599), computed above — see the two fields.
+      // THE BORDER IN LAYOUT (#4599), computed above — see the field.
       ...(strokeInLayout ? { strokeInLayout: true as const } : {}),
-      ...(clearStroke ? { clearStroke: true as const } : {}),
       // THE PIN (#1667), on a filled pinned slot, or on the overlay that took a pinned cell — the spinner
       // stands in for the icon, so it sits where the icon sat, out of flow.
       ...(pinOf(name) ? { pin: pinOf(name) } : {}),
@@ -3149,8 +3142,8 @@ export const applyCurrentIndicator = (def: ComponentDef, style: CurrentIndicator
 // three are materialized into the def BEFORE projection, for `applyControlShape`'s reason: the projector
 // stays a pure function of its def and the brand-specificity lives here.
 
-/** The `derived` key a def carries to opt IN to the button levers. Its VALUE is inert prose ("height ×
- *  minWidthMultiplier — …"); its PRESENCE is the selector, the `pill-radius` shape. `button`,
+/** The `derived` key a def carries to opt IN to the button levers. Its VALUE is prose ("height ×
+ *  buttonMinWidthMultiplier, …") that builds nothing, held to the built floor by `test.ts` (#641); its PRESENCE is the selector, the `pill-radius` shape. `button`,
  *  `button-destructive` and `button-neutral` carry it (one factory); `icon-button` does not — it is square,
  *  its glyph is 1:1 with the control and it has no label — so it is outside the set by construction. */
 export const MIN_WIDTH_DERIVATION = 'min-width';
@@ -3673,6 +3666,12 @@ export const STROKE_OUTSIDE_LAYOUT: Readonly<Record<string, string>> = {
   'tab-item/indicator': "the tab's bar, a line drawn as a bottom stroke on a box pinned across the tab's foot, with no auto layout",
   'tabs/baseline': "the list's line, drawn as tab-item/indicator is, pinned across the list's foot",
 };
+
+/** THE TRANSPARENT EDGE (#5637, owner option B and the name, 2026-12-22): the stroke a bordered part's member paints where
+ *  its def paints none (a filled button against its outline sibling), so the border's weight stays in layout at every
+ *  member (#4599). CSS's `border-color: transparent`, as a token: `color.border.transparent`, alpha 0 in every mode. One
+ *  name on the page and on an inverse band alike (`inverse-coverage.ts`), so the `surface=inverse` rewrite never sees it. */
+export const TRANSPARENT_EDGE = 'color/border/transparent';
 
 /** THE AUTO-LAYOUT PARTS WHOSE EDGE ADDS NO SIZE (#5637), by name, each with why. Their def draws the edge in code as an
  *  inset outline, which takes no layout space, so #4599's `border-box` rule does not describe them: the stroke draws

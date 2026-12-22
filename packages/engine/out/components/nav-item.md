@@ -37,8 +37,8 @@ Shown on the default member: orientation `horizontal`, selection `unselected`, e
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `orientation` | `horizontal`, `vertical` | once, when authored | Horizontal for a header or a page navigation, vertical for a side navigation or a drawer. Set by the navigation that holds the item. |
-| `selection` | `unselected`, `selected` | at runtime | — |
-| `expansion` | `none`, `collapsed`, `expanded` | at runtime | — |
+| `selection` | `unselected`, `selected` | at runtime | Set by `current`. Marks the page the user is on: the bar, the bold label and aria-current="page". Also set it on a horizontal item whose menu holds the current page, open or closed: the item then carries aria-current="true". Usually set from the route by the navigation that holds the item. |
+| `expansion` | `none`, `collapsed`, `expanded` | at runtime | Set by `expanded` and `defaultExpanded`. |
 
 ### States
 
@@ -224,6 +224,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -232,6 +233,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
@@ -240,6 +242,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
@@ -248,6 +251,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -256,6 +260,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -265,6 +270,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
@@ -274,6 +280,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
@@ -283,6 +290,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -292,6 +300,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -301,6 +310,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
@@ -310,6 +320,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
@@ -319,6 +330,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -328,6 +340,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -337,6 +350,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
@@ -346,6 +360,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
@@ -355,6 +370,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -364,6 +380,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -374,6 +391,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
@@ -384,6 +402,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
@@ -394,6 +413,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -404,6 +424,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -414,6 +435,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
@@ -424,6 +446,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
@@ -434,6 +457,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -444,6 +468,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -452,6 +477,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
@@ -460,6 +486,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
@@ -468,6 +495,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -476,6 +504,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -485,6 +514,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
@@ -494,6 +524,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
@@ -503,6 +534,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -512,6 +544,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -521,6 +554,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
@@ -530,6 +564,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
@@ -539,6 +574,7 @@ Keyed by `orientation`, `selection`, `expansion`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container` | — | `color.border.transparent` | — | — |
 | `container/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |

@@ -10,7 +10,7 @@
  *   Overview              `description`, `ai.primaryPurpose`, `ai.whenToUse`, `ai.avoidWhen` (`summary` is
  *                         the page's lede, above every section)
  *   Anatomy               the default member as the specimen; each part with a `note`, the note as its caption
- *   Styles                `variants` + `axisKinds`, each axis prop's `description`, `states`
+ *   Styles                `variants` + `axisKinds`, each axis prop's `description` (or the props that set it), `states`
  *   Usage guidelines      `docs.usage`, `docs.do`, `docs.dont` (the map's "Combinations" block is not built:
  *                         the wireframe does not draw it, and an owner question is open on the PR)
  *   Accessibility         `accessibility.*`, `role` and `aria` together as "Screen readers"; `motion.*` beside it
@@ -73,7 +73,9 @@ export const MAINTAINER_REGISTER = /`|#\d|docs\/|§|prism\s*2|\bQ\d+\b|owner\s+Q
 export const NAMES_A_TOOL = /\b(?:figma|figjam|dev\s+mode|code\s+connect|style\s+dictionary|tokens\s+studio|tokenpress|penpot|sketch|plugin\s+api|plugins?|exporters?|mcp|prism\s?3)\b/i;
 
 export type DocPart = { id: string; name: string; optional: boolean; caption?: string };
-export type DocAxis = { axis: string; values: string[]; kind: 'runtime' | 'authoring'; description?: string };
+/** `drivenBy` (#4529): the props that set the axis, when none has its name. `description` is then the one prop's, and
+ *  absent when two or more set it. */
+export type DocAxis = { axis: string; values: string[]; kind: 'runtime' | 'authoring'; description?: string; drivenBy?: string[] };
 /** A labeled row. `text` is one paragraph per source field: Screen readers draws `role`, then `aria`. */
 /** `list`: the texts are names, drawn on one line as code (the motion patterns, #2857 phase 2). */
 export type DocField = { label: string; text: string[]; list?: true };
@@ -94,8 +96,10 @@ export type DocSection =
 /** One row of "What it holds" (#822): a prop and its joined content facts. */
 export type DocHolds = { prop: string } & JoinedContent;
 
-/** One missing piece, for the maintainer record. `field` is the def path, as `component-schema.ts` names it. */
-export type DocGap = { section: DocSectionId; field: string; reason: 'empty' | 'maintainer register' | 'names a tool' };
+/** One missing piece, for the maintainer record. `field` is the def path, as `component-schema.ts` names it.
+ *  `listed earlier` (#3630): a Related list the def authors, whose every id the once-rule drew on an earlier list, so
+ *  the list is off the page and is not `empty`. */
+export type DocGap = { section: DocSectionId; field: string; reason: 'empty' | 'listed earlier' | 'maintainer register' | 'names a tool' };
 
 /** What the caller knows that the def does not: the brand's modes. Absent for a brand-independent page. */
 export type DocContext = { modes?: readonly string[] };
@@ -106,6 +110,13 @@ const has = (s: string | undefined): s is string => !!s && s.trim() !== '';
 export const partName = (id: string) => {
   const words = id.replace(/^_/, '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ').toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** The props that set an axis no prop is named after (#4529), by axis. A def takes the ones it declares, so an axis
+ *  whose def declares none is a gap (`variants.<axis>`): it is derived, or fixed by the brand. */
+const AXIS_DRIVERS: Record<string, readonly string[]> = {
+  status: ['validation'], selection: ['checked', 'indeterminate', 'selected', 'defaultSelected', 'current'], expansion: ['expanded', 'defaultExpanded'],
+  width: ['fullWidth'], labeled: ['label'], path: ['responsive'], type: ['src'], header: ['hideLabel', 'showValue'], footer: ['showMessage', 'showCount'],
 };
 
 /** The def's doc as ordered sections, plus what is missing. Pure: the same def and context give the same result. */
@@ -149,8 +160,12 @@ export const docSections = (def: ComponentDef, ctx: DocContext = {}): { sections
   // Styles: each axis with its values, when it changes, and its prop's description; then the states.
   {
     const axes: DocAxis[] = Object.entries(def.variants).map(([axis, values]) => {
-      const description = def.props.find((p) => p.name === axis)?.description;
-      return { axis, values: [...(values ?? [])], kind: axisKindOf(def, axis), ...(has(description) ? { description } : {}) };
+      const named = def.props.find((p) => p.name === axis);
+      const drivers = named ? [] : def.props.filter((p) => AXIS_DRIVERS[axis]?.includes(p.name));
+      const description = named?.description ?? (drivers.length === 1 ? drivers[0].description : undefined);
+      if (!has(description) && !drivers.length) gap('styles', `variants.${axis}`);
+      return { axis, values: [...(values ?? [])], kind: axisKindOf(def, axis), ...(has(description) ? { description } : {}),
+        ...(drivers.length ? { drivenBy: drivers.map((p) => p.name) } : {}) };
     });
     if (!axes.length) gap('styles', 'variants');
     if (!def.states.length) gap('styles', 'states');
@@ -231,7 +246,7 @@ export const docSections = (def: ComponentDef, ctx: DocContext = {}): { sections
     ] as [string, string, string[] | undefined][]).flatMap(([label, path, all]) => {
       const ids = (all ?? []).filter((id) => !seen.has(id));
       for (const id of ids) seen.add(id);
-      return ids.length ? [{ label, ids: [...new Set(ids)] }] : (gap('related', path), []);
+      return ids.length ? [{ label, ids: [...new Set(ids)] }] : (gap('related', path, all?.length ? 'listed earlier' : 'empty'), []);
     });
     const replaces = [...(c.replacesPatterns ?? [])];
     if (!replaces.length) gap('related', 'composition.replacesPatterns');

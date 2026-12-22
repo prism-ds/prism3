@@ -34,7 +34,7 @@ Shown on the default member: size `medium`, style `outline`, status `default`.
 | --- | --- | --- | --- |
 | `size` | `medium`, `small`, `large` | once, when authored | TextField's three tiers: the input type, the nested label and the padding scale with it. Every size keeps the 44px target. small is for fine pointers only: on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The edge, outline or underline, is the brand's Search field style setting, not a prop. |
 | `style` | `outline` | once, when authored | — |
-| `status` | `default`, `error`, `warning`, `success` | at runtime | — |
+| `status` | `default`, `error`, `warning`, `success` | at runtime | Set by `validation`. The validation state, as on TextField: each non-default status swaps the input border and sets the nested message to the matching status; error also sets aria-invalid. A search rarely needs one; a query that is too short is one case. |
 
 ### States
 
@@ -436,7 +436,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.focus` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
@@ -447,7 +447,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.focus` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
 **status=default, state=disabled**
@@ -501,7 +501,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
@@ -512,7 +512,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.danger` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
 **status=error, state=disabled**
@@ -566,7 +566,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
@@ -577,7 +577,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.warning` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
 **status=warning, state=disabled**
@@ -631,7 +631,7 @@ Keyed by `status`, `state`.
 | --- | --- | --- | --- | --- |
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
-| `container/control/content/entry/caret` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caret` | `color.field.caret` | — | — | — |
 | `container/control/content/entry/placeholder` | — | — | `color.text.secondary` | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
@@ -642,7 +642,7 @@ Keyed by `status`, `state`.
 | `container/control` | `color.field.fill` | `color.border.success` | — | — |
 | `container/control/content/leadingVisual` | — | — | — | `color.icon.primary` |
 | `container/control/content/entry/value` | — | — | `color.text.primary` | — |
-| `container/control/content/entry/caretEnd` | `color.text.primary` | — | — | — |
+| `container/control/content/entry/caretEnd` | `color.field.caret` | — | — | — |
 | `container/control/trailingVisual` | — | — | — | `color.icon.primary` |
 
 **status=success, state=disabled**

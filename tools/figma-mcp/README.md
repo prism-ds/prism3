@@ -223,7 +223,7 @@ Rules:
 - **`set-properties` writes, through the write guard** (#5316). It sets component properties on the instances you list
   (a variant, a boolean, a text, or an instance swap as `{ "key": … }`) and nothing else: no fill, padding, radius or
   size, no other layer, no reset and no removal. `version` is required: it saves a named version with that title before
-  its first write, and without one it is refused `bad-args` and writes nothing. It refuses a layer on a page whose name
+  its first write or import, and without one it is refused `bad-args` and writes nothing. It refuses a layer on a page whose name
   contains FINAL, a locked layer, an `Original · …` copy, and anything inside one, each listed in `result.data.refused`
   with its `rule`; `protect` adds ids or name patterns and cannot remove a default. Like the reads it posts no verdict:
   read `result.data.changed` (each property before and after) and `refused`. An import by key that stalls refuses its
@@ -241,7 +241,9 @@ Rules:
   when the style's font family, font style (the weight; spaces and case aside, so `Semi Bold` matches `SemiBold`) and
   size all equal the layer's. Line height and letter spacing are not compared: the style brings its own, and each one
   it changes is listed in `result.data.changed`. `"mode": "match-style"` takes
-  the file's one local text style that matches; `"mode": "instance-counterpart"` takes the style of the same layer in
+  the file's one text style that matches; add `"styleKeys": ["…"]` to match a published library's text styles too, each
+  imported by its key (`result.data.styleKeys` has a row for each key). A layer that a local and a library style both
+  match is listed as `ambiguous`. `"mode": "instance-counterpart"` takes the style of the same layer in
   the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is
   left as it is and listed in `result.data.unmatched` with its `reason`; `already` lists layers that had the style.
   `version`, the protected layers, `protect`, `busy` and Layer edits work as for `set-properties`.

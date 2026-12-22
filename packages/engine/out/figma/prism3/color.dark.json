@@ -944,6 +944,27 @@
       }
     },
     {
+      "name": "pds3/color/border/transparent",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Transparent border — holds the width of a border where none is drawn",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/border/transparent"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-border-transparent)"
+      }
+    },
+    {
       "name": "pds3/color/icon/primary",
       "resolvedType": "COLOR",
       "scopes": [
@@ -3221,6 +3242,28 @@
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-field-placeholder)"
+      }
+    },
+    {
+      "name": "pds3/color/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Form field caret — 7:1 on background/secondary",
+      "value": {
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/field/caret"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-field-caret)"
       }
     },
     {
@@ -5953,6 +5996,28 @@
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-field-placeholder)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Form field caret — 7:1 on inverse/background/secondary",
+      "value": {
+        "r": 0.05098039284348488,
+        "g": 0.05098039284348488,
+        "b": 0.054901961237192154,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/inverse/field/caret"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-field-caret)"
       }
     }
   ]

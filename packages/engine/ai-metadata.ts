@@ -292,6 +292,8 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
     // `inverse.border.primary` and `inverse.border.focus` — so they take the branches below and the
     // inverse decoration, and `default` is gone entirely: it was byte-identical to `primary`.
     if (variant === 'tertiary') return { when_to_use: `The first accessible border — a meaningful divider, a badge or table outline, any boundary that has to be perceived. ${surfaceClause(ctx, 'border.tertiary', 3).text}`, avoid_when: `Do not use as a hairline (use ${q('border.primary')}) or as a focus ring (use ${q('border.focus')}) — the ring has its own hue so focus reads apart from every resting border.` };
+    // #5637: the edge that holds a width and is never seen. Its advice is mostly a limit, so nobody reads it as "no border".
+    if (variant === 'transparent') return { when_to_use: 'The border of a box that draws none in this variant or state, while another variant or state of the same box draws one. It holds that border\'s width, so the box keeps one size.', avoid_when: `Do not use as a general invisible border: where no variant or state draws a border, set no border. Do not use to add space (use \`space.*\`) or to hide a boundary that has to be perceived (use ${q('border.tertiary')}).`, page_note: 'Fully transparent in every mode, on the page and on an inverse band alike.' };
     if (variant === 'focus') {
       const c = surfaceClause(ctx, 'border.focus', ctx.min('border.focus') || 3);
       return { when_to_use: `The keyboard-focus indicator on interactive elements. ${c.text}`, avoid_when: `Do not use as a decorative divider (use ${q('border.primary')}).`, page_note: `On an inverse band, use ${q('inverse.border.focus')}.`, ...(c.ok.length ? { sits_on: c.ok } : {}) };
@@ -321,6 +323,8 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
       return { when_to_use: `The resting boundary of a transparent-fill field, before focus (SC 1.4.11). ${c.text}`, avoid_when: `Do not use for the focus ring (use \`border.focus\`) or ${validation}.`, ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['field.placeholder'] };
     }
     if (variant === 'placeholder') { const c = surfaceClause(ctx, 'field.placeholder', ctx.min('field.placeholder') || 4.5); return { when_to_use: `Placeholder / hint text inside a field. The fill is transparent, so the ground behind it decides: ${c.text.replace(/^C/, 'c')}`, avoid_when: 'Do not use as a label (placeholder text disappears on input, so the field loses its name) or for the entered value (use `text.primary`).', ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['field.border.rest'] }; }
+    // #5564: the insertion point, a filled bar. It holds `text.primary`'s value, override included.
+    if (variant === 'caret') { const c = surfaceClause(ctx, 'field.caret', ctx.min('field.caret') || 7); return { when_to_use: `The text insertion point inside a field: \`caret-color\` in code, a filled bar in a design file. It matches \`text.primary\`. The fill is transparent, so the ground behind it decides: ${c.text.replace(/^C/, 'c')}`, avoid_when: 'Do not use for the entered value (use `text.primary`) or an icon (use `icon.primary`).', ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['text.primary'] }; }
   }
 
   // track — a control's rail (#5196, owner 2026-12-19, family A). One role, built like `field`. It is a FILL with a

@@ -145,7 +145,7 @@ export const codeInputCell: ComponentDef = {
     'error.border.focus-visible': 'color.border.danger',
     'error.border.focus-visible-filled': 'color.border.danger',
     'label': 'color.text.primary',
-    'caret': 'color.text.primary',
+    'caret': 'color.field.caret',
     'disabled.fill': 'color.disabled.fill',
     'disabled.border': 'color.disabled.border',
   },
@@ -270,6 +270,11 @@ export const codeInputCell: ComponentDef = {
     keyboard: 'None of its own: the code input\'s input takes every key.',
     focus: 'Never focused itself. While the code input\'s input has focus, the active cell draws the 2px focus edge in place of its border: from the outer edge, at the cell\'s own radius, with no ring and no gap, and the cell keeps its size (in CSS, an outline of the focus width at a negative offset of the same width, in the focus color).',
     aria: 'aria-hidden="true". A screen reader meets the code input\'s one input and its whole value, never a cell.',
+  },
+
+  // DRAFT wording (#4527): how the cell is named, from its own `accessibility` and `digit` prop. Slider's thumb is the pattern.
+  content: {
+    labelPattern: 'None of its own. The code input\'s label names the whole code, and a screen reader never meets a cell. A cell shows one character: a digit, or a letter in a code that allows letters.',
   },
 
   // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). The digit prop states one character, so the budget is 1 char; a cell never grows, and `scroll` is the word for a fixed one-character box that clips with no ellipsis (owner decision 2026-12-21, reading 1 B on #5618).

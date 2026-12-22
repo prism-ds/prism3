@@ -102,6 +102,10 @@
  * its whole hash still matches. The check reads a record through `upgradeRecord` and writes nothing; only a write path
  * (Update, capture-baseline) stores the result (`writeUpgrade`). The search widens a 32-bit hash's chance of a false
  * match on a searched node to about one in 400,000: the price of reading a theme's opacity as the host's.
+ * WHAT AN UPGRADE COULD NOT PROVE STAYS SAID (#4100), in `Baseline.unproven`: each path that gained an artwork hash its
+ * record never held, or whose whole hash moved. An update may take those as Prism3's; the icon delete may not, and
+ * without the list a redraw it kept would read as unedited once any update had upgraded the record. Nothing else reads
+ * it, and a member written again gets a new record without it.
  *
  * `v` is the format's version. A change to what is hashed changes every hash, so it raises `v`, and a
  * dry run that reads an older `v` reports the member as having no baseline rather than as hand-edited.
@@ -123,6 +127,15 @@ export const BASELINE_KEY = 'memberAsBuilt';
  *  member's other differences from its record as the update's own writes, not as hand edits, so a run that
  *  stopped part-way finishes when it is run again instead of keeping its own changes. */
 export const UPDATING_KEY = 'memberUpdating';
+/** AN ICON WHOSE RECORD PROVES NOTHING (#4100): Prism3 recorded it as it stood, so the record can hold a person's edit as
+ *  built. Written before that record is: by `capture-baseline`, and by an update of the icons (`holdUnproven`). A key of
+ *  its own, never in the record, because the executor writes a new record on each member it updates. Only the icon delete
+ *  reads it, and nothing takes it off. */
+export const UNPROVEN_KEY = 'memberUnproven';
+export const markUnproven = (node: unknown): void => {
+  const n = node as DataNode;
+  if (!n.getSharedPluginData?.(NS, UNPROVEN_KEY)) n.setSharedPluginData?.(NS, UNPROVEN_KEY, '1');
+};
 /** 3 (#2379 review): an instance's main and a node's text or effect style are hashed by NAME, never by key. A file
  *  Figma duplicates gives its components and styles new keys, so a v2 record read every instance and styled text in a
  *  copy as a hand edit. A record in another `v` is not read at all (`readBaseline`): the member has no record. */
@@ -138,7 +151,8 @@ export type SnapNode = Record<string, unknown> & { name: string; type: string; c
  *  beside the node hashes rather than in the root's, so a record written before reactions existed hashes every node
  *  as it did and reads unchanged: a record without the field makes no claim about reactions either way, and the
  *  same `v` reads both. Absent too where the host has no reactions to read. */
-export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number };
+export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[];
+  /** #5648: read off a snapshot, never recorded (`instTwin`). */ instTwin?: Record<string, string> };
 
 /** A stamp Prism3 wrote (#2300): the engine version, a 16-hex plan stamp or `adopted`, and the executor revision
  *  (absent on a stamp from before #1098). Anything else is not Prism3's, however it got there. */
@@ -364,6 +378,16 @@ export const snapshotMember = async (root: unknown): Promise<SnapNode> => {
     return out;
   };
   return walk(root, undefined, undefined, true);
+};
+
+/** Everything a node and its layers read now, in one turn with nothing awaited (#4100): the icon delete compares two of
+ *  these, so an edit made while it was reading is seen. It holds fields the record does not (`rotation`, `blendMode`). */
+export const faceOf = (node: unknown): string => {
+  const n = node as LiveNode;
+  const at = (k: string): unknown => { try { return plain(n[k]); } catch { return undefined; } };
+  let kids: readonly unknown[] = [];
+  try { if (n.type !== 'INSTANCE' && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
+  return JSON.stringify([[...SNAP_KEYS, 'name', 'type', 'description', 'reactions', 'rotation', 'blendMode'].map(at), kids.map(faceOf)]);
 };
 
 // ---- the hash -------------------------------------------------------------------------------------------
@@ -619,6 +643,7 @@ export const baselineOf = (snap: SnapNode): Baseline => {
   const own: Record<string, string> = {};
   const tint: Record<string, string> = {};
   const inst: Record<string, string> = {};
+  const twin: Record<string, string> = {};
   const fields: Record<string, string> = {};
   for (const [path, n] of nodesByPath(snap)) {
     nodes[path] = fnv(nodeSignature(n));
@@ -629,10 +654,15 @@ export const baselineOf = (snap: SnapNode): Baseline => {
     if (o !== null) own[path] = fnv(o);
     const i = instSignature(n);
     if (i !== null) inst[path] = fnv(i);
+    const tw = instTwin(n);
+    if (tw !== null) twin[path] = fnv(tw);
     const sig = artworkSignature(n);
     if (sig !== null) art[path] = fnv(sig);
   }
-  return { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), fields, fv: FIELDS_V };
+  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), fields, fv: FIELDS_V };
+  // Never recorded: non-enumerable, so neither a copy nor the JSON written holds it.
+  Object.defineProperty(b, 'instTwin', { value: twin, enumerable: false });
+  return b;
 };
 
 /** The ARTWORK a node holds (#2343 PR 2): the geometry of its VECTOR children, in order, or `null` for a node that
@@ -641,6 +671,22 @@ export const artworkSignature = (n: SnapNode): string | null => {
   const vecs = (n.children ?? []).filter((c) => c.type === 'VECTOR');
   if (!vecs.length) return null;
   return JSON.stringify(vecs.map((v) => JSON.stringify(v.vectorPaths ?? null, (_k, x) => round(x))));
+};
+
+/**
+ * THE SAME INSTANCE WITH NO PROPERTY OF ITS OWN, SPELLED THE OTHER WAY (#5648). An instance no property is set on reads
+ * with no `props` while the host lists no `componentProperties` override, and with `props: []` while it does but nothing
+ * is left under it: the nested set lost the property a person had set, or the value went back to the default. Both say
+ * the same thing, so this is the signature `instSignature` did not give, or `null` where a property is set on the
+ * instance. Compared as well (`hashDiffers`), never recorded: a record in either spelling holds as it was written.
+ */
+export const instTwin = (n: SnapNode): string | null => {
+  const inst = instSignature(n);
+  if (inst === null) return null;
+  const { props, ...rest } = JSON.parse(inst) as Record<string, unknown> & { props?: unknown[] };
+  if (props) return props.length ? null : JSON.stringify(rest);
+  const listed = instSignature({ ...n, overridden: [...(n.overridden as string[]), 'componentProperties'] })!;
+  return (JSON.parse(listed) as { props?: unknown[] }).props?.length === 0 ? listed : null;
 };
 
 type DataNode = { getSharedPluginData?: (ns: string, k: string) => string; setSharedPluginData?: (ns: string, k: string, v: string) => void };
@@ -676,10 +722,10 @@ export const writeBaseline = async (node: unknown): Promise<Baseline> => {
 };
 
 /** Does path `p`, held by both records, differ? The comparison `baselineDiff` makes there: an instance's own properties
- *  (#4070), else its own part (#3474), else the node without its bound paints' opacity (#3527), each where BOTH records
+ *  (#4070, in either spelling of none set, #5648), else its own part (#3474), else the node without its bound paints' opacity (#3527), each where BOTH records
  *  hold it, else the whole hash. */
 const hashDiffers = (stored: Baseline, now: Baseline, p: string): boolean => {
-  if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p];
+  if (stored.inst?.[p] !== undefined && now.inst?.[p] !== undefined) return now.inst[p] !== stored.inst[p] && now.instTwin?.[p] !== stored.inst[p];
   if (stored.own?.[p] !== undefined && now.own?.[p] !== undefined) return now.own[p] !== stored.own[p];
   if (stored.tint?.[p] !== undefined && now.tint?.[p] !== undefined) return now.tint[p] !== stored.tint[p];
   return now.nodes[p] !== stored.nodes[p];
@@ -762,12 +808,14 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   const fields: Record<string, string> = stored.fv === FIELDS_V ? { ...(stored.fields ?? {}) } : {};
   const nodes = { ...stored.nodes };
   const upgraded: string[] = [];
+  const unproven = new Set(stored.unproven);
   for (const p of Object.keys(stored.nodes)) {
     if (currentAt(stored, p) || !(p in now.nodes)) continue;
     if (artDiffers(stored, now, p)) continue;
     const n = byPath.get(p);
     // The check's own comparison, else the whole hash with only the bound paints' opacity moved.
     if (hashDiffers(stored, now, p) && !(n && tintProven(n, stored.nodes[p]))) continue;
+    if (nodes[p] !== now.nodes[p] || (now.art?.[p] !== undefined && stored.art?.[p] === undefined)) unproven.add(p);
     nodes[p] = now.nodes[p];
     fields[p] = now.fields![p];
     for (const k of kinds) { if (now[k]?.[p] !== undefined) maps[k][p] = now[k]![p]; else delete maps[k][p]; }
@@ -778,6 +826,7 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   for (const k of kinds) if (Object.keys(maps[k]).length) record[k] = maps[k];
   record.fields = fields;
   record.fv = FIELDS_V;
+  if (unproven.size) record.unproven = [...unproven];
   return { record, upgraded };
 };
 

@@ -744,7 +744,22 @@
           "radio-control",
           "switch-control",
           "link",
-          "counter"
+          "counter",
+          "wallet-button",
+          "sign-in-button",
+          "flush-icon-button",
+          "flush-icon-button-destructive",
+          "flush-icon-button-neutral",
+          "toggle-button",
+          "toggle-icon-button",
+          "tag",
+          "tab-item",
+          "accordion",
+          "segmented-control-segment",
+          "pagination-item",
+          "_slider-thumb",
+          "nav-item",
+          "menu-item"
         ],
         "triggerKeywords": [
           "focus ring",
@@ -1058,7 +1073,10 @@
           "button-group",
           "popover",
           "menu",
-          "tooltip"
+          "tooltip",
+          "password-field",
+          "toast",
+          "banner"
         ],
         "triggerKeywords": [
           "button",
@@ -1410,7 +1428,10 @@
           "button-group",
           "popover",
           "menu",
-          "tooltip"
+          "tooltip",
+          "password-field",
+          "toast",
+          "banner"
         ],
         "triggerKeywords": [
           "destructive button",
@@ -1759,7 +1780,10 @@
           "button-group",
           "popover",
           "menu",
-          "tooltip"
+          "tooltip",
+          "password-field",
+          "toast",
+          "banner"
         ],
         "triggerKeywords": [
           "neutral button",
@@ -2287,7 +2311,7 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED"
+          "disposition": "CARRIED"
         },
         {
           "class": "responsive-layout",
@@ -3283,7 +3307,12 @@
         "commonPartners": [
           "icon",
           "focus-ring",
-          "counter"
+          "counter",
+          "dialog",
+          "toast",
+          "breadcrumb-item",
+          "banner",
+          "popover"
         ],
         "triggerKeywords": [
           "primary flush icon button",
@@ -3519,7 +3548,12 @@
         "commonPartners": [
           "icon",
           "focus-ring",
-          "counter"
+          "counter",
+          "dialog",
+          "toast",
+          "breadcrumb-item",
+          "banner",
+          "popover"
         ],
         "triggerKeywords": [
           "destructive flush icon button",
@@ -3754,7 +3788,12 @@
         "commonPartners": [
           "icon",
           "focus-ring",
-          "counter"
+          "counter",
+          "dialog",
+          "toast",
+          "breadcrumb-item",
+          "banner",
+          "popover"
         ],
         "triggerKeywords": [
           "flush icon button",
@@ -4636,7 +4675,15 @@
           "checkbox-row",
           "counter",
           "field-label",
-          "icon"
+          "icon",
+          "checkbox-group",
+          "radio-group",
+          "password-field",
+          "progress",
+          "search-field",
+          "card-number-field",
+          "slider",
+          "code-input"
         ],
         "triggerKeywords": [
           "helper text",
@@ -4998,7 +5045,8 @@
           "icon",
           "button",
           "spinner",
-          "tooltip"
+          "tooltip",
+          "slider"
         ],
         "triggerKeywords": [
           "text field",
@@ -5822,6 +5870,20 @@
         "labelPattern": "A positive statement of what becomes true when checked — \"Subscribe to newsletter\", never \"Do not send me emails\", which a user has to mentally invert in order to uncheck. Sentence case, no terminal period for a terse single-sentence label; apply punctuation only for multi-sentence or legal labels. Abstract shared words up into the group label, so \"Notification preferences\" lets its rows read \"Email\", \"SMS\", \"Push\".",
         "errorPattern": "Group-level for a set — \"Select at least one option\" — stating what is wrong and how to fix it (SC 3.3.3). Inside a group the group sets `status=error` on every row and carries the message. A standalone row sets its own `status=error` (\"Accept the terms to continue\"), and its host shows the message."
       },
+      "contentModel": {
+        "label": {
+          "kind": "richText",
+          "required": false,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Use a single Checkbox.Row for one independent opt-in (a consent line, \"Remember me\"), and a Checkbox.Group to select any number — zero to many — from a bounded set. Use the indeterminate state for a select-all broadcasting partial selection over a table or tree. Compose FieldMessage below exactly as TextField does; the host wires the ids and the `aria-describedby` chain. Past roughly 7–10 options, scanning and vertical space suffer and a filtering multi-select combobox (not built yet) is the better control. A consent line with inline links keeps the links in the label itself. In the design file, apply the link style as a text-style override on the link words of the label text; replacing the label text can reset that override, so reapply it. In code, the label holds real links.",
         "do": [
@@ -6063,6 +6125,16 @@
       "content": {
         "labelPattern": "The group label names the decision or asks the question (\"Notification preferences\", \"Which contact methods?\"), abstracting the shared word up so its rows read the short remainder (\"Email\", \"SMS\", \"Push\"). Sentence case, no trailing colon — FieldLabel's rules.",
         "errorPattern": "Group-level and specific — \"Select at least one option\", stating what is wrong and how to fix it (SC 3.3.3), never \"Invalid\". The group sets status=error on every row (the danger border on each box) and shows the message once, under the options."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "checkbox-row"
+          ],
+          "min": 1
+        }
       },
       "docs": {
         "usage": "Use to select any number — zero to many — from a bounded set, where the change is committed on save rather than applied instantly. Give the group a label that names the decision; let it own the value array, required and validation, and derive each row's checked state from the value array rather than wiring it on the row. Compose the rows as items. Past roughly 7–10 options, a filtering multi-select combobox (not built yet) scans better; for exactly-one selection use Radio.Group, and for a single independent opt-in a lone Checkbox.Row.",
@@ -6467,6 +6539,20 @@
         "errorPattern": "Group-level and specific — \"Select a preferred contact method\", never \"Invalid input\" (SC 3.3.3). Never per-option: the group sets `status=error` on every option and shows the message once, under them.",
         "emptyPattern": "A group starts empty by default, so no option carries a pre-selected state — the practice forces a deliberate choice and pre-selects only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must therefore carry an explicit \"None\" or \"N/A\" option, or a stray click permanently pollutes the data with no way back. If a \"None\" option would corrupt the data model, the choice belongs in a clearable Select instead."
       },
+      "contentModel": {
+        "label": {
+          "kind": "richText",
+          "required": false,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Use a group of these for exactly one of 2 to 7 mutually exclusive, all-visible options where seeing them all aids the decision — a shipping method, a plan tier. Always inside a Radio.Group, never alone: the group owns the shared name, the value and the validation. Prefer vertical orientation, which scans better and lets long labels wrap safely; reserve horizontal for a few short options and space them so no label associates with the wrong control. Compose FieldMessage at the group rather than per option.",
         "do": [
@@ -6706,6 +6792,16 @@
         "labelPattern": "The group label names the decision or asks the question (\"Shipping method\", \"How should we contact you?\"), abstracting the shared word up so its rows read the short remainder (\"Standard\", \"Express\", \"Overnight\"). Sentence case, no trailing colon — FieldLabel's rules. May be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.",
         "errorPattern": "Group-level and specific — \"Select a shipping method\", stating what is wrong and how to fix it (SC 3.3.3), never \"Invalid\". The group sets status=error on every option (the danger ring on each) and shows the message once, under the options.",
         "emptyPattern": "The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit \"None\" or \"N/A\" option, or a stray click permanently pollutes the data. If a \"None\" option would corrupt the data model, the choice belongs in a clearable Select instead."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "radio-row"
+          ],
+          "min": 1
+        }
       },
       "docs": {
         "usage": "Use to choose exactly one of 2 to 7 mutually exclusive, all-visible options where seeing them all aids the decision — a shipping method, a plan tier. Give the group a label that names the decision; let it own the shared name, the single scalar value, required and validation, and derive each row's checked state from the value rather than wiring it on the row. Compose the rows as items. Prefer vertical orientation, which scans better and lets long labels wrap safely. Past 7 options a Select or a filtering combobox (not built yet) scans better; for any-number selection use Checkbox.Group, and for an immediate-effect setting Switch.Row.",
@@ -7139,6 +7235,20 @@
         "labelPattern": "Names the setting, not the state and not the action — \"Airplane mode\", \"Location services\"; not \"Airplane mode is on\" and not \"Turn on airplane mode\". A stable noun or adjective phrase that does not change on toggle: a label flipping between Enable and Disable is disorienting and is a common bug. Positive framing is mandatory — the on state is the affirmative, so off never means a double negative. Sentence case, no terminal punctuation. Long labels wrap; the fixed-width track does not shrink. And reject hardcoded adjacent \"On\"/\"Off\" text, which is the label rule this control has and its siblings do not: it competes with the track state, produces duplicative screen-reader output, and does not localize. The track plus the `role=\"switch\"` announcement already carries it.",
         "errorPattern": "An outcome failure, not a validation failure: say what did not happen and that it reverted — \"Couldn't turn on notifications. Try again.\" Near the control, as a status message rather than a field error. Never \"Invalid input\"; there was no input to invalidate."
       },
+      "contentModel": {
+        "label": {
+          "kind": "richText",
+          "required": false,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Use for a binary on/off setting that applies immediately — notifications, dark mode, Wi-Fi, a feature flag in a settings panel. Compose into a list or settings row with the label leading and the switch at the trailing edge, which is the habitat this control comes from. There is no group: a panel of switches is a list of rows, and each switch owns its own independent boolean and fires its own mutation. Default to optimistic updates with revert-and-message on failure, and reach for pending only where an inconsistent intermediate would genuinely harm.",
         "do": [
@@ -7446,7 +7556,8 @@
       },
       "content": {
         "labelPattern": "Noun phrase, sentence case, ≤3 words, no trailing colon; never the placeholder (see field-label).",
-        "errorPattern": "What is wrong and how to fix it (SC 3.3.3); icon + text, not color-only (carried by the nested field-message)."
+        "errorPattern": "What is wrong and how to fix it (SC 3.3.3); icon + text, not color-only (carried by the nested field-message).",
+        "emptyPattern": "The label plus an optional placeholder that names the thing to choose (\"Country\"), never an instruction."
       },
       "contentModel": {
         "value": {
@@ -8202,7 +8313,11 @@
           "button",
           "icon-button",
           "text-field",
-          "select"
+          "select",
+          "button-destructive",
+          "button-neutral",
+          "icon-button-destructive",
+          "icon-button-neutral"
         ],
         "triggerKeywords": [
           "spinner",
@@ -8477,7 +8592,8 @@
           "icon-button",
           "button",
           "tab-item",
-          "avatar"
+          "avatar",
+          "nav-item"
         ],
         "triggerKeywords": [
           "badge",
@@ -9484,6 +9600,10 @@
           "disposition": "UNSUPPORTED"
         },
         {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
           "class": "hit-target",
           "disposition": "UNSUPPORTED"
         }
@@ -9860,7 +9980,8 @@
         "commonPartners": [
           "accordion",
           "list",
-          "menu"
+          "menu",
+          "dialog"
         ],
         "triggerKeywords": [
           "divider",
@@ -10426,6 +10547,22 @@
       "content": {
         "labelPattern": "Short and parallel: every item the same grammatical shape, sentence case. A phrase needs no closing period; full sentences take one each. Lead with the word that differs from the item before."
       },
+      "contentModel": {
+        "children": {
+          "kind": "richText",
+          "required": true,
+          "part": "label",
+          "budget": {
+            "unit": "sentences",
+            "target": 1
+          },
+          "overflow": "wrap"
+        },
+        "value": {
+          "kind": "number",
+          "required": false
+        }
+      },
       "docs": {
         "usage": "Use inside a List only. Each item is one short phrase or sentence after its marker. For several sentences, write a paragraph instead.",
         "do": [
@@ -10597,6 +10734,16 @@
       },
       "content": {
         "labelPattern": "Items short and parallel, sentence case. Phrases take no closing period; full sentences take one each. Three to seven items read at a glance; past that, group them or use a table."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "list-item"
+          ],
+          "min": 1
+        }
       },
       "docs": {
         "usage": "Use a List for a short set of points that a designer lays out: password rules, feature lists, icon checklists, steps. Ordered when the order carries meaning, unordered when it does not, icon for points such as requirements. Native text lists versus this component: if a writer could edit it as normal copy, use the native list; if a designer controls its spacing, markers or icons, use the component. So a list inside an article body, terms or long help text is a native text list.",
@@ -10855,6 +11002,10 @@
         {
           "class": "forced-colors",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
         },
         {
           "class": "hit-target",
@@ -11304,7 +11455,10 @@
           "icon",
           "button",
           "text-field",
-          "breadcrumbs"
+          "breadcrumbs",
+          "breadcrumb-item",
+          "banner",
+          "step-item"
         ],
         "triggerKeywords": [
           "link",
@@ -11484,7 +11638,8 @@
           "dialog",
           "button",
           "button-destructive",
-          "button-neutral"
+          "button-neutral",
+          "popover"
         ],
         "triggerKeywords": [
           "button group",
@@ -13590,7 +13745,7 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED"
+          "disposition": "CARRIED"
         },
         {
           "class": "hit-target",
@@ -15839,6 +15994,9 @@
         "focus": "Never focused itself. While the code input's input has focus, the active cell draws the 2px focus edge in place of its border: from the outer edge, at the cell's own radius, with no ring and no gap, and the cell keeps its size (in CSS, an outline of the focus width at a negative offset of the same width, in the focus color).",
         "aria": "aria-hidden=\"true\". A screen reader meets the code input's one input and its whole value, never a cell."
       },
+      "content": {
+        "labelPattern": "None of its own. The code input's label names the whole code, and a screen reader never meets a cell. A cell shows one character: a digit, or a letter in a code that allows letters."
+      },
       "contentModel": {
         "digit": {
           "kind": "text",
@@ -17849,6 +18007,26 @@
       "content": {
         "labelPattern": "A heading names what the items have in common in one or two words (\"Sort by\", \"View\"). Sentence case."
       },
+      "contentModel": {
+        "heading": {
+          "kind": "text",
+          "required": false,
+          "part": "heading",
+          "budget": {
+            "unit": "words",
+            "target": 2
+          },
+          "overflow": "wrap"
+        },
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "menu-item"
+          ],
+          "min": 1
+        }
+      },
       "docs": {
         "usage": "Use Menu.Group to split a long menu into named sections, and always for a set of radio items, so one of them is on. Put a Divider between groups when they have no headings.",
         "do": [
@@ -18022,6 +18200,19 @@
       },
       "content": {
         "labelPattern": "The trigger names what the menu holds (\"Sort\", \"More actions\"); an icon-only trigger needs an accessible name. Items start with a verb."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "menu-item",
+            "menu-group",
+            "divider"
+          ],
+          "min": 1,
+          "overflow": "scroll"
+        }
       },
       "docs": {
         "usage": "Use a Menu for a set of actions that do not fit on the page: the actions on a row, a \"More\" button, or the commands for a selection. Group related items, put a destructive action last after a divider, and keep it short. To choose a form value use a select; to move between pages use links.",

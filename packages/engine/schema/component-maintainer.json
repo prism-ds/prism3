@@ -818,8 +818,8 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED",
-          "description": "the height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
+          "disposition": "CARRIED",
+          "description": "the height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
         },
         {
           "class": "responsive-layout",
@@ -858,6 +858,7 @@
           "Q831 A (2026-10-28) supersedes Q-S5 A's wait for artwork: Apple's black glyph and Facebook's blue one are derived from social/apple and social/facebook, scaled to the provider inset, so all eight pairs ship, 96 members. The membership stays data, for a future provider whose glyph is not in yet.",
           "The owner decided Q-S13 to Q-S17 as A (2026-10-29): a literal wash of black at 10% and 20% on a light fill and white on a dark one, which does not flip with the mode (Q-S13); Google's 8px gap with 12px at both sides, since its 10px gap is off the space scale (Q-S14); Continue with Facebook (Q-S15); glyph heights 16, 20 and 24 (Q-S16); and code offers only the styles whose artwork is in the design file, all eight today (Q-S17).",
           "Q846 A (2026-10-29): #3134 drew provider/apple and provider/facebook black, so each provider has one black glyph, painted white where the button's fill is dark (Apple black, Facebook blue). Every other mark is never retinted. The derived provider/apple-black, now a duplicate of provider/apple, was dropped; still 96 members.",
+          "The owner decided on #1758 (2026-12-21, A1, and 2026-12-22, Q2 A) that the height is a minimum the button hugs above, and that Google's top and bottom padding is smaller at compact so one line fits and the three providers stay level. Google's 14/20 label is taller than the other two at small, so its small padding is 4px (2 at compact) where theirs is 6 (4). None of the three publishes a top or bottom padding (Google's branding guidelines, Apple's HIG and Facebook's Login UX page, read 2026-12-22).",
           "Q837 A (2026-10-28): Facebook's blue moved from #1877f2 to its current brand blue, #0866ff, in both styles and in the facebook marks. White on it measures 4.82:1, so every style now clears 4.5:1 at rest and focus-visible; the Facebook hover and pressed states stay under it (see contested)."
         ],
         "projection": [
@@ -1938,7 +1939,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "semantics",
@@ -1993,6 +1994,11 @@
       },
       "docGaps": [
         {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
           "section": "content",
           "field": "content.dialogPattern",
           "reason": "empty"
@@ -2044,7 +2050,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "static-placeholder",
@@ -2107,6 +2113,11 @@
         ]
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
         {
           "section": "content",
           "field": "content.dialogPattern",
@@ -2280,11 +2291,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2385,11 +2391,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -2551,11 +2552,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2563,7 +2559,7 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
+          "reason": "listed earlier"
         }
       ]
     },
@@ -2657,11 +2653,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -2829,11 +2820,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -2917,8 +2903,8 @@
       },
       "docGaps": [
         {
-          "section": "content",
-          "field": "content.emptyPattern",
+          "section": "styles",
+          "field": "variants.style",
           "reason": "empty"
         },
         {
@@ -3225,6 +3211,11 @@
         ]
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.status",
+          "reason": "empty"
+        },
         {
           "section": "styles",
           "field": "states",
@@ -3938,6 +3929,11 @@
           "description": "text expansion — in a horizontal list the label stays on one line and the list scrolls first, at 320 CSS px and at 200% text alike. A label wraps only when its one tab is still wider than the list, and it never truncates."
         },
         {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the tab taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
+        },
+        {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
           "description": "The hit-target expansion — a small tab is 36px tall on comfortable density; reaching 44px there is a code-side hit area larger than the visible box."
@@ -4526,11 +4522,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.composesWith",
           "reason": "empty"
@@ -4642,11 +4633,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.alternativeTo",
           "reason": "empty"
@@ -4694,6 +4680,11 @@
           "class": "forced-colors",
           "disposition": "UNSUPPORTED",
           "description": "forced-colors — the pill fill drops out, so give the selected option a system-color border or outline (for example 1px solid Highlight) and keep the bold label; the selection still shows."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the option taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
         },
         {
           "class": "hit-target",
@@ -5295,7 +5286,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "implementation",
@@ -5362,6 +5353,11 @@
         "projection": []
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
         {
           "section": "content",
           "field": "content.dialogPattern",
@@ -5516,7 +5512,7 @@
         {
           "section": "related",
           "field": "ai.commonPartners",
-          "reason": "empty"
+          "reason": "listed earlier"
         },
         {
           "section": "related",
@@ -6021,8 +6017,8 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED",
-          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the cell taller, and its number or word is not clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
+          "disposition": "CARRIED",
+          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the cell taller, and its number or word is not clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
         },
         {
           "class": "hit-target",
@@ -6405,7 +6401,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "implementation",
@@ -6461,6 +6457,11 @@
       },
       "docGaps": [
         {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
           "section": "content",
           "field": "content.dialogPattern",
           "reason": "empty"
@@ -6512,7 +6513,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "semantics",
@@ -6581,6 +6582,11 @@
         ]
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
         {
           "section": "content",
           "field": "content.dialogPattern",
@@ -6986,7 +6992,7 @@
         {
           "section": "related",
           "field": "ai.commonPartners",
-          "reason": "empty"
+          "reason": "listed earlier"
         },
         {
           "section": "related",
@@ -7062,8 +7068,8 @@
       },
       "docGaps": [
         {
-          "section": "content",
-          "field": "content.labelPattern",
+          "section": "styles",
+          "field": "variants.style",
           "reason": "empty"
         },
         {
@@ -7410,6 +7416,11 @@
       "docGaps": [
         {
           "section": "styles",
+          "field": "variants.orientation",
+          "reason": "empty"
+        },
+        {
+          "section": "styles",
           "field": "states",
           "reason": "empty"
         },
@@ -7441,7 +7452,7 @@
         {
           "section": "related",
           "field": "ai.commonPartners",
-          "reason": "empty"
+          "reason": "listed earlier"
         },
         {
           "section": "related",
@@ -8078,6 +8089,11 @@
       "docGaps": [
         {
           "section": "styles",
+          "field": "variants.type",
+          "reason": "empty"
+        },
+        {
+          "section": "styles",
           "field": "states",
           "reason": "empty"
         },
@@ -8114,11 +8130,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -8228,11 +8239,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {

@@ -283,6 +283,8 @@ jobs:
       # and CONTRACT_VERSION at the merge base (the first parent on main's push run) and requires a MAJOR
       # increment for a removed or retyped guaranteed path, at least a MINOR for an added one, and the
       # base's own number when nothing moved. Needs history: the job-level `fetch-depth: 0` above.
+      # The component contract and component schema numbers are held the same way (#3978, #5520), and every
+      # format-history row the base records must be unchanged (#4512).
       - name: "CONTRACT_VERSION moved by the increment the surface needs, against the base (#2334)"
         run: npx tsx packages/engine/lint-contract-version.ts
 
@@ -625,6 +627,10 @@ jobs:
       # `tone`, so a set-based census pins `icon: 0` — a number no mutation can move, in a file that
       # reads as coverage. `schema/paint-census.json` is AUTHORED and NOT a regen artifact, for the same
       # reason as `token-contract.json`: regenerated, it would rewrite itself to agree with a regression.
+      #
+      # ARM 7 (#5564) is a RULE: each role paints only its own kind of paint (a border role a stroke, a text role
+      # text, an icon role an icon, a fill role a fill), read off the emitted plans against a table typed in the
+      # gate. The approved crossings are exact rows, and a row nothing draws any more fails.
       - name: Component paint is where the defs say it is
         run: npx tsx packages/engine/lint-paint.ts
 
@@ -1732,13 +1738,17 @@ jobs:
       # whole). The shard writes its record, each assertion under its section and what the end-of-run checks read, to
       # `apps/studio/chrome-record/shard-<n>.json`; the next step hands it to `chrome-shards`.
       #
-      # #3044: a time limit, so a hang ends the job instead of holding it for six hours. Healthy shard runs peak at
-      # 651 s (120 runs, 2026-11-02); 30 minutes is 2.8x that. Inside it, the suite's own section watchdog fails a
+      # #4520: `CHROME_LANES: both` runs the shard's two lanes as two processes, since the suite keeps about one of the
+      # runner's four CPUs busy. Each lane writes its own record, `shard-<n>a.json` and `shard-<n>b.json`.
+      #
+      # #3044: a time limit, so a hang ends the job instead of holding it for six hours. Healthy shard runs peaked at
+      # 1165 s as one process (15 runs, 2026-12-22), and take less as two. Inside it, the suite's own section watchdog fails a
       # stalled section by name at 600 s. `lint-doc-gates.ts` arm 9 holds this line.
       - name: New shell chrome suite (UI redesign S1.2)
         timeout-minutes: 30
         env:
           CHROME_SHARD: ${{ matrix.shard }}
+          CHROME_LANES: both
         run: npm run -w @prism3/studio test:chrome
       - name: Hand the shard's record to chrome-shards (#2898)
         uses: actions/upload-artifact@v7
