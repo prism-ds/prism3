@@ -10,4 +10,6 @@
 
 **A trap.** A run's clock is kept in `main.ts`, not in the drawer, so a drawer drawn again mid-run says how long the run has really gone. The agent link cannot switch on before the panel has said it is ready, so an agent's start always reaches it.
 
+**Two things CI caught.** The rail takes 60 of the page's width, so in a window 621 to 680 wide the page fell under `NARROW_MAX` and turned to the narrow layout each time the rail came by itself. The frame now picks its layout up to the window's edge, the rail not counted. And a close handed the rail no record of the row the drawer had announced, so it was said twice.
+
 Screenshots, before and after, light, dark and at 380 px: `docs/superpowers/notes/5823-rail-any-run/`.

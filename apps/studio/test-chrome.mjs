@@ -31519,6 +31519,30 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// The rail takes 60 of the page's width; coming and going by itself, it must not turn the page to the other layout. 640 is a
+// wide window whose page less the rail is under NARROW_MAX (560); 600 is a narrow one, with the rail or without.
+for (const [w, tier] of [[640, 'wide'], [600, 'narrow']]) {
+  const where = `#5823 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+  try {
+    const read = () => page.evaluate(() => { const f = document.querySelector('[data-p3="frame"]'); return [f.dataset.w, Math.round(f.getBoundingClientRect().right)]; });
+    await settle(page);
+    const before = await read();
+    await r23Start(page, 'w1', 'apply-theme');
+    const came = await r23Shown(page);
+    await settle(page);
+    const during = await read();
+    await postMsg(page, { type: 'agent-finished', id: 'w1', cmd: 'apply-theme' });
+    await settle(page);
+    const after = await read();
+    // MUTATION: the tier read from the frame's own width again (`frame.ts`) → this arm at 640, by name.
+    ok(came && JSON.stringify([before, during, after]) === JSON.stringify([[tier, w], [tier, w - 60], [tier, w]]),
+      `${where}: the page keeps its ${tier} layout as the rail comes and goes (${JSON.stringify([came, before, during, after])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5823
 
 // =============================================================================================

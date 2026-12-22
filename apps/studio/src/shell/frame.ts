@@ -902,7 +902,9 @@ export const mountFrame = (app: HTMLElement, opts: {
   document.fonts.addEventListener('loadingdone', refit);
   cleanups.push(() => mo.disconnect(), () => document.fonts.removeEventListener('loadingdone', refit));
   const ro = new ResizeObserver(() => {
-    const w = root.getBoundingClientRect().width;
+    // #5823: up to the window's edge, so the 60 the frame gives the run's rail is not counted against it: the rail comes and
+    // goes by itself, and must not turn the page to the other layout as it does.
+    const w = app.getBoundingClientRect().right - root.getBoundingClientRect().left;
     const tier = w <= NARROW_MAX ? 'narrow' : 'wide';
     if (root.dataset.w !== tier) { root.dataset.w = tier; fitWidths = null; }
     fitBar();
