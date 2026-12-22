@@ -18920,11 +18920,19 @@ for (const host of ['web', 'figma']) {
 // Mutations, each failing by name: the sketch back to a fixed 44px (no small rule) → `#2437 flush hit area small: two …
 // flush buttons at the skill's 12px bound … overlap`; the skill's 22px bound lowered to 16px → `… two 1px flush buttons at the skill's 16px
 // bound … keep their 44px hit areas apart — overlap …` (and the 6px pair: 16px is enough from a 12px label on); the
-// sketch's 44px raised to 48px → the same arm at the bound AND at the exact gap, the neighbor's own box included.
+// sketch's hit size raised to 48px → the same arm at the bound AND at the exact gap, the neighbor's own box included;
+// the sketch's token back to a raw 44px → `#2437 flush hit area: the sketch's medium and large hit size is the token`.
 {
   const where = '#2437 flush hit area';
   const skill = readFileSync(join(REPO, 'skills/prism3-build-ui/controls.md'), 'utf8');
-  const css = /```css\n(\.flush-button[\s\S]*?)```/.exec(skill)?.[1];
+  const sketch = /```css\n(\.flush-button[\s\S]*?)```/.exec(skill)?.[1];
+  // #5705: the sketch's 44px is the token `size.md.min-height`, so the page defines that property as the house brand emits
+  // it. `<root>` is the skill's own placeholder for a brand's prefix. A token that is gone or under 44px fails here.
+  const { pds3 } = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.tokens.json'), 'utf8'));
+  const minHeight = pds3.size.md['min-height']?.$extensions?.prism3?.px;
+  ok(minHeight >= 44 && /^\.flush-button \{[^}]*--flush-hit: var\(--<root>-size-md-min-height\);/.test(sketch ?? '') && !/44px/.test(sketch ?? ''),
+    `${where}: the sketch's medium and large hit size is the token size.md.min-height, which the house brand emits at ${minHeight}px, and it writes no 44px`);
+  const css = sketch && `:root{--pds3-size-md-min-height:${minHeight}px}\n${sketch.replaceAll('<root>', 'pds3')}`;
   const para = (/\*\*Keep a flush button's hit area clear of its neighbors\.\*\*([\s\S]*?)\n\n/.exec(skill)?.[1] ?? '').replace(/\s+/g, ' ');
   const bound = /(\d+)px is always enough at medium and large, and (\d+)px at small/.exec(para);
   ok(!!css && !!bound, `${where}: the skill carries the CSS sketch and a per-side spacing bound for both sizes (${css ? 'css' : 'no css'}; ${bound ? `${bound[1]}px / ${bound[2]}px` : 'no bound'})`);

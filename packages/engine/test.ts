@@ -45677,8 +45677,15 @@ arm: {
     `#2443 lint-hit-target: FLUSH_SMALL_SIZES is exactly ['small'], the 24×24 flush scope (owner Q174 B) (got: ${constOf('FLUSH_SMALL_SIZES') ?? 'not found'})`);
   const skill = wholeSkill('prism3-build-ui');
   const para = skill.split(/\n\s*\n/).find((b) => /inset=flush/.test(b) && /44×44/.test(b));
-  ok(!!para && missing(para).length === 0,
-    `#2408 prism3-build-ui: the skill tells the agent a medium or large flush text button keeps a 44×44 hit area in code and a small one 24×24, with the ::before technique (missing: ${para ? missing(para).join(', ') || 'none' : 'no paragraph names inset=flush and 44×44'})`);
+  // #5705 (owner decision A, 2026-12-22): the skill's paragraph and its CSS name the token for 44px, so an agent copies no
+  // raw number; 24px has no role and stays one, said in words. Its size is held by the browser arm (`#2437`).
+  ok(/extend it to `size\.md\.min-height`, which is never under 44px/.test((para ?? '').replace(/\s+/g, ' ')) && /no size role names that number/.test((para ?? '').replace(/\s+/g, ' '))
+    && /--flush-hit: var\(--<root>-size-md-min-height\);/.test(skill) && !/--flush-hit: 44px/.test(skill),
+    '#5705 prism3-build-ui: the 44px hit area is written with the token size.md.min-height, in the sentence and in the CSS example, and 24px is said to have no role');
+  // The skill names the token for the reach (#5705), so its phrase differs from the def's; the rest of the rule is shared.
+  const skillMissing = (text: string) => missing(text).filter((m) => m !== RULE[0].source);
+  ok(!!para && skillMissing(para).length === 0,
+    `#2408 prism3-build-ui: the skill tells the agent a medium or large flush text button keeps a 44×44 hit area in code and a small one 24×24, with the ::before technique (missing: ${para ? skillMissing(para).join(', ') || 'none' : 'no paragraph names inset=flush and 44×44'})`);
 }
 
 // #4130, #4136, #4139, #4143, #4177, #4203: the READMEs, CONTRIBUTING.md and the CLAUDE.md files state what the code
