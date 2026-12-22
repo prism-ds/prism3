@@ -1641,7 +1641,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "id": "_breadcrumb-separator",
     "name": "Breadcrumb.Separator",
     "category": "navigation",
-    "summary": "The mark between two breadcrumb steps: a chevron or a slash, in the secondary icon color.",
+    "summary": "The mark between two breadcrumb steps: a chevron or a slash, in the primary icon color.",
     "unit": "variants",
     "spacing": [],
     "page": "Breadcrumbs",

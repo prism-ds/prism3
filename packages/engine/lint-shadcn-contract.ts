@@ -30,7 +30,8 @@
  *
  * MUTATIONS, each failing by name: map `primary` → `color.foreground.brand` fails `primary: color.foreground.brand ≠
  * Button filled.fill (color.interactive.primary.fill.rest)`; map `accent` → `color.interactive.neutral.overlay.hover`
- * fails `NOT GUARANTEED accent → color.interactive.neutral.overlay.hover`.
+ * fails `NOT GUARANTEED accent → color.interactive.neutral.overlay.hover`; map `popover` back to
+ * `color.foreground.primary` fails `popover: color.foreground.primary ≠ Popover panel fill (color.foreground.raised)`.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -47,6 +48,7 @@ type Anchor = { def: string; where: Record<string, string>; part: string; channe
 
 const FILLED_REST = { appearance: 'filled', surface: 'default', inset: 'default', state: 'rest' };
 const FIELD_REST = { status: 'default', state: 'rest' };
+const PANEL = { placement: 'bottom' };
 
 /** #2997 §7: the shadcn variables whose job a Prism3 component contract already binds. Typed, not derived. */
 export const ANCHORS: Readonly<Record<string, readonly Anchor[]>> = {
@@ -60,6 +62,13 @@ export const ANCHORS: Readonly<Record<string, readonly Anchor[]>> = {
     { def: 'text-field', where: FIELD_REST, part: 'container/control', channel: 'stroke', label: 'Text Field control stroke (rest)' },
     { def: 'select', where: FIELD_REST, part: 'container/control', channel: 'stroke', label: 'Select control stroke (rest)' },
   ],
+  // #5812 (owner decision 2026-12-22): shadcn draws popovers, menus and select lists on `popover`, so it follows the
+  // surface both Prism3 panels bind.
+  'popover': [
+    { def: 'popover', where: PANEL, part: 'panel', channel: 'fill', label: 'Popover panel fill' },
+    { def: 'menu', where: PANEL, part: 'panel', channel: 'fill', label: 'Menu panel fill' },
+  ],
+  'popover-foreground': [{ def: 'popover', where: PANEL, part: 'panel/header/titleBox/title', channel: 'ink', label: 'Popover title' }],
   'ring': [{ def: 'focus-ring', where: { surface: 'default' }, part: 'ring', channel: 'stroke', label: 'Focus Ring stroke' }],
 };
 

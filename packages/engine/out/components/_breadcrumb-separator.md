@@ -1,6 +1,6 @@
 # Breadcrumb.Separator
 
-> The mark between two breadcrumb steps: a chevron or a slash, in the secondary icon color.
+> The mark between two breadcrumb steps: a chevron or a slash, in the primary icon color.
 
 - **ID:** `_breadcrumb-separator`
 - **Category:** navigation
@@ -9,7 +9,7 @@
 
 ## Overview
 
-The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the secondary icon color, and decorative: it is never read aloud or focused. It is left out of the published library, so it cannot be placed from the library.
+The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the primary icon color, and decorative: it is never read aloud or focused. It is left out of the published library, so it cannot be placed from the library.
 
 - **Purpose:** Mark the break between two steps of a Breadcrumbs trail with a chevron or a slash.
 - **Use when:** Only as a child of Breadcrumb.Item. Generate Breadcrumb.Item, which shows the separator in the look its Breadcrumbs sets.
@@ -115,13 +115,13 @@ Keyed by `type`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame/chevronGlyph` | — | — | — | `color.icon.secondary` |
+| `frame/chevronGlyph` | — | — | — | `color.icon.primary` |
 
 **type=slash**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame/slashGlyph` | — | — | — | `color.icon.secondary` |
+| `frame/slashGlyph` | — | — | — | `color.icon.primary` |
 
 ### Nesting and properties
 
