@@ -30,7 +30,7 @@ Type: dimension. Bound by 32 component(s).
 |  |  | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | code-input-cell | `border-width.disabled`, `border-width.filled`, `border-width.hover`, `border-width.rest`, `caret-width` | caret | state: focus-visible (8 of 48) |
 |  |  | container | state: disabled, filled, hover, rest (32 of 48) |
-| counter | `border-width.disabled`, `border-width.rest` | control | state: disabled, rest (12 of 18) |
+| counter | `ghost.inline.border-width.disabled`, `ghost.inline.border-width.focus-visible`, `ghost.inline.border-width.rest`, `outline.block.border-width.disabled`, `outline.block.border-width.rest`, `outline.inline.border-width.disabled`, `outline.inline.border-width.rest` | control | every member (15 of 18) |
 | divider | `horizontal.false.height`, `horizontal.line.height`, `horizontal.line.width` (not drawn), `rule.stroke`, `vertical.false.width`, `vertical.line.height` (not drawn), `vertical.line.width` | container | labeled: false (10 of 14) |
 |  |  | leadingRule | inset: none · labeled: true (4 of 14) |
 |  |  | rule | labeled: false (10 of 14) |
@@ -85,11 +85,12 @@ Type: dimension. Bound by 3 component(s).
 
 ### `border-width.none`
 
-Type: dimension. Bound by 5 component(s).
+Type: dimension. Bound by 6 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | banner | `edge.full-bleed.edge-side` | container | edge: full-bleed (5 of 10) |
+| counter | `ghost.block.border-width.disabled`, `ghost.block.border-width.focus-visible`, `ghost.block.border-width.rest` | control | appearance: ghost (9 of 18) |
 | nav-item | `edge-none`, `edge-start.horizontal.selected`, `edge-start.horizontal.unselected`, `edge-start.vertical.unselected` | container | every member (48 of 48) |
 | step-item | `connector-side` | connectorH | orientation: horizontal (8 of 16) |
 |  |  | connectorV | orientation: vertical (8 of 16) |
@@ -2701,7 +2702,7 @@ Type: dimension. Bound by 32 component(s).
 | card-number-field | `border-width.focus-visible`, `border-width.focus-visible-filled` | control | state: focus-visible, focus-visible-filled (24 of 84) |
 | checkbox-control | `ring-width` | focusRing | state: focus-visible (18 of 90) |
 | code-input-cell | `border-width.focus-visible`, `border-width.focus-visible-filled` | container | state: focus-visible, focus-visible-filled (16 of 48) |
-| counter | `border-width.focus-visible`, `ring-width` | control | state: focus-visible (6 of 18) |
+| counter | `outline.block.border-width.focus-visible`, `outline.inline.border-width.focus-visible`, `ring-width` | control | appearance: outline · state: focus-visible (3 of 18) |
 |  |  | focusRing | appearance: ghost · state: focus-visible (3 of 18) |
 | flush-icon-button | `ring-width` | focusRing | state: focus-visible (12 of 60) |
 | flush-icon-button-destructive | `ring-width` | focusRing | state: focus-visible (12 of 60) |
@@ -3406,7 +3407,7 @@ Type: dimension. Bound by 29 component(s).
 |  |  | items | every member (6 of 6) |
 | checkbox-row | `pad-x` | row | every member (6 of 6) |
 | code-input-cell | `pad` | content | every member (48 of 48) |
-| counter | `ghost.size.large.pad-x`, `ghost.size.medium.pad-x`, `ghost.size.small.pad-x`, `pad-y` | control | state: disabled, rest (12 of 18) |
+| counter | `ghost.size.large.pad-x`, `ghost.size.medium.pad-x`, `ghost.size.small.pad-x`, `pad-y` | control | every member (15 of 18) |
 |  |  | entry | every member (18 of 18) |
 | dialog | `pad-none` | body | every member (64 of 64) |
 |  |  | footer | footer: fill, inline, stacked (48 of 64) |
@@ -4366,9 +4367,9 @@ Declared, not drawn: `color.disabled.text`
 
 ### counter
 
-24 token(s); 18 design-file member(s).
+25 token(s); 18 design-file member(s).
 
-`border-width.hairline`, `color.border.focus`, `color.border.transparent`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.disabled.text`, `color.field.border.rest`, `color.field.fill`, `color.text.primary`, `focus.ring.offset`, `focus.ring.width`, `radius.sm`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.100`, `space.150`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
+`border-width.hairline`, `border-width.none`, `color.border.focus`, `color.border.transparent`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.disabled.text`, `color.field.border.rest`, `color.field.fill`, `color.text.primary`, `focus.ring.offset`, `focus.ring.width`, `radius.sm`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.100`, `space.150`, `space.200`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
 
 Drawn, not declared: `color.border.transparent`
 
