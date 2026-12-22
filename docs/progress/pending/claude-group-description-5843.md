@@ -9,3 +9,4 @@
 - **The text paints through `indicator`,** the rows' slot for the same job, because the projector's slots are a closed list.
 - **The box states `mirror: 'reverses'`.** The right-to-left sets are generated from these definitions (#5510), and their pass aligns the box to the other edge from that field alone.
 - **Not checked in a real Figma file.** The stand-in has no placed copies, so it can't show that a placed group looks the same after Update. The steps are in the PR. The screen reader order has not been heard on a real one either.
+- **`lint-component-renames` arm C asked for a `slot-text` entry, and one would have been wrong.** The arm reads any new text beside a filled slot as the slot's own sentence moved out, as Banner's was. Here the slot never held a sentence, so the entry would have had Update carry edited slots into the description. `NEW_TEXT_BESIDE_SLOT` in the gate admits the two texts with a reason, and a stale entry fails.
