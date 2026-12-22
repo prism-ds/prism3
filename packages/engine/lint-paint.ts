@@ -105,7 +105,9 @@
  * old and new: members, assignments and paint hash (#1081). It used to print the new totals only, so a paint
  * rebound to another color, which moves the hash and no count, looked like no change. A hash says THAT a def's
  * paint moved, not which binding: that is in the diff of the def. With nothing to accept it says so and
- * writes nothing. `censusDiff` and `acceptCensus` are checked on planted censuses on every run.
+ * writes nothing. Only a missing file is a first baseline: one that exists and can't be read is refused
+ * (`readCensus`), because accepting over it would list every def as new and hide the one that moved.
+ * `censusDiff`, `acceptCensus` and `readCensus` are checked on planted censuses on every run.
  *
  * WHAT THE CENSUS IS NOT. It is a characterization, not a rule — it says "this is what the projector
  * produced when a human looked", never "this is right". A deliberate paint change SHOULD fail it, and
@@ -1655,6 +1657,22 @@ const textInks = (texts: readonly DrawnText[]): { fails: string[]; sized: number
   return { fails, sized, brands: brands.length, limited: limited.length };
 };
 
+/** The committed baseline. `census` is undefined only when there is no file; a file that is there and can't be read is
+ *  `refused`, never taken for a first baseline. `read` is passed in so the self-check can plant each case. */
+const readCensus = (read: () => string): { census?: Census; refused?: string } => {
+  try {
+    const census = JSON.parse(read()) as Census | null;
+    if (!census?.defs || typeof census.defs !== 'object') throw new Error('it has no `defs`');
+    return { census };
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    return {
+      refused: `the census baseline at ${CENSUS_PATH} exists and can't be read (${(e as Error).message}). The likely cause is a merge conflict left in the file. ` +
+        'Restore it first, with `git checkout origin/main -- packages/engine/schema/paint-census.json`, then run --accept to see what moved. Nothing was written.',
+    };
+  }
+};
+
 /** What `--accept` would change (#1081): one line per def and arm that moved, old to new. Empty when nothing did. */
 const censusDiff = (was: Census['defs'], now: Census['defs']): string[] => {
   const say = (t: Tally | null | undefined): string => t ? `${t.members} members, ${t.assignments} assignments, paint ${t.sha256.slice(0, 12)}` : 'none';
@@ -1672,7 +1690,7 @@ const censusDiff = (was: Census['defs'], now: Census['defs']): string[] => {
 const acceptCensus = (was: Census | undefined, next: Census, print: (line: string) => void, write: (c: Census) => void): void => {
   const moved = censusDiff(was?.defs ?? {}, next.defs);
   if (was && moved.length === 0 && was.note === next.note) { print('\n✓ nothing to accept: the projected paint matches the baseline, and the file is unchanged'); return; }
-  print(was ? `\n  Changes this accepts (${moved.length}):` : `\n  No readable baseline, so every def is new (${moved.length}):`);
+  print(was ? `\n  Changes this accepts (${moved.length}):` : `\n  No baseline file, so every def is new (${moved.length}):`);
   for (const line of moved) print(`  · ${line}`);
   if (was && moved.length === 0) print('  · the baseline file\'s note only, no paint');
   print('  A paint hash says that a def\'s paint moved, not which binding: read the diff of the def for that.');
@@ -1698,6 +1716,21 @@ const acceptFailures = (): string[] => {
   if (!moved.includes('WRITE')) fails.push('accept self-check (#1081): a real change is not written');
   if (run(base, base).includes('WRITE')) fails.push('accept self-check (#1081): an accept with nothing to accept rewrites the baseline');
   if (!run(undefined, base).includes('WRITE')) fails.push('accept self-check (#1081): a first baseline is not written');
+  const text = JSON.stringify(base);
+  const missing = (): string => { throw Object.assign(new Error('no such file'), { code: 'ENOENT' }); };
+  const locked = (): string => { throw Object.assign(new Error('permission denied'), { code: 'EACCES' }); };
+  for (const [what, read, want] of [
+    ['a whole baseline', () => text, 'read'],
+    ['a missing baseline', missing, 'first'],
+    ['a baseline with a conflict marker', () => `<<<<<<< HEAD\n${text}`, 'refused'],
+    ['an empty baseline', () => '', 'refused'],
+    ['a baseline with no defs', () => '{}', 'refused'],
+    ['a baseline the system will not open', locked, 'refused'],
+  ] as const) {
+    const { census: found, refused } = readCensus(read);
+    const got = refused ? 'refused' : found ? 'read' : 'first';
+    if (got !== want) fails.push(`accept self-check (#1081): ${what} should be ${want === 'first' ? 'a first baseline' : want}, and is ${got === 'first' ? 'taken for a first baseline' : got}`);
+  }
   return fails;
 };
 
@@ -1753,19 +1786,17 @@ const main = (): void => {
     };
     for (const [id, c] of Object.entries(actual))
       console.log(`  ${id.padEnd(14)} grid ${c.grid.members} coords / ${c.grid.assignments} assignments${c.set ? `; set ${c.set.members} members / ${c.set.assignments}` : '; no Figma set'}`);
-    let was: Census | undefined;
-    try { was = JSON.parse(readFileSync(CENSUS_PATH, 'utf8')) as Census; } catch { was = undefined; }
+    const { census: was, refused } = readCensus(() => readFileSync(CENSUS_PATH, 'utf8'));
+    if (refused) { console.error(`\n✗ ${refused}`); process.exit(1); }
     acceptCensus(was, next, (line) => console.log(line), (c) => writeFileSync(CENSUS_PATH, `${JSON.stringify(c, null, 2)}\n`));
     return;
   }
 
   fails.push(...acceptFailures());
 
-  let baseline: Census;
-  try {
-    baseline = JSON.parse(readFileSync(CENSUS_PATH, 'utf8')) as Census;
-  } catch {
-    console.error(`✗ no census baseline at ${CENSUS_PATH} — run with --accept to write one`);
+  const { census: baseline, refused } = readCensus(() => readFileSync(CENSUS_PATH, 'utf8'));
+  if (!baseline) {
+    console.error(`✗ ${refused ?? `no census baseline at ${CENSUS_PATH} — run with --accept to write one`}`);
     process.exit(1);
   }
 

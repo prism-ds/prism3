@@ -3,7 +3,8 @@
 **What changed.** Three checks, no color. `lint-ratio-truth.ts` gains arm H: every role must carry at least the minimum a
 table in the gate types for it, and a role in no row fails. `lint-paint.ts` gains arm 8: no text part below 24px (18.67px
 bold) takes an ink contracted below 4.5:1. `lint-paint --accept` prints each def's old and new counts and paint hash before
-it writes, and writes nothing when nothing moved.
+it writes, and writes nothing when nothing moved. It refuses a baseline file that exists and can't be read, such as
+one with a merge conflict in it, where it used to accept every def as new.
 
 **Each hole, shown on `main` first.** With the `inverse.text.*` minimums set to 0, `lint-ratio-truth` read clean over 3,192
 fewer ratios. With FieldMessage's caption rebound to `text.tertiary`, only the paint census failed, and `--accept` cleared
