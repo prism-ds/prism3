@@ -56,7 +56,7 @@ If the update writes every set and some still differ from the plan, the run goes
 
 ## The rules every write follows
 
-- **Check first, write second.** The theme step reads everything it will touch before its first write, and writes nothing if anything conflicts, unless you choose Skip or Rename for each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#7e0ea18f --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
+- **Check first, write second.** The theme step reads everything it will touch before its first write, and writes nothing if anything conflicts, unless you choose Skip or Rename for each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#8c36c024 --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
 - **Prism3 changes only what Prism3 made.** Each collection, style and component Prism3 creates carries a mark saying so, and later runs read that mark before changing anything. <!-- src: apps/plugin/src/provenance.ts@"/**\n * The OWNERSHIP MARK — what says \"Prism3 wrote this style\" in the file itself (#1884, #506 case c).".."} catch { /* best-effort: see the module header */ }\n};"#5b120f29 --> <!-- src: apps/plugin/src/preflight.ts@"* Each item is judged"#f83b8069 -->
 - **Nothing is deleted unless you ask.** The **Queue** tab deletes a font weight variable the brand no longer uses, and the result names it (see [Write the theme to a Figma file](apply-a-theme.md#writing-it-again)); and, only when you check **Remove unused icons**, the icons that row names (see [Unused icons](#unused-icons)). Removing anything else the brand no longer uses is the **Clean up** tab, and it shows what it will delete before it deletes. <!-- src: apps/studio/src/state/update-file.ts@"tabQueue: 'Queue',".."tabClean: 'Clean up'" -->
 - **One write at a time.** While any write runs, every other write is refused, whether the panel or an agent asked. <!-- src: apps/plugin/src/run-guard.ts@"/**\n * ONE WRITE AT A TIME, FILE-WIDE (#3697 R7, owner decision 2026-11-12; was one run per operation, #1957).".."*/"#9c0a254d -->
@@ -162,8 +162,11 @@ The group says so: "Panels edited by hand stay. Adding usage panels in Docs draw
 
 ### When a mode is renamed
 
-Prism3 never renames a mode in a file, and that includes a custom mode renamed in **Custom mode name**. <!-- src: apps/studio/src/domains/brand.ts@"const nm = textField" -->
+With one exception, below, Prism3 never renames a mode in a file, and that includes a custom mode renamed in **Custom mode name**. <!-- src: apps/studio/src/domains/brand.ts@"const nm = textField" -->
 The renamed mode arrives as a new mode beside the old one. The old mode keeps the values it last had, and frames set to it still show them. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#ffc2b3a2 -->
+
+The exception is an older file with a custom mode named like an added brand's generated high contrast. Prism3 gives that mode a new name as the file opens, the old one with a number after it, and a note says so. Update file then renames the mode in the file, so frames set to it stay on it. <!-- src: apps/plugin/src/rename-modes.ts@"export const modeMovesOf".."}));"#8a89dc6a --> <!-- src: packages/engine/mode-clash.ts@"export const renameClashingModes".."return { from, to, brand };"#16dc7fb2 -->
+
 Removing a mode removes its values from every variable in the collection, so move the frames first: <!-- src: apps/plugin/src/prune-figma.ts@"*   • MODES of a plan".."*     guarantees a survivor, since Figma refuses to remove a collection's last mode.\n *"#979f9c19 -->
 
 1. Choose **Updates**, with **Theme** in the Queue, and choose **Update file**. The file gets the new mode.

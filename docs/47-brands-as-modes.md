@@ -230,6 +230,10 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    from 568 variables to 1,100. A third or fourth brand adds none for high contrast. Studio marks a brand's high contrast as
    derived, and the plugin's color override check refuses an edit to one. Gates: `test.ts` #4472 arms (c), (i) and j1 to
    j8, `test-write-brand.ts` arms A and H, `test-verdict-count.ts`, and `test-agent-link.ts`.
+   **A saved custom mode on one of those names (2026-12-22, Q-HC2 A).** It is renamed as the file opens, to the name with
+   `-2` (or the next free number), its settings with it, and a note says so (`renameClashingModes`,
+   `packages/engine/mode-clash.ts`). Update file renames the Figma mode and its shadow styles in place
+   (`apps/plugin/src/rename-modes.ts`). A design.md with such a name is still refused, and Studio doesn't let one be typed.
    **Not yet:** a brand's own grays and status colors.
 4. **Engine brand axis.** Resolution stays on the per-mode machinery: an added brand is resolved as one internal mode
    per appearance, grouped by its record (§2.16), so contrast, palette swaps and levers are reused. For DTCG, overlays
