@@ -39,7 +39,7 @@
  * imports `main.ts` (`test-shell-imports.ts`).
  */
 import { brandState, currentMode, inMode, rebuild, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
-import { contrast, hexToRgb } from '@prism3/engine';
+import { composite, contrast, hexToRgb } from '@prism3/engine';
 import { isDerived } from '../state/verdict';
 import {
   BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOCUS_ROLES, FOREGROUND_ROWS, ICON_ROWS, PAIR_ICONS_CONFIRM, TEXT_ROWS, addGradient, addStop, bandOf, bandPalettes, editGradient, gradStopHex,
@@ -531,7 +531,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const ov = overrideOf(mode, r.role);
     const at = stepOfPath(res.path);
     // A role on a fixed primitive (an on-color ink on `white` or `black`) has no step; its Auto names the primitive.
-    const atName = at ? `${at.palette} ${at.step}` : (res.path?.split('.').pop() ?? '');
+    // A see-through one (a quiet status background in dark, #5792) says its opacity, as the scrim's readout does.
+    const wash = res.alpha !== undefined && res.alpha > 0 && res.alpha < 1;
+    const atName = (at ? `${at.palette} ${at.step}` : (res.path?.split('.').pop() ?? '')) + (wash ? ` · ${Math.round(res.alpha! * 100)}%` : '');
     // A field fill that is transparent draws on the checkerboard (#5479), so it reads as no fill, not as white.
     const tf = r.transparent;
     const transparent = !!tf && ov === undefined;
@@ -548,7 +550,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       ? (against?.also?.length ? worstRatio(res.hex, against) : res.ratio) : null;
     // #4187.3 A: a row in a group that has a contrast target, but none of its own, reads its ratio on the group's ground, so
     // the list keeps one rhythm. It has no floor, so it is never below one.
-    const shownRatio = ratio ?? (!tf && res.against === 'self' && groundHex ? contrast(hexToRgb(res.hex), hexToRgb(groundHex)) : null);
+    const shownRatio = ratio ?? (!tf && res.against === 'self' && groundHex ? contrast(composite(hexToRgb(groundHex), hexToRgb(res.hex), res.alpha ?? 1), hexToRgb(groundHex)) : null);
     const below = ratio !== null && (res.min ?? 0) > 0 && ratio + 1e-9 < res.min!;
 
     const el = hook(h('div', 'p3-fillrow'), rowHook(r.role));
@@ -595,7 +597,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
         role: r.role,
         modeLabel: modeLabel(mode),
         palettes: [{ palette, steps: (theme.palettes.find((p) => p.palette === palette)?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })) }],
-        current: transparent || !at || at.palette !== palette ? null : { palette, step: at.step },
+        current: transparent || wash || !at || at.palette !== palette ? null : { palette, step: at.step },
         against,
         overridden: ov !== undefined,
         onPick: (_p, step) => edit(key, () => setRowOverride(mode, r, step)),
