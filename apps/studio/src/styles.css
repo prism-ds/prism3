@@ -812,17 +812,20 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .sg-prim,.sg-op{font-size:var(--p3-fs-9);color:var(--muted)}
 .sg-hex{appearance:none;background:none;border:0;margin:0;padding:0;font-size:var(--p3-fs-10);font-weight:var(--p3-fw-emphasis);line-height:inherit;color:var(--ink);cursor:pointer;user-select:text}
 /* #5585 (owner, 2026-12-22): a three-column card keeps the ratio beside the hex from a 1280 window up. Where its column is too narrow
-   for that at `fs-9` (a ground under 567px), the primitive and ratio take `fs-8` and the badge a tighter inset; under 500px (a phone,
-   a narrow panel) they could not fit at either size, so they keep `fs-9` and wrap, as five-column cards do. The hex stays `fs-10`. */
-@media(min-width:761px){@container sg-ground (min-width:500px) and (max-width:567px){
-  .sg-g3 .sg-ident{column-gap:6px}
+   for that at `fs-9` (a ground under 567px), the primitive and ratio take `fs-8` and the badge a tighter inset; under 486px (a phone,
+   a narrow panel) they could not fit at either size, so they keep `fs-9` and wrap, as five-column cards do. The hex stays `fs-10`.
+   The ground is 508px at 1280 where scrollbars overlay the page and 493px where they take 15px of it (Windows, a Mac set to show them). */
+@media(min-width:761px){@container sg-ground (min-width:486px) and (max-width:567px){
+  .sg-g3 .sg-ident{column-gap:4px}
   .sg-g3 .sg-ident :is(.sg-prim,.sg-op,.sg-ratio){font-size:var(--p3-fs-8)}
-  .sg-g3 .sg-ident .sg-ratio{gap:2px;padding-inline:4px}
+  .sg-g3 .sg-ident .sg-ratio{gap:2px;padding-inline:3px}
 }}
 .sg-hex:hover{text-decoration:underline;text-underline-offset:2px}
 .sg-tp{font-size:var(--p3-fs-9);line-height:1.6;cursor:pointer;margin:0;text-align:left}
 .sg-hex[data-copied],.sg-tp[data-copied]{position:relative;color:transparent}
 .sg-hex[data-copied]>*,.sg-tp[data-copied]>*{visibility:hidden}
+/* A failing pill's red is `!important`, so hiding its name behind "Copied" has to be too. */
+.sg-failpill[data-copied]{color:transparent!important}
 .sg-hex[data-copied]::after,.sg-tp[data-copied]::after{content:attr(data-copied-text);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;direction:ltr;color:var(--ink);text-decoration:none}
 .sg-btns.sg-inv .sg-ident,.sg-btns.sg-inv .sg-prim,.sg-btns.sg-inv .sg-op,.sg-btns.sg-inv .sg-hex,.sg-btns.sg-inv .sg-hex[data-copied]::after,.sg-btns.sg-inv .sg-tp[data-copied]::after{color:var(--sg-invp-ink)}
 .sg-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

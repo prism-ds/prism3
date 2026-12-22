@@ -998,9 +998,9 @@ const settle = async (page, where) => {
  *
  *  `scheme` emulates the OS light/dark preference (#1031). Defaults to Playwright's own default so
  *  every existing caller is unchanged; only section 4 passes it, and what it is there to measure is
- *  that the answer does NOT depend on it. */
-const openBrand = async (brand, scheme, { interInstalled = false } = {}) => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true, ...(scheme ? { colorScheme: scheme } : {}) });
+ *  that the answer does NOT depend on it. `on` is the browser to open it in, this suite's own by default. */
+const openBrand = async (brand, scheme, { interInstalled = false, on = browser } = {}) => {
+  const ctx = await on.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true, ...(scheme ? { colorScheme: scheme } : {}) });
   if (interInstalled) await ctx.addInitScript(INTER_INSTALLED);
   const page = await ctx.newPage();
   await hooks.watch(page);
@@ -2058,12 +2058,12 @@ const checkCopy = async (page, where, cases) => {
     const btn = page.locator(sel).filter({ hasText: text }).first();
     await hooks.click(btn);
     await page.waitForFunction(() => document.querySelector('#sg-copy-status').textContent !== '', null, { timeout: 1200 }).catch(() => {});
-    const drawn = await btn.evaluate((n) => ({ shown: n.dataset.copied === 'true' ? getComputedStyle(n, '::after').content : null, focused: document.activeElement === n, picked: String(getSelection()) }));
+    const drawn = await btn.evaluate((n) => ({ shown: n.dataset.copied === 'true' ? getComputedStyle(n, '::after').content : null, ink: getComputedStyle(n).color, focused: document.activeElement === n, picked: String(getSelection()) }));
     return { ...drawn, said: await status(), clip: await page.evaluate(() => navigator.clipboard.readText()) };
   };
   for (const [name, sel, text, want] of cases) {
     const got = await press(sel, text);
-    ok(got.clip === want && got.shown === '"Copied"' && got.said === 'Copied', `#5585 ${where}: clicking ${name} puts ${want} on the clipboard, shows Copied and announces it — ${JSON.stringify(got)}`);
+    ok(got.clip === want && got.shown === '"Copied"' && got.ink === 'rgba(0, 0, 0, 0)' && got.said === 'Copied', `#5585 ${where}: clicking ${name} puts ${want} on the clipboard, shows Copied in place of its own text and announces it — ${JSON.stringify(got)}`);
   }
   const [name, sel, text, want] = cases[0];
   await page.evaluate(() => Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: async () => { throw new Error('refused'); } }));
@@ -2167,6 +2167,23 @@ const checkSwatches = (where, got, emission, mode, modes) => {
 };
 const floor2 = (r) => Math.floor(r * 100) / 100;
 let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0;
+/** #5585 (owner, 2026-12-22): at each `[window width, tier]`, every graded line in a three-column card holds its primitive, hex and ratio on one
+ *  line, the hex at 10px and the text around it at `tier`. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
+const checkThreeColumnFit = async (page, where, widths) => {
+  const wasSize = page.viewportSize();
+  for (const [w, tier] of widths) {
+    await page.setViewportSize({ width: w, height: wasSize.height });
+    const fit = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} .sg-g3 [data-p3="color-identity"]`)].filter((l) => l.querySelector('[data-p3="ratio-badge"]')).map((l) => {
+      const [hex, prim, ratio] = ['color-hex', 'color-primitive', 'ratio-badge'].map((h) => l.querySelector(`[data-p3="${h}"]`));
+      const mid = (n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
+      return { role: l.dataset.role, one: [prim, ratio].every((n) => Math.abs(mid(n) - mid(hex)) < 6), sizes: [hex, prim, ratio].map((n) => getComputedStyle(n).fontSize).join(' ') };
+    }), SG_FILLS);
+    const wrapped = fit.filter((f) => !f.one).map((f) => f.role), sizes = [...new Set(fit.map((f) => f.sizes))];
+    ok(fit.length >= 25 && wrapped.length === 0, `#5585 ${where}: at ${w}, every three-column card keeps its primitive, hex and ratio on one line (${fit.length} lines)${wrapped.length ? ` — ${wrapped.length} wrap: ${wrapped.slice(0, 3).join(', ')}` : ''}`);
+    ok(JSON.stringify(sizes) === JSON.stringify([`10px ${tier} ${tier}`]), `#5585 ${where}: at ${w}, those lines draw the hex at 10px and the primitive and ratio at ${tier} — ${JSON.stringify(sizes)}`);
+  }
+  await page.setViewportSize(wasSize);
+};
 await hooks.arm('smoke arm 8 of 42', async () => {
 for (const brand of BRANDS) {
   const { ctx, page, drain } = await openBrand(brand);
@@ -2352,20 +2369,8 @@ for (const brand of BRANDS) {
       await checkCopy(page, where, [['the hex', line, '', '#171718'], ['the token pill', `${SG_FILLS} [data-p3="token-pill"]`, 'color.inverse.foreground.primary', 'color.inverse.foreground.primary']]);
     }
     // #5585 (owner, 2026-12-22): from a 1280 window up, a three-column card keeps the ratio on the hex's own line. The hex holds its 10px,
-    // and only the text around it drops to 8px, only at 1280, where 9px would wrap. Five-column cards and phones may wrap.
-    const wasSize = page.viewportSize();
-    for (const [w, tier] of [[1280, '8px'], [1440, '9px']]) {
-      await page.setViewportSize({ width: w, height: wasSize.height });
-      const fit = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} .sg-g3 [data-p3="color-identity"]`)].filter((l) => l.querySelector('[data-p3="ratio-badge"]')).map((l) => {
-        const [hex, prim, ratio] = ['color-hex', 'color-primitive', 'ratio-badge'].map((h) => l.querySelector(`[data-p3="${h}"]`));
-        const mid = (n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
-        return { role: l.dataset.role, one: [prim, ratio].every((n) => Math.abs(mid(n) - mid(hex)) < 6), sizes: [hex, prim, ratio].map((n) => getComputedStyle(n).fontSize).join(' ') };
-      }), SG_FILLS);
-      const wrapped = fit.filter((f) => !f.one).map((f) => f.role), sizes = [...new Set(fit.map((f) => f.sizes))];
-      ok(fit.length >= 25 && wrapped.length === 0, `#5585 ${where}: at ${w}, every three-column card keeps its primitive, hex and ratio on one line (${fit.length} lines)${wrapped.length ? ` — ${wrapped.length} wrap: ${wrapped.slice(0, 3).join(', ')}` : ''}`);
-      ok(JSON.stringify(sizes) === JSON.stringify([`10px ${tier} ${tier}`]), `#5585 ${where}: at ${w}, those lines draw the hex at 10px and the primitive and ratio at ${tier} — ${JSON.stringify(sizes)}`);
-    }
-    await page.setViewportSize(wasSize);
+    // and only the text around it drops to 8px, at 1280 and 1366, where 9px would wrap. Five-column cards and phones may wrap.
+    await checkThreeColumnFit(page, where, [[1280, '8px'], [1366, '8px'], [1440, '9px']]);
     const offPill = offPills(got.pillButtons, emission);
     ok(got.pillButtons.length >= 30 && offPill.length === 0, `${where}: every token pill is a button that copies its full, emitted token path (${got.pillButtons.length})${offPill.length ? ` — ${offPill.slice(0, 3).join(' | ')}` : ''}`);
     // #5585: Background, the grounds the owner tunes, carries the line too, with no ratio (#1971). The six planes, by name.
@@ -2430,6 +2435,25 @@ for (const brand of BRANDS) {
     hooks.absent(ok, { seen: sg.sections.length >= 5, state: 'the Style guide\'s sections' }, sg.badges.length === 0, `${where}: draws no ratio badge (owner decision Q5: badges on Surfaces & fills only)`);
   }
   await ctx.close();
+}
+// #5585: the same fit with ordinary scrollbars drawn, which headless Chromium hides by default: they take 15px of the preview at 1280, where a
+// tier that began at a 500px ground never started. In a browser of its own, since the switch is the browser's.
+{
+  const barred = await launchWithoutWebFonts(chromium, { ignoreDefaultArgs: ['--hide-scrollbars'] });
+  try {
+    await boundEvaluates(barred, { ms: 60000, where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check') });
+    for (const brand of BRANDS) {
+      const { ctx, page } = await openBrand(brand, undefined, { on: barred });
+      await tabClick(page, 'color');
+      await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+      await hooks.need(page, SG_FILLS);
+      const where = `${brand} / Surfaces & fills / light, scrollbars drawn`;
+      const bar = await page.evaluate((sel) => { let w = 0; for (let n = document.querySelector(sel); n; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowY)) w = Math.max(w, n.offsetWidth - n.clientWidth); return w; }, SG_FILLS);
+      ok(bar >= 15, `#5585 ${where}: a scrollbar takes at least 15px beside the preview — ${bar}px`);
+      await checkThreeColumnFit(page, where, [[1280, '8px'], [1366, '8px'], [1440, '9px']]);
+      await ctx.close();
+    }
+  } finally { await barred.close(); }
 }
 });
 ok(fillsStates >= BRANDS.length * 2, `the Surfaces & fills sweep visited ${fillsStates} brand × mode states (floor ${BRANDS.length * 2})`);
@@ -2630,6 +2654,20 @@ for (const brand of BRANDS) {
     await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
     await hooks.need(page, SG_INTERACTIVE);
   }
+  await ctx.close();
+}
+// #5585: a pill whose pairing fails its floor is red with `!important`, so "Copied" printed over its name. The primary fill's third step is
+// below the floor on Prism3 in Light (1.15:1), and the palette's own pill then draws as failing.
+{
+  const { ctx, page } = await openBrand('Prism3');
+  await gotoInteractive(page);
+  await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="int-pick"]').first());
+  await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker"] [data-p3="step-picker-step"]').nth(2));
+  await page.keyboard.press('Escape');
+  const FAILING = `${SG_INTERACTIVE} .sg-failpill[data-p3="token-pill"]`;
+  const red = await page.locator(FAILING).filter({ hasText: 'color.interactive.primary' }).first().waitFor({ timeout: 5000 }).then(() => true, () => false);
+  ok(red, '#5585 Prism3 / Interactive / light: a primary fill below its floor draws its pill as failing');
+  if (red) await checkCopy(page, 'Prism3 / Interactive / light, below its floor', [['a failing pill', FAILING, 'color.interactive.primary', 'color.interactive.primary.fill.rest']]);
   await ctx.close();
 }
 });
