@@ -1279,11 +1279,10 @@
     },
     "members": 12,
     "properties": {
-      "label": "BOOLEAN",
+      "label text": "TEXT",
       "message": "BOOLEAN",
       "value": "BOOLEAN",
       "↳ complete value text": "TEXT",
-      "↳ label text": "TEXT",
       "↳ value text": "TEXT"
     }
   },

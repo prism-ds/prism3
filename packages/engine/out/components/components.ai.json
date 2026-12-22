@@ -2212,7 +2212,7 @@
           "1.4.11 Non-text Contrast (the provider picks each style for its ground: dark buttons on light grounds, light ones on dark grounds)",
           "2.4.7 Focus Visible (the focus ring outside the provider's fill)",
           "2.5.3 Label in Name (the visible wording is the accessible name)",
-          "2.5.8 Target Size (Minimum) (every size is at least 36px high and 140px wide, above the 24px floor)",
+          "2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density, and every size is at least 140px wide)",
           "4.1.2 Name, Role, Value (a native button)"
         ],
         "keyboard": "Tab reaches the button; Enter or Space starts the provider's sign-in.",
@@ -12599,7 +12599,8 @@
           "Hide the title of an alertdialog. Its title is the question the user answers."
         ],
         "implementation": [
-          "Return focus to the control that opened the dialog"
+          "Return focus to the control that opened the dialog",
+          "Move the panel's padding and gaps one step on the spacing scale with the brand's density: a centered panel's padding is 24px at the default density, 20px at compact and 32px at spacious, and below 480px it is 16, 12 and 20px"
         ],
         "contentGuidelines": "Titles are specific and in sentence case. Body text is short and states the consequence of an action, especially one that cannot be undone. Buttons are named by what they do."
       },

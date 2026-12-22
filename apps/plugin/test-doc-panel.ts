@@ -3447,6 +3447,10 @@ section('specs/plan — the spec panel\'s content, from the spec model');
     && tagDis.some((x) => x.part === 'Container' && x.role === 'stroke' && x.variable === 'color/disabled/border')
     && !tagRow('hover')?.bindings.some((x) => x.dropped) && !tagRow('rest')?.bindings.some((x) => x.dropped),
     `specs/plan colors delta: a binding a state drops is a row reading "none" — Tag selected, disabled (${tagDis.map((x) => `${x.part} ${x.role} · ${x.variable}`).join('; ')})`);
+  // #4081 (owner decision A, 2026-12-22): Accordion's panel is on every member and hidden while collapsed, and the line says both.
+  const acc = planSpecPanel(def('accordion')).defs[0].sections.find((x) => x.id === 'anatomy')!.blocks.flatMap((b) => (b.type === 'Field' && b.text.includes('hidden') ? [b.text] : []));
+  ok(JSON.stringify(acc) === JSON.stringify(['content · slot · every member, hidden at expansion collapsed', 'content / placeholder · text · every member, hidden at expansion collapsed']),
+    `specs/plan hidden: Accordion's panel and its text read "every member, hidden at expansion collapsed" (${acc.join('; ') || 'no line says hidden'})`);
   const tf = planSpecPanel(def('text-field')).defs[0];
   const tfReds = tf.sections.find((x) => x.id === 'spacing')!.blocks.flatMap((b) => (b.type === 'Redline' ? [b] : []));
   const ctl = tfReds.find((r) => r.where.size === 'medium')?.marks ?? [];

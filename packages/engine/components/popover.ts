@@ -79,7 +79,8 @@ export const popover: ComponentDef = {
     // ── TYPE: the title one rung under Dialog's.
     'title-type': 'type.label.md.emphasis',
     'body-type': 'type.body.sm.default',
-    // ── SPACE: Dialog's small-screen padding; the gap tighter than the padding beside it.
+    // ── SPACE: Dialog's small-screen padding at the default density; the gap tighter than the padding beside it. Fixed at
+    // every density: the owner's answer on #4015 took Dialog and Button group and not Popover.
     'pad': 'space.200',
     'gap': 'space.150',
   },

@@ -440,6 +440,36 @@ export const componentSpec = (authored: ComponentDef, opts: { def?: ComponentDef
   };
 };
 
+/**
+ * The parts a VARIANT builds hidden (#4081), by path, each with the axis values that hide it: Accordion's panel and its
+ * text at `expansion=collapsed`. Such a part is in every member (#3058), so "every member" alone reads as shown there. A
+ * part a Figma switch hides is not one: a designer can turn it on. Read off the plan, and kept out of `ComponentSpec`,
+ * whose shape the published definitions schema fixes: only the pages that print the anatomy need it.
+ */
+export const partsBuiltHidden = (authored: ComponentDef, def: ComponentDef = specMaterialize(authored)): Map<string, { axis: string; values: string[] }> => {
+  const out = new Map<string, { axis: string; values: string[] }>();
+  if (!Object.values(def.anatomy?.parts ?? {}).some((p) => 'hiddenWhenAbsent' in p && p.hiddenWhenAbsent)) return out;
+  const seen = new Map<string, { hidden: SpecWhere[]; shown: SpecWhere[] }>();
+  for (const p of figmaAnatomySet(def, { swapTarget: SWAP_TARGET })) {
+    const coord = coordOf(p);
+    const visit = (n: FigmaNodePlan, above: string, inHidden: boolean): void => {
+      const path = above ? `${above}/${n.name}` : n.name;
+      const hidden = inHidden || (n.visible === false && !n.visibleProp);
+      const at = seen.get(path) ?? { hidden: [], shown: [] };
+      seen.set(path, at);
+      at[hidden ? 'hidden' : 'shown'].push(coord);
+      n.children.forEach((c) => visit(c, path, hidden));
+    };
+    visit(p.root, '', false);
+  }
+  for (const [path, at] of seen) {
+    const values = (list: SpecWhere[], a: string): string[] => [...new Set(list.map((c) => c[a]))];
+    const axis = at.hidden.length ? Object.keys(at.hidden[0]).find((a) => !values(at.hidden, a).some((v) => values(at.shown, a).includes(v))) : undefined;
+    if (axis) out.set(path, { axis, values: values(at.hidden, axis) });
+  }
+  return out;
+};
+
 export const projectComponentSpecs = (defs: readonly ComponentDef[]) => ({
   $schema: COMPONENT_SPECS_SCHEMA,
   generated: true,
@@ -465,15 +495,17 @@ const LABEL: Record<SpecProperty, string> = {
   strokeWidth: 'stroke', strokeWidthTop: 'top stroke', strokeWidthRight: 'right stroke', strokeWidthBottom: 'bottom stroke', strokeWidthLeft: 'left stroke',
 };
 
-/** The Specs section of a component page: the model's four blocks as tables. Empty for a def with no design-file set. */
-export const renderSpecsMarkdown = (spec: ComponentSpec | undefined): string[] => {
+/** The Specs section of a component page: the model's four blocks as tables. Empty for a def with no design-file set.
+ *  `hidden` is `partsBuiltHidden` for the same def. */
+export const renderSpecsMarkdown = (spec: ComponentSpec | undefined, hidden: ReturnType<typeof partsBuiltHidden> = new Map()): string[] => {
   if (!spec) return [];
   const out: string[] = ['## Specs', '', `Generated from the plan that builds the design-file component: ${spec.members} member${spec.members === 1 ? '' : 's'}. Values are token names; a px value appears only where the build writes a number.`, ''];
 
   out.push('### Anatomy', '', '| Part | Kind | In |', '| --- | --- | --- |');
   for (const p of spec.anatomy) {
     const inText = p.members === spec.members ? 'every member' : p.when ? Object.entries(p.when).map(([a, vs]) => `${a}=${vs.join(' or ')}`).join(', ') : `${p.members} of ${spec.members} members`;
-    out.push(`| ${code(p.part)} | ${p.kind} | ${inText} |`);
+    const off = hidden.get(p.part);
+    out.push(`| ${code(p.part)} | ${p.kind} | ${inText}${off ? `, hidden at ${off.axis}=${off.values.join(' or ')}` : ''} |`);
   }
   if (spec.codeOnlyStates.length) out.push('', `Code-only states, with no design-file member: ${spec.codeOnlyStates.map(code).join(', ')}.`);
   out.push('');
