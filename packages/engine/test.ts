@@ -8646,7 +8646,7 @@ arm: {
   });
   ok(!extra.length, `5642-1 no added mode is a mode of core, color, radius or motion in Figma (${extra.slice(0, 4).join('; ') || `${Object.keys(TRIED).length} inputs`})`);
   // 2. WHAT IT GENERATES is what the same brand gets with its dark written out: same colors, and the same non-color values.
-  const swap = { primary: 'second' }, lev = { radius: 2, ...type };
+  const swap = { primary: 'second' }, lev = { radius: 2, ...type, shadow: { softness: 0.9 } };
   const plain = { ...base, customModes: [light('promo')], modePalettes: { promo: swap }, modeLevers: { promo: lev }, surfaces: { promo: { base: 100 } }, overrides: { promo: { 'text.link.default': { palette: 'primary', step: '750' } } } } as unknown as BrandInput;
   const written = { ...plain, customModes: [light('promo', 'promo'), dark('promo-dark', 'promo')], modePalettes: { promo: swap, 'promo-dark': swap }, modeLevers: { promo: lev, 'promo-dark': lev } } as unknown as BrandInput;
   const four = ['promo', 'promo-dark', 'promo-hc-light', 'promo-hc-dark'];
@@ -8654,9 +8654,10 @@ arm: {
   const apart = four.filter((m) => inMode(plain, m) === 'null' || inMode(plain, m) !== inMode(written, m));
   ok(listOf(plain) === 'promo=promo/light promo-dark=promo/dark* promo-hc-light=promo/hc-light* promo-hc-dark=promo/hc-dark*' && !apart.length,
     `5642-2 a mode with no record gets a dark and high contrast, the ones it would have with its dark written out (${listOf(plain)}; differ: ${apart.join(', ') || 'none'})`);
-  const values = (i: BrandInput) => { const t = brandTheme(i); return JSON.stringify([t.dims.radiusByMode?.['promo-dark'], t.typography.familiesByMode?.['promo-dark']]); };
+  const values = (i: BrandInput) => { const t = brandTheme(i); return JSON.stringify([t.dims.radiusByMode?.['promo-dark'], t.typography.familiesByMode?.['promo-dark'], t.shadow.shadowByMode?.['promo-dark']]); };
   ok(values(plain) === values(written) && values(plain).includes('Georgia') && inMode(plain, 'promo-dark') !== inMode(plain, 'dark'),
     '5642-2 its dark has its own colors, type and corners, not the file\'s Dark\'s');
+  ok(brandTheme(plain).shadow.shadowByMode?.['promo-dark']?.appearance === 'dark', '5642-2 its dark draws a dark shadow');
   ok(listOf({ ...base, customModes: [dark('night')] } as BrandInput) === 'night=night/dark night-light=night/light* night-hc-light=night/hc-light* night-hc-dark=night/hc-dark*'
     && listOf({ ...base, modes: ['light', 'dark'], customModes: [light('promo')] } as BrandInput) === 'promo=promo/light promo-dark=promo/dark*'
     && listOf({ ...base, modes: ['light'], customModes: [light('promo')] } as BrandInput) === 'promo=promo/light',
@@ -8673,6 +8674,20 @@ arm: {
   ok(notes.length === 1 && ['home is the brand home-2', 'two is the brand two-2', 'a--b is the brand a-b'].every((x) => notes[0]!.includes(x)) && !notes[0]!.includes('promo is'), `5642-4 each brand named apart from its mode is noted (${notes.join()})`);
   const off = brandTheme({ ...base, modes: ['light'], customModes: [dark('night'), dark('two-dark', 'two')] } as BrandInput).notes.filter((n) => /Dark off/.test(n));
   ok(off.length === 1 && off[0]!.startsWith('custom modes: night —'), `5642-4 a mode started from dark in a file with Dark off is noted, since Figma has no Dark to show it in (${off.join()})`);
+  // A custom mode listed BEFORE the recorded brand whose high-contrast name its own dark would take.
+  const early = brandTheme({ ...base, customModes: [light('two-hc'), light('two-light', 'two'), dark('two-dark', 'two')] } as BrandInput).customModes ?? [];
+  const names = early.map((c) => c.name), owner = (n: string): string => early.find((c) => c.name === n)?.brand ?? 'none';
+  ok(new Set(names).size === names.length && owner('two-hc-dark') === 'two' && owner('two-hc-dark-2') === 'two-hc',
+    `5642-4 a mode listed before a recorded brand steps aside from that brand's high contrast, so no two share a name (${names.join(' ')})`);
+  // 4b. ADDING A BRAND a custom mode is already named as would move that mode's frames to it, so it is refused.
+  const two = { id: 'two', primary: { l: 0.5, c: 0.12, h: 30 }, neutral: { hue: 30, chroma: 0.01 } } as unknown as BrandInput;
+  const onto = (name: string): string => threw(() => addBrandAsModes({ ...base, customModes: [light(name)] } as BrandInput, { ...two, id: name === 'two' ? 'two' : 'a-b' }));
+  ok(onto('two').includes("already has a mode named 'two'") && onto('a--b').includes("already has a mode named 'a--b', which is the brand 'a-b'"),
+    `5642-7 a brand named as a custom mode's own brand is not added, and the mode is named (${onto('two') || 'added'}; ${onto('a--b') || 'added'})`);
+  // A re-import beside a mode of the brand's own name: that mode is already `two-2`, so nothing moves and it isn't refused.
+  const beside = addBrandAsModes(base, two).input;
+  const again = threw(() => addBrandAsModes({ ...beside, customModes: [...beside.customModes!, light('two')] }, two));
+  ok(again === '', `5642-7 a brand the file already holds is imported again beside a mode of its name (${again || 'imported'})`);
   // 5. Nothing is stored, and no setting may name what is generated.
   const set = { overrides: { 'text.link.default': { palette: 'primary', step: '700' } }, modeAnchors: { primary: 700 }, modeLevers: { radius: 0 }, modePalettes: { primary: 'second' }, surfaces: { base: 100 } };
   const took = Object.entries(set).filter(([k, v]) => !threw(() => brandTheme({ ...plain, [k]: { ...(plain as any)[k], 'promo-dark': v } } as BrandInput)).includes('promo-dark')).map(([k]) => k);

@@ -107,7 +107,10 @@ export type GeneratedMode = { name: string; base: LayerAppearance; brand: string
  * refused, since the file compiled before they were generated. A recorded brand's high contrast keeps its name (Q-HC2).
  */
 export const generatedBrandModes = (customModes: readonly BrandedMode[], fileModes: readonly string[], taken: ReadonlySet<string> = new Set(), unrecorded: ReadonlySet<string> = new Set()): GeneratedMode[] => {
-  const used = new Set(taken);
+  // Every recorded brand's high-contrast names are reserved before any name is picked, so a mode listed before that brand
+  // steps aside from them too.
+  const used = new Set([...taken, ...customModes.flatMap((c) => (c.brand && !unrecorded.has(c.brand)
+    ? (['hc-light', 'hc-dark'] as const).filter((b) => fileModes.includes(b)).map((b) => brandModeName({ slug: c.brand!, isDefault: false }, b)) : []))]);
   return [...new Set(customModes.flatMap((c) => c.brand ?? []))].flatMap((brand) => {
     const mode = (base: BrandAppearance): string | undefined => customModes.find((c) => c.brand === brand && c.base === base)?.name;
     const make = (base: LayerAppearance, from: string, yields: boolean, surfaces?: string): GeneratedMode[] => {
@@ -303,6 +306,11 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const notAdded = hostModes.filter((m) => !(appearances as readonly string[]).includes(m));
   const taken = new Set<string>([...hostModes, 'wireframe', ...(host.customModes ?? []).map((c) => c.name),
     ...brandHighContrastModes(host.customModes ?? [], hostModes).map((c) => c.name)]);
+  // A custom mode with no record is already a brand, named after it (`modesAsBrands`). Adding a brand of that name would
+  // take its `brand` mode in Figma and move the custom mode to `<name>-2`, so frames set to it would show the added brand.
+  // Read with the file's records, not the host's: on a re-import the brand's own name is taken, so no mode has it.
+  const worn = modesAsBrands(file.customModes ?? [], fileBrand.slug).find((c, i) => c.brand === brand.slug && file.customModes![i]!.brand === undefined);
+  if (worn) throw new Error(`the file already has a mode named '${worn.name}', which is the brand '${brand.slug}', the name ${incoming.id} takes, so ${incoming.id} is not added. Rename or remove that mode, then add ${incoming.id} again.`);
   // On a re-import, each appearance keeps the name the brand's mode has in the file.
   const modes = appearances.map((appearance) => ({ name: own.find((c) => c.base === appearance)?.name ?? brandModeName(brand, appearance), appearance }));
   // Its generated high-contrast modes take names too, and are refused in the same words.

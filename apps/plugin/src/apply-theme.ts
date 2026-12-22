@@ -37,7 +37,7 @@ import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
 import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree, STYLE_RENAMES } from '@prism3/engine/figma';
 import { writeBrandTwins, bindBrandTwins } from './write-brand';
-import { oldModeNamesOf, staleModesOf, supersededBrandMode, supersededBrandModes } from './prune-figma';
+import { oldModeNamesOf, staleModesOf, supersededBrandMode, supersededBrandModes, unmovedModesOf } from './prune-figma';
 import { brandTheme, type BrandInput, type Theme } from '@prism3/engine';
 
 export type { ThemeHost };
@@ -234,12 +234,14 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // old `brand-b` on `color` and `core`). Kept, never removed here (docs/47 §2.12); the run log names them and offers
       // Clean up, which removes them on the designer's confirm. Only the engine's own modes (the stamp), as Clean up offers. None for a file with one brand.
       const old = oldModeNamesOf(plans.theme, brandPlan[0]?.modes.slice(1) ?? []);
-      const ob = brandPlan.length ? supersededBrandModes(cols.map((c) => { const named = c.modes.filter((m) => supersededBrandMode(m.name, old)); const own = named.length ? ownedModeIds(c) : []; return { name: c.name, modes: named.filter((m) => own.includes(m.modeId)) }; }), old, brandPlan[0].name) : [];
+      // A mode `brand` doesn't hold the colors of (`unmovedModesOf`) is on neither line: Clean up doesn't offer it.
+      const unmoved = unmovedModesOf(plans.theme, brandPlan[0]?.modes ?? []);
+      const ob = brandPlan.length ? supersededBrandModes(cols.map((c) => { const named = c.modes.filter((m) => supersededBrandMode(m.name, old)); const own = named.length ? ownedModeIds(c) : []; return { name: c.name, modes: named.filter((m) => own.includes(m.modeId)) }; }), old, brandPlan[0].name).filter((o) => !unmoved.includes(o.mode)) : [];
       // THE OTHER LEFTOVER MODES ON `core` (#5642, owner decision Q4 A): every mode an earlier theme gave it that no plan
       // here writes and `ob` doesn't name, such as a removed custom mode's, by Clean up's own rule (`staleModesOf`). Kept.
       const core = cols.find((c) => c.name === names.core);
       const corePlanned = [...floatPlan, ...cutPlan.plans].filter((p) => p.name === names.core).flatMap((p) => p.modes);
-      const lm = core ? staleModesOf(core.modes, corePlanned, ownedModeIds(core)).map((m) => m.name).filter((n) => !ob.some((o) => o.collection === core.name && o.mode === n)) : [];
+      const lm = core ? staleModesOf(core.modes, corePlanned, ownedModeIds(core)).map((m) => m.name).filter((n) => !unmoved.includes(n) && !ob.some((o) => o.collection === core.name && o.mode === n)) : [];
       // THE ANIMATION STYLES (#2857 phase 3), after the preset variables they bind exist. A host with no animation styles
       // skips this and says so (`supportsAnimationStyles`).
       const as = await applyAnimationStylesPlan(plans.animationPlan, host, pace?.tick, bindIn);

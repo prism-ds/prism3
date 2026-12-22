@@ -218,10 +218,11 @@ const addedModesOf = (theme: Pick<Theme, 'customModes'>) => (theme.customModes ?
 /**
  * THE MODES A FILE HASN'T MOVED INTO `brand` YET (#5642, owner decision Q1 A): each added mode whose brand the file's
  * `brand` collection doesn't hold. An earlier version wrote such a mode on `color` and the rest, and until the next Theme
- * run it is the only place the file has it, so Clean up must not read it as stale. Pure.
+ * run it is the only place the file has it, so Clean up must not read it as stale. Likewise one whose appearance the file
+ * has off (started from Dark, with Dark off): `brand` holds its brand without those colors. Pure.
  */
-export const unmovedModesOf = (theme: Pick<Theme, 'customModes'>, fileBrands: readonly string[]): string[] =>
-  addedModesOf(theme).filter((c) => c.brand !== undefined && !fileBrands.includes(c.brand)).map((c) => c.name);
+export const unmovedModesOf = (theme: Pick<Theme, 'customModes' | 'modes'>, fileBrands: readonly string[]): string[] =>
+  addedModesOf(theme).filter((c) => c.brand !== undefined && (!fileBrands.includes(c.brand) || !theme.modes.includes(c.base))).map((c) => c.name);
 
 /** The old brand modes a file still holds beside its `brand` collection (#5356): every mode of every other collection
  *  that `supersededBrandMode` reads as one of `brands`. Apply Theme's run log offers Clean up for these. Pure. */
