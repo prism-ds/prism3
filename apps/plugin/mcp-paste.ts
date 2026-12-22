@@ -274,7 +274,7 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   }, 'runPreflight', { ...common(`pre-flight ${i + 1}/${pfSlices.length}`), plan: pfPlan(s) }));
 
   // CAPACITY (#4157, #4472 review) — after every pre-flight slice, before any write, as `guardApply` orders it: the
-  // variable cap per collection (planned names as hashes, so the whole plan fits one script), then the mode cap.
+  // variable cap per collection (planned names as 8-digit hashes run together, so the whole plan fits one script), then the mode cap.
   {
     const byCol = new Map<string, Set<string>>();
     for (const g of pf.variables) { const set = byCol.get(g.collection) ?? new Set<string>(); for (const r of g.rows) set.add(nameHash(r.name)); byCol.set(g.collection, set); }
@@ -292,7 +292,7 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
     const brandFonts = [...fontGroups.values()];
     // It reads no record (`runCapacity` reads the live file, never the ledger), so it carries none, as a write step
     // carries only the records it reads (#4749): with the whole ledger baked in, a ledger run went under the margin.
-    const capData = { ...writeCommon('capacity'), modes: pf.modes ?? [], planned: [...byCol].map(([collection, set]) => ({ collection, hashes: [...set] })), ...(brandFonts.length ? { brandFonts } : {}) };
+    const capData = { ...writeCommon('capacity'), modes: pf.modes ?? [], planned: [...byCol].map(([collection, set]) => ({ collection, hashes: [...set].join('') })), ...(brandFonts.length ? { brandFonts } : {}) };
     add({ phase: 'preflight', kind: 'preflight', label: 'capacity', purpose: 'Checks the file can hold what this apply adds: Figma\'s 5,000 variables per collection, then the plan\'s modes per collection (a scratch collection is made and removed to read that cap). With more than one brand, also lists each brand\'s fonts this Figma doesn\'t have.',
       expect: '{ ok: true } — `variableLimit` or `limit` means: stop, write nothing, report it. `brandFonts` names a brand\'s missing fonts: report it, and go on.' }, 'runCapacity', capData);
   }

@@ -54,9 +54,10 @@ const ok = (cond: boolean, label: string): void => {
 // and a dark mode, so six modes, 6 × 209 = 1254. 1260 since #5196: the control track `track.fill` is one more gated
 // role in every mode, 210 per mode, 6 × 210 = 1260.
 // 1272 since #5564: the text caret and its inverse twin, 212 per mode, 6 × 212 = 1272.
-const PRISM3_TOTAL = 1272;
+// 1696 since #4472 phase 3: Brand B has its own generated HC light and HC dark, so eight modes, 8 × 212 = 1696.
+const PRISM3_TOTAL = 1696;
 const PRISM3_PER_MODE = 212;
-const PRISM3_MODES = ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'];
+const PRISM3_MODES = ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark', 'brand-b-hc-light', 'brand-b-hc-dark'];
 
 const input = (examples as Record<string, BrandInput>).prism3;
 const theme = brandTheme(structuredClone(input));
@@ -69,7 +70,7 @@ ok(v.fail === 0 && v.modesFailing === 0, `prism3 has no role below its floor (fa
 ok(verdictOf(theme, modes) === v, 'the verdict is cached per theme (one resolve per edit)');
 
 // The copy, verbatim from concept v6.
-ok(verdictLine(v) === 'All 1272 pairs at or above floor', `the bar reads "All 1272 pairs at or above floor" — read "${verdictLine(v)}"`);
+ok(verdictLine(v) === 'All 1696 pairs at or above floor', `the bar reads "All 1696 pairs at or above floor" — read "${verdictLine(v)}"`);
 
 // A failing role is counted. The default theme's own override seam: point a text role at a pale step.
 const bad = structuredClone(input) as BrandInput;
@@ -80,7 +81,7 @@ if (badTheme) {
   const bv = verdictOf(badTheme, resolvePreview(badTheme).modes);
   const light = bv.per.find((m) => m.mode === 'light')!;
   ok(light.f >= 1 && bv.fail >= 1 && bv.modesFailing >= 1, `an override below its floor is counted as a failure (light fails ${light.f}, total fail ${bv.fail})`);
-  ok(/^\d+ of 1272 below floor, \d+ modes?$/.test(verdictLine(bv)), `the failing bar line reads "<n> of 1272 below floor, <m> mode(s)" — read "${verdictLine(bv)}"`);
+  ok(/^\d+ of 1696 below floor, \d+ modes?$/.test(verdictLine(bv)), `the failing bar line reads "<n> of 1696 below floor, <m> mode(s)" — read "${verdictLine(bv)}"`);
 }
 
 // A failing count, exactly (orchestrator review of #1923: `>= 1` let a loosened threshold, a capped
@@ -93,10 +94,10 @@ if (badTheme) {
 // 4.54:1, neutral.450 in Dark at 4.64:1, read once off the engine's resolved record), so it passes as it does
 // with no override, and the explicit icon override wins over the carry.
 // High contrast light and dark are resolved on their own and carry no override. So: 2 failures, 1 in Light
-// and 1 in Dark, 2 modes failing, out of the same 1272.
-const TWO_MODES_LINE = '2 of 1272 below floor, 2 modes';
+// and 1 in Dark, 2 modes failing, out of the same 1696.
+const TWO_MODES_LINE = '2 of 1696 below floor, 2 modes';
 // Per mode, [mode, failing, gated]: the count Health's per-mode lines read until #5095 S2 removed Health.
-const TWO_MODES_PER = [['light', 1, 212], ['dark', 1, 212], ['hc-light', 0, 212], ['hc-dark', 0, 212], ['brand-b-light', 0, 212], ['brand-b-dark', 0, 212]];
+const TWO_MODES_PER = [['light', 1, 212], ['dark', 1, 212], ['hc-light', 0, 212], ['hc-dark', 0, 212], ['brand-b-light', 0, 212], ['brand-b-dark', 0, 212], ['brand-b-hc-light', 0, 212], ['brand-b-hc-dark', 0, 212]];
 const two = structuredClone(input) as BrandInput;
 two.overrides = {
   light: { 'text.secondary': { palette: 'neutral', step: '100' }, 'icon.secondary': { palette: 'neutral', step: '550' } },
@@ -116,7 +117,7 @@ if (twoTheme) {
 // below from the engine's own resolved record, never from the verdict module). Nothing else is measured
 // against `text.tertiary`, and no other mode carries an override. Its icon twin is pinned at its own derived step,
 // neutral.450 (3.18:1), for the same reason as above (#1968). So: 1 failure, in Light, 1 mode.
-const NEAR_LINE = '1 of 1272 below floor, 1 mode';
+const NEAR_LINE = '1 of 1696 below floor, 1 mode';
 const near = structuredClone(input) as BrandInput;
 near.overrides = { light: { 'text.tertiary': { palette: 'neutral', step: '400' }, 'icon.tertiary': { palette: 'neutral', step: '450' } } } as BrandInput['overrides'];
 let nearTheme;
@@ -135,6 +136,16 @@ const DERIVED = ['hc-light', 'hc-dark', 'wireframe'];
 const EDITED = ['light', 'dark', 'promo'];
 for (const m of DERIVED) ok(isDerived(m), `${m} is a derived mode`);
 for (const m of EDITED) ok(!isDerived(m), `${m} is not a derived mode`);
+// #4472 phase 3: an added brand's high contrast is generated too, its light and dark are edited, and so is a custom mode
+// that only ends like one. Read off the theme last resolved. Mutation: `isDerived` reading the built-in names alone →
+// `brand-b-hc-light is a derived mode`.
+{
+  const named = { ...structuredClone(input), customModes: [...input.customModes!, { name: 'late-hc-dark', base: 'dark' }] } as BrandInput;
+  const t = brandTheme(named);
+  verdictOf(t, resolvePreview(t).modes);
+  for (const m of ['brand-b-hc-light', 'brand-b-hc-dark', 'hc-light', 'wireframe']) ok(isDerived(m), `#4472 ${m} is a derived mode`);
+  for (const m of ['brand-b-light', 'brand-b-dark', 'late-hc-dark', 'light']) ok(!isDerived(m), `#4472 ${m} is not a derived mode`);
+}
 
 console.log(`\n${executed - failed}/${executed} verdict assertions passed.`);
 if (failed) process.exit(1);
