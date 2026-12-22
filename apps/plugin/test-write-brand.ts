@@ -42,7 +42,7 @@
  *   L  A TWO-BRAND FILE FROM BEFORE HIGH CONTRAST PER BRAND (#4472 phase 3) — the same theme applied over it adds each
  *      brand's high contrast and nothing else moves: every variable keeps its id, the file's own brand resolves the same
  *      in all four appearances, Brand B's light and dark hold, its high contrast becomes its own, and a second run changes
- *      nothing. Mutation: APPEARANCES in `emit-figma-brand.ts` back to light and dark → `#4472 L: … 530 variables`.
+ *      nothing. Mutation: APPEARANCES in `emit-figma-brand.ts` back to light and dark → `#4472 L: the update adds …`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -471,8 +471,9 @@ const main = async () => {
 
   // ── L  A TWO-BRAND FILE FROM BEFORE HIGH CONTRAST PER BRAND (#4472 phase 3) ─────────────────────────────────────
   // The old file, made from the new one: each high-contrast role holds the file's own color directly, each HC dark shadow
-  // its own literal, and no `brand/hc-*` variable exists, which is what the plugin wrote before phase 3. The counts are
-  // typed here: 252 colors in each of two appearances, and 13 shadow layers' color and blur.
+  // its own literal, and no `brand/hc-*` variable exists, which is what the plugin wrote before phase 3. The count
+  // is worked out from the `color` collection, never from `brand`: each role but a tinted wash in two appearances, and
+  // the 13 shadow layers' color and blur, typed.
   console.log('L — a two-brand file from before high contrast per brand is updated in place');
   {
     const f = fileFor([prism3]);
@@ -490,6 +491,8 @@ const main = async () => {
       const { boundVariables, ...plain } = e;
       return { ...plain, color: byId(boundVariables.color.id).valuesByMode[own], radius: byId(boundVariables.radius.id).valuesByMode[own] };
     });
+    const roles = f.vars.filter((y: any) => y.variableCollectionId === color.id && !(Object.values(y.valuesByMode) as any[]).some((a) => a?.opacity)).length;
+    const want = roles * 2 + 13 * 2;
     const dropped = f.vars.filter(isHc).length;
     f.vars = f.vars.filter((x: any) => !isHc(x));
     const canon = (x: any): string => JSON.stringify(x, (_, y) => (y && typeof y === 'object' && !Array.isArray(y) ? Object.fromEntries(Object.entries(y).sort(([a], [b]) => (a < b ? -1 : 1))) : y));
@@ -513,11 +516,11 @@ const main = async () => {
     const moved = (a: Map<string, string>, b: Map<string, string>): string[] => [...a.keys()].filter((k) => a.get(k) !== b.get(k));
     const was = seen('prism3'), wasB = seen('brand-b'), ids = new Map(f.vars.map((x: any) => [x.name as string, x.id as string]));
     const oldHc = [...wasB].filter(([k, x]) => k.startsWith('hc-') && x !== was.get(k)).length;
-    ok(dropped === 530 && ids.size > 1000 && oldHc === 0, `L premise: the old file has no high contrast of Brand B's own, and shows prism3's (${dropped} variables taken out, ${oldHc} colors differ)`);
+    ok(roles > 200 && dropped === want && ids.size > 1000 && oldHc === 0, `L premise: the old file has no high contrast of Brand B's own, and shows prism3's (${dropped} variables taken out, ${oldHc} colors differ)`);
     const modesBefore = J(f.collections.map((c: any) => [c.name, c.modes.map((m: any) => m.name)]));
     const g = (await apply(prism3, f)).guarded;
-    ok(g.ok && f.vars.length === ids.size + 530 && [...ids].every(([n, id]) => v(f, n)?.id === id),
-      `#4472 L: the update adds 530 variables and every one of the ${ids.size} the file had keeps its id (${f.vars.length - ids.size} added)`);
+    ok(g.ok && f.vars.length === ids.size + want && [...ids].every(([n, id]) => v(f, n)?.id === id),
+      `#4472 L: the update adds ${want} variables and every one of the ${ids.size} the file had keeps its id (${f.vars.length - ids.size} added)`);
     ok(J(f.collections.map((c: any) => [c.name, c.modes.map((m: any) => m.name)])) === modesBefore, 'L: no mode is added or removed');
     const now = seen('prism3'), nowB = seen('brand-b');
     ok(was.size > 1000 && !moved(was, now).length, `L: with prism3 picked, all ${was.size} colors and shadow values are what they were, in all four appearances (moved: ${J(moved(was, now).slice(0, 3))})`);

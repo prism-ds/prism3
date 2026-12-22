@@ -227,7 +227,7 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    `brand/hc-light/color/…` or `brand/hc-dark/color/…`, whether or not a brand differs, so a color edit never creates or
    deletes variables. `shadow-hc-dark/*` binds its own twins, `brand/hc-dark/shadow/…`, never dark's: a file's dark can set a
    shadow HC dark does not take. HC light uses light's shadows, as the file does. In Prism3 with Brand B the collection goes
-   from 566 variables to 1,096. A third or fourth brand adds none for high contrast. Studio marks a brand's high contrast as
+   from 568 variables to 1,100. A third or fourth brand adds none for high contrast. Studio marks a brand's high contrast as
    derived, and the plugin's color override check refuses an edit to one. Gates: `test.ts` #4472 arms (c), (i) and j1 to
    j8, `test-write-brand.ts` arms A and H, `test-verdict-count.ts`, and `test-agent-link.ts`.
    **Not yet:** a brand's own grays and status colors.
