@@ -792,14 +792,14 @@
     },
     "breadcrumb-item": {
       "members": 10,
-      "sha256": "255f188aca77f906370deddc09c4873bbc170da125218655352f32cbec18594c",
+      "sha256": "370279aec155482ed2e36c8e844650b43e155ac96026b843de2acd0ff59977d1",
       "properties": [
         "current page label:TEXT"
       ]
     },
     "breadcrumbs": {
       "members": 6,
-      "sha256": "3ad8747c850fb31d3a2a0ad3b77ae0af1980c49fdf71df8a0fbfe361d7031a09",
+      "sha256": "5d346e1788aaf47aa7c4cf9ec96e0a919e921548817768b6cf667da15c2bd928",
       "properties": [
         "items:SLOT"
       ]
