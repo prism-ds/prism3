@@ -214,7 +214,6 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     };
     const grp = hook(h('div', 'p3-modegroup'), 'surfaces-group');
     grp.dataset.mode = m;
-    if (!isDerived(currentMode) && !editable) grp.append(subLine('Custom modes keep the surfaces they were given when they were made.'));
 
     // ── Default (BG1 A, approved copy: the section title already says "background fills") ──
     const def = hook(h('div', 'p3-fillrows'), 'surface-default-rows');

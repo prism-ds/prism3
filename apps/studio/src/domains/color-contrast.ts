@@ -102,7 +102,6 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
     const nPal = theme.roleToPalette.neutral;
     const flr = hook(h('div', 'p3-fillrows'), 'surface-floor-rows');
     flr.dataset.mode = m;
-    if (!isDerived(currentMode) && !editable) flr.append(subLine('Custom modes keep the surfaces they were given when they were made.'));
     const floorSteps = stepsOf(nPal);
     const floorGround = floorGroundSteps(m);
     const floorKey = cur?.floorStep == null ? null : floorSteps.find((s) => Number(s) === Number(cur.floorStep)) ?? String(cur.floorStep);

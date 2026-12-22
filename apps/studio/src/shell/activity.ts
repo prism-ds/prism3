@@ -1165,7 +1165,10 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     // the mark goes as the tab shows (#3150: a redraw does not replay an expand).
     // #5198 slice 5: an open receipt stays open the same way, so History shown again is where it was left.
     shown: (on) => {
-      if (on && !showing) for (const n of body.querySelectorAll<HTMLElement>('[data-enter]')) delete n.dataset.enter;
+      if (on && !showing) {
+        for (const n of body.querySelectorAll<HTMLElement>('[data-enter]')) delete n.dataset.enter;
+        paint();   // #4560: a run's day label is read against now, and the day can have changed since the last paint
+      }
       showing = on; body.hidden = !on; body.dataset.open = String(on);
       if (on && unseenBy.size) { unseenBy.clear(); queueMicrotask(tell); }
     },
