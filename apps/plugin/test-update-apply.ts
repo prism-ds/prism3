@@ -6489,17 +6489,21 @@ section('kept slots — an Update that moves a native slot, or a part holding on
   const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
   const clone = (n: PlanNode): PlanNode => JSON.parse(JSON.stringify(n)) as PlanNode;
   const edit = (f: (root: PlanNode) => void): AnatomyPlan[] => plansOf(DEF).map((p) => { const q = { ...p, root: clone(p.root) }; f(q.root); return q; });
-  /** A new column named `name` in place of `names`, holding them in their order: a copy of the title's row, so its paint, padding and sizing are a real frame's. */
-  const wrapIn = (parent: PlanNode, name: string, names: string[]): void => {
-    const kids = parent.children!, held = kids.filter((c) => names.includes(c.name)), at = kids.indexOf(held[0]);
-    const frame = { ...clone(planChild(planChild(plansOf(DEF)[0].root, 'content'), 'titleBox')), name, children: held } as PlanNode;
-    delete (frame as Record<string, unknown>).visible;
-    delete (frame as Record<string, unknown>).propertyRefs;
-    parent.children = kids.filter((c) => !held.includes(c));
-    parent.children.splice(at, 0, frame);
+  // Found by search, never by a fixed path, so a change to Banner's own columns does not move these arms.
+  const trail = (n: PlanNode, at: PlanNode[] = []): PlanNode[] | undefined => {
+    for (const c of n.children ?? []) { const hit = c.name === SLOT ? [...at, n] : trail(c, [...at, n]); if (hit) return hit; }
+    return undefined;
   };
-  const TEXTS = ['titleBox', 'bodyRow', SLOT];
-  const column = (name: string) => edit((r) => wrapIn(planChild(r, 'content'), name, TEXTS));
+  /** `parent`'s children named in `names`, moved into a new frame `name`: a copy of the slot's own column, so its layout is a real frame's. */
+  const wrapIn = (parent: PlanNode, name: string, names: string[], column: PlanNode): void => {
+    const kids = parent.children!, held = kids.filter((c) => names.includes(c.name));
+    const frame = { ...clone(column), name, children: held } as PlanNode;
+    parent.children = kids.filter((c) => !held.includes(c));
+    parent.children.splice(kids.indexOf(held[0]), 0, frame);
+  };
+  const holderOf = (r: PlanNode): PlanNode => trail(r)!.at(-1)!;
+  const HOLDER = trail(plansOf(DEF)[0].root)!.slice(1).map((n) => n.name).join('/'), PART = HOLDER.split('/')[0];
+  const column = (name: string) => edit((r) => { const h = holderOf(r); wrapIn(h, name, h.children!.map((c) => c.name), h); });
   const pathTo = (n: Node, name: string, at = ''): string | undefined => {
     for (const c of (n.type === 'INSTANCE' ? [] : (n.children as Node[] | undefined) ?? [])) {
       const here = at ? `${at}/${c.name}` : String(c.name);
@@ -6513,11 +6517,11 @@ section('kept slots — an Update that moves a native slot, or a part holding on
     return { path, id: String(s?.id), type: String(s?.type), prop: String((s?.componentPropertyReferences as Record<string, string> | null | undefined)?.slotContentId) }; };
 
   const cases: { name: string; from: AnatomyPlan[]; to: AnatomyPlan[]; at: string }[] = [
-    { name: 'into a new frame', from: plansOf(DEF), to: column('textColumn'), at: `content/textColumn/${SLOT}` },
-    { name: 'inside a part', from: plansOf(DEF), to: edit((r) => wrapIn(r, 'textColumn', ['content'])), at: `textColumn/content/${SLOT}` },
-    { name: 'between frames', from: column('oldColumn'), to: column('textColumn'), at: `content/textColumn/${SLOT}` },
-    { name: 'out of a removed frame', from: column('oldColumn'), to: plansOf(DEF), at: `content/${SLOT}` },
-    { name: 're-ordered', from: plansOf(DEF), to: edit((r) => { const c = planChild(r, 'content'); c.children = [planChild(c, SLOT), ...c.children!.filter((k) => k.name !== SLOT)]; }), at: `content/${SLOT}` },
+    { name: 'into a new frame', from: plansOf(DEF), to: column('newColumn'), at: `${HOLDER}/newColumn/${SLOT}` },
+    { name: 'inside a part', from: plansOf(DEF), to: edit((r) => wrapIn(r, 'newColumn', [PART], holderOf(r))), at: `newColumn/${HOLDER}/${SLOT}` },
+    { name: 'between frames', from: column('oldColumn'), to: column('newColumn'), at: `${HOLDER}/newColumn/${SLOT}` },
+    { name: 'out of a removed frame', from: column('oldColumn'), to: plansOf(DEF), at: `${HOLDER}/${SLOT}` },
+    { name: 're-ordered', from: plansOf(DEF), to: edit((r) => { const h = holderOf(r); h.children = [planChild(h, SLOT), ...h.children!.filter((k) => k.name !== SLOT)]; }), at: `${HOLDER}/${SLOT}` },
   ];
   for (const c of cases) {
     const w = await world(DEF, c.from, { extraVars: c.to.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), componentProps });
@@ -6533,7 +6537,7 @@ section('kept slots — an Update that moves a native slot, or a part holding on
   // THE HOST ITSELF, so the arms above can fail: a slot moved to a loose frame changes, alone or inside a part; one moved
   // within its component, or carried along with it, does not.
   const w = await world(DEF, plansOf(DEF), { componentProps });
-  const [m0, m1, m2, m3] = membersOf(w.set()), content = (m: Node) => childNamed(m, 'content');
+  const [m0, m1, m2, m3] = membersOf(w.set()), content = (m: Node) => nodeAt(m, HOLDER);
   const put = (to: Node, n: Node, at?: number) => (at === undefined ? (to.appendChild as (c: Node) => void)(n) : (to.insertChild as (i: number, c: Node) => void)(at, n));
   const moved = (m: Node, f: (slot: Node) => void): string => { const s = childNamed(content(m), SLOT), id = s.id; f(s); return `${s.type}${s.id === id ? ', same id' : ', new id'}`; };
   const loose = () => w.api.createFrame() as Node;
