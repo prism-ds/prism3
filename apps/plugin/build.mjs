@@ -19,6 +19,7 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { maintainerProsePlugin } from './strip-maintainer-prose.mjs';
 import { slimReleaseIndexPlugin } from './slim-release-index.mjs';
+import { slimLeverManifestPlugin } from './slim-lever-manifest.mjs';
 import { findAbsolutePaths } from './absolute-path.mjs';
 import { chromeCss } from '../studio/chrome/esbuild-plugin.mjs';
 import { NO_GIT, behindCheck, behindStamp, commitStamp, composeBuildId, releaseCheck } from './git-stamp.mjs';
@@ -239,7 +240,8 @@ const mainOpts = (id) => ({
   // #1623 sign-off — a component def's `notes` and `codeOnly` prose are maintainer-only and stay out of
   // `dist/`; see `strip-maintainer-prose.mjs`, and `lint-bundle-prose.ts` for the check.
   // #5565: the bundled release index keeps only what `library-about.ts` and `release-summary.ts` read.
-  plugins: [maintainerProsePlugin, slimReleaseIndexPlugin],
+  // #5710: the lever manifest keeps only each lever's key and options, all this thread reads of it (`slim-lever-manifest.mjs`).
+  plugins: [maintainerProsePlugin, slimReleaseIndexPlugin, slimLeverManifestPlugin],
   logLevel: 'info',
 });
 

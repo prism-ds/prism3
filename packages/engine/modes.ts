@@ -637,6 +637,21 @@ export function withIconTwins(
 }
 
 /**
+ * THE VALUE INK → CARET OVERRIDE TWIN (#5564). `field.caret` holds `text.primary`'s value, and the override layer
+ * rewrites exactly one role, so an override on `text.primary` is carried to the caret, page and inverse, unless the
+ * caret carries its own, which wins. Same discipline as `withIconTwins`.
+ */
+export function withCaretTwin(ov: ModeOverrides | undefined): ModeOverrides | undefined {
+  if (!ov) return ov;
+  const out: ModeOverrides = { ...ov };
+  for (const p of ['', 'inverse.']) {
+    const ink = ov[`${p}text.primary`];
+    if (ink) out[`${p}field.caret`] ??= ink;
+  }
+  return out;
+}
+
+/**
  * THE LABEL → EDGE AND LABEL → MARK OVERRIDE TWINS (#3346, owner E3 A and Q1 revised A, 2026-11-03). The bold edge
  * and the selection mark are the label's ink as RESOLVED, overrides included. The override layer rewrites exactly one
  * role, so an override on `interactive.<c>.text.<state>` alone used to move the label and leave the edge and the mark
@@ -2571,6 +2586,14 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   for (const s of buildContent(textProfile, inverseGround)) { put(`inverse.text.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`inverse.text.${s.key}`).alsoAgainst = s.also; }
   for (const s of buildContent(iconProfile, inverseGround)) { put(`inverse.icon.${s.key}`, s.r, s.desc, s.against, s.min); if (s.also) roleAt(`inverse.icon.${s.key}`).alsoAgainst = s.also; }
 
+  // THE FIELD'S CARET (#5564, owner decisions D3 and the name, 2026-12-21): the text insertion point, a filled bar, so it
+  // takes a fill-scoped role in the field group rather than a text role. Its value IS the resolved `text.primary`
+  // (#3397 A, `caret-color: currentColor`), read off that role so the two cannot part; only its contract is its own,
+  // `text.primary`'s bar on the ground the field's border is gated on. An override follows through `withCaretTwin`.
+  for (const [p, g, on] of [['', fieldGroundRgb, fieldGroundName], ['inverse.', fieldInvGroundRgb, fieldInvGroundName]] as const)
+    put(`${p}field.caret`, rated({ path: roleAt(`${p}text.primary`).path, rgb: rgbByRole.get(`${p}text.primary`)! }, g),
+      `Form field caret${p && ' on an inverse surface'} — the text insertion point, the same color as \`${p}text.primary\`, ${cfg.primaryMin}:1 on \`${on}\` behind the transparent fill`, on, cfg.primaryMin);
+
   // ------------------------------------------------------------------- borders
   // Neutral (primary/secondary/tertiary), semantic, and the focus ring; the inverse
   // set is `inverse.border.*` below. In HC the border targets escalate — borders
@@ -2747,7 +2770,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // because a ref naming a role absent in this mode is skipped, so the input and what applied are not
   // the same set.
   const overridden = new Set<string>();
-  const ov = withFillStateTwins(withIndicatorTwins(withIconTwins(withRaisedTwin(theme.overrides?.[mode], raisedAs === 'card'), roles, theme.iconContrast), roles, subtleEdge));
+  const ov = withCaretTwin(withFillStateTwins(withIndicatorTwins(withIconTwins(withRaisedTwin(theme.overrides?.[mode], raisedAs === 'card'), roles, theme.iconContrast), roles, subtleEdge)));
   // A brand glass role (#3073) is put after this layer, from its source's final color, so an override aimed at one
   // would be skipped as "absent in this mode" without a word. Refused instead, pointing at the source.
   for (const key of Object.keys(ov ?? {})) {

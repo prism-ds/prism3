@@ -77,11 +77,12 @@ export type AgentActions = {
   prune(confirm: boolean, previewHash: string | null, hold: PruneHold, sink: ActionSink): Promise<void>;
   seedFromFile(sink: ActionSink): Promise<void>;
   /** #2265: the in-place update's dry run (writes nothing) and the one-time baseline capture. */
-  /** `previewHash` is `null` for a check and the check's hash for an apply (#2265 PR 2); `choices`, an apply's. */
+  /** `previewHash` is `null` for a check and the check's hash for an apply (#2265 PR 2); `choices`, an apply's;
+   *  its `retire` (#4100) is the panel's opt-in alone, never an agent's. */
   /** `def`: one def, every def (`undefined`), or, from the panel's Update file (#2909), the sets its checklist ticked.
    *  `input`: the brand the panel's check measured (Q699 A); an agent's update sends none and reads the file's. Before
    *  `sink`, which the run guard reads as the last argument. */
-  updateComponents(def: string | readonly string[] | undefined, previewHash: string | null, choices: UpdateChoiceArgs | undefined, input: BrandInput | undefined, sink: ActionSink): Promise<void>;
+  updateComponents(def: string | readonly string[] | undefined, previewHash: string | null, choices: (UpdateChoiceArgs & { retire?: readonly string[] }) | undefined, input: BrandInput | undefined, sink: ActionSink): Promise<void>;
   /** #4994: Update file's Update step, planned by the panel's rules; `previewHash` as `updateComponents` takes it. */
   updateFile(previewHash: string | null, choices: UpdateChoiceArgs | undefined, sink: ActionSink): Promise<void>;
   /** #4994 PR B: the panel's own writes of the same names (`main.ts`). */

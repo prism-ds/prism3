@@ -67,7 +67,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ComponentDef } from './component-schema';
-import type { DocField } from './component-doc-sections';
+import type { DocAxis, DocField } from './component-doc-sections';
 import { docSections, type DocHolds } from './component-doc-sections';
 import { componentDefs } from './components/index';
 import { componentSpec, projectComponentSpecs, renderSpecsMarkdown } from './component-specs';
@@ -159,6 +159,10 @@ const holdsCell = (h: DocHolds): string =>
 const lengthCell = (h: DocHolds): string =>
   h.budget ? `${h.budget.target} ${h.budget.unit === 'chars' ? 'characters' : h.budget.unit}${h.budget.max !== undefined ? `, at most ${h.budget.max}` : ''}` : '—';
 
+/** The Styles table's Description cell (#4529): the axis's own prop's description, or the props that set it. */
+const axisNote = (a: DocAxis): string =>
+  [a.drivenBy?.length ? `Set by ${a.drivenBy.map(code).join(' and ')}.` : '', a.description ? mdEscape(a.description) : ''].filter(Boolean).join(' ') || '—';
+
 /** The page: the lede and the identity lines, then the section model's sections, in its order, and nothing
  *  else. Every `##` heading is a model section's title, so the page cannot carry a section the model
  *  omitted or omit one it drew (`lint-component-docs.ts` arm F holds both against a rule of its own). */
@@ -201,7 +205,7 @@ export const renderMarkdown = (def: ComponentDef): string => {
       case 'styles':
         if (s.axes.length) {
           out.push('| Axis | Values | Changes | Description |', '| --- | --- | --- | --- |');
-          for (const a of s.axes) out.push(`| ${code(a.axis)} | ${list(a.values)} | ${a.kind === 'runtime' ? 'at runtime' : 'once, when authored'} | ${a.description ? mdEscape(a.description) : '—'} |`);
+          for (const a of s.axes) out.push(`| ${code(a.axis)} | ${list(a.values)} | ${a.kind === 'runtime' ? 'at runtime' : 'once, when authored'} | ${axisNote(a)} |`);
           out.push('');
         }
         if (s.states.length) out.push('### States', '', list(s.states), '');

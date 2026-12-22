@@ -229,7 +229,7 @@ export const textarea: ComponentDef = {
     // ink, hairline wide and one line of the value's type tall (`control.size.{sm,md,lg}.line-box`, body
     // sm/md/lg's font size × line height, the same type the text binds at each size, #2266). `indicator` is the counter's secondary ink here,
     // which is why the caret cannot reuse it.
-    'caret': 'color.text.primary',
+    'caret': 'color.field.caret',
     'caret-width': 'border-width.hairline',
     // The BARE `border` is the rest value, text-field's spelling: the disabled branch applies
     // `disabled.border` only where the slot resolves at rest through a slot-only key, so a rest border
@@ -515,7 +515,7 @@ export const textarea: ComponentDef = {
         class: 'platform-owned',
         disposition: 'lowered',
         description:
-          'the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser\'s native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder\'s muted one.',
+          'the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser\'s native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder\'s muted one.',
       },
       {
         class: 'static-placeholder',

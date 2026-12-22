@@ -1,6 +1,6 @@
 ## (2026-12-22) — The edge that holds a border's width is a named token, `border.transparent` (#5637)
 
-**What changed.** A box that draws a border in one variant and none in another lays out a transparent border where it draws none, so its size holds (#4599). In Figma that was a literal black at 0%, which a designer reads as a stray paint. It is now `color.border.transparent` (owner option B, name decided 2026-12-22), bound on the same 2,171 members of 20 sets. Badge left the rule in #5672 and is not in this. `CONTRACT_VERSION` 18.1.0 → 18.2.0, `EXECUTOR_REVISION` 92.
+**What changed.** A box that draws a border in one variant and none in another lays out a transparent border where it draws none, so its size holds (#4599). In Figma that was a literal black at 0%, which a designer reads as a stray paint. It is now `color.border.transparent` (owner option B, name decided 2026-12-22), bound on the same 2,171 members of 20 sets. Badge left the rule in #5672 and is not in this. `CONTRACT_VERSION` 18.2.0 → 18.3.0, `EXECUTOR_REVISION` 92.
 
 **What a diff cannot show.** The plan's own `clearStroke` flag is gone: the projector paints the token as an ordinary bound stroke, so the variable preflight, the read-back, the specs and the token-usage report all see it with no case of their own, and the executor lost code rather than gaining a branch. The cost is that "paints a stroke" no longer means "draws an edge", so each test that read `paints.strokes` as an edge now reads past this one name, typed by hand.
 

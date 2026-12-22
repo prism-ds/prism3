@@ -30,7 +30,7 @@ Shown on the default member: size `medium`, style `outline`, status `default`.
 | --- | --- | --- | --- |
 | `size` | `medium`, `small`, `large`, `x-large` | once, when authored | The cell size and its character size. Set by the code input. |
 | `style` | `outline` | once, when authored | — |
-| `status` | `default`, `error` | at runtime | — |
+| `status` | `default`, `error` | at runtime | Set by `validation`. The validation status. error draws the danger border on the cell at every state but disabled; default is neutral. Set by the code input. |
 
 ### States
 
@@ -330,7 +330,7 @@ Keyed by `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.field.fill` | `color.border.focus` | — | — |
-| `container/content/caret` | `color.text.primary` | — | — | — |
+| `container/content/caret` | `color.field.caret` | — | — | — |
 
 **status=default, state=focus-visible-filled**
 
@@ -369,7 +369,7 @@ Keyed by `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.field.fill` | `color.border.danger` | — | — |
-| `container/content/caret` | `color.text.primary` | — | — | — |
+| `container/content/caret` | `color.field.caret` | — | — | — |
 
 **status=error, state=focus-visible-filled**
 

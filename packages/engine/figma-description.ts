@@ -206,6 +206,7 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       if (k === 'border.rest') return `Form field border — ${claim}`;
       if (k === 'border.hover') return `Form field hover border — ${claim}; pair it with a second cue`;
       if (k === 'placeholder') return `Form field placeholder — ${claim}`;
+      if (k === 'caret') return `Form field caret — ${claim}`;
       return fail();
     }
     case 'track':   // #5196: one leaf, `track.fill`

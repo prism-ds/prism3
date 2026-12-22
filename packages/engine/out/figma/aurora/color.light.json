@@ -3235,6 +3235,28 @@
       }
     },
     {
+      "name": "ads/color/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Form field caret — 7:1 on background/secondary",
+      "value": {
+        "r": 0.05098039284348488,
+        "g": 0.05098039284348488,
+        "b": 0.054901961237192154,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/core/palette/neutral/950"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-color-field-caret)"
+      }
+    },
+    {
       "name": "ads/color/track/fill",
       "resolvedType": "COLOR",
       "scopes": [
@@ -5928,6 +5950,28 @@
       },
       "codeSyntax": {
         "WEB": "var(--ads-color-inverse-field-placeholder)"
+      }
+    },
+    {
+      "name": "ads/color/inverse/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Form field caret — 7:1 on inverse/background/secondary",
+      "value": {
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/core/palette/neutral/025"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-color-inverse-field-caret)"
       }
     }
   ]

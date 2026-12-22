@@ -6288,6 +6288,68 @@
         }
       ]
     },
+    "field.caret": {
+      "$description": "Form field caret — the text insertion point, the same color as `text.primary`, 7:1 on `background.secondary` behind the transparent fill",
+      "meaning": "Form input / field chrome",
+      "when_to_use": "The text insertion point inside a field: `caret-color` in code, a filled bar in a design file. It matches `text.primary`. The fill is transparent, so the ground behind it decides: clears 7:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
+      "avoid_when": "Do not use for the entered value (use `text.primary`) or an icon (use `icon.primary`).",
+      "mode_overrides": {
+        "light": "{ads.core.palette.neutral.950}",
+        "dark": "{ads.core.palette.neutral.025}",
+        "hc-light": "{ads.core.palette.black}",
+        "hc-dark": "{ads.core.palette.white}"
+      },
+      "sits_on": [
+        "background.primary",
+        "background.secondary",
+        "background.tertiary",
+        "foreground.primary",
+        "foreground.secondary",
+        "foreground.tertiary"
+      ],
+      "tracks": [
+        "text.primary"
+      ],
+      "contrast_with": [
+        {
+          "token": "background.secondary",
+          "min": "7:1",
+          "ratio": 16.01,
+          "requirement": "MUST clear 7:1 against `background.secondary` in light and dark modes, and 15:1 in hc-light and hc-dark modes."
+        }
+      ]
+    },
+    "inverse.field.caret": {
+      "$description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 7:1 on `inverse.background.secondary` behind the transparent fill",
+      "meaning": "Form input / field chrome (inverse ground)",
+      "when_to_use": "The text insertion point inside a field: `caret-color` in code, a filled bar in a design file. It matches `inverse.text.primary`. The fill is transparent, so the ground behind it decides: clears 7:1 in every mode on `inverse.background.primary`, `inverse.background.secondary`, `inverse.background.tertiary`, `inverse.foreground.primary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary`. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
+      "avoid_when": "Do not use on the page ground; that is `field.caret`. Do not use for the entered value (use `inverse.text.primary`) or an icon (use `inverse.icon.primary`).",
+      "mode_overrides": {
+        "light": "{ads.core.palette.neutral.025}",
+        "dark": "{ads.core.palette.neutral.950}",
+        "hc-light": "{ads.core.palette.white}",
+        "hc-dark": "{ads.core.palette.black}"
+      },
+      "sits_on": [
+        "inverse.background.primary",
+        "inverse.background.secondary",
+        "inverse.background.tertiary",
+        "inverse.foreground.primary",
+        "inverse.foreground.secondary",
+        "inverse.foreground.tertiary"
+      ],
+      "tracks": [
+        "inverse.text.primary"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.background.secondary",
+          "min": "7:1",
+          "ratio": 16.71,
+          "requirement": "MUST clear 7:1 against `inverse.background.secondary` in light and dark modes, and 15:1 in hc-light and hc-dark modes."
+        }
+      ]
+    },
     "border.primary": {
       "$description": "Default border — decorative, ~1.4:1",
       "meaning": "Separation / structure",
@@ -9826,6 +9888,7 @@
         "color.background.primary",
         "color.background.secondary",
         "color.background.tertiary",
+        "color.field.caret",
         "color.foreground.primary",
         "color.foreground.raised",
         "color.foreground.secondary",
@@ -9846,6 +9909,7 @@
         "color.inverse.background.primary",
         "color.inverse.background.secondary",
         "color.inverse.background.tertiary",
+        "color.inverse.field.caret",
         "color.inverse.foreground.primary",
         "color.inverse.foreground.secondary",
         "color.inverse.foreground.tertiary",
@@ -9879,6 +9943,7 @@
         "color.background.primary",
         "color.background.secondary",
         "color.background.tertiary",
+        "color.field.caret",
         "color.foreground.primary",
         "color.foreground.raised",
         "color.foreground.secondary",
@@ -9899,6 +9964,7 @@
         "color.inverse.background.primary",
         "color.inverse.background.secondary",
         "color.inverse.background.tertiary",
+        "color.inverse.field.caret",
         "color.inverse.foreground.primary",
         "color.inverse.foreground.secondary",
         "color.inverse.foreground.tertiary",
@@ -10460,6 +10526,7 @@
       "aliased_by": [
         "color.background.primary",
         "color.border.tertiary",
+        "color.field.caret",
         "color.icon.primary",
         "color.interactive.neutral.border.rest",
         "color.interactive.neutral.icon.rest",
@@ -10468,6 +10535,7 @@
         "color.interactive.neutral.text.rest",
         "color.inverse.background.primary",
         "color.inverse.border.tertiary",
+        "color.inverse.field.caret",
         "color.inverse.icon.primary",
         "color.inverse.interactive.neutral.border.rest",
         "color.inverse.interactive.neutral.icon.rest",
@@ -10486,6 +10554,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.tertiary",
+        "color.field.caret",
         "color.foreground.primary",
         "color.foreground.raised",
         "color.icon.primary",
@@ -10496,6 +10565,7 @@
         "color.interactive.neutral.text.rest",
         "color.inverse.background.primary",
         "color.inverse.border.tertiary",
+        "color.inverse.field.caret",
         "color.inverse.icon.primary",
         "color.inverse.interactive.neutral.border.rest",
         "color.inverse.interactive.neutral.icon.rest",

@@ -323,6 +323,8 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
       return { when_to_use: `The resting boundary of a transparent-fill field, before focus (SC 1.4.11). ${c.text}`, avoid_when: `Do not use for the focus ring (use \`border.focus\`) or ${validation}.`, ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['field.placeholder'] };
     }
     if (variant === 'placeholder') { const c = surfaceClause(ctx, 'field.placeholder', ctx.min('field.placeholder') || 4.5); return { when_to_use: `Placeholder / hint text inside a field. The fill is transparent, so the ground behind it decides: ${c.text.replace(/^C/, 'c')}`, avoid_when: 'Do not use as a label (placeholder text disappears on input, so the field loses its name) or for the entered value (use `text.primary`).', ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['field.border.rest'] }; }
+    // #5564: the insertion point, a filled bar. It holds `text.primary`'s value, override included.
+    if (variant === 'caret') { const c = surfaceClause(ctx, 'field.caret', ctx.min('field.caret') || 7); return { when_to_use: `The text insertion point inside a field: \`caret-color\` in code, a filled bar in a design file. It matches \`text.primary\`. The fill is transparent, so the ground behind it decides: ${c.text.replace(/^C/, 'c')}`, avoid_when: 'Do not use for the entered value (use `text.primary`) or an icon (use `icon.primary`).', ...(c.ok.length ? { sits_on: c.ok } : {}), tracks: ['text.primary'] }; }
   }
 
   // track — a control's rail (#5196, owner 2026-12-19, family A). One role, built like `field`. It is a FILL with a

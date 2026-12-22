@@ -28,9 +28,9 @@ Shown on the default member: selection `unchecked`, size `medium`, status `defau
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `selection` | `unchecked`, `checked`, `indeterminate` | at runtime | — |
+| `selection` | `unchecked`, `checked`, `indeterminate` | at runtime | Set by `checked` and `indeterminate`. |
 | `size` | `medium`, `small`, `large` | once, when authored | Scales the control square (both axes from one key, square by construction), its corner and its glyph. The host row passes its own size through by follow, so the nested control tracks the row. |
-| `status` | `default`, `error` | at runtime | — |
+| `status` | `default`, `error` | at runtime | Set by `validation`. The validation status. error draws the danger border on the box at every interaction state; default is neutral. Set by the host row, or by the group around it, and followed here. |
 
 ### States
 

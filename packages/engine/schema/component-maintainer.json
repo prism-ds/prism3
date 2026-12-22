@@ -1938,7 +1938,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "semantics",
@@ -1993,6 +1993,11 @@
       },
       "docGaps": [
         {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
           "section": "content",
           "field": "content.dialogPattern",
           "reason": "empty"
@@ -2044,7 +2049,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "static-placeholder",
@@ -2107,6 +2112,11 @@
         ]
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
         {
           "section": "content",
           "field": "content.dialogPattern",
@@ -2917,6 +2927,11 @@
       },
       "docGaps": [
         {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
           "section": "content",
           "field": "content.emptyPattern",
           "reason": "empty"
@@ -3225,6 +3240,11 @@
         ]
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.status",
+          "reason": "empty"
+        },
         {
           "section": "styles",
           "field": "states",
@@ -5305,7 +5325,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "implementation",
@@ -5372,6 +5392,11 @@
         "projection": []
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
         {
           "section": "content",
           "field": "content.dialogPattern",
@@ -6415,7 +6440,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "implementation",
@@ -6471,6 +6496,11 @@
       },
       "docGaps": [
         {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
           "section": "content",
           "field": "content.dialogPattern",
           "reason": "empty"
@@ -6522,7 +6552,7 @@
         {
           "class": "platform-owned",
           "disposition": "LOWERED",
-          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.text.primary` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding), so it keeps the value ink over the placeholder's muted one."
         },
         {
           "class": "semantics",
@@ -6591,6 +6621,11 @@
         ]
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
         {
           "section": "content",
           "field": "content.dialogPattern",
@@ -7072,6 +7107,11 @@
       },
       "docGaps": [
         {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
           "section": "content",
           "field": "content.labelPattern",
           "reason": "empty"
@@ -7418,6 +7458,11 @@
         "projection": []
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.orientation",
+          "reason": "empty"
+        },
         {
           "section": "styles",
           "field": "states",
@@ -8086,6 +8131,11 @@
         "projection": []
       },
       "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.type",
+          "reason": "empty"
+        },
         {
           "section": "styles",
           "field": "states",

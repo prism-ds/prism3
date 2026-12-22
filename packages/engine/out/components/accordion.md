@@ -37,7 +37,7 @@ Shown on the default member: expansion `collapsed`, iconPosition `leading`, indi
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `expansion` | `collapsed`, `expanded` | at runtime | — |
+| `expansion` | `collapsed`, `expanded` | at runtime | Set by `defaultExpanded`. Opens the section on first render when nothing controls it. |
 | `iconPosition` | `leading`, `trailing` | once, when authored | Which side of the title the indicator sits on, following text direction. leading keeps it beside the title when the page is zoomed; in right-to-left text, leading is the right edge. |
 | `indicator` | `chevron`, `plus-minus` | once, when authored | The open and closed glyph: a chevron that points down when closed and up when open, or a plus that becomes a minus. |
 | `size` | `medium`, `small`, `large` | once, when authored | The header's type, padding and indicator size. Every size keeps the header at least 44px tall. |

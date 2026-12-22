@@ -44,10 +44,10 @@ import { displayNameOf, inListOrder, isPrivate, neededOf } from './component-gro
 import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
-import { andList, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf } from './update-scope';
+import { andList, byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf } from './update-scope';
 
 /** #4994 PR A: the update step's scope rules live in `update-scope.ts`, shared with the plugin's main thread. */
-export { dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf };
+export { byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf };
 export type { CatalogOrder } from './update-scope';
 
 /** `update` is the in-place update of the due sets (Q2909.8 A); `sets` builds the add queue (#3129); `cover` draws the
@@ -74,7 +74,9 @@ export type FileSets = { readonly present: readonly string[]; readonly setUp: bo
   /** #3137 Q3137.3 A: while Documentation has panels on, the present sets that lead a family and have no live usage
    *  panel, and how many present sets lead one (`panelLeads`). Absent while panels are off, and on the ledger's read. */
   readonly unpaneled?: readonly string[];
-  readonly panelLeads?: number };
+  readonly panelLeads?: number;
+  /** #4100: how many Prism3 icons the file holds that nothing builds any more. Absent when none. */
+  readonly retired?: number };
 
 export type { HandEditChoice, Ticks } from './update-scope';
 import type { HandEditChoice, Ticks } from './update-scope';
@@ -188,9 +190,10 @@ export const setupOfferedOf = (f: Pick<FileSets, 'setUp' | 'setupIncomplete'>): 
 /** The steps a set of ticks runs, in order. Set up file is a step only while it is offered (`setupOfferedOf`); `sets`
  *  only while it has a set to build (the add queue, `queuedOf`, or the panels' prerequisites, `panelsFirstOf`); `cover`
  *  only after Set up file and Theme both run on a file that is not set up (#3308, Q3308.4 A). `setsFirst` (#4809,
- *  `panelsFirstOf`): the sets step goes before the update. */
-export const stepsOf = (t: Ticks, f: FileSets, queued: readonly string[], setsFirst = false): StepKey[] => {
-  const steps = STEP_ORDER.filter((k) => (k === 'setup' ? setupOfferedOf(f) && t.setup : k === 'sets' ? queued.length > 0 : k === 'update' ? t.update.size > 0
+ *  `panelsFirstOf`): the sets step goes before the update. `retire` (#4100): icons are ticked for removal, which the
+ *  update step does, so it runs with no set to update too. */
+export const stepsOf = (t: Ticks, f: FileSets, queued: readonly string[], setsFirst = false, retire = false): StepKey[] => {
+  const steps = STEP_ORDER.filter((k) => (k === 'setup' ? setupOfferedOf(f) && t.setup : k === 'sets' ? queued.length > 0 : k === 'update' ? t.update.size > 0 || retire
     : k === 'cover' ? !f.setUp && t.setup && t.theme : t[k]));
   const u = steps.indexOf('update');
   return setsFirst && u >= 0 && steps.includes('sets') ? [...steps.slice(0, u), 'sets', ...steps.slice(u).filter((k) => k !== 'sets')] : steps;
@@ -200,6 +203,11 @@ export const stepsOf = (t: Ticks, f: FileSets, queued: readonly string[], setsFi
  *  the run's steps include Theme, which stores it before the update; else nothing, and the host reads the file's stored
  *  brand, the one the run leaves in the file. So the counts shown are the ones written, and the next load agrees. */
 export const brandFor = <B>(theme: boolean, panel: B): B | undefined => (theme ? panel : undefined);
+
+/** #4100: which offer the person ticked, as one key. The tick holds only while the offer lists the same icons: a check
+ *  that lists others (Theme unticked, so another icon map) reads unticked again, since nobody agreed to that list. */
+export const retireKey = (r: { readonly offer: readonly { readonly id: string }[] } | null | undefined): string | null =>
+  r?.offer.length ? r.offer.map((x) => x.id).sort().join(' ') : null;
 
 /** #3421: the run's check again, before its update applies: each set must read as the person reviewed it, apart from a
  *  set reviewed as blocked only by Theme's variables and styles, which Theme has written since, so it reads otherwise
@@ -264,7 +272,9 @@ export type UpdateRun = {
   /** The sets the `update` step updates in place, the check's hash it echoes, and the hand-edit choice. */
   readonly update: { readonly defs: readonly string[]; readonly previewHash: string; readonly handEdits: HandEditChoice;
     /** #3421: each Kept edits set's own choice (`keptChoicesOf`). Absent when none. */
-    readonly sets?: Readonly<Record<string, HandEditChoice>> } | null;
+    readonly sets?: Readonly<Record<string, HandEditChoice>>;
+    /** #4100: the icons ticked for removal, by node id. Absent when none. */
+    readonly retire?: readonly string[] } | null;
   readonly results: readonly StepResult[];
   readonly stopping: boolean;
   readonly done: boolean;
@@ -473,6 +483,15 @@ export const UPDATE_COPY = {
   cleanPanels: (n: number): string => `${n} usage panel${n === 1 ? '' : 's'} already in this file.`,
   /** #4809: DRAFT, no switch to turn on again. */
   cleanPanelsKeep: 'Panels edited by hand stay. Adding usage panels in Docs draws them back.',
+  /** #4100 (DRAFT for the owner): the opt-in icon delete: its row, what it removes, the rule it keeps to, and each icon
+   *  it leaves, with why. */
+  groupIcons: 'Unused icons',
+  retire: 'Remove unused icons',
+  retireLine: (names: readonly string[]): string => `${names.join(', ')} · Prism3 no longer builds ${names.length === 1 ? 'it' : 'them'} for this brand`,
+  retireRule: 'After the update, each one is removed only if nothing in this file uses it.',
+  /** Owner decision Q5 A (#5667, 2026-12-22). DRAFT wording. */
+  retireLimit: 'Prism3 can’t tell if a glyph was only moved or rotated.',
+  retireKept: (x: { readonly names: readonly string[]; readonly why: string }): string => `Kept ${x.names.join(', ')}: ${x.why}.`,
   guides: 'Style guides',
   /** #3308 (Q3308.4 A): the last step of a run that sets the file up and writes its theme. DRAFT. */
   coverStep: 'Cover and About this library',
@@ -745,8 +764,8 @@ export const libraryChangesOf = (defs: readonly string[], check: { readonly sets
 /** #4992 S1: how many items the Queue lists, the number its tab and Update file carry. Set up file, Theme, the Usage
  *  panels group and the Style guides row count one each; each queued set, each due set left in and each Kept edits set
  *  whose choice runs it, one each. */
-export const queueItemsOf = (n: { readonly setup: boolean; readonly theme: boolean; readonly added: number; readonly due: number; readonly kept: number; readonly panels: boolean; readonly guides: boolean }): number =>
-  (n.setup ? 1 : 0) + (n.theme ? 1 : 0) + n.added + n.due + n.kept + (n.panels ? 1 : 0) + (n.guides ? 1 : 0);
+export const queueItemsOf = (n: { readonly setup: boolean; readonly theme: boolean; readonly added: number; readonly due: number; readonly kept: number; readonly panels: boolean; readonly guides: boolean; readonly icons?: boolean }): number =>
+  (n.setup ? 1 : 0) + (n.theme ? 1 : 0) + n.added + n.due + n.kept + (n.panels ? 1 : 0) + (n.guides ? 1 : 0) + (n.icons ? 1 : 0);
 
 /** #5198 slice 4: what one Clean up row holds when its checkbox is cleared, as the host's delete names it: a style, a
  *  collection (its stale variables, or a stranded one whole), a mode of a collection, one set's canvas labels and

@@ -3235,6 +3235,28 @@
       }
     },
     {
+      "name": "hds/color/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Form field caret — 7:1 on background/secondary",
+      "value": {
+        "r": 0.054901961237192154,
+        "g": 0.05098039284348488,
+        "b": 0.0470588244497776,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/neutral/950"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-field-caret)"
+      }
+    },
+    {
       "name": "hds/color/track/fill",
       "resolvedType": "COLOR",
       "scopes": [
@@ -5928,6 +5950,28 @@
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-inverse-field-placeholder)"
+      }
+    },
+    {
+      "name": "hds/color/inverse/field/caret",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Form field caret — 7:1 on inverse/background/secondary",
+      "value": {
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9647058844566345,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/neutral/025"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-inverse-field-caret)"
       }
     }
   ]
