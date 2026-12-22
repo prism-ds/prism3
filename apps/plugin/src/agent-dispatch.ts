@@ -90,14 +90,16 @@ export type AgentActions = {
   updatesOff(def: string, off: boolean, sink: ActionSink): Promise<void>;
   addQueue(ids: readonly string[], on: boolean, sink: ActionSink): Promise<void>;
   panelsAdd(sink: ActionSink): Promise<void>;
+  /** #5410: Docs' choice of components for an output. */
+  docsSelect(a: AgentArgs['docs-select'], sink: ActionSink): Promise<void>;
   styleGuideSelect(a: AgentArgs['style-guide-select'], sink: ActionSink): Promise<void>;
   captureBaseline(def: string | undefined, sink: ActionSink): Promise<void>;
   adoptMembers(def: string | undefined, sink: ActionSink): Promise<void>;
   /** #2830 phase 2: the spec panels, on request only: the agent's for the whole file, the panel's Draw specs
    *  (Documentation › Specs) for the current page. */
-  drawSpecs(def: string | undefined, scope: 'file' | 'page', sink: ActionSink): Promise<void>;
+  drawSpecs(def: string | undefined, scope: 'file' | 'page' | 'due', sink: ActionSink): Promise<void>;
   /** #3137 Q3137.7 A: Clean up's usage panels: a count (`confirm` false), or the removal of the unedited ones. */
-  panelsClean(confirm: boolean, hold: readonly string[], sink: ActionSink): Promise<void>;
+  panelsClean(confirm: boolean, hold: readonly string[], specs: boolean, sink: ActionSink): Promise<void>;
   /** #3394: color overrides, previewed (`previewHash` null) or written through `applyTheme`, this table's own entry. */
   setOverride(changes: readonly OverrideChange[], previewHash: string | null, sink: ActionSink): Promise<void>;
   /** #5329 (Q5316.1 A): every node write, as ONE operation, "Layer edits". `run` is the command's own write through the
@@ -238,6 +240,7 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   'add-queue': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'add-queue' }>).args; return a.addQueue(args.ids, args.on, sink); },
   'updates-off': (c, a, sink) => { const args = (c as Extract<ValidCommand, { cmd: 'updates-off' }>).args; return a.updatesOff(args.def, args.off, sink); },
   'panels-add': (_c, a, sink) => a.panelsAdd(sink),
+  'docs-select': (c, a, sink) => a.docsSelect((c as Extract<ValidCommand, { cmd: 'docs-select' }>).args, sink),
   'style-guide-select': (c, a, sink) => a.styleGuideSelect((c as Extract<ValidCommand, { cmd: 'style-guide-select' }>).args, sink),
   // #3467 Q1 A: the same `docBlock` ask as Update file's sets step (`apps/studio/src/main.ts`), through the same handler.
   'build-components': (c, a, sink) => a.buildComponents((c as Extract<ValidCommand, { cmd: 'build-components' }>).args.def, sink, { docBlock: true }),
@@ -282,7 +285,7 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
     const args = (c as Extract<ValidCommand, { cmd: 'set-override' }>).args;
     return a.setOverride(args.changes, args.confirm ? args.previewHash : null, sink);
   },
-  'panels-clean': (c, a, sink) => a.panelsClean((c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.confirm === true, [], sink),
+  'panels-clean': (c, a, sink) => a.panelsClean((c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.confirm === true, [], (c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.of === 'specs', sink),
   // #3300 B: read-only, the main thread's facts plus a capped walk for the protected nodes (`agent-reads.ts`).
   context: async (c, _a, sink, d) => {
     if (!d.contextFacts) throw new Error('this plugin build gives the context command no facts');

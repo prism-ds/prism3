@@ -2571,7 +2571,7 @@ section('theme font/… — Update redraws a panel nobody touched in place after
       const { api, sets } = await buildAll(p, ['button']);
       const set = sets[0];
       // The components the plan nests or swaps to, which the shim holds off the page: here on the page, where the update finds them.
-      for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close', 'spinner/small', 'spinner/2x-small', 'spinner/medium'].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24 }));
+      for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close', 'spinner/2x-small', 'spinner/x-small', 'spinner/small'].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24 }));
       for (const m of set.children) members.set(String(m.id), m);
       const panels = host([p]);
       // The file's styles, the brand's inline code style among them (#3552), so the Do item's code span is drawn in it.
@@ -3447,6 +3447,10 @@ section('specs/plan — the spec panel\'s content, from the spec model');
     && tagDis.some((x) => x.part === 'Container' && x.role === 'stroke' && x.variable === 'color/disabled/border')
     && !tagRow('hover')?.bindings.some((x) => x.dropped) && !tagRow('rest')?.bindings.some((x) => x.dropped),
     `specs/plan colors delta: a binding a state drops is a row reading "none" — Tag selected, disabled (${tagDis.map((x) => `${x.part} ${x.role} · ${x.variable}`).join('; ')})`);
+  // #4081 (owner decision A, 2026-12-22): Accordion's panel is on every member and hidden while collapsed, and the line says both.
+  const acc = planSpecPanel(def('accordion')).defs[0].sections.find((x) => x.id === 'anatomy')!.blocks.flatMap((b) => (b.type === 'Field' && b.text.includes('hidden') ? [b.text] : []));
+  ok(JSON.stringify(acc) === JSON.stringify(['content · slot · every member, hidden at expansion collapsed', 'content / placeholder · text · every member, hidden at expansion collapsed']),
+    `specs/plan hidden: Accordion's panel and its text read "every member, hidden at expansion collapsed" (${acc.join('; ') || 'no line says hidden'})`);
   const tf = planSpecPanel(def('text-field')).defs[0];
   const tfReds = tf.sections.find((x) => x.id === 'spacing')!.blocks.flatMap((b) => (b.type === 'Redline' ? [b] : []));
   const ctl = tfReds.find((r) => r.where.size === 'medium')?.marks ?? [];
@@ -3641,7 +3645,7 @@ const specPage = async (name: string) => {
   const { p, set, api, usage } = await specPage('↳ Specs blocked');
   p.appendChild!(mk('FRAME', 'Notes', [], { x: Number(usage.x) + Number(usage.width) + 200, y: Number(usage.y) + 60, _w: 200, _h: 80 }));
   const r = await drawSpecPanel(api, set, def('button'));
-  ok(!r.drawn && specPanelsOn(p).length === 0 && specItems(r)[0] === 'No spec panel for button: "Notes" sits where the panel goes, right of the usage panel. Move it, then draw specs again',
+  ok(!r.drawn && specPanelsOn(p).length === 0 && specItems(r)[0] === 'No spec panel for button: "Notes" sits where the panel goes. Move it, then draw specs again',
     `specs/blocked: a layer where the panel goes keeps it from being drawn ("${specItems(r)[0]}")`);
 }
 {
