@@ -10,6 +10,16 @@
  *
  * INDEPENDENCE (docs/34): the variant counts are typed here (Checkbox control 30 a size, row 2, Tag 15, Tag group 1), and
  * what was removed is read off the pages, never off the plugin's answer alone.
+ *
+ * Mutations this fails by name:
+ *   · a turned-off size read as a drop (the `sizesOff` branch out of `dryRunSet`) → `check/offered`, `unticked/said`;
+ *   · the removal in the update's order, nested sets first → `ticked/removed`;
+ *   · the check's answer trusted at the removal (`readSize` not asked again) → `late/mid-run`;
+ *   · a size's unused variants removed from under the used one → `check/offered`, `kept/stay`;
+ *   · the removal run without the tick → `untouched unless ticked`;
+ *   · the mark left on a size turned back on → `on again/unmarked`;
+ *   · what is left recorded as built (`sizesLeft` out of `ledgerAfter`) → `unticked/still listed`;
+ *   · the set not fitted round what stays (`closeUp`) → `ticked/closed up`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -296,6 +306,14 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
   const u = await update(c, T, T);
   ok(count().tag[2] === 15 && says(u, 'tag large kept (15 variants): 1 instance uses it (Late on Cards).'), `late/kept: one placed after the check keeps its size, because each is counted again (${count().tag}; ${u.headline})`);
   drop(late);
+  // Placed while the update runs: after its own re-read of the file, as the version is saved.
+  let mid: any = null;
+  const save = w.shim.saveVersionHistoryAsync;
+  w.shim.saveVersionHistoryAsync = async (...a: unknown[]) => { mid = w.card(ofSize('tag', 'large')[7], 'Mid-run'); return save.apply(w.shim, a); };
+  const v = await update(await check(T), T, T);
+  w.shim.saveVersionHistoryAsync = save;
+  ok(!!mid && count().tag[2] === 15 && says(v, 'tag large kept (15 variants): 1 instance uses it (Mid-run on Cards).'), `late/mid-run: one placed while the update runs keeps its size, because the removal counts last (${count().tag}; ${v.headline})`);
+  drop(mid);
   keep();
   await update(await check(), null);
 }
