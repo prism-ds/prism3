@@ -13,6 +13,8 @@
  *   · A VERSION FIRST (Q3147.12 A). `version` is required (`parseCommand` refuses a command without one, before
  *     anything runs). The named version is saved before the FIRST write, through `version-title.ts`, the plugin's one
  *     caller of the host's save. A run that refuses every edit writes nothing, so it saves no version either.
+ *     An import by key brings a library component or style into the file, so it goes through `importing`, which saves
+ *     the same version first (#5333). The save is one promise, so writes that overlap still save once (#5332).
  *   · ONLY WHAT IS LISTED. `write` takes only a target this guard handed out, so a command can write only the ids its
  *     args listed and the guard cleared. It never calls `resetOverrides`, never deletes, detaches, inserts or appends:
  *     those methods are refused by name (`NEVER_CALLED`).
@@ -44,6 +46,8 @@ export type WriteHost = {
   getNodeByIdAsync(id: string): Promise<ReadNode | null>;
   saveVersionHistoryAsync?(title: string, description?: string): Promise<unknown>;
   importComponentByKeyAsync?(key: string): Promise<ReadNode>;
+  /** #5366: a library's text style by its key, for `restyle-text`'s `styleKeys`. */
+  importStyleByKeyAsync?(key: string): Promise<TextStyleLike>;
   /** #5316 part 2, `restyle-text`: the file's text styles, a style by id, and a font loaded before a style is attached. */
   getLocalTextStylesAsync?(): Promise<TextStyleLike[]>;
   getStyleByIdAsync?(id: string): Promise<TextStyleLike | { id: string; name: string } | null>;
@@ -145,7 +149,13 @@ export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: str
   const listed = new Set(run.ids);
   const cleared = new WeakSet<object>();
   let saved: { title: string; id: string | null } | null = null;
+  let saving: Promise<void> | null = null;
   let wrote = 0;
+  /** The named version, saved once: every caller awaits the one save (#5332), so a refused save refuses them all. */
+  const saveOnce = (): Promise<void> => saving ??= (async () => {
+    // Owner-approved wording (#5316, 2026-12-13).
+    try { const v = await saveVersion(host, { run: 'agent-write', title: run.version, cmd: run.cmd, layers: listed.size }); saved = { title: v.title, id: v.id }; } catch (e) { throw new Error(`${run.cmd}: the named version could not be saved, so nothing was written (${errText(e)})`); }
+  })();
   return {
     /** A listed layer, cleared for writing, or why it is refused. Reads only. */
     async target(id: string): Promise<{ ok: true; target: Target } | { ok: false; refused: Refused }> {
@@ -171,12 +181,7 @@ export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: str
         // Owner-approved wording (#5316, 2026-12-13).
         if (!('call' in op) || !INSTANCE_CALLS_BY_CMD[run.cmd]?.has(op.call)) throw new GuardBreach(`${run.cmd}: ${name} on ${t.id} is not a write an agent command makes on an instance`);
       }
-      if (!saved) {
-        let v: Awaited<ReturnType<typeof saveVersion>>;
-        // Owner-approved wording (#5316, 2026-12-13).
-        try { v = await saveVersion(host, { run: 'agent-write', title: run.version, cmd: run.cmd, layers: listed.size }); } catch (e) { throw new Error(`${run.cmd}: the named version could not be saved, so nothing was written (${errText(e)})`); }
-        saved = { title: v.title, id: v.id };
-      }
+      await saveOnce();
       wrote++;
       const node = t.layer as unknown as Record<string, unknown>;
       try {
@@ -186,8 +191,10 @@ export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: str
         return await (f as (...a: unknown[]) => unknown).apply(node, op.args);
       } catch (e) { throw new HostRefused(errText(e)); }
     },
-    /** The version saved before the first write, or null when nothing was written. */
-    version: () => saved,
+    /** Run an import by key, saving the named version first (#5333): the import adds to the file. The caller bounds it. */
+    async importing<T>(load: () => Promise<T>): Promise<T> { await saveOnce(); return load(); },
+    /** The version saved before the first write or import, or null when there was neither. */
+    version: (): { title: string; id: string | null } | null => saved,
     writes: () => wrote,
   };
 };

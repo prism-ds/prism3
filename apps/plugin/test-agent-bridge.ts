@@ -461,6 +461,12 @@ section('mcp — the stdio loop');
   }
   const list = await rpc('tools/list');
   ok(JSON.stringify(list.result?.tools?.map((t: { name: string }) => t.name)) === JSON.stringify(['figma_status', 'figma_run', 'figma_logs', 'figma_result']), 'tools/list: figma_status, figma_run, figma_logs, figma_result');
+  // #5353: the schema's command list left out `run-code` and `scan-facts`, so a client that checks it could not send them.
+  // EXPECTED is the hand-typed list a dev build answers, never `AGENT_COMMANDS`. Mutation: the enum back to
+  // `AGENT_COMMANDS` alone → `schema/commands`.
+  const cmdSchema = list.result?.tools?.find((t: { name: string }) => t.name === 'figma_run')?.inputSchema?.properties?.cmd;
+  ok(JSON.stringify(cmdSchema?.enum) === JSON.stringify(DEV_BUILD_COMMANDS), `#5353 schema/commands: figma_run's input schema lists every command a build can answer, run-code and scan-facts included (${JSON.stringify(cmdSchema?.enum)})`);
+  ok(/run-code \(development builds only/.test(cmdSchema?.description ?? ''), `#5353 schema/dev-only: the schema says run-code is for development builds only (${cmdSchema?.description})`);
   // #2639: figma_run's `args` description was hand-typed and named 4 of the commands, so an agent reading only tools/list
   // sent {} to commands that take arguments. Every command must be named with its args, and the shapes below are written
   // HERE, by hand, from `AgentArgs` (docs/34 shape 1): a check that re-read `AgentArgs` would pass on the server's own parse.
