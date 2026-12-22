@@ -21402,6 +21402,11 @@ arm: {
       const fixedTall = growing({ ...bare, height: floorKey, layout: { ...bare.layout!, sizing: { x: 'hug', y: 'fixed' } } });
       const refused = (d: ComponentDef) => validateComponentDef(d).errors.filter((e) => /'content' declares 'grow' but its parent 'container' does not bound/.test(e)).length;
       ok(!!floorKey && refused(froze) === 1 && refused(fixedTall) === 0, `#1758 validator: a part that grows down a hugging column is refused with a bound minHeight, and taken under a fixed height (${refused(froze)} and ${refused(fixedTall)})`);
+      // The width half: a part that grows along a hugging row needs a floor on the row's width, and a bound `minWidthKey` is one.
+      // MUTATION: `minWidthKey` dropped from the validator's `boundsX` fails this.
+      const hugRow = { ...bare, layout: { ...bare.layout!, direction: 'row' as const, sizing: { x: 'hug' as const, y: 'hug' as const } } };
+      const noFloor = refused(growing(hugRow)), wideFloor = refused(growing({ ...hugRow, minWidthKey: floorKey }));
+      ok(!!floorKey && noFloor === 1 && wideFloor === 0, `#1758 validator, width: a part that grows along a hugging row is refused with no floor, and taken with a bound minWidthKey (${noFloor} and ${wideFloor})`);
     }
 
     // (2) "Attached to label" IS TODAY'S PLAN plus the floor: every member of every family, with the root's

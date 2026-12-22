@@ -158,7 +158,8 @@ for (const def of componentDefs) {
           const tall = (c.layoutAlign === 'STRETCH' && n.layoutMode === 'HORIZONTAL') || (c.layoutGrow === 1 && n.layoutMode === 'VERTICAL');
           if (tall && hugsHeight(n)) {
             const key = `${def.id}: ${at}`;
-            if (key in MEASURED_SAFE) measuredSeen.add(key);
+            // Every entry measured a stretch across a ROW, so none excuses a grow down a column at the same path (#1758).
+            if (n.layoutMode === 'HORIZONTAL' && key in MEASURED_SAFE) measuredSeen.add(key);
             else if (n.layoutMode === 'HORIZONTAL')
               record(`stretch-under-hugging-row: ${def.id}: ${at} stretches across '${n.name}', a row whose height hugs`, member);
             else record(`grow-under-hugging-column: ${def.id}: ${at} grows down '${n.name}', a column whose height hugs`, member);
