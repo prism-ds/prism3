@@ -29,3 +29,7 @@ Both old sets stay, marked deprecated. The mark is also how the next check knows
 ### Sizes
 
 One rule for both tones: small and large can go off. A size a host nests is kept in the tone that host fixes, so medium alone is 80 members of 120. Lists saved under the old ids are still read.
+
+### Floors
+
+`test-canvas-furniture.ts` runs its per-set checks on two fewer sets, so its floor drops from 741 to 738. The catalog projects 5,187 members, 60 fewer, and `icon-slots.json` holds 62 slots, two fewer.
