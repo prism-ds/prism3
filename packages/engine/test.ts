@@ -9943,7 +9943,7 @@ arm: {
   // the outer edge in: the inner 1px changes from the field's fill over the page to `border.focus`, the outer 1px from
   // the rest border. The inner change is ASSERTED against the LITERAL 3:1 of SC 2.4.13. The outer change is REPORTED,
   // never asserted: Q3399.1 A accepted that it sits below 3:1 (both are mid-luminance roles; 1.19–2.21:1 when decided),
-  // the same AA-met trade-off Q22.1 A took for status fields, and each def carries it in `notes.contested`
+  // the same AA-met trade-off Q22.1 A took for status fields, and each def carries it in `notes.evolution`
   // (`FOCUS_EDGE_DEFAULT_NOTE`, held to that decision's name below). The edge's width, read off each brand's emitted
   // `focus.ring.width`, is held to the literal 2px. The roles are typed here (`field.border.rest`, `field.fill`,
   // `border.focus`), and each control is held to binding them under its own keys, so a control rebound to another role
@@ -9985,8 +9985,8 @@ arm: {
       }
       if (n !== TAG_CELLS) low.push(`${id}: ${n} of ${TAG_CELLS} cells`);
       // The decided trade-off is recorded on the def (Q3399.1 A), by the decision's name, a literal.
-      if (!(fd.notes?.contested ?? []).some((c) => c.includes('owner decision Q3399.1 A')))
-        low.push(`${id}: notes.contested does not record the default focus edge trade-off (Q3399.1 A)`);
+      if (!(fd.notes?.evolution ?? []).some((c) => c.includes('owner decision Q3399.1 A')))
+        low.push(`${id}: notes.evolution does not record the default focus edge trade-off (Q3399.1 A)`);
     }
     const widths: string[] = [];
     for (const brand of ['ref-legacy', 'aurora', 'harbor', 'prism3', 'ref-standard']) {
@@ -40073,6 +40073,32 @@ arm: {
   }
 }
 
+// #5179 — the icon-usage report counts an icon a component sets on one it nests (`overrides.swaps`). EXPECTED SIDE: typed
+// from the defs, never read from the report or from `icon-slots.ts`. The rows and the inverse are built apart (the inverse
+// is the manifest's `usedBy`), so each has its own arm.
+{
+  const { iconUsage } = await import('./emit-analysis-reports');
+  const usage = iconUsage();
+  const NESTED = ['banner.close: close', 'breadcrumb-item.overflow: more-horizontal', 'counter.decrement: minus', 'counter.increment: plus',
+    'dialog.close: close', 'popover.close: close', 'toast.close: close'];
+  const rows = Object.entries(usage.components).flatMap(([id, c]) => c.glyphs.filter((u) => u.how === 'nested').map((u) => `${id}.${u.part}: ${u.glyph}`)).sort();
+  const lost = NESTED.filter((r) => !rows.includes(r)), added = rows.filter((r) => !NESTED.includes(r));
+  ok(!lost.length && !added.length && rows.length === NESTED.length,
+    `#5179: icon usage lists exactly the seven icons set on a nested component (missing: ${lost.join(', ') || 'none'}; extra: ${added.join(', ') || 'none'})`);
+  const USED: Record<string, string[]> = {
+    close: ['banner', 'dialog', 'popover', 'tag', 'toast'],
+    minus: ['_accordion-indicator', 'checkbox-control', 'counter'],
+    plus: ['_accordion-indicator', 'counter'],
+    'more-horizontal': ['breadcrumb-item', 'pagination-item'],
+    'status-info-solid': ['banner'],
+  };
+  for (const [g, want] of Object.entries(USED))
+    ok(JSON.stringify(usage.glyphs[g]) === JSON.stringify(want), `#5179: icon usage says ${g} is used by ${want.join(', ')} (got ${usage.glyphs[g]?.join(', ') || 'none'})`);
+  const wrongUnused = Object.keys(USED).filter((g) => usage.notDrawnByAnyComponent.includes(g));
+  ok(!wrongUnused.length && usage.notDrawnByAnyComponent.includes('edit'),
+    `#5179: icon usage lists edit as named by no component, and none of the icons above (wrongly listed: ${wrongUnused.join(', ') || 'none'})`);
+}
+
 // #4229 — `keysNotDrawn` probes every shared key of a def in ONE projection, not one projection per key. That is the
 // per-key answer only while no projection rule compares two keys' refs, so the two paths are compared here, over every
 // def whose answer is not empty and small enough to probe per key in a test, and over `banner`, whose projection reads
@@ -40990,7 +41016,9 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     // #4113: Image's build rules (the alt contract, the derived status, the reveal) ship as implementation from the start.
     'image',
     // #5436: Scrim's build rules (fill the screen, dismiss on click) ship as implementation from the start, as Veil's do.
-    'scrim'];
+    'scrim',
+    // #4420: Popover arrived after the move with its two focus rules in docs.do; they ship as implementation now.
+    'popover'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
   ok(JSON.stringify(got) === JSON.stringify([...WITH].sort()), `#2778 the defs carrying docs.implementation are the ${WITH.length} the move named (got ${got.length}: ${JSON.stringify(got.filter((x) => !WITH.includes(x)))} extra, ${JSON.stringify(WITH.filter((x) => !got.includes(x)))} missing)`);
   const both = componentDefs.flatMap((d) => (d.docs.implementation ?? []).filter((l) => (d.docs.do ?? []).includes(l)).map((l) => `${d.id}: ${l.slice(0, 50)}`));
@@ -47166,9 +47194,9 @@ arm: {
   }
   ok(pagOff.length === 0,
     `#2665 calls 4, 6 and 16, Q414 A pagination contents: numbered is the item's own previous and next cells (unlabeled) around a native items slot (at least one, Pagination.Item preferred and preferred-only, Q394 A) of 1 … 4 [5] 6 … 10, the current page in the row's style; compact the same cells around "Page 5 of 10" in label default and text/primary; simple the labeled previous and next cells, built at 428px; no Neutral button family nested; every nested size follows the row's and prev and next expose their state (${pagOff.length} off — ${pagOff.slice(0, 1).join('; ') || 'none'})`);
-  ok(pagDef.summary === 'Moves between pages of a long list or set of results, and shows which page is open.' && pagDef.category === 'navigation'
+  ok(pagDef.summary === 'Moves between pages of a long list or set of results, and shows which page is open. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.' && pagDef.category === 'navigation'
     && JSON.stringify(pagDef.aliases) === JSON.stringify(['pager', 'pagination-nav', 'page-controls']) && pagDef.props.find((p) => p.name === 'label')?.default === 'Pagination',
-    `#2665 call 16 pagination: the approved summary, category navigation, aliases pager, pagination-nav and page-controls, and the nav label "Pagination" (got ${pagDef.category}, ${JSON.stringify(pagDef.aliases)})`);
+    `#2665 call 16 pagination: the approved summary and the items-size note (#4552), category navigation, aliases pager, pagination-nav and page-controls, and the nav label "Pagination" (got ${pagDef.category}, ${JSON.stringify(pagDef.aliases)})`);
   // Call 9 A and call 12 A, in the code contract: an end keeps previous and next in place with aria-disabled, never
   // native disabled; getHref present renders links, absent buttons, never href="#".
   ok(codeOnlyText(pagDef.anatomy!.codeOnly).some((e) => /^At an end — /.test(e) && /aria-disabled="true"/.test(e) && /Native disabled is not used/.test(e))
@@ -52935,6 +52963,40 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const stillContested = [['text-field', /ship both/], ['checkbox-row', /BORDER AND FILL AT ONE COORDINATE/], ['select', /settled as text-field settles it/]]
     .filter(([id, re]) => contestedOf(id as string).some((e) => (re as RegExp).test(e))).map(([id]) => id);
   ok(stillContested.length === 0, `#1716 the three entries that describe themselves as decided are out of contested (still there: ${stillContested.join(', ') || 'none'})`);
+
+  // #4390 — a decision recorded mid-sentence, by its marker. The refused entries are the issue's own shapes; the kept
+  // ones cite a decision and are still open, or use the words with no decision's number.
+  for (const entry of ['The focus edge on a status field (#3399, owner decision Q22.1 A): it takes the status color.',
+    'Where the name wraps (#1762, owner-decided 2026-09-30): it hugs its text.', 'It replaces the private backdrop (owner decision 1 on the wireframe).',
+    'The corner (owner decision Q9 A): square. Not held for the owner any more.', 'Owner decided 2026-09-30: square.'])
+    ok(contestedErrs(entry).length === 1, `#4390 contested refuses an owner-decision marker mid-sentence: "${entry}" (got ${contestedErrs(entry).length} refusal(s))`);
+  for (const entry of ['HELD FOR THE OWNER: the glyph per tone (danger: in a circle, owner decision Q-N3 B).', 'The hit target: the whole tag or the × slot. Open by owner decision C.',
+    'The axis name: the owner decided subtle and bold variants. Held for the owner: renaming it.'])
+    ok(contestedErrs(entry).length === 0, `#4390 contested keeps an entry that is still open: "${entry}" (got ${contestedErrs(entry).join(' | ') || 'no refusal'})`);
+  const evolutionOf = (id: string) => componentDefs.find((d) => d.id === id)?.notes?.evolution ?? [];
+  const MOVED: [string, RegExp][] = [
+    ...['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field'].map((id): [string, RegExp] => [id, /owner decision Q22\.1 A/]),
+    ...['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'counter', 'code-input-cell'].map((id): [string, RegExp] => [id, /owner decision Q3399\.1 A/]),
+    ['field-label', /^Where the Figma name wraps/], ['switch-control', /^THE OFF FILL HOLDS ITS REST VALUE/],
+    ['provider-logo', /^Whether to keep marks with no recorded permission/],
+  ];
+  const unmoved = MOVED.filter(([id, re]) => contestedOf(id).some((e) => re.test(e)) || !evolutionOf(id).some((e) => re.test(e))).map(([id, re]) => `${id} ${re.source}`);
+  ok(unmoved.length === 0, `#4390 the focus edge, name wrap, off fill and kept marks decisions sit in evolution, not contested (not moved: ${unmoved.join(', ') || 'none'})`);
+}
+
+// #4420 — popover's focus rules are implementation rules (#2778, owner decision A), beside dialog's own.
+{
+  const d = componentDefs.find((x) => x.id === 'popover')!.docs;
+  const FOCUS_RULES = ['Leave focus on the trigger when it only shows information', 'Return focus to the trigger when Escape closes it'];
+  const misplaced = FOCUS_RULES.filter((r) => !d.implementation?.includes(r) || d.do.includes(r));
+  ok(misplaced.length === 0, `#4420 popover's focus rules sit in docs.implementation, not docs.do (misplaced: ${misplaced.join('; ') || 'none'})`);
+}
+
+// #4687 — a routine action beside a destructive one is neutral (#4604 decision A), in the defs as in the skill.
+{
+  const avoid = (id: string) => componentDefs.find((x) => x.id === id)!.ai.avoidWhen ?? '';
+  ok(/beside a destructive action[^.→]*→ use Button\.Neutral\./.test(avoid('button')), `#4687 button's avoidWhen sends an action beside a destructive one to Button.Neutral (got: ${avoid('button')})`);
+  ok(/no destructive action sits beside it → use Button\./.test(avoid('button-neutral')), `#4687 button-neutral's avoidWhen sends the main action to Button only where no destructive action sits beside it (got: ${avoid('button-neutral')})`);
 }
 
 // #4571 — THE MOTION EDITOR'S READ MODEL (`motion-editor.ts`, proposal §5 PR 1). SUBJECT = the helpers' lists and

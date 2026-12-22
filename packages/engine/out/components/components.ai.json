@@ -1050,7 +1050,7 @@
       "ai": {
         "primaryPurpose": "Trigger an action in place, in the brand's primary style.",
         "whenToUse": "The user needs to act on this surface — submit, confirm, open, apply, or start async work.",
-        "avoidWhen": "The target is a different location/URL → use Link (or give the button an `href`, which renders an `<a>`, if it must look like a button). A persistent on/off state → use Switch.Row. One-of-many selection → use Radio.Group (or SegmentedControl). A toggle with pressed state → use ToggleButton. Icon-only with no visible text → use IconButton (the accessible name is required there at the type level). The action deletes or removes something → use Button.Destructive. The action carries no brand emphasis (a toolbar control, a dense row) → use Button.Neutral.",
+        "avoidWhen": "The target is a different location/URL → use Link (or give the button an `href`, which renders an `<a>`, if it must look like a button). A persistent on/off state → use Switch.Row. One-of-many selection → use Radio.Group (or SegmentedControl). A toggle with pressed state → use ToggleButton. Icon-only with no visible text → use IconButton (the accessible name is required there at the type level). The action deletes or removes something → use Button.Destructive. It sits beside a destructive action (Save beside Delete account) → use Button.Neutral. The action carries no brand emphasis (a toolbar control, a dense row) → use Button.Neutral.",
         "commonPartners": [
           "icon",
           "spinner",
@@ -1122,6 +1122,10 @@
         {
           "class": "not-projected",
           "disposition": "REFUSED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "CARRIED"
         },
         {
           "class": "localization",
@@ -1470,6 +1474,10 @@
           "disposition": "REFUSED"
         },
         {
+          "class": "responsive-layout",
+          "disposition": "CARRIED"
+        },
+        {
           "class": "localization",
           "disposition": "LOWERED"
         },
@@ -1743,7 +1751,7 @@
       "ai": {
         "primaryPurpose": "Trigger an action in place that carries no brand emphasis.",
         "whenToUse": "The user needs to act on this surface — submit, confirm, open, apply, or start async work.",
-        "avoidWhen": "The target is a different location/URL → use Link (or give the button an `href`, which renders an `<a>`, if it must look like a button). A persistent on/off state → use Switch.Row. One-of-many selection → use Radio.Group (or SegmentedControl). A toggle with pressed state → use ToggleButton. Icon-only with no visible text → use IconButton.Neutral (the accessible name is required there at the type level). The action is the view's main one or carries the brand → use Button. It deletes or removes something → use Button.Destructive.",
+        "avoidWhen": "The target is a different location/URL → use Link (or give the button an `href`, which renders an `<a>`, if it must look like a button). A persistent on/off state → use Switch.Row. One-of-many selection → use Radio.Group (or SegmentedControl). A toggle with pressed state → use ToggleButton. Icon-only with no visible text → use IconButton.Neutral (the accessible name is required there at the type level). The action is the view's main one or carries the brand, and no destructive action sits beside it → use Button. It deletes or removes something → use Button.Destructive.",
         "commonPartners": [
           "icon",
           "spinner",
@@ -1811,6 +1819,10 @@
         {
           "class": "not-projected",
           "disposition": "REFUSED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "CARRIED"
         },
         {
           "class": "localization",
@@ -2272,6 +2284,10 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
         },
         {
           "class": "responsive-layout",
@@ -4018,6 +4034,10 @@
           "disposition": "LOWERED"
         },
         {
+          "class": "responsive-layout",
+          "disposition": "CARRIED"
+        },
+        {
           "class": "localization",
           "disposition": "LOWERED"
         },
@@ -5031,6 +5051,10 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
         },
         {
           "class": "responsive-layout",
@@ -12174,6 +12198,10 @@
       "syncBoundary": [
         {
           "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "responsive-layout",
           "disposition": "UNSUPPORTED"
         },
         {
@@ -13284,6 +13312,10 @@
           "disposition": "REFUSED"
         },
         {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
           "class": "hit-target",
           "disposition": "UNSUPPORTED"
         },
@@ -13557,6 +13589,10 @@
           "disposition": "UNSUPPORTED"
         },
         {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
           "class": "hit-target",
           "disposition": "UNSUPPORTED"
         },
@@ -13584,7 +13620,7 @@
       ],
       "category": "navigation",
       "status": "draft",
-      "summary": "Moves between pages of a long list or set of results, and shows which page is open.",
+      "summary": "Moves between pages of a long list or set of results, and shows which page is open. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
       "description": "Moves between the pages of a long, ordered list or set of results, and shows which page is open. numbered shows the first and last page, the current page and one page on each side of it, with an ellipsis for each gap, between a previous and a next cell; the row always holds seven slots, so it keeps its width as the user pages. compact replaces the numbers with \"Page 5 of 10\", for a narrow container. simple is a Previous and a Next cell at opposite ends, for an article or a short sequence where the count adds nothing. At the first and last page, the previous or next cell stays in place and does nothing. Not tabs (a few fixed views), not a carousel indicator, and not a load more button.",
       "props": [
         {
@@ -14452,6 +14488,10 @@
       "syncBoundary": [
         {
           "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
+          "class": "responsive-layout",
           "disposition": "UNSUPPORTED"
         },
         {
@@ -14807,6 +14847,10 @@
         ]
       },
       "syncBoundary": [
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED"
@@ -15895,7 +15939,7 @@
       ],
       "category": "form",
       "status": "draft",
-      "summary": "Field for a one-time code: one input, shown as a row of cells, one per character.",
+      "summary": "Field for a one-time code: one input, shown as a row of cells, one per character. Size applies to the items you haven't edited. After editing an item, select the items and set their size.",
       "description": "A field for a short one-time code sent by text message, email or an authenticator app: four to eight characters. It shows the code as a row of cells, so the user sees how long the code is and how far they have got. Underneath is one input holding one string, so pasting the code or filling it from the message fills every cell. A label names it and a message under it says how many characters to enter and where the code was sent. Not for a code of unknown length or one inside a longer form (TextField with one-time-code autocomplete), and not for a password or a PIN the user keeps (PasswordField).",
       "props": [
         {
@@ -16985,8 +17029,6 @@
           "Open it from a button, on a press",
           "Keep it short: a few lines, a few controls",
           "Give it a title, or a label when it has none",
-          "Leave focus on the trigger when it only shows information",
-          "Return focus to the trigger when Escape closes it",
           "Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space."
         ],
         "dont": [
@@ -16995,7 +17037,10 @@
           "Use it as a list of actions. Use a Menu.",
           "Open a popover from a popover"
         ],
-        "implementation": [],
+        "implementation": [
+          "Leave focus on the trigger when it only shows information",
+          "Return focus to the trigger when Escape closes it"
+        ],
         "contentGuidelines": "Titles are short and in sentence case. Body text says what the user needs and no more. Buttons are named by what they do."
       },
       "ai": {

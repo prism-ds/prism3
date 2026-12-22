@@ -156,10 +156,13 @@ export const scrim: ComponentDef = {
   notes: {
     contested: [
       'NO AXES, AND THE FIRST DEF WITHOUT ONE (#5436). Every other def projects at least one variant axis. The owner\'s decision settles the shape as one box with no axes and no states: the scrim\'s only paint is mode-varying, so the mode picks it, and a designer has nothing to choose. The set is one member.',
-      'IT REPLACES THE PLUGIN\'S PRIVATE `_scrim-backdrop` (owner decision 1 on the wireframe, #5436). The 320×320 furniture template Set up file built is retired: Dialog\'s examples draw Scrim instances, found by name like any other component in the file. A file built before this keeps its `_scrim-backdrop` until a designer deletes it; Dialog\'s next build draws Scrim behind its examples and clears the old instances, because both are tagged as Dialog\'s furniture.',
     ],
     unverified: [
       'THE NOMINAL SIZE IS A PLACEHOLDER, NOT A MEASUREMENT (Veil\'s idiom, owner decision 2 on the wireframe). 720px makes the standalone build read as a backdrop; in use the scrim fills the screen, which no standalone Figma component can express.',
+    ],
+    evolution: [
+      // Moved from `contested` (#4390): decided, so it is evolution.
+      'IT REPLACES THE PLUGIN\'S PRIVATE `_scrim-backdrop` (owner decision 1 on the wireframe, #5436). The 320×320 furniture template Set up file built is retired: Dialog\'s examples draw Scrim instances, found by name like any other component in the file. A file built before this keeps its `_scrim-backdrop` until a designer deletes it; Dialog\'s next build draws Scrim behind its examples and clears the old instances, because both are tagged as Dialog\'s furniture.',
     ],
   },
 };
