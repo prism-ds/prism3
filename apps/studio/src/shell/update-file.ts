@@ -461,8 +461,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const close = (): void => {
     if (!open) return;
     open = false;
-    // #5823: closed during a run, the drawer leaves the rail.
+    // #5823: closed during a run, the drawer leaves the rail, which does not say again the row the drawer said.
     railed = jobOf(lend.read()) !== null;
+    if (railed) railSaid = said;
     // #4992 S4: a receipt seen goes with the close; the next opening shows the Queue.
     if (receipt?.seen) receipt = null;
     paint();

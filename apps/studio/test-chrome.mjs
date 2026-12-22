@@ -29425,23 +29425,26 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     check(mr, `${where} / running`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-stop"]'] });
     ok(b0.liveRole === 'status' && b0.live === 'Button, 1 of 3', `${where}: the polite line names the row as it starts, "Button, 1 of 3" (${JSON.stringify([b0.liveRole, b0.live])})`);
     step = 'Tag starts while the drawer is collapsed';
-    // Owner call 10: the polite line speaks only while the drawer is open; collapsed, Activity and the button carry the run.
+    // Owner call 10: the polite line speaks only while the drawer is open; collapsed, the rail carries the run (#5823).
     await page.locator('[data-p3="update-tab-queue"]').focus();
     await page.keyboard.press('Escape');
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
     await settle(page);
     const q0 = await runRead(page);
+    const railSays = await page.evaluate(() => document.querySelector('[data-p3="update-rail-live"]')?.textContent ?? null);
+    // #5823: closed, the drawer leaves the rail, whose own polite line names Tag; the drawer, opened again, does not repeat it.
+    ok(railSays === 'Tag, 2 of 3', `${where}: #5823: collapsed, the rail's polite line names Tag as it starts, "Tag, 2 of 3" (${JSON.stringify(railSays)})`);
     // MUTATION: the polite line kept beside the closed drawer and written as a row starts → this arm, by name.
     ok(!q0.open && (q0.live === null || q0.live === '') && q0.btnBusy === 'Updating· 1 of 3',
-      `${where}: collapsed, the polite line says nothing as Tag starts, while the button reads "Updating · 1 of 3" (${JSON.stringify([q0.open, q0.live, q0.btnBusy])})`);
+      `${where}: collapsed, the drawer's polite line says nothing as Tag starts, while the button reads "Updating · 1 of 3" (${JSON.stringify([q0.open, q0.live, q0.btnBusy])})`);
     step = 'Tag runs';
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     const t0 = await runRead(page);
     ok(JSON.stringify(t0.rows) === JSON.stringify([['badge', 'waiting', 'Badge', 'Waiting'], ['button', 'done', 'Button', 'Done'], ['tag', 'running', 'Tag', 'Updating']])
       && JSON.stringify(t0.marks.find((m) => m[0] === 'button')) === '["button","ok","check"]'
-      && new RegExp(`^1 of 3 done · ${CLOCK}$`).test(t0.head ?? '') && JSON.stringify(t0.headBar) === '[1,3]' && t0.live === 'Tag, 2 of 3',
-      `${where}: Tag runs: Button "Done" with the check before it, the head "1 of 3 done", the polite line "Tag, 2 of 3" (${JSON.stringify([t0.rows, t0.marks, t0.head, t0.headBar, t0.live])})`);
+      && new RegExp(`^1 of 3 done · ${CLOCK}$`).test(t0.head ?? '') && JSON.stringify(t0.headBar) === '[1,3]' && t0.live === '',
+      `${where}: Tag runs: Button "Done" with the check before it, the head "1 of 3 done"; the polite line does not say Tag again, since the rail said it (#5823) (${JSON.stringify([t0.rows, t0.marks, t0.head, t0.headBar, t0.live])})`);
     // MUTATION: `runBadge` never written → this arm, by name.
     ok(t0.busy === 'true' && t0.btnBusy === 'Updating· 1 of 3' && t0.runCount === '· 1 of 3' && t0.btnName === 'Updates, updating, 1 of 3 done',
       `${where}: the top bar's button is the run's status: "Updating · 1 of 3", named "Updates, updating, 1 of 3 done" (${JSON.stringify([t0.busy, t0.btnBusy, t0.runCount, t0.btnName])})`);
@@ -30236,6 +30239,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION: a close takes the rail (`railed = false` back in `close`) → this arm, by name.
     ok(!h0.drawer && h0.rail && h0.focus === 'update-file' && h0.frameRight === h0.vw - 60,
       `${where}: #5823: Escape during a run closes the drawer and leaves the rail, focus on the Updates button, the page giving up only the rail's 60 (${JSON.stringify([h0.drawer, h0.rail, h0.focus, h0.frameRight, h0.vw])})`);
+    // MUTATION: `railSaid = said` dropped from `close` → this arm, by name.
+    ok(JSON.stringify(h0.railLive) === '["status",""]', `${where}: #5823: the rail a close leaves does not say again the row the drawer said (${JSON.stringify(h0.railLive)})`);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     step = 'the head minimizes the run';
