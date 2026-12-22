@@ -820,6 +820,28 @@
               }
             }
           }
+        },
+        "tab-item": {
+          "keys": [
+            "indicator-none"
+          ],
+          "parts": {
+            "indicator": {
+              "members": 30,
+              "where": {}
+            }
+          }
+        },
+        "tabs": {
+          "keys": [
+            "baseline-none"
+          ],
+          "parts": {
+            "baseline": {
+              "members": 6,
+              "where": {}
+            }
+          }
         }
       }
     },
@@ -1885,7 +1907,7 @@
         },
         "tabs": {
           "keys": [
-            "fill"
+            "border"
           ],
           "parts": {
             "baseline": {
@@ -2070,8 +2092,8 @@
         },
         "tab-item": {
           "keys": [
-            "unselected.fill.hover",
-            "unselected.fill.pressed"
+            "unselected.border.hover",
+            "unselected.border.pressed"
           ],
           "parts": {
             "indicator": {
@@ -2991,7 +3013,7 @@
         },
         "tab-item": {
           "keys": [
-            "disabled.fill"
+            "disabled.border"
           ],
           "parts": {
             "indicator": {
@@ -12134,7 +12156,7 @@
         },
         "tab-item": {
           "keys": [
-            "selected.fill.hover"
+            "selected.border.hover"
           ],
           "parts": {
             "indicator": {
@@ -12276,7 +12298,7 @@
         },
         "tab-item": {
           "keys": [
-            "selected.fill.pressed"
+            "selected.border.pressed"
           ],
           "parts": {
             "indicator": {
@@ -12423,7 +12445,7 @@
         },
         "tab-item": {
           "keys": [
-            "selected.fill"
+            "selected.border"
           ],
           "parts": {
             "indicator": {
@@ -37714,6 +37736,7 @@
         ]
       },
       "tokens": [
+        "border-width.none",
         "border-width.thick",
         "color.border.focus",
         "color.border.secondary",
@@ -37776,6 +37799,7 @@
       },
       "tokens": [
         "border-width.hairline",
+        "border-width.none",
         "color.border.primary",
         "space.0"
       ],
