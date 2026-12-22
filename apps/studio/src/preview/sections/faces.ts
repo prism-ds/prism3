@@ -10,6 +10,7 @@
  *  Nothing here reads the session. */
 import type { Theme } from '@prism3/engine';
 import { drawFace, faceDraw, type FaceStatus, type HostFonts } from '../../ui/fonts';
+import { marked } from '../../shell/dom';
 import { el, hook, palSection, scrollBox, specimen, subHead, tokenPillSpan, type SgCtx } from './kit';
 
 /** The two tables' sub-headings: the levers' own names for the two controls (Q23). DRAFT, as the levers' are. */
@@ -41,7 +42,8 @@ export const facesSection = (c: SgCtx, ty: Theme['typography'], mode: string, co
     // Owner decision FS1 A (2026-10-05): ✓ in text.success and ⚠ in text.warning, for the mode on screen. It replaces
     // T-FONT A (#2125), which drew ⚠ in the studio's text color.
     const role = st.ok ? 'text.success' : 'text.warning';
-    const stat = c.painted(specimen(el('span', `tf-stat ${st.ok ? 'ok' : 'no'}`, st.label)), role, 'color');
+    const stat = c.painted(specimen(el('span', `tf-stat ${st.ok ? 'ok' : 'no'}`)), role, 'color');
+    stat.append(...marked(st.label));
     stat.style.color = c.paint(c.cur, role);
     td.append(stat);
     td.title = st.title;

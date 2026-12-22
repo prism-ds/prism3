@@ -719,7 +719,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    #360/#369/#388, measured again here at 829px vs the shared 798px grid. An explicit px cap clamps
    the intrinsic contribution; the pill already ellipsizes and carries the full path in its title attribute. */
 .mtbl-mode .tpill{max-width:124px}
-/* The font-status column ("✓ 36 styles" / "⚠ Figma lacks it" in the plugin, "✓ Installed" / "⚠ Not installed" on
+/* The font-status column (a check and "36 styles" / a warning and "Figma lacks it" in the plugin, "Installed" / "Not installed" on
    web) takes no color here: `preview/sections/faces.ts` paints it inline in the brand's text.success or text.warning
    for the mode on screen (#2103), on the BRAND's page color, which the studio does not own. Before that, ✓ was the
    chrome's fixed --ok (3.87:1 on the corpus's dark pages) and ⚠ the ground's --ink (#2091). test:smoke's Type sweep

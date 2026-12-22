@@ -179,6 +179,37 @@ export const glyph = (name: Glyph): SVGSVGElement => {
   return svg;
 };
 /**
+ * A STATE'S MARK IN A MESSAGE (#5827, owner decision 2026-12-22): in the panel a warning, a success or a failure shows the
+ * drawn icon, never the text character. The plugin writes `⚠`, `✓` and `✗` into its messages, and they stay in the data:
+ * `kindOf` reads a leading `⚠`, and Figma's notices, the console, an agent's reply, copied text and the canvas can draw no
+ * icon. So every surface that shows a host message draws it through `marked`, or `unmarked` where only a string fits.
+ *
+ * `said` is the state the heading above already draws: a mark of that state is dropped, so nothing shows or is announced
+ * twice. An icon is named for assistive technology only where the words beside it don't say the state (`nameMark`).
+ */
+export type MarkKind = 'ok' | 'warn' | 'bad';
+const MARKS: Readonly<Record<string, MarkKind>> = { '✓': 'ok', '⚠': 'warn', '✗': 'bad' };
+const MARK_GLYPH = { ok: 'check', warn: 'warn', bad: 'error' } as const satisfies Record<MarkKind, Glyph>;
+/** Names `mark` for assistive technology when it is a warning or a failure that `words` don't say; else it stays hidden. */
+export const nameMark = (mark: Element, kind: MarkKind, words: string): void => {
+  if (kind === 'ok' || /fail|problem|warning/i.test(words)) return;
+  mark.removeAttribute('aria-hidden');
+  mark.setAttribute('role', 'img');
+  mark.setAttribute('aria-label', kind === 'warn' ? 'Warning' : 'Failed');
+};
+export const marked = (text: string, said?: MarkKind): (Node | string)[] =>
+  text.split(/([✓⚠✗])/u).flatMap((part, i, all): (Node | string)[] => {
+    const kind = MARKS[part];
+    if (!kind) return [i && MARKS[all[i - 1]] === said ? part.trimStart() : part].filter(Boolean);
+    if (kind === said) return [];
+    const svg = glyph(MARK_GLYPH[kind]);
+    svg.classList.add('p3-mark');
+    svg.dataset.kind = kind;
+    nameMark(svg, kind, text);
+    return [svg];
+  });
+export const unmarked = (text: string): string => text.replace(/[✓⚠✗]\s*/gu, '').trim();
+/**
  * The plugin window's resize grip (#4879, the owner's Q2, 2026-12-03: "the conventional diagonal-lines resize grip"): two
  * diagonal lines in the corner, the long one and a short one nearer the corner. Tabler has no such icon (its `resize` is a
  * cropped square, its `grip-*` are dots), so this is the one chrome glyph that is not a vendored Tabler icon. It is drawn as
