@@ -104,12 +104,12 @@ export type AgentArgs = {
    *  panel's own rules: the sets that group lists (plus the Usage panels group), checked as the drawer checks them,
    *  against the file's stored brand. `confirm: false` (or
    *  absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { toAdd, due,
-   *  blocked, kept, off, notChecked, panels, cover (missing or stale once a cover is added, else null) }, due: { <set>: why }, sets: each set as the check reads it, missing,
+   *  blocked, kept, off, notChecked, panels, guides (style-guide table keys), cover (missing or stale once a cover is added, else null) }, due: { <set>: why }, sets: each set as the check reads it, missing,
    *  refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates
-   *  the `updates` sets as the panel's Update file does. `choices` are `update-components`' (default: keep hand edits); a Kept edits
+   *  the `updates` sets as the panel's Update file does, then draws the tables `groups.guides` lists with Docs' saved options. `choices` are `update-components`' (default: keep hand edits); a Kept edits
    *  set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the
-   *  same `choices` to the check and its confirm. It runs nothing else in the Queue: File, Theme, Components · added and
-   *  Style guides are `file-setup`, `apply-theme`, `build-components` and `style-guide`. #5006: while usage panels are
+   *  same `choices` to the check and its confirm. It runs nothing else in the Queue: File, Theme and Components ·
+   *  added are `file-setup`, `apply-theme` and `build-components`. #5006: while usage panels are
    *  added and the file has no `_Doc-block` and lacks sets it is made from, the drawer builds those first; this does not,
    *  so it leaves the Usage panels group out of `updates` (still listed in `groups.panels`), and its data carries
    *  `panelsLeftOut` { sets, lacks, run: build-components } and its verdict a line saying so: run `build-components`
@@ -149,9 +149,11 @@ export type AgentArgs = {
   'panels-add': Record<string, never>;
   /** #4994: Docs › Style guides' selection, kept in the file as the page keeps it. `tables` are table keys from the file's
    *  catalog (`null` for every table; absent keeps the saved selection), `view` a collection id (`null` for every
-   *  collection). `add: true` is the page's add: the style-guide tables in the Updates drawer's Queue
-   *  become the selected tables in view. The verdict is Docs' settings as kept, as `panels-add`'s. */
-  'style-guide-select': { tables?: string[] | null; view?: string | null; add?: boolean };
+   *  collection). `choice` is the file's choice: `none` draws no table, and the Updates drawer's Clean up offers the drawn ones
+   *  nobody has changed; `all` keeps every table, one added later included; `chosen` keeps the tables added here. `add: true`
+   *  is the page's add: the selected tables in view are kept (`chosen`) and queued to be drawn again, or, under `all`, every
+   *  table is queued. A kept table deleted by hand is drawn again. The verdict is Docs' settings as kept, as `panels-add`'s. */
+  'style-guide-select': { tables?: string[] | null; view?: string | null; add?: boolean; choice?: 'none' | 'all' | 'chosen' };
   /** #3300 B. Writes nothing. What the open file is, for an agent's first read: { file { name, currentPage, pages }, prism3 { source: local | none | unreadable, brand { id, name, modes } | null, engine { plugin, lastBuilt }, collections, themed }, sets { present, due: [{ set, why }], queued, partial: true }, protected { finalPages, locked, originals: [{ id, name, page }], counts, note }, commands { read, write }, readFirst, engineMcp { server, for, tools }, unreadable, truncated }. `protected` lists what Q3147.11 protects by default: pages whose name contains FINAL, locked nodes, `Original · …` copies. The page walk is capped (`truncated`); the set counts come from the as-built ledger alone (`partial`). */
   context: Record<string, never>;
   /** #3394 Q3394.1 A: color overrides, 1 to 32 changes applied all or nothing. `confirm: false` previews and writes nothing; its
@@ -493,8 +495,10 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       // #5404: adding by typed title was removed. Refused, never ignored, so an older caller is not told it chose tables.
       if (args.titles !== undefined) return fail('bad-args', 'style-guide-select takes no args.titles: choose tables by key with args.tables');
       if (args.add !== undefined && typeof args.add !== 'boolean') return fail('bad-args', 'style-guide-select takes args.add: true to queue the selected tables for Update file');
+      if (args.choice !== undefined && args.choice !== 'none' && args.choice !== 'all' && args.choice !== 'chosen') return fail('bad-args', 'style-guide-select takes args.choice: none, all or chosen');
+      if (args.choice === 'none' && args.add === true) return fail('bad-args', 'style-guide-select takes args.add with the choice all or chosen, not none');
       const pick = (k: string) => (args[k] === undefined ? {} : { [k]: args[k] });
-      return { ok: true, command: { ...base, cmd: 'style-guide-select', args: { ...pick('tables'), ...pick('view'), ...pick('add') } as AgentArgs['style-guide-select'] } };
+      return { ok: true, command: { ...base, cmd: 'style-guide-select', args: { ...pick('tables'), ...pick('view'), ...pick('add'), ...pick('choice') } as AgentArgs['style-guide-select'] } };
     }
     case 'prune':
       if (!isObject(args.input)) return fail('bad-args', 'prune needs args.input: a BrandInput object (the object the MCP tools call brand)');

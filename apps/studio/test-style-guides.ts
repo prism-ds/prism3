@@ -13,7 +13,7 @@
  * `tree: below the table level nothing carries a box`; REM on by default → `draw: the defaults (H4–H9) …`; the
  * selection always sent as keys → `draw: every table selected sends no tables filter …`.
  */
-import { addedWith, addedAfter, guidesQueuedOf, guidesDueOf, guidesRunOf, guidesDrawOptions, savedOf, readSaved, selectionOf, drawnOf, treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS, keepSelection, tablesInView, type SgNode } from './src/state/style-guides';
+import { recordAfter, guidesChoiceOf, withAdded, withChoice, addedWith, addedAfter, guidesQueuedOf, guidesDueOf, guidesRunOf, guidesDrawOptions, savedOf, readSaved, selectionOf, drawnOf, treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS, keepSelection, tablesInView, type SgNode } from './src/state/style-guides';
 import type { StyleGuideCatalog } from '../plugin/src/messages';
 
 let failed = 0;
@@ -226,6 +226,40 @@ console.log('#4762 style guides in Update file');
   ok(same(guidesDrawOptions(SOME, null).tables, ['color|C:core|pds3/core/palette/primary']), '#4762 due: with nothing saved, the step redraws the due table with the defaults');
   ok(same(addedAfter(queued, ['color|C:color|pds3/color/text', 'color|C:core|pds3/core/palette/primary']), ['color|C:core|pds3/core/palette']),
     '#4762 drawn leaves the queue: a run that drew a queued table takes it out of the queue, and keeps the rest');
+
+  // ── #5410, #5413 (owner decisions 2026-12-04, 2026-12-22): None, All, Chosen ───────────────────────────────────────
+  // Keys and indices typed here. Mutations, each failing by name: `guidesMissingOf` empty → `#5413 comes back` and `#5410
+  // All covers later`; All reading the list → `#5410 All covers later`; `guidesRunOf` ignoring None → `#5410 None draws
+  // none`; the legacy reading answering All → `#5410 older file`; `withAdded` dropping the other collections → `#5410 add
+  // keeps the rest`; `withChoice` clearing the list → `#5410 back and forth`.
+  const PAL = 'color|C:core|pds3/core/palette', TXT = 'color|C:color|pds3/color/text';
+  const recOf = (over: object) => readSaved({ added: [], ...over })!;
+  const gone = (i: number) => ({ ...CURRENT, tables: CURRENT.tables.map((t, j) => { const { drawn: _d, ...rest } = t; return j === i ? rest : t; }) });
+  const chosen2 = recOf({ choice: 'chosen', list: [PAL, TXT] });
+  ok(same([...guidesRunOf(gone(0), chosen2)], [0]) && same([...guidesRunOf(gone(1), chosen2)], []),
+    `#5413 comes back: a kept table deleted by hand is drawn again, and one not kept stays gone (${JSON.stringify([[...guidesRunOf(gone(0), chosen2)], [...guidesRunOf(gone(1), chosen2)]])})`);
+  const later = { ...CURRENT, tables: [...CURRENT.tables, { ...CURRENT.tables[0], key: 'color|C:color|pds3/color/later', drawn: undefined }] } as typeof CURRENT;
+  const N0 = CURRENT.tables.length;
+  ok(same([...guidesRunOf(later, recOf({ choice: 'all' }))], [N0]) && same([...guidesRunOf(later, chosen2)], []),
+    `#5410 All covers later: a table added to the file later is drawn under All and not under Chosen (${JSON.stringify([[...guidesRunOf(later, recOf({ choice: 'all' }))], [...guidesRunOf(later, chosen2)]])})`);
+  ok(guidesRunOf(ONE_STALE, recOf({ choice: 'none', list: [PAL] })).size === 0 && guidesRunOf(NONE, recOf({ choice: 'none', list: [PAL] })).size === 0,
+    '#5410 None draws none: with None, neither a stale table nor a missing one is drawn');
+  // A file an older version set up: no choice in its record. It keeps the tables it holds and gains none.
+  const old = recOf({ tables: null });
+  const HOLDS_2 = { ...CURRENT, tables: CURRENT.tables.map((t, i) => (i === 0 || i === 3 ? t : { ...t, drawn: undefined })) } as typeof CURRENT;
+  const settled = recordAfter(HOLDS_2, old, []);
+  ok(same(guidesChoiceOf(HOLDS_2, old), { choice: 'chosen', list: [PAL, TXT] }) && guidesRunOf(HOLDS_2, old).size === 0 && same(guidesChoiceOf(NONE, null), { choice: 'none', list: [] }) && recordAfter(NONE, null, []) === null,
+    `#5410 older file: with no choice recorded, the two tables the file holds read as Chosen and none is added; a file with none reads None and is left as it is (${JSON.stringify(guidesChoiceOf(HOLDS_2, old))})`);
+  ok(settled?.choice === 'chosen' && same(settled.list, [PAL, TXT]) && same([...guidesRunOf({ ...HOLDS_2, tables: HOLDS_2.tables.map((t, i) => (i === 3 ? { ...t, drawn: undefined } : t)) } as typeof CURRENT, settled)], [3]) && recordAfter(HOLDS_2, settled, []) === null,
+    `#5413 older file: its next run records them, so one deleted after that comes back, and nothing is recorded twice (${JSON.stringify(settled)})`);
+  const inCore = withAdded(CURRENT, chosen2, new Set([1]), 'C:core');
+  ok(same([...inCore.list!].sort(), [TXT, 'color|C:core|pds3/core/palette/primary'].sort()) && same(inCore.added, ['color|C:core|pds3/core/palette/primary']),
+    `#5410 add keeps the rest: adding with core in view replaces core's kept tables, queues them, and keeps color's (${JSON.stringify(inCore.list)})`);
+  const round = withChoice(CURRENT, withChoice(CURRENT, withChoice(CURRENT, chosen2, 'all'), 'none'), 'chosen');
+  ok(round.choice === 'chosen' && same(round.list, [PAL, TXT]) && same(withChoice(CURRENT, recOf({ choice: 'all', added: [PAL] }), 'none').added, []) && same(withChoice(HOLDS_2, recOf({ choice: 'all' }), 'chosen').list, [PAL, TXT]),
+    `#5410 back and forth: Chosen, All, None and Chosen again keeps the list; None empties the queue; Chosen with no list starts from the tables the file holds (${JSON.stringify(round.list)})`);
+  const reAll = withAdded(CURRENT, recOf({ choice: 'all', list: [PAL] }), new Set([1]), null);
+  ok(reAll.choice === 'all' && reAll.added.length === N0 && same(reAll.list, [PAL]), `#5410 add under All queues every table again and stays All (${reAll.choice}, ${reAll.added.length})`);
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);

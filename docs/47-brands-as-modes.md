@@ -1,7 +1,7 @@
 # 47 — Brands as modes
 
-**Status:** decided by the owner; phase 2 of §3 is built, phase 5's engine side (the brand layer in the Figma
-emission), and phase 6's writer (Apply Theme writes the layer, and the prism3 example is two brands, §4.5); the rest is
+**Status:** decided by the owner; phase 2 of §3 is built, phase 3's high contrast per brand, phase 5's engine side (the
+brand layer in the Figma emission), and phase 6's writer (Apply Theme writes the layer, and the prism3 example is two brands, §4.5); the rest is
 not. Of #5642's four decisions of 2026-12-21, §4.7 and §4.8 are built. On 2026-12-09 the owner set the multi-brand
 model in Figma: a `brand` layer under today's collections (§2.16, §2.17), which replaces §2.2's color pairs and the
 per-collection modes phase 2 first built. This is the design record for #4472: it holds the owner's decisions, the model
@@ -217,6 +217,20 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
 3. **Close the per-brand gaps.** Neutral and status palette swaps (today only `primary` and `brandColors` swap
    per mode) and high contrast per brand (§2.3). The other §2.4 families already vary per mode through
    `modeLevers`; this phase checks each one reaches every surface and fills any gap it finds.
+   **High contrast, built (2026-12-22, Q-HC1 A).** `brandTheme` adds each brand's `<brand>-hc-light` and
+   `<brand>-hc-dark` (`brandHighContrastModes` in `packages/engine/brand-mode.ts`), one per high-contrast mode the file has
+   on. They are generated on every resolve and never stored: a saved file needs no edit, and no per-mode setting may name
+   one. Each takes its brand's palettes and non-color settings, high contrast's own bars, and its brand's own light or dark
+   page. HC light comes from the brand's light and HC dark from its dark; a brand with no dark gets HC dark from its light.
+   As in the file's own high contrast, a brand's color overrides and anchors in light and dark don't reach it. A name the
+   file already holds is refused. In Figma every hc-light and hc-dark color role but a tinted wash aliases
+   `brand/hc-light/color/…` or `brand/hc-dark/color/…`, whether or not a brand differs, so a color edit never creates or
+   deletes variables. `shadow-hc-dark/*` binds its own twins, `brand/hc-dark/shadow/…`, never dark's: a file's dark can set a
+   shadow HC dark does not take. HC light uses light's shadows, as the file does. In Prism3 with Brand B the collection goes
+   from 568 variables to 1,100. A third or fourth brand adds none for high contrast. Studio marks a brand's high contrast as
+   derived, and the plugin's color override check refuses an edit to one. Gates: `test.ts` #4472 arms (c), (i) and j1 to
+   j8, `test-write-brand.ts` arms A and H, `test-verdict-count.ts`, and `test-agent-link.ts`.
+   **Not yet:** a brand's own grays and status colors.
 4. **Engine brand axis.** Resolution stays on the per-mode machinery: an added brand is resolved as one internal mode
    per appearance, grouped by its record (§2.16), so contrast, palette swaps and levers are reused. For DTCG, overlays
    per axis with a composition gate (`base` + brand overlay + appearance overlay equals a direct resolve) arrive with
@@ -231,7 +245,7 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    **Built, engine side (2026-12-11):** `applyBrandLayer` in `packages/engine/emit-figma-brand.ts`, run by `figmaArtifacts`.
    With a `customModes[].brand` record, the added brand's internal modes leave every collection, and a `brand` collection
    holds one mode per brand, the file's own first. In `color`, every light and dark role except a tinted wash aliases its
-   twin; hc-light, hc-dark, wireframe and any custom mode no brand owns are unchanged. In `core` fonts, `radius` and
+   twin, and since step 3 every hc-light and hc-dark role too; wireframe and any custom mode no brand owns are unchanged. In `core` fonts, `radius` and
    `motion`, a row aliases its twin when a brand's value differs from the file's, and every `core/font/family/*` row
    always does (§4.2), so every family a text style binds, and through it each component's, follows the brand. Every twin
    is hidden from publishing with no scopes and no code syntax (§2.18). The summary line counts the layer's modes and
@@ -243,7 +257,7 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    check 6 proved in Figma. An added brand's `shadow-<internal mode>/*` set is no longer emitted, so no style name
    carries an internal mode. Every layer is twinned in a two-brand file, as every color role is. Only color and blur
    vary between brands (tint and softness); a brand whose layer differs in offset, spread or count is refused. The
-   high-contrast sets (`shadow-hc-dark/*`) stay the file's until phase 3. `applyBrandLayer` does the regrouping, given the
+   HC dark set (`shadow-hc-dark/*`) has its own twins since step 3. `applyBrandLayer` does the regrouping, given the
    effect styles beside the variable collections, and `figmaLayered` carries the result to the emission and to Apply
    Theme. A shadow twin is bound by its style and aliased by no variable, so the writer's orphan rule counts an effect
    style's binding as a use. Its gates: `test.ts` #5278 (each brand's twins against its shadow compiled on its own),
@@ -278,7 +292,8 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    `apps/plugin/test-write-brand.ts`: the conversion, a third brand moving a row in, a re-import moving rows out with the
    orphans removed and a still-bound twin kept, a component family following the brand, both capacity refusals, and the
    fonts.
-   **Not yet:** Add a brand for designers (§4.4 holds it until high contrast is generated per brand), and removing a whole
+   **Not yet:** Add a brand called ready for designers (§4.4: high contrast per brand is built, and its check in Figma is
+   still to run), and removing a whole
    brand from a file.
 7. **Studio.** The brand switcher (§2.8), Add a brand, and contrast per pair.
 8. **Consumers and MCP.** `data-brand` CSS, shadcn and Tailwind per brand, `theme_brand` taking brands, contrast
@@ -334,6 +349,8 @@ mode (one with a `customModes[].brand` record), and a custom mode no brand owns 
 
 Q-BL4 A. The plugin's Add a brand ships after phase 3 generates high contrast per brand, so no brand ever shows the
 default brand's high-contrast colors.
+**High contrast per brand is built (§3 step 3).** One check in Figma remains before Add a brand is called ready: switch
+brand in HC light and HC dark on a duplicate file, and look at a component, a text style and an HC dark shadow.
 
 ### 4.5 Decided (2026-12-11, #4472): the prism3 example becomes a real two-brand file, with `brand-b` as a brand in the layer
 
@@ -354,8 +371,8 @@ leaves a mode it does not plan as it is.
 #5642 Q1 A. A custom mode with no `customModes[].brand` record is to be treated as its own brand, named after the mode,
 and Studio's Add custom mode becomes adding a brand, the engine change first. So an added mode never gives `core` a mode of its own.
 
-**Not built, and it waits for phase 3 (§3).** Until high contrast is generated per brand, a mode turned into a brand would
-show the file's high-contrast colors, the reason §4.4 holds Add a brand. Today a plain custom mode is still a mode on
+**Not built.** It waited for high contrast per brand (§3 step 3), now built: before that, a mode turned into a brand would
+have shown the file's high-contrast colors. Today a plain custom mode is still a mode on
 `color`, plus one on `radius`, `motion` or `core` where it changes those. When it is built, the next Theme run on a file
 with a plain mode adds the `brand` collection and leaves the old modes for Clean up (§4.5, §4.9).
 

@@ -138,6 +138,7 @@ const PROMISED_BLOCKS = [
   ['[data-theme="dark"]', 'dark'], ['[data-theme="hc-dark"]', 'hc-dark'], ['[data-theme="hc-light"]', 'hc-light'],
   // #1729: the default theme's Brand B, a second brand in the same file: since #4472 a brand, its light and dark modes.
   ['[data-theme="brand-b-light"]', 'brand-b-light'], ['[data-theme="brand-b-dark"]', 'brand-b-dark'],
+  ['[data-theme="brand-b-hc-light"]', 'brand-b-hc-light'], ['[data-theme="brand-b-hc-dark"]', 'brand-b-hc-dark'],
   // #4140 (owner decision A): a page that sets no `data-theme` follows the OS into dark, and `dark.css` carries it.
   [`${SYSTEM_DARK} :root:not([data-theme])`, 'dark'],
 ];

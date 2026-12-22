@@ -781,6 +781,101 @@ console.log('\ntwo saves before the host answers (#2995)');
   await page.close();
 }
 
+// ── #5410, #5411, #5413: None, All tables, Chosen tables ─────────────────────────────────────────
+// A file an older version set up: Primary and Text drawn, no choice in its record. The stand-in host keeps the record it
+// is sent and answers the catalog with the drawn tables and, on None, the ones nobody changed (Text; Primary was edited).
+// EXPECTED is typed here. MUTATIONS, each failing by name: the choice's press saving nothing → `#5410 panel: All`;
+// `cleanItemsOf` dropping `offTables` → `#5411 panel: Clean up`; the tree left under All → `#5410 panel: All`;
+// `keepGuides` not called at a run's end → `#5413 panel: older file`.
+console.log('\nthe file\'s choice: None, All tables, Chosen tables (#5410, #5411, #5413)');
+{
+  const HOLDS = drawnAs([undefined, 'current', undefined, 'current']);
+  const { page, errors } = await openPage(1280, 820, { panels: true, cover: true, styleGuide: { ...SAVED, added: [] } });
+  await page.evaluate(([cat, free]) => {
+    window.__cat = cat;
+    let none = false;
+    window.addEventListener('message', (e) => {
+      const m = e.data && e.data.pluginMessage;
+      const say = (x) => window.postMessage({ pluginMessage: x }, '*');
+      if (m && m.type === 'doc-settings-save') { none = m.settings.styleGuide?.choice === 'none'; say({ type: 'doc-settings', settings: m.settings }); }
+      if (m && m.type === 'style-guide-catalog-request') say({ type: 'style-guide-catalog', catalog: none ? { ...window.__cat, removable: free } : window.__cat });
+      if (m && m.type === 'style-guide-cleanup') { window.__cat = { ...window.__cat, tables: window.__cat.tables.map((t, i) => { if (i !== 3) return t; const { drawn, ...rest } = t; return rest; }) }; free.length = 0; say({ type: 'style-guide-cleanup-result', ok: true, removed: m.ids, summary: '1 table removed' }); }
+    });
+  }, [HOLDS, [{ id: '9:3', name: 'Style guide — Text' }]]);
+  await post(page, { type: 'style-guide-catalog', catalog: HOLDS });
+  await treeDrawn(page);
+  const choice = () => page.evaluate(() => ({ on: document.querySelector('[data-p3="sg-choice"] [aria-checked="true"]')?.textContent ?? null, line: document.querySelector('[data-p3="sg-choice-line"]')?.textContent ?? null,
+    tree: !!document.querySelector('[data-p3="sg-tree"]'), add: document.querySelector('[data-p3="sg-add"]')?.textContent ?? null }));
+  const pressed = async (id) => { const n = sentOf(await read(page), 'doc-settings-save').length; await hooks.click(page.locator('[data-p3="sg-choice"] [role="radio"]').nth(['none', 'all', 'chosen'].indexOf(id))); await posted(page, 'doc-settings-save', n + 1);
+    await until(page, `${id} shown`, (i) => document.querySelectorAll('[data-p3="sg-choice"] [role="radio"]')[i]?.getAttribute('aria-checked') === 'true', ['none', 'all', 'chosen'].indexOf(id)); };
+  const kept = async () => { const g = lastSave(await read(page))?.styleGuide; return { choice: g?.choice, list: g?.list, added: g?.added }; };
+  const LIST = [ALL_KEYS[1], ALL_KEYS[3]];
+  const old = await choice();
+  ok(old.on === 'Chosen tables' && old.tree && old.line === 'Update file keeps the tables you add here. One deleted by hand is drawn again.' && sentOf(await read(page), 'doc-settings-save').length === 0,
+    `#5410 panel: a file an older version set up reads as Chosen, and opening it saves nothing (${JSON.stringify(old)})`);
+  await pressed('all');
+  const all = await choice();
+  ok(canon(await kept()) === canon({ choice: 'all', list: LIST, added: [] }) && !all.tree && all.add === 'Add 7 tables to file' && sentOf(await read(page), 'doc-settings-save').at(-1)?.add === 'new',
+    `#5410 panel: All keeps every table, hides the tree, remembers the chosen list and shows the add notice (${JSON.stringify({ all, kept: await kept() })})`);
+  // The five tables the file lacks are listed in the Queue, with nothing added by hand.
+  const openUpdates = async () => {
+    const n = sentOf(await read(page), 'file-sets-request').length;
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await posted(page, 'file-sets-request', n + 1);
+    await post(page, { type: 'file-sets', present: [], setUp: true });
+    await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'));
+  };
+  const closeUpdates = async () => { await hooks.click(page.locator('[data-p3="update-collapse"]')); await until(page, 'the drawer closed', () => !document.querySelector('[data-p3="update-scrim"]')?.checkVisibility()); };
+  await openUpdates();
+  await until(page, 'the Style guides row', () => !!document.querySelector('[data-p3="update-row-guides"]'));
+  const row = () => page.evaluate(() => document.querySelector('[data-p3="update-row-guides"] [data-p3="update-guides-count"]')?.textContent ?? null);
+  ok(await row() === '5 tables', `#5410 panel: under All, Update file lists the five tables the file lacks (${await row()})`);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/all.png` });
+  await closeUpdates();
+  await pressed('none');
+  ok(canon(await kept()) === canon({ choice: 'none', list: LIST, added: [] }) && (await choice()).line === 'Update file draws no tables. Any already drawn stay until you remove them in Updates › Clean up.',
+    `#5410 panel: None keeps the chosen list for later (${JSON.stringify({ kept: await kept(), now: await choice() })})`);
+  await openUpdates();
+  await until(page, 'no Style guides row', () => !document.querySelector('[data-p3="update-row-guides"]'));
+  ok(await row() === null, '#5410 panel: under None, Update file lists no style guides');
+  await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
+  await until(page, 'the tables listed', () => !!document.querySelector('[data-p3="clean-row-tables"]'));
+  const offer = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="clean-row-tables"]')].map((n) => ['.p3-upd-setname', '[data-p3="clean-row-line"]', '[data-p3="clean-row-word"]'].map((q) => n.querySelector(q)?.textContent ?? null)),
+    keep: document.querySelector('[data-p3="clean-tables-keep"]')?.textContent ?? null, go: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null }));
+  ok(canon(offer) === canon({ rows: [['Style guide — Text', 'Style-guide table · style guides are set to None in Docs', 'Set to None']], keep: 'Tables changed by hand stay, and aren’t listed here.', go: 'Remove 1 item' }),
+    `#5411 panel: Clean up offers the table nobody changed, and says the others stay (${JSON.stringify(offer)})`);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/none.png` });
+  await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
+  await posted(page, 'style-guide-cleanup', 1);
+  await until(page, 'the row gone', () => !document.querySelector('[data-p3="clean-row-tables"]'));
+  ok(canon(sentOf(await read(page), 'style-guide-cleanup').map((m) => m.ids)) === canon([['9:3']]), '#5411 panel: Remove asks for that table alone, and its row goes');
+  // Back to Chosen: the list is as it was, so Text, just removed, is drawn again, and Primary was never touched.
+  await hooks.click(page.locator('[data-p3="update-tab-queue"]'));
+  await closeUpdates();
+  await pressed('chosen');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/chosen.png` });
+  await openUpdates();
+  await until(page, 'the Style guides row back', () => !!document.querySelector('[data-p3="update-row-guides"]'));
+  ok(canon(await kept()) === canon({ choice: 'chosen', list: LIST, added: [] }) && await row() === '1 table' && (await choice()).tree,
+    `#5413 panel: back on Chosen, the table that is gone is listed to be drawn again (${await row()}, ${JSON.stringify(await kept())})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+{
+  // #5413: the older file's record gets its choice as its next Style guides step ends, so a table deleted later is missed.
+  const { page, errors } = await openPage(1280, 820, { panels: true, cover: true, styleGuide: { ...SAVED, added: [] } });
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await treeDrawn(page);
+  await runGuides(page, drawnAs([undefined, 'changed', undefined, 'current']));
+  await post(page, { type: 'style-guide-result', ok: true, headline: '✓ style guide: 1 table', summary: '1 table updated in place' });
+  await posted(page, 'doc-settings-save', 1);
+  const g = lastSave(await read(page))?.styleGuide;
+  ok(g?.choice === 'chosen' && canon(g.list) === canon([ALL_KEYS[1], ALL_KEYS[3]]) && canon(g.tables) === canon(SAVED.tables) && canon(g.opt) === canon(SAVED.opt),
+    `#5413 panel: older file: its next run records the two tables it holds, its settings untouched (${JSON.stringify({ choice: g?.choice, list: g?.list })})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
 // ── 380 (Q2909.21 A) ─────────────────────────────────────────────────────────────────────────────
 console.log('\nat 380 (Q2909.21 A)');
 {
