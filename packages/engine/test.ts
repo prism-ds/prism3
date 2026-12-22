@@ -30419,6 +30419,10 @@ arm: {
         const uneven: string[] = [];
         const rowPx: string[] = [];
         let arrowsMeasured = 0;
+        // Mutation: the horizontal leading icon back to icon.size.sm (20px) → `#5696 nav-item icon height`.
+        const iconUneven: string[] = [];
+        const iconRowPx = new Set<string>();
+        let iconsMeasured = 0;
         for (const brand of NAV_BRANDS) {
           const all = new Map<string, any>();
           for (const f of readdirSync(resolve(HERE, 'out/figma', brand)).filter((f) => f.endsWith('.json'))) {
@@ -30434,12 +30438,13 @@ arm: {
             return lh?.unit === 'PERCENT' ? fs * lh.value / 100 : lh?.unit === 'PIXELS' ? lh.value : fs * 1.2;
           };
           const navPx = (v: string | undefined): number => (v === undefined ? 0 : Number(all.get(v)));
-          const heightOf = (m: (typeof members)[number]): number => {
+          const heightOf = (m: (typeof members)[number], shown?: string): number => {
             const r = m.root as NN;
             const kids: number[] = [];
             const walk = (n: NN): void => {
-              // A hidden part takes no space. Counting the hidden 20px leading icon made every item 52px, so no arrow could look uneven.
-              if (n.name === 'reserve' || n.visible === false) return;
+              // A hidden part takes no space, unless `shown` names it (its switch turned on). Counting the hidden leading icon
+              // everywhere would leave no plain height to compare with.
+              if (n.name === 'reserve' || (n.visible === false && n.name !== shown)) return;
               if (n !== r && n.bound?.height) kids.push(navPx(n.bound.height));
               if (n.textStyle) kids.push(lineOf(n.textStyle));
               n.children.forEach(walk);
@@ -30447,6 +30452,16 @@ arm: {
             walk(r);
             return Math.max(navPx(r.bound?.minHeight), navPx(r.bound?.paddingTop) + navPx(r.bound?.paddingBottom) + Math.max(...kids));
           };
+          // #5696 (owner decision A): the `leading icon` switch turned on, on every member. The sizes are typed here: 16px on a
+          // horizontal item, which stays as tall as with no icon, and 20px on a vertical one, which stays 44px.
+          for (const m of members) {
+            const horizontal = C(m).orientation === 'horizontal';
+            const plain = heightOf(m), h = heightOf(m, 'leadingVisual');
+            const icon = navPx(find(m.root as NN, 'leadingVisual')?.bound?.height);
+            iconsMeasured++;
+            if (!(Math.abs(h - plain) < 0.01) || icon !== (horizontal ? 16 : 20)) iconUneven.push(`${brand} ${planComponentName(m)} ${h.toFixed(1)}px with its icon beside ${plain.toFixed(1)}px without, icon ${icon}px`);
+            if (horizontal) iconRowPx.add(`${brand} ${h.toFixed(1)}px`);
+          }
           for (const m of members.filter((q) => C(q).orientation === 'vertical')) {
             const h = heightOf(m);
             if (!(Math.abs(h - 44) < 0.01)) tall.push(`${brand} ${planComponentName(m)} ${h.toFixed(1)}px`);
@@ -30466,6 +30481,8 @@ arm: {
         }
         ok(uneven.length === 0 && NAV_BRANDS.length > 0 && arrowsMeasured === 16 * NAV_BRANDS.length,
           `#5115 nav-item arrow height: a horizontal item with the 16px menu arrow is as tall as its plain twin in every brand (${arrowsMeasured} measured; ${rowPx.join(', ')}; ${uneven.length} off — ${uneven.slice(0, 2).join('; ') || 'none'})`);
+        ok(iconUneven.length === 0 && NAV_BRANDS.length > 0 && iconsMeasured === 48 * NAV_BRANDS.length,
+          `#5696 nav-item icon height: an item is as tall with its leading icon as without, 16px on a horizontal item and 20px on a vertical one, in every brand (${iconsMeasured} measured; ${[...iconRowPx].join(', ')}; ${iconUneven.length} off — ${iconUneven.slice(0, 2).join('; ') || 'none'})`);
         ok(tall.length === 0,
           `#4981 nav-item rows line up at 44px: every vertical row, plain or expandable, measures 44px in every brand (${tall.length} off — ${tall.slice(0, 3).join('; ') || 'none'})`);
         const geo = (m: (typeof members)[number]) => { const b = (m.root as NN).bound ?? {}; return JSON.stringify([b.minHeight, b.paddingLeft, b.paddingRight, b.paddingTop, b.paddingBottom, find(m.root as NN, 'label')?.textStyle]); };
@@ -36006,6 +36023,93 @@ arm: {
   const heldFaces = Object.fromEntries(vars.filter((v) => v.name.startsWith('ads/core/font/typeface/')).map((v) => [v.name.split('/').pop()!, Object.values(v.valuesByMode)[0]]));
   ok(misses.length === 0 && !wrong.length && sorted(heldFaces) === sorted(LITERAL[1][3]),
     `#5642(d) CLI paste: the families keep their ids and alias the typefaces it creates (wrong ${JSON.stringify(wrong)}, misses ${JSON.stringify(misses.slice(0, 2))}, ${JSON.stringify(heldFaces)})`);
+}
+
+// ── #5510 (owner decisions 2026-12-21: Q1 A, Q3 A) — THE `scripts` SETTING ───────────────────────────────────────────
+// What the setting takes, refuses and emits. The values of the approved table are held in `test-write-script.ts`, where a
+// file is written, and the pixel rule in `lint-lineheight-bake.ts` F. Expected values here are typed (docs/34 shape 1).
+// Mutations: a check dropped from `checkScripts` or `checkValues` → `#5510(b)` naming it; `s.sizes` ignored in `scriptSizesOf` → `#5510(c)`; the
+// script's font left out of `stagedFonts` → `#5510(d)`; `scripts` marked `mode` in `TYPOGRAPHY_FATE` → `#5510(e)`.
+{
+  const base = readExampleBrand('./examples/prism3.design.md');
+  const withScripts = (scripts: unknown, more: Record<string, unknown> = {}): BrandInput => ({ ...base, typography: { ...base.typography, ...more, scripts } }) as BrandInput;
+  const files = (b: BrandInput): Map<string, any> => new Map(figmaArtifacts(brandTheme(b)).artifacts.map((a) => [a.path, a.content] as const));
+  // (a) OFF IS TODAY'S OUTPUT, and an empty setting is off. `regen --check` holds the committed bytes themselves.
+  const off = files(base), empty = files(withScripts({}));
+  const planOff = buildTextStylePlan(brandTheme(base));
+  ok(![...off.keys()].some((k) => k.startsWith('script.')) && [...off].every(([k, v]) => empty.get(k) === v) && empty.size === off.size && planOff.every((r) => !('lineHeightVar' in r) && !('letterSpacingVar' in r)),
+    '#5510(a) a brand with no scripts, or an empty one, writes the files it wrote before and binds no line height');
+  // (b) REFUSED BY NAME.
+  const REFUSED: [string, unknown, string][] = [
+    ['an unknown script', { greek: { font: 'Inter' } }, "'greek' is not one of arabic"], ['no font', { arabic: {} }, 'scripts.arabic.font'], ['a blank font', { arabic: { font: ' ' } }, 'scripts.arabic.font'],
+    ['an unknown text type', { arabic: { font: 'X', sizes: { heading: { md: 18 } } } }, 'heading.md at 18px is not a size'], ['a size the brand lacks', { arabic: { font: 'X', sizes: { body: { '3xl': 18 } } } }, 'body.3xl at 18px is not a size'],
+    ['a size off the ladder', { arabic: { font: 'X', sizes: { body: { md: 17 } } } }, 'body.md at 17px is not a size'], ['a line height off the ladder', { arabic: { font: 'X', lineHeights: { body: 1.52 } } }, "'1.52' is not one of 1, 1.05"],
+    ['a weight that is no weight', { arabic: { font: 'X', weights: { strong: 1200 } } }, '1200 is not a whole number'],
+  ];
+  const slipped = REFUSED.flatMap(([what, scripts, says]) => { try { files(withScripts(scripts)); return [`${what}: built`]; } catch (e) { return (e as Error).message.includes(says) ? [] : [`${what}: ${(e as Error).message}`]; } });
+  ok(!slipped.length, `#5510(b) each wrong scripts setting is refused by name (${JSON.stringify(slipped)})`);
+  // (c) A BRAND'S OWN SIZE, LINE HEIGHT AND WEIGHT replace the engine's, and a heading's mobile size follows as in Latin.
+  const own = files(withScripts({ arabic: { font: 'Noto Sans Arabic', sizes: { body: { md: 20 }, title: { xl: 48 } }, lineHeights: { body: 1.6 }, weights: { strong: 700 } } }));
+  const rowIn = (file: string, tail: string): any => JSON.parse(own.get(file)!).variables.find((v: any) => v.name === `pds3/${tail}`);
+  const ar = (tail: string): any => rowIn('script.arabic.json', `script/font/${tail}`);
+  const got = [ar('size/body/md').alias.name, ar('line-height/body/md').value, ar('line-height/body/lg').value, ar('style/body/strong').value, ar('style/label/emphasis').value,
+    rowIn('type-sets.desktop.json', 'script-fluid/arabic/size/title/xl').value, rowIn('type-sets.mobile.json', 'script-fluid/arabic/size/title/xl').value];
+  ok(JSON.stringify(got) === JSON.stringify(['pds3/core/font/size/20', 32, 32, 'Bold', 'Medium', 48, 40]), `#5510(c) a brand's own Arabic size, line height and weight replace the engine's (${JSON.stringify(got)})`);
+  // (d) THE FONT IS A TYPEFACE TOKEN, one spelling with any other place that names it, whatever modes the brand has.
+  const spelled = brandTheme(withScripts({ arabic: { font: 'noto sans arabic' } }, { typefaceLibrary: ['Noto Sans Arabic'] }));
+  const faces = (buildTree(spelled).tree as any).pds3.core.font.typeface;
+  ok(faces['noto-sans-arabic']?.$value === 'Noto Sans Arabic' && spelled.typography.scripts?.[0]?.[1].font === 'Noto Sans Arabic', `#5510(d) the script's font is one typeface token, spelled one way (${JSON.stringify([faces['noto-sans-arabic']?.$value, spelled.typography.scripts?.[0]?.[1].font])})`);
+  const moded = brandTheme({ ...withScripts({ arabic: { font: 'Noto Sans Arabic' } }), modeLevers: { ...base.modeLevers, dark: { families: { body: 'Georgia' } } } } as BrandInput);
+  ok(moded.typography.typefaces.some((t) => t.slug === 'noto-sans-arabic') && moded.typography.typefaces.some((t) => t.slug === 'georgia'), '#5510(d) it stays one where a mode sets its own family');
+  // (e) AN ADDED BRAND uses the file's own Arabic font, and the import says so.
+  const harbor = readExampleBrand('./examples/harbor.design.md');
+  const added = addBrandAsModes(withScripts({ arabic: { font: 'Noto Sans Arabic' } }), { ...harbor, typography: { ...harbor.typography, scripts: { arabic: { font: 'Cairo' } } } } as BrandInput);
+  ok(added.dropped.some((d) => d.field === 'typography.scripts') && added.input.typography?.scripts?.arabic?.font === 'Noto Sans Arabic', `#5510(e) an added brand's own Arabic font is named as not kept (${JSON.stringify(added.dropped.filter((d) => /scripts/.test(d.field)))})`);
+  // (g) A MEDIUM FIELD STAYS 44px WITH ARABIC ON (owner, 2026-12-22), the height of the medium Button beside it. What each
+  // medium member needs for one line is worked out from its PLAN (padding, border, icons, the text caret) and the line height its text
+  // style reads in `arabic`. The 44, the pixel values and the list of fields are typed here. The second half sets
+  // `lineHeights.body` to 1.55, where the same sum must come to 46, so an unread line height can't pass.
+  // Mutation: body back to 1.55 in `SCRIPT_LINE_HEIGHT` → `#5510(g) medium field height`, naming each field.
+  {
+    const FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'counter', 'search-field', 'card-number-field'];
+    const PX: Record<string, number> = { 'space/0': 0, 'space/100': 8, 'border-width/none': 0, 'border-width/hairline': 1, 'focus/ring/width': 2, 'icon/size/xs': 16, 'icon/size/sm': 20, 'control/size/md/line-box': 24 };
+    type Node = AnatomyPlan['root'];
+    const inside = (n: Node): Node[] => n.children.flatMap((c) => [c, ...inside(c)]);
+    const boxes = componentDefs.filter((d) => d.anatomy).flatMap((d) => figmaAnatomySet(d).filter((p) => p.size === 'medium').flatMap((p) => [p.root, ...inside(p.root)]
+      .filter((n) => (n.bound.strokeWeight ?? n.bound.strokeTopWeight) && inside(n).some((c) => c.type === 'TEXT' && c.textStyle?.startsWith('body/')))
+      .map((box) => ({ id: d.id, at: planComponentName(p), box }))));
+    const needs = (brand: string, lineHeights?: Record<string, number>): { id: string; at: string; px: number }[] => {
+      const b = readExampleBrand(`./examples/${brand}.design.md`);
+      const out = new Map(figmaArtifacts(brandTheme({ ...b, typography: { ...b.typography, scripts: { arabic: { font: 'Noto Sans Arabic', ...(lineHeights ? { lineHeights } : {}) } } } } as BrandInput)).artifacts.map((a) => [a.path, a.content] as const));
+      const rows = new Map<string, number>(JSON.parse(out.get('script.arabic.json')!).variables.map((v: any) => [v.name, v.value]));
+      const line = new Map<string, number>(JSON.parse(out.get('text-styles.json')!).styles.map((s: any) => [s.name, rows.get(s.properties.lineHeight.variable)]));
+      return boxes.map(({ id, at, box }) => {
+        const pad = (k: 'paddingTop' | 'paddingBottom'): number => box.paddingPx?.[k] ?? PX[box.bound[k]!]!;
+        const tall = inside(box).flatMap((c) => (c.type === 'TEXT' ? [line.get(c.textStyle!)!] : c.bound.height ? [PX[c.bound.height]!] : []));
+        const px = [box, ...inside(box)].some((c) => c.layoutMode === 'VERTICAL') ? NaN : pad('paddingTop') + pad('paddingBottom') + (box.strokeInLayout ? PX[(box.bound.strokeTopWeight ?? box.bound.strokeWeight)!]! + PX[(box.bound.strokeBottomWeight ?? box.bound.strokeWeight)!]! : 0) + Math.max(...tall);
+        return { id, at: `${brand} ${at}`, px };
+      });
+    };
+    const found = [...new Set(boxes.map((x) => x.id))].sort();
+    ok(JSON.stringify(found) === JSON.stringify([...FIELDS].sort()), `#5510(g) the fields checked are every bordered box that holds body text at medium (${found.join(', ')})`);
+    const all = ['prism3', 'aurora', 'harbor'].flatMap((b) => needs(b)), over = all.filter((x) => !(x.px <= 44));
+    ok(all.length > 0 && !over.length, `#5510(g) medium field height: with Arabic on, one line fits in 44px in every field and state (${all.length} checked)${over.length ? ` — WRONG (${over.length}) in ${[...new Set(over.map((x) => x.id))].join(', ')}: ${over[0]!.at} needs ${over[0]!.px}px` : ''}`);
+    const taller = needs('prism3', { body: 1.55 }).filter((x) => x.id !== 'counter');
+    ok(taller.length > 0 && taller.every((x) => x.px === 46), `#5510(g) a brand that sets its body line height to 1.55 gets 46px medium fields (${JSON.stringify([...new Set(taller.map((x) => x.px))])})`);
+  }
+  // (f) THE CLI PASTE writes the layer: run over an empty file, its font and text passes bind all five fields and miss none.
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...a: string[]) => (f: unknown) => Promise<{ misses: string[]; skipped?: unknown[] }>;
+  const tree = files(withScripts({ arabic: { font: 'Noto Sans Arabic' } }));
+  registerFigmaTree('mem-5510', [...tree].map(([path, content]) => ({ path, content })));
+  const shim = new FileShim();
+  shim.faces = buildTextStylePlan(brandTheme(withScripts({ arabic: { font: 'Noto Sans Arabic' } }))).map((r) => ({ family: r.fontFamilyPrimary, style: r.fontStyle }));
+  const misses: string[] = [];
+  for (const [id, pass] of [['mem-5510', 'dims-create'], ['mem-5510', 'font-vars'], ['mem-5510', 'text-styles']] as const) {
+    try { const r = await new AsyncFunction('figma', passJs(id, pass))(shim); misses.push(...(r.misses ?? []).filter((m) => !/\/brand\//.test(m)), ...(r.skipped ?? []).map(String)); } catch (e) { misses.push((e as Error).message); }
+  }
+  const styles = shim.styles.text as any[];
+  const bad = styles.filter((s) => ['fontFamily', 'fontStyle', 'fontSize', 'lineHeight', 'letterSpacing'].some((k) => !shim.vars.find((v: any) => v.id === s.boundVariables[k]?.id)?.name.startsWith('pds3/script/font/'))).length;
+  ok(styles.length === 68 && !bad && !misses.length, `#5510(f) CLI paste: 68 text styles bind script for all five fields (${styles.length}, ${bad} not, ${JSON.stringify(misses.slice(0, 3))})`);
 }
 
 // The motion paste pass EXECUTED against the shared file model (#2412 review finding 1). A 0.235.0 file holds

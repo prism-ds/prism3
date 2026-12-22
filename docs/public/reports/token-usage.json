@@ -23136,8 +23136,8 @@
         },
         "nav-item": {
           "keys": [
-            "icon-size",
-            "orientation.vertical.arrow-size"
+            "orientation.vertical.arrow-size",
+            "orientation.vertical.icon-size"
           ],
           "parts": {
             "collapsedGlyph": {
@@ -23163,8 +23163,12 @@
               }
             },
             "leadingVisual": {
-              "members": 48,
-              "where": {}
+              "members": 24,
+              "where": {
+                "orientation": [
+                  "vertical"
+                ]
+              }
             }
           }
         },
@@ -24049,7 +24053,8 @@
         },
         "nav-item": {
           "keys": [
-            "orientation.horizontal.arrow-size"
+            "orientation.horizontal.arrow-size",
+            "orientation.horizontal.icon-size"
           ],
           "parts": {
             "collapsedGlyph": {
@@ -24069,6 +24074,14 @@
                 "expansion": [
                   "expanded"
                 ],
+                "orientation": [
+                  "horizontal"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 24,
+              "where": {
                 "orientation": [
                   "horizontal"
                 ]

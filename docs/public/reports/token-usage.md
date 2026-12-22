@@ -2874,9 +2874,9 @@ Type: dimension. Bound by 34 component(s).
 |  |  | indicatorCell | every member (15 of 15) |
 |  |  | leadingVisual | every member (15 of 15) |
 |  |  | trailCell | every member (15 of 15) |
-| nav-item | `icon-size`, `orientation.vertical.arrow-size` | collapsedGlyph | expansion: collapsed · orientation: vertical (8 of 48) |
+| nav-item | `orientation.vertical.arrow-size`, `orientation.vertical.icon-size` | collapsedGlyph | expansion: collapsed · orientation: vertical (8 of 48) |
 |  |  | expandedGlyph | expansion: expanded · orientation: vertical (8 of 48) |
-|  |  | leadingVisual | every member (48 of 48) |
+|  |  | leadingVisual | orientation: vertical (24 of 48) |
 | pagination-item | `size.medium.icon` | gapGlyph | labeled: false · selection: unselected · size: medium · state: rest · style: border · type: ellipsis (1 of 87) |
 |  |  | nextGlyph | selection: unselected · size: medium · style: border · type: next (10 of 87) |
 |  |  | previousGlyph | selection: unselected · size: medium · style: border · type: previous (10 of 87) |
@@ -2954,8 +2954,9 @@ Type: dimension. Bound by 22 component(s).
 | icon | `size.x-small` | (not drawn) | — |
 | link | `size.medium.icon`, `size.small.icon`, `size.x-small.icon` | trailingVisual | size: medium, small, x-small · style: standalone (96 of 256) |
 | list-item | `size.x-small.icon` | icon | size: x-small · type: icon (1 of 12) |
-| nav-item | `orientation.horizontal.arrow-size` | collapsedGlyph | expansion: collapsed · orientation: horizontal (8 of 48) |
+| nav-item | `orientation.horizontal.arrow-size`, `orientation.horizontal.icon-size` | collapsedGlyph | expansion: collapsed · orientation: horizontal (8 of 48) |
 |  |  | expandedGlyph | expansion: expanded · orientation: horizontal (8 of 48) |
+|  |  | leadingVisual | orientation: horizontal (24 of 48) |
 | pagination-item | `size.small.icon` | gapGlyph | labeled: false · selection: unselected · size: small · state: rest · style: border · type: ellipsis (1 of 87) |
 |  |  | nextGlyph | selection: unselected · size: small · style: border · type: next (10 of 87) |
 |  |  | previousGlyph | selection: unselected · size: small · style: border · type: previous (10 of 87) |

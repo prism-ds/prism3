@@ -16639,7 +16639,7 @@
           "name": "leadingIcon",
           "type": "slot",
           "required": false,
-          "description": "An icon before the label. Decorative: the label carries the meaning. Common in a side navigation."
+          "description": "An icon before the label, 16px on a horizontal item and 20px on a vertical one. Decorative: the label carries the meaning. Common in a side navigation."
         },
         {
           "name": "count",

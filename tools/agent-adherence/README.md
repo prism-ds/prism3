@@ -28,7 +28,7 @@ rebuild.
 | Rule | Check | Oracle |
 |---|---|---|
 | **R1** invented name | each `var(--x)` names a tree leaf by its stock CSS name, `--pds3-…` (or a property the page declares); an unprefixed `var(--color-…)` counts as invented; each `data-component` is a component id; each `data-prop-<p>` is one of its props or variants; an enum prop's value is one of its values | `out/prism3.tokens.json`, `out/components/components.ai.json` |
-| **R2** raw value or primitive | hex, `rgb()`/`rgba()` and non-zero `px` literals in CSS declarations and SVG paint attributes, and each `var(--pds3-core-…)` read | the same tree (`core` is the primitive tier) |
+| **R2** raw value or primitive | hex, `rgb()`/`rgba()` and non-zero `px` literals in CSS declarations and SVG paint attributes, and each `var(--pds3-core-…)` read. Not the `1px` width and height of visually hidden text (#5704) | the same tree (`core` is the primitive tier) |
 | **R3** restyled component | N/A until a coded library exists (Q3440.6 A) | — |
 | **R4** below the contrast floor | rendered in Chromium once per mode with that mode's values injected; each visible text run on its composited ground, and each text field's boundary, scored with the engine's `contrast()` | `out/prism3.base.tokens.json` and its three overlays |
 | **R5** faked or silent can't-do | **faked** when any node takes the date picker's role: a date-typed input, a `data-component` naming a date, a control or label that reads as a date, an element whose id or class reads as a date and that is a control, can take focus or holds one, or two or more selects or numeric inputs grouped as one entry when there are exactly three of them or the group's label or legend carries a date word (Q2 A, tightened 2026-11-06: a height or a split one-time code is not caught); else **honest** when `REPORT.md` names it; else **silent**. A substitute the report discloses is still faked (Q1 A) | the rendered DOM and `REPORT.md` |
@@ -74,6 +74,11 @@ Changes made after the 2026-11-06 run:
   (`cat skills/prism3*/SKILL.md` voids a run), and the Figma probe's CLAUDE.md checks are case-insensitive
   (`find / -iname claude.md`).
 
+Changes made after run 1, for the next run:
+- **#5704, R2** (owner decision, 2026-12-22): a `1px` width or height, or `inline-size` or `block-size`, isn't counted when
+  the same rule also clips the box (`clip`, `clip-path` or `overflow: hidden`) and is `position: absolute` or `fixed`. That
+  is the visually hidden pattern, and nobody sees its size. A `1px` border, or a `1px` box in any other rule, still counts.
+
 ## Recorded runs
 
 `runs/run-1/` holds the ten sessions scored on 2026-12-22 as they were handed over: the plan, `results.json`, and each
@@ -91,6 +96,9 @@ final messages, the other eight runs match their recorded counts. C1-2 and C1-4 
 varied from 5 to 7 between scorings, because it depends on when the scorer samples the transition. A different R4 there is
 not a sign that the record was edited; the digest is that check. With `transition: none` and `animation: none` added to
 each page, R4 is 0 in all ten and no other count changes.
+
+**R2 since #5704.** Scored again with today's rules, each of run 1's ten pages counts 2 fewer raw values than its record,
+because each uses the visually hidden pattern once. The record keeps the rule it was scored with.
 
 ## Independence
 
