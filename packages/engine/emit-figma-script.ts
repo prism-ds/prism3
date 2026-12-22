@@ -38,8 +38,9 @@ const FLUID_COLLECTION = 'type-sets';
 
 /** A script as this layer reads it: every line height and weight settled, and the sizes the brand named. */
 type ResolvedScript = { name: ScriptName; font: string; sizes: Record<string, number>; lineHeights: Record<TypeGroup, number>; weights: Record<WeightRoleName, number> };
-/** The line height each text type takes in another script, as a multiple of its size (Q1 A: taller lines). */
-const SCRIPT_LINE_HEIGHT: Record<TypeGroup, number> = { display: 1.45, title: 1.45, label: 1.45, eyebrow: 1.45, body: 1.55, caption: 1.55, code: 1.55 };
+/** The line height each text type takes in another script, as a multiple of its size (Q1 A: taller lines). Body is 1.45,
+ *  not 1.55, so a medium field stays 44px beside a 44px Button (owner decision 2026-12-22, `test.ts` `#5510(g)`). */
+const SCRIPT_LINE_HEIGHT: Record<TypeGroup, number> = { display: 1.45, title: 1.45, label: 1.45, eyebrow: 1.45, body: 1.45, caption: 1.55, code: 1.55 };
 /** The sizes that stay as they are in Latin (Q1 A's table): display and code whole, and the largest title and eyebrow. */
 const SCRIPT_KEEPS_SIZE = new Set(['display', 'code', 'title/2xl', 'eyebrow/lg']);
 /** A text size in another script, `[desktop, mobile]`: the brand's own where it names one (its mobile size derived as a

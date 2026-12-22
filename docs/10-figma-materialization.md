@@ -104,8 +104,11 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
 #### Decided (2026-12-21, #5510): a brand's Arabic type is a mode, one size step up with taller lines
 
 - **The scale (Q1 A):** titles and smaller text go up one step on the size ladder. Display, code, the largest title and
-  the largest eyebrow keep their size. Line height is 1.45 for display, title, label and eyebrow, and 1.55 for body,
-  caption and code. Letter spacing is 0. An italic style shows upright Arabic.
+  the largest eyebrow keep their size. Line height is 1.55 for caption and code, and 1.45 for the rest. Letter spacing
+  is 0. An italic style shows upright Arabic.
+- **Body is 1.45, not the 1.55 first approved** (owner, 2026-12-22): 20, 23, 26 and 29px for x-small to large. A medium
+  field then stays 44px beside a 44px Button. The cost: 1.45 only just clears bold text, and lines can touch with full
+  vowel marks. A brand with long Arabic text can set `lineHeights.body` itself, and its medium fields then grow.
 - **The setting names (Q3 A):** `scripts` for type, and `rtlComponents` for the right-to-left components, not built yet.
 - **Every brand in a file uses the file's own Arabic font.** Adding a brand that sets another names it as not kept.
 - **The token files and CSS don't carry the Arabic values yet.** That is a later PR of the same plan.

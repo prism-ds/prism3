@@ -128,10 +128,10 @@ const main = async () => {
     }
     ok(!moved.length, `#5510 A ${route}: Latin text keeps its font, size, line and spacing in both viewports and both brands (${moved.length} moved, ${moved[0] ?? ''})`);
 
-    // The approved table on #5510, line heights as the whole pixels the live test asked for.
+    // The approved table on #5510, body lines as the owner set them on 2026-12-22, in the whole pixels the live test asked for.
     const TABLE: [string, string, number, number][] = [
       ['display/3xl/max', 'desktop', 160, 232], ['display/3xl/max', 'mobile', 48, 70], ['title/2xl/max', 'desktop', 40, 58], ['title/xl/max', 'desktop', 36, 52], ['title/xl/max', 'mobile', 32, 46],
-      ['title/md/max', 'desktop', 28, 41], ['title/sm/max', 'mobile', 24, 35], ['body/md/default', 'desktop', 18, 28], ['body/xs/strong', 'mobile', 14, 22], ['label/md/emphasis', 'desktop', 16, 23],
+      ['title/md/max', 'desktop', 28, 41], ['title/sm/max', 'mobile', 24, 35], ['body/lg/default', 'desktop', 20, 29], ['body/md/default', 'desktop', 18, 26], ['body/sm/default', 'desktop', 16, 23], ['body/xs/strong', 'mobile', 14, 20], ['label/md/emphasis', 'desktop', 16, 23],
       ['caption/md/default', 'desktop', 12, 19], ['eyebrow/lg/emphasis', 'mobile', 18, 26],
     ];
     const wrong = TABLE.flatMap(([n, view, size, line]) => { const d = drawn(f, n, { 'type-sets': view, script: 'arabic' }); return d.size === size && d.line === line && d.spacing === 0 ? [] : [`${n} ${view}: ${J(d)}`]; });

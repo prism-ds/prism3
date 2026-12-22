@@ -35796,12 +35796,12 @@ arm: {
   const slipped = REFUSED.flatMap(([what, scripts, says]) => { try { files(withScripts(scripts)); return [`${what}: built`]; } catch (e) { return (e as Error).message.includes(says) ? [] : [`${what}: ${(e as Error).message}`]; } });
   ok(!slipped.length, `#5510(b) each wrong scripts setting is refused by name (${JSON.stringify(slipped)})`);
   // (c) A BRAND'S OWN SIZE, LINE HEIGHT AND WEIGHT replace the engine's, and a heading's mobile size follows as in Latin.
-  const own = files(withScripts({ arabic: { font: 'Noto Sans Arabic', sizes: { body: { md: 20 }, title: { xl: 48 } }, lineHeights: { body: 1.45 }, weights: { strong: 700 } } }));
+  const own = files(withScripts({ arabic: { font: 'Noto Sans Arabic', sizes: { body: { md: 20 }, title: { xl: 48 } }, lineHeights: { body: 1.6 }, weights: { strong: 700 } } }));
   const rowIn = (file: string, tail: string): any => JSON.parse(own.get(file)!).variables.find((v: any) => v.name === `pds3/${tail}`);
   const ar = (tail: string): any => rowIn('script.arabic.json', `script/font/${tail}`);
   const got = [ar('size/body/md').alias.name, ar('line-height/body/md').value, ar('line-height/body/lg').value, ar('style/body/strong').value, ar('style/label/emphasis').value,
     rowIn('type-sets.desktop.json', 'script-fluid/arabic/size/title/xl').value, rowIn('type-sets.mobile.json', 'script-fluid/arabic/size/title/xl').value];
-  ok(JSON.stringify(got) === JSON.stringify(['pds3/core/font/size/20', 29, 29, 'Bold', 'Medium', 48, 40]), `#5510(c) a brand's own Arabic size, line height and weight replace the engine's (${JSON.stringify(got)})`);
+  ok(JSON.stringify(got) === JSON.stringify(['pds3/core/font/size/20', 32, 32, 'Bold', 'Medium', 48, 40]), `#5510(c) a brand's own Arabic size, line height and weight replace the engine's (${JSON.stringify(got)})`);
   // (d) THE FONT IS A TYPEFACE TOKEN, one spelling with any other place that names it, whatever modes the brand has.
   const spelled = brandTheme(withScripts({ arabic: { font: 'noto sans arabic' } }, { typefaceLibrary: ['Noto Sans Arabic'] }));
   const faces = (buildTree(spelled).tree as any).pds3.core.font.typeface;
@@ -35812,6 +35812,38 @@ arm: {
   const harbor = readExampleBrand('./examples/harbor.design.md');
   const added = addBrandAsModes(withScripts({ arabic: { font: 'Noto Sans Arabic' } }), { ...harbor, typography: { ...harbor.typography, scripts: { arabic: { font: 'Cairo' } } } } as BrandInput);
   ok(added.dropped.some((d) => d.field === 'typography.scripts') && added.input.typography?.scripts?.arabic?.font === 'Noto Sans Arabic', `#5510(e) an added brand's own Arabic font is named as not kept (${JSON.stringify(added.dropped.filter((d) => /scripts/.test(d.field)))})`);
+  // (g) A MEDIUM FIELD STAYS 44px WITH ARABIC ON (owner, 2026-12-22), the height of the medium Button beside it. What each
+  // medium member needs for one line is worked out from its PLAN (padding, border, icons) and the line height its text
+  // style reads in `arabic`. The 44, the pixel values and the list of fields are typed here. The second half sets
+  // `lineHeights.body` to 1.55, where the same sum must come to 46, so an unread line height can't pass.
+  // Mutation: body back to 1.55 in `SCRIPT_LINE_HEIGHT` → `#5510(g) medium field height`, naming each field.
+  {
+    const FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'counter', 'search-field', 'card-number-field'];
+    const PX: Record<string, number> = { 'space/0': 0, 'space/100': 8, 'border-width/hairline': 1, 'focus/ring/width': 2, 'icon/size/xs': 16, 'icon/size/sm': 20 };
+    type Node = AnatomyPlan['root'];
+    const inside = (n: Node): Node[] => n.children.flatMap((c) => [c, ...inside(c)]);
+    const boxes = componentDefs.filter((d) => d.anatomy).flatMap((d) => figmaAnatomySet(d).filter((p) => p.size === 'medium').flatMap((p) => [p.root, ...inside(p.root)]
+      .filter((n) => n.bound.strokeWeight && inside(n).some((c) => c.type === 'TEXT' && c.textStyle?.startsWith('body/')))
+      .map((box) => ({ id: d.id, at: planComponentName(p), box }))));
+    const needs = (brand: string, lineHeights?: Record<string, number>): { id: string; at: string; px: number }[] => {
+      const b = readExampleBrand(`./examples/${brand}.design.md`);
+      const out = new Map(figmaArtifacts(brandTheme({ ...b, typography: { ...b.typography, scripts: { arabic: { font: 'Noto Sans Arabic', ...(lineHeights ? { lineHeights } : {}) } } } } as BrandInput)).artifacts.map((a) => [a.path, a.content] as const));
+      const rows = new Map<string, number>(JSON.parse(out.get('script.arabic.json')!).variables.map((v: any) => [v.name, v.value]));
+      const line = new Map<string, number>(JSON.parse(out.get('text-styles.json')!).styles.map((s: any) => [s.name, rows.get(s.properties.lineHeight.variable)]));
+      return boxes.map(({ id, at, box }) => {
+        const pad = (k: 'paddingTop' | 'paddingBottom'): number => box.paddingPx?.[k] ?? PX[box.bound[k]!]!;
+        const tall = inside(box).flatMap((c) => (c.type === 'TEXT' ? [line.get(c.textStyle!)!] : c.bound.height ? [PX[c.bound.height]!] : []));
+        const px = [box, ...inside(box)].some((c) => c.layoutMode === 'VERTICAL') ? NaN : pad('paddingTop') + pad('paddingBottom') + (box.strokeInLayout ? 2 * PX[box.bound.strokeWeight!]! : 0) + Math.max(...tall);
+        return { id, at: `${brand} ${at}`, px };
+      });
+    };
+    const found = [...new Set(boxes.map((x) => x.id))].sort();
+    ok(JSON.stringify(found) === JSON.stringify([...FIELDS].sort()), `#5510(g) the fields checked are every bordered box that holds body text at medium (${found.join(', ')})`);
+    const all = ['prism3', 'aurora', 'harbor'].flatMap((b) => needs(b)), over = all.filter((x) => !(x.px <= 44));
+    ok(all.length > 0 && !over.length, `#5510(g) medium field height: with Arabic on, one line fits in 44px in every field and state (${all.length} checked)${over.length ? ` — WRONG (${over.length}) in ${[...new Set(over.map((x) => x.id))].join(', ')}: ${over[0]!.at} needs ${over[0]!.px}px` : ''}`);
+    const taller = needs('prism3', { body: 1.55 }).filter((x) => x.id !== 'counter');
+    ok(taller.length > 0 && taller.every((x) => x.px === 46), `#5510(g) a brand that sets its body line height to 1.55 gets 46px medium fields (${JSON.stringify([...new Set(taller.map((x) => x.px))])})`);
+  }
   // (f) THE CLI PASTE writes the layer: run over an empty file, its font and text passes bind all five fields and miss none.
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...a: string[]) => (f: unknown) => Promise<{ misses: string[]; skipped?: unknown[] }>;
   const tree = files(withScripts({ arabic: { font: 'Noto Sans Arabic' } }));
