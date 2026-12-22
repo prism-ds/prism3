@@ -46,6 +46,8 @@ export type Ticks = {
   readonly setup: boolean; readonly theme: boolean; readonly guides: boolean;
   /** #3137 Q3137.1 A: the Usage panels group's one tick. */
   readonly panels: boolean;
+  /** #4876: the Specs row's tick, listed while a kept spec is to draw or behind (`specRunOf`); on until held. */
+  readonly specs: boolean;
   readonly update: ReadonlySet<string>; readonly handEdits: HandEditChoice;
   /** #3421 (Q39 A): each Kept edits set's own choice, by def; a set not named keeps its edits (`keep`) and is not run.
    *  #5252 (the owner, 2026-12-10): a due set with hand edits keeps its own choice here too, its row's select; a due set
@@ -94,7 +96,7 @@ export const guidesTickedOf = (guides: number | null): boolean => guides !== nul
  *  the queue is the file's (#3129), so a fresh file starts with nothing to add until Add all or Components. */
 export const defaultTicks = (catalog: CatalogOrder, f: ScopeFile, queue: readonly string[] | null = null, live: ScopeLive | null = null, guides: number | null = null): Ticks => {
   const fresh = !f.setUp;
-  return { setup: fresh, theme: fresh || themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };
+  return { setup: fresh, theme: fresh || themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, specs: true, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };
 };
 
 /** Whether the scoped check's reading of a set lets the run update it: not blocked; or (#3421) blocked only by variables

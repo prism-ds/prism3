@@ -20,19 +20,19 @@ A set already in the file has a checked box you can't change, and **In file** co
 
 The sets you tick are kept in the file, not in the panel, so a teammate who opens the Updates drawer sees the same list. A set leaves the list once it is built whole; one that fails or is stopped stays on it. <!-- src: apps/plugin/src/add-queue.ts@"/**\n * THE ADD QUEUE (#3129, owner decisions Q832 A, Q833 A, Q3129.1–13 all A): the sets a person chose on Components to add".."* HOW IT IS CLEARED."#32cbe7e4 -->
 
-Keep **Theme** in the same run: the theme is written before any set, so the new sets can use your variables. <!-- src: apps/studio/src/state/update-file.ts@"theme: 'Theme'," --> The run order is fixed. <!-- src: apps/studio/src/state/update-file.ts@"export const STEP_ORDER"#d0a2a83c -->
+Keep **Theme** in the same run: the theme is written before any set, so the new sets can use your variables. <!-- src: apps/studio/src/state/update-file.ts@"theme: 'Theme'," --> The run order is fixed. <!-- src: apps/studio/src/state/update-file.ts@"export const STEP_ORDER"#19d7907a -->
 On a file that isn't set up yet, the same run sets it up first. See [Set up a file](file-setup.md).
 
 ## What a build does
 
-For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#aeb2b643 -->
+For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#24446c81 -->
 
 - builds any set the chosen one contains first, such as the icon and focus ring inside a button;
 - creates the set's page if the file does not have it, and switches Figma to that page;
 - builds the set, its properties and its prototype interactions;
 - adds the page header and the labels beside the set;
 - lists the set in the file's component manifest, which agents read: each set's properties, their values and defaults, and the id to place it by; <!-- src: apps/plugin/src/component-manifest.ts@"export const manifestSetOf"#b32934b8 -->
-- draws the family's usage panel beside its lead, once usage panels are added in Docs › Usage panels. A new file has none added, so its builds draw no panel. <!-- src: apps/plugin/src/main.ts@"// #846: its usage panel".."// #2909, #4809: only while"#3ffa8ae9 --> <!-- src: apps/plugin/src/doc-settings.ts@"export const DEFAULT_DOC_SETTINGS"#c413eb52 --> A family has one panel, beside its lead set: the Buttons page has one, beside Button, and the other sets on the page have none of their own. An icon, the spinner and a provider logo are single components, with no set and no panel. <!-- src: apps/plugin/src/doc-panel.ts@"/** Whether `defId`'".."export const leadsPanel"#b6f87a5f -->
+- draws the family's usage panel beside its lead, when Docs › Usage panels keeps one for that component. A new file has none added, so its builds draw no panel. <!-- src: apps/plugin/src/main.ts@"// #846: its usage panel".."// #2909, #4809: only while"#3ffa8ae9 --> <!-- src: apps/plugin/src/doc-settings.ts@"export const DEFAULT_DOC_SETTINGS"#c413eb52 --> A family has one panel, beside its lead set: the Buttons page has one, beside Button, and the other sets on the page have none of their own. An icon, the spinner and a provider logo are single components, with no set and no panel. <!-- src: apps/plugin/src/doc-panel.ts@"/** Whether `defId`'".."export const leadsPanel"#b6f87a5f -->
 
 A new set's description in Figma is its one-line summary from the engine, then a "Use when:" line and an "Avoid when:" line from the same definition. <!-- src: packages/engine/figma-description.ts@"export const USE_WHEN_LABEL".."export const AVOID_WHEN_LABEL" -->
 Each icon is its own component, and its description says what the icon is for, then a "Keywords:" line, so searching the assets panel for a word such as "trash" finds the delete icon. <!-- src: packages/engine/icon-slots.ts@"export const KEYWORDS_LABEL" --> <!-- src: packages/engine/icon-slots.ts@"  delete: { brief" -->

@@ -15,7 +15,8 @@
  *     added, with panels drawn (a file whose panels were turned off before #4809), its line says how many stay and that
  *     Update file › Clean up can remove them (Q3137.7 A);
  *   · Cover: one switch, on unless the file says off: the library cover and the file thumbnail (#2977);
- *   · Specs: Draw specs (#2830 Q2830.3 A), the spec panel beside each usage panel for the sets on the current page,
+ *     Its None, All components and Chosen components, and Specs', are one control (`chooser`, #5410);
+ *   · Specs: the same choice (#4876), then Draw specs (#2830), for the chosen components whose set is on the current page,
  *     through the agent's `draw-specs` action, with its result line under it. Under it, Export manifest (#4469, owner
  *     decision A): the file's component manifest, which Build and Update file keep in the file for agents, downloaded.
  *
@@ -29,6 +30,8 @@ import type { ActionState, DocSettingsView } from '../state/host-session';
 import { DOC_TABS, type DocTabId } from './pages';
 import { glyph, h, hook, pendingLabel, setBusy, switchEl } from './dom';
 import { mountStyleGuides, type StyleGuidesLend } from './style-guides';
+import { keeps, withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
+import { usageOf } from '../../../plugin/src/doc-settings';
 
 /** #4864: which Docs add a save is (`doc-settings-save`'s `add`): `new` changes the queue, `again` re-adds what it holds. */
 type AddKind = 'new' | 'again';
@@ -41,7 +44,9 @@ export type DocumentationLend = {
   /** Keep the whole record in the file. #4864: `add` marks a Docs add (the tables' or the panels'), `new` when it changes
    *  the queue and `again` when the queue already holds it, which the plugin confirms with its add notice; a setting
    *  changed is not one. */
-  readonly save: (next: { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: unknown }, add?: AddKind) => void;
+  readonly save: (next: { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice }, add?: AddKind) => void;
+  /** #5410: every component a usage panel or a spec can be drawn for, by the name Components shows. */
+  readonly leads: () => readonly { readonly id: string; readonly name: string }[];
   /** The style-guides page's reads and writes (`shell/style-guides.ts`), without its `settings`, which this adds. */
   readonly styleGuides: StyleGuidesLend;
   /** Specs' Draw specs (Q2830.3 A): its last state, whether another write holds the canvas, why it cannot run now (the
@@ -49,7 +54,8 @@ export type DocumentationLend = {
    *  decision A): `sets`, the names of the family leads whose set is on the current page, what the draw would draw:
    *  empty on a page with none, where Draw specs is off; null until the host has said. `ask` asks the host for them. */
   readonly specs: {
-    readonly read: () => { readonly state: ActionState; readonly busy: boolean; readonly off: string | null; readonly sets: readonly string[] | null };
+    readonly read: () => { readonly state: ActionState; readonly busy: boolean; readonly off: string | null; readonly sets: readonly string[] | null;
+      /** #5416: how many components the page holds, kept or not: `sets` names the kept ones, which are what it draws. */ readonly here: number };
     readonly ask: () => void;
     readonly draw: () => void;
   };
@@ -88,8 +94,19 @@ export const DOCS_COPY = {
   cover: 'Cover',
   coverDesc: 'The brand’s name and Prism3 version, on the Cover page. Update file keeps it current, and makes it the thumbnail unless you set your own.',
   coverOff: 'Off: Update file leaves the Cover page and the file thumbnail alone.',
-  specs: 'Spec drawings',  // #4184 decision 5 A: "Spec drawings" (DRAFT), so "specs" alone is Export's Component specs.
-  specsDesc: 'Measured drawings of each set on this page, beside its usage panel. Drawn only from here.',
+  specs: 'Specs',  // #5417 (owner decision 2026-12-04, item 11). Export's download keeps "Component specs".
+  /** #4876, DRAFT for the owner. */
+  specsDesc: 'Measured drawings of a component, beside its usage panel. Update file draws them for the components you choose, or draw this page’s now.',
+  /** #5410, DRAFT for the owner: the file's choice for usage panels and for specs, its three answers and the line under each. */
+  choice: { none: 'None', all: 'All components', chosen: 'Chosen components' } as Record<OutputChoice['choice'], string>,
+  choiceLine: {
+    none: 'Update file draws none. Any already drawn stay until you remove them in Update file › Clean up.',
+    all: 'Update file draws one for every component in this file, and for each one you build later.',
+    chosen: 'Update file draws one for each component you choose here.',
+  } as Record<OutputChoice['choice'], string>,
+  choiceName: (output: string): string => `Components with ${output.toLowerCase()}`,
+  /** #5416, DRAFT: beside Draw specs, on a page whose components the file keeps no specs for. */
+  specsNotKept: 'The components on this page aren’t among the ones you chose above.',
   specsDraw: 'Draw specs',
   specsBusy: 'Drawing specs',
   /** #4881 (owner decision A). DRAFT, for owner approval. Beside Draw specs: on a page with no lead set, where to go; on
@@ -155,14 +172,14 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
   /** The last record this page saved, while the host has yet to answer every save (#2995, nit 6). Each save is
    *  answered once (`doc-settings`); until the last answer lands, the record is built and painted from this, not the
    *  host's echo of an earlier save, so a second switch flipped before the first is answered keeps the first. */
-  type DocRecord = { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: unknown };
+  type DocRecord = { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice };
   let pending: { record: DocRecord; unanswered: number } | null = null;
   cleanups.push(subscribe('host:docs', () => { if (pending && --pending.unanswered <= 0) pending = null; }));
   /** The record as this page last knew it: its own unanswered save, else what the host last said. */
   const known = (): DocRecord => {
     if (pending) return pending.record;
     const d = lend.read();
-    return { panels: d?.panels ?? false, cover: d?.cover ?? true, styleGuide: d?.styleGuide ?? null };
+    return { panels: d?.panels ?? false, cover: d?.cover ?? true, styleGuide: d?.styleGuide ?? null, ...(d?.specs ? { specs: d.specs } : {}), ...(d?.usage ? { usage: d.usage } : {}) };
   };
 
   /** The whole record, with one field changed. */
@@ -197,6 +214,73 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     return paint;
   };
 
+  /** #5410: the file's choice of components for one output: None, All components, Chosen components, and under Chosen the
+   *  components by name. Drawn once and set in place, so a repaint keeps focus. A pick is saved at once, as Components' boxes. */
+  const chooser = (role: string, output: string, get: () => OutputChoice | null, save: (next: OutputChoice, add?: AddKind) => void): { readonly nodes: HTMLElement[]; readonly paint: () => void } => {
+    const seg = hook(h('div', 'p3-seg p3-choice'), `docs-${role}-choice`);
+    seg.setAttribute('role', 'radiogroup');
+    seg.setAttribute('aria-label', DOCS_COPY.choiceName(output));
+    const line = hook(h('p', 'p3-sub', ''), `docs-${role}-choice-line`);
+    const picks = hook(h('div', 'p3-sg-chips'), `docs-${role}-picks`);
+    picks.setAttribute('role', 'group');
+    picks.setAttribute('aria-label', DOCS_COPY.choice.chosen);
+    const VALUES = ['none', 'all', 'chosen'] as const;
+    const set = (next: OutputChoice): void => {
+      const was = get();
+      save(next, was && lend.leads().some((x) => keeps(next, x.id) && !keeps(was, x.id)) ? 'new' : undefined);
+      paint();
+    };
+    const radios = VALUES.map((v) => {
+      const b = hook(h('button', 'p3-seg-tab', DOCS_COPY.choice[v]), `docs-${role}-choice-${v}`);
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.dataset.label = DOCS_COPY.choice[v];
+      b.onclick = () => { const was = get(); if (was && was.choice !== v) set({ choice: v, list: was.list }); };
+      return b;
+    });
+    seg.addEventListener('keydown', (e) => {
+      const i = radios.indexOf(e.target as HTMLButtonElement);
+      const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+      if (i < 0 || !step) return;
+      e.preventDefault();
+      const to = radios[(i + step + radios.length) % radios.length];
+      to.focus();
+      to.click();
+    });
+    seg.append(...radios);
+    const paint = (): void => {
+      const c = get(), why = lend.off();
+      radios.forEach((b, i) => {
+        const on = c?.choice === VALUES[i];
+        b.setAttribute('aria-checked', String(on));
+        b.tabIndex = on || (!c && i === 0) ? 0 : -1;
+        b.disabled = !c || why !== null;
+        if (why) b.title = why; else b.removeAttribute('title');
+      });
+      line.textContent = c ? DOCS_COPY.choiceLine[c.choice] : '';
+      line.hidden = !c;
+      picks.hidden = c?.choice !== 'chosen';
+      const leads = lend.leads();
+      if (picks.children.length !== leads.length) picks.replaceChildren(...leads.map(({ id, name }) => {
+        const b = hook(h('button', 'p3-btn p3-btn-page p3-check p3-sg-check'), `docs-${role}-pick`);
+        b.type = 'button';
+        b.dataset.id = id;
+        b.setAttribute('role', 'checkbox');
+        const bx = h('span', 'p3-check-box');
+        bx.setAttribute('aria-hidden', 'true');
+        bx.append(glyph('check'));
+        b.append(bx, h('span', undefined, name));
+        b.onclick = () => { const was = get(); if (was) set(withPicked(was, [id], !keeps(was, id), lend.leads().map((x) => x.id))); };
+        return b;
+      }));
+      for (const b of picks.children as unknown as Iterable<HTMLButtonElement>) {
+        b.setAttribute('aria-checked', String(!!c && keeps(c, b.dataset.id!)));
+        b.disabled = why !== null;
+      }
+    };
+    return { nodes: [seg, line, picks], paint };
+  };
+
   const mountTab = (id: DocTabId): void => {
     release();
     if (id === 'guides') {
@@ -213,15 +297,18 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
       add.type = 'button';
       // #4864 (the owner's decisions on #4926): the guard that kept a second add from saving now tells it apart: already
       // added (a press before the answer hides the button), the record is kept as it is and the notice says so.
-      add.onclick = () => { if (!add.disabled) saveWith({ panels: true }, known().panels ? 'again' : 'new'); };
+      add.onclick = () => { if (!add.disabled) saveWith({ panels: true, usage: { choice: 'all', list: known().usage?.list ?? [] } }, known().panels ? 'again' : 'new'); };
+      // #5410: which components they are kept for, None included (#5411).
+      const pick = chooser('panels', DOCS_COPY.panels, () => (lend.read() ? usageOf(known()) : null), (usage, a) => saveWith({ usage, panels: usage.choice !== 'none' }, a));
       const line = hook(h('p', 'p3-sub', ''), 'docs-panels-missing-line');
       const drawnLine = hook(h('p', 'p3-sub', ''), 'docs-panels-drawn');
       const err = hook(h('p', 'p3-sg-error', ''), 'docs-panels-error');
-      card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.panels), h('p', 'p3-sub', DOCS_COPY.panelsDesc), line, drawnLine, add, err);
+      card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.panels), h('p', 'p3-sub', DOCS_COPY.panelsDesc), ...pick.nodes, line, drawnLine, add, err);
       body.append(card);
       let counted = false;
       const paint = (): void => {
         const d = lend.read();
+        pick.paint();
         const added = known().panels;
         add.hidden = added;
         add.textContent = DOCS_COPY.panelsAdd(lend.panels.addable() ?? 0);
@@ -240,7 +327,9 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
         err.hidden = !d?.error;
       };
       paint();
-      tabCleanups.push(subscribe('host:docs', paint), subscribe('host:run', paint), subscribe('host:update', paint));
+      tabCleanups.push(subscribe('host:docs', paint), subscribe('host:run', paint), subscribe('host:update', paint), subscribe('host', paint));
+      // The components by name ride the page's answer.
+      if (!lend.leads().length) lend.specs.ask();
       return;
     }
     if (id === 'cover') {
@@ -260,7 +349,8 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     draw.setAttribute('aria-describedby', where.id);
     const result = hook(h('p', 'p3-upd-summary', ''), 'docs-specs-result');
     result.setAttribute('aria-live', 'polite');
-    card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.specs), h('p', 'p3-sub', DOCS_COPY.specsDesc), draw, where, result);
+    const pick = chooser('specs', DOCS_COPY.specs, () => (lend.read() ? known().specs ?? null : null), (specs, a) => saveWith({ specs }, a));
+    card.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.specs), h('p', 'p3-sub', DOCS_COPY.specsDesc), ...pick.nodes, draw, where, result);
     // #4469: Export manifest, a read of the file, so never held by another write.
     const mCard = hook(h('section', 'p3-docs-card'), 'docs-manifest');
     const mGo = hook(h('button', 'p3-btn p3-btn-page'), 'docs-manifest-export');
@@ -272,12 +362,13 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     mCard.append(h('h2', 'p3-docs-cardtitle', DOCS_COPY.manifest), h('p', 'p3-sub', DOCS_COPY.manifestDesc), mGo, mLine);
     body.append(card, mCard);
     const paint = (): void => {
-      const { state, busy, off, sets } = lend.specs.read();
+      pick.paint();
+      const { state, busy, off, sets, here } = lend.specs.read();
       const pending = state === 'pending';
       setBusy(draw, pending);
       // #4881: on a page with no lead set the draw could only fail, so it is off, and the line says where to go.
       const nothing = sets !== null && sets.length === 0;
-      where.textContent = sets === null ? '' : nothing ? DOCS_COPY.specsNoPage : DOCS_COPY.specsWill(sets);
+      where.textContent = sets === null ? '' : nothing ? (here ? DOCS_COPY.specsNotKept : DOCS_COPY.specsNoPage) : DOCS_COPY.specsWill(sets);
       where.hidden = sets === null;
       // Another write out, no brand, or nothing on this page: unavailable, and named so; drawing, it says so in its own label.
       if (!pending && (busy || off || nothing)) draw.setAttribute('aria-disabled', 'true');
@@ -292,7 +383,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
       mLine.hidden = !mLine.textContent;
     };
     paint();
-    tabCleanups.push(subscribe('host', paint));
+    tabCleanups.push(subscribe('host', paint), subscribe('host:docs', paint), subscribe('host:run', paint));
     // #4881: ask which lead sets this page holds; the host says again on each page change in Figma.
     lend.specs.ask();
   };

@@ -2045,6 +2045,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-docs-card > p { margin: 0; }
 .p3-docs-card > [hidden] { display: none; }
 .p3-docs-card > .p3-btn { justify-self: start; }
+/* #5410: the components' list under Docs' choice, shown under Chosen alone. */
+.p3-docs-card > .p3-sg-chips[hidden] { display: none; }
 /* #3137 Q3137.6 A: with panels on, the count of sets with no usage panel, and the button to Update file under it. */
 .p3-docs-missing { display: grid; gap: var(--p3-space-075); }
 .p3-docs-missing > .p3-btn { justify-self: start; }

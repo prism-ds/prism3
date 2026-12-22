@@ -55,12 +55,17 @@ export type { PanelSet };
  *  census's root answers with the panels alone (`panelRootYielding`), so the sets are looked up one by one, once each. */
 export type SetLookup = { getNodeByIdAsync?(id: string): Promise<{ readonly name?: string; readonly type?: string; readonly removed?: boolean } | null> };
 
-export const panelsCleanCount = async (api: Pick<PanelApi, 'root'> & SetLookup): Promise<PanelsCleanCount> => {
-  const live = livePanels(api.root);
+/** #5411: a kind of panel drawn beside its set, as Clean up reads it: its live ones, and whether one still holds what was
+ *  drawn. The usage panels' by default, the specs' from `spec-panel.ts`. */
+export type PanelKind = { readonly live: (root: CensusRoot) => { node: PNode; tag: { def: string; set: string } }[]; readonly unedited: (api: Pick<PanelApi, 'root'>, n: PNode) => Promise<boolean> };
+const USAGE: PanelKind = { live: livePanels, unedited: panelUnedited };
+
+export const panelsCleanCount = async (api: Pick<PanelApi, 'root'> & SetLookup, kind: PanelKind = USAGE): Promise<PanelsCleanCount> => {
+  const live = kind.live(api.root);
   const by = new Map<string, PanelSet>();
   let removable = 0;
   for (const { node, tag } of live) {
-    if (!(await panelUnedited(api, node))) continue;
+    if (!(await kind.unedited(api, node))) continue;
     removable++;
     let s = by.get(tag.set);
     if (!s) {
@@ -76,12 +81,12 @@ export const panelsCleanCount = async (api: Pick<PanelApi, 'root'> & SetLookup):
 /** Remove the live panels that still hold what was drawn, re-read now. A panel edited by hand is never removed. Answers
  *  how many were removed, how many edited ones stayed, and the misses (a node the host refused to remove). #5198 slice
  *  4: a panel whose set is in `hold` (a Usage panels row Clean up held) stays too, counted in `held`, not `kept`. */
-export const removeUneditedPanels = async (api: Pick<PanelApi, 'root'>, hold: ReadonlySet<string> = new Set()): Promise<{ removed: number; kept: number; held: number; misses: string[] }> => {
+export const removeUneditedPanels = async (api: Pick<PanelApi, 'root'>, hold: ReadonlySet<string> = new Set(), kind: PanelKind = USAGE): Promise<{ removed: number; kept: number; held: number; misses: string[] }> => {
   let removed = 0, kept = 0, held = 0;
   const misses: string[] = [];
-  for (const { node, tag } of livePanels(api.root)) {
+  for (const { node, tag } of kind.live(api.root)) {
     if (hold.has(tag.set)) { held++; continue; }
-    if (!(await panelUnedited(api, node))) { kept++; continue; }
+    if (!(await kind.unedited(api, node))) { kept++; continue; }
     try { node.remove?.(); removed++; } catch (e) { misses.push(`${tag.def}: ${(e as Error)?.message ?? String(e)}`); }
   }
   return { removed, kept, held, misses };
