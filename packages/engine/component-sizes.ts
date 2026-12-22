@@ -87,6 +87,10 @@ export const SIZE_DERIVED: Record<string, 'all' | 'nests' | readonly string[]> =
 const sizesOf = (def: ComponentDef): string[] => ((def.variants as Record<string, readonly unknown[] | undefined>).size ?? []).map(String);
 const label = (def: ComponentDef): string => def.name;
 
+/** A row by the table's own key, so an inherited one (`constructor`) finds nothing. Not `Object.hasOwn`: the plugin's
+ *  lib is ES2020. */
+const own = <T,>(table: Record<string, T>, id: string): T | undefined => (Object.prototype.hasOwnProperty.call(table, id) ? table[id] : undefined);
+
 /** Every refusal for the field, by name; empty when it is valid. Pure over the tables above (no defs needed), so
  *  the brand build refuses a bad list before any component is touched. */
 export const componentSizesErrors = (input: unknown): string[] => {
@@ -95,14 +99,16 @@ export const componentSizesErrors = (input: unknown): string[] => {
   const e: string[] = [];
   for (const [id, list] of Object.entries(input as Record<string, unknown>)) {
     const at = `componentSizes.${id}`;
-    const choice = SIZE_CHOICES[id];
+    const choice = own(SIZE_CHOICES, id);
     if (!choice) {
-      if (SIZE_PARTS[id]) e.push(`${at}: '${id}' is part of '${SIZE_PARTS[id]}' and keeps its sizes; set '${SIZE_PARTS[id]}' instead`);
-      else if (SIZE_DERIVED[id]) e.push(`${at}: '${id}' has no size choice; its sizes follow the components that use it`);
+      const parent = own(SIZE_PARTS, id);
+      if (parent) e.push(`${at}: '${id}' is part of '${parent}' and keeps its sizes; set '${parent}' instead`);
+      else if (own(SIZE_DERIVED, id)) e.push(`${at}: '${id}' has no size choice; its sizes follow the components that use it`);
       else e.push(`${at}: '${id}' is not a component with a size choice`);
       continue;
     }
-    if (!Array.isArray(list) || list.length === 0) { e.push(`${at}: must list at least one size`); continue; }
+    if (!Array.isArray(list)) { e.push(`${at}: must be a list of sizes, such as [medium]`); continue; }
+    if (list.length === 0) { e.push(`${at}: must list at least one size`); continue; }
     const seen = new Set<string>();
     for (const s of list) {
       if (typeof s !== 'string' || !choice.sizes.includes(s)) { e.push(`${at}: ${JSON.stringify(s)} is not a size of '${id}' (${choice.sizes.join(', ')})`); continue; }
