@@ -5182,6 +5182,24 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
   ok(errors.length === 0, `edits: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   await ctx.close();
 }
+// #4472: an added brand's status color takes no extra pin (the engine refuses one), so no Add a color is drawn under it.
+// Its grays and an ordinary color keep theirs. The colors and which take a pin are typed here. Mutation: the `takesPins`
+// guard dropped in `color-palettes.ts`.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  const WANT = { 'two-neutral': 'yes', 'two-success': 'no', 'two-warning': 'no', 'two-danger': 'no', 'two-info': 'no', plain: 'yes' };
+  await page.evaluate((names) => window.__prism3TestEdit('brandColors', [...JSON.parse(localStorage.getItem('prism3:brandInput') ?? '{}').input?.brandColors ?? [],
+    ...names.map((name) => ({ name, oklch: { l: 0.5, c: 0.02, h: 60 }, ...(name === 'plain' ? {} : { ramp: name.slice(4) }) }))]), Object.keys(WANT));
+  await hooks.need(page, '[data-p3="brand-color-row"]');
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="brand-color-color"][aria-label="plain color"]'), null, { timeout: 5000 }).catch(() => {});
+  const drawn = await page.evaluate((names) => Object.fromEntries(names.map((name) => {
+    const r = document.querySelector(`[data-p3="brand-color-color"][aria-label="${name} color"]`)?.closest('[data-p3="brand-color-row"]');
+    return [name, !r ? 'no row' : r.nextElementSibling?.querySelector('[data-p3="pin-add"]') ? 'yes' : 'no'];
+  })), Object.keys(WANT));
+  ok(JSON.stringify(drawn) === JSON.stringify(WANT), `#4472 Add a color is under an added brand's grays and not its status colors (${JSON.stringify(drawn)})`);
+  ok(errors.length === 0, `#4472 added brand colors: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  await ctx.close();
+}
 } // 13
 
 // =============================================================================================
@@ -10330,6 +10348,7 @@ for (const host of ['web', 'figma']) {
       for (const [k, v, back, why, what] of [
         ['min', '1280', '375', 'The minimum viewport (1280px) must be smaller than the maximum viewport (1280px).', 'min equal to max'],
         ['max', '320', '1280', 'The minimum viewport (375px) must be smaller than the maximum viewport (320px).', 'max below min'],
+        ['min', '0', '375', 'The minimum viewport (0px) must be above 0px.', '#4538 a min of 0'],
       ]) {
         await hooks.fill(vp(k), v);
         await vp(k).evaluate((e) => e.blur());
@@ -14868,6 +14887,17 @@ for (const { w, h } of WIDTHS) {
             `${where}: #4472 a stored brand whose custom mode clashes with generated high contrast loads, and the strip names the rename (${JSON.stringify(mc)})`);
           await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
           await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
+          // #4538 (owner decision 2026-12-22): a file saved with a minimum viewport of 0 opens at 1, and the strip says so.
+          await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'legacy-viewport', overrides: undefined, typography: { responsive: { minViewport: 0 } } });
+          await page.waitForFunction(() => /minimum viewport/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          const lv = await page.evaluate(() => {
+            const e = document.querySelector('[data-p3="error-bar"]');
+            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
+          });
+          ok(lv.shown && lv.line === "This file's saved brand was updated to load in this version: The minimum viewport moved from 0px to 1px, because it must be above 0px. Update file saves the change to the file." && lv.brand.includes('legacy-viewport'),
+            `${where}: #4538 a file's brand with a minimum viewport of 0 opens, and the strip says it is now 1 (${JSON.stringify(lv)})`);
+          await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
+          await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
         }
         // #5068: the web's saved brand (`prism3:brandInput`), stored before #5069 with only title ticked, loads on reload with
         // body and caption back, the strip says so once, and the migrated brand is saved back, so the next reload loads it
@@ -14897,6 +14927,26 @@ for (const { w, h } of WIDTHS) {
           await hooks.need(page, '[data-p3="frame"]');
           const w2 = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return { shown: !!e && !e.hidden, line: e?.textContent ?? '', blob: localStorage.getItem('prism3:brandInput') }; });
           ok(!w2.shown && w2.blob === saved, `${where}: #5068 the next reload shows no note and leaves the saved brand byte-identical (shown ${w2.shown}, bytes kept ${w2.blob === saved}, "${w2.line.slice(0, 60)}")`);
+          // #4538 (owner decision 2026-12-22): the same for a minimum viewport of 0, which Studio's own field saved: it opens at
+          // 1, the strip says so once, and the 1 is saved back.
+          const VP_NOTE = 'The saved brand was updated to load in this version: The minimum viewport moved from 0px to 1px, because it must be above 0px.';
+          await page.evaluate(() => {
+            const o = JSON.parse(localStorage.getItem('prism3:brandInput'));
+            o.input.typography = { ...(o.input.typography ?? {}), responsive: { ...(o.input.typography?.responsive ?? {}), minViewport: 0 } };
+            localStorage.setItem('prism3:brandInput', JSON.stringify(o));
+          });
+          const vpRead = async () => {
+            await page.reload({ waitUntil: 'networkidle' });
+            await hooks.need(page, '[data-p3="frame"]');
+            return page.evaluate(() => {
+              const e = document.querySelector('[data-p3="error-bar"]');
+              return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-p3="refused-brand"]'),
+                min: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.typography?.responsive?.minViewport ?? null };
+            });
+          };
+          const vp1 = await vpRead(), vp2 = await vpRead();
+          ok(vp1.shown && vp1.line === VP_NOTE && !vp1.refused && vp1.min === 1, `${where}: #4538 a saved web brand with a minimum viewport of 0 opens, the strip says it is now 1, and 1 is saved (${JSON.stringify(vp1)})`);
+          ok(!vp2.shown && !vp2.refused && vp2.min === 1, `${where}: #4538 the next reload shows no viewport note (${JSON.stringify(vp2)})`);
           // #4472, Q-HC2 A: the same on the web, for a custom mode on a name Brand B's generated high contrast takes. Saved back at once.
           await page.evaluate((v) => {
             const o = JSON.parse(v);
@@ -14910,6 +14960,22 @@ for (const { w, h } of WIDTHS) {
             modes: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.customModes?.map((c) => c.name) ?? null }));
           ok(wm.line === "The saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode."
             && !wm.refused && JSON.stringify(wm.modes) === '["brand-b-light","brand-b-hc-light-2"]', `${where}: #4472 a saved web brand whose custom mode clashes loads renamed, says so and is saved back (${JSON.stringify(wm)})`);
+          // #4538 with #4472: a saved brand that needs both opens with both, one strip names each, and the next reload is silent.
+          await page.evaluate((v) => {
+            const o = JSON.parse(v);
+            o.input = { ...o.input, modes: ['light', 'hc-light'], customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }],
+              typography: { ...(o.input.typography ?? {}), responsive: { minViewport: 0 } } };
+            for (const k of ['overrides', 'modeLevers', 'modeAnchors', 'modePalettes', 'surfaces', 'outlineHoverFill']) delete o.input[k];
+            localStorage.setItem('prism3:brandInput', JSON.stringify(o));
+          }, blob0);
+          const bothRead = async () => {
+            const r = await vpRead();
+            return { ...r, blob: await page.evaluate(() => localStorage.getItem('prism3:brandInput')) };
+          };
+          const bo1 = await bothRead(), bo2 = await bothRead();
+          ok(bo1.line === "The saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode. The minimum viewport moved from 0px to 1px, because it must be above 0px."
+            && !bo1.refused && bo1.min === 1 && JSON.parse(bo1.blob).input.customModes[1].name === 'brand-b-hc-light-2', `${where}: #4538+#4472 a saved web brand that needs both changes opens with both, says so and is saved back (${JSON.stringify({ ...bo1, blob: undefined })})`);
+          ok(!bo2.shown && !bo2.refused && bo2.blob === bo1.blob, `${where}: #4538+#4472 the next reload shows no note and leaves the saved brand byte-identical (shown ${bo2.shown})`);
           // A compliant brand, stored in a form the serializer would not write (two-space indented), so any write at boot
           // changes its bytes (review of #5087: the Studio's own bytes read back the same whether rewritten or not).
           const spaced = JSON.stringify(JSON.parse(blob0), null, 2);
@@ -29568,23 +29634,26 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     check(mr, `${where} / running`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-stop"]'] });
     ok(b0.liveRole === 'status' && b0.live === 'Button, 1 of 3', `${where}: the polite line names the row as it starts, "Button, 1 of 3" (${JSON.stringify([b0.liveRole, b0.live])})`);
     step = 'Tag starts while the drawer is collapsed';
-    // Owner call 10: the polite line speaks only while the drawer is open; collapsed, Activity and the button carry the run.
+    // Owner call 10: the polite line speaks only while the drawer is open; collapsed, the rail carries the run (#5823).
     await page.locator('[data-p3="update-tab-queue"]').focus();
     await page.keyboard.press('Escape');
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
     await settle(page);
     const q0 = await runRead(page);
+    const railSays = await page.evaluate(() => document.querySelector('[data-p3="update-rail-live"]')?.textContent ?? null);
+    // #5823: closed, the drawer leaves the rail, whose own polite line names Tag; the drawer, opened again, does not repeat it.
+    ok(railSays === 'Tag, 2 of 3', `${where}: #5823: collapsed, the rail's polite line names Tag as it starts, "Tag, 2 of 3" (${JSON.stringify(railSays)})`);
     // MUTATION: the polite line kept beside the closed drawer and written as a row starts → this arm, by name.
     ok(!q0.open && (q0.live === null || q0.live === '') && q0.btnBusy === 'Updating· 1 of 3',
-      `${where}: collapsed, the polite line says nothing as Tag starts, while the button reads "Updating · 1 of 3" (${JSON.stringify([q0.open, q0.live, q0.btnBusy])})`);
+      `${where}: collapsed, the drawer's polite line says nothing as Tag starts, while the button reads "Updating · 1 of 3" (${JSON.stringify([q0.open, q0.live, q0.btnBusy])})`);
     step = 'Tag runs';
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     const t0 = await runRead(page);
     ok(JSON.stringify(t0.rows) === JSON.stringify([['badge', 'waiting', 'Badge', 'Waiting'], ['button', 'done', 'Button', 'Done'], ['tag', 'running', 'Tag', 'Updating']])
       && JSON.stringify(t0.marks.find((m) => m[0] === 'button')) === '["button","ok","check"]'
-      && new RegExp(`^1 of 3 done · ${CLOCK}$`).test(t0.head ?? '') && JSON.stringify(t0.headBar) === '[1,3]' && t0.live === 'Tag, 2 of 3',
-      `${where}: Tag runs: Button "Done" with the check before it, the head "1 of 3 done", the polite line "Tag, 2 of 3" (${JSON.stringify([t0.rows, t0.marks, t0.head, t0.headBar, t0.live])})`);
+      && new RegExp(`^1 of 3 done · ${CLOCK}$`).test(t0.head ?? '') && JSON.stringify(t0.headBar) === '[1,3]' && t0.live === '',
+      `${where}: Tag runs: Button "Done" with the check before it, the head "1 of 3 done"; the polite line does not say Tag again, since the rail said it (#5823) (${JSON.stringify([t0.rows, t0.marks, t0.head, t0.headBar, t0.live])})`);
     // MUTATION: `runBadge` never written → this arm, by name.
     ok(t0.busy === 'true' && t0.btnBusy === 'Updating· 1 of 3' && t0.runCount === '· 1 of 3' && t0.btnName === 'Updates, updating, 1 of 3 done',
       `${where}: the top bar's button is the run's status: "Updating · 1 of 3", named "Updates, updating, 1 of 3 done" (${JSON.stringify([t0.busy, t0.btnBusy, t0.runCount, t0.btnName])})`);
@@ -30370,13 +30439,17 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const noCollapse = await page.evaluate(() => [...(document.querySelector('[data-p3="update-drawer"]')?.querySelectorAll('button') ?? [])].filter((x) => /Collapse/.test(x.textContent ?? '') || x.dataset.p3 === 'update-collapse-run').length);
     ok(r0.drawer && !r0.rail && JSON.stringify(r0.foot) === JSON.stringify([['update-stop', 'Stop after Button']]) && noCollapse === 0,
       `${where}: while the run goes the foot holds Stop alone, and the drawer has no Collapse (#5198 slice 1) (${JSON.stringify([r0.drawer, r0.rail, r0.foot, noCollapse])})`);
-    step = 'Escape still hides';
+    step = 'Escape leaves the rail';
     await page.locator('[data-p3="update-tab-queue"]').focus();
     await page.keyboard.press('Escape');
     await settle(page);
     const h0 = await railRead(page);
-    ok(!h0.drawer && !h0.rail && h0.focus === 'update-file' && h0.frameRight === h0.vw,
-      `${where}: Escape during a run closes the drawer outright, as approved: no rail, focus on the Updates button, the page at full width (${JSON.stringify([h0.drawer, h0.rail, h0.focus, h0.frameRight, h0.vw])})`);
+    // #5823 (owner decision, 2026-12-22, replacing S3's and #5198 slice 1's outright close): a close leaves the rail.
+    // MUTATION: a close takes the rail (`railed = false` back in `close`) → this arm, by name.
+    ok(!h0.drawer && h0.rail && h0.focus === 'update-file' && h0.frameRight === h0.vw - 60,
+      `${where}: #5823: Escape during a run closes the drawer and leaves the rail, focus on the Updates button, the page giving up only the rail's 60 (${JSON.stringify([h0.drawer, h0.rail, h0.focus, h0.frameRight, h0.vw])})`);
+    // MUTATION: `railSaid = said` dropped from `close` → this arm, by name.
+    ok(JSON.stringify(h0.railLive) === '["status",""]', `${where}: #5823: the rail a close leaves does not say again the row the drawer said (${JSON.stringify(h0.railLive)})`);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     step = 'the head minimizes the run';
@@ -31515,6 +31588,148 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 4992-S5
+// #5823 (owner decision, 2026-12-22): THE RAIL SHOWS FOR ANY RUN WHILE THE DRAWER IS CLOSED, an agent's or a person's, and goes
+// with it. Held in the plugin at 1280 in both themes and at 380:
+//   · an agent's update that starts with the drawer closed brings the rail after a wait, never the drawer; focus stays put;
+//   · the rail names the set the update is on, its ring filled by the sets, with a clock and Stop, which asks for that run;
+//   · an agent's Apply theme fills its ring by its stages and offers no Stop; a run that sends no count draws a track alone;
+//   · a run over before the wait never shows it; the run's end takes it; closing the drawer mid-run leaves it at once;
+//   · a person's Draw specs brings it too, untagged in the Queue; a drawer drawn while a run is out shows it.
+// EXPECTED is typed here: the 60 the rail takes, its words, and the messages the host really sends (`agent-progress`).
+if (runs('5823')) {
+console.log(`\n#5823 — the rail for any run, while the drawer is closed\n${'='.repeat(78)}`);
+const R23_WAITED = 1000;
+const r23Shown = (page) => page.waitForFunction(() => !!document.querySelector('[data-p3="update-rail"]'), null, WAIT).then(() => true, () => false);
+const r23Beat = (page, ms) => page.evaluate((t) => new Promise((r) => setTimeout(r, t)), ms);
+const r23Start = (page, id, cmd, more = {}) => postMsg(page, { type: 'agent-started', id, cmd, busy: true, ...more });
+const r23Progress = (page, id, phase, done, total, item) => postMsg(page, { type: 'agent-progress', id, progress: { at: '2026-12-22T00:00:00.000Z', phase, done, total, chunkMs: 0 }, ...(item ? { item } : {}) });
+for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
+  const where = `#5823 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  let step = 'a short run';
+  try {
+    await page.evaluate(() => { window.__r23 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type === 'agent-stop') window.__r23.push(m.id); });
+      window.__r23rail = 0; new MutationObserver(() => { if (document.querySelector('[data-p3="update-rail"]')) window.__r23rail++; }).observe(document.body, { childList: true, subtree: true }); });
+    await r23Start(page, 'q0', 'update-file', { apply: true });
+    await r23Beat(page, 200);
+    await postMsg(page, { type: 'agent-finished', id: 'q0', cmd: 'update-file' });
+    await r23Beat(page, R23_WAITED + 300);
+    // MUTATION: the wait dropped (`RAIL_WAIT_MS` 0) → this arm, by name.
+    ok((await page.evaluate(() => window.__r23rail)) === 0, `${where}: a run over in a fifth of a second never shows the rail, then or later`);
+    step = "an agent's update";
+    await page.locator('[data-p3="brand-menu"], [data-p3="update-file"]').first().focus();
+    const held = await page.evaluate(() => document.activeElement?.getAttribute('data-p3'));
+    await r23Start(page, 'q1', 'update-file', { apply: true });
+    await r23Progress(page, 'q1', 'update', 1, 4, 'button');
+    const a0 = await r23Shown(page);
+    await settle(page);
+    const a1 = await railRead(page);
+    // MUTATION: the rail for Update file's run alone (`jobOf` → `r.run ? 'run' : null`) → this arm, by name.
+    ok(a0 && a1.rail && !a1.drawer && a1.frameRight === a1.vw - 60 && a1.focus === held,
+      `${where}: an agent's update brings the rail by itself, 60 wide, never the drawer, and focus stays on ${held} (${JSON.stringify([a1.rail, a1.drawer, a1.frameRight, a1.vw, a1.focus])})`);
+    // MUTATION: an update's readings dropped as before (`m.phase === 'update'` out of `write-adapter.ts`) → this arm, by name.
+    ok(JSON.stringify(a1.ring) === '["img","1 of 4 done","1/4","25 100"]' && /^Button · \d+:\d\d$/.test(a1.now ?? '') && a1.stop?.[0] === 'Stop the agent’s Update file',
+      `${where}: the rail shows the agent's update as a person's: "1 of 4 done", "Button · m:ss", and Stop (${JSON.stringify([a1.ring, a1.now, a1.stop])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5823-agent-${theme}-${w}.png`) });
+    ok(a1.stopOverGrip === 0, `${where}: Stop clears the window's resize grip (overlap ${a1.stopOverGrip} px²)`);
+    await r23Beat(page, 1200);
+    const a2 = await railRead(page);
+    ok(a2.now !== a1.now && /^Button · /.test(a2.now ?? ''), `${where}: the agent's clock ticks in the rail (${JSON.stringify([a1.now, a2.now])})`);
+    step = 'minimized';
+    await postMsg(page, { type: 'ui-minimized', minimized: true });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="agent-strip"]')?.hidden, null, WAIT).catch(() => {});
+    const mz = await railRead(page);
+    ok(mz.strip !== null && !/Updating/.test(mz.strip), `${where}: minimized, the strip keeps its own status, not the rail's (${JSON.stringify(mz.strip)})`);
+    await postMsg(page, { type: 'ui-minimized', minimized: false });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-strip"]')?.hidden, null, WAIT).catch(() => {});
+    await settle(page);   // the restore moves focus to Minimize a frame later
+    step = 'Stop';
+    await page.locator('[data-p3="update-rail-stop"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const s1 = await railRead(page);
+    const stops = await page.evaluate(() => window.__r23.splice(0));
+    ok(JSON.stringify(stops) === '["q1"]' && JSON.stringify(s1.stop) === '["Stopping after this set",false,"true","stop"]' && s1.focus === 'rail-stop',
+      `${where}: Stop in the rail asks for the agent's run once, then reads "Stopping after this set", unavailable, and keeps focus (${JSON.stringify([stops, s1.stop, s1.focus])})`);
+    step = 'the run ends';
+    await postMsg(page, { type: 'agent-finished', id: 'q1', cmd: 'update-file' });
+    await settle(page);
+    const z1 = await railRead(page);
+    ok(!z1.rail && !z1.drawer && z1.frameRight === z1.vw && z1.focus === 'update-file',
+      `${where}: the run's end takes the rail, the page gets its width back, and focus that was in the rail goes to the Updates button (${JSON.stringify([z1.rail, z1.drawer, z1.frameRight, z1.focus])})`);
+    step = "an agent's Apply theme";
+    await r23Start(page, 'q2', 'apply-theme');
+    await r23Shown(page);
+    await settle(page);
+    const t0 = await railRead(page);
+    ok(JSON.stringify(t0.ring) === '["img","Apply theme","","0 100"]' && /^Apply theme · /.test(t0.now ?? '') && t0.stop === null,
+      `${where}: before a count arrives the ring is a track alone, named "Apply theme"; it has no safe place to stop, so no Stop (${JSON.stringify([t0.ring, t0.now, t0.stop])})`);
+    await r23Progress(page, 'q2', 'apply-theme', 3, 7);
+    await settle(page);
+    const t1 = await railRead(page);
+    ok(t1.ring?.[2] === '3/7', `${where}: an agent's Apply theme fills the ring by its stages, "3/7" (${JSON.stringify(t1.ring)})`);
+    step = 'the drawer, opened and closed mid-run';
+    await hooks.click(page.locator('[data-p3="update-expand"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-agent-row"]', WAIT);
+    await settle(page);
+    const o0 = await railRead(page);
+    const bar = await page.evaluate(() => { const b = document.querySelector('[data-p3="update-agent-bar"]'); return [b?.value, b?.max]; });
+    await page.locator('[data-p3="update-drawer"]').press('Escape');
+    await settle(page);
+    const o1 = await railRead(page);
+    ok(o0.drawer && !o0.rail && JSON.stringify(bar) === '[3,7]' && !o1.drawer && o1.rail && o1.focus === 'update-file',
+      `${where}: the rail opens the drawer on the run's row, 3 of 7; closed mid-run by Escape, the drawer leaves the rail at once (${JSON.stringify([o0.drawer, o0.rail, bar, o1.drawer, o1.rail, o1.focus])})`);
+    await postMsg(page, { type: 'agent-finished', id: 'q2', cmd: 'apply-theme' });
+    step = 'an agent read';
+    await postMsg(page, { type: 'agent-started', id: 'q3', cmd: 'context' });
+    await r23Beat(page, R23_WAITED + 300);
+    ok(!(await railRead(page)).rail, `${where}: an agent's read writes nothing, so it brings no rail`);
+    await postMsg(page, { type: 'agent-finished', id: 'q3', cmd: 'context' });
+    step = "a person's Draw specs";
+    await postMsg(page, { type: 'spec-page', defs: ['button'] });
+    await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
+    if (w === 380) await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'specs');
+    else await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
+    const d0 = await r23Shown(page);
+    await settle(page);
+    const d1 = await railRead(page);
+    // MUTATION: a person's other writes left out (`own: null` in `soloViews`) → this arm, by name.
+    ok(d0 && !d1.drawer && JSON.stringify(d1.ring) === '["img","Specs","","0 100"]' && /^Specs · /.test(d1.now ?? '') && d1.stop === null,
+      `${where}: a person's Draw specs brings the rail, a track alone named "Specs" (${JSON.stringify([d1.drawer, d1.ring, d1.now, d1.stop])})`);
+    await hooks.click(page.locator('[data-p3="update-expand"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-agent-row"]', WAIT);
+    ok((await page.locator('[data-p3="update-agent-tag"]').count()) === 0, `${where}: a person's run is listed under "Running now" with no Agent tag`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The rail takes 60 of the page's width; coming and going by itself, it must not turn the page to the other layout. 640 is a
+// wide window whose page less the rail is under NARROW_MAX (560); 600 is a narrow one, with the rail or without.
+for (const [w, tier] of [[640, 'wide'], [600, 'narrow']]) {
+  const where = `#5823 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+  try {
+    const read = () => page.evaluate(() => { const f = document.querySelector('[data-p3="frame"]'); return [f.dataset.w, Math.round(f.getBoundingClientRect().right)]; });
+    await settle(page);
+    const before = await read();
+    await r23Start(page, 'w1', 'apply-theme');
+    const came = await r23Shown(page);
+    await settle(page);
+    const during = await read();
+    await postMsg(page, { type: 'agent-finished', id: 'w1', cmd: 'apply-theme' });
+    await settle(page);
+    const after = await read();
+    // MUTATION: the tier read from the frame's own width again (`frame.ts`) → this arm at 640, by name.
+    ok(came && JSON.stringify([before, during, after]) === JSON.stringify([[tier, w], [tier, w - 60], [tier, w]]),
+      `${where}: the page keeps its ${tier} layout as the rail comes and goes (${JSON.stringify([came, before, during, after])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5823
 
 // =============================================================================================
 // 5134. The Updates drawer's rows on the page's lines

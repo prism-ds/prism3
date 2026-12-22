@@ -26,7 +26,7 @@
  * MEASURED ON THE SHIM, NOT ON A REAL HOST: `setProperties` on a placed instance after its set changed. The first run on
  * the master file is that probe, as it was for `slot-migration.ts`.
  */
-import type { ComponentRename } from '@prism3/engine'; import { failureDetail } from './host-detail';   // #4253
+import type { ComponentRename } from '@prism3/engine'; import { layerPart } from '@prism3/engine/components'; import { failureDetail } from './host-detail';   // #4253
 
 type SlotTextEntry = Extract<ComponentRename, { kind: 'slot-text' }>;
 type Val = string | boolean;
@@ -68,7 +68,7 @@ const findOwn = (n: TextMigNode, pred: (x: TextMigNode) => boolean): TextMigNode
   }
   return undefined;
 };
-const slotOf = (n: TextMigNode, name: string): TextMigNode | undefined => findOwn(n, (x) => x.type === 'SLOT' && x.name === name);
+const slotOf = (n: TextMigNode, name: string): TextMigNode | undefined => findOwn(n, (x) => x.type === 'SLOT' && layerPart(x) === name);
 
 /** The instances of a set's members in the file, each once. */
 const instancesOf = async (set: TextMigNode, breathe?: () => Promise<void>): Promise<TextMigNode[]> => {

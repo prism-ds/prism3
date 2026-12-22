@@ -718,10 +718,12 @@ Type: color. Bound by 1 component(s).
 
 ### `color.icon.primary`
 
-Type: color. Bound by 9 component(s).
+Type: color. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| _breadcrumb-separator | `icon` | chevronGlyph | type: chevron (1 of 2) |
+|  |  | slashGlyph | type: slash (1 of 2) |
 | card-number-field | `icon` | leadingVisual | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | icon | `icon`, `tone.primary` (not drawn) | glyph | every member (63 of 63) |
 | list-item | `icon`, `indicator` | bullet | type: unordered (4 of 12) |
@@ -738,12 +740,10 @@ Type: color. Bound by 9 component(s).
 
 ### `color.icon.secondary`
 
-Type: color. Bound by 5 component(s).
+Type: color. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| _breadcrumb-separator | `icon` | chevronGlyph | type: chevron (1 of 2) |
-|  |  | slashGlyph | type: slash (1 of 2) |
 | avatar | `icon` | organizationGlyph | shape: square · type: icon (5 of 30) |
 |  |  | personGlyph | shape: circular · type: icon (5 of 30) |
 | field-message | `default.icon` | (not drawn) | — |
@@ -2774,8 +2774,9 @@ Type: dimension. Bound by 22 component(s).
 | icon | `size.2x-small` | (not drawn) | — |
 | link | `size.medium.icon`, `size.small.icon`, `size.x-small.icon` | trailingVisual | size: medium, small, x-small · style: standalone (96 of 256) |
 | list-item | `size.x-small.icon` | icon | size: x-small · type: icon (1 of 12) |
-| nav-item | `orientation.horizontal.arrow-size` | collapsedGlyph | expansion: collapsed · orientation: horizontal (8 of 48) |
+| nav-item | `orientation.horizontal.arrow-size`, `orientation.horizontal.icon-size` | collapsedGlyph | expansion: collapsed · orientation: horizontal (8 of 48) |
 |  |  | expandedGlyph | expansion: expanded · orientation: horizontal (8 of 48) |
+|  |  | leadingVisual | orientation: horizontal (24 of 48) |
 | pagination-item | `size.small.icon` | gapGlyph | labeled: false · selection: unselected · size: small · state: rest · style: border · type: ellipsis (1 of 87) |
 |  |  | nextGlyph | selection: unselected · size: small · style: border · type: next (10 of 87) |
 |  |  | previousGlyph | selection: unselected · size: small · style: border · type: previous (10 of 87) |
@@ -2925,9 +2926,9 @@ Type: dimension. Bound by 34 component(s).
 |  |  | indicatorCell | every member (15 of 15) |
 |  |  | leadingVisual | every member (15 of 15) |
 |  |  | trailCell | every member (15 of 15) |
-| nav-item | `icon-size`, `orientation.vertical.arrow-size` | collapsedGlyph | expansion: collapsed · orientation: vertical (8 of 48) |
+| nav-item | `orientation.vertical.arrow-size`, `orientation.vertical.icon-size` | collapsedGlyph | expansion: collapsed · orientation: vertical (8 of 48) |
 |  |  | expandedGlyph | expansion: expanded · orientation: vertical (8 of 48) |
-|  |  | leadingVisual | every member (48 of 48) |
+|  |  | leadingVisual | orientation: vertical (24 of 48) |
 | pagination-item | `size.medium.icon` | gapGlyph | labeled: false · selection: unselected · size: medium · state: rest · style: border · type: ellipsis (1 of 87) |
 |  |  | nextGlyph | selection: unselected · size: medium · style: border · type: next (10 of 87) |
 |  |  | previousGlyph | selection: unselected · size: medium · style: border · type: previous (10 of 87) |
@@ -4267,7 +4268,7 @@ Every token each component uses. "Declared, not drawn" names tokens the definiti
 
 2 token(s); 2 design-file member(s).
 
-`color.icon.secondary`, `icon.size.2xs`
+`color.icon.primary`, `icon.size.2xs`
 
 ### _slider-thumb
 

@@ -13,13 +13,13 @@
  *   - Call 4 A — the default weight throughout: Link's `default` weight, and the current page in the default body
  *     style.
  *   - Call 5 A — the current page in `color.text.primary`.
- *   - Call 6 A — a `chevron-right` separator at 16px (`icon.size.2xs`) in `color.icon.secondary`, mirrored in
+ *   - Call 6 A — a `chevron-right` separator at 16px (`icon.size.2xs`) in `color.icon.secondary` (`color.icon.primary` since #5519), mirrored in
  *     right-to-left, at the end of every item but the current one. Since Q382 A (below) it is a nested part with a
  *     slash beside the chevron.
  *
  * Owner decision Q382 A (2026-10-16, after QA): the separator is its own part, `_breadcrumb-separator`, in two looks,
  * `type: chevron | slash`, and Breadcrumbs has one `separator` setting for every step, chevron by default, both in the
- * secondary icon color. The item carries the same `separator` axis (Breadcrumbs passes it down, `follow`) and nests the
+ * primary icon color (#5519). The item carries the same `separator` axis (Breadcrumbs passes it down, `follow`) and nests the
  * separator twice, the chevron look at `separator=chevron` and the slash at `separator=slash`: `follow` passes an axis
  * by its own name, and the separator's axis is `type`. The current page has no separator, so no slash member.
  *   - Call 7 A — sizes small and medium (14 / 16px body).
@@ -132,14 +132,14 @@ export const breadcrumbItem: ComponentDef = {
         nests: '_breadcrumb-separator',
         presentWhen: { kind: ['ancestor', 'overflow'], separator: ['chevron'] },
         nesting: { kind: 'nest-fixed', variant: { type: 'chevron' } },
-        note: 'The separator, chevron look: a 16px chevron pointing toward the current page, in the secondary icon color. Absent after the current page.',
+        note: 'The separator, chevron look: a 16px chevron pointing toward the current page, in the primary icon color. Absent after the current page.',
       },
       separatorSlash: {
         kind: 'nest',
         nests: '_breadcrumb-separator',
         presentWhen: { kind: ['ancestor', 'overflow'], separator: ['slash'] },
         nesting: { kind: 'nest-fixed', variant: { type: 'slash' } },
-        note: 'The separator, slash look: a 16px slash in the secondary icon color. Absent after the current page.',
+        note: 'The separator, slash look: a 16px slash in the primary icon color. Absent after the current page.',
       },
     },
     codeOnly: [

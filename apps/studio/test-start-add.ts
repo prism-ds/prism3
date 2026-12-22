@@ -64,7 +64,11 @@ console.log('\n3. dropped: each field the modes can\'t hold is named, with what 
 const rows = droppedLines(d.added);
 ok(rows.length > 0 && rows.length === d.added.dropped.length, 'dropped: one row per dropped field', rows);
 ok(rows.includes('name · the file\'s value'), 'dropped: a field is "‹field› · the file\'s value"', rows);
-ok(rows.some((r) => r.startsWith('shadow.tint · the file\'s tint')), 'dropped: the engine\'s own words for what was kept are shown, not shortened', rows);
+// A brand whose grays have no hue: its shadow has none to follow, which a mode can't say (#4472).
+const grayBrief = validateDesignMd(BRIEF.replace('chroma: 0.01', 'chroma: 0'));
+const grayAdd = 'input' in grayBrief ? addToFile(file(), grayBrief.input) : grayBrief;
+const grayRows = 'added' in grayAdd ? droppedLines(grayAdd.added) : [];
+ok(grayRows.some((r) => r.startsWith('shadow.tint · the file\'s tint')), 'dropped: the engine\'s own words for what was kept are shown, not shortened', grayRows);
 ok(START_COPY.droppedRow('x', 'the file\'s default') === 'x · the file\'s default', 'dropped: a field with no file value reads "the file\'s default"');
 ok(START_COPY.droppedTitle === "A brand's modes can't hold these, so the file kept its own:", 'dropped: the section\'s title');
 ok(!rows.some((r) => /not added|high-contrast/i.test(r)), 'dropped: only dropped fields are named; notAdded is not shown (Q5345.12 A)', rows);

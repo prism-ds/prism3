@@ -112,6 +112,10 @@ console.log('\nImport errors name their line (S7)\n');
     ['an unknown mode', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\nmodes: [light, purple]\n---\n', 5, /unknown mode 'purple'/],
     ['a surface the ramp lacks', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\nsurfaces:\n  light:\n    base: banana\n---\n', 7, /is not a surface/],
     ['a bad namespace', '---\nid: x\nroot: "a b"\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\n---\n', 3, /root namespace/],
+    // The font named on the line above the blank one: a message that quoted Inter as its example pointed there.
+    ['#4543 a blank font', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ntypography:\n  families:\n    display: Inter\n    body: ""\n---\n', 8, /typography\.families\.body: the font name is blank/],
+    ['#4543 a mode\'s blank font', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ntypography:\n  families:\n    title: Inter\nmodeLevers:\n  dark:\n    families:\n      title: ""\n---\n', 11, /modeLevers\.dark\.families\.title: the font name is blank/],
+    ['#4032 an empty type style', '---\nname: x\ncolors:\n  primary: "#3366ff"\n  neutral-900: "#2A2522"\ntypography:\n  body-x:\n---\n', 7, /typography\.body-x: the type style is empty/],
     // A JavaScript error out of the engine names no line, and none is guessed.
     ['no primary at all', '---\nid: x\nneutral: { hue: 1, chroma: 0.01 }\n---\n', null, /engine refused it/],
     ['an unclosed front matter', '---\nid: x\n', null, /not closed/],

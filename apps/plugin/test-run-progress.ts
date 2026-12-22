@@ -457,11 +457,14 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   const agent = (js: string): Promise<any> => new AsyncFn('figma', js)({ root });
   g.PRISM3_DEV = false; // the release build's define (#2530): the dispatcher reads it
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-link', on: true });
+  /** Every `agent-progress` the panel is sent. */
+  const readings: any[] = [];
   /** Send `cmd` through the mailbox and run it with one poll, posting the drawer's Stop (for `stopFor`) on its first reading. */
   const viaLink = async (id: string, cmd: string, args: unknown, stopFor: string | null): Promise<any> => {
     await agent(sendSnippet(envelope(cmd, args, id)));
     let asked = false;
     onPost = (m) => {
+      if (m?.type === 'agent-progress' && m.id === id) readings.push(m);
       if (stopFor && !asked && m?.type === 'agent-progress' && m.id === id) { asked = true; (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-stop', id: stopFor }); }
     };
     try { return await main.agentLink.poll(); } finally { onPost = null; }
@@ -487,6 +490,11 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   const free = await viaLink('a5147-free', 'update-components', { def: SET, confirm: true, previewHash: await checked('free') }, 'an-earlier-run');
   ok(/^[✓⚠] updated 14 in place$/.test(free?.result?.verdict?.headline ?? '') && !('stopped' in (free ?? {})) && !free?.result?.data?.update?.halted && membersOf(SET).length === 14 && membersOf(SET).every((m) => !stampOf(m).endsWith('|0')),
     `#5147 agent-stop/update-other: a Stop naming another run leaves the agent's update to write Divider, every member stamped current, with no "stopped" (${J({ ok: free?.ok, stopped: free?.stopped, halted: free?.result?.data?.update?.halted, headline: free?.result?.verdict?.headline })})`);
+  // #5823: the panel hears which set the agent's update is on, beside the reading, never in it, so the agent's envelope is
+  // unchanged. (mutation: `item` dropped from `onProgress`'s post in `main.ts` → this arm)
+  const on = readings.filter((m) => m.id === 'a5147-free' && m.progress.phase === 'update');
+  ok(on.some((m) => m.item === 'divider' && m.progress.done === 0 && m.progress.total === 1) && on.every((m) => !('item' in m.progress)) && (free?.progress ?? []).every((p: any) => !('item' in p)),
+    `#5823 agent-item: an agent's applied update tells the panel the set it is on, divider, 0 of 1, outside the reading the agent gets (${J(on)})`);
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-link', on: false });
 }
 

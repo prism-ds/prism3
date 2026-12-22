@@ -1,6 +1,6 @@
 ## (2026-12-22) — The icon size scale is renamed: 16px is `2xs`, 18px is `xs` (#4017)
 
-**What changed.** `icon.size.xs` was 16px and is now 18px; the 16px step is `icon.size.2xs` (owner decision 2026-12-22). Every def bound to `xs` moves to `2xs`. Icon's and Spinner's `size` follow the tokens, so 16px is `2x-small` and `x-small` is 18px. `CONTRACT_VERSION` 18.3.0 → 19.0.0, `COMPONENT_CONTRACT_VERSION` 7.0.0 → 8.0.0, no `EXECUTOR_REVISION`.
+**What changed.** `icon.size.xs` was 16px and is now 18px; the 16px step is `icon.size.2xs` (owner decision 2026-12-22). Every def bound to `xs` moves to `2xs`. Icon's and Spinner's `size` follow the tokens, so 16px is `2x-small` and `x-small` is 18px. `CONTRACT_VERSION` 18.3.0 → 19.0.0, `COMPONENT_CONTRACT_VERSION` 7.1.0 → 8.0.0, no `EXECUTOR_REVISION`.
 
 **What a diff cannot show.** This is the first rename whose old name stays in use, and each mechanism assumed the opposite. `DEPRECATIONS` refuses a live path, so `REASSIGNED_PATHS` is a second register and a new entry in it classifies MAJOR. A match on name alone is right once and wrong on every later run, so both renames read a size: the variable's value through its alias, and the Spinner component's width.
 
