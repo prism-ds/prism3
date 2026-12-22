@@ -8994,16 +8994,15 @@ section('nav-item menu arrow — a 32-member Nav item set gains the 16 horizonta
 // its own. Link's own properties, which the nested instance shows, are typed from main's Link (`label` "Link text",
 // `trailing icon` off, `↳ swap trailing icon`). The placed items are the host's model, as `link selection`'s are: a
 // placed instance reads its set's definitions live, holds a value by the property's `#id`, and refuses an unknown key.
-// What NavItem has: its own TEXT property `label` (default "Nav item"), and, horizontal, no chevron: `expansion` is a
-// vertical item's only (#5004 owner call 3), so a horizontal item that opens a panel is not built. The chevron can't
-// carry, so the update names it, before and after, and never moves the item to vertical to show one, in the owner's
-// words (decision C, 2026-12-07), typed here as a literal.
+// What NavItem has: its own TEXT property `label` (default "Nav item"), and `expansion`, which draws a down arrow on a
+// horizontal item at `collapsed` (#5115). So a chevron-down carries (owner decision Q5 A, 2026-12-22), and any other
+// trailing icon is named, before and after, in the owner's words, typed here as a literal.
 // Mutations, each on a `wip:` commit: the fill's `setProperties` dropped → `nav-item label carry/products` and
-// `/section 2`; the capture's `lost` list dropped → `nav-item label carry/chevron named`; the arrow's line reverted to
-// the old "Can't carry over: its link's …" wording → `/chevron named` and `/dry run lines`; the lost value's line reverted
+// `/section 2`; the capture's `lost` list dropped → `nav-item label carry/state dry run`; the icon's line reverted to
+// the old "menu arrow … doesn't have one yet" wording → `/icon named` and `/dry run lines`; the lost value's line reverted
 // to the old DRAFT ("Can't carry over: …" / "not carried over: …") → `/state dry run` and `/state apply`; the summary
 // reverted to the old DRAFT ("what was set on the nested link moves onto …") → `/summary` and `/dry run lines`.
-section('nav-item label carry — a placed PageNav.Item keeps its label across the re-point to NavItem, and its chevron is named (#5094)');
+section('nav-item label carry — a placed PageNav.Item keeps its label across the re-point to NavItem, and its down arrow, any other icon named (#5094, #5115)');
 {
   const next = plansOf('nav-item');
   const oldItem = (selection: string, size: string): AnatomyPlan => ({
@@ -9030,24 +9029,34 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     && nestedDefault['label#5:0']?.value === 'Link text' && nestedDefault['trailing icon#5:1']?.value === false,
     `premise: main's PageNav.Item — 4 members on selection × size, each one nested link and no text of its own; the nested link reads "Link text", trailing icon off (${JSON.stringify(names)}; ${JSON.stringify(Object.fromEntries(Object.entries(nestedDefault).map(([k, v]) => [k, v.value])))})`);
   // THE HOST'S PLACED INSTANCES. Each holds a nested `link` whose values are the member's own nested link's, with the
-  // placed overrides on top; a value set on the item is held by the property's `#id`.
+  // placed overrides on top; a value set on the item is held by the property's `#id`. `icon` is the main component of the
+  // icon instance the nested link holds. A variant is listed bare, and setting one moves the item to that member of the
+  // set, or throws when the set has none.
   const placerOf = (set: Node, tag: string) => {
     const placedOf = new Map<Node, Node[]>();
     let seq = 0;
     const idOf = (k: string): string => k.slice(k.lastIndexOf('#'));
-    return (member: string, nested: Record<string, unknown> = {}): Node => {
+    const coordOf = (m: Node): Record<string, string> => Object.fromEntries(String(m.name).split(', ').map((x) => x.split('=') as [string, string]));
+    return (member: string, nested: Record<string, unknown> = {}, icon?: string): Node => {
       const m = membersOf(set).find((x) => x.name === member)!;
-      const link = { type: 'INSTANCE', name: 'link', componentProperties: Object.fromEntries(Object.entries(childNamed(m, 'link').componentProperties as Record<string, { type: string; value: unknown }>)
+      const link = { type: 'INSTANCE', name: 'link', children: icon ? [{ type: 'INSTANCE', name: 'trailingVisual', async getMainComponentAsync() { return { type: 'COMPONENT', name: icon }; } }] : [], componentProperties: Object.fromEntries(Object.entries(childNamed(m, 'link').componentProperties as Record<string, { type: string; value: unknown }>)
         .map(([k, p]) => [k, { type: p.type, value: k.split('#')[0] in nested ? nested[k.split('#')[0]] : p.value }])) };
       const own: Record<string, unknown> = {};
       const defs = (i: { mainComponent: Node }): Record<string, { type: string; defaultValue?: unknown }> => ((i.mainComponent.parent as Node).componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue?: unknown }>;
       const i = {
         type: 'INSTANCE', id: `I:${tag}:${seq++}`, name: 'PageNav.Item', mainComponent: m, children: [link], width: Number(m.width), height: Number(m.height), _swaps: 0,
-        get componentProperties() { return Object.fromEntries(Object.entries(defs(this)).filter(([, d]) => d.type !== 'VARIANT').map(([k, d]) => [k, { type: d.type, value: idOf(k) in own ? own[idOf(k)] : d.defaultValue }])); },
+        get componentProperties() { return Object.fromEntries(Object.entries(defs(this)).map(([k, d]) => [k, { type: d.type, value: d.type === 'VARIANT' ? coordOf(this.mainComponent)[k] : idOf(k) in own ? own[idOf(k)] : d.defaultValue }])); },
         setProperties(p: Record<string, unknown>) {
           const all = defs(this);
-          for (const k of Object.keys(p)) if (!all[k] || all[k].type === 'VARIANT') throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
-          for (const [k, v] of Object.entries(p)) own[idOf(k)] = v;
+          for (const k of Object.keys(p)) if (!all[k]) throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
+          const variants = Object.entries(p).filter(([k]) => all[k].type === 'VARIANT');
+          if (variants.length) {
+            const want = { ...coordOf(this.mainComponent), ...Object.fromEntries(variants) } as Record<string, string>;
+            const to = membersOf(this.mainComponent.parent as Node).find((x) => { const c = coordOf(x); return Object.keys(want).every((a) => c[a] === want[a]); });
+            if (!to) throw new Error('in setProperties: Unable to find a variant with those property values');
+            this.mainComponent = to;
+          }
+          for (const [k, v] of Object.entries(p)) if (all[k].type !== 'VARIANT') own[idOf(k)] = v;
         },
         async getMainComponentAsync() { return this.mainComponent; },
         resize(x: number, y: number) { this.width = x; this.height = y; },
@@ -9061,45 +9070,121 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
   };
   const place = placerOf(set, '5094');
   // The header row of JOB 134: the current page "Products", "Section 2" with children (its chevron: the trailing icon on,
-  // swapped to a chevron), and one item nobody typed into.
+  // swapped to the down arrow), and one item nobody typed into. "Partners" shows another icon in the same place (#5115).
   const products = place('selection=selected, size=medium', { label: 'Products' });
-  const section2 = place('selection=unselected, size=small', { label: 'Section 2', 'trailing icon': true, '↳ swap trailing icon': '73:9' });
+  const section2 = place('selection=unselected, size=small', { label: 'Section 2', 'trailing icon': true, '↳ swap trailing icon': '73:9' }, 'icon/chevron-down');
+  const partners = place('selection=unselected, size=medium', { label: 'Partners', 'trailing icon': true, '↳ swap trailing icon': '73:8' }, 'icon/external-link');
   const untouched = place('selection=unselected, size=medium');
   const curNode = membersOf(set).find((m) => m.name === 'selection=selected, size=medium')!;
   const { pre, res } = await confirm(w, [{ def: 'nav-item', plans: next }]);
   const p = pre.sets[0];
   const carry = p?.nestTextCarry;
   const capOf = (i: Node) => carry?.instances.find((c) => c.id === String(i.id));
-  ok(!!p && !!p.setRename && !p.blockers.length && carry?.instances.length === 2 && capOf(products)?.values.label === 'Products' && capOf(section2)?.values.label === 'Section 2' && !capOf(untouched),
-    `nav-item label carry/dry run: the set is renamed, and the check lists the 2 placed items whose label it carries, the untouched one left out (${p ? p.blockers.join('; ') || 'no blockers' : 'no set'}; ${JSON.stringify(carry?.instances.map((c) => [c.name, c.values, c.lost]))})`);
+  ok(!!p && !!p.setRename && !p.blockers.length && carry?.instances.length === 3 && capOf(products)?.values.label === 'Products' && capOf(section2)?.values.label === 'Section 2' && capOf(section2)?.values.expansion === 'collapsed' && !capOf(section2)?.arrow && capOf(partners)?.arrow === true && !capOf(partners)?.values.expansion && !capOf(untouched),
+    `nav-item label carry/dry run: the set is renamed, and the check lists the 3 placed items whose label it carries, the untouched one left out (${p ? p.blockers.join('; ') || 'no blockers' : 'no set'}; ${JSON.stringify(carry?.instances.map((c) => [c.name, c.values, c.lost]))})`);
   const lines = previewVerdict(pre).lines;
-  // The owner's wording for the menu arrow (#5094, decision C, 2026-12-07), typed.
-  const ARROW_WORDS = "Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.";
+  // The owner's wording for a trailing icon that is not a down arrow (#5115 Q5 A, 2026-12-22), typed.
+  const ARROW_WORDS = "Couldn't keep this item's trailing icon: a Nav item can only show a menu arrow there.";
   // The owner's wording for the summary and each item's line (#5099, 2026-12-07), typed. The shim's placed items sit on
   // no page, so each line names the item by its label alone.
-  ok(lines.includes(`Nav item: page names move from the old link onto each item's own label. 2 items in this file, 1 with something that couldn't be kept.`)
-    && lines.includes(`"Products": keeps its label.`) && lines.includes(`"Section 2": keeps its label. ${ARROW_WORDS}`),
-    `nav-item label carry/dry run lines: the check names each carried label, and the chevron that can't carry, before anything is written (${lines.filter((l) => l.startsWith('Nav item:') || l.startsWith('"')).join(' | ').slice(0, 400)})`);
+  ok(lines.includes(`Nav item: page names move from the old link onto each item's own label. 3 items in this file, 1 with something that couldn't be kept.`)
+    && lines.includes(`"Products": keeps its label.`) && lines.includes(`"Section 2": keeps its label.`) && lines.includes(`"Partners": keeps its label. ${ARROW_WORDS}`),
+    `nav-item label carry/dry run lines: the check names each carried label, and the one icon that can't carry, before anything is written (${lines.filter((l) => l.startsWith('Nav item:') || l.startsWith('"')).join(' | ').slice(0, 400)})`);
   const o = res.outcomes[0];
-  // The chevron that can't carry makes the set one to check (⚠), never a bare ✓; nothing else is wrong with it.
-  ok(applyVerdict(res).headline === '⚠ Updated 1 set · 1 to check' && applyVerdict(res).completed && !res.refusedAll && o?.merged?.length === 2 && o.content.length === 0 && o.identity.length === 0 && o.carriedNest?.instances === 2 && o.carriedNest.carried === 2 && o.carriedNest.misses.length === 0,
+  // The icon that can't carry makes the set one to check (⚠), never a bare ✓; nothing else is wrong with it.
+  ok(applyVerdict(res).headline === '⚠ Updated 1 set · 1 to check' && applyVerdict(res).completed && !res.refusedAll && o?.merged?.length === 2 && o.content.length === 0 && o.identity.length === 0 && o.carriedNest?.instances === 3 && o.carriedNest.carried === 4 && o.carriedNest.misses.length === 0,
     `nav-item label carry/apply: ${applyVerdict(res).headline} (${o?.merged?.length ?? 0} merged; carried ${JSON.stringify(o?.carriedNest)}; ${o?.content.slice(0, 2).join('; ') || 'no content miss'})`);
   const labelOf = (i: Node): unknown => Object.entries((i.componentProperties ?? {}) as Record<string, { value: unknown }>).find(([k]) => k.split('#')[0] === 'label')?.[1]?.value;
   const mainName = (i: Node): string => String((i.mainComponent as Node | undefined)?.name ?? '');
   ok(labelOf(products) === 'Products' && (products.mainComponent as Node) === curNode && mainName(products) === 'orientation=horizontal, selection=selected, expansion=none, state=rest',
     `nav-item label carry/products: the current item reads "Products", still on its own node, now the current horizontal Nav item (${JSON.stringify(labelOf(products))}; ${mainName(products)})`);
-  ok(labelOf(section2) === 'Section 2' && mainName(section2) === 'orientation=horizontal, selection=unselected, expansion=none, state=rest',
-    `nav-item label carry/section 2: the small item, merged into medium, reads "Section 2" (${JSON.stringify(labelOf(section2))}; ${mainName(section2)})`);
+  ok(labelOf(section2) === 'Section 2' && mainName(section2) === 'orientation=horizontal, selection=unselected, expansion=collapsed, state=rest',
+    `nav-item label carry/section 2: the small item, merged into medium, reads "Section 2" and keeps its down arrow, as expansion collapsed (${JSON.stringify(labelOf(section2))}; ${mainName(section2)})`);
   ok(labelOf(untouched) === 'Nav item' && !(untouched as { _swaps?: number })._swaps,
     `nav-item label carry/default kept: an item nobody typed into keeps the default, "Nav item", unswapped (${JSON.stringify(labelOf(untouched))})`);
   const v = applyVerdict(res);
-  const named = v.lines.find((l) => l.startsWith('"Section 2":') && l.includes(ARROW_WORDS)) ?? '';
-  ok(named === `"Section 2": ${ARROW_WORDS}` && o?.carriedNest?.lost.length === 1 && mainName(section2).includes('expansion=none')
+  const named = v.lines.find((l) => l.startsWith('"Partners":') && l.includes(ARROW_WORDS)) ?? '';
+  ok(named === `"Partners": ${ARROW_WORDS}` && o?.carriedNest?.lost.length === 1 && labelOf(partners) === 'Partners' && mainName(partners) === 'orientation=horizontal, selection=unselected, expansion=none, state=rest'
     && v.causes.some((c) => c.kind === 'warn' && c.reasons.some((r) => r.endsWith(`: ${ARROW_WORDS}`))),
-    `nav-item label carry/chevron named: the chevron a horizontal Nav item has no place for is named after the update and warned, and the item stays horizontal with expansion none, never moved to vertical (${named}; ${JSON.stringify(v.causes.map((c) => c.kind))})`);
+    `nav-item label carry/icon named: a trailing icon that is not the down arrow is named after the update and warned, and the item shows no arrow in its place (${named}; ${JSON.stringify(v.causes.map((c) => c.kind))})`);
   const post = (await previewUpdate(w.host, [{ def: 'nav-item', plans: next }])).sets[0];
   ok(post?.counts.current === 48 && !post.nestTextCarry && !post.setRename && !post.merges,
     `nav-item label carry/settled: every member reads current after, and nothing is left to carry (${JSON.stringify(post?.counts)}; ${JSON.stringify(post?.nestTextCarry ?? null)})`);
+
+  // THE MENU ARROW, EDGE BY EDGE (#5115, owner decision Q5 A). Which icon it is comes from the icon instance, never from
+  // the switch or the swap alone. Mutations, each on a `wip:` commit: any trailing icon taken for the arrow →
+  // `nav-item menu arrow carry/other icons`; the switch not read → `/hidden`; the two values written in one call →
+  // `/refused`; the read-back dropped → `/not kept`; the stopped set's arrow not kept → `/stopped`.
+  {
+    const arrowWorld = async () => world('page-nav-item', before, { componentProps: { link: LINK_PROPS }, extraStyles: [...new Set(next.flatMap((p) => planTextStyles(p.root)))], extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], extraComps: [...new Set(next.flatMap((p) => planComps(p.root)))] });
+    const target = { def: 'nav-item', plans: next };
+    const ON = { 'trailing icon': true, '↳ swap trailing icon': '73:9' };
+    const DOWN = 'icon/chevron-down';
+    const settled = async (wk: World): Promise<boolean> => { const s = (await previewUpdate(wk.host, [target])).sets[0]; return !!s && s.counts.current === 48 && !s.nestTextCarry; };
+
+    // Every item keeps its arrow: a clean run, one item with no label of its own among them, and a second Update does nothing.
+    const a = await arrowWorld();
+    const putA = placerOf(a.set(), '5115 clean');
+    const current = putA('selection=selected, size=medium', { label: 'Shop', ...ON }, DOWN);
+    const bareArrow = putA('selection=unselected, size=medium', ON, DOWN);
+    const { pre: preA, res: resA } = await confirm(a, [target]);
+    const linesA = previewVerdict(preA).lines;
+    ok(applyVerdict(resA).headline.startsWith('✓') && mainName(current) === 'orientation=horizontal, selection=selected, expansion=collapsed, state=rest' && labelOf(current) === 'Shop'
+      && mainName(bareArrow) === 'orientation=horizontal, selection=unselected, expansion=collapsed, state=rest' && resA.outcomes[0]?.carriedNest?.lost.length === 0
+      && linesA.includes(`"Shop": keeps its label.`) && !linesA.some((l) => l.includes('nothing to carry') || l.includes('collapsed')),
+      `nav-item menu arrow carry/kept: ${applyVerdict(resA).headline}; the current item and one with no label of its own both keep the down arrow, and no line says otherwise (${mainName(current)}; ${mainName(bareArrow)})`);
+    const again = await confirm(a, [target]);
+    ok(await settled(a) && !again.res.outcomes.some((x) => x.updated.length || x.carriedNest) && mainName(current).includes('expansion=collapsed'),
+      `nav-item menu arrow carry/second update: a second Update finds nothing left to do and leaves the arrow (${applyVerdict(again.res).headline})`);
+
+    // Not the down arrow: the up arrow, the right arrow, a designer's own icon, and one with no icon instance to read.
+    const b = await arrowWorld();
+    const putB = placerOf(b.set(), '5115 other');
+    const others = ['icon/chevron-up', 'icon/chevron-right', 'chevron-down', undefined].map((icon) => putB('selection=unselected, size=medium', { label: String(icon), ...ON }, icon));
+    // The switch off: the down arrow is chosen but not shown, so there is no arrow to keep.
+    const hidden = putB('selection=unselected, size=medium', { label: 'Hidden', '↳ swap trailing icon': '73:9' }, DOWN);
+    const { res: resB } = await confirm(b, [target]);
+    const vB = applyVerdict(resB);
+    const NONE = 'orientation=horizontal, selection=unselected, expansion=none, state=rest';
+    ok(others.every((i) => mainName(i) === NONE && vB.lines.includes(`${JSON.stringify(labelOf(i))}: ${ARROW_WORDS}`)) && vB.headline === '⚠ Updated 1 set · 1 to check',
+      `nav-item menu arrow carry/other icons: any icon but the down arrow is named and shows no arrow (${others.map(mainName).filter((x) => x !== NONE).join('; ') || 'all expansion none'}; ${resB.outcomes[0]?.carriedNest?.lost.length} named)`);
+    ok(mainName(hidden) === NONE && vB.lines.includes(`"Hidden": ${ARROW_WORDS}`),
+      `nav-item menu arrow carry/hidden: a down arrow that was switched off is not turned on (${mainName(hidden)})`);
+
+    // The host refuses the arrow, or doesn't keep it: one named miss, and the label still lands.
+    for (const mode of ['refused', 'not kept'] as const) {
+      const c = await arrowWorld();
+      const item = placerOf(c.set(), `5115 ${mode}`)('selection=unselected, size=medium', { label: 'Shop', ...ON }, DOWN) as unknown as Node & { setProperties(p: Record<string, unknown>): void };
+      const real = item.setProperties;
+      item.setProperties = function (this: unknown, q: Record<string, unknown>) {
+        if (!('expansion' in q)) return real.call(this, q);
+        if (mode === 'refused') throw new Error('the host refuses this write');
+      };
+      const { res: resC } = await confirm(c, [target]);
+      const oC = resC.outcomes[0];
+      const want = mode === 'refused' ? /^nav-item instance "PageNav\.Item": expansion -> REFUSED \(.*the host refuses this write.*\)$/ : /^nav-item instance "PageNav\.Item": expansion reads "none", expected "collapsed"$/;
+      ok(oC?.content.length === 1 && want.test(oC.content[0]) && oC.carriedNest?.carried === 1 && labelOf(item) === 'Shop' && !applyVerdict(resC).headline.startsWith('✓') && await settled(c),
+        `nav-item menu arrow carry/${mode}: an arrow the host ${mode === 'refused' ? 'refuses' : "doesn't keep"} is one named miss, never a ✓, the label still lands, and a second Update has nothing left (${oC?.content.join(' | ') || 'no miss'}; label ${JSON.stringify(labelOf(item))}; ${applyVerdict(resC).headline})`);
+    }
+
+    // The run stops once the item's member is rewritten, before the set has its collapsed members: the arrow waits for the
+    // run that finishes the set. The item has no label of its own, so nothing but its arrow keeps it.
+    const s = await arrowWorld();
+    const stay = placerOf(s.set(), '5115 stop')('selection=unselected, size=medium', ON, DOWN);
+    const setS = s.set();
+    let thrown = false;
+    const resS = await applyUpdate(s.host, s.api as any, [target], previewHashOf(await previewUpdate(s.host, [target])), { chunk: 1, yieldTo: async () => {
+      if (!thrown && !((stay.mainComponent as Node).children as Node[]).some((x) => x.name === 'link')) { thrown = true; throw new Error('stopped here'); }
+    } });
+    const keptS = pdOfMember(setS, 'nestTextCarry');
+    const hadNone = !membersOf(setS).some((m) => String(m.name).startsWith('orientation=horizontal, selection=unselected, expansion=collapsed'));
+    // The host rebuilds a placed instance with its member, so the old nested link is gone from it.
+    (stay as unknown as { children: Node[] }).children = [];
+    const { res: resT } = await confirm(s, [target]);
+    ok(thrown && !!resS.outcomes[0]?.stopped && hadNone && keptS.includes('"expansion":"collapsed"')
+      && mainName(stay) === 'orientation=horizontal, selection=unselected, expansion=collapsed, state=rest' && !resT.outcomes[0]?.content.length && await settled(s),
+      `nav-item menu arrow carry/stopped: a set that stops before it has the arrow's members keeps the arrow for the next run, which lands it (${resS.outcomes[0]?.stopped ?? 'not stopped'}; no collapsed member then: ${hadNone}; kept ${keptS.slice(0, 160)}; now ${mainName(stay)})`);
+  }
 
   // ANY OTHER VALUE A NAV ITEM CAN'T HOLD, NO CHEVRON (#5099): an item whose nested Link was set to `state` hover. Its
   // label carries; the state can't, and is named in the owner's words (2026-12-07), typed here as a literal.
@@ -9146,7 +9231,7 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     const om = resm.outcomes[0];
     const lab = Object.entries((item.componentProperties ?? {}) as Record<string, { value: unknown }>).find(([k]) => k.split('#')[0] === 'label')?.[1]?.value;
     const mine = (om?.content ?? []).filter((x) => x.includes('PageNav.Item'));
-    const want = mode === 'refused' ? /^nav-item instance "PageNav\.Item": values -> REFUSED \(.*the host refuses this write.*\)$/ : /^nav-item instance "PageNav\.Item": label reads "Nav item", expected "Products"$/;
+    const want = mode === 'refused' ? /^nav-item instance "PageNav\.Item": label -> REFUSED \(.*the host refuses this write.*\)$/ : /^nav-item instance "PageNav\.Item": label reads "Nav item", expected "Products"$/;
     ok(mine.length === 1 && want.test(mine[0]) && om?.carriedNest?.carried === 0 && lab === 'Nav item' && !applyVerdict(resm).headline.startsWith('✓'),
       `nav-item label carry/${mode}: a write the host ${mode === 'refused' ? 'refuses' : "doesn't keep"} is one named miss, nothing counted as carried, and the item reads the default, never a ✓ (${mine.join(' | ') || 'no miss'}; carried ${om?.carriedNest?.carried}; label ${JSON.stringify(lab)}; ${applyVerdict(resm).headline})`);
   }
@@ -9167,14 +9252,14 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
       && one[0] === `Nav item: page names move from the old link onto each item's own label. 1 item in this file.`
       && lossy[0] === `Nav item: page names move from the old link onto each item's own label. 3 items in this file, 2 with something that couldn't be kept.`,
       `nav-item label carry/summary: the set's line reads the owner's words, the count singular for one item and the second clause only when something couldn't be kept (${[clean[0], one[0], lossy[0]].join(' | ')})`);
-    ok(clean[1] === `"Products" on Home: keeps its label.` && lossy[2] === `"Section 2" on Home: keeps its label. Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.`,
-      `nav-item label carry/keeps: an item's line names its label and page, then the arrow's sentence when it had one (${clean[1]} | ${lossy[2]})`);
+    ok(clean[1] === `"Products" on Home: keeps its label.` && lossy[2] === `"Section 2" on Home: keeps its label. ${ARROW_WORDS}`,
+      `nav-item label carry/keeps: an item's line names its label and page, then the trailing icon's sentence when it had one that can't carry (${clean[1]} | ${lossy[2]})`);
     ok(lossy[3] === `"PageNav.Item" on Pricing: nothing to carry. Couldn't keep this item's "state" setting (hover): a Nav item has no place for it.`,
       `nav-item label carry/nothing to carry: an item with no label to carry is named by its layer name, says so, then names what it couldn't keep (${lossy[3]})`);
     ok(clean[2] === `"Docs" on Components: part of another component, so that component's update handles it.`,
       `nav-item label carry/inside a component: an item inside another component is left to that component's update, in the owner's words (${clean[2]})`);
     const bare = nestTextLines({ nests: ['link'], instances: [cap({ values: { label: 'About' }, page: '' }), cap({ name: '', page: '', arrow: true })] });
-    ok(bare[1] === `"About": keeps its label.` && bare[2] === `An item: nothing to carry. Couldn't keep this item's menu arrow: a horizontal Nav item doesn't have one yet.`,
+    ok(bare[1] === `"About": keeps its label.` && bare[2] === `An item: nothing to carry. ${ARROW_WORDS}`,
       `nav-item label carry/no page: an item on no page drops "on ‹page›", and one with no label or layer name reads "An item" (${bare.slice(1).join(' | ')})`);
   }
 }
