@@ -3,8 +3,8 @@
  *
  * Figma lists a set's properties in the order they were created, and has no call to reorder them, so the order the
  * projector creates them in (`planSetProperties`) is the order a designer reads. A property a switch shows or hides
- * belongs under that switch: the panel reads `header`, then `↳ title`, `↳ title text`, `↳ close`. Three things are
- * held, per def, and each failure names the def and the property:
+ * belongs under that switch: the panel reads `header`, then `↳ title`, `↳ title text`, `↳ close`. These are held, per
+ * def, and each failure names the def and the property, axis or box:
  *
  *  ── prefix ──  a property whose node a BOOLEAN shows or hides is that boolean's CHILD, and its panel name starts with
  *     `↳ ` (one prefix at any depth, Q5476.4 A). A property no switch governs is a ROOT and carries no `↳ `, except a
@@ -17,6 +17,15 @@
  *  ── slot switch ──  a switch that shows a native slot is the last property before the slots (#5577), so the slot,
  *     which Figma lists last, sits under it.
  *  ── slot name ──  a slot a switch shows is listed as `↳ <part>`, and any other slot as its part's plain name (#5577).
+ *  ── variant text ──  a text only some variants draw, with no switch over it, is on `VARIANT_SHOWN` (it takes the `↳ `)
+ *     or on `VARIANT_PLAIN` (it does not), so a new one waits for a decision (#5577).
+ *  ── child text ──  a text under a switch is named `↳ <switch> text` (#5577, owner decision B), bar `CHILD_TEXT_NAMES`.
+ *  ── axis order ──  a def's `variants` and its `figmaProperties.variantAxes` list the axes they share in one order, so
+ *     code and Figma show a component's variants alike (#5577).
+ *  ── empty box ──  a box with no switch of its own whose children can all be switched off keeps its size, gap or
+ *     position as an empty band, in any variant. Only the boxes in `EMPTY_BOXES` may (#5441, #5577).
+ *  ── lost switch ──  each switch a def authors reaches the set. The other way a box loses its switch: an `optional` box
+ *     nothing switches is drawn by no member, and the switches of the parts in it go with it, unreported (#5577).
  *
  * INDEPENDENCE (docs/34-gate-independence.md). EXPECTED, the parent of each property, is read off the def as authored:
  * its `anatomy.parts` tree (`children`) and its `figmaProperties` entries (`part`, `also`). The projector reads its
@@ -25,6 +34,14 @@
  * that lost its grouping, or a def that dropped a `↳ `, fails here by name. Slots are left out of the order: Figma
  * places a slot's property where it creates the slot's node. Their names are held.
  *
+ * For the last five, the lists are typed here from the decisions; which members draw a text, its panel name and what a
+ * box holds are read off the plans `figmaAnatomySet` builds. A listed row the plans no longer bear out fails as stale.
+ * `variants` and `variantAxes` are two lists, each written by hand. `SELF_CHECKS` plants one break per rule on every run.
+ *
+ * LIMITS. An empty box is judged by its in-flow children alone, and only by switches: a slot left empty, or a box a
+ * variant draws with no child at all (an unchecked checkbox), is not one. A box whose only children are such boxes is
+ * not named itself; the box inside it is. A nested component is judged in its own def.
+ *
  * Owner rule on existing files (Q5476.5 A): an update renames a property in place (its `property-rename` entry in
  * `component-renames.ts`) and never deletes and re-adds one to move it, so an existing set keeps its order; this gate
  * holds what a fresh build creates.
@@ -32,7 +49,7 @@
  * Run: `npx tsx packages/engine/lint-property-order.ts`
  */
 import { componentDefs } from './components/index';
-import { figmaAnatomySet, planSetProperties } from './anatomy-figma';
+import { figmaAnatomySet, planSetProperties, type AnatomyPlan, type FigmaNodePlan } from './anatomy-figma';
 import { isEntry } from './entry-point';
 import { booleanFigmaName, booleanPartsOf, swapFigmaName, swapPart, textFigmaName, type ComponentDef } from './component-schema';
 
@@ -40,11 +57,49 @@ const SWAP_TARGET = 'placeholder';
 const MARK = '↳ ';
 
 /** The texts a VARIANT shows that take the `↳ ` (#5577, owner decision A, 2026-12-21), typed from the decision and not
- *  read off a def. A text a variant shows that is not listed here stays a plain root until the owner decides it. */
+ *  read off a def. A text a variant shows is listed here or in `VARIANT_PLAIN`. */
 const VARIANT_SHOWN: Readonly<Record<string, readonly string[]>> = {
   textarea: ['↳ count'],
   slider: ['↳ value text', '↳ range text'],
   'pagination-item': ['↳ previous label', '↳ next label'],
+};
+
+/** The texts a VARIANT shows that stay plain roots, with no `↳ `: each is its variant's main content, not an extra.
+ *  Typed from #5652, which built decision A and put these to the owner as its Q2 and Q3 (question 4 of #5577's audit of
+ *  2026-12-22, still open, recommendation "keep all as built"). A new text joins a list by the owner's decision. */
+const VARIANT_PLAIN: Readonly<Record<string, readonly string[]>> = {
+  'text-field': ['placeholder', 'entered text'],
+  textarea: ['placeholder', 'entered text'],
+  'password-field': ['placeholder', 'entered text'],
+  'search-field': ['placeholder', 'entered text'],
+  'card-number-field': ['placeholder', 'entered text'],
+  select: ['placeholder', 'value'],
+  'code-input-cell': ['digit'],
+  badge: ['label', 'value'],
+  avatar: ['initials'],
+  divider: ['label'],
+  'list-item': ['number'],
+  'step-item': ['number', 'label'],
+  'breadcrumb-item': ['current page label'],
+  'pagination-item': ['label'],
+  pagination: ['status text'],
+};
+
+const SEVERAL = 'one switch with several texts needs a name for each (#5652 Q5, as built; question 4 of the 2026-12-22 audit)';
+/** The texts under a switch NOT named `↳ <switch> text`, each with its reason. */
+const CHILD_TEXT_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  dialog: { '↳ title text': SEVERAL, '↳ description text': SEVERAL },
+  progress: { '↳ complete value text': SEVERAL },
+  slider: { '↳ min label': SEVERAL, '↳ milestone': SEVERAL, '↳ max label': SEVERAL },
+};
+
+/** The boxes allowed to keep an empty band, by def and layer path, each with the reason it was recorded as fine. */
+const EMPTY_BOXES: Readonly<Record<string, string>> = {
+  'toast/controls': 'recorded as fine (#5441): the band shows only on a one-line message, and only when Close goes off before Action',
+  'banner/content': 'recorded as fine (#5441): a banner with every text, slot and action off says nothing',
+  'popover/header/titleBox': 'recorded as fine (#5441): the box holds Close at the end edge, so hiding it would move Close to the start',
+  'menu-item/trailCell': 'recorded as fine (#5441): the shortcut is a switch, but the chevron is drawn only by the submenu variant',
+  'progress/header': 'waits on the owner (question 2 of the 2026-12-22 audit on #5577); the row goes when that answer is built',
 };
 
 /** The switches that show a native slot, by panel name, read off the def as authored. */
@@ -119,24 +174,133 @@ export const orderFailures = (id: string, listed: readonly { name: string; type:
   return bad;
 };
 
+const some = (list: Readonly<Record<string, readonly string[]>>, id: string): readonly string[] => list[id] ?? [];
+
+/** VARIANT TEXT: each text only some members draw and no switch governs is on one of the two lists, and each listed one
+ *  is still such a text. */
+export const variantTextFailures = (id: string, plans: readonly Pick<AnatomyPlan, 'root'>[], parents: ReadonlyMap<string, string>): string[] => {
+  const drawn = new Map<string, number>();
+  const texts = (n: FigmaNodePlan): string[] => [...(n.propertyRef?.field === 'characters' ? [n.propertyRef.prop] : []), ...n.children.flatMap(texts)];
+  for (const p of plans) for (const t of new Set(texts(p.root))) drawn.set(t, (drawn.get(t) ?? 0) + 1);
+  const byVariant = [...drawn].filter(([t, c]) => c < plans.length && !parents.has(t)).map(([t]) => t);
+  const listed = [...some(VARIANT_SHOWN, id), ...some(VARIANT_PLAIN, id)];
+  return [
+    ...byVariant.filter((t) => !listed.includes(t)).map((t) => `${id}: '${t}' is shown by a variant (${drawn.get(t)} of ${plans.length} members) and is on neither VARIANT_SHOWN nor VARIANT_PLAIN — ask the owner on #5577 whether it takes the '${MARK}'`),
+    ...listed.filter((t) => !byVariant.includes(t)).map((t) => `${id}: '${t}' is listed as a text a variant shows, and ${!drawn.has(t) ? 'no member draws it' : parents.has(t) ? `the switch '${parents.get(t)}' shows it` : 'every member draws it'} — remove the row`),
+  ];
+};
+
+/** CHILD TEXT: each text under a switch is named for the switch, or is a typed exception that still needs to be one. */
+export const childTextFailures = (id: string, listed: readonly { name: string; type: string }[], parents: ReadonlyMap<string, string>): string[] => {
+  const bad: string[] = [];
+  const excused = new Set(Object.keys(CHILD_TEXT_NAMES[id] ?? {}));
+  for (const { name, type } of listed) {
+    const parent = parents.get(name);
+    if (type !== 'TEXT' || parent === undefined) continue;
+    const want = `${MARK}${parent.startsWith(MARK) ? parent.slice(MARK.length) : parent} text`;
+    if (name !== want && !excused.delete(name)) bad.push(`${id}: '${name}' is a text shown by '${parent}' and must be named '${want}'`);
+  }
+  for (const n of excused) bad.push(`${id}: '${n}' is excused from the '<switch> text' name and no longer needs it — remove the row`);
+  return bad;
+};
+
+/** AXIS ORDER: the axes both lists hold come in the same order. */
+export const axisOrderFailures = (id: string, code: readonly string[], figma: readonly string[]): string[] => {
+  const a = code.filter((x) => figma.includes(x)), b = figma.filter((x) => code.includes(x));
+  return a.join() === b.join() ? [] : [`${id}: 'variants' lists ${a.join(', ')} and 'figmaProperties.variantAxes' lists ${b.join(', ')} — put them in one order`];
+};
+
+/** A child auto-layout does not place, so it holds no room in the box. */
+const outOfFlow = (n: FigmaNodePlan): boolean => !!(n.pin || n.absoluteInset || n.absoluteCenter || n.cornerInset || n.footPin);
+
+/** EMPTY BOX: each box, by layer path, that no switch hides and whose in-flow children are all switched, in any member. */
+export const emptyBoxes = (id: string, plans: readonly Pick<AnatomyPlan, 'root'>[]): Map<string, string[]> => {
+  const found = new Map<string, Set<string>>();
+  const walk = (n: FigmaNodePlan, at: string): void => {
+    const flow = n.children.filter((c) => !outOfFlow(c));
+    if (!n.visibleProp && flow.length && flow.every((c) => c.visibleProp)) found.set(at, new Set([...(found.get(at) ?? []), ...flow.map((c) => c.visibleProp!)]));
+    for (const c of n.children) walk(c, `${at}/${c.name}`);
+  };
+  for (const p of plans) walk(p.root, id);
+  return new Map([...found].map(([at, by]) => [at, [...by]]));
+};
+export const emptyBoxFailures = (found: ReadonlyMap<string, readonly string[]>, allowed: Readonly<Record<string, string>>): string[] => [
+  ...[...found].filter(([at]) => !(at in allowed)).map(([at, by]) => `${at}: this box has no switch of its own and ${by.map((s) => `'${s}'`).join(', ')} can switch off all it holds, so it keeps an empty band — give the box the switch, or ask the owner on #5577`),
+  ...Object.keys(allowed).filter((at) => !found.has(at)).map((at) => `${at}: is allowed an empty band and can no longer keep one — remove the row from EMPTY_BOXES`),
+];
+
+/** LOST SWITCH: each authored switch the built set does not list, with the box that took it along. */
+export const lostSwitchFailures = (def: Pick<ComponentDef, 'id' | 'anatomy' | 'figmaProperties'>, plans: readonly Pick<AnatomyPlan, 'root'>[], listed: readonly { name: string }[]): string[] => {
+  const parts = (def.anatomy?.parts ?? {}) as Record<string, { children?: readonly string[] }>;
+  const drawn = new Set<string>();
+  const walk = (n: FigmaNodePlan): void => { drawn.add(n.name); n.children.forEach(walk); };
+  for (const p of plans) walk(p.root);
+  const topUndrawn = (part: string): string => { const up = Object.keys(parts).find((p) => parts[p].children?.includes(part)); return up !== undefined && !drawn.has(up) ? topUndrawn(up) : part; };
+  const names = new Set(listed.map((p) => p.name));
+  return Object.entries(def.figmaProperties?.booleans ?? {}).filter(([k, v]) => !names.has(booleanFigmaName(k, v)))
+    .map(([k, v]) => `${def.id}: the switch '${booleanFigmaName(k, v)}' is authored and the set does not have it, because no member draws '${topUndrawn(booleanPartsOf(v)[0])}' — give that box its switch, or remove this one`);
+};
+
+/** One planted break per rule above, and its clean twin: a rule that stops naming its break fails here on every run. */
+const selfCheckFailures = (): string[] => {
+  const node = (name: string, more: Partial<FigmaNodePlan> = {}, children: FigmaNodePlan[] = []): FigmaNodePlan => ({ name, type: 'FRAME', bound: {}, children, ...more });
+  const text = (prop: string, more: Partial<FigmaNodePlan> = {}): FigmaNodePlan => node(prop, { type: 'TEXT', propertyRef: { field: 'characters', prop }, ...more });
+  const member = (...children: FigmaNodePlan[]): { root: FigmaNodePlan } => ({ root: node('root', {}, children) });
+  const box = (more: Partial<FigmaNodePlan>, ...children: FigmaNodePlan[]): string[] => [...emptyBoxes('planted', [member(node('box', more, children), text('kept'))]).keys()];
+  const none = new Map<string, string>();
+  const under = new Map([['↳ body text', 'body'], ['↳ details', 'body'], ['↳ title text', '↳ title']]);
+  const child = (name: string): string[] => childTextFailures('planted', [{ name, type: 'TEXT' }], under);
+  const sw = { visibleProp: 'on' };
+  const checks: readonly (readonly [string, boolean])[] = [
+    ['a text one of two members draws is named', variantTextFailures('planted', [member(text('new')), member()], none).some((f) => f.includes("'new' is shown by a variant"))],
+    ['a text every member draws is not', variantTextFailures('planted', [member(text('new')), member(text('new'))], none).length === 0],
+    ['a listed text every member draws is stale', variantTextFailures('avatar', [member(text('initials'))], none).some((f) => f.includes('every member draws it'))],
+    ['a child text with another name is named', child('↳ details').length === 1],
+    ['a child text named for its switch is not', child('↳ body text').length === 0 && child('↳ title text').length === 0],
+    ['an unused name exception is stale', childTextFailures('progress', [], under).some((f) => f.includes('no longer needs it'))],
+    ['swapped axes are named, and an axis on one side only is not', axisOrderFailures('planted', ['a', 'b'], ['b', 'a']).length === 1 && axisOrderFailures('planted', ['a', 'x', 'b'], ['a', 'b']).length === 0],
+    ['a box whose children all switch off is found', box({}, text('t', sw), node('n', sw)).join() === 'planted/box'],
+    ['an absolute child does not hold the box open', box({}, text('t', sw), node('ring', { absoluteInset: 'x' })).join() === 'planted/box'],
+    ['a box with its own switch, or one child that stays, is not', box(sw, text('t', sw)).length === 0 && box({}, text('t', sw), text('u')).length === 0],
+    ['a switch inside a box no member draws is named with the box', lostSwitchFailures(
+      { id: 'planted', anatomy: { parts: { root: { children: ['cell'] }, cell: { children: ['icon'] }, icon: {} } }, figmaProperties: { booleans: { icon: 'icon' } } } as unknown as ComponentDef, [member()], []).some((f) => f.includes("draws 'cell'"))],
+    ['an allowed box that is gone is stale', emptyBoxFailures(new Map(), { 'planted/box': 'planted' }).length === 1],
+  ];
+  return checks.filter(([, held]) => !held).map(([what]) => `self-check: ${what} — this no longer holds, so the rule cannot fail`);
+};
+
 if (isEntry(import.meta.url)) {
-  const failures: string[] = [];
-  let sets = 0, children = 0;
+  const failures: string[] = selfCheckFailures();
+  let sets = 0, children = 0, axes = 0;
+  const empty = new Map<string, string[]>();
+  for (const id of new Set([VARIANT_SHOWN, VARIANT_PLAIN, CHILD_TEXT_NAMES].flatMap((l) => Object.keys(l))))
+    if (!componentDefs.some((d) => d.id === id)) failures.push(`${id}: is on a list in this gate and is no component — remove its rows`);
   for (const def of componentDefs) {
     if (!def.anatomy || !def.figmaProperties) continue;
+    const figmaAxes = def.figmaProperties.variantAxes ?? [];
+    if (figmaAxes.length) axes++;
+    failures.push(...axisOrderFailures(def.id, Object.keys(def.variants ?? {}), figmaAxes));
     let plans;
-    try { plans = figmaAnatomySet(def, { swapTarget: SWAP_TARGET }); } catch { continue; }
+    try { plans = figmaAnatomySet(def, { swapTarget: SWAP_TARGET }); } catch (e) { failures.push(`${def.id}: builds no set, so nothing here was read — ${(e as Error).message}`); continue; }
+    for (const [at, by] of emptyBoxes(def.id, plans)) empty.set(at, by);
+    const parents = expectedParents(def);
+    failures.push(...variantTextFailures(def.id, plans, parents));
     const listed = planSetProperties(plans);
+    failures.push(...lostSwitchFailures(def, plans, listed));
     if (!listed.length) continue;
     sets++;
-    const parents = expectedParents(def);
     children += listed.filter((p) => p.type !== 'SLOT' && parents.has(p.name)).length;
-    failures.push(...orderFailures(def.id, listed, parents, slotSwitches(def)), ...slotNameFailures(def, listed));
+    failures.push(...orderFailures(def.id, listed, parents, slotSwitches(def)), ...slotNameFailures(def, listed), ...childTextFailures(def.id, listed, parents));
   }
+  failures.push(...emptyBoxFailures(empty, EMPTY_BOXES));
+  if (axes === 0) failures.push('axis order: no def lists a Figma variant axis, so the rule read nothing');
   if (failures.length) {
     console.error(`❌ lint-property-order: ${failures.length} failure(s) (#5476)`);
     for (const f of failures) console.error(`  ${f}`);
     process.exit(1);
   }
   console.log(`✓ lint-property-order: ${sets} set(s), ${children} child propert${children === 1 ? 'y' : 'ies'} — each child is named with '${MARK}' and listed under its switch, and the roots run lone texts, groups, then the rest (#5476).`);
+  const count = (l: Readonly<Record<string, object>>): number => Object.values(l).reduce((n, v) => n + Object.keys(v).length, 0);
+  console.log(`  variant texts: ${count(VARIANT_SHOWN)} marked, ${count(VARIANT_PLAIN)} plain; child texts: ${count(CHILD_TEXT_NAMES)} named by exception; axis order: ${axes} def(s) (#5577)`);
+  for (const [at, why] of Object.entries(EMPTY_BOXES)) console.log(`  empty box allowed: ${at} — ${why}`);
 }

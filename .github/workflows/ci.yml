@@ -869,6 +869,9 @@ jobs:
       - name: The component nesting graph resolves and is acyclic
         run: npx tsx packages/engine/lint-nesting.ts
 
+      # #5577: the texts a variant shows are typed as marked or plain, a text under a switch is named `↳ <switch> text`,
+      # code and Figma list the variants in one order, and a box whose children can all be switched off has its own
+      # switch. The allowed boxes and names are typed rows with their reasons, and a row the plans no longer bear out fails.
       - name: A set lists each property under the switch that shows it
         run: npx tsx packages/engine/lint-property-order.ts
 
