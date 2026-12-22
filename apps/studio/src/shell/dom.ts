@@ -294,16 +294,15 @@ export const tile = (role: string, label: string | null, start = false): Tile =>
   btn.type = 'button';
   return tileParts(btn, role, label);
 };
-/** Escape closes a hover or focus tooltip and moves neither the pointer nor focus (WCAG 1.4.13, #4872). It stops there, as
- *  the ⓘ's tip does (`ui/floating-tip.ts`, #4225), so an open menu, dialog or drawer waits for the next press. The tip
- *  stays closed until the pointer or keyboard focus next arrives. `drawn` reads whether it shows; `set` puts it in or out. */
+/** Escape closes a hover or focus tooltip and moves neither the pointer nor focus (WCAG 1.4.13, #4872). The press goes on,
+ *  so an open menu, picker or search field closes with it (owner decision B, 2026-12-22): a tip can show only because the
+ *  pointer was left there. The ⓘ's tip, opened on purpose, takes the press itself (#4225). The tip stays closed until the
+ *  pointer or keyboard focus next arrives. `drawn` reads whether it shows; `set` puts it in or out. */
 export const escapeTip = (host: HTMLElement, drawn: () => boolean, set: (on: boolean) => void): void => {
   let off = false;
   const key = (e: KeyboardEvent): void => {
     if (!host.isConnected) { removeEventListener('keydown', key, true); return; }
     if (e.key !== 'Escape' || off || !drawn()) return;
-    e.preventDefault();
-    e.stopPropagation();
     set(false);
     off = true;
   };
