@@ -503,7 +503,9 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     }
     case 'style-guide-cleanup-result':
       // Q412 A: what was removed leaves the offer; what was left stays offered.
-      return { ...s, styleGuideRetired: s.styleGuideRetired.filter((t) => !m.removed.includes(t.id)), styleGuideCleanup: { ok: m.ok, summary: m.summary } };
+      return { ...s, styleGuideRetired: s.styleGuideRetired.filter((t) => !m.removed.includes(t.id)), styleGuideCleanup: { ok: m.ok, summary: m.summary },
+        // #5411: and so do the tables Clean up offered with style guides on None, which the catalog lists.
+        styleGuideCatalog: s.styleGuideCatalog && { ...s.styleGuideCatalog, catalog: { ...s.styleGuideCatalog.catalog, removable: s.styleGuideCatalog.catalog.removable?.filter((t) => !m.removed.includes(t.id)) } } };
     case 'style-guide-catalog':
       return { ...s, styleGuideCatalog: { catalog: m.catalog, error: m.error } };
     // #2075 S2: Start's scan carries no host state; `main.ts` hands each one to the Start area's review (`start-review.ts`).
