@@ -14657,9 +14657,11 @@ for (const { w, h } of WIDTHS) {
           ok(t.borderless && t.clear && t.glyph && (either ? t.label === null || t.label === want : dropped ? t.label === null : t.label === want) && t.labelHidden && nameOk && tipOk && t.tipHidden,
             `${where}: bar tiles: ${t.k} is borderless (${t.borderless && t.clear}) with its glyph (${t.glyph}), ${narrow ? 'its label dropped' : dropped ? 'its label dropped, as the full bar would not fit on one row (#2214)' : `labelled "${want}"`} ("${t.label}"), named "${t.name}", its tooltip "${t.tip}"${fit29 ? ` (fit ${fit29.step}: need ${fit29.full} in ${fit29.room})` : ''}`);
         }
-        // #4992 S1: the plugin's Updates button is a bar control like the brand switcher; the fill moved to Update file in its
-        // drawer's foot, so no bar control is filled on either host.
-        ok(JSON.stringify(bp.filled) === '[]', `${where}: bar fill: no control is filled (#4992 S1: Updates is unfilled; Update file sits in its drawer) (${bp.filled.join(', ') || 'none'})`);
+        // #5866 (owner decision, 2026-12-22, replacing #4992 S1's white Updates button): the plugin's bar has one filled
+        // control, Updates; the web's has none.
+        const filledWant = host === 'figma' ? ['update-file'] : [];
+        // MUTATION: `p3-btn-primary` dropped from the button → this arm, by name.
+        ok(JSON.stringify(bp.filled) === JSON.stringify(filledWant), `#5866 ${where}: bar fill: ${host === 'figma' ? 'Updates is the one filled control' : 'no control is filled'} (${bp.filled.join(', ') || 'none'})`);
         // #2909: the bar is one row at every width on both hosts now (round 4; Q2909.9 A for the web).
         ok(bp.row2.length === 0 && JSON.stringify(bp.row1) === JSON.stringify(BAR_ORDER[host]), `${where}: bar rows: the bar is one row, ${host === 'web' ? 'the brand alone' : 'the brand, Agent and Update file'} (${bp.row1.join(', ')} / ${bp.row2.join(', ') || 'none'})`);
         // The plugin's last control, Update file, ends at the page content's right edge; the web's bar has nothing at its
