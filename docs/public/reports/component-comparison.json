@@ -5262,10 +5262,6 @@
           "name": "checked"
         },
         {
-          "name": "showStateLabel",
-          "default": true
-        },
-        {
           "name": "size",
           "default": "medium",
           "values": [
@@ -5348,10 +5344,6 @@
         {
           "name": "readOnly",
           "default": false
-        },
-        {
-          "name": "showStateLabel",
-          "default": true
         },
         {
           "name": "validation",
@@ -10390,16 +10382,6 @@
       {
         "id": "slider",
         "default": false
-      }
-    ],
-    "showStateLabel": [
-      {
-        "id": "switch-control",
-        "default": true
-      },
-      {
-        "id": "switch-row",
-        "default": true
       }
     ],
     "showValue": [

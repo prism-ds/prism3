@@ -1395,6 +1395,22 @@ const goPlace = async (page, place) => {
   await within(page, `goPlace(${place}): the fonts`, page.evaluate(() => document.fonts.ready.then(() => true)));
 };
 
+/** Prism3's own faces have every weight its Type page asks about (#5514), so an arm that needs a gap loads this: Prism3's
+ *  brief with display and title on Helvetica (400 and 700), pasted through Start. */
+const loadGapWitness = async (page) => {
+  const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
+  const brief = src.replace(/^id: prism3$/m, 'id: gap-witness').replace(/^name: Prism3$/m, 'name: Gap witness').replace(/^root: pds3$/m, 'root: gapw')
+    .replace('  families: { display: DM Sans, title: DM Sans,', '  families: { display: Helvetica, title: Helvetica,');
+  if (!brief.includes('id: gap-witness') || !brief.includes('  families: { display: Helvetica,')) throw new Error('#5224: the gap witness could not be made from prism3.design.md');
+  await hooks.click(page.locator('[data-p3="rail-start"]'));
+  await hooks.need(page, '[data-p3="start-paste"]');
+  await page.fill('[data-p3="start-paste"]', brief);
+  await hooks.click(page.locator('[data-p3="start-import"]'));
+  await page.waitForTimeout(150);
+  if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+  await page.waitForFunction(() => /Gap witness/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 15000 });
+};
+
 /** Wait until the mode control has settled on radios or the select. The control measures itself after it is drawn and on
  *  every resize of the header (`preview.ts` `fit`), so straight after a page opens it can still be on radios that are about
  *  to give way to the select. Choosing from that first frame clicked a radio that was hidden a moment later, which timed
@@ -2688,7 +2704,7 @@ for (const theme of ['light', 'dark']) {
 } // 3
 
 /** The Build style guides page in the sweep (S11.2): a small file, typed here, with one table of each kind, so every
- *  option group draws; and the page's own controls the sweep must reach, its switch and its title box's fold. */
+ *  option group draws; and the page's own controls the sweep must reach, its switch among them. */
 const SG_RING_CATALOG = {
   setUp: true,
   collections: [
@@ -2732,11 +2748,11 @@ console.log(`\n#1031 — fields in a dark theme\n${'='.repeat(78)}`);
   // can land after sg-collection on a slow runner. Wait until every expected field is measurable before measuring; on a
   // timeout the hook check below still fails by name, so a field that is really missing is not hidden by the wait.
   // #2356: the expected fields are a literal list of hooks, not a floor. SG_RING_CATALOG selects one table of each kind,
-  // so the page draws Collection, the titles box, and the color and font option groups' selects. (Mode is disabled and
+  // so the page draws Collection and the color and font option groups' selects. (Mode is disabled and
   // exempt; Table header and Dimension display are segmented controls, and the switches are not text fields, so none is
   // counted.) A floor of 3 passed with the whole color group missing. Kept literal on purpose: deriving it from the page
   // or the catalog would make it agree with whatever the page draws (docs/34 shape 1).
-  const SG_FIELDS = ['sg-collection', 'sg-titles-input', 'sg-opt-value-format', 'sg-opt-color-sample', 'sg-opt-font-sample'];
+  const SG_FIELDS = ['sg-collection', 'sg-opt-value-format', 'sg-opt-color-sample', 'sg-opt-font-sample'];
   await page.waitForFunction((want) => {
     const have = new Set([...document.querySelectorAll('[data-p3="style-guides"] :is(input[type="text"], input:not([type]), select, textarea)')]
       .filter((n) => n.getBoundingClientRect().width > 0 && !n.disabled).map((n) => n.getAttribute('data-p3')));
@@ -10040,26 +10056,9 @@ for (const host of ['web', 'figma']) {
     await page.waitForTimeout(80);
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), 'Q65: clicking a disabled weight writes nothing');
     await close();
-    // #5224 (owner decision A, 2026-12-11): a weight name a heading ships draws its samples in the heading face, any other
-    // name in the body face. On Prism3 (the brand file) display ships `max` alone since #5384, in DM Sans, which has 400,
-    // 500 and 700 (`default` in Instrument Serif before); `strong` is body's and caption's, in Inter. So max's 800 step
-    // draws DM Sans at 700, its nearest, with synthesis off, and strong's 600 step draws Inter at 600. Faces and numbers
-    // typed here.
-    const sampleAt = async (role, v) => {
-      await hooks.click(page.locator(`[data-p3="weight-pick"][data-role="${role}"]`));
-      const r = await page.evaluate((x) => { const e = document.querySelector(`[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="${x}"] .p3-vpick-sample`); return e ? { group: e.dataset.sampleGroup ?? null, family: e.style.fontFamily, weight: e.style.fontWeight, synth: e.style.getPropertyValue('font-synthesis') } : null; }, v);
-      await close();
-      return r;
-    };
-    const headSample = await sampleAt('max', 800), bodySample = await sampleAt('strong', 600);
-    ok(headSample?.group === 'display' && /^"?DM Sans"?/.test(headSample.family) && headSample.weight === '700' && headSample.synth === 'none',
-      `#5224 heading sample: max's 800 step draws in DM Sans at 700, synthesis off (${JSON.stringify(headSample)})`);
-    ok(bodySample?.group === 'body' && /^"?Inter"?/.test(bodySample.family) && bodySample.weight === '600',
-      `#5224 body sample: strong's 600 step draws in Inter at 600 (${JSON.stringify(bodySample)})`);
     // #831: a weight tick repaints the text type's style count at once. Oracle: the emission's type.eyebrow leaves
-    // and its eyebrow sizes, so ticking one more weight adds one style per size. Eyebrow, not display, since #5224:
-    // display's face (DM Sans since #5384) lacks 300 and 600, so those boxes are disabled; eyebrow is Inter, which
-    // has 300, and ships no link styles, so one weight is one style per size.
+    // and its eyebrow sizes, so ticking one more weight adds one style per size. Eyebrow: its face is Inter, which
+    // has 300, and it ships no link styles, so one weight is one style per size.
     const ebLeaves = (() => { const out = []; const w = (n) => { for (const [k, v] of Object.entries(n ?? {})) { if (k.startsWith('$')) continue; if (v?.$type === 'typography') out.push(v); else w(v); } }; w(OUT[OUT_ROOT]?.type?.eyebrow); return out; })();
     const ebSizes = new Set(ebLeaves.map((v) => v.$extensions?.prism3?.variant)).size;
     const countOf = () => page.evaluate(() => document.querySelector('[data-p3="weights-row"][data-group="eyebrow"] [data-p3="weights-count"]')?.textContent ?? null);
@@ -10075,18 +10074,6 @@ for (const host of ['web', 'figma']) {
     pEb.typography.weights = { ...pEb.typography.weights, eyebrow: ['emphasis'] };
     const pAfter = await persisted(page);
     ok(JSON.stringify(pAfter) === JSON.stringify(pEb), `#831: unticking it writes eyebrow's default set, ['emphasis'], and nothing else (${JSON.stringify(pAfter?.typography?.weights)})`);
-    // #5224 (owner decision 2026-12-10): a Ships box whose number the text type's face lacks is disabled with the reason.
-    // Prism3's display face, DM Sans since #5384, has 400, 500 and 700; its subtle is 300 and its strong 600 (the brand
-    // file), so both boxes are off, each naming the face and the number, and a click on one writes nothing.
-    const dispCell = (r) => page.evaluate((role) => { const c = document.querySelector(`[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="${role}"]`); return { off: c?.getAttribute('aria-disabled') ?? null, checked: c?.getAttribute('aria-checked') ?? null, why: c?.getAttribute('aria-description') ?? null }; }, r);
-    const dSubtle = await dispCell('subtle'), dStrong = await dispCell('strong');
-    ok(dSubtle.off === 'true' && dSubtle.checked === 'false' && dSubtle.why === 'DM Sans has no 300 weight.',
-      `#5224: display's subtle box is off, "DM Sans has no 300 weight." (${JSON.stringify(dSubtle)})`);
-    ok(dStrong.off === 'true' && dStrong.checked === 'false' && dStrong.why === 'DM Sans has no 600 weight.',
-      `#5224: display's strong box is off, "DM Sans has no 600 weight." (${JSON.stringify(dStrong)})`);
-    await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="strong"]'), { force: true });
-    await page.waitForTimeout(80);
-    ok(JSON.stringify(await persisted(page)) === JSON.stringify(pAfter), '#5224: clicking a weight the face lacks writes nothing');
     // A line height in Light (brand-wide, #3079's menu), its bytes noted, then back to Default. The menu's values: -1
     // is Default, then each line height name by its ramp index (relaxed is 5).
     const BODY_LH = '[data-p3="type-lh"][data-group="body"]';
@@ -10308,6 +10295,48 @@ for (const host of ['web', 'figma']) {
   } catch (e) {
     // A bounded stall already reported itself by name (`onDead`, #2550); anything else stopped the case here.
     if (!e?.reported) ok(false, `S6.3 Type edits: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #5224 on a heading face with gaps: `loadGapWitness`.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await loadGapWitness(page);
+    await goPlace(page, 'type');
+    await openTypeAdvanced(page);
+    const close = async () => { if (await page.locator('[data-p3="value-picker-close"]').count()) await hooks.click(page.locator('[data-p3="value-picker-close"]')); };
+    // #5224 (owner decision A, 2026-12-11): a weight name a heading ships draws its samples in the heading face, any other
+    // name in the body face. Display ships `max` alone, here in Helvetica,
+    // which has 400 and 700; `strong` is body's and caption's, in Inter. So max's 800 step
+    // draws Helvetica at 700, its nearest, with synthesis off, and strong's 600 step draws Inter at 600. Faces and numbers
+    // typed here.
+    const sampleAt = async (role, v) => {
+      await hooks.click(page.locator(`[data-p3="weight-pick"][data-role="${role}"]`));
+      const r = await page.evaluate((x) => { const e = document.querySelector(`[data-p3="value-picker"] [data-p3="value-picker-value"][data-value="${x}"] .p3-vpick-sample`); return e ? { group: e.dataset.sampleGroup ?? null, family: e.style.fontFamily, weight: e.style.fontWeight, synth: e.style.getPropertyValue('font-synthesis') } : null; }, v);
+      await close();
+      return r;
+    };
+    const headSample = await sampleAt('max', 800), bodySample = await sampleAt('strong', 600);
+    ok(headSample?.group === 'display' && /^"?Helvetica"?/.test(headSample.family) && headSample.weight === '700' && headSample.synth === 'none',
+      `#5224 heading sample: max's 800 step draws in Helvetica at 700, synthesis off (${JSON.stringify(headSample)})`);
+    ok(bodySample?.group === 'body' && /^"?Inter"?/.test(bodySample.family) && bodySample.weight === '600',
+      `#5224 body sample: strong's 600 step draws in Inter at 600 (${JSON.stringify(bodySample)})`);
+    // #5224 (owner decision 2026-12-10): a Ships box whose number the text type's face lacks is disabled with the reason.
+    // The witness's display face, Helvetica, has 400 and 700; subtle is 300 and strong 600 (the brand
+    // file), so both boxes are off, each naming the face and the number, and a click on one writes nothing.
+    const dispCell = (r) => page.evaluate((role) => { const c = document.querySelector(`[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="${role}"]`); return { off: c?.getAttribute('aria-disabled') ?? null, checked: c?.getAttribute('aria-checked') ?? null, why: c?.getAttribute('aria-description') ?? null }; }, r);
+    const dSubtle = await dispCell('subtle'), dStrong = await dispCell('strong');
+    ok(dSubtle.off === 'true' && dSubtle.checked === 'false' && dSubtle.why === 'Helvetica has no 300 weight.',
+      `#5224: display's subtle box is off, "Helvetica has no 300 weight." (${JSON.stringify(dSubtle)})`);
+    ok(dStrong.off === 'true' && dStrong.checked === 'false' && dStrong.why === 'Helvetica has no 600 weight.',
+      `#5224: display's strong box is off, "Helvetica has no 600 weight." (${JSON.stringify(dStrong)})`);
+    const before = await persisted(page);
+    await hooks.click(page.locator('[data-p3="weights-row"][data-group="display"] [data-p3="weight-cell"][data-role="strong"]'), { force: true });
+    await page.waitForTimeout(80);
+    ok(JSON.stringify(await persisted(page)) === JSON.stringify(before), '#5224: clicking a weight the face lacks writes nothing');
+    ok(errors.length === 0, `#5224 gap witness: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#5224 gap witness: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 // #2194 (owner, N3 A, 2026-10-06): the clash message and Release pinned sizes show only when a pinned size is what
@@ -10557,6 +10586,7 @@ console.log(`\n#1993 — the Type preview's availability marks, drawn by the emb
 for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   try {
+    await loadGapWitness(page);   // a face with a gap, so the table has a ○ to draw
     await goPlace(page, 'type');
     await page.waitForSelector('[data-sg-section="weights-by-face"] .tpw-mark');
     await page.evaluate(() => document.fonts.ready);
@@ -15031,7 +15061,7 @@ const FOCUS_SWEEP_NEEDS = {
 /** The focused controls photographed for review when a screenshot directory is given: [hook, file name part]. */
 const FOCUS_SHOTS = [['palettes-continue', 'continue'], ['density-choice-comfortable', 'chip'], ['brand-name', 'text-field'], ['tab-color', 'tab']];
 /** #2909: Documentation › Style guides holds settings only (Q2909.23 A): no Draw and no Close; its tab row is a stop. */
-const SG_RING_NEEDS = ['[data-p3="sg-opt-aliases"]', '[data-p3="sg-titles-summary"]', '[data-p3="docs-tab-guides"]'];
+const SG_RING_NEEDS = ['[data-p3="sg-opt-aliases"]', '[data-p3="docs-tab-guides"]'];
 let focusSwept = 0;
 for (const host of ['web', 'figma']) {
   let hostTotal = 0;
@@ -15083,8 +15113,8 @@ for (const host of ['web', 'figma']) {
         focusSwept += rings.length;
         await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
       }
-      // The plugin's Build style guides page (S11.2; review of #2171), which no tab shows: its switch, its title box's
-      // fold and every other control on it, with a catalog posted so the tree and every option group are drawn.
+      // The plugin's Build style guides page (S11.2; review of #2171), which no tab shows: its switch
+      // and every other control on it, with a catalog posted so the tree and every option group are drawn.
       if (host === 'figma') {
         await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
         await hooks.need(page, '[data-p3="style-guides"]');
@@ -19853,8 +19883,6 @@ console.log(`\nRefusal reasons drawn as hint lines: Title floor, Caption floor a
 //     sheet's toggle; Escape closes the sheet and puts focus on the bar's Activity button.
 //   · A11 (figma 1280): with the Figma menu open on Prune stale, an agent's Apply Theme starting disables that item, and
 //     focus moves to an item that can run; Escape then closes the menu onto its button.
-//   · A12 (figma 1280): the open "Draw by table title" disclosure, focused, keeps focus and stays open through a page
-//     repaint.
 //
 // INDEPENDENCE (docs/34). EXPECTED is typed here: the breakpoint list worked out by hand from the defaults
 // [0, 768, 1024, 1440, 1920], the values each field held before it was emptied, and which hook focus must be on. ACTUAL
@@ -19870,7 +19898,7 @@ console.log(`\nRefusal reasons drawn as hint lines: Title floor, Caption floor a
 //   · the brand color's name, or the gradient's name, back on a plain `change` → its own A2 arm;
 //   · each empty-field guard removed (viewport, stop position, center) → its own A6 arm (`field "0", 1 written`);
 //   · `frame.ts`'s refocus removed → both A5 arms; `activity.ts`'s focus move → the A8 toggle arm; its Escape → the A8
-//     Escape arm; `figma.ts`'s refocus → both A11 arms; the summary's `data-key`, or its kept open state → the A12 arm.
+//     Escape arm; `figma.ts`'s refocus → both A11 arms. (A12, the titles disclosure, went with that disclosure, #5404.)
 // =============================================================================================
 if (runs('44')) {
 console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`);
@@ -20047,21 +20075,10 @@ console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`
     const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
     let step = 'open Documentation › Style guides';
     try {
-      // A12: the titles disclosure through a repaint.
       await hooks.click(page.locator('[data-p3="rail-documentation"]'), BOUND);
       await hooks.need(page, '[data-p3="style-guides"]', BOUND);
       await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
-      await hooks.need(page, '[data-p3="sg-titles-summary"]', BOUND);
-      step = 'open "Draw by table title" by keyboard';
-      await page.locator('[data-p3="sg-titles-summary"]').focus();
-      await page.keyboard.press('Enter');
-      await page.waitForFunction(() => document.querySelector('[data-p3="sg-titles"]')?.open === true, null, BOUND);
-      step = 'a repaint';
-      await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
-      await after(page);
-      const f3 = await focusOf(page);
-      const det = await page.evaluate(() => document.querySelector('[data-p3="sg-titles"]')?.open ?? null);
-      ok(f3.hook === 'sg-titles-summary' && det === true, `${where} A12: the "Draw by table title" disclosure keeps focus and stays open through a repaint (focus ${JSON.stringify(f3)}, open ${det})`);
+      await hooks.need(page, '[data-p3="sg-collection"]', BOUND);
 
       // A5: Build style guides' Close, by keyboard.
       // A5, re-hosted (#2909: Documentation has no Close): leaving the area by the rail's Theme tile, by keyboard, keeps
@@ -23704,12 +23721,12 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
     // The exits of the surfaces the shell removes (#3207): a menu, a dialog and its scrim, the unread dot.
     ['rule', ':is(.p3-bardlg-scrim, .p3-scrim)[data-leaving="true"]'], ['rule', ':is(.p3-bardlg-scrim, .p3-scrim)[data-leaving="true"] > :is(.p3-bardlg, .p3-dialog)'],
     // Expand: fold-out content, moving only in the frame its toggle opened it.
-    ['rule', ':is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body)'],
-    ['start', ':is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body)[data-enter="true"]'],
+    ['rule', ':is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary))'],
+    ['start', ':is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary))[data-enter="true"]'],
     // Reduced motion: the transforms drop; every surface crossfades.
     ['reduced', ':is(.p3-bardlg-scrim, .p3-scrim) > :is(.p3-bardlg, .p3-dialog)'],
     ['reduced', ':is(.p3-errstrip, .p3-errstrip[hidden])'],
-    ['reduced', ':is(.p3-menu, .p3-tile-tip, .p3-upd [data-land="true"], :is(.p3-bardlg-scrim, .p3-scrim), :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body))'],
+    ['reduced', ':is(.p3-menu, .p3-tile-tip, .p3-upd [data-land="true"], :is(.p3-bardlg-scrim, .p3-scrim), :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary)))'],
     ['reduced', '.p3-popwrap > .p3-menu.p3-agent-pair'],
     // #4872: the ⓘ's floating tip fades as the tooltip does (the owner's 2026-12-03 decision: the tiles' look).
     ['rule', '.p3-tip'], ['start', '.p3-tip:popover-open'], ['reduced', '.p3-tip'],
@@ -26507,6 +26524,39 @@ if (runs('focus-audit')) {
       }
       const onK = await key();
       ok(onK === 'tab=queue', `#4217 ${where}: after the last set is turned back on, focus is on the Queue tab, not the collapse control (#4992 S1: the Components fold went with the dialog) (${onK})`);
+      // #5404 (owner decision Q2 A, 2026-12-14): an up-to-date row holds the due rows' Turn off updates. EXPECTED (typed
+      // here): the menu item's words, the message it posts, and focus on the set's "Turn updates back on". MUTATION: the
+      // up-to-date row's `end` removed (turn off on due rows alone) → `#5404 …` fails by name.
+      step = 'turn off an up-to-date set';
+      await page.evaluate(() => { window.__offPosts = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'updates-off' && !('ok' in m)) window.__offPosts.push(m); }); });
+      // `spinner` is a single component with no set to carry the mark, so its up-to-date row offers no ⋯. MUTATION: the
+      // `unit !== 'components'` guard out of `turnOffMenu` → `#5404 … single component` fails by name.
+      await postMsg(page, { type: 'file-sets', present: ['button', 'badge', 'tag', 'spinner'], setUp: true, due: { tag: { state: 'due', reason: 'definition' }, button: { state: 'current' }, badge: { state: 'current' }, spinner: { state: 'current' } } });
+      await hooks.click(page.locator('[data-key="unchanged"]'), WAIT);
+      const single = page.locator('[data-p3="update-unchanged-row"][data-id="spinner"]');
+      const singleRow = await single.count(), singleMore = await single.locator('[data-p3="update-more"]').count();
+      ok(singleRow === 1 && singleMore === 0, `#5404 ${where}: an up-to-date single component, Spinner, is listed with no ⋯ (${singleRow} row, ${singleMore} ⋯)`);
+      const upMore = page.locator('[data-p3="update-unchanged-row"][data-id="badge"] [data-p3="update-more"]');
+      const has = await upMore.count();
+      let item = null;
+      if (has) {
+        await hooks.click(upMore, WAIT);
+        item = await page.locator('[data-key="turn-off=badge"]').textContent().catch(() => null);
+      }
+      ok(has === 1 && !!item && item.startsWith('Turn off updates'), `#5404 ${where}: an up-to-date row's ⋯ offers "Turn off updates" (${has} ⋯, item ${JSON.stringify(item)})`);
+      if (item) {
+        await page.locator('[data-key="turn-off=badge"]').focus();
+        await page.keyboard.press('Enter');
+        await settle(page);
+        await postMsg(page, { type: 'updates-off', def: 'badge', off: true, ok: true });
+        await postMsg(page, sets({ button: { state: 'current' }, badge: { state: 'off', by: 'designer' } }));
+        await hooks.need(page, '[data-key="turn-on=badge"]', WAIT);
+        await settle(page);
+        const upK = await key();
+        const posts = await page.evaluate(() => window.__offPosts);
+        ok(upK === 'turn-on=badge', `#5404 ${where}: turned off from the up-to-date row, the set moves to Updates off with focus on its "Turn updates back on" (${upK})`);
+        ok(posts.length === 1 && posts[0].def === 'badge' && posts[0].off === true, `#5404 ${where}: it asks the host to turn badge's updates off, once (${JSON.stringify(posts)})`);
+      }
       step = 'Clean up, Delete';
       await hooks.click(page.locator('[data-p3="update-tab-clean"]'), WAIT);
       await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 3, summary: '3 stale items: 3 variables.' });
