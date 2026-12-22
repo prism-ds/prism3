@@ -229,13 +229,16 @@ area alone.
 The floor governs the **comfortable and spacious** densities. At a control's default size the `md`
 rung is 44px on a comfortable brand and 56px on a spacious one, so a control meets the floor there by
 binding that rung directly; `select` additionally binds `size.md.min-height` = `max(size.md.height,
-44)` so its own control is never below 44 regardless of density (#1426/#1437).
+44)` at medium, so its default size is never below 44 regardless of density (#1426/#1437).
 
 There are **two documented, permanent exceptions**, and nothing else:
 
-1. **The small button** (owner, 2026-09-15). A small button knowingly sits below the floor, because
-   its compactness is the reason to reach for it; a consumer choosing it is choosing the smaller
-   target.
+1. **The small size** of a button (owner, 2026-09-15), a tag, and a field or Select (owner, 2026-12-22,
+   #4017). It knowingly sits below the floor, because its compactness is the reason to reach for it; a
+   consumer choosing it is choosing the smaller target. A small field and Select are the small Button's
+   height (28 / 36 / 44px at compact, comfortable and spacious), so the two line up. They don't grow on
+   touch screens: medium is the size to use for touch. 36px still clears WCAG 2.5.8 (24px). Medium and
+   large fields keep the 44px floor. This replaces Q6 on #2266 for small only.
 2. **Compact density** (owner, 2026-09-16). A compact-density brand is a deliberate dense/desktop
    mode, allowed below the floor. The exception is scoped to compact **alone** — comfortable and
    spacious are not exempt, so a control that drops below 44px there is a real failure, not a
@@ -249,9 +252,8 @@ or excluded with a stated reason (a nested atom whose target is the row above it
 are the targets, the fluid multi-line textarea, or a non-interactive part). Both exceptions are
 asserted to be **actually below** the floor, so if a change ever lifts a small button or the compact
 `md` to 44, the carve-out goes stale and fails by name rather than persisting unexamined. The floor is
-measured at each control's default size; whether non-default small variants — which sit at the same
-36px `sm` rung as the small button on a comfortable brand — should also be gated is a scope the owner
-has not extended.
+measured at each control's default size. The small sizes in the first exception are asserted to be below
+it; whether any other non-default small variant should also be gated is a scope the owner has not extended.
 
 ### 4.1 `nesting` — how a part relates to the component it points at (#681)
 
@@ -718,7 +720,9 @@ text draws where the mode is denser than its brand:
 
 | Brand | Mode | Size | Minimum | Drawn |
 |---|---|---|---|---|
+| Comfortable | Compact | small | 28 | 31 |
 | Comfortable | Compact | large | 44 | 45 |
+| Spacious | Compact | small | 28 | 35 |
 | Spacious | Compact | medium | 44 | 50 |
 | Spacious | Compact | large | 44 | 53 |
 | Spacious | Comfortable | medium | 44 | 50 |

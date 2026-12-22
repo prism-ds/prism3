@@ -4883,9 +4883,9 @@ it03: {
       // #4112 — ToggleButton reuses Button's spacing (`BUTTON_SPACING`), so it carries Button's table.
       'toggle-button': BTN,
       // #5185 (owner, 2026-12-08): the field factory's large padding-x is 16 at comfortable, the other two rungs' (was 24).
-      'text-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
-      'password-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
-      'search-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
+      'text-field': { compact: 'small 12/2/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/12/12 · large 20/12/12' },
+      'password-field': { compact: 'small 12/2/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/12/12 · large 20/12/12' },
+      'search-field': { compact: 'small 12/2/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/12/12 · large 20/12/12' },
       // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 and an 8 gap at
       // every density, and its block padding (third of its four) steps 4 · 8 · 8 from comfortable.
       'sign-in-button': {
@@ -4893,9 +4893,9 @@ it03: {
         comfortable: 'small 16/12/6/8/16/12/6/8/12/12/4/8 · medium 16/12/8/8/16/12/8/8/12/12/8/8 · large 24/16/8/12/24/16/8/12/12/12/8/8',
         spacious: 'small 20/16/8/12/20/16/8/12/12/12/6/8 · medium 20/16/12/12/20/16/12/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/12/8',
       },
-      'card-number-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
-      textarea: { compact: 'small 12/4 · medium 12/6 · large 20/6', comfortable: 'small 16/6 · medium 16/8 · large 24/8', spacious: 'small 20/8 · medium 20/12 · large 32/12' },
-      select: { compact: 'small 12/4/6 · medium 12/6/6 · large 20/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 24/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 32/12/12' },
+      'card-number-field': { compact: 'small 12/2/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/12/12 · large 20/12/12' },
+      textarea: { compact: 'small 12/4 · medium 12/6 · large 12/6', comfortable: 'small 16/6 · medium 16/8 · large 16/8', spacious: 'small 20/8 · medium 20/12 · large 20/12' },
+      select: { compact: 'small 12/2/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/12/12 · large 20/12/12' },
       'checkbox-row': ROWS, 'radio-row': ROWS,
       'switch-row': { compact: 'small 4/6 · medium 6/8', comfortable: 'small 6/8 · medium 8/12', spacious: 'small 8/12 · medium 12/16' },
       // Tag: padding-x / select icon→label / dismissible VISIBLE icon→label (owner, 2026-09-29: 6/8/8) /
@@ -10406,11 +10406,11 @@ arm: {
 
 // ---- #1670: THE SPINNER — the button's pending state nests it, and its motion is two tokens ----------------
 // Expectations are the OWNER'S (2026-09-26), written here rather than read from the def or the geometry
-// module: the icon ladder 16 / 18 / 20 / 24 / 32 (18 since #4017), a button slot one rung below its size (#1350), 0.8s per turn
+// module: the icon ladder 16 / 18 / 20 / 24 / 32 (18 since #4017), a button slot at 16 / 18 / 20 (#4017), 0.8s per turn
 // and a 2.6s slow turn under reduced motion. The drawing itself is measured by `lint-glyph-geometry.ts`.
 {
   const LADDER: Record<string, number> = { '2x-small': 16, 'x-small': 18, small: 20, medium: 24, large: 32 };
-  const SLOT_PX: Record<string, number> = { small: 16, medium: 20, large: 24 };
+  const SLOT_PX: Record<string, number> = { small: 16, medium: 18, large: 20 };
   const walkNodes = (n: any, out: any[] = []): any[] => { out.push(n); for (const c of n.children ?? []) walkNodes(c, out); return out; };
   ok(spinner.figmaProperties?.emitAsComponents === true && JSON.stringify(spinner.variants.size) === JSON.stringify(Object.keys(LADDER)),
     `#1670 spinner: five standalone members on the icon ladder (${JSON.stringify(spinner.variants.size)})`);
@@ -14337,7 +14337,7 @@ arm: {
     'focus.ring.offset': [['a button', 'button', 'ring-offset'], ['a checkbox', 'checkbox-control', 'ring-offset'], ['a link', 'link', 'ring-offset'], ['An accordion header or a navigation item uses `focus.ring.offset-field`', 'accordion', 'ring-offset', 'focus.ring.offset-field'], ['An accordion header or a navigation item uses `focus.ring.offset-field`', 'nav-item', 'ring-offset', 'focus.ring.offset-field']],
     'focus.ring.offset-field': [['an accordion header', 'accordion', 'ring-offset'], ['a navigation item', 'nav-item', 'ring-offset'], ['A button uses `focus.ring.offset`', 'button', 'ring-offset', 'focus.ring.offset']],
     'focus.ring.style': [['The line style of the focus ring', 'focus-ring', 'style']],
-    'size.md.min-height': [['A small or medium field', 'text-field', 'size.small.height'], ['A small or medium field', 'text-field', 'size.medium.height'], ['a menu item', 'menu-item', 'min-height'], ['a navigation item', 'nav-item', 'min-height'], ['a slider', 'slider', 'control-height'], ['A button takes the height of its own step, such as `size.sm.height`', 'button', 'size.small.height', 'size.sm.height']],
+    'size.md.min-height': [['A medium field', 'text-field', 'size.medium.height'], ['a menu item', 'menu-item', 'min-height'], ['a navigation item', 'nav-item', 'min-height'], ['a slider', 'slider', 'control-height'], ['A button and a small field take the height of their own step, such as `size.sm.height`', 'button', 'size.small.height', 'size.sm.height'], ['A button and a small field take the height of their own step, such as `size.sm.height`', 'text-field', 'size.small.height', 'size.sm.height']],
     'shadow.xs': [], 'shadow.sm': [],
     'shadow.md': [['below a menu', 'menu', 'shadow', 'shadow.lg'], ['a menu uses `shadow.lg`', 'menu', 'shadow', 'shadow.lg']],
     'shadow.lg': [['a menu, popover or toast', 'menu', 'shadow'], ['a menu, popover or toast', 'popover', 'shadow'], ['a menu, popover or toast', 'toast', 'shadow'], ['A dialog uses `shadow.xl`', 'dialog', 'shadow', 'shadow.xl']],
@@ -21957,7 +21957,7 @@ arm: {
         compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 },
       };
       const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
-      const ICON_PX: Record<string, number> = { 'icon/size/2xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 };
+      const ICON_PX: Record<string, number> = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24 };
       const BORDER_PX = { hairline: 1, thick: 2 } as const;
       const spacePx = new Map(spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px]));
       const lineBoxes = BL_BRANDS.map(([bid, t]) => {
@@ -22631,8 +22631,8 @@ arm: {
     }
     // ---- #2266: ONE FIELD SIZING SYSTEM (owner decisions Q84 A, Q101 A, Q99 B) ----
     // Every EXPECTED value below is a literal authored here from the design note's §3 table, never read off a
-    // def (docs/34): the label is one body step below the input at every size (12/14, 14/16, 16/18), small keeps
-    // the 44px floor, the message stays 11px, and a field shrinks to a 120 floor. ACTUAL is the emitted plan,
+    // def (docs/34): the label is one body step below the input at every size (12/14, 14/16, 16/18), small is the
+    // small Button's height (#4017), medium keeps the 44px floor, the message stays 11px, and a field shrinks to a 120 floor. ACTUAL is the emitted plan,
     // and the px arm reads the five committed brand emissions. Each arm names its def and size.
     {
       const SIZES = ['small', 'medium', 'large'] as const;
@@ -22641,11 +22641,12 @@ arm: {
       const INPUT_STYLE: Record<Sz, string> = { small: 'body/sm', medium: 'body/md', large: 'body/lg' };
       const LABEL_PX: Record<Sz, number> = { small: 12, medium: 14, large: 16 };
       const INPUT_PX: Record<Sz, number> = { small: 14, medium: 16, large: 18 };
-      const HEIGHT: Record<Sz, string> = { small: 'size/md/min-height', medium: 'size/md/min-height', large: 'size/lg/height' };
+      const HEIGHT: Record<Sz, string> = { small: 'size/sm/height', medium: 'size/md/min-height', large: 'size/lg/height' };
       const CARET: Record<Sz, string> = { small: 'control/size/sm/line-box', medium: 'control/size/md/line-box', large: 'control/size/lg/line-box' };
-      const PAD: Record<Sz, string> = { small: 'space/075 space/200', medium: 'space/100 space/200', large: 'space/100 space/300' };
-      // #5185 (owner, 2026-12-08): Text field's large padding-x is 16, the other rungs'; Select and Textarea keep 24.
-      const padOf = (def: ComponentDef, size: Sz): string => def === textField && size === 'large' ? 'space/100 space/200' : PAD[size];
+      // One side padding at every size: Text field since #5185, Select and Textarea since #4017. Small's block padding is 4px
+      // on the two with a height floor, so one line fits it (#4017); Textarea has no floor and keeps 6.
+      const PAD: Record<Sz, string> = { small: 'space/050 space/200', medium: 'space/100 space/200', large: 'space/100 space/200' };
+      const padOf = (def: ComponentDef, size: Sz): string => def === textarea && size === 'small' ? 'space/075 space/200' : PAD[size];
       const findIn = (n: AnatomyPlan['root'], name: string): AnatomyPlan['root'] | undefined => n.name === name ? n : n.children.map((k) => findIn(k, name)).find(Boolean);
 
       // (1) field-label, re-laddered 12 / 14 / 16: both text parts, both weights, at each size.
@@ -22737,6 +22738,113 @@ arm: {
           ok(bad.length === 0 && seen === 12 && added.length === (def === textarea ? 48 : 12),
             `#2318 ${def.id}: the focused field that holds a value shows the value in text.primary, no placeholder, no ring and the 2px focus edge in the focus (or status) color, ${def === textField ? 'with the caret immediately after the value' : 'with no caret'}, in all 12 new members (${added.length} built${bad.length ? `; WRONG: ${bad.slice(0, 4).join(' | ')}` : ''})`);
         }
+      }
+
+      // (2c) #4017 (owner decisions 2026-12-22): ONE START LINE, ONE TRAILING CENTER, ONE SMALL HEIGHT. Every EXPECTED value is
+      // a px typed here from the decisions, never read off a def or the scale. ACTUAL is the drawn plan of every member, each
+      // bound variable read at its px in every committed brand's emission. A field and a Select are measured from the box's
+      // edge, border included: where the text or leading icon starts, and where the trailing icon's or caret's center sits.
+      // MUTATIONS, each failing its own arm: any field's `size.{size}.icon` or Select's `chevron` moved a rung → `icon sizes`;
+      // Select's large `pad-x` back to space.300 → `start line`; the caret's `stackCentered` dropped, or its cell bound to the
+      // caret's own size → `trailing center`; a small height back to size.md.min-height → `small height`; small's `pad-y` back
+      // to space.075 → `small fit`.
+      {
+        const ICON: Record<Sz, number> = { small: 16, medium: 18, large: 20 };
+        const CHEVRON: Record<Sz, number> = { small: 18, medium: 20, large: 24 };
+        // The 1px border plus the side padding: 12 / 16 / 20px by density, the same at every size.
+        const START: Record<string, number> = { compact: 13, comfortable: 17, spacious: 21 };
+        // The start line plus half a field icon.
+        const CENTER: Record<string, Record<Sz, number>> = {
+          compact: { small: 21, medium: 22, large: 23 }, comfortable: { small: 25, medium: 26, large: 27 }, spacious: { small: 29, medium: 30, large: 31 } };
+        const SMALL: Record<string, number> = { compact: 28, comfortable: 36, spacious: 44 };
+        // One line of a small field's text, in px: 14px Latin, 16px Latin (what it draws on touch), Arabic (16px at 1.45, #5510).
+        const LINES: Record<string, number> = { latin: 21, touch: 24, arabic: 23 };
+        // What each draws. Compact is 28, and the two larger lines stand 1 to 2px over it.
+        const FIT: Record<string, Record<string, number>> = {
+          compact: { latin: 28, touch: 30, arabic: 29 }, comfortable: { latin: 36, touch: 36, arabic: 36 }, spacious: { latin: 44, touch: 44, arabic: 44 } };
+        const WITH_ICONS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'select'];
+        const TRAILING: Record<string, string> = { 'text-field': 'trailingVisual', 'search-field': 'trailingVisual', select: 'chevronCell' };
+        const off: Record<'icons' | 'start' | 'center' | 'height' | 'fit', string[]> = { icons: [], start: [], center: [], height: [], fit: [] };
+        const seen = { icons: 0, carets: 0, start: 0, center: 0, height: 0, buttons: 0, fit: 0 };
+        const trees = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => {
+          const t = JSON.parse(readFileSync(resolve(HERE, 'out', f), 'utf8'));
+          return { brand: f.replace('.tokens.json', ''), top: t[Object.keys(t).find((k) => !k.startsWith('$'))!] };
+        });
+        for (const density of ['compact', 'comfortable', 'spacious'] as const) {
+          const ladder = sizeRefPx(componentSizes(density));
+          const sets = [...WITH_ICONS, 'textarea', 'button'].map((id) => ({ id, plans: figmaAnatomySet(applySpacingDensity(componentDefs.find((d) => d.id === id)!, density), { swapTarget: 'placeholder' }) }));
+          for (const { brand, top } of trees) {
+            // Heights follow the density under test; everything else is the brand's own emission.
+            const px = (v: string | undefined): number => {
+              if (v === undefined) return NaN;
+              if (v === 'size/md/min-height') return Math.max(ladder('size.md.height') ?? NaN, 44);
+              if (v.startsWith('size/')) return ladder(v.replace(/\//g, '.')) ?? NaN;
+              const leaf = v.split('/').reduce((n: any, k) => n?.[k], top);
+              return leaf?.$extensions?.prism3?.px ?? parseFloat(String(leaf?.$value));
+            };
+            for (const { id, plans } of sets) for (const m of plans) {
+              const size = m.size as Sz, at = `${brand} ${density} ${id} ${planComponentName(m)}`;
+              if (id === 'button') {
+                if (size !== 'small') continue;
+                seen.buttons++;
+                const h = px(m.root.bound.minHeight);
+                if (h !== SMALL[density]) off.height.push(`${at}: ${h}px, not ${SMALL[density]}px`);
+                continue;
+              }
+              const ctl = findIn(m.root, 'control')!;
+              const edge = px(ctl.bound.strokeWeight);
+              const lit = ctl.paddingPx as Record<string, number | undefined> | undefined;
+              // At focus the 2px edge is drawn inside and the padding becomes a literal that holds the rest border (#4599).
+              const inset = (side: 'paddingLeft' | 'paddingRight' | 'paddingTop' | 'paddingBottom'): number => lit?.[side] ?? px(ctl.bound[side]) + (ctl.strokeInLayout ? edge : 0);
+              // The start: the control's first child, and inside it the row's, with nothing in front of either.
+              const row = findIn(ctl, 'content');
+              const flush = id === 'textarea' || (ctl.children[0] === row && row?.primaryAxisAlignItems === 'MIN' && row.children[0]?.name === 'leadingVisual' && row.bound.paddingLeft === undefined && row.bound.paddingRight === undefined);
+              seen.start++;
+              if (!flush || inset('paddingLeft') !== START[density]) off.start.push(`${at}: ${inset('paddingLeft')}px${flush ? '' : ', with something before it'}, not ${START[density]}px`);
+              if (id === 'textarea') continue;
+              for (const slot of ['leadingVisual', 'trailingVisual']) {
+                const n = findIn(ctl, slot);
+                if (!n) continue;
+                seen.icons++;
+                if (px(n.bound.width) !== ICON[size] || px(n.bound.height) !== ICON[size]) off.icons.push(`${at} ${slot}: ${px(n.bound.width)}px, not ${ICON[size]}px`);
+              }
+              const caret = findIn(ctl, 'chevronGlyph');
+              if (id === 'select') {
+                seen.carets++;
+                if (px(caret?.bound.width) !== CHEVRON[size] || px(caret?.bound.height) !== CHEVRON[size]) off.icons.push(`${at} caret: ${px(caret?.bound.width)}px, not ${CHEVRON[size]}px`);
+              }
+              if (id in TRAILING) {
+                const last = ctl.children[ctl.children.length - 1]!;
+                const mid = inset('paddingRight') + px(last.bound.width) / 2;
+                const centered = id !== 'select' || (last.children.length === 1 && last.children[0] === caret && caret?.absoluteCenter === true);
+                seen.center++;
+                if (last.name !== TRAILING[id] || !centered || mid !== CENTER[density]![size]) off.center.push(`${at}: ${last.name} centers ${mid}px from the end edge${centered ? '' : ', and the caret is not centered in it'}, not ${CENTER[density]![size]}px`);
+              }
+              if (size !== 'small') continue;
+              seen.height++;
+              const h = px(ctl.bound.minHeight);
+              if (h !== SMALL[density] || ctl.bound.height !== undefined) off.height.push(`${at}: ${h}px, not ${SMALL[density]}px`);
+              for (const [text, line] of Object.entries(LINES)) {
+                seen.fit++;
+                const got = Math.max(h, inset('paddingTop') + inset('paddingBottom') + Math.max(line, id === 'card-number-field' ? 20 : 0));
+                if (got !== FIT[density]![text]) off.fit.push(`${at}, ${text}: ${got}px, not ${FIT[density]![text]}px`);
+              }
+            }
+          }
+        }
+        const wrong = (l: string[]): string => l.length ? ` — WRONG (${l.length}): ${l.slice(0, 3).join('; ')}` : '';
+        // 5 defs x 84 members, plus the trailing slot on Text and Search field, in 3 densities x every brand.
+        const runs = trees.length * 3;
+        ok(trees.length >= 5 && seen.icons === runs * 84 * 7 && seen.carets === runs * 84 && off.icons.length === 0,
+          `#4017 field icon sizes: every field's and Select's icons are 16/18/20px at small/medium/large, and Select's caret 18/20/24px (${seen.icons} icons, ${seen.carets} carets)${wrong(off.icons)}`);
+        ok(seen.start === runs * (84 * 5 + 336) && off.start.length === 0,
+          `#4017 field start line: the text or leading icon of every field, Select and Textarea starts 17px from the edge (13 compact, 21 spacious) at every size (${seen.start} members)${wrong(off.start)}`);
+        ok(seen.center === runs * 84 * 3 && off.center.length === 0,
+          `#4017 trailing center: Select's caret and a field's trailing icon share one center, 25/26/27px from the end edge at small/medium/large (${seen.center} members)${wrong(off.center)}`);
+        ok(seen.height === runs * 28 * 5 && seen.buttons > 0 && off.height.length === 0,
+          `#4017 small height: a small field, Select and Button are one height, 36px (28 compact, 44 spacious) (${seen.height} fields, ${seen.buttons} buttons)${wrong(off.height)}`);
+        ok(seen.fit === runs * 28 * 5 * 3 && off.fit.length === 0,
+          `#4017 small fit: one line of a small field stays inside 36px at the default density in Latin, in the 16px text touch draws, and in Arabic; at compact the two larger lines stand 1 to 2px over 28 (${seen.fit} checked)${wrong(off.fit)}`);
       }
 
       // (3) the pairs in px, in every committed brand emission: the label exactly one body step (2px) under the input.
@@ -24600,10 +24708,10 @@ arm: {
       `#1437 the floor DOES work: the compact fixture's size.md.height=${aMd.height.$extensions.prism3.px} is lifted to min-height=${aMd['min-height'].$extensions.prism3.px} (a constant would coincide)`);
     // select binds the FLOOR, not the plain rung — the binding mutation. Reverting to `size.md.height`
     // resolves the control to 36px on a compact brand (the fact below), below the enhanced target.
-    // Per size since #2266: small and medium both take the floor (owner decision Q6: small is smaller type, not a
-    // smaller target); large takes its own taller rung.
-    ok(select.tokens!['size.small.min-height'] === 'size.md.min-height' && select.tokens!['size.medium.min-height'] === 'size.md.min-height' && select.tokens!['size.large.min-height'] === 'size.lg.height',
-      `#1437/#2266 select's control binds size.md.min-height (the floor) at small and medium, size.lg.height at large, never size.sm.height or size.md.height (got ${['small', 'medium', 'large'].map((v) => select.tokens![`size.${v}.min-height`]).join(' / ')})`);
+    // Per size: medium takes the floor, large its own taller rung, and small the small Button's height (#4017, owner
+    // decision 2026-12-22, replacing Q6 for small only).
+    ok(select.tokens!['size.small.min-height'] === 'size.sm.height' && select.tokens!['size.medium.min-height'] === 'size.md.min-height' && select.tokens!['size.large.min-height'] === 'size.lg.height',
+      `#1437/#2266 select's control binds size.md.min-height (the floor) at medium, size.sm.height at small (#4017), size.lg.height at large, never size.md.height (got ${['small', 'medium', 'large'].map((v) => select.tokens![`size.${v}.min-height`]).join(' / ')})`);
     ok(aMd.height.$extensions.prism3.px < AAA_TARGET_PX,
       `#1437 MUTATION basis: reverting select's binding to size.md.height would resolve ${aMd.height.$extensions.prism3.px}px on a compact brand — below the ${AAA_TARGET_PX}px target, the regression the floor binding prevents`);
   }
@@ -25788,7 +25896,8 @@ arm: {
   }
 
   // ---- #2725: THE TEXT-BEARING CONTROLS STEP THEIR GLYPH DOWN ONE RUNG — owner decision Q337 A (2026-10-15) ----
-  // Segmented control, Tab and Tag follow Button (#1350): small 16, medium 20, large 24 (`icon.size.2xs` / `sm` / `md`).
+  // Segmented control, Tab and Tag step down one rung: small 16, medium 20, large 24 (`icon.size.2xs` / `sm` / `md`).
+  // They followed Button, which has since moved to 16 / 18 / 20 (#4017, owner decision 3 of 2026-12-22), typed below.
   // Icon button keeps its 1:1 rung (20 / 24 / 32); Flush icon button its own (20 / 20 / 24, asserted above). EXPECTED is
   // the decision, transcribed here as literals (the variable name AND the px), never read off a def or the icon ladder
   // (docs/34). ACTUAL is every projected member's glyph parts, at any depth, with each bound variable's px read from the
@@ -25797,7 +25906,9 @@ arm: {
   {
     const STEP_DOWN: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/sm', 20], large: ['icon/size/md', 24] };
     const ONE_TO_ONE: Record<string, [string, number]> = { small: ['icon/size/sm', 20], medium: ['icon/size/md', 24], large: ['icon/size/lg', 32] };
+    const BUTTON_ICONS: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/xs', 18], large: ['icon/size/sm', 20] };
     const GLYPH_CASES: Array<{ id: string; parts: string[]; want: Record<string, [string, number]> }> = [
+      ...['button', 'button-destructive', 'button-neutral'].map((id) => ({ id, parts: ['leadingVisual', 'trailingVisual', 'spinner'], want: BUTTON_ICONS })),
       { id: 'segmented-control-segment', parts: ['leadingVisual'], want: STEP_DOWN },
       { id: 'tab-item', parts: ['leadingVisual'], want: STEP_DOWN },
       { id: 'tag', parts: ['leadingVisual', 'checkGlyph', 'closeGlyph'], want: STEP_DOWN },
@@ -30734,7 +30845,9 @@ arm: {
         const inFlow = structuredClone(focus);
         const strip = (n: FigmaNodePlan): void => { delete n.atNextStart; n.children.forEach(strip); };
         strip(inFlow.root);
-        const cOpts: StubOpts = { vars: both.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]), styles: both.flatMap((q) => planTextStyles(q.root)), comps: ['placeholder', 'focus-ring'] };
+        const cOpts: StubOpts = { vars: both.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]), styles: both.flatMap((q) => planTextStyles(q.root)), comps: ['placeholder', 'focus-ring'],
+          // Real px (#4017): the stub's hashed stand-ins make the caret taller than the row beside it, and round the center.
+          varValues: { 'size/md/min-height': 44, 'icon/size/xs': 18, 'control/size/md/line-box': 24 } };
         const pastePage: StubPage = { children: [] };
         // Only the caret's own misses: the nested label, message and grip are other components this stub file does not hold.
         const own = (ms: string[]) => ms.filter((m) => m.startsWith('caret') || m.includes('atNextStart'));
@@ -32113,8 +32226,8 @@ arm: {
     // reason it exists — geometry that throws nothing and reports nothing is only caught by measuring.
     {
       const pend = figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'filled', state: 'pending', leading: false, trailing: false, swapTarget: 'placeholder' });
-      // `spinner/small` — the component a medium button's pending overlay swaps in since #1670.
-      const pendOpts = { vars: [...planBoundVars(pend.root), ...planPaintVars(pend.root)], styles: planTextStyles(pend.root), comps: ['placeholder', 'spinner/small'] };
+      // `spinner/x-small` — the component a medium button's pending overlay swaps in since #1670.
+      const pendOpts = { vars: [...planBoundVars(pend.root), ...planPaintVars(pend.root)], styles: planTextStyles(pend.root), comps: ['placeholder', 'spinner/x-small'] };
       const pendJs = planToPluginJs(pend);
       const pendPage: StubPage = { children: [] };
       const pendRun = await runPayload(pendJs, { ...pendOpts, page: pendPage });
@@ -32178,7 +32291,7 @@ arm: {
       const askewPage: StubPage = { children: [] };
       const askewRun = await runPayload(planToPluginJs(askew), {
         vars: [...planBoundVars(askew.root), ...planPaintVars(askew.root)], styles: planTextStyles(askew.root),
-        comps: ['placeholder', 'spinner/small'], page: askewPage,
+        comps: ['placeholder', 'spinner/x-small'], page: askewPage,
       });
       ok(askewRun.misses.length === 0, `anatomy/pending: the asymmetric tree pastes CLEAN${askewRun.misses.length ? ` — ${JSON.stringify(askewRun.misses)}` : ''}`);
       const aRoot = askewPage.children[0] as Record<string, unknown>;
@@ -32269,7 +32382,7 @@ arm: {
       const fullSet = {
         vars: grid.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
         styles: grid.flatMap((p) => planTextStyles(p.root)),
-        comps: ['placeholder', 'focus-ring', 'spinner/small'],
+        comps: ['placeholder', 'focus-ring', 'spinner/x-small'],
       };
       const setRun = await runPayload(planSetToPluginJs(grid), fullSet);
       ok(setRun.misses.length === 0, `set properties: the set payload runs CLEAN end to end${setRun.misses.length ? ` — ${JSON.stringify(setRun.misses)}` : ''}`);
@@ -32851,16 +32964,16 @@ arm: {
       // rather than a degraded one. (Both parts nominate one target, so the identity cannot distinguish a
       // sentence that names its subject from one that assumes it — that claim is row 0's `build X FIRST`
       // anchor above, which reads the name out of the advice itself.)
-      // SINCE #1670 THE SPINNER NOMINATES ITS OWN COMPONENT (`spinner/small` on this medium grid), so starving
+      // SINCE #1670 THE SPINNER NOMINATES ITS OWN COMPONENT (`spinner/x-small` on this medium grid), so starving
       // the icon no longer starves it: every row's file holds the spinner and it reports nothing. Its own
       // diagnosis is asserted on a run that starves IT instead — the same full build-order sentence, naming
       // the spinner member rather than the icon.
       ok(swapRows.every((r) => r.spinner === '(none)'),
         `#1288 / #1670 the pending spinner swaps in its OWN component, so a file missing the icon does not starve it (${swapRows.map((r) => r.spinner).join(' | ')})`);
       {
-        const noSpin = await runPayload(planSetToPluginJs(grid), { ...fullSet, comps: (fullSet.comps ?? []).filter((c) => c !== 'spinner/small') });
+        const noSpin = await runPayload(planSetToPluginJs(grid), { ...fullSet, comps: (fullSet.comps ?? []).filter((c) => c !== 'spinner/x-small') });
         const spinMiss = swapMissesOf(noSpin.misses, 'spinner')[0] ?? '(none)';
-        ok(spinMiss === `spinner.swapTarget -> spinner/small (${swapMissAdvice('ABSENT', 'spinner/small')}; ${SWAP_PLACEHOLDER})`,
+        ok(spinMiss === `spinner.swapTarget -> spinner/x-small (${swapMissAdvice('ABSENT', 'spinner/x-small')}; ${SWAP_PLACEHOLDER})`,
           `#1288 / #1670 a file without the spinner gets the full build-order diagnosis naming the spinner member (${spinMiss})`);
       }
       // PARITY WITH THE PLUGIN, composed rather than pinned. The expected string is built from the SHARED
@@ -33387,28 +33500,28 @@ arm: {
         await paste(btn, placePage);
         const first = setOf(placePage);
         const box = (n: Record<string, unknown> | undefined) => `${String(n?.width)}x${String(n?.height)}`;
-        // 496 since #4599, measured on that branch: the stub resolves `space/*` at its real px (a heavier state's literal
+        // 512 since #4017, whose buttons bind other icon variables, which the stub sizes by name; 496 since #4599: the stub resolves `space/*` at its real px (a heavier state's literal
         // reserve must agree with the bound paddings), and each button lays its border out, as CSS does. 648 high since #1758: the stub's control heights are the
         // real 36/44/56, floors the buttons hug above. The kept-set fixtures below stay at a literal 504x348: they are inputs, not measurements.
-        ok(at(first) === '0,0' && box(first) === '496x648',
+        ok(at(first) === '0,0' && box(first) === '512x648',
           `#1809 the first set on an empty page stays at 0,0; its box is pinned as the input to the arms below (${at(first)}, ${box(first)})`);
-        // (f) A SECOND DEF ON THE SAME PAGE lands 160 right of the first (#2723's visible gap; neither set has labels here) (496 + 160 = 656), top-aligned. Chunk 2
+        // (f) A SECOND DEF ON THE SAME PAGE lands 160 right of the first (#2723's visible gap; neither set has labels here) (512 + 160 = 672), top-aligned. Chunk 2
         // onward append into it and do not move it.
         const dRuns = await paste(destructive, placePage);
         const second = setOf(placePage, 'button-destructive');
-        ok(dRuns.length >= 2 && placePage.children.length === 2 && at(second) === '656,0' && at(first) === '0,0',
-          `#1809 a second set pasted onto the page lands beside the first, 160px clear and top-aligned, at 656,0 (${dRuns.length} chunks; button-destructive at ${at(second)}, button at ${at(first)})`);
+        ok(dRuns.length >= 2 && placePage.children.length === 2 && at(second) === '672,0' && at(first) === '0,0',
+          `#1809 a second set pasted onto the page lands beside the first, 160px clear and top-aligned, at 672,0 (${dRuns.length} chunks; button-destructive at ${at(second)}, button at ${at(first)})`);
         // PARITY: the plugin places the same set at the same coordinate on the same page.
         const placePlug: StubPage = { children: [] };
         await plug(btn, placePlug);
         await plug(destructive, placePlug);
-        ok(at(setOf(placePlug, 'button-destructive')) === '656,0' && at(setOf(placePlug, 'button-destructive')) === at(second),
+        ok(at(setOf(placePlug, 'button-destructive')) === '672,0' && at(setOf(placePlug, 'button-destructive')) === at(second),
           `#1809 parity: the plugin places the second set at the same coordinate (plugin ${at(setOf(placePlug, 'button-destructive'))}, paste ${at(second)})`);
         // (g) A REBUILD NEVER MOVES A SET: re-pasting `button` after the designer moved it leaves it there.
         first!.x = 5000;
         first!.y = 7000;
         const again = await paste(btn, placePage);
-        ok(again.every((r) => r.added === 0) && at(first) === '5000,7000' && at(second) === '656,0',
+        ok(again.every((r) => r.added === 0) && at(first) === '5000,7000' && at(second) === '672,0',
           `#1809 a re-paste leaves a set the designer moved where they put it, and its sibling where it was (button at ${at(first)}, button-destructive at ${at(second)})`);
 
         // (h) WHAT SHARES THE ROW PUSHES IT RIGHT; WHAT SITS ABOVE DOES NOT. A header-wide frame above the sets
@@ -33441,7 +33554,7 @@ arm: {
           `#1809 on a page with content and no set, the set lands right of it, top-aligned, at 760,40 (got ${at(setOf(introPage))})`);
 
         // (i') A NODE WHOLLY BELOW THE ROW DOES NOT PUSH THE SET. A note at x 600..1000, y 700..800, under the
-        // `button` set's 648-high row. Expected: 496 + 160 = 656,0, not the note's 1000 + 160, in both executors.
+        // `button` set's 648-high row. Expected: 512 + 160 = 672,0, not the note's 1000 + 160, in both executors.
         const belowPage: StubPage = { children: [] };
         const belowPlug: StubPage = { children: [] };
         for (const pg of [belowPage, belowPlug]) {
@@ -33449,16 +33562,16 @@ arm: {
           pg.children.push({ type: 'FRAME', name: 'below', x: 600, y: 700, width: 400, height: 100 });
           if (pg === belowPage) await paste(destructive, pg); else await plug(destructive, pg);
         }
-        ok(at(setOf(belowPage, 'button-destructive')) === '656,0' && at(setOf(belowPlug, 'button-destructive')) === '656,0',
-          `#1809 a node wholly below the row does not push the set: 656,0 in both executors (paste ${at(setOf(belowPage, 'button-destructive'))}, plugin ${at(setOf(belowPlug, 'button-destructive'))}; destructive set ${String(setOf(belowPage, 'button-destructive')?.height)} high)`);
+        ok(at(setOf(belowPage, 'button-destructive')) === '672,0' && at(setOf(belowPlug, 'button-destructive')) === '672,0',
+          `#1809 a node wholly below the row does not push the set: 672,0 in both executors (paste ${at(setOf(belowPage, 'button-destructive'))}, plugin ${at(setOf(belowPlug, 'button-destructive'))}; destructive set ${String(setOf(belowPage, 'button-destructive')?.height)} high)`);
 
         // (j) THE REMEDY THE MISS STATES IS TRUE, and the new set lands beside the old: rename the refused set
-        // aside and paste again. The renamed set is 496 wide (the same 36 members), so the new one lands at 656,0.
+        // aside and paste again. The renamed set is 512 wide (the same 36 members), so the new one lands at 672,0.
         setOf(renPage)!.name = 'button (earlier axes)';
         const remedy = await paste(btn, renPage);
         ok(remedy.every((r) => !r.misses.length) && renPage.children.length === 2 && kids(setOf(renPage)).length === 36
-          && at(setOf(renPage)) === '656,0' && kids(setOf(renPage, 'button (earlier axes)')).every((m, i) => m === renBefore[i]),
-          `#1809 after renaming the old set aside, the paste makes a fresh 36-member set beside it at 656,0 and leaves the old one as it was (${renPage.children.length} top-level, new set at ${at(setOf(renPage))}, misses ${JSON.stringify(remedy.map((r) => r.misses.length))})`);
+          && at(setOf(renPage)) === '672,0' && kids(setOf(renPage, 'button (earlier axes)')).every((m, i) => m === renBefore[i]),
+          `#1809 after renaming the old set aside, the paste makes a fresh 36-member set beside it at 672,0 and leaves the old one as it was (${renPage.children.length} top-level, new set at ${at(setOf(renPage))}, misses ${JSON.stringify(remedy.map((r) => r.misses.length))})`);
 
         // (k) #2610 — UNDER THE PAGE'S SECTION HEADER, as the plugin's \`placeNewSet\` places it (#2405, #2598). Every coordinate is a
         // literal worked by hand from the rule: the row's top is the sets' top, else the header's bottom + 80; the set takes the
@@ -33500,25 +33613,25 @@ arm: {
         // MOVES NOTHING. Chunk 1 places the set by its own height: 9 members, the three `filled` rows, 232 high (pinned
         // below as the input this arm rests on). An `intro` frame at x -560..-160, y 0..40 anchors the row at y 0 and puts
         // the set 160 right of it, at 0,0. Every other node sits below chunk 1's 232 rows, so chunk 1 does not count it,
-        // against the finished set's 0..496 x 0..648:
+        // against the finished set's 0..512 x 0..648:
         //   `caption`    x 100..300, y 250..290 — well inside, so a later chunk grows the set over it: REPORTED;
-        //   `one-px-in`  x 495..600, y 300..320 — overlaps the right edge by 1px: REPORTED;
-        //   `edge-right` x 496..600, y 240..280 — touches the right edge only: NOT reported;
+        //   `one-px-in`  x 511..600, y 300..320 — overlaps the right edge by 1px: REPORTED;
+        //   `edge-right` x 512..600, y 240..280 — touches the right edge only: NOT reported;
         //   `edge-below` x 100..200, y 648..700 — touches the bottom edge only: NOT reported.
         // The plugin places once, at the finished height, so it counts every node whose top is above 648 and pushes the
         // set past the rightmost of them: 600 + 160 = 760,0.
         // The miss wording is the owner's (decision B on #5063, 2026-12-07), typed here in full: the set, the node and its
         // position, and the set's finished box.
         const WANT = [
-          "button -> OVERLAPS 'caption' at 100,250 (button now spans 0,0–496x648; nothing was moved: move one of them clear)",
-          "button -> OVERLAPS 'one-px-in' at 495,300 (button now spans 0,0–496x648; nothing was moved: move one of them clear)",
+          "button -> OVERLAPS 'caption' at 100,250 (button now spans 0,0–512x648; nothing was moved: move one of them clear)",
+          "button -> OVERLAPS 'one-px-in' at 511,300 (button now spans 0,0–512x648; nothing was moved: move one of them clear)",
         ];
         const band = () => [
           { type: 'FRAME', name: 'intro', x: -560, y: 0, width: 400, height: 40 },
           { type: 'FRAME', name: 'caption', x: 100, y: 250, width: 200, height: 40 },
-          { type: 'FRAME', name: 'edge-right', x: 496, y: 240, width: 104, height: 40 },
+          { type: 'FRAME', name: 'edge-right', x: 512, y: 240, width: 88, height: 40 },
           { type: 'FRAME', name: 'edge-below', x: 100, y: 648, width: 100, height: 52 },
-          { type: 'FRAME', name: 'one-px-in', x: 495, y: 300, width: 105, height: 20 },
+          { type: 'FRAME', name: 'one-px-in', x: 511, y: 300, width: 89, height: 20 },
         ];
         // THE PARTITION IS PINNED, not the default budget's (#2884): the arithmetic above rests on chunk 1 holding 9 members,
         // and the #2884 trim packs 16 into a default chunk. 32,906 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
@@ -33533,8 +33646,8 @@ arm: {
         };
         const oneChunkPage: StubPage = { children: band() };
         await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: oneChunkPage });
-        ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '472x232',
-          `#1856 fixture: chunk 1 alone places the set at 0,0, 472x232 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
+        ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '452x232',
+          `#1856 fixture: chunk 1 alone places the set at 0,0, 452x232 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
         const overPage: StubPage = { children: band() };
         const overRuns = await paste1856(overPage);
         const overOf = (r: PayloadResult) => r.misses.filter((m) => m.includes(' -> OVERLAPS '));
@@ -33543,8 +33656,8 @@ arm: {
         ok(overRuns.every((r) => !overOf(r).some((m) => m.includes("'edge-right'") || m.includes("'edge-below'"))),
           `#1856 a node that only touches the grown set's right or bottom edge is not an overlap; one 1px inside is (per chunk ${JSON.stringify(overRuns.map(overOf))})`);
         const caption = overPage.children.find((n) => n.name === 'caption');
-        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '496x648' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => m.startsWith("button -> OVERLAPS 'caption' at 100,250 (") || m.startsWith("button -> OVERLAPS 'one-px-in' at 495,300 ("))),
-          `#1856 ...and nothing moves: the set stays at 0,0 at its finished 496x648, the caption at 100,250, and no other node is named in any chunk (an earlier chunk's box is smaller, so only the node and its position are compared there) (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
+        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '512x648' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => m.startsWith("button -> OVERLAPS 'caption' at 100,250 (") || m.startsWith("button -> OVERLAPS 'one-px-in' at 511,300 ("))),
+          `#1856 ...and nothing moves: the set stays at 0,0 at its finished 512x648, the caption at 100,250, and no other node is named in any chunk (an earlier chunk's box is smaller, so only the node and its position are compared there) (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
         // CHUNK 1 DOES NOT CHECK, even when it could report: re-run against the finished set, which now covers the caption,
         // chunk 1 appends (skipping every member by name) rather than placing, and still names nothing.
         const rerun1 = await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: overPage });
@@ -33965,8 +34078,8 @@ arm: {
         // `spinner/<member>` and would otherwise give the icon's swap property two defaults across the set.
         const realPend = figmaAnatomyPlan(button, 'medium', { leading: true, trailing: false, state: 'pending', intent: 'primary', appearance: 'filled', swapTarget: 'placeholder' });
         const realSpin = realPend.root.children.find((c) => c.name === 'spinner');
-        ok(realSpin?.swapTarget === 'spinner/small' && realSpin.propertyRef === undefined,
-          `#1670 the real pending spinner swaps in spinner/small and carries no swap property (${JSON.stringify([realSpin?.swapTarget, realSpin?.propertyRef])})`);
+        ok(realSpin?.swapTarget === 'spinner/x-small' && realSpin.propertyRef === undefined,
+          `#1670 the real pending spinner swaps in spinner/x-small and carries no swap property (${JSON.stringify([realSpin?.swapTarget, realSpin?.propertyRef])})`);
         const spinOpts = {
           vars: spinGrid.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
           styles: spinGrid.flatMap((p) => planTextStyles(p.root)),
@@ -34883,19 +34996,11 @@ arm: {
       const perSizeIb = iconButton.variants.size.map((s) => planBoundVars(ibPlan(s).root).join('|'));
       ok(new Set(perSizeIb).size === iconButton.variants.size.length,
         `anatomy/icon-button: each size binds a distinct variable set (${new Set(perSizeIb).size}/${iconButton.variants.size.length})`);
-      // THE #1350 ONE-RUNG OFFSET (owner-decided 2026-09-08). This USED to assert that a medium
-      // IconButton's glyph and a medium Button's leading visual were the SAME rung (#324's 1:1 identity).
-      // The owner has re-pointed the composition identity for the TEXT-BEARING button family alone: a
-      // medium Button's icon is now `icon.size.sm` = 20 where the IconButton's glyph stays `icon.size.md`
-      // = 24 — the button icon is exactly ONE RUNG SMALLER, because a label already carries the button
-      // while an icon-only control does not (see `button.ts`'s `size.*.icon` note and `lint-rung-names.ts`
-      // arm 3). So icon-button still matches a standalone icon; buttons deliberately do not.
-      //
-      // The assertion is still compared against BUTTON's projection (not a literal `icon.size.sm` that
-      // would keep passing after either ladder moved), and it still BITES: the two must DIVERGE (equality
-      // would mean the offset was reverted) AND the button's rung must be exactly one below the
-      // IconButton's on the `ICON_SIZES` ladder (a two-rung slip, e.g. to `xs`, fails here too). The
-      // ladder ORDER is the independent oracle — read from `scale.ts`, never from either def's binding.
+      // A BUTTON'S ICON IS SMALLER THAN AN ICON BUTTON'S (#1350, then #4017). A medium Button's icon is 18px (owner
+      // decision 3 of 2026-12-22, the field's own icon size) where the IconButton's glyph stays 24: a label already
+      // carries the button, and an icon-only control has none. So icon-button still matches a standalone icon; buttons
+      // deliberately do not. Both numbers are the owner's, typed below and resolved through the `ICON_SIZES` ladder, so a
+      // button put back to 20 and an icon button moved with it each fail by name.
       // THE ICON IS PRESENT WITHOUT BEING ASKED FOR, and this assertion comes first because it is the
       // def's entire reason for existing (§10) and because every check below it would otherwise CRASH
       // rather than fail. `figmaAnatomyPlan` materializes an optional slot only when the caller fills it,
@@ -34907,18 +35012,10 @@ arm: {
       ok(!!ibIconNode, 'anatomy/icon-button: the icon materializes with NO caller filling it — it is required, and an optional one would project an empty square (the "button, unlabelled" failure with the visual half missing too)');
       const ibIcon = ibIconNode;
       const btnIcon = figmaAnatomyPlan(button, 'medium', { leading: true, swapTarget: 'placeholder' }).root.children.find((c) => c.name === 'leadingVisual')!;
-      // The rung is the last segment of the bound-variable NAME (`icon/size/md` → `md`), placed on the
-      // `ICON_SIZES` ladder. The offset is asserted on the NAME, not resolved pixels, for the same reason
-      // lint-rung-names does it: the defect this guards is a wrong-NAME-that-resolves, and 20-vs-24 could
-      // be mistaken for a legitimate value tweak while `sm`-vs-`md` cannot.
-      const rungOf = (v: string | undefined): number => ICON_SIZES.findIndex((s) => s.name === String(v).split('/').pop());
-      const ibRung = rungOf(ibIcon?.bound.width);
-      const btnRung = rungOf(btnIcon.bound.width);
-      ok(ibRung >= 0 && btnRung >= 0, `anatomy/icon-button: both glyph bindings name a real icon rung (ib '${ibIcon?.bound.width}' → ${ibRung}, btn '${btnIcon.bound.width}' → ${btnRung})`);
-      ok(!!ibIcon && ibIcon.bound.width !== btnIcon.bound.width,
-        `anatomy/icon-button: #1350 — the button's icon is NOT the same rung as the icon-button's glyph; equality would mean the sanctioned offset was reverted (ib ${ibIcon?.bound.width} vs btn ${btnIcon.bound.width})`);
-      ok(!!ibIcon && btnRung === ibRung - 1,
-        `anatomy/icon-button: #1350 — the button's leading visual is EXACTLY ONE ICON RUNG BELOW the icon-button's glyph (btn ${btnIcon.bound.width} @${btnRung}, ib ${ibIcon?.bound.width} @${ibRung}); the icon-only control still matches a standalone icon, the labelled button is offset one smaller`);
+      const pxOfRung = (v: string | undefined): number | undefined => ICON_SIZES.find((q) => q.name === String(v).split('/').pop())?.px;
+      const [ibPx, btnPx] = [pxOfRung(ibIcon?.bound.width), pxOfRung(btnIcon.bound.width)];
+      ok(ibPx === 24, `anatomy/icon-button: a medium icon button's glyph is 24px, as a standalone medium icon is (${ibIcon?.bound.width} → ${ibPx})`);
+      ok(btnPx === 18, `anatomy/icon-button: #4017 — a medium button's leading visual is 18px, smaller than the icon button's glyph (${btnIcon.bound.width} → ${btnPx})`);
       ok(!!ibIcon && btnIcon.bound.width === btnIcon.bound.height,
         `anatomy/icon-button: the button's leading visual is square too — one key, both axes (${btnIcon.bound.width} / ${btnIcon.bound.height})`);
       // The glyph is square too, and by the same mechanism — one key, both axes.
@@ -36446,7 +36543,7 @@ arm: {
   // Mutation: body back to 1.55 in `SCRIPT_LINE_HEIGHT` → `#5510(g) medium field height`, naming each field.
   {
     const FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'counter', 'search-field', 'card-number-field'];
-    const PX: Record<string, number> = { 'space/0': 0, 'space/100': 8, 'border-width/none': 0, 'border-width/hairline': 1, 'focus/ring/width': 2, 'icon/size/2xs': 16, 'icon/size/sm': 20, 'control/size/md/line-box': 24 };
+    const PX: Record<string, number> = { 'space/0': 0, 'space/100': 8, 'border-width/none': 0, 'border-width/hairline': 1, 'focus/ring/width': 2, 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'control/size/md/line-box': 24 };
     type Node = AnatomyPlan['root'];
     const inside = (n: Node): Node[] => n.children.flatMap((c) => [c, ...inside(c)]);
     const boxes = componentDefs.filter((d) => d.anatomy).flatMap((d) => figmaAnatomySet(d).filter((p) => p.size === 'medium').flatMap((p) => [p.root, ...inside(p.root)]
@@ -40242,12 +40339,12 @@ arm: {
   // every other brand's key is byte-identical. The chunk ships `PIN_AT` and reaches the same key from the member name.
   // MUTATION: `PIN_AT` shipped as null → `#5388 the chunk`; the segment dropped from `planSetLayout` → `#5388 the cohort key`.
   {
-    // A hand resolver for `applyButtonLayout` (no brand), as #2350's below: heights 36/44/56, icons 16/20/24, `space.N` = N% of 8px.
+    // A hand resolver for `applyButtonLayout` (no brand), as #2350's below: heights 36/44/56, icons 16/18/20, `space.N` = N% of 8px.
     const refLegacyHeights = (ref: string): number | undefined => {
       const [head, a, b] = ref.split('.');
       if (head === 'space') return (Number(a) * 8) / 100;
       if (head === 'size') return ({ sm: 36, md: 44, lg: 56 } as Record<string, number>)[a];
-      if (head === 'icon') return ({ '2xs': 16, sm: 20, md: 24 } as Record<string, number>)[b];
+      if (head === 'icon') return ({ '2xs': 16, xs: 18, sm: 20, md: 24 } as Record<string, number>)[b];
       return undefined;
     };
     const edgePlans = figmaAnatomySet(applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, refLegacyHeights), { swapTarget: 'placeholder' });
@@ -46101,12 +46198,12 @@ arm: {
 {
   const FAMILY = [button, buttonDestructive, buttonNeutral];
   const ZERO = 'space/0';
-  // A hand resolver for `applyButtonLayout` (no brand): comfortable heights 36/44/56, icons 16/20/24, `space.N` = N% of 8px.
+  // A hand resolver for `applyButtonLayout` (no brand): comfortable heights 36/44/56, icons 16/18/20, `space.N` = N% of 8px.
   const px = (ref: string): number | undefined => {
     const [head, a, b] = ref.split('.');
     if (head === 'space') return (Number(a) * 8) / 100;
     if (head === 'size') return ({ sm: 36, md: 44, lg: 56 } as Record<string, number>)[a];
-    if (head === 'icon') return ({ '2xs': 16, sm: 20, md: 24 } as Record<string, number>)[b];
+    if (head === 'icon') return ({ '2xs': 16, xs: 18, sm: 20, md: 24 } as Record<string, number>)[b];
     return undefined;
   };
   const axis = (name: string, a: string) => new RegExp(`(?:^|, )${a}=([\\w-]+)`).exec(name)?.[1] ?? '';
@@ -47830,8 +47927,8 @@ arm: {
   ok(plans.every((p) => find(p.root as PN, 'header')?.bound?.minHeight === FLOOR[coord(p).size]),
     `#2417 accordion header: the 44px floor at every size, size/md/min-height at small and medium and size/lg/height at large (Q182)`);
   // THE SIDE PADDING (Q338 A, #2726): 12 / 16 / 20px at small / medium / large, on the header and on the open panel
-  // alike, both sides. Large was the fields' 24. Since #5185 (owner, 2026-12-08) Text field's large is 16 and Select's
-  // stays 24, so both are held here too, and a shared change to either fails one arm or the other. The px are typed literals; ACTUAL is the
+  // alike, both sides. Large was the fields' 24. Since #5185 (Text field) and #4017 (Select) the fields' large
+  // is 16, so both are held here too, and a shared change to either fails one arm or the other. The px are typed literals; ACTUAL is the
   // projected plan's binding read through the comfortable space scale.
   {
     const PX = new Map(spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px]));
@@ -47846,8 +47943,8 @@ arm: {
       }
     }
     const fieldLarge = ['text-field', 'select'].map((id) => `${id} ${PX.get(componentDefs.find((d) => d.id === id)!.tokens['size.large.pad-x'].replace('.', '/'))}`);
-    ok(offSide.length === 0 && fieldLarge.join(', ') === 'text-field 16, select 24',
-      `#2726 accordion side padding (Q338 A): 12/16/20px on the header and the open panel at small/medium/large; at large Text field is 16 (#5185) and Select keeps 24 (fields ${fieldLarge.join(', ')}${offSide.length ? `; OFF: ${offSide.slice(0, 6).join('; ')}` : ''})`);
+    ok(offSide.length === 0 && fieldLarge.join(', ') === 'text-field 16, select 16',
+      `#2726 accordion side padding (Q338 A): 12/16/20px on the header and the open panel at small/medium/large; at large Text field (#5185) and Select (#4017) are 16 (fields ${fieldLarge.join(', ')}${offSide.length ? `; OFF: ${offSide.slice(0, 6).join('; ')}` : ''})`);
   }
   // THE RING INSIDE THE HEADER'S EDGE (Q257 A, superseding Q243): offset 0 (the fields' offset) and NO stroke
   // compensation, so the ring's inside stroke sits within the header and never covers the nested Divider (measured
@@ -48521,7 +48618,7 @@ arm: {
     };
     const FOUR: Record<string, [number, number]> = { small: [58, 62], medium: [66, 70], large: [86, 90] };
     const FIXED_PX = new Map<string, number>([...spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px] as const),
-      ['border-width/hairline', 1], ['border-width/thick', 2], ['icon/size/2xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
+      ['border-width/hairline', 1], ['border-width/thick', 2], ['icon/size/2xs', 16], ['icon/size/xs', 18], ['icon/size/sm', 20], ['icon/size/md', 24]]);
     const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
     type PN = AnatomyPlan['root'];
     const heightOf = (n: PN, px: (v: string) => number, line: (style: string | undefined) => number): number => {
@@ -48566,23 +48663,23 @@ arm: {
   // CENTERED. (2c)'s method over each def's `control`: every bound space, border and icon at its px, a text at its brand's
   // emitted line box times `lines` (2 is one line at 200% text), every optional glyph counted as shown, and Counter's two
   // nested buttons laid out from their own def's member. Every member, in every committed brand, at every density and, for
-  // the fields, in both field styles. EXPECTED is typed here: FLOOR is the height main fixed each control at. MUTATIONS:
+  // the fields, in both field styles. EXPECTED is typed here: FLOOR is each control's height (small since #4017: the small Button's). MUTATIONS:
   // Counter's ghost block weight to border-width.hairline fails the one-line arm at 2px over; a field's `pad-y` to space.200
   // fails it too; `height` fixed again fails the growth arm; `align: 'start'` on the control fails the centered arm.
   {
     const FIELDS = ['text-field', 'password-field', 'search-field', 'card-number-field'];
     type By = Record<string, Record<string, number>>;
-    const FIELD_FLOOR: By = { compact: { small: 44, medium: 44, large: 44 }, comfortable: { small: 44, medium: 44, large: 56 }, spacious: { small: 56, medium: 56, large: 68 } };
+    const FIELD_FLOOR: By = { compact: { small: 28, medium: 44, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } };
     const COUNTER_FLOOR: By = { compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } };
     // One line at 200% text: the outline field; the underline field, with one 1px line, is 1px less.
-    const FIELD_200: By = { compact: { small: 52, medium: 62, large: 68 }, comfortable: { small: 56, medium: 66, large: 72 }, spacious: { small: 60, medium: 74, large: 80 } };
+    const FIELD_200: By = { compact: { small: 48, medium: 62, large: 68 }, comfortable: { small: 52, medium: 66, large: 72 }, spacious: { small: 56, medium: 74, large: 80 } };
     // Counter pads nothing above or below, so ghost is the text alone and outline adds its two 1px edges.
     const COUNTER_200: Record<string, By> = {
       ghost: { compact: { small: 42, medium: 48, large: 54 }, comfortable: { small: 42, medium: 48, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } },
       outline: { compact: { small: 44, medium: 50, large: 56 }, comfortable: { small: 44, medium: 50, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } },
     };
     const FIXED_PX = new Map<string, number>([...spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px] as const),
-      ['border-width/none', 0], ['border-width/hairline', 1], ['border-width/thick', 2], ['focus/ring/width', 2], ['icon/size/2xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
+      ['border-width/none', 0], ['border-width/hairline', 1], ['border-width/thick', 2], ['focus/ring/width', 2], ['icon/size/2xs', 16], ['icon/size/xs', 18], ['icon/size/sm', 20], ['icon/size/md', 24]]);
     const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
     type PN = AnatomyPlan['root'];
     const inFlow = (n: PN): PN[] => n.children.filter((c) => c.absoluteInset === undefined && !c.absoluteCenter && !c.atNextStart && !c.pin);
@@ -49487,7 +49584,8 @@ arm: {
     'container column MIN/MIN',
     '  label -> field-label',
     '  control row SPACE_BETWEEN/CENTER pad space/200|space/200',
-    '    chevronGlyph -> icon/chevron-down',
+    '    chevronCell row CENTER/CENTER',
+    '      chevronGlyph -> icon/chevron-down',
     '    content row MAX/CENTER',
     '      placeholder "Placeholder"',
     '      leadingVisual',
@@ -49505,7 +49603,7 @@ arm: {
     'container column MIN/MIN',
     '  label -> field-label',
     '  body column MIN/MIN',
-    '    control row MAX/MIN pad space/300|space/300',
+    '    control row MAX/MIN pad space/200|space/200',
     '      placeholder "Placeholder"',
     '      gripGlyph corner left -> icon/resize-grip',
     '    footer row MIN/MIN',
@@ -50584,7 +50682,7 @@ arm: {
     && codeOnlyText(sf.anatomy!.codeOnly).some((e) => e.startsWith('ONE CLEAR BUTTON ONLY') && e.includes('::-webkit-search-cancel-button')),
     '#2888 Q?3 A: the clear button is named "Clear search", returns focus to the input, announces "Search cleared", and the browser\'s own cancel glyph is hidden');
   // THE CLEAR BUTTON'S HIT AREA (review Q1 A, WCAG 2.5.8): the button sits inside the input's own target, so the
-  // spacing exception cannot apply and the button must meet 24 CSS px itself. Its 20px glyph alone does not. The def
+  // spacing exception cannot apply and the button must meet 24 CSS px itself. Its 16 to 20px glyph alone does not. The def
   // must STATE a target of at least 24×24 around the glyph, adding no height, in codeOnly and in the trailingIcon
   // description, and its 2.5.8 line must name both targets. The floor 24 is the WCAG number typed here (docs/34).
   {
@@ -50596,12 +50694,12 @@ arm: {
     for (const [where, t] of [['codeOnly clear entry', clear[0]], ['trailingIcon description', trailing]] as const) {
       const n = sized(t);
       if (!n.length || n.some((x) => x < FLOOR)) hitBad.push(`${where}: target ${n.length ? n.join('/') : 'unstated'}`);
-      if (!/around the 20px glyph/.test(t ?? '') || !/adds no height to the field/.test(t ?? '')) hitBad.push(`${where}: not drawn around the 20px glyph with no added height`);
+      if (!/around the glyph \([^)]*16, 18 or 20px/.test(t ?? '') || !/adds no height to the field/.test(t ?? '')) hitBad.push(`${where}: not drawn around the 16, 18 or 20px glyph with no added height`);
     }
     if (wcag.length !== 1 || !/the field/.test(wcag[0]) || !/the clear button/.test(wcag[0]) || !sized(wcag[0]).length || sized(wcag[0]).some((x) => x < FLOOR))
       hitBad.push(`2.5.8 line names both targets: ${JSON.stringify(wcag)}`);
     ok(hitBad.length === 0,
-      `#2912 search-field clear button: a hit area of at least ${FLOOR}×${FLOOR} CSS px around the 20px glyph, adding no height, stated in codeOnly and the trailingIcon description, and the 2.5.8 line names the field and the clear button${hitBad.length ? ` — WRONG: ${hitBad.join('; ')}` : ''}`);
+      `#2912 search-field clear button: a hit area of at least ${FLOOR}×${FLOOR} CSS px around the glyph (16, 18 or 20px by size, #4017), adding no height, stated in codeOnly and the trailingIcon description, and the 2.5.8 line names the field and the clear button${hitBad.length ? ` — WRONG: ${hitBad.join('; ')}` : ''}`);
   }
   // THE SAME FOR TEXT FIELD (#2930): `clearable` draws the same 20px trailing glyph inside the input's own target,
   // so its button owes the same stated hit area, in the TRAILING AFFIX codeOnly entry, the trailingIcon description
@@ -50617,12 +50715,12 @@ arm: {
     for (const [where, t] of [['codeOnly trailing affix entry', affix[0]], ['trailingIcon description', trailing]] as const) {
       const n = sized(t);
       if (!n.length || n.some((x) => x < FLOOR)) hitBad.push(`${where}: target ${n.length ? n.join('/') : 'unstated'}`);
-      if (!/around the 20px glyph/.test(t ?? '') || !/adds no height to the field/.test(t ?? '')) hitBad.push(`${where}: not drawn around the 20px glyph with no added height`);
+      if (!/around the glyph \([^)]*16, 18 or 20px/.test(t ?? '') || !/adds no height to the field/.test(t ?? '')) hitBad.push(`${where}: not drawn around the 16, 18 or 20px glyph with no added height`);
     }
     if (wcag.length !== 1 || !/the field/.test(wcag[0]) || !/the clear button/.test(wcag[0]) || !sized(wcag[0]).length || sized(wcag[0]).some((x) => x < FLOOR))
       hitBad.push(`2.5.8 line names both targets: ${JSON.stringify(wcag)}`);
     ok(hitBad.length === 0,
-      `#2930 text-field clear button: a hit area of at least ${FLOOR}×${FLOOR} CSS px around the 20px glyph, adding no height, stated in codeOnly and the trailingIcon description, and the 2.5.8 line names the field and the clear button${hitBad.length ? ` — WRONG: ${hitBad.join('; ')}` : ''}`);
+      `#2930 text-field clear button: a hit area of at least ${FLOOR}×${FLOOR} CSS px around the glyph (16, 18 or 20px by size, #4017), adding no height, stated in codeOnly and the trailingIcon description, and the 2.5.8 line names the field and the clear button${hitBad.length ? ` — WRONG: ${hitBad.join('; ')}` : ''}`);
   }
   // THE MESSAGE IS OFF BY DEFAULT (owner decision on #2926, item 1): the boolean, the prop and every built message node
   // agree, and no prose says it is on by default. `false` is the owner's answer, typed here.
