@@ -53,7 +53,7 @@ import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextM
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
-import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, faceOf, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, faceOf, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultAt, faultLine, varsById, type DrawVar } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
@@ -899,6 +899,21 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       if (k && (now[k].type === 'SLOT') === slots) live.editComponentProperty?.(k, { name: String(x.to) });
     }
   };
+  // ── TURNED-OFF VARIANTS STILL AS RECORDED (#5556). A property renamed, removed, retyped or added on the set changes their
+  // layers too, and the build never records them, so each would read as edited by hand. Each one as recorded now is recorded
+  // again after the build. NEVER one a person changed: it is compared whole (`faceOf`, inside instances) across every wait.
+  const NONE: ReadonlySet<string> = new Set();
+  let clean: { c: LiveNode; was: string }[] = [];
+  if (p.sizesOff) {
+    const vars = await varsById(host as unknown as Parameters<typeof varsById>[0]), off = new Map(p.sizesOff.map((s) => [s.id, s] as const));
+    for (const c of kidsOf(live)) {
+      const s = off.get(idOf(c));
+      if (!s) continue;
+      const was = faceOf(c, NONE);
+      if (!await recordKeepsNow(c, s.member, vars)) clean.push({ c, was });
+    }
+    clean = clean.filter((x) => faceOf(x.c, NONE) === x.was);
+  }
   if (p.properties.rename.some((x) => x.type === 'SLOT')) renameProps(true);
   const layerMap = partRenames(t.def, opts.ledger);
   if (layerMap.size) {
@@ -929,7 +944,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     const gone = kids.find((c) => at(c) === coordKey(mg.member)) as MergeNode | undefined;
     const into = kids.find((c) => at(c) === coordKey(mg.into)) as MergeNode | undefined;
     if (!gone || !into) continue;
+    const held = clean.map((x) => faceOf(x.c, NONE));
     const placed = (await gone.getInstancesAsync?.()) ?? [];
+    clean = clean.filter((x, i) => faceOf(x.c, NONE) === held[i]);
     for (const i of placed) {
       const w = Number(i.width), h = Number(i.height);
       i.swapComponent?.(into);
@@ -999,6 +1016,24 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     if (k && id && defs[k]?.type === 'INSTANCE_SWAP' && defs[k].defaultValue !== id) live.editComponentProperty?.(k, { defaultValue: id });
   }
 
+  // Read in the same turn as the last write above. From here only the build writes to these variants: it wires the
+  // properties it adds, and moves them under the grid.
+  const written = clean.map((x) => ({ ...x, now: faceOf(x.c, NONE) }));
+  const propsNow = (): string[] => { try { return Object.keys(live.componentPropertyDefinitions ?? {}); } catch { return []; } };
+  const had = new Set(propsNow());
+  const recordAgain = async (): Promise<void> => {
+    const added = new Set(propsNow().filter((k) => !had.has(k)));
+    for (const { c, was, now } of written) {
+      if (faceOf(c, added) !== now) continue;
+      const full = faceOf(c, NONE);
+      if (full === was) continue;
+      const d = c as LiveNode & { getSharedPluginData?(ns: string, k: string): string; setSharedPluginData?(ns: string, k: string, v: string): void };
+      const old = d.getSharedPluginData?.(NS, BASELINE_KEY) ?? '';
+      await writeBaseline(c);
+      if (faceOf(c, NONE) !== full) d.setSharedPluginData?.(NS, BASELINE_KEY, old);
+    }
+  };
+
   // ── A MEMBER THE PLAN HAS AGAIN (#5556): the deprecation mark comes off, so it is adopted, never built beside.
   const back = new Set((p.restored ?? []).map((d) => moved.get(d) ?? d));
   if (back.size) {
@@ -1033,6 +1068,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     });
   } catch (err) {
     out.stopped = failureDetail(err);
+    try { await recordAgain(); } catch { /* the stop is the failure to report */ }
     // A STOPPED SET COUNTS THE MEMBERS IT FINISHED (#3449). The pass returned nothing, so they are read off the host: a
     // member is finished when it ends with its planned stamp and no in-progress marker. Every member this update
     // configures was marked before the set's first write (above), and only the executor's finish takes the marker off,
@@ -1090,6 +1126,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const now = t.single ? (await liveFor(host, t, p.set)) ?? live
     : (host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as LiveSet[]).find((s) => idOf(s) === setId || (setKey && keyOf(s) === setKey)) ?? live;
   if (keyOf(now) !== setKey || idOf(now) !== setId) out.identity.push(`the set: key ${setKey} → ${keyOf(now)}, id ${setId} → ${idOf(now)}`);
+  await recordAgain();
   if (!t.single) toPlanOrder(now, t.plans.map((x) => planComponentName(x)), coordOf);
   const after = new Map(kidsOf(now).map((c) => [coordOf(String(c.name ?? '')), c] as const));
   // EVERY member whose place changed is counted, whether or not the dry run listed it (#2519): a move the dry run

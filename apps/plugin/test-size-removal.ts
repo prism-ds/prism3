@@ -32,14 +32,21 @@
  *     guard for a stopped run off the removal → `stopped/last set`;
  *   · a size refused at its first variant gone on with → `refused/first`; what went said only after the set is closed up →
  *     `after/closing up fails`;
- *   · the set not fitted round what stays (`closeUp`) → `ticked/closed up`.
+ *   · the set not fitted round what stays (`closeUp`) → `ticked/closed up`;
+ *   · no variant recorded again after the set's properties are written → `property/renamed`, `property/removed`,
+ *     `property/retyped`, `property/unticked`;
+ *   · one recorded again whether or not it read as recorded → `property/edited first`, `property/edited inside`; the
+ *     compare after the records are read off → `property/edited as read`; the old record not put back → `property/edited
+ *     as recorded`; instances not looked inside (`faceOf`) → `property/edited inside`;
+ *   · a failed read letting the size go (the `catch` in `removeSizes`) → `running/read fails`; a variant that left the set
+ *     while counted not looked for → `running/moved out as counted`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type ComponentDef } from '@prism3/engine/components';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
 import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
-import { applyComponentPlan } from './src/write-components';
+import { STAMP_KEY, applyComponentPlan } from './src/write-components';
 import { materializeForBrand } from './src/brand-def';
 import { NS, persistInput } from './src/persist-figma';
 import { BASELINE_KEY, writeBaseline } from './src/member-baseline';
@@ -472,6 +479,92 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
     const r = await run(() => { const real = group.remove; group.remove = function (this: any) { late = instIn(f, m[5]); return real.call(this); }; return () => {}; });
     ok(!!late && r.n['tag-group'][2] === 0 && r.n.tag[2] === 15 && w.every().some((n) => n.id === late.mainComponent.id), `running/panel read again: a panel read for one set is read again for the next (${j(r.n)}; ${r.line})`);
     drop(f);
+    await reset();
+  }
+
+  /* ── a property the same update changes on the set (review of #5862 @ 71719c8) ── */
+  /** Tag as an older plugin left it: `change` made to the set's properties, and every variant recorded with it. */
+  const older = async (change: (st: any, key: (bare: string) => string) => void): Promise<void> => {
+    const st = set('tag');
+    change(st, (bare) => Object.keys(st.componentPropertyDefinitions).find((k) => k.startsWith(`${bare}#`))!);
+    // Figma's instances list their overrides, so a record names a nested property by its id, which a rename keeps (#3623).
+    for (const i of kids('tag-group').flatMap(flat) as any[]) if (i.type === 'INSTANCE') i.overrides = [];
+    for (const c of [...kids('tag'), ...kids('tag-group')]) await writeBaseline(c);
+  };
+  const oldName = (): Promise<void> => older((st, key) => { st.editComponentProperty(key('check icon'), { name: 'Check icon' }); });
+  /** A property on a layer of every variant, `content`, the only frame they all have. */
+  const onContent = (st: any, name: string): void => {
+    const k = st.addComponentProperty(name, 'BOOLEAN', true);
+    for (const c of st.children) { const f = flat(c).find((x: any) => x.name === 'content') as any; f.componentPropertyReferences = { ...f.componentPropertyReferences, visible: k }; }
+  };
+  for (const [label, change] of [
+    ['renamed', oldName],
+    ['removed', () => older((st) => onContent(st, 'old flag'))],
+    ['retyped', () => older((st, key) => { st.deleteComponentProperty(key('label')); onContent(st, 'label'); })],
+  ] as const) {
+    await change();
+    const r = await run(() => () => {});
+    ok(r.n.tag[2] === 0 && r.line === '' && r.due.tag === 'current', `property/${label}: a property ${label} in the same update leaves no variant reading as edited, and the size goes (${r.n.tag}; ${r.line}; ${r.due.tag})`);
+    await reset();
+  }
+  {
+    await oldName();
+    keep(['small', 'medium'], T);
+    await update(await check(T), null, T);
+    const c = await check(T);
+    ok(offer(c).includes('{"def":"tag","sizes":["large"],"variants":15}'), `property/unticked: after an update that renames and leaves the sizes, they are still offered (${offer(c)}; ${j(c.sizes?.kept)})`);
+    await reset();
+  }
+  /* A person's edit is never recorded as built by that second record. Each is read again by the next check. */
+  const stillEdited = async (label: string, arm: () => (() => void), edited: () => any): Promise<void> => {
+    await oldName();
+    const r = await run(arm);
+    const again = await check(T);
+    ok(r.n.tag[2] === 15 && r.line === 'tag large kept (15 variants): edited by hand (1 variant).' && j(again.sizes?.kept) === j([r.line]) && ofSize('tag', 'large').includes(edited()), `${label} (${r.n.tag}; ${r.line}; ${j(again.sizes?.kept)})`);
+    await reset();
+  };
+  /** `f` runs once, at the first call of `c[method]` for `key` from the save on. */
+  const at = (c: any, method: 'getSharedPluginData' | 'setSharedPluginData', key: string, f: () => void): (() => (() => void)) => () => {
+    const real = c[method];
+    const undo = asSaved(() => { let done = false; c[method] = (ns: string, k: string, v: string) => { const out = real.call(c, ns, k, v); if (k === key && !done) { done = true; f(); } return out; }; })();
+    return () => { undo(); c[method] = real; };
+  };
+  /** The large variants with a check, the only ones the rename writes: an edit has to land on one of them to be at risk. */
+  const checked = (): any[] => ofSize('tag', 'large').filter((c) => c.name.includes('selection=selected'));
+  {
+    let m: any;
+    await stillEdited('property/edited first: a variant edited before the write stays edited', asSaved(() => { m = checked()[4]; m.opacity = 0.5; }), () => m);
+  }
+  {
+    let x: any;
+    await stillEdited('property/edited as read: a variant edited while the others are read stays edited', () => at(ofSize('tag', 'large').at(-1), 'getSharedPluginData', STAMP_KEY, () => { x = checked()[0]; x.opacity = 0.5; })(), () => x);
+  }
+  {
+    let x: any;
+    await stillEdited('property/edited as recorded: a variant edited while the records are written stays edited', () => at(checked()[0], 'setSharedPluginData', BASELINE_KEY, () => { x = checked()[1]; x.opacity = 0.5; })(), () => x);
+  }
+  {
+    let x: any;
+    await stillEdited('property/edited inside: a nested instance changed before the write stays edited', asSaved(() => { x = checked()[2]; (flat(x).find((n: any) => n.type === 'INSTANCE') as any).opacity = 0.5; }), () => x);
+  }
+
+  // In an older plugin's file the update rewrites every kept variant, and records it. Here their stamps are current, so
+  // the sizes that stay on are recorded here instead, for the arms below.
+  for (const c of [...kids('tag'), ...kids('tag-group')]) await writeBaseline(c);
+
+  /* ── a count that fails, or finds the set changed ── */
+  {
+    const m = ofSize('tag', 'large');
+    const real = m[6].getInstancesAsync;
+    const r = await run(() => { const undo = asSaved(() => { m[6].getInstancesAsync = async () => [{ id: 'gone', get parent(): never { throw new Error('in get_parent: no answer'); } }]; })(); return () => { undo(); m[6].getInstancesAsync = real; }; });
+    ok(r.n.tag[2] === 15 && r.line.includes('couldn’t be read'), `running/read fails: a size whose read errors at the removal is kept (${r.n.tag}; ${r.line})`);
+    await reset();
+  }
+  {
+    const m = ofSize('tag', 'large');
+    const r = await run(() => asAsked(m[14], 2, () => { w.cards.appendChild(m[3]); }));
+    ok(r.n.tag[2] === 14 && m[3].parent === w.cards && r.line === 'tag large kept (14 variants): it changed since the check (1 variant).', `running/moved out as counted: a variant moved out of the set while its size is counted keeps the rest (${r.n.tag}; ${r.line})`);
+    drop(m[3]);
     await reset();
   }
 

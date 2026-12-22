@@ -386,12 +386,20 @@ export const snapshotMember = async (root: unknown): Promise<SnapNode> => {
 
 /** Everything a node and its layers read now, in one turn with nothing awaited (#4100): the icon delete compares two of
  *  these, so an edit made while it was reading is seen. It holds fields the record does not (`rotation`, `blendMode`). */
-export const faceOf = (node: unknown): string => {
+export const faceOf = (node: unknown, inside?: ReadonlySet<string>, root = true): string => {
   const n = node as LiveNode;
-  const at = (k: string): unknown => { try { return plain(n[k]); } catch { return undefined; } };
+  // `inside` (#5556): into instances too, each layer by id, so a text typed in one or a nested swap shows. A reference to a
+  // property id it holds is passed over, and so is where `node` itself sits, which the record does not count.
+  const at = (k: string): unknown => {
+    try {
+      const v = plain(n[k]);
+      return inside && k === 'componentPropertyReferences' && v && typeof v === 'object' ? Object.entries(v).filter(([, id]) => !inside.has(String(id))).sort() : v;
+    } catch { return undefined; }
+  };
   let kids: readonly unknown[] = [];
-  try { if (n.type !== 'INSTANCE' && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
-  return JSON.stringify([[...SNAP_KEYS, 'name', 'type', 'description', 'reactions', 'rotation', 'blendMode'].map(at), kids.map(faceOf)]);
+  try { if ((inside || n.type !== 'INSTANCE') && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
+  const keys = [...SNAP_KEYS, 'name', 'type', 'description', 'reactions', 'rotation', 'blendMode', ...(inside ? ['id'] : [])];
+  return JSON.stringify([(inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), kids.map((c) => faceOf(c, inside, false))]);
 };
 
 // ---- the hash -------------------------------------------------------------------------------------------
