@@ -8152,6 +8152,17 @@ if (runs('19')) {
     await page.waitForFunction(landed, null, { timeout: 5000 }).catch(() => {});
     const land = await page.evaluate(() => { const sec = document.querySelector('[data-p3="levers-pane"] [data-section="disabled-colors"]'); const pane = document.querySelector('[data-p3="levers-pane"]'); const r = sec?.getBoundingClientRect(), pr = pane?.getBoundingClientRect(); return { inView: !!r && !!pr && r.top >= pr.top - 1 && r.top < pr.bottom, focus: document.activeElement?.closest('[data-section="disabled-colors"]') === sec && !!sec }; });
     ok(land.inView && land.focus, `#5428: the link opens Color › Interactive on the Disabled colors section, focus on its title (${JSON.stringify(land)})`);
+    // #5688: the row's old label still finds it in settings search, though the row no longer shows those words.
+    // MUTATION: `alsoSays` dropped from the row in `DISABLED_ROWS`, or from `said` in `rowOf` → `#5688: searching "text on
+    // fill" finds the disabled.on-fill row`, by name.
+    await hooks.click(page.locator('[data-p3="search-open"]'));
+    await hooks.need(page, '[data-p3="search-input"]');
+    await page.locator('[data-p3="search-input"]').fill('text on fill');
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="search-status"]')?.textContent, null, { timeout: 5000 }).catch(() => {});
+    const found = await page.evaluate(() => ({
+      rows: [...document.querySelectorAll('[data-p3="levers-pane"] [data-section="disabled-colors"] .p3-fillrow[data-role]')].filter((r) => r.getBoundingClientRect().height > 0).map((r) => r.dataset.role),
+      status: document.querySelector('[data-p3="search-status"]')?.textContent ?? '' }));
+    ok(JSON.stringify(found.rows) === JSON.stringify(['disabled.on-fill']), `#5688: searching "text on fill" finds the disabled.on-fill row, and no other disabled row — ${JSON.stringify(found)}`);
     ok(errors.length === 0, `#5428 disabled colors: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `#5428 disabled colors: the case stopped at a step that threw — ${stopped(e)}`);

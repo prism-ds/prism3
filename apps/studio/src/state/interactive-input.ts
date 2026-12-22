@@ -212,10 +212,12 @@ export const removeAccent = (i: number): string | null => {
 export type InteractiveWrite = 'anchor' | 'override' | 'inverse-fill' | 'link-family' | 'readout';
 /** One row of the legacy page, by the role it edits. `group` is the legacy row label, `label` the cell's
  *  (the row label at rest, `Hover` or `Pressed` for its states). `paletteKey` names the palette its steps
- *  come from: a `roleToPalette` key, `link` for `theme.linkPalette`, or an accent's own palette. */
+ *  come from: a `roleToPalette` key, `link` for `theme.linkPalette`, or an accent's own palette. `alsoSays` is
+ *  words settings search finds the row by, never drawn. */
 export type InteractiveRow = {
   readonly role: string; readonly group: string; readonly label: string;
   readonly paletteKey: string; readonly write: InteractiveWrite; readonly column?: string;
+  readonly alsoSays?: string;
 };
 
 /** A group's rest row's label (#3335, Q3335.7 A). */
@@ -260,10 +262,10 @@ export const LINK_ROWS: readonly InteractiveRow[] = [
 /** The disabled colors (#5428; the owner's decisions of 2026-12-16 on the issue): one override row per page disabled role,
  *  from the neutral ramp, in Color › Interactive's Disabled colors section below Links. No inverse rows: the section's
  *  description is the shared `DISABLED_DESC`, "with no inverse version". Labels DRAFT (#5428), for the owner, except "Label or mark on fill" (the owner's, #5688): the
- *  role also paints the Slider's bar and thumb and the Switch's thumb. */
+ *  role also paints the Slider's bar and thumb and the Switch's thumb. It still paints text, so search finds it by its old label too. */
 export const DISABLED_ROWS: readonly InteractiveRow[] = [
   { role: 'disabled.fill', group: 'Disabled colors', label: 'Fill', paletteKey: 'neutral', write: 'override' },
-  { role: 'disabled.on-fill', group: 'Disabled colors', label: 'Label or mark on fill', paletteKey: 'neutral', write: 'override' },
+  { role: 'disabled.on-fill', group: 'Disabled colors', label: 'Label or mark on fill', paletteKey: 'neutral', write: 'override', alsoSays: 'text on fill' },
   { role: 'disabled.text', group: 'Disabled colors', label: 'Text', paletteKey: 'neutral', write: 'override' },
   { role: 'disabled.icon', group: 'Disabled colors', label: 'Icon', paletteKey: 'neutral', write: 'override' },
   { role: 'disabled.border', group: 'Disabled colors', label: 'Border', paletteKey: 'neutral', write: 'override' },
