@@ -1506,10 +1506,6 @@ export const literalHeld = (arr: unknown, want: readonly string[]): boolean => {
 
 /** A LITERAL color (#2343 PR 5, `literalPaints`) as the solid paint the host takes: `#rrggbb`, or `#rrggbbaa` whose
  *  alpha becomes the paint's `opacity`. Exported for the paste twin's parity test. */
-/** The transparent stroke (#4599, Q1 A): black at opacity 0. Its color is never seen; only its weight counts. The paste
- *  twin writes the same value (`anatomy-figma.ts`), and the parity gate compares the two. */
-export const CLEAR_STROKE = { type: 'SOLID', color: { r: 0, g: 0, b: 0 }, opacity: 0 } as const;
-
 export const literalSolid = (hex: string): { type: 'SOLID'; color: { r: number; g: number; b: number }; opacity?: number } => {
   const c = (i: number): number => parseInt(hex.slice(i, i + 2), 16) / 255;
   const a = hex.length === 9 ? c(7) : 1;
@@ -1618,11 +1614,9 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
       // A LITERAL fill or stroke (#2343 PR 5) is claimed too: the plan states its color as a value.
       } else if (!n?.paints?.fills && !n?.gradientFill && !n?.literalPaints?.fills) set('fills', []);
       if (!n?.paints?.strokes && !n?.literalPaints?.strokes) {
-        // THE TRANSPARENT STROKE (#4599, owner decision Q1 A): a member of a bordered part whose def paints no stroke
-        // here still draws one, a solid at opacity 0, so its weight is in layout as its painted siblings' is and the
-        // footprint holds across the axis (CSS's `border-color: transparent`). It is the plan's claim on this node,
-        // so it is written HERE, where the unpainted case is decided, after the paint branch has run.
-        set('strokes', n?.clearStroke ? [{ ...CLEAR_STROKE, color: { ...CLEAR_STROKE.color } }] : []);
+        // A bordered part's member with no visible border is not this case: its plan paints `color/border/transparent`
+        // (#5637), so the paint branch writes it as it writes every bound stroke.
+        set('strokes', []);
         // Both are set by the paints branch when it strokes; neutralized together with `strokes` so the
         // three never disagree. Figma's own defaults, and invisible without a stroke to draw.
         //
@@ -2732,14 +2726,6 @@ const writeComponentSet = async (
           // out as CSS's `border-box` does; a heavier state draws inside, with the rest weight reserved in `paddingPx`.
           if ('strokesIncludedInLayout' in node && node.layoutMode && node.layoutMode !== 'NONE') node.strokesIncludedInLayout = n.strokeInLayout === true;
         }
-      }
-      // THE TRANSPARENT STROKE (#4599, Q1 A), drawn HERE, before the children are placed, as a painted stroke is: the
-      // border moves the content, and a centered overlay reads its sibling's offset. `claimDefaults` writes it again,
-      // last, as the plan's claim. Only ever on a bordered auto-layout frame, so the flag's write is allowed here.
-      if (n.clearStroke) {
-        node.strokes = [{ ...CLEAR_STROKE, color: { ...CLEAR_STROKE.color } }];
-        node.strokeAlign = 'INSIDE';
-        node.strokesIncludedInLayout = n.strokeInLayout === true;
       }
       if (n.descendantFills) {
         // The ink lives on the VECTORs INSIDE the node, never on the node itself — a fill on the wrapper is

@@ -2292,6 +2292,16 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     const local = (await run('context', {})).r.result?.data as { prism3?: { source?: string; brand?: unknown } };
     ok(local?.prism3?.source === 'local' && canon(local.prism3.brand) === canon({ id: 'example', name: 'Example', modes: ['light', 'dark'] }),
       `context/brand: a stored brand reads as local, with its id, name and modes (${canon(local?.prism3)})`);
+    // #5729: a brand saved with an icon name #5131 removed reaches the panel as stored, so the panel can say what it moved,
+    // and opening writes nothing. Mutation: `restoreToUi` reading `restoreInput` → this arm.
+    const oldIcons = { id: 'example', name: 'Example', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, icons: { map: { home: 'eye' } } } as BrandInput;
+    const oldBlob = serializeBrandInput(oldIcons);
+    store.set(key, oldBlob);
+    posted.length = 0;
+    await toUi({ type: 'ui-ready' });
+    const sent = posted.filter((m) => m.type === 'restore-input');
+    ok(sent.length === 1 && canon(sent[0].input) === canon(oldIcons) && store.get(key) === oldBlob,
+      `#5729 open: the panel is sent the stored icon names, and the file's brand is not rewritten (${canon(sent[0]?.input?.icons)}, kept ${store.get(key) === oldBlob})`);
     store.set(key, '{"v":999}');
     const bad = (await run('context', {})).r.result?.data as { prism3?: { source?: string; brand?: unknown } };
     ok(bad?.prism3?.source === 'unreadable' && bad.prism3.brand === null, `context/brand: a stored brand this build cannot read says unreadable, not none (${canon(bad?.prism3)})`);

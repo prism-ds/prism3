@@ -37,6 +37,8 @@
  *        the wrong skills' do not (#5226).
  *   12.  PACK check — a skill split into an entry and pack files beside it has every pack scanned, and every pack
  *        linked from the entry; an unlinked pack, or a link to a pack that is not there, fails by the pack's name (#4442).
+ *   13.  ENTRY CAP check — a `SKILL.md` over `ENTRY_CAP` lines or bytes fails by its name; a skill not split yet is
+ *        admitted by name in `NOT_SPLIT`, and fails there once it fits (#5164).
  *
  * Check 4 is the one that fires on the real defect, and it is deliberately opt-in per skill
  * (`documents: brandInput` in the frontmatter) rather than inferred — the same "declare it, don't
@@ -284,7 +286,7 @@ type Finding = { file: string; kind: string; detail: string };
 
 /** How many times each scan actually RAN. See the wiring floor at the bottom of this file — the
  *  self-check can prove a scan works without proving anything still calls it. */
-const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0, routing: 0, packs: 0 };
+const ran = { text: 0, coverage: 0, placed: 0, discovery: 0, leverKind: 0, leverDefault: 0, ownerRule: 0, retiredName: 0, routing: 0, packs: 0, cap: 0 };
 
 /**
  * Scan one skill's TEXT. Split out from `scanSkill` so the self-check can drive **this** function
@@ -636,6 +638,32 @@ const packsOf = (dir: string): string[] =>
 /** The entry and its packs as one text, entry first: what the opt-in checks and the owner rules read. */
 const wholeSkill = (dir: string): string => ['SKILL.md', ...packsOf(dir)].map((f) => readFileSync(join(skillsDir, dir, f), 'utf8')).join('\n');
 
+/**
+ * 13. ENTRY CAP (#5164). An agent reads a skill's `SKILL.md` whole every time the skill starts, so its size is a cost on
+ * every task, and a split skill's entry grows back one paragraph at a time. Over the cap in lines or in bytes, it fails
+ * by name, and the fix is to move text to the reference file for its task. Both are held because either alone has a way
+ * round it: long lines pass a line cap, and the byte cap says nothing a reader can count.
+ *
+ * The cap is a literal, never derived from the files it holds (docs/34). When it was set the two split entries were 96
+ * lines (6,958 bytes) and 104 lines (7,424 bytes). Don't raise it to pass: move text out.
+ *
+ * `NOT_SPLIT` admits the skills still in one file, by name. An admission fails once its entry fits, so a skill that is
+ * split cannot stay exempt, and a new skill starts under the cap.
+ *
+ * WHAT IT CANNOT SEE: how much an agent reads after the entry. An entry that sends every task to every file passes.
+ */
+const ENTRY_CAP = { lines: 120, bytes: 10_000 } as const;
+const NOT_SPLIT: readonly string[] = ['prism3-build-screens', 'prism3-motion', 'prism3-rebind', 'prism3-theme'];
+export const entryCapFindings = (entry: string, dir: string, notSplit: readonly string[]): Finding[] => {
+  ran.cap++;
+  const lines = entry.replace(/\n$/, '').split('\n').length, bytes = Buffer.byteLength(entry, 'utf8');
+  const over = lines > ENTRY_CAP.lines || bytes > ENTRY_CAP.bytes;
+  const size = `${lines} lines and ${bytes} bytes`, cap = `${ENTRY_CAP.lines} lines or ${ENTRY_CAP.bytes} bytes`;
+  if (over && !notSplit.includes(dir)) return [{ file: `skills/${dir}/SKILL.md`, kind: 'entry over cap', detail: `the entry is ${size}, over the cap of ${cap}. An agent reads it whole on every task: move text to the reference file for its task, and don't raise the cap` }];
+  if (!over && notSplit.includes(dir)) return [{ file: 'packages/engine/lint-skills.ts', kind: 'stale admission', detail: `NOT_SPLIT admits \`${dir}\`, but its entry is ${size}, inside the cap of ${cap}. Remove it, so the cap holds it` }];
+  return [];
+};
+
 /** Read one skill and run every check over it. Thin on purpose: both scans are exported functions so
  *  the self-check exercises exactly what CI does. */
 const scanSkill = (dir: string, findings: Finding[]): void => {
@@ -647,6 +675,7 @@ const scanSkill = (dir: string, findings: Finding[]): void => {
   scanText(text, rel, findings);
   for (const p of packs) scanText(readFileSync(join(skillsDir, dir, p), 'utf8'), `skills/${dir}/${p}`, findings);
   findings.push(...packFindings(text, packs, dir));
+  findings.push(...entryCapFindings(text, dir, NOT_SPLIT));
   const whole = wholeSkill(dir);
   const wholeRel = packs.length ? `skills/${dir}/ (SKILL.md and its packs ${packs.join(', ')})` : rel;
   scanCoverage(whole, wholeRel, findings);
@@ -945,6 +974,16 @@ const selfCheck = (): string[] => {
     if (!pk('---\nname: fx\n---\nRead [a](a.md).\n', ['a.md', 'refs/notes.md']).includes('unlinked pack:skills/fx/refs/notes.md')) bad.push('packs misses an unlinked pack in a subfolder');
     if (!pk('---\nname: fx\n---\nRead [n](refs/../notes.md).\n', ['refs/notes.md']).includes('unlinked pack:skills/fx/refs/notes.md')) bad.push('packs reads a link that climbs out with .. as a link to a subfolder pack');
   }
+  // ENTRY CAP (#5164). Both measures at and one past the cap, and the admission both ways, through the shipping function.
+  {
+    const ec = (entry: string, notSplit: string[] = []) => entryCapFindings(entry, 'fx', notSplit).map((f) => f.kind);
+    const lines = (n: number) => 'x\n'.repeat(n);
+    if (ec(lines(120)).length || ec('x'.repeat(10_000)).length) bad.push('the entry cap flags an entry exactly at the cap');
+    if (!ec(lines(121)).includes('entry over cap')) bad.push('the entry cap passes an entry one line over');
+    if (!ec('x'.repeat(10_001)).includes('entry over cap')) bad.push('the entry cap passes an entry one byte over');
+    if (ec(lines(121), ['fx']).length) bad.push('the entry cap flags a skill NOT_SPLIT admits');
+    if (!ec(lines(5), ['fx']).includes('stale admission')) bad.push('the entry cap keeps an admission for a skill that now fits');
+  }
   return bad;
 };
 
@@ -1191,7 +1230,7 @@ const OWNER_RULES: OwnerRule[] = [
     // 2. The shadcn/ui and Tailwind exports, and where their install steps live.
     id: '#4635 the shadcn/ui and Tailwind themes',
     skills: ['prism3-build-ui'],
-    section: '## Rules',
+    section: '## Rule 3 in code',
     roles: [],
     must: [/shadcn\/ui or Tailwind/, /--shadcn --tailwind/, /`export_theme`/, /`apps\/studio\/README\.md`/],
     resolve: [],
@@ -1236,7 +1275,7 @@ const OWNER_RULES: OwnerRule[] = [
   {
     id: '#5117 plain CSS: the brand\'s token CSS from --css and export_theme',
     skills: ['prism3-build-ui'],
-    section: '## Rules',
+    section: '## Rule 3 in code',
     roles: [],
     must: [/--out <dir> --css`/, /`export_theme` with `css`/, /`css\/<id>\.css`/, /`--<root>-color-text-primary`/,
       /`\[data-theme="light"\]`/, /`\[data-theme="<mode>"\]`/, /stock Style Dictionary build/, /no config to write/],
@@ -1672,6 +1711,14 @@ const RULE_PHRASES: RulePhrase[] = [
   rulePhrase('build-ui: look a name up before you write it', 'prism3-build-ui', '## Rules',
     [/\*\*Look a name up before you write it, every time\.\*\*/, /quietly stop applying/],
     '#5163, #5034 PR-F, owner decision Q-C B'),
+  // #5164 (#5749 review, finding 1): the floor holds for every control with text in it, so it is held to the rules every
+  // build reads, and the entry's row is held to send every build there. A row that listed the controls would go stale.
+  rulePhrase('build-ui: a control height is a floor in code', 'prism3-build-ui', '## Rules',
+    [/\*\*A control height is a floor in code\.\*\*/, /`min-block-size`, never `height`/],
+    '#1758, owner decision A1 (#5678)'),
+  rulePhrase('build-ui: every build is sent to rules.md', 'prism3-build-ui', '## What to read, and when',
+    [/^\| \*\*Every build\*\*[^|\n]*\| \[`rules\.md`\]\(rules\.md\)/m],
+    '#5164'),
   rulePhrase('build-ui: not complete until the token check passes, at most three passes', 'prism3-build-ui', '## The self-check',
     [/\*\*A task is not complete until the token check passes\.\*\*/, / score-consumption </, /`score_consumption`/, /at most three token-check passes\*\*/, /a fourth guess is another invented name/],
     '#5163, #5034 PR-F, owner decision Q-C B'),
@@ -1761,7 +1808,7 @@ export const ownerRuleFindings = (rule: OwnerRule, skillText: (name: string) => 
 //     decision 7175625635). Before, the card could sit under Composed while the report also called it not built.
 // The oracles are the registry (`componentDefs`) and its `planned` lists; the subject is the skill text.
 export const ledgerComponentFindings = (text: string, ids: ReadonlySet<string>, plannedOnly: ReadonlySet<string> = new Set()): Finding[] => {
-  const file = 'skills/prism3-build-ui/SKILL.md';
+  const file = 'skills/prism3-build-ui/finish.md';
   const lines = text.split('\n');
   /** The entry that starts at `> **<heading>:**`, up to the next blank quote line. */
   const entry = (heading: string): string | undefined => {
@@ -1805,8 +1852,9 @@ export const ledgerComponentFindings = (text: string, ids: ReadonlySet<string>, 
     console.error(`\n❌ the ledger-component check is broken: ${brokenSelf.map(([w, g, n]) => `${w} gave ${g} finding(s), expected ${n}`).join('; ') || `no planned-only \`card\` to hold it against (planned-only: ${[...plannedOnly].join(', ') || 'none'})`}`);
     process.exit(1);
   }
-  const ui = join(skillsDir, 'prism3-build-ui', 'SKILL.md');
-  if (existsSync(ui)) findings.push(...ledgerComponentFindings(readFileSync(ui, 'utf8'), ids, plannedOnly));
+  // The worked ledger sits in the skill's `finish.md` (#5164). A missing file reads as no ledger, which fails by name.
+  const ui = join(skillsDir, 'prism3-build-ui', 'finish.md');
+  findings.push(...ledgerComponentFindings(existsSync(ui) ? readFileSync(ui, 'utf8') : '', ids, plannedOnly));
 }
 
 // ---- 8c. THE WORKED STAND-INS ENTRY'S COMPONENTS (#4617) ------------------------------------------------------------
@@ -2083,6 +2131,10 @@ if (ran.text - before.text !== skillFiles) {
 if (ran.packs - before.packs !== dirs.length) {
   wiring.push(`the pack check ran ${ran.packs - before.packs}× over ${dirs.length} skill(s) — it is no longer called for every skill (#4442)`);
 }
+if (ran.cap - before.cap !== dirs.length) {
+  wiring.push(`the entry-cap check ran ${ran.cap - before.cap}× over ${dirs.length} skill(s) — it is no longer called for every skill (#5164)`);
+}
+for (const s of NOT_SPLIT) if (!dirs.includes(s)) findings.push({ file: 'packages/engine/lint-skills.ts', kind: 'stale admission', detail: `NOT_SPLIT admits \`${s}\`, which is not a skill under skills/. Remove it` });
 // PLACEMENT FLOOR (#1725 review). The self-check proves `placedIn` can read a placement; nothing above proves
 // the REAL skills still carry any. Reformat the build-component gate table (indent its rows, un-backtick a
 // first cell) and every placed name falls through to the unplaced rule and passes wherever the name is

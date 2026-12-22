@@ -38,6 +38,10 @@
  *   guard/instance-calls-per-cmd  (#5316 review) each command may make only its own call: another's is a breach.
  *   restyle/mixed-spacing  (#5316 review) a spacing mixed across ranges is reported as null and reads "Couldn't read".
  *
+ *   guard/save-once  (#5332) writes that overlap save one version; a refused save stops them all.
+ *   guard/import-after-version  (#5333) the version comes before every import by key, read off the shim's `events`.
+ *   restyle/library…  (#5366) `styleKeys`: library text styles imported by key, after the version, each key reported.
+ *
  * INDEPENDENCE (docs/34). Every expected value is a literal typed here from the fixture below, or read from the shim's
  * own log; none is computed by `agent-write-guard.ts` or `agent-writes.ts`. The spec-field list the log is checked
  * against is typed here, not imported from the guard's `SPEC_FIELDS`, so a field dropped from the guard still fails.
@@ -62,13 +66,16 @@
  *     guard checking the union instead of the command's own calls → `guard/instance-calls-per-cmd`. Skipping the Layer edits hold fails `test-agent-link.ts`'s
  *     `layer-edits/joins (<cmd>)`; dropping one from the studio's `AGENT_OP` fails `test-host-session.ts`'s
  *     `layer-edits/run (<cmd>)`.
+ *   · (#5332) `saveOnce` testing `saved` instead of keeping its promise → `guard/save-once`; (#5333) an import called on the
+ *     host, not through `importing` → `guard/import-after-version`; the imports run inside the property loop →
+ *     `setprops/import-last`; (#5366) the imported styles left out of the pool → `restyle/library`.
  */
 import { ENGINE_VERSION } from '@prism3/engine';
 import { AGENT_PROTOCOL_VERSION, parseCommand } from './src/agent-protocol';
 import type { AgentResult } from './src/agent-protocol';
 import { createDispatcher } from './src/agent-dispatch';
 import { openWriteGuard, INSTANCE_CALLS, INSTANCE_CALLS_BY_CMD } from './src/agent-write-guard';
-import { setProperties, swapInstances, layerEditsVerdict } from './src/agent-writes';
+import { setProperties, swapInstances, restyleText, layerEditsVerdict } from './src/agent-writes';
 import { envelope } from './agent-snippets';
 import { NodeShim } from './file-shim';
 import type { NodeSpec } from './file-shim';
@@ -205,8 +212,10 @@ section('setprops/refused — one arm per reason, each edit all or nothing (#531
   for (const [label, edit, want] of cases) {
     const fx = fresh();
     const r = await run(fx, 'set-properties', { version: 'v', edits: [edit] });
-    ok(r.ok === true && canon(data(r).refused) === canon([want]) && data(r).changed.length === 0 && fx.writes.length === 0,
-      `#5316 setprops/${label}: refused as written, and nothing written, not even a version (${canon(data(r).refused)}; ${fx.writes.join(', ') || 'no writes'})`);
+    // #5333: an edit refused at its import had the version saved first, since the import may add to the file.
+    const saved = label === 'bad-value/import' || label === 'bad-value/not-component' ? ['version v'] : [];
+    ok(r.ok === true && canon(data(r).refused) === canon([want]) && data(r).changed.length === 0 && canon(fx.writes) === canon(saved),
+      `#5316 setprops/${label}: refused as written, and no layer written${saved.length ? '' : ', not even a version saved'} (${canon(data(r).refused)}; ${fx.writes.join(', ') || 'no writes'})`);
   }
   // A stalled import refuses its own edit after the timeout; the next edit still runs. (Called directly: the dispatcher's
   // route takes the real 20 s timeout.)
@@ -500,8 +509,9 @@ section('swap/refused — one arm per reason, each swap all or nothing (#5316 pa
     const main = fx.byId.get(id) ? (await fx.byId.get(id).getMainComponentAsync?.())?.id : null;
     const r = await run(fx, 'swap-instances', { version: 'v', swaps: [swap] });
     const after = fx.byId.get(id) ? (await fx.byId.get(id).getMainComponentAsync?.())?.id : null;
-    ok(r.ok === true && canon(sd(r).refused) === canon([want]) && sd(r).swapped.length === 0 && fx.writes.length === 0 && fx.versions.length === 0 && main === after,
-      `#5316 swap/${label}: refused as written, untouched, nothing written, not even a version (${canon(sd(r).refused)}; ${fx.writes.join(', ') || 'no writes'})`);
+    const saved = label === 'bad-value/import' ? ['version v'] : [];   // #5333, as above
+    ok(r.ok === true && canon(sd(r).refused) === canon([want]) && sd(r).swapped.length === 0 && canon(fx.writes) === canon(saved) && main === after,
+      `#5316 swap/${label}: refused as written, untouched, no layer written${saved.length ? '' : ', not even a version saved'} (${canon(sd(r).refused)}; ${fx.writes.join(', ') || 'no writes'})`);
   }
   await (async () => {
     const fx = fresh2();
@@ -535,6 +545,36 @@ section('swap/args — malformed swaps are bad-args, never run (#5316 part 2)');
     const r = await run(fx, 'swap-instances', args);
     ok(r.ok === false && r.error?.code === 'bad-args' && fx.writes.length === 0 && fx.versions.length === 0, `#5316 swap/args: ${label} is bad-args and nothing is written (${JSON.stringify(r.error)})`);
   }
+}
+
+/* ── one version, before any import (#5332, #5333) ───────────────────────────────────────────────────────── */
+section('guard/save-once and guard/import-after-version — one named version, before every write and import (#5332, #5333)');
+{
+  const fx = fresh();
+  const g = openWriteGuard(hostOf(fx), { cmd: 'set-properties', version: 'Overlap', ids: ['B1', 'B2', 'B3'] });
+  const ts = await Promise.all(['B1', 'B2', 'B3'].map((id) => g.target(id)));
+  await Promise.all(ts.map((t) => (t.ok ? g.write(t.target, { call: 'setProperties', args: [{ Size: 'lg' }] }) : Promise.reject(new Error('not cleared')))));
+  ok(canon(fx.versions.map((v) => v.title)) === canon(['Overlap']) && fx.writes[0] === 'version Overlap' && fx.writes.length === 4,
+    `#5332 guard/save-once: three writes that overlap save one version, before all of them (${canon(fx.writes)})`);
+  const no = fresh({ refuseVersion: true });
+  const h = openWriteGuard(hostOf(no), { cmd: 'set-properties', version: 'v', ids: ['B1', 'B2'] });
+  const us = await Promise.all(['B1', 'B2'].map((id) => h.target(id)));
+  const ends = await Promise.allSettled(us.map((t) => (t.ok ? h.write(t.target, { call: 'setProperties', args: [{ Size: 'lg' }] }) : Promise.resolve())));
+  ok(ends.every((e) => e.status === 'rejected') && no.writes.length === 0, `#5332 guard/save-once (refused): a save the host refuses stops every overlapping write (${ends.map((e) => e.status).join(', ')}; ${no.writes.join(', ') || 'no writes'})`);
+
+  const a = fresh();
+  await run(a, 'set-properties', { version: 'Before import', edits: [{ id: 'B1', props: { Icon: { key: 'k-icon-star' }, Size: 'lg' } }] });
+  ok(canon(a.events) === canon(['version Before import', 'import k-icon-star']) && propsOf(a, 'B1').includes('"value":"LIB1"'),
+    `#5333 guard/import-after-version (set-properties): the version is saved before the import by key (${canon(a.events)})`);
+  const b = fresh2();
+  await run(b, 'swap-instances', { version: 'Before import', swaps: [{ id: 'W2', to: { key: 'k-lib-pill' } }] });
+  ok(canon(b.events) === canon(['version Before import', 'import k-lib-pill']), `#5333 guard/import-after-version (swap-instances): the version is saved before the import by key (${canon(b.events)})`);
+  const c = fresh();
+  const cr = await run(c, 'set-properties', { version: 'v', edits: [{ id: 'B1', props: { Icon: { key: 'k-icon-star' }, Size: 'xl' } }] });
+  ok(data(cr).refused.length === 1 && c.events.length === 0, `#5333 setprops/import-last: an edit refused for another property imports nothing and saves no version (${canon(data(cr).refused)}; ${canon(c.events)})`);
+  const d = fresh({ refuseVersion: true });
+  const dr = await run(d, 'set-properties', { version: 'v', edits: [{ id: 'B1', props: { Icon: { key: 'k-icon-star' } } }] });
+  ok(dr.ok === false && /named version could not be saved/.test(dr.error?.message ?? '') && d.events.length === 0, `#5333 guard/import-after-version (refused): a host that refuses the save imports nothing (${JSON.stringify(dr.error)}; ${canon(d.events)})`);
 }
 
 /* ── restyle-text ───────────────────────────────────────────────────────────────────────────────────────── */
@@ -626,6 +666,50 @@ section('restyle/guard — the same protected layers, version first, and a font 
   const nf = await run(noFont, 'restyle-text', { version: 'v', mode: 'match-style', ids: ['X1'] });
   ok(canon(rd(nf).unmatched) === canon([{ id: 'X1', reason: 'font-unavailable', detail: 'Inter Regular could not be loaded: The font "Inter Regular" could not be loaded' }]) && noFont.writes.length === 0,
     `#5316 restyle/font-unavailable: a font that will not load leaves the layer, and nothing is written (${canon(rd(nf).unmatched)})`);
+}
+section('restyle/library — library text styles by key, imported after the named version (#5366)');
+{
+  const LIB = {
+    'k-medium': { id: 'S:lib-medium,1:1', name: 'Library/Body medium', fontName: { family: 'Inter', style: 'Medium' }, fontSize: 16 },
+    'k-body': { id: 'S:lib-body,1:2', name: 'Library/Body', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 16 },
+    'k-paint': { id: 'S:lib-paint,1:3', name: 'Library/Ink', type: 'PAINT' },
+    'k-hang': 'hang' as const, 'k-gone': 'refuse' as const,
+  };
+  const lib = () => new NodeShim(PAGES2, { library: LIBRARY2, textStyles: TEXT_STYLES, libraryStyles: LIB });
+  const rows = (r: { styleKeys?: unknown }) => canon(r.styleKeys);
+  const fx = lib();
+  const r = await run(fx, 'restyle-text', { version: 'Before library', mode: 'match-style', ids: ['X2', 'X3', 'X8'], styleKeys: ['k-medium'] });
+  const d = rd(r) as RestyleData & { styleKeys?: unknown };
+  ok(styleOf(fx, 'X2') === 'S:lib-medium,1:1' && canon(d.changed) === canon([{ id: 'X2', prop: 'textStyle', before: null, after: 'Library/Body medium' }, { id: 'X8', prop: 'textStyle', before: null, after: 'Label' }]),
+    `#5366 restyle/library: a layer only a library style matches takes it, and a local match still attaches (${canon(d.changed)})`);
+  ok(canon(fx.events) === canon(['version Before library', 'import k-medium']), `#5366 restyle/library-version: the version is saved before the one import, which runs once for the run (${canon(fx.events)})`);
+  ok(rows(d) === canon([{ key: 'k-medium', name: 'Library/Body medium' }]) && canon(d.unmatched) === canon([{ id: 'X3', reason: 'no-style', detail: 'no local or imported text style is Roboto Regular 16' }]),
+    `#5366 restyle/library-rows: each key is reported, and a layer neither matches is listed (${rows(d)}; ${canon(d.unmatched)})`);
+  const both = lib();
+  const bd = rd(await run(both, 'restyle-text', { version: 'v', mode: 'match-style', ids: ['X1'], styleKeys: ['k-body'] }));
+  ok(styleOf(both, 'X1') === '' && canon(bd.unmatched) === canon([{ id: 'X1', reason: 'ambiguous', detail: '2 local or imported text styles are Inter Regular 16: Body/md, Library/Body' }]),
+    `#5366 restyle/library-ambiguous: a local and a library match are two, so the layer is left and both are named (${canon(bd.unmatched)})`);
+  // Called directly for the short timeout: the dispatcher's route takes the real 20 s.
+  const bad = lib();
+  const x = await restyleText(hostOf(bad), { version: 'v', mode: 'match-style', ids: ['X2'], styleKeys: ['k-hang', 'k-gone', 'k-paint', 'k-medium'] }, { importTimeoutMs: 30 });
+  ok(rows(x) === canon([
+    { key: 'k-hang', name: null, detail: 'the text style with key k-hang could not be imported: no answer after 30 ms' },
+    { key: 'k-gone', name: null, detail: 'the text style with key k-gone could not be imported: in importStyleByKeyAsync: Could not find a published style with key "k-gone"' },
+    { key: 'k-paint', name: null, detail: 'key k-paint is not a text style' },
+    { key: 'k-medium', name: 'Library/Body medium' },
+  ]) && styleOf(bad, 'X2') === 'S:lib-medium,1:1', `#5366 restyle/library-timeout: a key that stalls, is missing or is no text style is reported for itself, and the rest are used (${rows(x)})`);
+  const idle = lib();
+  await run(idle, 'restyle-text', { version: 'v', mode: 'match-style', ids: ['W1', 'FX'], styleKeys: ['k-medium'] });
+  ok(idle.events.length === 0, `#5366 restyle/library-lazy: a run with no text layer to match imports nothing and saves no version (${canon(idle.events)})`);
+  for (const [label, args] of [
+    ['with instance-counterpart', { version: 'v', mode: 'instance-counterpart', ids: ['X1'], styleKeys: ['k-body'] }],
+    ['empty', { version: 'v', mode: 'match-style', ids: ['X1'], styleKeys: [] }],
+    ['a key twice', { version: 'v', mode: 'match-style', ids: ['X1'], styleKeys: ['k-body', 'k-body'] }],
+  ] as const) {
+    const f = lib();
+    const b = await run(f, 'restyle-text', args);
+    ok(b.ok === false && b.error?.code === 'bad-args' && f.events.length === 0, `#5366 restyle/library-args: styleKeys ${label} is bad-args, and nothing is imported (${JSON.stringify(b.error)})`);
+  }
 }
 section('guard/instance-calls — the calls a command may make on an instance or inside one, exactly (#5316 part 2)');
 {

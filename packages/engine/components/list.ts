@@ -170,6 +170,11 @@ export const list: ComponentDef = {
     labelPattern: 'Items short and parallel, sentence case. Phrases take no closing period; full sentences take one each. Three to seven items read at a glance; past that, group them or use a table.',
   },
 
+  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The items are one column and the def states no other treatment, so no overflow.
+  contentModel: {
+    items: { kind: 'items' },
+  },
+
   docs: {
     usage: 'Use a List for a short set of points that a designer lays out: password rules, feature lists, icon checklists, steps. Ordered when the order carries meaning, unordered when it does not, icon for points such as requirements. Native text lists versus this component: if a writer could edit it as normal copy, use the native list; if a designer controls its spacing, markers or icons, use the component. So a list inside an article body, terms or long help text is a native text list.',
     do: [

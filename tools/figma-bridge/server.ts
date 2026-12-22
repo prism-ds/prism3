@@ -76,7 +76,7 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LATEST_PROTOCOL_VERSION, META } from '../../packages/engine/mcp';
-import { AGENT_PROTOCOL_VERSION, AGENT_COMMANDS, SCAN_FACTS } from '../../apps/plugin/src/agent-protocol';
+import { AGENT_PROTOCOL_VERSION, AGENT_COMMANDS, SCAN_FACTS, type DevCmd } from '../../apps/plugin/src/agent-protocol';
 import { BRIDGE_PORT } from '../../apps/plugin/src/agent-bridge-relay';
 import { CLIENT_NONCE_RE, CODE_ALPHABET, CODE_LENGTH, CLOSE, HELLO_LABEL, PAIR_LABEL, PAIRED_LABEL, TOKEN_LABEL, WELCOME_LABEL, formatCode } from '../../apps/plugin/src/bridge-auth';
 import type { AgentCommand, AgentResult, AgentLinkState, AgentProgress } from '../../apps/plugin/src/agent-protocol';
@@ -1356,6 +1356,13 @@ const ARGS = argsByCommand(readFileSync(join(REPO_ROOT, PROTOCOL_SRC), 'utf8'));
 export const argsDescription = (cmds: readonly string[]): string =>
   `${cmds.map((c) => `${c}: ${ARGS[c]}`).join('; ')}. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json.`;
 
+/** #5353: every command `figma_run` carries, for its input schema: the stable ones, then the two `parseCommand` leaves to
+ *  the dispatcher (`DevCmd`). The schema is read before a plugin connects, so it can't follow the build; a release build
+ *  still answers `run-code` with unknown-command, and `figma_status` lists what the connected build answers. */
+const runCommands = (stable: readonly string[]): string[] => [...stable, 'run-code' satisfies DevCmd, SCAN_FACTS];
+// DRAFT (#5353): the wording.
+const CMD_NOTE = "One of the commands above, or run-code (development builds only; a release build refuses it) or scan-facts (every build). figma_status lists what the connected build answers.";
+
 export const TOOLS = [
   {
     name: 'figma_status',
@@ -1370,7 +1377,7 @@ export const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        cmd: { type: 'string', enum: [...AGENT_COMMANDS] },
+        cmd: { type: 'string', enum: runCommands(AGENT_COMMANDS), description: CMD_NOTE },
         args: { type: 'object', description: argsDescription(AGENT_COMMANDS) },
         timeoutMs: { type: 'number', description: 'Milliseconds to wait for the result. Default 600000 — apply-theme, or update-components with no def on a large file, can take minutes. build-components builds the def named in args.def, or Button with no def, and any sets it needs that the file lacks. A first build into a new file can take minutes.' },
         saveTo: { type: 'string', description: "Save the result envelope to this file instead of returning it, and answer with a short envelope: the run's id, cmd and ok, savedTo, bytes, fnv, and fields (result.data's number, boolean and null fields, never a string). A path under the save root the bridge was started with (--save-root); a relative path is read from that root. The directory must exist. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, a path ending in a slash, and a file that exists." },
@@ -1424,7 +1431,7 @@ export const toolsFor = (arm: BridgeArm) => {
   return TOOLS.map((t) => t.name !== 'figma_run' ? t : {
     ...t,
     description: t.description.replace(`Commands: ${AGENT_COMMANDS.join(', ')}.`, `Commands: ${cmds.join(', ')}.`),
-    inputSchema: { ...t.inputSchema, properties: { ...t.inputSchema.properties, cmd: { type: 'string', enum: [...cmds] }, args: { type: 'object', description: argsDescription(cmds) } } },
+    inputSchema: { ...t.inputSchema, properties: { ...t.inputSchema.properties, cmd: { type: 'string', enum: runCommands(cmds), description: CMD_NOTE }, args: { type: 'object', description: argsDescription(cmds) } } },
   });
 };
 

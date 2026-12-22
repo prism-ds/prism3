@@ -1385,7 +1385,13 @@ for (const brand of BRANDS) {
       if (place === FONT_STATUS.place) {
         // Specimen-marked since #2103 (painted inline in a brand role), so read from every row, not the chrome rows.
         const drawn = await page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] span.tf-stat')]
-          .map((n) => ({ text: n.textContent, role: n.dataset.sgRole ?? null, color: getComputedStyle(n).color })));
+          .map((n) => ({ text: n.textContent, role: n.dataset.sgRole ?? null, color: getComputedStyle(n).color, family: n.closest('tr')?.children[1]?.textContent.trim() ?? null })));
+        // #2867: which face gets which label. The expected label is the stub's own forcing (`INTER_INSTALLED`: Inter there,
+        // every other family absent), never `fontAvailable`'s answer; the family is the row's own Family cell.
+        // MUTATION: `fontAvailable`'s comparison inverted (`ui/fonts.ts`) → this arm, by name.
+        const mislabeled = drawn.filter((d) => !d.family || d.text !== (d.family === 'Inter' ? '✓ Installed' : '⚠ Not installed'));
+        ok(drawn.some((d) => d.family === 'Inter') && mislabeled.length === 0, `${where}: #2867 Inter's rows read "✓ Installed" and every other face's "⚠ Not installed", in all ${drawn.length} place(s)${
+          mislabeled.length ? ` — ${mislabeled.slice(0, 4).map((d) => `${d.family} reads "${d.text}"`).join(', ')}` : ''}`);
         for (const lab of FONT_STATUS.labels) {
           const st = rows.filter((r) => r.cls === lab.cls && r.text === lab.text);
           fontStatusSeen.set(`${brand} / ${mode} / ${lab.text}`, { drawn: st.length, worst: st.length ? Math.min(...st.map((r) => r.ratio)) : null });
@@ -2332,9 +2338,12 @@ const gotoInteractive = async (page) => {
  * `settleModes` does. Bounded and named: a fit still owed after FIT_MS fails as `<label>: the mode control's fit was
  * still pending …` and returns false, with no retry. No mode control on the page owes nothing. A declaration, not a
  * `const`, so the arms above its line can call it.
+ * #5722: two frames first, as `settleModes` waits. After a page opens or the header resizes, the control says its fit is
+ * owed only at the next frame, so a read before it finds no flag and passes at once.
  */
 async function fitSettled(page, label) {
   const FIT_MS = 5000;
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   const done = await page.waitForFunction(() => !document.querySelector('[data-fit-pending]'), null, { timeout: FIT_MS }).then(() => true, () => false);
   if (!done) ok(false, `${label}: the mode control's fit was still pending after ${FIT_MS}ms (data-fit-pending), so which control is shown is not known yet`);
   return done;
@@ -5475,14 +5484,36 @@ for (const width of [1280, 380]) {
         const want = radios.find(([, on]) => !on)?.[0];
         const baseTempo = input?.motionPersonality?.tempo;
         await hooks.click(page.locator(`${TEMPO} [role="radio"][data-value="${want}"]`));
-        // WHERE THE WRITE LANDS. With the added brand's first appearance previewed, the Theme edit targets that brand's mode
-        // (`modeLevers[bLight]`), never Light's and never the brand-wide value. The engine REFUSES a one-mode edit on an added
-        // brand today (its two modes "must hold the same non-color settings"), so the proof of the target is the refusal's own
-        // words naming the mode, with nothing written to Light or to the brand. Reported on #5345 as a finding for the owner.
-        const named = await page.waitForFunction((m) => document.body.innerText.includes(`modeLevers: '${m}'`), bLight, { timeout: 5000 }).then(() => true, () => false);
-        const b = await persistedBrand(page);
-        ok(named && b?.modeLevers?.light?.tempo === undefined && b?.motionPersonality?.tempo === baseTempo,
-          `#5345 step 2: with an added brand picked, a Theme edit targets that brand's mode and not Light or the brand, ${brand} (${at}) — chose ${want}; refusal names ${bLight}: ${named}; Light ${JSON.stringify(b?.modeLevers?.light?.tempo)}, brand ${JSON.stringify(b?.motionPersonality?.tempo)} (was ${JSON.stringify(baseTempo)})`);
+        // WHERE THE WRITE LANDS (#5734, owner option B): in every mode of the added brand, never in Light or the brand-wide
+        // value. EXPECTED typed here: the brief's own two mode names, and the value clicked. Then the steps #5734 measured:
+        // the main brand's edit lands beside it, the other mode shows the saved value and can change it, and a reload keeps
+        // it. Mutation that fails here BY NAME: `setModeLever` writing `mode` alone → `#5734 a Theme edit in …`.
+        const bModes = (input.customModes ?? []).filter((c) => c.brand === added[0]).map((c) => c.name);
+        const bDark = bModes.find((m) => m !== bLight);
+        const inBoth = (v) => waitPersisted(page, (i, [ms, t]) => ms.every((m) => i?.modeLevers?.[m]?.tempo === t), [bModes, v]);
+        const chip = () => page.locator(`${TEMPO} [role="radio"][aria-checked="true"]`).getAttribute('data-value');
+        const bar = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e?.checkVisibility() ? e.textContent : ''; });
+        const pickBrand = async (n) => { await openMenu(page); await hooks.click(page.locator(`${menuSel} [data-p3="brand-menu-brand"]`).nth(n)); await page.waitForSelector(menuSel, { state: 'detached', timeout: 5000 }).catch(() => {}); };
+        const landed = bModes.length === 2 && await inBoth(want);
+        let b = await persistedBrand(page);
+        ok(landed && await chip() === want && await bar() === '' && b?.modeLevers?.light === undefined && b?.motionPersonality?.tempo === baseTempo,
+          `#5734 a Theme edit in ${bLight} lands in both of that brand's modes, and not in Light or the brand, ${brand} (${at}) — chose ${want}; saved ${JSON.stringify(bModes.map((m) => b?.modeLevers?.[m]?.tempo))}, shown ${await chip()}, brand ${JSON.stringify(b?.motionPersonality?.tempo)} (was ${JSON.stringify(baseTempo)}), bar ${JSON.stringify(await bar())}`);
+        const third = radios.map(([v]) => v).find((v) => v !== want && v !== baseTempo);
+        await pickBrand(0);
+        await hooks.click(page.locator(`${TEMPO} [role="radio"][data-value="${third}"]`));
+        const mainLanded = await waitPersisted(page, (i, t) => i?.motionPersonality?.tempo === t, third);
+        ok(mainLanded && await inBoth(want), `#5734 the main brand's edit lands after it, and leaves the added brand's alone, ${brand} (${at}) — chose ${third}`);
+        await pickBrand(1);
+        await hooks.click(page.locator(`[data-p3="mode-option"][data-mode="${bDark}"]`));
+        await page.waitForFunction((m) => document.querySelector(`[data-p3="mode-option"][data-mode="${m}"]`)?.getAttribute('aria-checked') === 'true', bDark, { timeout: 5000 }).catch(() => {});
+        const shown = await chip();
+        await hooks.click(page.locator(`${TEMPO} [role="radio"][data-value="${third}"]`));
+        ok(shown === want && await inBoth(third) && await chip() === third, `#5734 ${bDark} shows the edit made in ${bLight}, and an edit there reaches both, ${brand} (${at}) — showed ${shown}, then chose ${third}`);
+        await page.reload({ waitUntil: 'networkidle' });
+        await gotoMotion(page);
+        await pickBrand(1);
+        b = await persistedBrand(page);
+        ok(await chip() === third && bModes.every((m) => b?.modeLevers?.[m]?.tempo === third), `#5734 a reload keeps the edit, ${brand} (${at}) — shows ${await chip()}, saved ${JSON.stringify(bModes.map((m) => b?.modeLevers?.[m]?.tempo))}`);
       }
     }
     // (d) "Add a brand…" opens Start in its add mode, and a plain visit to Start afterwards drops it
@@ -6606,6 +6637,8 @@ const REFUSED_CASES = [
   { label: 'background.secondary', mention: "'background.secondary'", edit: { overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } } },
   { label: 'background.primary', mention: "'background.primary'", edit: { overrides: { light: { 'background.primary': { palette: 'neutral', step: '200' } } } } },
   { label: 'modes bogus', mention: "'bogus'", edit: { modes: ['light', 'bogus'] } },
+  // #5734: an added brand saved with settings that differ between its modes. It opens as any refused brand does, unchanged.
+  { label: "#5734 an added brand's modes disagree", mention: "'brand-b-light'", edit: { modeLevers: { 'brand-b-light': { tempo: 'snappy' }, 'brand-b-dark': { tempo: 'relaxed' } } } },
 ];
 const storedRaw = (page) => page.evaluate(() => { try { return localStorage.getItem('prism3:brandInput'); } catch { return 'unreadable'; } });
 const readNotice = (page) => page.evaluate(() => {
