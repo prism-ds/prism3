@@ -1027,6 +1027,10 @@
     "description": {
       "components": [
         {
+          "id": "checkbox-group",
+          "type": "node"
+        },
+        {
           "id": "checkbox-row",
           "type": "node"
         },
@@ -1037,6 +1041,10 @@
         {
           "id": "menu-item",
           "type": "string"
+        },
+        {
+          "id": "radio-group",
+          "type": "node"
         },
         {
           "id": "radio-row",
@@ -1618,6 +1626,11 @@
           "id": "sign-in-button",
           "type": "boolean",
           "default": false
+        },
+        {
+          "id": "wallet-button",
+          "type": "boolean",
+          "default": false
         }
       ],
       "types": [
@@ -1783,6 +1796,11 @@
     "hideLabel": {
       "components": [
         {
+          "id": "code-input",
+          "type": "boolean",
+          "default": false
+        },
+        {
           "id": "counter",
           "type": "boolean",
           "default": true
@@ -1790,12 +1808,17 @@
         {
           "id": "search-field",
           "type": "boolean",
+          "default": true
+        },
+        {
+          "id": "select",
+          "type": "boolean",
           "default": false
         },
         {
           "id": "slider",
           "type": "boolean",
-          "default": false
+          "default": true
         }
       ],
       "types": [
@@ -5204,9 +5227,10 @@
         },
         {
           "id": "icon",
-          "type": "enum: 'x-small' | 'small' | 'medium' | 'large'",
+          "type": "enum: '2x-small' | 'x-small' | 'small' | 'medium' | 'large'",
           "default": "medium",
           "values": [
+            "2x-small",
             "x-small",
             "small",
             "medium",
@@ -5426,9 +5450,10 @@
         },
         {
           "id": "spinner",
-          "type": "enum: 'x-small' | 'small' | 'medium' | 'large'",
+          "type": "enum: '2x-small' | 'x-small' | 'small' | 'medium' | 'large'",
           "default": "medium",
           "values": [
+            "2x-small",
             "x-small",
             "small",
             "medium",
@@ -5574,6 +5599,7 @@
         }
       ],
       "types": [
+        "enum: '2x-small' | 'x-small' | 'small' | 'medium' | 'large'",
         "enum: 'small' | 'medium'",
         "enum: 'small' | 'medium' | 'large'",
         "enum: 'small' | 'medium' | 'large' | 'x-large'",
@@ -5656,12 +5682,23 @@
             "x-small"
           ],
           "components": [
-            "icon",
             "link",
             "list",
             "list-item",
-            "spinner",
             "title"
+          ]
+        },
+        {
+          "values": [
+            "2x-small",
+            "large",
+            "medium",
+            "small",
+            "x-small"
+          ],
+          "components": [
+            "icon",
+            "spinner"
           ]
         },
         {
@@ -7461,7 +7498,7 @@
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "size takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in icon, link, list, list-item, spinner, title; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "size takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [2x-small, large, medium, small, x-small] in icon, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "value sets",
@@ -7576,12 +7613,14 @@
       "subject": "description and helpText",
       "components": [
         "card-number-field",
+        "checkbox-group",
         "checkbox-row",
         "code-input",
         "counter",
         "dialog",
         "menu-item",
         "password-field",
+        "radio-group",
         "radio-row",
         "search-field",
         "select",
@@ -7590,7 +7629,7 @@
         "text-field",
         "textarea"
       ],
-      "detail": "description is declared by checkbox-row, dialog, menu-item, radio-row, switch-row; helpText by card-number-field, code-input, counter, password-field, search-field, select, slider, text-field, textarea"
+      "detail": "description is declared by checkbox-group, checkbox-row, dialog, menu-item, radio-group, radio-row, switch-row; helpText by card-number-field, code-input, counter, password-field, search-field, select, slider, text-field, textarea"
     },
     {
       "kind": "synonyms",
@@ -7764,12 +7803,14 @@
       "kind": "synonyms",
       "subject": "hideLabel and labeled",
       "components": [
+        "code-input",
         "counter",
         "pagination-item",
         "search-field",
+        "select",
         "slider"
       ],
-      "detail": "hideLabel is declared by counter, search-field, slider; labeled by pagination-item"
+      "detail": "hideLabel is declared by code-input, counter, search-field, select, slider; labeled by pagination-item"
     }
   ]
 }

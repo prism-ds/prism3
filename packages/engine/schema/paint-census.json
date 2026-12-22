@@ -268,13 +268,13 @@
     "checkbox-group": {
       "set": {
         "members": 6,
-        "assignments": 0,
-        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "assignments": 6,
+        "sha256": "235d077654f9649da9634bd90bc4cfe0f18537cfd4f207ea6e3fd8c4cb79ba35"
       },
       "grid": {
         "members": 6,
-        "assignments": 0,
-        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "assignments": 6,
+        "sha256": "3fb5156ca7d5d06f82d808298f5694c4e0ce647bad5bbeaede0a91b462f56eda"
       }
     },
     "radio-control": {
@@ -304,13 +304,13 @@
     "radio-group": {
       "set": {
         "members": 6,
-        "assignments": 0,
-        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "assignments": 6,
+        "sha256": "235d077654f9649da9634bd90bc4cfe0f18537cfd4f207ea6e3fd8c4cb79ba35"
       },
       "grid": {
         "members": 6,
-        "assignments": 0,
-        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "assignments": 6,
+        "sha256": "3fb5156ca7d5d06f82d808298f5694c4e0ce647bad5bbeaede0a91b462f56eda"
       }
     },
     "switch-control": {
@@ -341,12 +341,12 @@
       "set": {
         "members": 84,
         "assignments": 420,
-        "sha256": "76390189b976a463f56fa98b804ff3cad27392993a7a594aa00e9a817410f74e"
+        "sha256": "f6417bb0cc369c48e70b28f50a72fa3243143d41b57779abd03b1cb7e90d52ae"
       },
       "grid": {
         "members": 108,
         "assignments": 540,
-        "sha256": "d65e56b4bd276d87263ae4896f20143010ccb701b7a4b5f4ce5004fe554654b8"
+        "sha256": "f39713228a9a2f2434873d0b3bdb51b7c5ec8197c266fda1fbd40921a58e0acc"
       }
     },
     "veil": {
@@ -387,14 +387,14 @@
     },
     "spinner": {
       "set": {
-        "members": 4,
-        "assignments": 4,
-        "sha256": "da9d0db07fec181e6873e985c43f7f783b4a2be62f79f651f61a34ef961fdae4"
+        "members": 5,
+        "assignments": 5,
+        "sha256": "9d3f51a863a2cdeba314faa0060f0fcb3c391a60280d9b94c789cae999f9aa22"
       },
       "grid": {
-        "members": 4,
-        "assignments": 4,
-        "sha256": "d35e38027d4a95f551efef2a3356c89a74cb8a77f8a09fcc01cdc83e36a7939c"
+        "members": 5,
+        "assignments": 5,
+        "sha256": "e430e8d3680a40b84a489103c3a58128f00242762b3b8e95ca0c4bd7ea4a08f6"
       }
     },
     "badge": {

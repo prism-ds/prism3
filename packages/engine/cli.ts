@@ -46,10 +46,10 @@ import { componentDefsFileNames, exportComponentDefs, toSpecsComponents } from '
 import { componentDefs } from './components/index';
 import { BUILD_IDENTITY } from './build-identity';
 import { mobileMediaFiles, overlayModes } from './emit-dtcg-overlay';
-import { contrast, hexToRgb } from './color';
+import { hexToRgb } from './color';
 import { webThemeHandoff, shadcnFiles, tailwindFiles } from './web-themes';
 import { buildBrandCss, brandCssPath } from './brand-css';
-import type { ModeResult } from './modes';
+import { contrastOnSurface, type ModeResult } from './modes';
 import { iconCoverage } from './icon-map';
 import { readFailure, writeFailure } from './fs-errors';
 import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
@@ -143,7 +143,7 @@ const failedContracts = (modes: ModeResult[]): string[] => {
     for (const c of mr.tierChecks ?? []) if (c.ratio < c.min) out.push(line(mr.mode, c.role, c.ratio, c.against, c.min));
     for (const [k, r] of Object.entries(mr.roles)) if (r.alsoAgainst) {
       const partner = mr.roles[r.alsoAgainst.against];
-      const ratio = partner ? contrast(hexToRgb(r.hex), hexToRgb(partner.hex)) : 0;
+      const ratio = partner ? contrastOnSurface(hexToRgb(r.hex), mr.roles, r.alsoAgainst.against) : 0;
       if (!partner || ratio < r.alsoAgainst.min) out.push(line(mr.mode, k, ratio, r.alsoAgainst.against, r.alsoAgainst.min));
     }
   }

@@ -69,12 +69,12 @@ export const fieldMessage: ComponentDef = {
   category: 'feedback',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['field-message'],
-  summary: 'Helper or validation caption below a field; status sets its icon and ink.',
+  summary: 'Helper or validation caption below a field; status sets its icon and text color.',
   description:
     'The small icon + caption below a form field. In its default status it is persistent helper guidance (the format shown before failure); its error / warning / success statuses carry a validation result. A shared field part — the same component under every field control, not re-authored per host. Icon + text together, never color alone.',
 
   props: [
-    { name: 'status', type: "enum: 'default' | 'error' | 'warning' | 'success'", values: ['default', 'error', 'warning', 'success'], default: 'default', required: false, description: 'default = helper guidance (neutral); error / warning / success = a validation result. The status re-points both the caption ink and the icon at the matching semantic role.' },
+    { name: 'status', type: "enum: 'default' | 'error' | 'warning' | 'success'", values: ['default', 'error', 'warning', 'success'], default: 'default', required: false, description: 'default = helper guidance (neutral); error / warning / success = a validation result. The status sets both the caption\'s text color and the icon to the matching semantic role.' },
     // #1242 — `message`, not `children`. The prop name is the Figma property name a designer reads
     // (`figmaProperties.texts` keys against `props`), and this component's text is a MESSAGE, not a
     // label — so the sweep off the React-ism lands here on the meaningful name this def's own comment
@@ -125,7 +125,7 @@ export const fieldMessage: ComponentDef = {
   tokens: {
     'type': 'type.caption.md.default',
     'gap': 'space.075',
-    // THE GLYPH ARTBOARD, and the rung is chosen rather than defaulted (#1010). `icon.size.xs` is the
+    // THE GLYPH ARTBOARD, and the rung is chosen rather than defaulted (#1010). `icon.size.2xs` is the
     // only rung that is 16px, and it is 16 in EVERY brand — it aliases `dimension.16` on the fixed grid,
     // not a density-scaled step — so a caption-sized status glyph does not move with brand density the
     // way a control does. That is the right behavior here and the opposite of `checkbox`'s square, which
@@ -136,7 +136,7 @@ export const fieldMessage: ComponentDef = {
     // expected rather than wrong — an icon artboard is ink plus its surrounding air, and the set's ink
     // fills roughly 58-71% of it (measured in `checkbox`'s mark note) — but it does mean the glyph should
     // be checked optically beside the caption, which `notes.unverified` now records.
-    'glyph-size': 'icon.size.xs',
+    'glyph-size': 'icon.size.2xs',
     'default.label': 'color.text.secondary',
     // KEPT, AND UNREACHABLE IN FIGMA BY DESIGN (#1010). The default status projects no glyph — see the
     // anatomy — so no node of this def ever asks for this ink, and `lint-paint.ts` arm 3 would report it
@@ -332,7 +332,7 @@ export const fieldMessage: ComponentDef = {
         class: 'live-geometry',
         disposition: 'lowered',
         description:
-          'first-line inset, live — the glyph centers on the caption\'s first line (#3360). Code computes the two cells\' top padding live from the caption\'s own line: `padding-block-start: max(0px, (var(--icon-size-xs) - 1lh) / 2)` on the caption\'s cell, and `max(0px, (1lh - var(--icon-size-xs)) / 2)` on the glyph\'s, with the caption\'s type set on the row so `1lh` is one caption line. Figma\'s padding binds one variable and takes no max or half of two, and no token carries the result (owner Q-FM1.1 B), so the executor writes the number at paste from the caption node\'s line height and the glyph variable\'s value. A brand that changes its caption type or glyph size moves the Figma inset on the next Update, not live.',
+          'first-line inset, live — the glyph centers on the caption\'s first line (#3360). Code computes the two cells\' top padding live from the caption\'s own line: `padding-block-start: max(0px, (var(--icon-size-2xs) - 1lh) / 2)` on the caption\'s cell, and `max(0px, (1lh - var(--icon-size-2xs)) / 2)` on the glyph\'s, with the caption\'s type set on the row so `1lh` is one caption line. Figma\'s padding binds one variable and takes no max or half of two, and no token carries the result (owner Q-FM1.1 B), so the executor writes the number at paste from the caption node\'s line height and the glyph variable\'s value. A brand that changes its caption type or glyph size moves the Figma inset on the next Update, not live.',
       },
       {
         class: 'semantics',
@@ -402,7 +402,7 @@ export const fieldMessage: ComponentDef = {
     // What the exemption costs is stated rather than assumed — `status` is this def's ONLY axis, so
     // exempting it leaves each member in its own cohort and the footprint rule checks nothing here at all.
     // The box is covered instead by the two arms that measure it directly: the glyph's artboard is bound to
-    // `icon.size.xs` on both axes (`apps/plugin/test-write-components.ts`) and that ref resolves to 16px in
+    // `icon.size.2xs` on both axes (`apps/plugin/test-write-components.ts`) and that ref resolves to 16px in
     // all five corpus brands (`test.ts`). See `FigmaProperties.footprintVaries`.
     footprintVaries: ['status'],
     // ONE SHARED CAPTION, not four (#1575, owner-decided Option 2). #1018/#1474 gave each status its OWN
@@ -444,8 +444,8 @@ export const fieldMessage: ComponentDef = {
       '1.4.1 Use of Color (status is carried by icon + text, never color alone; a non-default status also starts with a visually hidden prefix, so it is named without the glyph)',
       '3.3.1 Error Identification / 3.3.3 Error Suggestion (the error status names the problem and the fix — wired by the host)',
       '3.3.2 Labels or Instructions (the default status states the format or constraint before the user can fail)',
-      '1.4.3 Contrast (caption ink clears 4.5:1; the engine gates text.<role> per mode)',
-      '1.4.11 Non-text Contrast (the status glyph\'s ink, icon.<role>, is gated at 3:1 per mode)',
+      '1.4.3 Contrast (the caption text clears 4.5:1; the engine gates text.<role> per mode)',
+      '1.4.11 Non-text Contrast (the status icon\'s color, icon.<role>, is gated at 3:1 per mode)',
       '1.3.1 Info and Relationships / 4.1.2 Name, Role, Value (the host associates the message through aria-describedby and sets aria-invalid on error)',
       '4.1.3 Status Messages (the form\'s error summary announces; the message itself is read through aria-describedby when focus reaches its field)',
     ],
@@ -475,7 +475,7 @@ export const fieldMessage: ComponentDef = {
     dont: [
       'Signal error with color alone (fails SC 1.4.1)',
       'Wrap the message in a live region — focus moves to the field, so the error is read twice; the form\'s error summary is the only region that announces',
-      'Use warning as a hard blocker — it is a soft, non-blocking caution (many systems fold it into helper/error)',
+      'Use warning as a hard blocker — it is a soft, non-blocking caution',
     ],
     // Brief §7.
     contentGuidelines: 'Say what is wrong and how to fix it, with the constraint stated: "Enter a valid email address, like name@example.com", "First name must be 35 characters or less" — never "Invalid" or an error code. Use plain language with no blame ("Enter your first name", not "You forgot to enter your name") and no humor. Reuse the field label\'s own words, and keep the message identical to its line in any error summary. Use a success status sparingly, for an asynchronous confirmation such as "Username available". In the default status, state the requirement up front so the error never has to.',
@@ -517,7 +517,7 @@ export const fieldMessage: ComponentDef = {
       '#2797 (owner decision Q3 A, 2026-12-20; the settled form of #1010\'s contested note): THREE PARTS, NO VALUE-TO-GLYPH MAP. `PartDef.glyph` is templatable on a variant axis, but `resolveGlyph` substitutes the axis VALUE verbatim, so `glyph: \'{status}\'` would ask for glyphs named `error` / `warning` / `success`. A `glyphByValue` map was weighed and not added: it is a second place a glyph name can be written, so `lint-glyph-geometry.ts` and the nearest-name error would both have to learn it, and a def could name a glyph for an axis value that no longer exists with nothing failing. The third def the note waited for, Banner, did not need one: its tone values are its glyph names, so it takes ONE templated part (`status-{tone}-solid`) through the substitution that already exists, and the brand icon map follows it (`applyIconMap` expands the template). This def keeps its three explicit parts, because `error` is not `status-danger`, each independently checkable by the gates that already exist.',
     ],
     unverified: [
-      'The 16px glyph beside an 11px caption, optically. `icon.size.xs` is the only 16px rung and is 16 in every brand (it aliases `dimension.16` on the fixed grid), while `type.caption.md` resolves `font.size.11` — so the ARTBOARD is 45% larger than the caption\'s type size. That is expected rather than wrong (an icon artboard is ink plus its surrounding air, and this set\'s ink fills roughly 58-71% of it), and the reference asks for a glyph "at the same optical weight as the text", which is a judgment no gate here makes. Check it in Figma against a real caption before treating the size as settled.',
+      'The 16px glyph beside an 11px caption, optically. `icon.size.2xs` is the only 16px rung and is 16 in every brand (it aliases `dimension.16` on the fixed grid), while `type.caption.md` resolves `font.size.11` — so the ARTBOARD is 45% larger than the caption\'s type size. That is expected rather than wrong (an icon artboard is ink plus its surrounding air, and this set\'s ink fills roughly 58-71% of it), and the reference asks for a glyph "at the same optical weight as the text", which is a judgment no gate here makes. Check it in Figma against a real caption before treating the size as settled.',
       'The first-line rule (#3360, owner Q-FM1 A) as Figma renders it. `test.ts` runs the paste executor with each corpus brand\'s caption metrics and glyph size and measures the glyph\'s middle against the caption\'s first-line middle for a one- and a two-line message; `test-write-components.ts` does the same through the plugin executor and the shim\'s layout model. A built file was not measured: the check assumes Figma sets a text node\'s first line in the top line box of its height, which holds because every emitted text style carries a `NONE` vertical trim and the plugin executor writes `leadingTrim: \'NONE\'` on every text node (`claimDefaults`), and with no trim and a fixed or percent line height Figma stacks line boxes from the node\'s top. #3153\'s option rows rest on the same assumption.',
     ],
   },

@@ -503,8 +503,9 @@ const main = async () => {
       const { boundVariables, ...plain } = e;
       return { ...plain, color: byId(boundVariables.color.id).valuesByMode[own], radius: byId(boundVariables.radius.id).valuesByMode[own] };
     });
-    const roles = f.vars.filter((y: any) => y.variableCollectionId === color.id && !(Object.values(y.valuesByMode) as any[]).some((a) => a?.opacity)).length;
-    const want = roles * 2 + 13 * 2;
+    // Each role twins once per high contrast mode it holds a solid color in: a status background is a wash in dark alone (#5792).
+    const roles = f.vars.filter((y: any) => y.variableCollectionId === color.id).flatMap((y: any) => color.modes.filter((m: any) => /^hc-/.test(m.name) && !y.valuesByMode[m.modeId]?.opacity)).length;
+    const want = roles + 13 * 2;
     const dropped = f.vars.filter(isHc).length;
     f.vars = f.vars.filter((x: any) => !isHc(x));
     const canon = (x: any): string => JSON.stringify(x, (_, y) => (y && typeof y === 'object' && !Array.isArray(y) ? Object.fromEntries(Object.entries(y).sort(([a], [b]) => (a < b ? -1 : 1))) : y));
@@ -528,7 +529,7 @@ const main = async () => {
     const moved = (a: Map<string, string>, b: Map<string, string>): string[] => [...a.keys()].filter((k) => a.get(k) !== b.get(k));
     const was = seen('prism3'), wasB = seen('brand-b'), ids = new Map(f.vars.map((x: any) => [x.name as string, x.id as string]));
     const oldHc = [...wasB].filter(([k, x]) => k.startsWith('hc-') && x !== was.get(k)).length;
-    ok(roles > 200 && dropped === want && ids.size > 1000 && oldHc === 0, `L premise: the old file has no high contrast of Brand B's own, and shows prism3's (${dropped} variables taken out, ${oldHc} colors differ)`);
+    ok(roles > 400 && dropped === want && ids.size > 1000 && oldHc === 0, `L premise: the old file has no high contrast of Brand B's own, and shows prism3's (${dropped} variables taken out, ${oldHc} colors differ)`);
     const modesBefore = J(f.collections.map((c: any) => [c.name, c.modes.map((m: any) => m.name)]));
     const g = (await apply(prism3, f)).guarded;
     ok(g.ok && f.vars.length === ids.size + want && [...ids].every(([n, id]) => v(f, n)?.id === id),

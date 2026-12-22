@@ -148,7 +148,7 @@ reset();
 const walk = (prefix: string, mode: string): string => ['default', 'hover', 'pressed', 'visited', 'focused'].map((s) => resolvedStep(`${prefix}.link.${s}`, mode)).join(' ');
 // Re-measured on the #026DFD primary (#5185 slice E); on #1E1EFF the walks were 600 700 800 900 and 450 350 250 150.
 ok(walk('text', 'light') === '550 650 750 850 550', `prism3's Light text link walks 550 650 750 850, focused 550 (${walk('text', 'light')})`);
-ok(walk('text', 'dark') === '400 300 200 100 400', `prism3's Dark text link walks 400 300 200 100, focused 400 (${walk('text', 'dark')})`);
+ok(walk('text', 'dark') === '350 250 150 050 350', `prism3's Dark text link walks 350 250 150 050 since #5792, focused 350 (${walk('text', 'dark')})`);
 const pins = (prefix: string, mode: string): string =>
   ['default', 'hover', 'pressed', 'visited', 'focused'].map((s) => { const o = store.brandState.overrides?.[mode]?.[`${prefix}.link.${s}`]; return o ? `${o.palette} ${o.step}` : '-'; }).join(', ');
 I.setLinkFamilyOverride('light', 'text', '500');

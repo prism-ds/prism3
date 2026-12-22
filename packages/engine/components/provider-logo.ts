@@ -108,7 +108,7 @@ export const providerLogo: ComponentDef = {
         // Resolved against the mark vocabulary, by the member's own name.
         glyph: '{name}',
         tileEdge: { when: { name: TILE_MARKS }, radius: 'tile.radius', strokeWidth: 'tile.border-width', edgeWhen: { name: EDGED_TILES } },
-        note: 'The mark itself, on its kind\'s artboard, in the provider\'s colors. It takes no ink from the component around it. On a payment tile the frame rounds the corners over artwork drawn full-bleed, and draws a 1px edge from the theme when the tile\'s own fill does not stand apart from a white page.',
+        note: 'The mark itself, on its kind\'s artboard, in the provider\'s colors. It takes no color from the component around it. On a payment tile the frame rounds the corners over artwork drawn full-bleed, and draws a 1px edge from the theme when the tile\'s own fill does not stand apart from a white page.',
       },
     },
     codeOnly: [

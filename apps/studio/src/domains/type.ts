@@ -68,7 +68,7 @@ import { valuePicker, type ValuePickerOpts } from '../ui/value-picker';
 import { emToPercentLabel } from '../em-percent';
 import { DOMAINS, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
-import { glyph, h, hook } from '../shell/dom';
+import { glyph, h, hook, marked } from '../shell/dom';
 import { chipChoice, choice, jumpLabel, leverBlock, leverOf, promoteLever, refuseOption, selectField, stateLine, subLine, switchButton, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, wordsOf } from '../ui/lever-kit';
 import type { PageLends } from '../preview/brand';
 import { scrollToStart } from '../preview/follow-edit';
@@ -326,12 +326,13 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const name = tokenName(`font.typeface.${tf.slug}`, tf.name);
       const meta = h('span', 'p3-sub', by.length ? TYPE_COPY.usedBy(by) : TYPE_COPY.unused);
       name.append(meta);
-      const stat = hook(h('span', 'p3-face-stat', st.label), 'face-status');
+      const stat = hook(h('span', 'p3-face-stat'), 'face-status');
+      stat.append(...marked(st.label));
       stat.title = st.title;
       // #4189 (owner decision 2026-11-19, A): a face this device lacks is a warning, as the preview's table and the note
       // below Code family show it: the chrome's warning glyph in its ink, the words in the text ink. The name still
       // saves and the preview draws a fallback, so it is never the error state.
-      if (!st.ok) { stat.dataset.kind = 'warn'; stat.replaceChildren(glyph('warn'), st.label.replace(/^⚠\s*/, '')); }
+      if (!st.ok) stat.dataset.kind = 'warn';
       row.append(name, stat);
       // A family nothing uses, staged in the library, can be removed (always shown, owner 2026-10-03). Brand-wide.
       if (!by.length && inLibrary(tf.name)) {

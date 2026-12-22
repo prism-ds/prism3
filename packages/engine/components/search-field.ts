@@ -17,7 +17,7 @@
  *  · THE LEADING GLYPH IS `search` AND SHOWN by default (Prism 2's `leadingIcon: true`).
  *  · THE CLEAR BUTTON (Q?3 A) is TextField's trailing glyph, starting at `clear` and built hidden; a designer
  *    shows it on a filled instance. The code behavior is in `codeOnly`.
- *  · THE LABEL (Q?4 A) is visible by default. `hideLabel` hides it visually in code and keeps it in the accessibility
+ *  · THE LABEL is hidden by default (#5577, owner decision 2026-12-22; Q?4 A had it visible). `hideLabel` hides it visually in code and keeps it in the accessibility
  *    tree; in Figma a `label` switch removes it from the member.
  *  · NO SUBMIT BUTTON (Q?5 A): Enter submits the host's form. FOUR STATUSES (Q?6 A): size(3) × status(4) × state(7)
  *    = 84 members, TextField's count. THE FIELD ONLY (Q?7 A): suggestions come later on a combobox (#2899).
@@ -42,7 +42,7 @@ const built: ComponentDef = makeTextField({
 
   props: [
     { name: 'label', type: 'string | node', required: true, description: 'The persistent label (rendered as FieldLabel), usually "Search" or what is searched ("Search products"). Required, even when hidden. Never the placeholder.' },
-    { name: 'hideLabel', type: 'boolean', default: false, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the field keeps its name. For a search whose purpose is plain from where it sits, such as a site header. Never display: none.' },
+    { name: 'hideLabel', type: 'boolean', default: true, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the field keeps its name. On by default: the search glyph and the place it sits usually say what it is. Set it to false to show the label above the field. Never display: none.' },
     { name: 'value', type: 'string', required: false, description: 'Controlled value; pair with onChange.' },
     { name: 'defaultValue', type: 'string', required: false, description: 'Uncontrolled initial value.' },
     { name: 'onChange', type: 'function', required: false, description: 'Change handler (also onBlur / onFocus). Also fires with an empty value when the clear button clears the field.' },
@@ -56,10 +56,10 @@ const built: ComponentDef = makeTextField({
     { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Focusable, copyable and submitted, and passes contrast. The clear button is not shown, because the value cannot change.' },
     { name: 'autoComplete', type: 'string (WHATWG token)', required: false, description: 'Usually off for a site search, so the browser does not offer earlier queries over the page. Pass a token where a saved value helps.' },
     { name: 'leadingIcon', type: 'slot', required: false, description: 'The search glyph before the value, aria-hidden and never the accessible name. Shown by default; turn it off or swap it where the field\'s purpose needs a different mark.' },
-    { name: 'trailingIcon', type: 'slot', required: false, description: 'The clear button\'s glyph, clear by default. In code the clear button is a focusable button named "Clear search", shown only while the field holds a value. Its hit area is at least 24×24 px, drawn around the 20px glyph, and adds no height to the field.' },
+    { name: 'trailingIcon', type: 'slot', required: false, description: 'The clear button\'s glyph, clear by default. In code the clear button is a focusable button named "Clear search", shown only while the field holds a value. Its hit area is at least 24×24 px, drawn around the glyph (16, 18 or 20px by size), and adds no height to the field.' },
     { name: 'onClear', type: 'function', required: false, description: 'Called after the clear button empties the field, with focus back on the input.' },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Results are loading; sets aria-busy and does not block typing.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type, the nested label and the padding scale with it. Every size keeps the 44px target. small is for fine pointers only: on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The edge, outline or underline, is the brand\'s Search field style setting, not a prop.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type, the nested label and the padding scale with it. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The edge, outline or underline, is the brand\'s Search field style setting, not a prop.' },
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted. The clear button\'s aria-controls names it.' },
     { name: 'name', type: 'string', required: false, description: 'A real <input name>, so the query submits with the host\'s form ("q" is common).' },
   ],
@@ -80,7 +80,7 @@ const built: ComponentDef = makeTextField({
       class: 'responsive-layout',
       disposition: 'unsupported',
       description:
-        'the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field\'s input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input\'s font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4).',
+        'the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field\'s input is 14px. So under `@media (pointer: coarse)` the code sets the small input\'s font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. The text is all that changes: the small field stays the small Button\'s height and does not grow (#4017, owner decision 2026-12-22), so medium is the size to use for touch. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4).',
     },
     {
       class: 'not-projected',
@@ -92,7 +92,7 @@ const built: ComponentDef = makeTextField({
       class: 'not-projected',
       disposition: 'lowered',
       description:
-        'pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`.',
+        'pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, in the glyph\'s place and at its size (Spinner 16, 18 or 20px at small, medium and large), so nothing moves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`.',
     },
     {
       class: 'not-projected',
@@ -110,7 +110,7 @@ const built: ComponentDef = makeTextField({
       class: 'implementation',
       disposition: 'refused',
       description:
-        'the CLEAR BUTTON in code (#2888, owner decision Q514 taking Q?3 A) — a `<button type="button" aria-label="Clear search" aria-controls="{input id}">` drawing the trailing glyph, rendered only while the input holds a value and the field is neither disabled nor read-only, so an empty field never offers it. Pressing it empties the input, fires onChange with the empty value and then onClear, RETURNS FOCUS TO THE INPUT, and the app\'s shared polite live region says "Search cleared" once. It is its own Tab stop after the input. Its HIT AREA (WCAG 2.5.8) is at least 24×24 CSS px, drawn around the 20px glyph (`icon.size.sm`) and centered on it, inside the field\'s height, so it adds no height to the field. The button must meet 24px on its own: the 2.5.8 spacing exception cannot apply, because the button sits inside the input\'s own target, so a button sized to its glyph fails. Figma builds the glyph hidden on every member (the `trailing icon` switch, off by default); a designer shows it on a filled instance.',
+        'the CLEAR BUTTON in code (#2888, owner decision Q514 taking Q?3 A) — a `<button type="button" aria-label="Clear search" aria-controls="{input id}">` drawing the trailing glyph, rendered only while the input holds a value and the field is neither disabled nor read-only, so an empty field never offers it. Pressing it empties the input, fires onChange with the empty value and then onClear, RETURNS FOCUS TO THE INPUT, and the app\'s shared polite live region says "Search cleared" once. It is its own Tab stop after the input. Its HIT AREA (WCAG 2.5.8) is at least 24×24 CSS px, drawn around the glyph (`size.{size}.icon`: 16, 18 or 20px) and centered on it, inside the field\'s height, so it adds no height to the field. The button must meet 24px on its own: the 2.5.8 spacing exception cannot apply, because the button sits inside the input\'s own target, so a button sized to its glyph fails. Figma builds the glyph hidden on every member (the `trailing icon` switch, off by default); a designer shows it on a filled instance.',
     },
     {
       class: 'platform-owned',
@@ -180,9 +180,9 @@ const built: ComponentDef = makeTextField({
   },
 
   docs: {
-    usage: 'Use for a query that finds or filters: a site search, a search within a section, a filter over a long list. The field nests FieldLabel above the box and FieldMessage below it; the box starts with the search glyph and ends with a clear button while it holds a value. Wrap a site or section search in a search landmark. Keep the label visible in a form; hide it only where the field\'s purpose is plain from where it sits, and it still names the field. In a site header, as an example and not a separate component: on a wide screen a small field sits inline in the header with its label hidden; on a narrow screen an Icon button named "Search" opens a search row under the header with a Cancel button, focus moves into the field, and Cancel closes the row and returns focus to the Search button.',
+    usage: 'Use for a query that finds or filters: a site search, a search within a section, a filter over a long list. The field nests FieldLabel above the box and FieldMessage below it; the box starts with the search glyph and ends with a clear button while it holds a value. Wrap a site or section search in a search landmark. The label is hidden by default and still names the field; show it where the search sits in a form, where a page has more than one search, or where nothing around it says what it searches. In a site header, as an example and not a separate component: on a wide screen a small field sits inline in the header; on a narrow screen an Icon button named "Search" opens a search row under the header with a Cancel button, focus moves into the field, and Cancel closes the row and returns focus to the Search button.',
     do: [
-      'Keep a label on every search field, visually hidden where the context makes it plain',
+      'Keep a label on every search field, and show it where the context does not say what is searched',
     ],
     implementation: [
       'Wrap a site or section search in a search landmark',
@@ -232,6 +232,7 @@ const built: ComponentDef = makeTextField({
       // Moved from `contested` (#4390): decided, so it is evolution.
       FOCUS_EDGE_STATUS_NOTE,
       FOCUS_EDGE_DEFAULT_NOTE,
+      'The label is hidden by default (#5577, owner decision 2026-12-22). It was visible by default (owner decision Q514 taking Q?4 A).',
       'Its own style lever (owner decision Q514 taking Q?1 A), rather than a `style` variant on the set (B: 168 members, and style as a code coordinate, which #2721 kept out of every field) or both (C).',
       'Phase 2 (owner decision Q514 taking Q?7 A): suggestions as the user types, on the planned generic combobox (#2899).',
     ],

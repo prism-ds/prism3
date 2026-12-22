@@ -17,10 +17,10 @@
  * stays Node-free. Unlike the static spec / lever manifest, this is a per-live-theme
  * read-model, not a committed contract.
  */
-import { contrast, hexToRgb } from './color';
+import { hexToRgb } from './color';
 import { Theme, weightAvailability } from './theme';
 import { resolveWeightIntent } from './weight-intent';
-import { resolveAllModes, ModeName } from './modes';
+import { contrastOnSurface, resolveAllModes, ModeName } from './modes';
 import { previewSpec, PreviewSpec } from './preview';
 import { buildTree, at, subNode, pxOf, numOf, remPxOf, familyOf, deref } from './tree';
 
@@ -147,7 +147,8 @@ export const resolvePreview = (theme: Theme, authored: PreviewSpec = previewSpec
       if (fg && bg) {
         // CR-01: decide pass on the RAW ratio. It is stored raw (#3759): every reader prints it through `formatRatio`,
         // which floors, and a ratio rounded here first read 4.496 as "4.50" beside a failing 4.5 contract.
-        const raw = contrast(hexToRgb(fg), hexToRgb(bg));
+        // A see-through background (#5792) is measured as the colors it shows as, never as its opaque fill.
+        const raw = contrastOnSurface(hexToRgb(fg), modes[i].roles, strip(ct.bg), theme.colorFormat);
         byMode[m.mode] = { ratio: raw, pass: raw >= ct.min };
       }
     });

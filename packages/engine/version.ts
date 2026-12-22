@@ -803,7 +803,13 @@ export const ENGINE_VERSION = '0.240.0';
  * alpha 0 in every mode, the width of a border on a box that draws none in one variant or state. It has no inverse twin.
  * One added path; nothing removed or retyped (713 guaranteed).
  */
-export const CONTRACT_VERSION = '18.3.0';
+/**
+ * 19.0.0 (#4017, owner decision 2026-12-22): MAJOR. `icon.size.xs` changes meaning: it was the 16px step and is now 18px,
+ * and the 16px step is `icon.size.2xs`. `sm` and up don't move. Only one path is ADDED (714 guaranteed), which reads as a
+ * MINOR to a comparison of names, but a consumer holding `icon.size.xs` gets a larger icon with no error. So the move
+ * is recorded in `REASSIGNED_PATHS` below, and a new entry there classifies MAJOR. The migration is `xs` → `2xs`.
+ */
+export const CONTRACT_VERSION = '19.0.0';
 
 /**
  * THE COMPONENT VERSIONS (#1325 Option 3, #1326 decision 3, owner decision Q-CC1 A, 2026-11-18). Two more numbers,
@@ -892,12 +898,25 @@ export const CONTRACT_VERSION = '18.3.0';
  *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
  * 7.1.0 (the contract, MINOR): a new component, `title` (#2456, owner decisions Q-TR1 to Q-TR11): one run of text with
  *   `ramp`, `size`, `weight` and `surface`, for other components to nest. No component nests it yet, and no name moves.
- * 8.0.0 (the contract, MAJOR): two names take the dotted form other child components use (#4525, owner decision A
+ * 8.0.0 (the contract, MAJOR): Icon's and Spinner's sizes follow the icon size tokens (#4017, owner decision of
+ *   2026-12-22). `2x-small` is added at 16px, and `x-small`, which was 16px, is 18px. The gate reads an added value, a
+ *   MINOR; it is raised as a MAJOR because `x-small` still resolves and draws larger. The migration is `x-small` →
+ *   `2x-small`. In Figma `spinner/x-small` is renamed `spinner/2x-small` in place. Other components' `x-small` don't move.
+
+ * 8.1.0 (the contract, MINOR): Select and Code input gain `hideLabel`, off by default (#5577, owner decision of
+ *   2026-12-22). Search field's and Slider's `hideLabel` default moves from false to true (a PATCH on its own), so their
+ *   labels are hidden by default, and Slider's `header` axis leads with `value`. No name moves.
+ * 8.2.0 (the contract, MINOR): `description` added to Checkbox.Group and Radio.Group (#5843, owner decision of
+ *   2026-12-22): optional text under the group's label. FieldLabel gains nothing, and no name moves.
+ * 8.3.0 (the contract, MINOR): Wallet button gains `fullWidth`, a boolean, false by default (#4556, owner decision B of
+ *   2026-12-22), as Sign-in button has. The button hugs without it, where it used to fill its column. Nothing is renamed
+ *   or removed.
+ * 9.0.0 (the contract, MAJOR): two names take the dotted form other child components use (#4525, owner decision A
  *   of 2026-12-22): `BreadcrumbItem` is `Breadcrumb.Item`, and `BreadcrumbSeparator` is `Breadcrumb.Separator`. The ids
  *   `breadcrumb-item` and `_breadcrumb-separator` do not move, and neither does any prop, value or Figma set name.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '8.0.0';
+export const COMPONENT_CONTRACT_VERSION = '9.0.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {
@@ -908,6 +927,24 @@ export type Deprecation = {
   /** The `CONTRACT_VERSION` that retired it. */
   since: string;
 };
+
+/**
+ * A guaranteed path whose NAME was given to another step, while what it named moved to `replacedBy` (#4017).
+ *
+ * `DEPRECATIONS` can't hold this: an entry there says its `path` is gone, and `classify` refuses one still emitted
+ * (`liveDeprecations`). Here both paths are live, so a removed-path check sees nothing, and the reference that broke
+ * still resolves. Two readers: `classify` calls a new entry MAJOR, and `rename-map.ts` renames the Figma variable
+ * onto `replacedBy` in place, reading `now` to tell the old variable from the new one, which carry the same name.
+ */
+export type Reassignment = Deprecation & {
+  /** The px `path` held before, which `replacedBy` holds now. */
+  was: number;
+  /** The px `path` holds from `since` on. */
+  now: number;
+};
+export const REASSIGNED_PATHS: readonly Reassignment[] = [
+  { path: 'icon.size.xs', replacedBy: 'icon.size.2xs', since: '19.0.0', was: 16, now: 18 },
+];
 
 /**
  * Renames that have shipped. NOT empty: the guaranteed surface has been renamed before. #531
@@ -1249,21 +1286,8 @@ export const DEPRECATIONS: Deprecation[] = [
       'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning',
       'warning-subtle',
     ]],
-    ['interactive', [
-      'destructive.border.hover', 'destructive.border.pressed', 'destructive.border.rest',
-      'destructive.fill.focused', 'destructive.fill.hover', 'destructive.fill.pressed',
-      'destructive.fill.rest', 'destructive.fill.selected', 'destructive.on-fill',
-      'destructive.overlay.hover', 'destructive.overlay.pressed', 'destructive.overlay.selected',
-      'destructive.text.hover', 'destructive.text.pressed', 'destructive.text.rest', 'neutral.border.hover',
-      'neutral.border.pressed', 'neutral.border.rest', 'neutral.fill.focused', 'neutral.fill.hover',
-      'neutral.fill.pressed', 'neutral.fill.rest', 'neutral.fill.selected', 'neutral.on-fill',
-      'neutral.overlay.hover', 'neutral.overlay.pressed', 'neutral.overlay.selected', 'neutral.text.hover',
-      'neutral.text.pressed', 'neutral.text.rest', 'primary.border.hover', 'primary.border.pressed',
-      'primary.border.rest', 'primary.fill.focused', 'primary.fill.hover', 'primary.fill.pressed',
-      'primary.fill.rest', 'primary.fill.selected', 'primary.on-fill', 'primary.overlay.hover',
-      'primary.overlay.pressed', 'primary.overlay.selected', 'primary.text.hover', 'primary.text.pressed',
-      'primary.text.rest',
-    ]],
+    // The same 15 slots under each palette, spelled once (`INVERSE_INTERACTIVE_SLOTS`). Every paste script carries this table.
+    ['interactive', ['destructive', 'neutral', 'primary'].flatMap((p) => INVERSE_INTERACTIVE_SLOTS.map((s) => `${p}.${s}`))],
     ['inverse', [
       'background.primary', 'background.secondary', 'background.tertiary', 'border.brand', 'border.danger',
       'border.focus', 'border.info', 'border.primary', 'border.secondary', 'border.success',
@@ -1369,6 +1393,8 @@ export type Contract = {
   /** Paths some but not all corpus brands emit. Informational: NEVER forces a version bump. */
   brandDependent: string[];
   deprecations: Deprecation[];
+  /** Live paths whose meaning moved (#4017). Absent in a baseline written before 19.0.0. */
+  reassigned?: readonly Reassignment[];
 };
 
 export type Diff = {
@@ -1416,6 +1442,10 @@ export type Diff = {
    * these. 9 today, all #1013 pointers into the overlay roles #957 demoted.
    */
   conditionalMigrations: Deprecation[];
+  /** Reassignments the baseline does not record yet (#4017). Each is MAJOR: the old reference resolves to a new value. */
+  reassigned: Reassignment[];
+  /** Reassignments with a side the engine does not guarantee: advice that points at nothing. */
+  danglingReassignments: Reassignment[];
   level: Level;
 };
 
@@ -1483,6 +1513,7 @@ export const classify = (
   live: Record<string, string>,
   deprecations = DEPRECATIONS,
   brandDependent: readonly string[] = [],
+  reassignments: readonly Reassignment[] = [],
 ): Diff => {
   const removed = Object.keys(baseline.guaranteed).filter((p) => !(p in live)).sort();
   const added = Object.keys(live).filter((p) => !(p in baseline.guaranteed)).sort();
@@ -1514,6 +1545,10 @@ export const classify = (
   // starting to flag every demotion. The twin above carries the same clause for the same reason.
   const liveDeprecations = deprecations.filter((d) => d.path in live && !conditional.has(d.path));
 
-  const level: Level = removed.length || retyped.length ? 'major' : added.length ? 'minor' : 'none';
-  return { removed, retyped, added, migrated, demoted, danglingDeprecations, liveDeprecations, conditionalMigrations, level };
+  const recorded = new Set((baseline.reassigned ?? []).map((r) => `${r.path}@${r.since}`));
+  const reassigned = reassignments.filter((r) => !recorded.has(`${r.path}@${r.since}`));
+  const danglingReassignments = reassignments.filter((r) => !(r.path in live) || !(r.replacedBy in live));
+
+  const level: Level = removed.length || retyped.length || reassigned.length ? 'major' : added.length ? 'minor' : 'none';
+  return { removed, retyped, added, migrated, demoted, danglingDeprecations, liveDeprecations, conditionalMigrations, reassigned, danglingReassignments, level };
 };

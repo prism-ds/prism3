@@ -270,7 +270,10 @@ const LEGIBILITY_PROBE = async (rootSel) => {
   for (const el of root.querySelectorAll('*')) {
     // OWN text only. Measuring an ancestor's `textContent` would attribute a child's ink to the
     // parent's color and report pairings that are drawn nowhere.
-    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    // The ratio badge's mark is a drawn icon since #5827, in this node's ink. It is read as the character it replaced, so
+    // `NON_TEXT_MARKS` holds the icon to the floor the character had (#5197).
+    const icon = { check: '✓', x: '✗' }[el.matches('.sg-ratio-mk') ? el.querySelector('svg')?.dataset.glyph : ''];
+    if (!icon && ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
     const cs = getComputedStyle(el);
     const op = drawn(el, cs);
     if (op === null) continue;
@@ -290,7 +293,7 @@ const LEGIBILITY_PROBE = async (rootSel) => {
       offCtl, ink: cs.color, canary: el.closest('[data-ccanary]') !== null,
       ratio: round(ratio(over({ ...col, a: col.a * op }, ground), ground)),
       cls: name(el),
-      text: [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').slice(0, 44),
+      text: icon ?? [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').slice(0, 44),
       // The node's hook, when it has one — how a section asserts that a SPECIFIC node was measured.
       hook: el.getAttribute('data-p3'),
       // The opacity chain, reported so a failure can say WHY the ratio is low (#1069): a faded node
@@ -757,7 +760,7 @@ const loadEmission = async (brand) => {
   const figmaModes = probeLeaf?.$extensions?.prism3?.figma?.modes ?? [];
   const modes = [...figmaModes, ...Object.keys(probeLeaf?.$extensions?.prism3?.modes ?? {}).filter((m) => !figmaModes.includes(m))];
   const base = modes[0];
-  const role = (key, mode) => {
+  const role = (key, mode, wash = false) => {
     const leaf = at(`color.${key}`);
     if (!leaf || !modes.includes(mode)) return null;
     const m = inMode(leaf, mode, base);
@@ -767,18 +770,24 @@ const loadEmission = async (brand) => {
       if (!target) return null;
       v = inMode(target, mode, base).$value;
     }
+    // `wash`: the 8-digit hex of a see-through role (a quiet status background in dark, #5792), asked for by name, so every
+    // other reader still skips a color that has no opaque hex.
+    if (wash) return typeof v === 'string' && /^#[0-9a-f]{8}$/i.test(v) ? { hex: v.toLowerCase(), against: m.against, min: m.min } : null;
     return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? { hex: v.toLowerCase(), against: m.against, min: m.min } : null;
   };
   /** #5585: the palette step a role's alias lands on (`neutral.900`, `black-alpha.40`), and that step's hex and opacity, an
    *  alpha step included (which `role` gives no hex for). Null for a role the tree does not hold. */
   const primitive = (key, mode) => {
-    let n = at(`color.${key}`), path = null;
+    let n = at(`color.${key}`), path = null, wash = null;
     for (let hops = 0; n && hops < 8; hops++) {
-      const v = inMode(n, mode, base).$value;
+      // A see-through role names its fill and its opacity step instead of one alias (#5792): follow the fill, print the step.
+      const m = inMode(n, mode, base);
+      if (m.tint) wash = `${/\.opacity\.(\d+)\}$/.exec(m.tint.opacity)?.[1]}%`;
+      const v = m.tint?.color ?? m.$value;
       if (typeof v !== 'string') return null;
       if (!v.startsWith('{')) {
         const x = /^(#[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(v);
-        return x && path ? { step: path.replace(/^core\.palette\./, ''), hex: x[1].toLowerCase(), op: x[2] ? `${Math.round(parseInt(x[2], 16) / 2.55)}%` : null } : null;
+        return x && path ? { step: path.replace(/^core\.palette\./, ''), hex: x[1].toLowerCase(), op: wash ?? (x[2] ? `${Math.round(parseInt(x[2], 16) / 2.55)}%` : null) } : null;
       }
       path = v.slice(1, -1).replace(`${rootKey}.`, '');
       n = at(path);
@@ -1277,8 +1286,8 @@ const gapSeen = new Map(KNOWN_CONTRAST_GAPS.map((k) => [k, { drawn: 0, under: 0 
  * is all `fontAvailable` reads: Inter's width widened, any other family's the bare base's.
  */
 const FONT_STATUS = { place: 'type', labels: [
-  { cls: 'span.tf-stat.ok', text: '✓ Installed', role: 'text.success' },
-  { cls: 'span.tf-stat.no', text: '⚠ Not installed', role: 'text.warning' },
+  { cls: 'span.tf-stat.ok', icon: 'check', text: 'Installed', role: 'text.success' },
+  { cls: 'span.tf-stat.no', icon: 'warn', text: 'Not installed', role: 'text.warning' },
 ] };
 const INTER_INSTALLED = () => {
   const measure = CanvasRenderingContext2D.prototype.measureText;
@@ -1409,13 +1418,13 @@ for (const brand of BRANDS) {
       if (place === FONT_STATUS.place) {
         // Specimen-marked since #2103 (painted inline in a brand role), so read from every row, not the chrome rows.
         const drawn = await page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] span.tf-stat')]
-          .map((n) => ({ text: n.textContent, role: n.dataset.sgRole ?? null, color: getComputedStyle(n).color, family: n.closest('tr')?.children[1]?.textContent.trim() ?? null })));
+          .map((n) => ({ text: n.textContent.trim(), icon: n.querySelector('svg')?.dataset.glyph ?? null, role: n.dataset.sgRole ?? null, color: getComputedStyle(n).color, family: n.closest('tr')?.children[1]?.textContent.trim() ?? null })));
         // #2867: which face gets which label. The expected label is the stub's own forcing (`INTER_INSTALLED`: Inter there,
         // every other family absent), never `fontAvailable`'s answer; the family is the row's own Family cell.
         // MUTATION: `fontAvailable`'s comparison inverted (`ui/fonts.ts`) → this arm, by name.
-        const mislabeled = drawn.filter((d) => !d.family || d.text !== (d.family === 'Inter' ? '✓ Installed' : '⚠ Not installed'));
-        ok(drawn.some((d) => d.family === 'Inter') && mislabeled.length === 0, `${where}: #2867 Inter's rows read "✓ Installed" and every other face's "⚠ Not installed", in all ${drawn.length} place(s)${
-          mislabeled.length ? ` — ${mislabeled.slice(0, 4).map((d) => `${d.family} reads "${d.text}"`).join(', ')}` : ''}`);
+        const mislabeled = drawn.filter((d) => !d.family || `${d.icon} ${d.text}` !== (d.family === 'Inter' ? 'check Installed' : 'warn Not installed'));
+        ok(drawn.some((d) => d.family === 'Inter') && mislabeled.length === 0, `${where}: #2867 Inter's rows read "Installed" after the drawn check and every other face's "Not installed" after the drawn warning (#5827), in all ${drawn.length} place(s)${
+          mislabeled.length ? ` — ${mislabeled.slice(0, 4).map((d) => `${d.family} reads "${d.icon} ${d.text}"`).join(', ')}` : ''}`);
         for (const lab of FONT_STATUS.labels) {
           const st = rows.filter((r) => r.cls === lab.cls && r.text === lab.text);
           fontStatusSeen.set(`${brand} / ${mode} / ${lab.text}`, { drawn: st.length, worst: st.length ? Math.min(...st.map((r) => r.ratio)) : null });
@@ -2011,7 +2020,7 @@ const readSections = (page, hostSel) => page.evaluate((sel) => {
   // A badge inside the Text color grid reports its COLUMN, by its cell's position (0: the page's mode, 1: the
   // opposite mode, 2: the token column), never by anything the section writes about it (S4d, Q46).
   const colOf = (b) => { const cell = b.closest('.sg-tc'); const grid = cell?.parentElement?.classList.contains('sg-tcg') ? cell.parentElement : null; return grid ? [...grid.children].indexOf(cell) % 3 : null; };
-  const badges = [...(host?.querySelectorAll('[data-p3="ratio-badge"]') ?? [])].map((b) => ({ role: b.dataset.role, text: b.querySelector('.sg-ratio-n')?.textContent ?? '', below: b.dataset.below === 'true', mark: b.querySelector('.sg-ratio-mk')?.textContent ?? '', col: colOf(b), section: b.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null, pair: b.dataset.pair ?? null }));
+  const badges = [...(host?.querySelectorAll('[data-p3="ratio-badge"]') ?? [])].map((b) => ({ role: b.dataset.role, text: b.querySelector('.sg-ratio-n')?.textContent ?? '', below: b.dataset.below === 'true', mark: b.querySelector('.sg-ratio-mk svg')?.dataset.glyph ?? '', col: colOf(b), section: b.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null, pair: b.dataset.pair ?? null }));
   // The Text color section's graded inks, by row: the token in the third column, and the column of each badge in that row.
   const tcRows = [...(host?.querySelectorAll('.sg-tcg') ?? [])].flatMap((g) => {
     const cells = [...g.children].slice(3);
@@ -2180,7 +2189,7 @@ const checkSwatches = (where, got, emission, mode, modes) => {
   ok(oppCells > 0, `${where}: the swatch check read the Text color section's second column (${oppCells} cell(s) held to ${opp})`);
 };
 const floor2 = (r) => Math.floor(r * 100) / 100;
-let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0;
+let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0, washCards = 0;
 /** #5585 (owner, 2026-12-22): at each `[window width, tier]`, every graded line in a three-column card holds its primitive, hex and ratio on one
  *  line, the hex at 10px and the text around it at `tier`. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
 const checkThreeColumnFit = async (page, where, widths) => {
@@ -2264,7 +2273,7 @@ for (const brand of BRANDS) {
         const card = cw.querySelector('.sg-card'), lab = card?.querySelector('.sg-lab');
         const b = cw.querySelector('[data-p3="ratio-badge"][data-pair]');
         return { fillRole: card?.dataset.sgRole ?? null, inkRole: lab?.dataset.sgRole ?? null, fill: card ? getComputedStyle(card).backgroundColor : null,
-          ink: lab ? getComputedStyle(lab).color : null, badge: b ? b.querySelector('.sg-ratio-n')?.textContent ?? '' : null, mark: b ? b.querySelector('.sg-ratio-mk')?.textContent ?? null : null, pair: b?.dataset.pair ?? null };
+          ink: lab ? getComputedStyle(lab).color : null, badge: b ? b.querySelector('.sg-ratio-n')?.textContent ?? '' : null, mark: b ? b.querySelector('.sg-ratio-mk svg')?.dataset.glyph ?? null : null, pair: b?.dataset.pair ?? null };
       }), SG_FILLS);
     const offDrawn = [];
     for (const [fillRole, inkRole] of ON_FILL_CARDS) {
@@ -2272,13 +2281,18 @@ for (const brand of BRANDS) {
       if (!d) { offDrawn.push(`${fillRole}: card not drawn`); continue; }
       if (d.inkRole !== inkRole) { offDrawn.push(`${fillRole}: its text is ${d.inkRole}, not ${inkRole}`); continue; }
       if (d.badge === null) { offDrawn.push(`${fillRole}: no badge of its drawn pairing`); continue; }
-      const fillHex = rgbHex(d.fill), inkHex = rgbHex(d.ink);
-      const wantFill = emission?.role(fillRole, mode)?.hex, wantInk = emission?.role(inkRole, mode)?.hex;
+      // A see-through card (#5792) is held to the emission's 8-digit color, then blended over the floor it is drawn on.
+      const wash = emission?.role(fillRole, mode, true)?.hex, top = parseRgb(d.fill);
+      const washDrawn = wash && top ? `${hexOf(top)}${Math.round(top.a * 255).toString(16).padStart(2, '0')}` : null;
+      if (wash && washDrawn !== wash) { offDrawn.push(`${fillRole}: renders ${washDrawn}, the emission says ${wash}`); continue; }
+      if (wash) washCards++;
+      const fillHex = wash ? hexOf(over(top, hexRgb(floor0))) : rgbHex(d.fill), inkHex = rgbHex(d.ink);
+      const wantFill = wash ? fillHex : emission?.role(fillRole, mode)?.hex, wantInk = emission?.role(inkRole, mode)?.hex;
       if (fillHex !== wantFill || inkHex !== wantInk) { offDrawn.push(`${inkRole} on ${fillRole}: renders ${inkHex} on ${fillHex}, the emission says ${wantInk} on ${wantFill}`); continue; }
       const want = wcag(hexRgb(inkHex), hexRgb(fillHex));
       if (!(Math.abs(parseFloat(d.badge) - floor2(want)) <= 0.011)) offDrawn.push(`${inkRole} on ${fillRole} prints ${d.badge}, the drawn ${inkHex} on ${fillHex} measures ${want.toFixed(3)}:1`);
       // #2121: and its mark is the verdict of that measured ratio against the text's minimum, typed here (ON_FILL_MIN).
-      const wantMark = want + 1e-9 < ON_FILL_MIN(mode, inkRole) ? '✗' : '✓';
+      const wantMark = want + 1e-9 < ON_FILL_MIN(mode, inkRole) ? 'x' : 'check';
       if (d.mark !== wantMark) offDrawn.push(`${inkRole} on ${fillRole} marks ${JSON.stringify(d.mark)}, the drawn ${want.toFixed(3)}:1 against the ${ON_FILL_MIN(mode, inkRole)}:1 minimum is ${wantMark}`);
       fillsDrawnPairs++;
     }
@@ -2472,6 +2486,7 @@ for (const brand of BRANDS) {
 }
 });
 ok(fillsStates >= BRANDS.length * 2, `the Surfaces & fills sweep visited ${fillsStates} brand × mode states (floor ${BRANDS.length * 2})`);
+ok(washCards >= BRANDS.length * 5, `#5792: the drawn-pairing arm measured ${washCards} see-through status cards in dark, blended over the floor (floor ${BRANDS.length * 5})`);
 ok(fillsDrawnPairs >= BRANDS.length * 2 * 8, `the drawn-pairing badge arm measured ${fillsDrawnPairs} Subtle and Inverse cards (#1971 Q13(a); floor ${BRANDS.length * 2 * 8})`);
 ok(neutralPairs >= BRANDS.length * 2 * 3, `the Neutral on-fill badge arm measured ${neutralPairs} Neutral cards (floor ${BRANDS.length * 2 * 3})`);
 // #1971: the floor check can tell the floor from the page only where they differ; the corpus must give it such a cell.

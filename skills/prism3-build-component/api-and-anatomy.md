@@ -281,7 +281,7 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `tileEdge` | a glyph that is a tile of its own: its frame draws the corner radius and the edge (a payment mark) |
 | **Out of the flow** | |
 | `drawnInside` | a nested ring drawn on the host's own bounds on purpose. The stated alternative to `strokeInset` |
-| `stackCentered` | a glyph drawn over its sibling, centered (Progress's arc on its track) |
+| `stackCentered` | a glyph drawn over its sibling, centered (Progress's arc on its track), or centered alone in a fixed cell at its own size (Select's caret) |
 | `atNextStart` | a box drawn over the start of the next sibling (the field's caret) |
 | `scaleWithParent` | a glyph that keeps its proportion when the parent is resized. The parent must be aspect-locked |
 | `pin` | a slot held to one inline edge of its row, however wide the row grows (Button's icons locked to the edges) |

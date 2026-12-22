@@ -62,7 +62,7 @@ Use a Dialog when the user must make a decision or finish a short task before go
 - Use a dialog for a passing message. Use a toast or a banner.
 - Open a dialog from a dialog. Replace the content or close the first.
 - Put a long, multi-step form in a dialog. Give it a page.
-- Focus a destructive button when the dialog opens
+- Focus a destructive button when the dialog opens — Enter would then confirm the destructive action
 - Build the backdrop into the panel. It is the page's scrim, behind the dialog.
 - Use an end panel for navigation that stays open beside the page. It is a modal dialog and makes the page inert.
 - Make an end panel an alertdialog. A confirmation belongs in the center.
@@ -126,6 +126,7 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Return focus to the control that opened the dialog
+- Move the panel's padding and gaps one step on the spacing scale with the brand's density: a centered panel's padding is 24px at the default density, 20px at compact and 32px at spacious, and below 480px it is 16, 12 and 20px
 
 ### Props
 

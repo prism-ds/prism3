@@ -13,7 +13,7 @@
  *   - Call 4 A — the default weight throughout: Link's `default` weight, and the current page in the default body
  *     style.
  *   - Call 5 A — the current page in `color.text.primary`.
- *   - Call 6 A — a `chevron-right` separator at 16px (`icon.size.xs`) in `color.icon.secondary` (`color.icon.primary` since #5519), mirrored in
+ *   - Call 6 A — a `chevron-right` separator at 16px (`icon.size.2xs`) in `color.icon.secondary` (`color.icon.primary` since #5519), mirrored in
  *     right-to-left, at the end of every item but the current one. Since Q382 A (below) it is a nested part with a
  *     slash beside the chevron.
  *
@@ -251,7 +251,7 @@ export const breadcrumbItem: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show one step of a Breadcrumbs trail: an ancestor link, the current page, or the overflow button for collapsed steps.',
-    whenToUse: 'Only as a child of Breadcrumbs. Generate Breadcrumbs, which places each step and sets the separator and size for all of them.',
+    whenToUse: 'Only inside Breadcrumbs. Use Breadcrumbs, which adds each step and sets the separator and size for all of them.',
     avoidWhen: 'You need a trail of links (use Breadcrumbs, which holds the items), a link on its own (use Link) or a back link in history (use Link).',
     commonPartners: ['breadcrumbs'],
     triggerKeywords: ['breadcrumb item', 'crumb', 'breadcrumb step', 'current page crumb', 'collapsed breadcrumb'],

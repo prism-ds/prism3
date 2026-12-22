@@ -77,7 +77,7 @@ export const stepItem: ComponentDef = {
     radius: 'radius.round',
     'marker-stroke': 'border-width.hairline',
     // The check inside a filled disc, and the error glyph at the disc's own size (its ring is drawn inside the art).
-    'check-size': 'icon.size.xs',
+    'check-size': 'icon.size.2xs',
     // The number in the disc, and the step name in the body style beside it.
     'number-type': 'type.label.sm.emphasis',
     'size.medium.type': 'type.body.md.default',
@@ -312,7 +312,7 @@ export const stepItem: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show one step of a Steps indicator: its number or a check, its name, and the line to the next step.',
-    whenToUse: 'Only as a child of Steps. Generate Steps, which places each step and sets the orientation and size for all of them.',
+    whenToUse: 'Only inside Steps. Use Steps, which adds each step and sets the orientation and size for all of them.',
     avoidWhen: 'You need the whole sequence (use Steps, which holds the items), the progress of a task over time (use Progress) or a path up a site hierarchy (use Breadcrumbs).',
     commonPartners: ['steps'],
     triggerKeywords: ['step item', 'stepper step', 'checkout step', 'completed step', 'current step marker'],

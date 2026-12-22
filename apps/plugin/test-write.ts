@@ -783,8 +783,9 @@ ok(halfRes.orphans.find((o) => o.name === 'color')!.names.includes(refLegacyVar(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
   const coldRes = await applyWritePlan(tintPlan, cold as any);
   // 18 subtle fills, plus the slider halo's two (#5185 Option A): the disc's ink at an opacity, in every brand.
-  ok(coldRes.misses.length === (18 + 2) * tintPlan.color.modes.length && coldRes.misses.every((m) => / opacity -> .*\/opacity\/\d+$/.test(m)),
-    `#1646 color before opacity: every wash names its missing opacity variable, the 18 subtle fills and the 2 slider halos (${coldRes.misses.length}: ${coldRes.misses[0]})`);
+  // And the five quiet status backgrounds, in dark alone (#5792).
+  ok(coldRes.misses.length === (18 + 2) * tintPlan.color.modes.length + 5 && coldRes.misses.every((m) => / opacity -> .*\/opacity\/\d+$/.test(m)),
+    `#1646 color before opacity: every wash names its missing opacity variable, the 18 subtle fills and the 2 slider halos in every mode, and dark's 5 status backgrounds (${coldRes.misses.length}: ${coldRes.misses[0]})`);
 }
 
 // ---- #2566: Apply Theme UPDATES an existing variable's scopes, not only a new one's ---------------------
