@@ -64,7 +64,9 @@
  * above, kept for the one value the host derives from a binding. Where both records hold it, `baselineDiff` compares
  * this hash in place of the node's. Beside the node hashes for `reactions`' reason: the node hashes are unchanged, so
  * `v` holds, and a record written before it existed holds no `tint` and is compared whole, as it always was. One
- * limit: a designer who sets a bound paint's opacity by hand is not seen.
+ * limit: a designer who sets a bound paint's opacity by hand is not seen. `own` and `inst` leave it out the same way
+ * (#4558), or a nested instance's overridden paint would read as hand-edited after the same theme change. A record
+ * written before that holds the full opacity there, so such a paint below opacity 1 reads as edited against it.
  *
  * AND WHAT THE HOST SET ON EACH INSTANCE, ITS PROPERTIES READ AS ITS OWN (#4070), as one hash per instance beside the
  * nodes' (`Baseline.inst`). `InstanceNode.overrides` lists `componentProperties` as ONE field, so `own` kept the whole
@@ -483,7 +485,8 @@ export const ownSignature = (n: SnapNode): string | null => {
   if (n.type !== 'INSTANCE' || !Array.isArray(n.overridden)) return null;
   const over = new Set(n.overridden as string[]);
   const mine = (k: string): boolean => HOST_KEYS.has(k) || over.has(k) || GROUPS.some((g) => g.includes(k) && g.some((f) => over.has(f)));
-  const sig = signatureOf(n);
+  // Lean (#4558): a bound paint's opacity is the host's here too, as it is on the member's own nodes (`tint`, #3527).
+  const sig = signatureOf(n, true);
   return JSON.stringify(Object.fromEntries(Object.entries(sig).filter(([k]) => mine(k))));
 };
 

@@ -3655,6 +3655,8 @@ export const STROKE_OUTSIDE_LAYOUT: Readonly<Record<string, string>> = {
   'divider/rule': 'a line drawn as a stroke on a frame its row stretches, with no auto layout',
   "divider/leadingRule": "the rule before a labeled divider's text, drawn as divider/rule is",
   "divider/trailingRule": "the rule after a labeled divider's text, drawn as divider/rule is",
+  'tab-item/indicator': "the tab's bar, a line drawn as a bottom stroke on a box pinned across the tab's foot, with no auto layout",
+  'tabs/baseline': "the list's line, drawn as tab-item/indicator is, pinned across the list's foot",
 };
 
 /** THE AUTO-LAYOUT PARTS WHOSE EDGE ADDS NO SIZE (#5637), by name, each with why. Their def draws the edge in code as an
