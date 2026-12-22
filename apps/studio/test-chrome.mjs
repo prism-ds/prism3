@@ -14315,15 +14315,18 @@ for (const host of ['web', 'figma']) {
         await hooks.click(page.locator('[data-p3="dialog-options"] [data-p3="dialog-title-size-choice-large"]'));
         await page.waitForFunction(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-title-size-choice-large"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
         ok((await persisted(page))?.dialogTitleSize === 'large', `#2958: Dialog options' Large writes dialogTitleSize: large (${(await persisted(page))?.dialogTitleSize})`);
-        // #3049: Dialog surface is brand-wide too: White from Dark writes the brand value, Card restores it.
-        await hooks.click(page.locator('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]'));
-        await page.waitForFunction(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
-        const dlgW = await persisted(page);
-        ok(dlgW?.raisedSurface === 'white' && JSON.stringify(dlgW?.modeLevers) === JSON.stringify(before?.modeLevers),
-          `#3049 Q54: previewing Dark, Dialog options' White writes raisedSurface: white and no per-mode value (${dlgW?.raisedSurface}, ${JSON.stringify(dlgW?.modeLevers)})`);
+        // #3049: Dialog surface is brand-wide too: Card from Dark writes the brand value, White restores it. White is
+        // the default (#3103), so it starts checked with nothing stored, and picking Card is stored as a choice.
+        const dlg0 = await page.evaluate(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]')?.getAttribute('aria-checked'));
+        ok(dlg0 === 'true' && (await persisted(page))?.raisedSurface === undefined, `#3103: a brand that never chose a Dialog surface shows White checked and stores nothing (${dlg0}, ${(await persisted(page))?.raisedSurface})`);
         await hooks.click(page.locator('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-card"]'));
         await page.waitForFunction(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-card"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
-        ok((await persisted(page))?.raisedSurface === 'card', `#3049: Dialog options' Card writes raisedSurface: card (${(await persisted(page))?.raisedSurface})`);
+        const dlgC = await persisted(page);
+        ok(dlgC?.raisedSurface === 'card' && JSON.stringify(dlgC?.modeLevers) === JSON.stringify(before?.modeLevers),
+          `#3049 Q54: previewing Dark, Dialog options' Card writes raisedSurface: card and no per-mode value (${dlgC?.raisedSurface}, ${JSON.stringify(dlgC?.modeLevers)})`);
+        await hooks.click(page.locator('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]'));
+        await page.waitForFunction(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+        ok((await persisted(page))?.raisedSurface === 'white', `#3049: Dialog options' White writes raisedSurface: white (${(await persisted(page))?.raisedSurface})`);
         // #2924: Banner style is brand-wide too: Outlined from Dark writes the brand value, Tinted restores it.
         await hooks.click(page.locator('[data-p3="banner-options"] [data-p3="banner-style-choice-outlined"]'));
         await page.waitForFunction(() => document.querySelector('[data-p3="banner-options"] [data-p3="banner-style-choice-outlined"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
@@ -14866,6 +14869,13 @@ for (const { w, h } of WIDTHS) {
           });
           ok(li.shown && li.line === "This file's saved brand was updated to load in this version: Icons use their new names: 'eye' is now 'show'. Update file saves the change to the file." && li.brand.includes('legacy-icons'),
             `${where}: #5729 a stored brand with an old icon name loads, and the strip names the move (${JSON.stringify(li)})`);
+          // #4472, Q-HC2 A: a brand stored with a custom mode on a name generated high contrast takes loads, and the strip says so.
+          await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'mode-clash', overrides: undefined, modes: ['light', 'hc-light'],
+            customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }] });
+          await page.waitForFunction(() => /custom mode/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          const mc = await page.evaluate(() => ({ line: document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' }));
+          ok(mc.line === "This file's saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode. Update file saves the change to the file." && mc.brand.includes('mode-clash'),
+            `${where}: #4472 a stored brand whose custom mode clashes with generated high contrast loads, and the strip names the rename (${JSON.stringify(mc)})`);
           await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
           await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
         }
@@ -14897,6 +14907,19 @@ for (const { w, h } of WIDTHS) {
           await hooks.need(page, '[data-p3="frame"]');
           const w2 = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return { shown: !!e && !e.hidden, line: e?.textContent ?? '', blob: localStorage.getItem('prism3:brandInput') }; });
           ok(!w2.shown && w2.blob === saved, `${where}: #5068 the next reload shows no note and leaves the saved brand byte-identical (shown ${w2.shown}, bytes kept ${w2.blob === saved}, "${w2.line.slice(0, 60)}")`);
+          // #4472, Q-HC2 A: the same on the web, for a custom mode on a name Brand B's generated high contrast takes. Saved back at once.
+          await page.evaluate((v) => {
+            const o = JSON.parse(v);
+            o.input = { ...o.input, modes: ['light', 'hc-light'], customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }] };
+            for (const k of ['overrides', 'modeLevers', 'modeAnchors', 'modePalettes', 'surfaces', 'outlineHoverFill']) delete o.input[k];
+            localStorage.setItem('prism3:brandInput', JSON.stringify(o));
+          }, blob0);
+          await page.reload({ waitUntil: 'networkidle' });
+          await hooks.need(page, '[data-p3="frame"]');
+          const wm = await page.evaluate(() => ({ line: document.querySelector('[data-p3="error-bar"] .p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-p3="refused-brand"]'),
+            modes: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.customModes?.map((c) => c.name) ?? null }));
+          ok(wm.line === "The saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode."
+            && !wm.refused && JSON.stringify(wm.modes) === '["brand-b-light","brand-b-hc-light-2"]', `${where}: #4472 a saved web brand whose custom mode clashes loads renamed, says so and is saved back (${JSON.stringify(wm)})`);
           // A compliant brand, stored in a form the serializer would not write (two-space indented), so any write at boot
           // changes its bytes (review of #5087: the Studio's own bytes read back the same whether rewritten or not).
           const spaced = JSON.stringify(JSON.parse(blob0), null, 2);

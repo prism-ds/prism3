@@ -333,7 +333,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .mo-bar{height:8px;border-radius:4px}
 .mo-toast{right:16px;bottom:16px;width:40%;height:44px;border-radius:var(--r-sm)}
 .mo-tooltip{left:calc(50% - 50px);top:40%;width:100px;height:28px;border-radius:var(--r-xs)}
-.mo-popover{left:calc(50% - 80px);top:28%;width:160px;height:96px;border-radius:var(--r-sm);transform-origin:top center}
+.mo-popover{left:calc(50% - 80px);top:28%;width:160px;height:96px;box-sizing:border-box;border:1px solid;border-radius:var(--r-sm);transform-origin:top center}
 .mo-square{left:calc(50% - 36px);top:calc(50% - 36px);width:72px;height:72px;border-radius:var(--r-sm)}
 .mo-acc{position:absolute;left:15%;right:15%;top:30px;border:1px solid;border-radius:var(--r-sm);padding:12px 14px}
 .mo-acc-head{position:relative;display:flex;align-items:center;justify-content:space-between;height:16px}
