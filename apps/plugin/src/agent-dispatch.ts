@@ -83,7 +83,7 @@ export type AgentActions = {
    *  `input`: the brand the panel's check measured (Q699 A); an agent's update sends none and reads the file's. Before
    *  `sink`, which the run guard reads as the last argument. */
   updateComponents(def: string | readonly string[] | undefined, previewHash: string | null, choices: (UpdateChoiceArgs & { retire?: readonly string[] }) | undefined, input: BrandInput | undefined, sink: ActionSink): Promise<void>;
-  /** #4994: Update file's Update step, planned by the panel's rules; `previewHash` as `updateComponents` takes it. */
+  /** #4994: the Updates drawer's Components · out of date group, planned by the panel's rules; `previewHash` as `updateComponents` takes it. */
   updateFile(previewHash: string | null, choices: UpdateChoiceArgs | undefined, sink: ActionSink): Promise<void>;
   /** #4994 PR B: the panel's own writes of the same names (`main.ts`). */
   updatesOff(def: string, off: boolean, sink: ActionSink): Promise<void>;
