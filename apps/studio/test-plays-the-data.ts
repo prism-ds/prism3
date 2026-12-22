@@ -862,7 +862,7 @@ try {
         await checkShapes(page, load(id, OUT), `${label} ${mode}`, mode);
       }
     } catch (x) {
-      ok(false, `${label}: the run reached its end (${firstLineAndWhy(x)})`);
+      ok(false, `${label}: the shapes were read to the end (${firstLineAndWhy(x)})`);
     } finally { await ctx.close(); }
   }
 } finally {
