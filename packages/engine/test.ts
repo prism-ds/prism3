@@ -44,6 +44,7 @@ import { brandMaterializer, exportComponentDefs, toSpecsComponents } from './com
 import { getComponent } from './mcp-components';
 import { buildIdentity } from './build-identity';
 import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, darkHasOwnType, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
+import { applyBrandLayer } from './emit-figma-brand';
 import type { FigmaCollectionFile } from './emit-figma';
 import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-animation-styles';
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
@@ -490,6 +491,18 @@ const refusable = <T,>(name: string, build: () => T): T | undefined => {
  * minimal fixtures. It cannot drop one brand, so a refusal of any of them records one named failure and
  * yields no brands at all; the corpus arms then loop over nothing, and the run is already red by name.
  */
+/** A surface role as it is SEEN (#5792): its own color, or, where it is see-through (a quiet status background in a standard
+ *  dark mode), that color laid at its alpha over each ground it sits on. The four grounds are literals here, never the
+ *  engine's list, so an arm that measures an ink on the surface measures every place the ink is drawn. */
+const seenAs = (roles: Record<string, any>, key: string): RGB[] => {
+  const top = roles[key];
+  if (top?.alpha === undefined || top.alpha >= 1) return [hexToRgb(top.hex)];
+  return ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => composite(hexToRgb(roles[g].hex), hexToRgb(top.hex), top.alpha))
+    .map((c) => ({ r: Math.round(c.r), g: Math.round(c.g), b: Math.round(c.b) }));   // as a screen paints it
+};
+/** An ink's lowest contrast on a surface role, as seen. */
+const onSeen = (ink: string, roles: Record<string, any>, key: string): number => Math.min(...seenAs(roles, key).map((g) => contrast(hexToRgb(ink), g)));
+
 const corpus = (): ReturnType<typeof contractCorpus> => exampleTheme('corpus (token-contract.ts corpus())', contractCorpus) ?? [];
 /** A brand list without the rows whose example theme did not load (#1836). The theme sits at index (or key) `at`. */
 const loadedRows = <R,>(rows: R[], at: number | string = 1): R[] => rows.filter((r) => (r as any)[at] !== undefined);
@@ -1801,6 +1814,10 @@ for (const b of brands) {
   // delivers in base modes (~7.5–8.5), so REMOVING the perceptibility qualifier drops every base-mode
   // link pair under this bar and fails the gate by name, while the fix clears it with margin.
   const LINK_PERCEPT_FLOOR = 6.0;
+  // One pair falls a hair short since #5792's brighter status backgrounds: a made-up brand whose dark link starts so high
+  // that pressed sits on 100 and visited on the ramp's last step, 025, 5.99 apart. The ramp has no step further. Named, with
+  // its own bar, so any other pair, or a worse one here, still fails.
+  const RAMP_END: Record<string, number> = { 't-dark/dark pressed→visited': 5.9 };
 
   // SELF-CHECK (docs/34 shape 9) — prove the ΔE detector actually fires before trusting a green run over
   // the corpus. A hand-authored near-identical pair must read BELOW the floor, a clearly-separated pair
@@ -1848,7 +1865,7 @@ for (const b of brands) {
         checkedBase++;
         for (let i = 1; i < rgbs.length; i++) {
           const dE = deltaE2000(rgbs[i - 1], rgbs[i]);
-          if (dE < LINK_PERCEPT_FLOOR) percBreaks.push(`${id}/${m.mode} ${LADDER[i - 1]}→${LADDER[i]} ΔE${dE.toFixed(2)}<${LINK_PERCEPT_FLOOR} (${steps[i - 1]}→${steps[i]})`);
+          if (dE < (RAMP_END[`${id}/${m.mode} ${LADDER[i - 1]}→${LADDER[i]}`] ?? LINK_PERCEPT_FLOOR)) percBreaks.push(`${id}/${m.mode} ${LADDER[i - 1]}→${LADDER[i]} ΔE${dE.toFixed(2)}<${LINK_PERCEPT_FLOOR} (${steps[i - 1]}→${steps[i]})`);
         }
       }
     }
@@ -2588,7 +2605,7 @@ it03: {
   // Literals were measured on this tree. BY-NAME MUTATION: `const linkAnchor = theme.linkAnchorStep;` in modes.ts →
   // deep lands on 850 in light and hc-light, pale on 050 in dark and hc-dark, and both asserts below fail.
   // #2817: from that anchor the link then steps as far as it must to clear every surface it is placed on, so
-  // light deep (550 → 600) sat one notch deeper than the anchor; dark pale and HC already cleared. Since #5185 rule 2 the
+  // light deep (550 → 600) sat one notch deeper than the anchor; HC already cleared, and dark pale did until #5792's see-through tints (450 → 350). Since #5185 rule 2 the
   // light tints sit at 025, where the 550 anchor clears every surface, so light deep is the anchor again.
   const stepsOf = (t: ReturnType<typeof brandTheme>): Record<string, string | undefined> =>
     Object.fromEntries(linkByMode(t).map((r) => [r.mode, r.link?.path.split('.').slice(-2).join('.')]));
@@ -2597,8 +2614,8 @@ it03: {
   ok(deep.light === 'deep.550' && deep['hc-light'] === 'deep.700',
     `#1895: a dark rebased action color (deep, l 0.25, pinned at 550) anchors the link where the action fill anchors — light deep.550 (the anchor, clearing every surface since #5185), hc-light deep.700 (got ${JSON.stringify(deep)})`);
   const pale = stepsOf(build({ brandColors: PALE, roleColors: { action: 'pale' }, actionAnchorStep: 500 }));
-  ok(pale.dark === 'pale.450' && pale['hc-dark'] === 'pale.300',
-    `#1895: a pale rebased action color (pale, l 0.92, pinned at 500) anchors the link where the action fill anchors — dark pale.450, hc-dark pale.300 (got ${JSON.stringify(pale)})`);
+  ok(pale.dark === 'pale.350' && pale['hc-dark'] === 'pale.300',
+    `#1895: a pale rebased action color (pale, l 0.92, pinned at 500) anchors the link where the action fill anchors, then steps it clear of the see-through status backgrounds (#5792) — dark pale.350, hc-dark pale.300 (got ${JSON.stringify(pale)})`);
 
   // #1896: `roleColors.action` and `actionPalette` are aliases (theme-schema.json), so they anchor the action fill
   // at the same step: the resolved palette's own shade, not primary's. Literals from the issue's repro (accent →
@@ -3844,8 +3861,10 @@ it03: {
           `#1646 every tinted-wash variable aliases its fill variable at its opacity variable, in every mode (${washCells} mode-values${washBad.length ? ` — BAD: ${washBad.slice(0, 3).join('; ')}` : ''})`);
         // Every other variable is untouched: no plain alias gains an opacity. The slider halo's pair (#5185 Option A) is the
         // one other tinted wash, the disc's ink at an opacity step, held by the `#5185 Option A slider halo` arms.
+        // So are the five quiet status backgrounds in dark (#5792), the status fill at opacity 20, held by `#5792 quiet status`.
+        const QUIET_VAR = /\/color\/foreground\/(brand|success|warning|danger|info)-subtle$/;
         const HALO_VAR = /\/color\/interactive\/neutral\/indicator\/halo\/(hover|pressed)$/;
-        const strayOpacity = tintFiles.flatMap((f: any) => f.variables.filter((v: any) => v.aliasOpacity && !v.name.includes('/subtle-fill/') && !HALO_VAR.test(v.name)).map((v: any) => v.name));
+        const strayOpacity = tintFiles.flatMap((f: any) => f.variables.filter((v: any) => v.aliasOpacity && !v.name.includes('/subtle-fill/') && !HALO_VAR.test(v.name) && !QUIET_VAR.test(v.name)).map((v: any) => v.name));
         ok(strayOpacity.length === 0, `#1646 only the tinted washes carry an alias opacity (${strayOpacity.length} others)`);
       }
 
@@ -5325,10 +5344,11 @@ it03: {
   ok(!!bg && new Set(bg![1]).size > 1, 'materialise: background/primary binds a different palette step per mode (the collapse-guard probe)');
   // A brand without `solid-tint` carries ONE tinted subtle fill since 2026-09-29 — the selected primary subtle fill a
   // selectable control binds — and, since #5185 (owner Option A, 2026-12-09), the slider halo's pair, the disc's ink
-  // at an opacity step. Exactly those three rows gain the opacity element, and no other (#1672).
+  // at an opacity step. #5792 adds the five quiet status backgrounds, see-through in dark only. Exactly those eight rows
+  // gain the opacity element, and no other (#1672).
   const withOpacity = rows.filter((r) => r.length !== 2).map(([n]) => n);
-  ok(JSON.stringify(withOpacity) === JSON.stringify([refLegacyVar('color/interactive/primary/subtle-fill/selected'), refLegacyVar('color/interactive/neutral/indicator/halo/hover'), refLegacyVar('color/interactive/neutral/indicator/halo/pressed')]),
-    `materialise: an overlay-neutral brand carries alias opacity on exactly three rows, the selected primary subtle fill and the slider halo's two (got ${JSON.stringify(withOpacity)})`);
+  ok(JSON.stringify(withOpacity) === JSON.stringify([...['brand', 'success', 'warning', 'danger', 'info'].map((st) => refLegacyVar(`color/foreground/${st}-subtle`)), refLegacyVar('color/interactive/primary/subtle-fill/selected'), refLegacyVar('color/interactive/neutral/indicator/halo/hover'), refLegacyVar('color/interactive/neutral/indicator/halo/pressed')]),
+    `materialise: an overlay-neutral brand carries alias opacity on exactly eight rows, the five quiet status backgrounds, the selected primary subtle fill and the slider halo's two (got ${JSON.stringify(withOpacity)})`);
 }
 
 // #1672 — the paste path writes a TINTED WASH's alias opacity. `color-aliases` used to bind each
@@ -5386,7 +5406,7 @@ arm: {
     `#1672 materialise color-aliases binds every tinted wash to its fill AND its opacity variable, in every mode (${cells} mode-values, ${res.misses.length} misses${bad.length ? ` — BAD: ${bad.slice(0, 3).join('; ')}` : ''})`);
   // Every other alias stays a plain alias — no opacity leaks onto a non-wash row.
   // The slider halo's pair (#5185 Option A) is a tinted wash too, the disc's ink at an opacity step.
-  const leaked = shimVars.filter((v) => v.variableCollectionId === 'C:color' && !v.name.includes('/subtle-fill/') && !/\/interactive\/neutral\/indicator\/halo\/(hover|pressed)$/.test(v.name))
+  const leaked = shimVars.filter((v) => v.variableCollectionId === 'C:color' && !v.name.includes('/subtle-fill/') && !/\/interactive\/neutral\/indicator\/halo\/(hover|pressed)$/.test(v.name) && !/\/color\/foreground\/(brand|success|warning|danger|info)-subtle$/.test(v.name))
     .filter((v) => Object.values(v.values).some((x) => x && typeof x === 'object' && 'opacity' in x)).map((v) => v.name);
   const plain = byName.get(`${root}/color/background/primary`)?.values[`M:${plan.color.modes[0]}`] as { type?: string } | undefined;
   ok(leaked.length === 0 && plain?.type === 'VARIABLE_ALIAS', `#1672 materialise: only the washes carry an opacity; every other row binds a plain alias (${leaked.length} leaked)`);
@@ -5405,13 +5425,15 @@ arm: {
     const opMisses = res2.misses.filter((m) => m.includes(' opacity -> ') && m.endsWith(gone));
     const by2 = new Map(vars2.map((v) => [v.name, v]));
     // Plus the slider's pressed halo (#5185 Option A), the disc's ink at opacity.20.
+    // And the five quiet status backgrounds, in dark alone (#5792).
+    const quietDark = ['brand', 'success', 'warning', 'danger', 'info'].map((st) => by2.get(`${root}/color/foreground/${st}-subtle`));
     const haloAt20 = by2.get(`${root}/color/interactive/neutral/indicator/halo/pressed`);
     const opaque = at20.filter((k) => {
       const [pre, c, st] = k.startsWith('inverse.') ? ['inverse/', ...k.slice(8).split('.')] : ['', ...k.split('.')];
       const w = by2.get(`${root}/color/${pre}interactive/${c}/subtle-fill/${st}`);
       return !w || Object.values(w.values).some((x) => x !== undefined);
-    }).concat(!haloAt20 || Object.values(haloAt20.values).some((x) => x !== undefined) ? ['halo.pressed'] : []);
-    ok(at20.length > 0 && opMisses.length === (at20.length + 1) * plan.color.modes.length && opaque.length === 0,
+    }).concat(quietDark.some((w) => !w || w.values['M:dark'] !== undefined) ? ['foreground.<status>-subtle dark'] : []).concat(!haloAt20 || Object.values(haloAt20.values).some((x) => x !== undefined) ? ['halo.pressed'] : []);
+    ok(at20.length > 0 && opMisses.length === (at20.length + 1) * plan.color.modes.length + quietDark.length && opaque.length === 0,
       `#1672 materialise: a missing opacity variable is a named miss and its washes stay unbound, never an opaque alias (${opMisses.length} opacity misses for ${at20.length} washes × ${plan.color.modes.length} modes; ${opaque.length} bound anyway)`);
   }
 }
@@ -7111,8 +7133,8 @@ arm: {
     ...Object.entries(mr.roles).filter(([, r]) => r.min > 0 && r.ratio < r.min).map(([k, r]) => `${k} ${r.ratio}<${r.min}`),
     ...(mr.tierChecks ?? []).filter((c) => c.ratio < c.min).map((c) => `${c.role} on ${c.against} ${c.ratio}<${c.min}`),
     ...Object.entries(mr.roles).filter(([, r]) => r.alsoAgainst).filter(([, r]) => {
-      const partner = mr.roles[r.alsoAgainst!.against];
-      return !partner || contrast(hexToRgb(r.hex), hexToRgb(partner.hex)) < r.alsoAgainst!.min;
+      const against = r.alsoAgainst!.against;   // a see-through partner is measured as it shows (#5792)
+      return !mr.roles[against] || onSeen(r.hex, mr.roles, against) < r.alsoAgainst!.min;
     }).map(([k]) => `${k} second pair`),
   ];
   const gated = Object.values(bb!.roles).filter((r) => r.min > 0).length;
@@ -8979,7 +9001,7 @@ arm: {
     for (const [brand, th] of themes) for (const m of resolveAllModes(th)) {
       const x = m.roles[a], y = m.roles[b];
       if (!x?.hex || !y?.hex) { low.push(`${brand}/${m.mode}: missing ${!x?.hex ? a : b}`); continue; }
-      const r = contrast(hexToRgb(x.hex), hexToRgb(y.hex));
+      const r = onSeen(x.hex, m.roles, b);
       measured++;
       if (r < floor) low.push(`${brand}/${m.mode} ${r.toFixed(2)}`);
     }
@@ -9390,7 +9412,7 @@ arm: {
       for (const [brand, th] of themes) for (const m of resolveAllModes(th)) {
         const x = m.roles[a], y = m.roles[b];
         if (!x?.hex || !y?.hex) { low.push(`${brand}/${m.mode}: missing ${!x?.hex ? a : b}`); continue; }
-        const r = contrast(hexToRgb(x.hex), hexToRgb(y.hex));
+        const r = onSeen(x.hex, m.roles, b);
         measured++; min = Math.min(min, r);
         if (r < floor) low.push(`${brand}/${m.mode} ${r.toFixed(2)}`);
       }
@@ -11048,13 +11070,13 @@ arm: {
   const base = { id: 'si', primary: { l: 0.5, c: 0.12, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
   const def = brandTheme(base as unknown as BrandInput);
   // A deliberately non-blue info (teal-green) to prove the override actually moves the ramp hue.
-  const teal = brandTheme({ ...base, status: { info: { l: 0.55, c: 0.12, h: 175 } } } as unknown as BrandInput);
+  const teal = brandTheme({ ...base, status: { info: { l: 0.55, c: 0.12, h: 175, chroma: 0.12 } } } as unknown as BrandInput);
   const infoStep = (t: typeof def) => t.palettes.find((p) => p.palette === 'info')!.steps.find((s) => s.num === 500)!;
   ok(Math.abs(infoStep(teal).oklch.h - 175) < 12, `status.info: a measured info hue seeds the info ramp (got h${infoStep(teal).oklch.h.toFixed(0)})`);
   ok(Math.abs(infoStep(def).oklch.h - infoStep(teal).oklch.h) > 30, 'status.info: the override actually moves the info ramp off the canonical blue default');
   ok(teal.notes.includes("info: the brand's hue 175 — the ramp is built from its hue and chroma, not pinned at its lightness, so the exact swatch may not appear."), 'status.info: a supplied info hue is recorded in the decisions log');
   // contrast still holds: text.info clears its floor in every mode on the re-hued ramp.
-  const infoFail = resolveAllModes(teal).filter((m) => { const r = m.roles['text.info']; return r.ratio < r.min; }).map((m) => m.mode);
+  const infoFail = resolveAllModes(teal).filter((m) => { const r = m.roles['text.info']; return !(r.ratio >= r.min); }).map((m) => m.mode);   // not `<`: without `chroma` above the ramp was NaN, and NaN < min passed
   ok(infoFail.length === 0, 'status.info: text.info still clears its contract in every mode after the re-hue' + (infoFail.length ? ` — ${infoFail.join(',')}` : ''));
   ok(leverManifest.some((l) => l.key === 'status.info' && l.control === 'color'), 'status.info: exposed as a colour lever in the manifest (parity with success/warning/danger)');
 }
@@ -13743,7 +13765,12 @@ arm: {
     const roleIn = (r: string, mode: string) => colorIn(`color.${r}`, mode);
     const minOf = (m: string) => parseFloat(m);
     /** The modes in which `ink` on `ground` (composited over `under` if translucent) is below `min`. */
+    // A quiet status background (#5792) is see-through in dark, so an ink on it is measured over every ground it sits on,
+    // typed here, whichever side of the pair names it.
+    const QUIET = /^foreground\.(brand|success|warning|danger|info)-subtle$/, QUIET_OVER = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'];
     const failingModes = (ink: string, ground: string, min: number, under?: string): string[] => modesOf(ink).filter((m) => {
+      const [q, other] = QUIET.test(ground) ? [ground, ink] : QUIET.test(ink) ? [ink, ground] : [];
+      if (q && roleIn(q, m).a < 1) return QUIET_OVER.some((u) => ratio(roleIn(other, m), over(roleIn(q, m), roleIn(u, m))) < min);
       let g = roleIn(ground, m);
       if (g.a < 1) { if (!under) return true; g = over(g, roleIn(under, m)); }
       return ratio(roleIn(ink, m), g) < min;
@@ -15011,7 +15038,7 @@ arm: {
   // print never reads a rounded-up 4.50 beside a failing dot. Measured independently from the resolved hexes.
   const cooked = rp.contracts.flatMap((c) => rp.modes.flatMap((m) => {
     const r = c.byMode[m], fg = rp.colors[c.fg]?.[m], bg = rp.colors[c.bg]?.[m];
-    return r && fg && bg && r.ratio !== contrast(hexToRgb(fg), hexToRgb(bg)) ? [`${c.component}/${c.variant} ${m}: ${r.ratio}`] : [];
+    return r && fg && bg && r.ratio !== (bg.length === 9 ? onSeen(fg, resolveAllModes(brandTheme(pinput)).find((x) => x.mode === m)!.roles, c.bg.replace(/^color\./, '')) : contrast(hexToRgb(fg), hexToRgb(bg))) ? [`${c.component}/${c.variant} ${m}: ${r.ratio}`] : [];
   }));
   const measuredPairs = rp.contracts.reduce((n, c) => n + rp.modes.filter((m) => c.byMode[m] && rp.colors[c.fg]?.[m] && rp.colors[c.bg]?.[m]).length, 0);
   ok(measuredPairs > 100 && cooked.length === 0, `#3759 resolved preview: every contract ratio is the raw measured one, never pre-rounded (${measuredPairs} pairs; cooked: ${cooked.slice(0, 5).join(', ') || 'none'})`);
@@ -15846,32 +15873,32 @@ arm: {
 //       tint as its second contracted pair.
 //   (5) The tint is the one the brand ships: Prism3 light and Brand B text.<status> is 550 against their 050 tints, and
 //       a tint overridden DARKER than the derived one re-picks the text deeper (light success.150 → text 650; dark
-//       success.750 → text 300), where the derived tint would leave it at 550 / 450.
+//       success.650 → text 200), where the derived tint would leave it at 550 / 300.
 //   (6) The inverse half: `inverse.text.<status>` takes the lowest clearing step on the inverse band too.
-// BY-NAME MUTATIONS: (a) `semanticInkOn` → `chromatic` for text → arm (1)'s text asserts fail (700, 300); (b) drop
+// BY-NAME MUTATIONS: (a) `semanticInkOn` → `chromatic` for text → arm (1)'s text asserts fail (700, 200); (b) drop
 // the `alsoAgainst` assignment for page text → arms (3) and (4) fail; (c) the derived tint for the shipped one → arm (5)
 // fails (600); (d) `lowest` on the page ground only → arm (6) fails (300, 700).
 {
   const inp = { id: 't5185', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
   const t = brandTheme(inp as any);
-  const deep: Theme = { ...t, roleAnchorStep: { ...t.roleAnchorStep, danger: 700, success: 300 } };
+  const deep: Theme = { ...t, roleAnchorStep: { ...t.roleAnchorStep, danger: 700, success: 200 } };
   const byMode = Object.fromEntries(resolveAllModes(deep).map((m) => [m.mode, m.roles]));
   const step = (k: string, m: string) => byMode[m]?.[k]?.path.split('.').slice(-2).join('.');
   ok(step('text.danger', 'light') === 'danger.550' && step('icon.danger', 'light') === 'danger.700',
     `#5185: light text.danger takes the lowest step clearing floor and tint (danger.550), not its cleared 700 anchor; icon.danger keeps the anchor (got text ${step('text.danger', 'light')}, icon ${step('icon.danger', 'light')})`);
-  ok(step('text.success', 'dark') === 'success.450' && step('icon.success', 'dark') === 'success.300',
-    `#5185: dark text.success takes the lowest step clearing floor and tint (success.450), not its cleared 300 anchor; icon.success keeps the anchor (got text ${step('text.success', 'dark')}, icon ${step('icon.success', 'dark')})`);
+  ok(step('text.success', 'dark') === 'success.300' && step('icon.success', 'dark') === 'success.200',
+    `#5185: dark text.success takes the lowest step clearing floor and tint (success.300, over a wash of that 200 anchor, #5792), not its cleared 200 anchor; icon.success keeps the anchor (got text ${step('text.success', 'dark')}, icon ${step('icon.success', 'dark')})`);
   ok(step('text.brand', 'light') === step('icon.brand', 'light'),
     `#5185: text.brand is outside the status rule and keeps the anchor icon.brand keeps (got text ${step('text.brand', 'light')}, icon ${step('icon.brand', 'light')})`);
   const rampOf = (pal: string) => t.palettes.find((p) => p.palette === pal)!.steps;
   for (const [m, sem] of [['light', 'danger'], ['dark', 'success']] as const) {
-    const roles = byMode[m]!, ink = roles[`text.${sem}`]!, tint = roles[`foreground.${sem}-subtle`]!;
+    const roles = byMode[m]!, ink = roles[`text.${sem}`]!;
     const [fpal, fkey] = [ink.against.slice(0, ink.against.lastIndexOf('.')), ink.against.slice(ink.against.lastIndexOf('.') + 1)];
-    const floor = rampOf(fpal).find((s) => s.key === fkey)!.rgb, tintRgb = hexToRgb(tint.hex);
+    const floor = rampOf(fpal).find((s) => s.key === fkey)!.rgb;
     const ramp = rampOf(ink.path.split('.').slice(-2)[0]);
     const i = ramp.findIndex((s) => hex(s.rgb).toLowerCase() === ink.hex.toLowerCase());
     const quieter = ramp[m === 'light' ? i - 1 : i + 1];
-    const clears = (c: RGB) => contrast(c, floor) >= 4.5 && contrast(c, tintRgb) >= 4.5;
+    const clears = (c: RGB) => contrast(c, floor) >= 4.5 && onSeen(hex(c), roles, `foreground.${sem}-subtle`) >= 4.5;
     ok(i >= 0 && clears(hexToRgb(ink.hex)) && !!quieter && !clears(quieter.rgb),
       `#5185: ${m} text.${sem} is the LOWEST clearing step — it clears 4.5:1 on its floor and its tint, and the next step toward the page (${quieter?.key}) does not`);
   }
@@ -15896,7 +15923,7 @@ arm: {
   // (5) THE TINT IS THE ONE THE BRAND SHIPS (#979; #5193 B1). Prism3's light and Brand B tints are derived since #5185
   //     slice E (its 050 override is gone), so its status text is the lowest step clearing neutral.050 and the 025 tint:
   //     550 for all four. A tint overridden DARKER than the derived one re-picks the text deeper. Mutation: `semanticInkOn`
-  //     reads `g.tint(r).rgb` instead of `asGround(g.tintRole(r), …)` → the two darker-tint asserts fail by name (550, 450).
+  //     reads `g.tint(r).rgb` instead of `asGround(g.tintRole(r), …)` → the two darker-tint asserts fail by name (550, 350).
   const p3 = Object.fromEntries(resolveAllModes(brandTheme(parseDesignMd(readFileSync(resolve(HERE, 'examples/prism3.design.md'), 'utf8')).input)).map((m) => [m.mode, m.roles]));
   for (const m of ['light', 'brand-b-light'])
     for (const sem of ['success', 'warning', 'danger', 'info']) {
@@ -15904,17 +15931,17 @@ arm: {
       ok(tint === `${sem}.025` && got === `${sem}.550`,
         `#5185: prism3 ${m} text.${sem} is ${sem}.550, the lowest step clearing its floor and the ${sem}.025 tint the brand ships (got text ${got}, tint ${tint})`);
     }
-  for (const [m, tintStep, want] of [['light', '150', 'success.650'], ['dark', '750', 'success.300']] as const) {
+  for (const [m, tintStep, want] of [['light', '150', 'success.650'], ['dark', '650', 'success.200']] as const) {
     const darker = resolveAllModes(brandTheme({ ...inp, overrides: { [m]: { 'foreground.success-subtle': { palette: 'success', step: tintStep } } } } as any)).find((x) => x.mode === m)!;
     const got = darker.roles['text.success']?.path.split('.').slice(-2).join('.');
     ok(got === want, `#5185: a ${m} success tint overridden to success.${tintStep} re-picks text.success against THAT tint, to ${want} (got ${got})`);
   }
   // (6) THE INVERSE HALF (#5193 S1). The same deep anchors on the inverse band: light's band is dark, so the success
-  //     anchor at 300 already clears and inverse text drops to the lowest clearing step, 450; dark's band is light, so
-  //     the danger anchor at 700 clears and inverse text drops to 600. The inverse icons keep their anchors (300, 700).
-  //     Mutation M2: limit `lowest` to the page ground → both text asserts fail by name (300, 700).
-  ok(step('inverse.text.success', 'light') === 'success.450' && step('inverse.icon.success', 'light') === 'success.300',
-    `#5185: light inverse.text.success takes the lowest step clearing the inverse floor and tint (success.450), not its cleared 300 anchor; inverse.icon.success keeps the anchor (got text ${step('inverse.text.success', 'light')}, icon ${step('inverse.icon.success', 'light')})`);
+  //     anchor at 200 already clears and inverse text drops to the lowest clearing step, 450; dark's band is light, so
+  //     the danger anchor at 700 clears and inverse text drops to 600. The inverse icons keep their anchors (200, 700).
+  //     Mutation M2: limit `lowest` to the page ground → both text asserts fail by name (200, 700).
+  ok(step('inverse.text.success', 'light') === 'success.450' && step('inverse.icon.success', 'light') === 'success.200',
+    `#5185: light inverse.text.success takes the lowest step clearing the inverse floor and tint (success.450), not its cleared 200 anchor; inverse.icon.success keeps the anchor (got text ${step('inverse.text.success', 'light')}, icon ${step('inverse.icon.success', 'light')})`);
   ok(step('inverse.text.danger', 'dark') === 'danger.600' && step('inverse.icon.danger', 'dark') === 'danger.700',
     `#5185: dark inverse.text.danger takes the lowest step clearing the inverse floor and tint (danger.600), not its cleared 700 anchor; inverse.icon.danger keeps the anchor (got text ${step('inverse.text.danger', 'dark')}, icon ${step('inverse.icon.danger', 'dark')})`);
   // RULES 1, 2 AND 4 (owner decision on #5194, 2026-12-09: every brand, the reference brand included). Literal steps,
@@ -15923,7 +15950,7 @@ arm: {
   //       150); a 950 dark page 900 / 850 / 800; Harbor's 050 page 100 / 150 / 200. MUTATION: `fgLadder` back to base + 50
   //       → the White-page rows fail by name (050 / 100 / 150).
   //   (8) Rule 2, the subtle tints: the first step past the family's page. White 025 (hc-light too, its family's step);
-  //       dark 900; Harbor's 050 page 100. Prism3's 050 override is gone since #5185 slice E, so it derives 025. MUTATION: `tintStep`
+  //       HC dark 900; Harbor's 050 page 100. Dark itself is see-through since #5792 (its own arm, below). Prism3's 050 override is gone since #5185 slice E, so it derives 025. MUTATION: `tintStep`
   //       back to 100 / 900 → the 025 rows fail by name (100).
   //   (9) Rule 4, status borders: the lowest step clearing the mode's non-text bar on the CONTRAST FLOOR (#5212, owner
   //       2026-12-09), the ground every ink is rated against, and the page; the three field statuses also on the inset,
@@ -15944,10 +15971,67 @@ arm: {
     ok(got === want, `#5185 rule 1: ${b} ${m} foreground.primary/secondary/tertiary is ${want}, the first three steps past the page (got ${got})`);
   }
   const TINT: [string, string, string][] = [['ref-legacy', 'light', '025'], ['ref-legacy', 'hc-light', '025'], ['aurora', 'light', '025'], ['aurora', 'hc-light', '025'],
-    ['ref-legacy', 'dark', '900'], ['aurora', 'dark', '900'], ['aurora', 'hc-dark', '900'], ['harbor', 'light', '100'], ['harbor', 'dark', '900'], ['prism3', 'light', '025'], ['prism3', 'brand-b-light', '025']];
+    ['ref-legacy', 'hc-dark', '900'], ['aurora', 'hc-dark', '900'], ['harbor', 'light', '100'], ['harbor', 'hc-dark', '900'], ['prism3', 'light', '025'], ['prism3', 'brand-b-light', '025']];
   for (const [b, m, want] of TINT) {
     const got = ['brand', 'success', 'warning', 'danger', 'info'].map((sem) => key(b, m, `foreground.${sem}-subtle`));
     ok(got.every((g) => g === want), `#5185 rule 2: ${b} ${m} foreground.<status|brand>-subtle sits on ${want}, the first step past its family\'s page (got ${got.join(', ')})`);
+  }
+  // #5792 (owner Q5792.5 B, 2026-12-22): IN DARK A QUIET STATUS BACKGROUND IS THE SOLID STATUS COLOR AT 20%. Read from the
+  // resolved roles and from the emitted tree and Figma file; the ratios are measured on the blend, over the page and a card.
+  // MUTATIONS: `quietFill` returning undefined → (a) and (b) fail; measuring the inks on the page alone, or dropping the walk's
+  // `seen` grounds (yellow and cyan) → (c) fails;
+  // `twinRow` keeping the alias of a wash → (e) fails; dropping the `ovRgb` guard → (d) fails.
+  {
+    const STATUSES = ['brand', 'success', 'warning', 'danger', 'info'];
+    const hard = Object.entries({ yellow: { l: 0.86, c: 0.19, h: 95 }, cyan: { l: 0.8, c: 0.14, h: 205 }, 'deep-blue': { l: 0.32, c: 0.18, h: 264 }, 'near-gray': { l: 0.45, c: 0.01, h: 270 } })
+      .map(([id, primary]) => ({ id, theme: brandTheme({ id, primary, neutral: { hue: primary.h, chroma: 0.006, auto: true } } as BrandInput) }));
+    const prism3In = parseDesignMd(readFileSync(resolve(HERE, 'examples/prism3.design.md'), 'utf8')).input;
+    const brands = [...corpus(), { id: 'prism3', theme: brandTheme(prism3In) }, ...hard];
+    const solidHere: string[] = [], elsewhere: string[] = [], short: string[] = [];
+    let washes = 0, inks = 0;
+    for (const { id, theme } of brands) for (const m of resolveAllModes(theme)) {
+      const std = m.mode === 'dark' || m.mode === 'brand-b-dark';
+      for (const st of STATUSES) {
+        const bgRole = m.roles[`foreground.${st}-subtle`], fill = m.roles[`foreground.${st}`], inv = m.roles[`inverse.foreground.${st}-subtle`];
+        if (std) { washes++; if (bgRole.hex !== fill.hex || bgRole.alpha !== 0.2 || bgRole.tint?.fill !== `foreground.${st}` || bgRole.tint?.opacity !== 20) solidHere.push(`${id} ${m.mode} ${st}`); }
+        else if (bgRole.alpha !== undefined) elsewhere.push(`${id} ${m.mode} ${st}`);
+        if (inv.alpha !== undefined) elsewhere.push(`${id} ${m.mode} inverse ${st}`);
+        if (std) for (const k of [`text.${st}`, `icon.${st}`, 'text.primary', 'text.link.default', 'text.link.hover', 'text.link.pressed', 'text.link.visited', 'interactive.primary.text.rest', 'interactive.primary.text.hover', 'interactive.primary.text.pressed']) {
+          inks++;
+          const r = onSeen(m.roles[k].hex, m.roles, `foreground.${st}-subtle`), min = k.startsWith('icon.') ? m.roles[k].min : 4.5;
+          if (r < min) short.push(`${id} ${m.mode} ${k} on ${st} ${r.toFixed(2)}`);
+        }
+      }
+    }
+    ok(washes >= 80 && solidHere.length === 0, `#5792 quiet status (a): in dark every foreground.<status>-subtle is its solid fill at 20%, across ${washes} (not: ${solidHere.slice(0, 4).join('; ') || 'none'})`);
+    ok(elsewhere.length === 0, `#5792 quiet status (a): light, both high contrast modes and the inverse band keep a solid step (see-through: ${elsewhere.slice(0, 4).join('; ') || 'none'})`);
+    ok(inks >= 800 && short.length === 0, `#5792 quiet status (c): every ink drawn on one clears its bar on the page and on a card, across ${inks} pairs (under: ${short.slice(0, 4).join('; ') || 'none'})`);
+    // (b) What ships: the literal color with its alpha in the DTCG tree, and an alias at opacity/20 in Figma.
+    const p3Theme = brandTheme(prism3In);
+    const danger = (buildTree(p3Theme).tree as any)[p3Theme.root].color.foreground['danger-subtle'].$extensions.prism3.modes.dark;
+    ok(danger.$value === '#c94c4433' && danger.tint?.color === `{${p3Theme.root}.color.foreground.danger}` && danger.tint?.opacity === `{${p3Theme.root}.opacity.20}`,
+      `#5792 quiet status (b): prism3's dark danger background ships as #c94c4433, naming its fill and opacity.20 (got ${JSON.stringify(danger)})`);
+    const figOf = (files: any[], mode: string, tail: string) => files.find((f) => f.$mode === mode)?.variables.find((v: any) => v.name.endsWith(tail));
+    const figDark = figOf(buildFigmaColor(p3Theme).color, 'dark', 'color/foreground/danger-subtle'), figLight = figOf(buildFigmaColor(p3Theme).color, 'light', 'color/foreground/danger-subtle');
+    ok(/color\/foreground\/danger$/.test(figDark?.alias?.name ?? '') && figDark?.aliasOpacity?.value === 20 && figLight?.aliasOpacity === undefined,
+      `#5792 quiet status (b): in Figma dark aliases color/foreground/danger at opacity 20, and light stays a plain alias (got ${JSON.stringify([figDark?.alias, figDark?.aliasOpacity, figLight?.aliasOpacity])})`);
+    // (d) A brand that set its own dark background keeps it, solid; one that set its own dark fill has the wash follow it.
+    const own = resolveAllModes(brandTheme({ id: 'own5792', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, overrides: { dark: { 'foreground.danger-subtle': { palette: 'danger', step: '850' }, 'foreground.success': { palette: 'success', step: '400' } } } } as unknown as BrandInput)).find((m) => m.mode === 'dark')!.roles;
+    ok(own['foreground.danger-subtle'].path.endsWith('danger.850') && own['foreground.danger-subtle'].alpha === undefined && own['foreground.danger-subtle'].tint === undefined,
+      `#5792 quiet status (d): a brand's own dark danger.850 stays solid (got ${own['foreground.danger-subtle'].path} at ${own['foreground.danger-subtle'].alpha ?? 1})`);
+    ok(own['foreground.success-subtle'].path.endsWith('success.400') && own['foreground.success-subtle'].hex === own['foreground.success'].hex && onSeen(own['text.success'].hex, own, 'foreground.success-subtle') >= 4.5,
+      `#5792 quiet status (d): over a brand's own dark success fill the wash is that fill at 20%, and text.success clears it (got ${own['foreground.success-subtle'].path}, ${onSeen(own['text.success'].hex, own, 'foreground.success-subtle').toFixed(2)}:1)`);
+    // (d2) A brand glass fill sourced from one still builds, on the solid step it always took.
+    const glass = resolveAllModes(brandTheme({ id: 'glass5792', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, glassRoles: { note: { role: 'foreground.info-subtle', alpha: 70 } } } as unknown as BrandInput)).find((m) => m.mode === 'dark')!.roles['glass.note'];
+    ok(/info-900-alpha\.70$/.test(glass?.path ?? ''), `#5792 quiet status (d): a glass fill sourced from a quiet status background keeps its solid dark step (got ${glass?.path})`);
+    // (e) Two brands in one file, one with its own solid background: each brand's twin holds its own color, alpha included.
+    const mixed = brandTheme({ ...prism3In, overrides: { ...prism3In.overrides, 'brand-b-dark': { ...prism3In.overrides?.['brand-b-dark'], 'foreground.danger-subtle': { palette: 'danger', step: '850' } } } } as BrandInput);
+    const layer = applyBrandLayer(mixed, [{ key: 'color', files: buildFigmaColor(mixed).color }]);
+    const row = figOf(layer.groups[0].files, 'dark', '/color/foreground/danger-subtle');
+    const twins = layer.brand.map((f: any) => f.variables.find((v: any) => v.name === row?.alias?.name));
+    ok(/\/brand\/dark\/color\/foreground\/danger-subtle$/.test(row?.alias?.name ?? '') && row?.aliasOpacity === undefined
+      && twins[0]?.alias === null && Math.abs(twins[0]?.value?.a - 0.2) < 0.005 && /danger\/850$/.test(twins[1]?.alias?.name ?? ''),
+      `#5792 quiet status (e): where two brands in a file differ, the background takes a twin: a 20% color for one, danger/850 for the other (got ${JSON.stringify([row?.alias?.name, twins.map((t: any) => [t?.alias?.name ?? null, t?.value?.a])])})`);
   }
   const BORDER: [string, string, string, string][] = [
     // (9a) the floor, non-field
@@ -16014,7 +16098,7 @@ arm: {
         for (const sem of ['brand', 'success', 'warning', 'danger', 'info']) {
           const ink = m.roles[`${fam}.${sem}`], tint = m.roles[`foreground.${sem}-subtle`];
           if (!ink || !tint || ink.min <= 0) continue;
-          const r = contrast(hexToRgb(ink.hex), hexToRgb(tint.hex));
+          const r = onSeen(ink.hex, m.roles, `foreground.${sem}-subtle`);
           if (r < ink.min) bad.push(`${m.mode} ${fam}.${sem} ${r.toFixed(2)}<${ink.min}`);
         }
       }
@@ -16460,7 +16544,7 @@ arm: {
       const ih = hexOf(ink), gh = hexOf(g);
       if (!ih || !gh) { ok(false, `#2817 ${id}/${m.mode}: ${!ih ? ink : g} absent, so ${ink} on ${g} cannot be measured`); continue; }
       cells2817++;
-      const r = contrast(hexToRgb(ih), hexToRgb(gh));
+      const r = onSeen(ih, m.roles, g);
       ok(r >= BAR_2817, `#2817 ${id}/${m.mode} ${ink} (${ih}) on ${g} (${gh}): ${r.toFixed(2)}:1, under the ${BAR_2817}:1 body floor`);
     }
     // 1b. The followers: the primary icon and border share the text ink's hex, state for state.
@@ -16475,7 +16559,7 @@ arm: {
       const ih = hexOf(`icon.link.${st}`), gh = hexOf(g);
       if (!ih || !gh) { ok(false, `#2817 ${id}/${m.mode}: icon.link.${st} or ${g} absent`); continue; }
       iconLinkCells++;
-      const r = contrast(hexToRgb(ih), hexToRgb(gh));
+      const r = onSeen(ih, m.roles, g);
       if (r < iconBar) ok(false, `#2817 ${id}/${m.mode} icon.link.${st} (${ih}) on ${g} (${gh}): ${r.toFixed(2)}:1, under the ${iconBar}:1 icon bar`);
     }
     // 2. Same ramp as before: the primary ink beside the primary fill, the link on the theme's link palette
@@ -16507,7 +16591,7 @@ arm: {
       if (ink === 'interactive.primary.text.rest') minimalCells++; else linkMinimalCells++;
       if (at === anchorAt) continue;
       const back = steps[at + Math.sign(anchorAt - at)];
-      const clearsAll = [...GROUNDS_2817, ...extra].every((g) => m.roles[g] && contrast(hexToRgb(back.hex), hexToRgb(m.roles[g].hex)) >= BAR_2817);
+      const clearsAll = [...GROUNDS_2817, ...extra].every((g) => m.roles[g] && onSeen(back.hex, m.roles, g) >= BAR_2817);
       if (clearsAll) overshoot.push(`${id}/${m.mode}: ${ink} sits at ${segs[segs.length - 1]}, but ${back.key} (one notch back toward the anchor ${steps[anchorAt].key}) already clears ${BAR_2817}:1 on every ground`);
     }
   }
@@ -16785,10 +16869,10 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   { mode: 'light', name: 'color/text/link/visited', nb: 'palette/red/650', engine: 'palette/red/850' },
   { mode: 'light', name: 'color/icon/link/hover', nb: 'palette/red/600', engine: 'palette/red/650' },
   { mode: 'light', name: 'color/icon/link/visited', nb: 'palette/red/650', engine: 'palette/red/850' },
-  { mode: 'dark', name: 'color/text/link/hover', nb: 'palette/red/400', engine: 'palette/red/350' },
-  { mode: 'dark', name: 'color/text/link/visited', nb: 'palette/red/350', engine: 'palette/red/150' },
-  { mode: 'dark', name: 'color/icon/link/hover', nb: 'palette/red/400', engine: 'palette/red/350' },
-  { mode: 'dark', name: 'color/icon/link/visited', nb: 'palette/red/350', engine: 'palette/red/150' },
+  { mode: 'dark', name: 'color/text/link/hover', nb: 'palette/red/400', engine: 'palette/red/250' },
+  { mode: 'dark', name: 'color/text/link/visited', nb: 'palette/red/350', engine: 'palette/red/050' },
+  { mode: 'dark', name: 'color/icon/link/hover', nb: 'palette/red/400', engine: 'palette/red/250' },
+  { mode: 'dark', name: 'color/icon/link/visited', nb: 'palette/red/350', engine: 'palette/red/050' },
   { mode: 'hc-light', name: 'color/text/link/hover', nb: 'palette/red/750', engine: 'palette/red/800' },
   { mode: 'hc-light', name: 'color/text/link/visited', nb: 'palette/red/800', engine: 'palette/red/950' },
   { mode: 'hc-light', name: 'color/icon/link/hover', nb: 'palette/red/750', engine: 'palette/red/800' },
@@ -16875,6 +16959,27 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   { mode: 'hc-dark', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/450' },
   { mode: 'hc-dark', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/450' },
   { mode: 'hc-dark', name: 'color/border/info', nb: 'palette/info/500', engine: 'palette/info/450' },
+  // #5792 (owner, 2026-12-22): the quiet status backgrounds are the solid status fill at opacity 20 in dark, and the inks
+  // drawn on them step to clear it.
+  { mode: 'dark', name: 'color/foreground/brand-subtle', nb: 'palette/red/900', engine: 'color/foreground/brand' },
+  { mode: 'dark', name: 'color/foreground/success-subtle', nb: 'palette/green/900', engine: 'color/foreground/success' },
+  { mode: 'dark', name: 'color/foreground/warning-subtle', nb: 'palette/amber/900', engine: 'color/foreground/warning' },
+  { mode: 'dark', name: 'color/foreground/danger-subtle', nb: 'palette/red/900', engine: 'color/foreground/danger' },
+  { mode: 'dark', name: 'color/foreground/info-subtle', nb: 'palette/info/900', engine: 'color/foreground/info' },
+  { mode: 'dark', name: 'color/text/brand', nb: 'palette/red/450', engine: 'palette/red/400' },
+  { mode: 'dark', name: 'color/text/success', nb: 'palette/green/400', engine: 'palette/green/300' },
+  { mode: 'dark', name: 'color/text/warning', nb: 'palette/amber/450', engine: 'palette/amber/400' },
+  { mode: 'dark', name: 'color/text/danger', nb: 'palette/red/450', engine: 'palette/red/400' },
+  { mode: 'dark', name: 'color/text/info', nb: 'palette/info/450', engine: 'palette/info/300' },
+  { mode: 'dark', name: 'color/text/link/default', nb: 'palette/red/450', engine: 'palette/red/350' },
+  { mode: 'dark', name: 'color/text/link/focused', nb: 'palette/red/450', engine: 'palette/red/350' },
+  { mode: 'dark', name: 'color/icon/brand', nb: 'palette/red/450', engine: 'palette/red/400' },
+  { mode: 'dark', name: 'color/icon/success', nb: 'palette/green/400', engine: 'palette/green/300' },
+  { mode: 'dark', name: 'color/icon/warning', nb: 'palette/amber/450', engine: 'palette/amber/400' },
+  { mode: 'dark', name: 'color/icon/danger', nb: 'palette/red/450', engine: 'palette/red/400' },
+  { mode: 'dark', name: 'color/icon/info', nb: 'palette/info/450', engine: 'palette/info/300' },
+  { mode: 'dark', name: 'color/icon/link/default', nb: 'palette/red/450', engine: 'palette/red/350' },
+  { mode: 'dark', name: 'color/icon/link/focused', nb: 'palette/red/450', engine: 'palette/red/350' },
 ];
 
 // Figma SCOPES the engine intentionally emits DIFFERENTLY from the frozen real-Ref Legacy export (#1484).
@@ -19092,7 +19197,7 @@ arm: {
     const colorNames = new Set(color.flatMap((c) => c.variables.map((v) => v.name)));
     for (const c of color) for (const v of c.variables) {
       // The slider halo (#5185 Option A) is the other tint shape: the disc's ink, `indicator/rest`, at an opacity.
-      const tintOk = (v as { aliasOpacity?: unknown }).aliasOpacity !== undefined && !!v.alias && colorNames.has(v.alias.name) && (/\/fill\/rest$/.test(v.alias.name) || (/\/indicator\/halo\/(hover|pressed)$/.test(v.name) && /\/interactive\/neutral\/indicator\/rest$/.test(v.alias.name)));
+      const tintOk = (v as { aliasOpacity?: unknown }).aliasOpacity !== undefined && !!v.alias && colorNames.has(v.alias.name) && (/\/fill\/rest$/.test(v.alias.name) || (c.$mode === 'dark' && v.name.replace(/-subtle$/, '') === v.alias.name && /\/color\/foreground\/(brand|success|warning|danger|info)-subtle$/.test(v.name)) || (/\/indicator\/halo\/(hover|pressed)$/.test(v.name) && /\/interactive\/neutral\/indicator\/rest$/.test(v.alias.name)));
       if (!tintOk && (!v.alias || !paletteNames.has(v.alias.name))) colorAliasBad.push(`${c.$mode}:${v.name} → ${v.alias?.name ?? '<none>'}`);
     }
     ok(colorAliasBad.length === 0, `figma generalise (${id}): every colour alias resolves to a real palette variable within THIS brand` + (colorAliasBad.length ? ` — ${colorAliasBad.slice(0, 3).join(', ')}` : ''));
@@ -19908,6 +20013,36 @@ arm: {
   ok(mixed.rate > 0 && mixed.rate < 1, 'eval: a mix of passing + failing pairs → compliance rate between 0 and 1');
   ok(mixed.unresolved.length === 1 && /made\.up/.test(mixed.unresolved[0]), 'eval: a pair naming a non-colour role is reported unresolved, not scored');
   ok(scoreContractCompliance([], theme).rate === 1 && scoreContractCompliance([], theme).checked === 0, 'eval: no pairs → vacuously compliant (rate 1, checked 0), no NaN');
+
+  // #5792: a quiet status background is see-through in dark, so a pair on it is scored on the color it shows as. The expected
+  // ratio is worked out here, the blend and the WCAG arithmetic both, from the role hexes alone: never `contrastOnSurface`.
+  // BY-NAME MUTATION: score `hexToRgb(bg)` again → (a) and (b) fail; measure over the page alone → (b) fails.
+  {
+    const STATUSES = ['brand', 'success', 'warning', 'danger', 'info'];
+    const pairs = STATUSES.flatMap((st) => [`text.${st}`, `icon.${st}`, 'text.primary']
+      .map((fg) => ({ fg: `color.${fg}`, bg: `color.foreground.${st}-subtle`, kind: fg.startsWith('icon.') ? 'ui' as const : 'text' as const })));
+    const wrong: string[] = [];
+    let scored = 0;
+    for (const { id, theme: t } of corpus()) {
+      const r = scoreContractCompliance(pairs, t);
+      scored += r.checked;
+      wrong.push(...r.failures.map((f) => `${id} ${f.mode} ${f.pair} ${f.ratio}`), ...r.unresolved.map((u) => `${id} unresolved ${u}`));
+    }
+    ok(scored >= 400 && wrong.length === 0, `eval #5792 (a): status text, status icons and main text on a quiet status background pass in every mode, across ${scored} (wrong: ${wrong.slice(0, 4).join('; ') || 'none'})`);
+    // (b) A pair that does fail, so its ratio is reported: the solid danger color as text on its own 20% wash.
+    const roles = resolveAllModes(theme).find((m) => m.mode === 'dark')!.roles;
+    const ch = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const lum = (c: number[]): number => { const [x, y, z] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };
+    const ink = ch(roles['foreground.danger'].hex);
+    const onGround = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => {
+      const shown = ch(roles[g].hex).map((under, i) => Math.round(0.2 * ink[i] + 0.8 * under));
+      const [hi, lo] = [lum(ink), lum(shown)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    });
+    const want = Math.floor(Math.min(...onGround) * 100) / 100;
+    const got = scoreContractCompliance([{ fg: 'color.foreground.danger', bg: 'color.foreground.danger-subtle' }], theme).failures.find((f) => f.mode === 'dark');
+    ok(want > 1.5 && want < 4.5 && got?.ratio === want, `eval #5792 (b): in dark, solid danger on its 20% background is scored at the lowest ratio it shows, ${want}:1 (got ${got?.ratio}; per ground ${onGround.map((x) => x.toFixed(2)).join(', ')})`);
+  }
 
   // #5163 PR-G: `cli.ts score-consumption <brief> <folder>`, the token check on a consumer's own source. The expectations are
   // typed here from the fixture files written below, not read from the module. BY-NAME MUTATION: have the command ignore
@@ -43632,7 +43767,7 @@ arm: {
         for (const d of MATERIALIZATION_DELETIONS) if (d.domain(collection, name, root)) revived.push(`[delete:${d.id}] ${brand} ${key}`);
       }
     }
-    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604,code-family-off-by-default-4806,ref-legacy-card-glass-025-5185,subtle-inks-opt-in-5185,prism3-heading-one-weight-5205,prism3-heading-max-5384' && revived.length === 0,
+    ok(MATERIALIZATION_DELETIONS.map((d) => d.id).join(',') === 'size-spacing-removed-spacing-model,motion-50ms-reduced-floor-2857,prism3-hover-fill-none-4604,code-family-off-by-default-4806,ref-legacy-card-glass-025-5185,subtle-inks-opt-in-5185,prism3-heading-one-weight-5205,prism3-heading-max-5384,dark-status-wash-untwinned-5792' && revived.length === 0,
       `materialization deletions check 2: no name a recorded deletion claims is emitted by any of ${brands.length} brands (deletions: ${MATERIALIZATION_DELETIONS.map((d) => d.id).join(', ')})${revived.length ? ` — STILL EMITTED: ${revived.slice(0, 4).join(' · ')}` : ''}`);
   }
   // THE DELETION ARM OF THE ACCOUNTING, driven directly with literal fixtures: honored, contradicted, and

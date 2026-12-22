@@ -418,6 +418,17 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
     domain: (collection, name) => ((collection === 'core' || collection === 'brand') && /^pds3\/(?:brand\/)?core\/font\/style\/(?:display|title)\/default$/.test(name))
       || (collection === 'type-sets' && /^pds3\/font-fluid\/(?:display|title)\/[0-9a-z]+\/default$/.test(name)),
   },
+  {
+    id: 'dark-status-wash-untwinned-5792',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'In dark, a quiet status background is the solid status fill at `opacity.20` (owner, Q5792.5 B, 2026-12-22). The brand '
+      + 'layer twins no wash (docs/47): the row aliases its fill role, which is twinned and follows the brand already. So '
+      + 'Prism3\'s file, which holds two brands, stops making the five hidden `pds3/brand/dark/color/foreground/<status>-subtle` '
+      + 'variables. Nothing replaces them, no public name moves, and Apply Theme re-points the row before it removes them. '
+      + 'Light and both high contrast appearances keep theirs, and so does a file where one brand set its own solid dark step.',
+    domain: (collection, name) => collection === 'brand' && /^pds3\/brand\/dark\/color\/foreground\/(?:brand|success|warning|danger|info)-subtle$/.test(name),
+  },
 ];
 
 // ---- the accounting ---------------------------------------------------------------------------
