@@ -10,6 +10,12 @@
 
 **Update.** `bound minimum/<id>` in `test-update-apply.ts` builds each set the old way (the tab's `content` filling), updates it, and finds every id, a label typed on an instance and two hand edits kept. No executor file moves, so `EXECUTOR_REVISION` stays.
 
+**The live Update left the tab frozen, and the stand-in hid it.** On a set `main` built, Update in real Figma changed all 30 tabs and left `content.counterAxisSizingMode` FIXED in each one, so the tab stayed 44 with five lines and with the minimum at 36 (42 of `content` plus the 2px inset). The executor writes a layer's sizing modes first and clears its old `layoutGrow` last (`claimDefaults`), and Figma drops a hug written on an axis the layer still grows along; its typings say `AUTO` "cannot be used" there. The segment has no such layer. The stand-in now has the rule as an opt-in, `growRefusesHug`, and `live rule/tab-item` holds the fault as known. **The fix is one line in the executor**, which needs an `EXECUTOR_REVISION`, so it is not in this PR and **this PR should not merge before it**.
+
+**#5769 does not have the fault.** Its five controls hug a height that nothing ever grew down: they stretch across the field's width, which stays fixed. Every layer of every set was compared across that change, and every lever change on `main`: no layer hugs an axis it filled before. `field height/written` now runs with the live rule on.
+
+**Trap: "not checked" in the same live check was the build, not Update file.** The PR's head was older than the `main` that built the file, and #5766 had moved the as-built record to shared data between the two, so the older build found no record for any set. With `main` merged in, both sets read due. Check an Update with a build that has the file's `main` merged in. And the scratch file from that check can't be used again: its record says the stuck tab is current.
+
 **Known limit: a hand edit on one of the tab's two boxes.** Update leaves every field of a hand-edited layer alone. A tab variant edited on its root keeps the old fixed, top-aligned root around a `content` that now hugs, so its label moves to the top. One edited on `content` keeps the old growth, so it stays at its minimum when its label gets taller. Overwriting the edit fixes either.
 
 **Trap.** `figmaAnatomySet` does not run the validator. The projection and the plan hashes can look right while a def is invalid; only the engine suite's `Tab.Item def is structurally valid` says so.

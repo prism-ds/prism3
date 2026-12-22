@@ -314,7 +314,7 @@ import { createHash } from 'node:crypto';
 import { adoptions, applyComponentPlan, lifts, memberStamp, respaceSets, snugSets, STAMP_KEY } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
 import { NS } from './src/persist-figma';
-import { dueOf } from './src/as-built-ledger';
+import { dueOf, entryFor, printOf } from './src/as-built-ledger';
 import { EXECUTOR_REACH, reaches } from './src/executor-reach';
 import { EXECUTOR_REVISION } from './src/executor-revision';
 import { materializeForBrand } from './src/brand-def';
@@ -358,7 +358,7 @@ const planChild = (n: PlanNode, name: string): PlanNode => n.children!.find((c) 
 type World = { host: ApplyHost; api: Record<string, any>; page: Page; set: () => Node; plans: AnatomyPlan[] };
 /** A fresh file holding one set, built by the executor, with identities on. `extraVars` are variables the file
  *  holds beyond the plans', for a later plan to bind. */
-const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; looseHost?: string; mark?: string } = {}): Promise<World> => {
+const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; looseHost?: string; mark?: string; growRefusesHug?: boolean } = {}): Promise<World> => {
   const page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0', ...(o.extraVars ?? [])])],
@@ -378,6 +378,7 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
     varPx: o.varPx,
     componentProps: o.componentProps,
     looseHost: o.looseHost,
+    growRefusesHug: o.growRefusesHug,
     liveComponents: o.mark !== undefined,
   }) as any;
   // A provider logo the plans nest is a real 32×20 component: its slot locks to that proportion, which a name alone lacks.
@@ -4241,7 +4242,10 @@ section('field and Counter height — a set built at a fixed height hugs above a
     // Password field sets its nested Button's label and Counter its nested buttons' icons, so those carry the properties.
     const w = await world(DEF, old, { extraVars: [...new Set(plans.flatMap((p) => planBoundVars(p.root)))], componentProps: {
       button: { 'label#1:0': { type: 'TEXT', defaultValue: 'Button' } }, 'flush-icon-button-neutral': { 'swap icon#1:0': { type: 'INSTANCE_SWAP', defaultValue: SWAP_TARGET } } },
-      mark: DEF === 'card-number-field' ? planChild(control(plans[0]), 'cardMark').swapTarget : undefined });
+      mark: DEF === 'card-number-field' ? planChild(control(plans[0]), 'cardMark').swapTarget : undefined,
+      // THE LIVE RULE (#1758): an axis a layer grows along refuses to hug, which froze an updated Tab. No layer here grew down
+      // the height it now hugs, so `/written` holds with the rule on.
+      growRefusesHug: true });
     const names = new Map(((await w.api.variables.getLocalVariablesAsync()) as { id: string; name: string }[]).map((v) => [v.id, v.name]));
     const boundTo = (m: Node, f: string): string | undefined => {
       const id = (childNamed(m, 'control').boundVariables as Record<string, { id: string } | undefined>)[f]?.id;
@@ -9956,6 +9960,31 @@ for (const id of ['tab-item', 'segmented-control-segment'] as const) {
     && JSON.stringify([...now.members].map(([k, v]) => [k, v.key, v.id, [...v.kids]])) === JSON.stringify([...was.members].map(([k, v]) => [k, v.key, v.id, [...v.kids]]))
     && membersOf(wh.set()).filter((m) => m !== first && m !== second).every((m) => !!bv(m).minHeight && !bv(m).height && inner(m, 0, 'AUTO', 'CENTER')),
     `bound minimum/${id} hand edits kept: a fill set by hand on a root and on the ${part} stays and is reported, every id stays, and the other 28 members update (${JSON.stringify(oh.kept)}; ${oh.skipped.length} skipped)`);
+
+  // UPDATE FILE OFFERS IT (#1758): a file whose record holds the set as it was drawn before reads it due, whether or not the
+  // engine's version moved between. A live check read "not checked" instead, from a build older than the one that wrote the
+  // file's record (#4154 moved the record). MUTATION: `dueOf` reading a moved def or a moved print as current.
+  const def = componentDefs.find((d) => d.id === id)!;
+  const oldDef = JSON.parse(JSON.stringify(def)) as { anatomy: { root: string; parts: Record<string, Record<string, unknown>> } };
+  const rootPart = oldDef.anatomy.parts[oldDef.anatomy.root];
+  rootPart.height = rootPart.minHeight;
+  delete rootPart.minHeight;
+  const reads = ['same', '0.0.0-before'].map((engine) => dueOf({ [id]: entryFor(oldDef as unknown as typeof def, old, EXECUTOR_REVISION, engine === 'same' ? ENGINE_VERSION : engine) }, [id], () => entryFor(def), () => printOf(next))[id] as { state: string; reason?: string });
+  ok(reads.map((r) => `${r.state} ${r.reason}`).join() === 'due definition,due engine', `bound minimum/${id} offered: Update file lists the set as due, under the same engine and a later one (${JSON.stringify(reads.map((r) => [r.state, r.reason]))})`);
+
+  // THE LIVE RULE (`growRefusesHug`): an axis a layer grows along refuses to hug. The segment updates whole under it. THE TAB
+  // DOES NOT, YET: the executor writes `content`'s hug while its old growth is still on it, and clears the growth after, so
+  // `content` stays FIXED at its old height and the tab around it can't grow (measured live, 2026-12-22). The arm holds that
+  // Update SAYS so, in every member, and that the next check no longer sees it. Clearing the growth first needs an
+  // `EXECUTOR_REVISION`; the PR that does it turns the tab's half of this arm round, so both sets expect 0.
+  const wl = await world(id, old, { growRefusesHug: true });
+  const live = (await confirm(wl, [{ def: id, plans: next }])).res;
+  const stuck = membersOf(wl.set()).filter((m) => m[mode] !== 'AUTO' || (id === 'tab-item' && childNamed(m, 'content').counterAxisSizingMode !== 'AUTO')).length;
+  const named = live.outcomes[0].content.filter((l) => /\/content\.counterAxisSizingMode: FIXED \(Prism3 expects AUTO\)$/.test(l)).length;
+  const again = (await previewUpdate(wl.host, [{ def: id, plans: next }])).sets[0].counts.current;
+  const expected = id === 'tab-item' ? 30 : 0;
+  ok(stuck === expected && named === expected && live.outcomes[0].content.length === expected && applyVerdict(live).ok === (expected === 0) && again === 30,
+    `live rule/${id}: ${expected ? 'KNOWN FAULT, the 30 members keep a fixed content and Update names each one' : 'every member hugs, nothing left over'} (${stuck} stuck, ${named} named, ${live.outcomes[0].content.length} left over, then ${again} current)`);
 }
 
 void STYLE_FONT; void BASELINE_KEY;
