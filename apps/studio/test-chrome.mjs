@@ -28839,8 +28839,9 @@ for (const w of [1280, 380]) {
     ok(o.title === 'Unused icons' && o.name === 'Remove unused icons' && o.boxName === 'Remove unused icons' && o.tile === 'icon' && JSON.stringify(o.lines) === JSON.stringify([
       'icon/plus, icon/minus, icon/check, icon/eye-filled · Prism3 no longer builds them for this brand',
       'After the update, each one is removed only if nothing in this file uses it.',
+      'Prism3 can’t tell if a glyph was only moved or rotated.',
       'Kept icon/close: 2 instances still use it (Card on Cards).', 'Kept icon/menu, icon/edit: edited by hand.']),
-      `${where}: names every icon it would remove, the rule, and each one kept with why (${JSON.stringify(o.lines)})`);
+      `${where}: names every icon it would remove, the rule, what Prism3 can't tell, and each one kept with why (${JSON.stringify(o.lines)})`);
     ok(o.sideways === false, `${where}: the long lines wrap, no sideways scroll (${o.sideways})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `4100-offer-${w}.png`) });
     step = 'tick';

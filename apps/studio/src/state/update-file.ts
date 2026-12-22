@@ -489,6 +489,8 @@ export const UPDATE_COPY = {
   retire: 'Remove unused icons',
   retireLine: (names: readonly string[]): string => `${names.join(', ')} · Prism3 no longer builds ${names.length === 1 ? 'it' : 'them'} for this brand`,
   retireRule: 'After the update, each one is removed only if nothing in this file uses it.',
+  /** Owner decision Q5 A (#5667, 2026-12-22). DRAFT wording. */
+  retireLimit: 'Prism3 can’t tell if a glyph was only moved or rotated.',
   retireKept: (x: { readonly names: readonly string[]; readonly why: string }): string => `Kept ${x.names.join(', ')}: ${x.why}.`,
   guides: 'Style guides',
   /** #3308 (Q3308.4 A): the last step of a run that sets the file up and writes its theme. DRAFT. */

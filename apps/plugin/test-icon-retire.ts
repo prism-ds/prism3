@@ -38,6 +38,10 @@
  *   · `UPDATING_KEY` ignored → `guard/part-way`;
  *   · `unproven` not read, or not written for a new artwork hash → `record/after an update`; not carried → `record/after two updates`; not
  *     written for a moved whole hash → `record/opacity after an update`; the whole-hash test dropped → `record/opacity`.
+ *   · `markUnproven` dropped from `captureSet` → `launder/capture`, `launder/capture untouched`; `holdUnproven` not called →
+ *     `launder/no record`, `launder/link`, `launder/accepted`; its `rewrites` ignored → `launder/kept edit` (always true) or
+ *     `launder/accepted` (always false);
+ *   · the `faceOf` comparison dropped → `apply/edited while counting`; `res.halted` dropped from the skip → `apply/stop pressed`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -151,7 +155,7 @@ const world = async () => {
 };
 
 const g = globalThis as Record<string, any>;
-g.__html__ = ''; g.PRISM3_BUILD = '2026-12-21T00:00:00Z tree-test0000';
+g.__html__ = ''; g.PRISM3_DEV = false; g.PRISM3_BUILD = '2026-12-21T00:00:00Z tree-test0000';
 const log = console.log;
 console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
 
@@ -345,7 +349,7 @@ const record = (c: any, edit: (b: any) => void): void => { const b = JSON.parse(
   record(c, (b) => { for (const k of Object.keys(b)) if (!['v', 'id', 'nodes'].includes(k)) delete b[k]; });
   if (!vec) throw new Error('premise: the icon holds no vector');
   vec.vectorPaths = [{ windingRule: 'NONZERO', data: 'M 0 0 L 9 9 Z' }];
-  const why = 'its record is too old to show whether it was edited';
+  const why = 'its record can’t show whether it was edited';
   const b = await both(c);
   ok(holds(c) && b.check === why && b.kept === why, `record/no artwork: a redrawn icon whose record holds no artwork hash is kept (${says2(b)})`);
 }
@@ -354,7 +358,7 @@ const record = (c: any, edit: (b: any) => void): void => { const b = JSON.parse(
   record(c, (b) => { delete b.reactions; });
   Object.defineProperty(c, 'reactions', { configurable: true, get: () => [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }] });
   const b = await both(c);
-  ok(holds(c) && b.kept === 'its record is too old to show whether it was edited', `record/no links: so is one given a prototype link its record can't speak to (${says2(b)})`);
+  ok(holds(c) && b.kept === 'its record can’t show whether it was edited', `record/no links: so is one given a prototype link its record can't speak to (${says2(b)})`);
 }
 {
   const c = await subject();
@@ -544,7 +548,7 @@ const namesTab = `a component property names it (${TAB})`;
     if (!v) throw new Error('premise: the icon has no bound fill');
     v.fills = v.fills.map((f: any) => ({ ...f, opacity: 0.4 }));
   };
-  const old = 'its record is too old to show whether it was edited';
+  const old = 'its record can’t show whether it was edited';
   const redrawn = await subject('minus-filled'); last = null;
   const faded = await subject('plus-filled'); last = null;
   const fadedOld = await subject('eye-off-filled'); last = null;
@@ -569,6 +573,89 @@ const namesTab = `a component property names it (${TAB})`;
   const again = await updateIcons();
   const d = await both(redrawn);
   ok(holds(redrawn) && !!rec(redrawn).fields['.'] && d.check === old && d.kept === old, `record/after two updates: and on every check after that (${again.headline}; ${says2(d)})`);
+}
+
+// Third review, S1, and what a search for more like it found: a record Prism3 took of an icon as it stood, a person's
+// edit included, must not read as unedited once the brand stops building that icon. Each icon here is one the brand
+// builds until `brandNow` maps it away. After the arms above, whose updates left every icon in the file.
+{
+  const old = 'its record can’t show whether it was edited';
+  const redraw = (c: any): void => { (below(c).find((n) => n.type === 'VECTOR') as any).vectorPaths = [{ windingRule: 'NONZERO', data: 'M 0 0 L 9 9 Z' }]; };
+  const drawing = (c: any): string => j(below(c).filter((n) => n.type === 'VECTOR').map((n: any) => n.vectorPaths));
+  /** The member as an earlier plan built it, so an update writes it again. */
+  const behind = (c: any): void => c.setSharedPluginData(NS, STAMP_KEY, String(c.getSharedPluginData(NS, STAMP_KEY)).replace(/\|[0-9a-f]{16}/, '|0123456789abcdef'));
+  const bare = (c: any): void => c.setSharedPluginData(NS, BASELINE_KEY, '');
+  const recOf = (c: any): any => JSON.parse(c.getSharedPluginData(NS, BASELINE_KEY) || 'null');
+  const brandNow = (retired: readonly any[]): void => persistInput(w.root as never, { ...brand, icons: { ...brand.icons, map: { ...MAP, ...Object.fromEntries(retired.map((c) => [String(c.name).slice(5), 'add'])) } } } as BrandInput);
+  const updateIcons = async (handEdits: string): Promise<any> => send({ type: 'update-sets', defs: ['icon'], previewHash: (await check(['icon'])).previewHash, handEdits }, 'component-update-result');
+  const pool = iconPlans.map((p) => String(p.coord.name)).filter((v) => !names.has(v) && w.icon(v)?.getSharedPluginData?.(NS, BASELINE_KEY));
+  const take = (): any => { const c = w.icon(pool.shift()!); if (!c) throw new Error('premise: no icon left to take'); c.getInstancesAsync = async () => w.uses(c); return c; };
+
+  const control = take(), rebuilt = take(), captured = take(), clean = take(), noRecord = take(), linked = take(), accepted = take();
+  const mine = [control, rebuilt, captured, clean, noRecord, linked, accepted];
+
+  // Capture baseline, asked as an agent asks it, on two icons with no record, one of them redrawn.
+  bare(captured); bare(clean); redraw(captured);
+  const drawn = drawing(captured);
+  w.shim.ui.onmessage({ type: 'agent-link', on: true });
+  const cap = await send({ type: 'agent-command', command: { v: 1, id: 'cap', issuedAt: new Date().toISOString(), cmd: 'capture-baseline', args: { def: 'icon' } } }, 'agent-result');
+  ok(!!recOf(captured)?.art && !!recOf(clean)?.art, `premise: the agent's capture records both, the redrawn one as it stands (${cap?.result?.ok})`);
+
+  // Then an update that writes the rest again, and records each as it then stands.
+  bare(noRecord);
+  const outlined = below(noRecord).find((n) => n.type === 'VECTOR') as any;
+  outlined.strokes = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
+  record(linked, (b) => { delete b.reactions; });
+  Object.defineProperty(linked, 'reactions', { configurable: true, get: () => [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }] });
+  accepted.opacity = 0.5;
+  for (const c of [rebuilt, noRecord, linked, accepted]) behind(c);
+  const u = await updateIcons('accept');
+  ok(!!recOf(noRecord) && recOf(linked).reactions !== undefined && accepted.opacity === 0.5 && holds(outlined) && outlined.strokes.length === 1,
+    `premise: the update records each as it stands, the edit still on it (${u.headline}; ${!!recOf(noRecord)}, ${recOf(linked).reactions}, ${accepted.opacity}, ${outlined.strokes.length})`);
+
+  brandNow(mine);
+  const c = await check();
+  const r = await update(c, [], mine.map((x) => x.id));
+  const keptWhy = (x: any): string | undefined => r.lines.find((l: string) => l.startsWith('Kept ') && l.slice(5, l.indexOf(':')).split(', ').includes(x.name))?.replace(/^[^:]*: |\.$/g, '');
+  const said = (x: any): string => `check: ${reasonFor(x, c)}; update: ${keptWhy(x)}`;
+  const stays = (x: any): boolean => holds(x) && reasonFor(x, c) === old && keptWhy(x) === old;
+  ok(reasonFor(control, c) === 'offered' && !holds(control), `premise: an untouched icon the brand has just stopped building is offered and removed (${said(control)})`);
+  ok(reasonFor(rebuilt, c) === 'offered' && !holds(rebuilt), `premise: so is one an update wrote again with nothing on it edited (${said(rebuilt)})`);
+  ok(stays(captured) && drawing(captured) === drawn, `launder/capture: an icon redrawn by hand, then recorded by Capture baseline, is kept as drawn (${said(captured)})`);
+  ok(stays(clean), `launder/capture untouched: so is any icon it recorded, since it can't tell which were redrawn (${said(clean)})`);
+  ok(stays(noRecord), `launder/no record: one with no record, whose hand-added outline an update then recorded (${said(noRecord)})`);
+  ok(stays(linked), `launder/link: one whose prototype link an update recorded over a record too old to hold it (${said(linked)})`);
+  ok(stays(accepted), `launder/accepted: one whose hand edit was accepted as the baseline (${said(accepted)})`);
+
+  // An edit an update keeps stays in the record as one, so taking it back leaves the icon removable.
+  const undone = take();
+  undone.opacity = 0.5; behind(undone);
+  brandNow([]);
+  await updateIcons('keep');
+  brandNow([undone]);
+  const e1 = reasonFor(undone, await check());
+  undone.opacity = 1;
+  const e2 = reasonFor(undone, await check());
+  ok(e1 === 'edited by hand' && e2 === 'offered', `launder/kept edit: an edit an update kept still reads as one, and once undone the icon is offered (${e1}; ${e2})`);
+
+  // Someone else redraws it while the delete is counting its instances, after its record was read.
+  const chk = await check();
+  undone.getInstancesAsync = async () => { redraw(undone); return []; };
+  const z = await update(chk, [], [undone.id]);
+  ok(holds(undone) && z.lines.includes(`Kept ${undone.name}: it changed since the check.`), `apply/edited while counting: an icon redrawn while its instances are counted is kept (${z.lines[0]})`);
+
+  // A person presses Stop while the first of two sets is written: the run halts between them, and no icon is tried.
+  const spared = take();
+  brandNow([spared]);
+  const indSet = w.pages.flatMap((p) => below(p)).find((n) => n.type === 'COMPONENT_SET' && n.name === IND) as any;
+  for (const m of [...indSet.children, take()]) behind(m);
+  const chs = await check([IND, 'icon']);
+  const post = w.shim.ui.postMessage;
+  let stopped = false;
+  w.shim.ui.postMessage = (m: any) => { post(m); if (!stopped && m?.type === 'run-progress' && m.phase === 'work') { stopped = true; w.shim.ui.onmessage({ type: 'update-stop' }); } };
+  const h = await update(chs, [IND, 'icon'], [spared.id]);
+  w.shim.ui.postMessage = post;
+  ok(stopped && reasonFor(spared, chs) === 'offered' && holds(spared) && h.lines.includes('No icons were removed, because the update stopped first.'), `apply/stop pressed: a run a person stops between two sets removes no icon (${h.headline})`);
 }
 
 /* ── the panel alone can ask ───────────────────────────────────────────────────────────────────────────────── */

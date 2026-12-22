@@ -120,9 +120,11 @@ The update saves a version and writes the sets first, so components point at the
 
 - has an instance anywhere in this file, or whose instances couldn't be counted;
 - is named by a component property, as its default or a preferred value, or might be, in a component whose properties couldn't be read. Prism3's own swap menus list every icon, so being listed there doesn't count, and a removed icon is taken off those lists;
-- was edited by hand, in its drawing or its description, had the opacity of one of its colors change, or was built too early for its record to show an edit;
+- was edited by hand, in its drawing or its description, had the opacity of one of its colors change, or has a record that can't show whether it was edited: built by an early version, recorded later by **Capture baseline**, or edited and then accepted as baseline;
 - is published, because files that use the library may hold instances this file can't see;
 - has no record of how Prism3 built it, or is a copy of another icon. <!-- src: apps/plugin/src/icon-retire.ts@"export const RETIRE_COPY".."skipped:"#63e16b44 -->
+
+Prism3 can't tell if a glyph was only moved or rotated, and the row says so. <!-- src: apps/studio/src/state/update-file.ts@"retireLimit: 'Prism3 can" --> It also can't see a glyph or an icon resized, a blend mode, a stroke's dashes or caps, a locked layer, a variable mode set on the icon, or a component property, an export setting or a documentation link added to it. An icon with only changes like these is listed and removed, so look through the list before you check the row.
 
 The result names each icon removed, and each one kept with why. An icon Prism3 didn't build is never listed or removed, whatever its name. To bring a removed icon back, restore the version saved before the update. That also undoes everything else the update did, and any change made since.
 

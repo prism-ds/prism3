@@ -127,6 +127,15 @@ export const BASELINE_KEY = 'memberAsBuilt';
  *  member's other differences from its record as the update's own writes, not as hand edits, so a run that
  *  stopped part-way finishes when it is run again instead of keeping its own changes. */
 export const UPDATING_KEY = 'memberUpdating';
+/** AN ICON WHOSE RECORD PROVES NOTHING (#4100): Prism3 recorded it as it stood, so the record can hold a person's edit as
+ *  built. Written before that record is: by `capture-baseline`, and by an update of the icons (`holdUnproven`). A key of
+ *  its own, never in the record, because the executor writes a new record on each member it updates. Only the icon delete
+ *  reads it, and nothing takes it off. */
+export const UNPROVEN_KEY = 'memberUnproven';
+export const markUnproven = (node: unknown): void => {
+  const n = node as DataNode;
+  if (!n.getSharedPluginData?.(NS, UNPROVEN_KEY)) n.setSharedPluginData?.(NS, UNPROVEN_KEY, '1');
+};
 /** 3 (#2379 review): an instance's main and a node's text or effect style are hashed by NAME, never by key. A file
  *  Figma duplicates gives its components and styles new keys, so a v2 record read every instance and styled text in a
  *  copy as a hand edit. A record in another `v` is not read at all (`readBaseline`): the member has no record. */
@@ -365,6 +374,16 @@ export const snapshotMember = async (root: unknown): Promise<SnapNode> => {
     return out;
   };
   return walk(root, undefined, undefined, true);
+};
+
+/** Everything a node and its layers read now, in one turn with nothing awaited (#4100): the icon delete compares two of
+ *  these, so an edit made while it was reading is seen. It holds fields the record does not (`rotation`, `blendMode`). */
+export const faceOf = (node: unknown): string => {
+  const n = node as LiveNode;
+  const at = (k: string): unknown => { try { return plain(n[k]); } catch { return undefined; } };
+  let kids: readonly unknown[] = [];
+  try { if (n.type !== 'INSTANCE' && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
+  return JSON.stringify([[...SNAP_KEYS, 'name', 'type', 'description', 'reactions', 'rotation', 'blendMode'].map(at), kids.map(faceOf)]);
 };
 
 // ---- the hash -------------------------------------------------------------------------------------------

@@ -15,6 +15,9 @@
  *   a record too old       it holds no hash of the artwork (before #3027) or of the prototype links, and the icon has
  *                          some: a redraw could not be told. An update may stay silent there; a delete may not. Nor
  *                          may it once an update has upgraded that record (`Baseline.unproven`).
+ *   a record of itself     Capture baseline, or an update of an icon this list would keep, recorded the icon as it stood
+ *                          (`UNPROVEN_KEY`), so a person's edit may be in the record as built. An edit accepted as the
+ *                          baseline is one.
  *   edited by hand         its drawing differs from its record, or its description from the one Prism3 wrote.
  *   a changed opacity      a bound paint's opacity, which an update reads as the theme's: a person may have set it.
  *   an unrecorded note     a description with no record (before #4408) that is no text Prism3 writes today.
@@ -24,6 +27,10 @@
  *                          icon swaps list every icon in the file (#4164), so those lists alone are no use: the removed
  *                          icon's key is taken out of them instead (`unlist`). A property nobody can read counts as one.
  *   not counted            a count that failed is not a count of zero.
+ *   edited meanwhile       it reads differently after the count than before the first read (`faceOf`).
+ *
+ * WHAT IT CAN'T SEE (owner decision Q5 A, 2026-12-22; #5709): an edit the record has no field for, such as a glyph moved
+ * or rotated, a blend mode, or a stroke's dashes or caps. The row and the guide say so.
  *
  * ── TWO READS, AND THE SECOND DECIDES ────────────────────────────────────────────────────────────────────
  *
@@ -40,7 +47,7 @@ import { brandIconNames, componentDefs, componentDescription, figmaAnatomyMember
 import { byWhy } from '../../studio/src/state/update-scope';
 import { failureDetail } from './apply-summary';
 import { SWAP_TARGET } from './build-deps';
-import { STAMP_SHAPE, UPDATING_KEY, baselineDiff, baselineOf, readBaseline, snapshotMember, upgradeRecord } from './member-baseline';
+import { STAMP_SHAPE, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, faceOf, markUnproven, readBaseline, snapshotMember, upgradeRecord } from './member-baseline';
 import { NS } from './persist-figma';
 import { ownDescription } from './update-plan';
 import { readUpdatesOff } from './updates-off';
@@ -95,7 +102,7 @@ const some = (where: readonly string[]): string => `${where.slice(0, 2).join(', 
 export const RETIRE_COPY = {
   copy: 'a copy of another icon',
   record: 'Prism3 has no record of how it was built',
-  early: 'its record is too old to show whether it was edited',
+  early: 'its record can’t show whether it was edited',
   edited: 'edited by hand',
   opacity: 'a color’s opacity changed since Prism3 drew it',
   note: 'Prism3 has no record of writing its description',
@@ -123,8 +130,8 @@ const writtenByPrism3 = (name: string): string[] => {
   return [standaloneComponentDescription(def, PREFIX + (RENAMED.get(v) ?? v)), componentDescription(def)];
 };
 
-/** Why an icon stays whatever uses it, or `null`. Everything but the instance count. */
-const keepReason = async (c: Live): Promise<string | null> => {
+/** Why the icon's as-built record keeps it, or `null`. */
+const recordReason = async (c: Live): Promise<string | null> => {
   const rec = readBaseline(c);
   if (!rec?.id) return RETIRE_COPY.record;
   if (rec.id !== c.id) return RETIRE_COPY.copy;
@@ -132,12 +139,29 @@ const keepReason = async (c: Live): Promise<string | null> => {
   const now = baselineOf(snap);
   // The STORED record, before the upgrade below: a path it holds no artwork for is one `baselineDiff` stays silent on. `unproven` is what an
   // earlier update's upgrade took on trust, so the icon stays kept on every later check.
-  if (rec.unproven?.length || Object.keys(now.art ?? {}).some((p) => rec.art?.[p] === undefined) || (snap.reactions?.length && rec.reactions === undefined)) return RETIRE_COPY.early;
+  if (c.getSharedPluginData?.(NS, UNPROVEN_KEY) || rec.unproven?.length || Object.keys(now.art ?? {}).some((p) => rec.art?.[p] === undefined) || (snap.reactions?.length && rec.reactions === undefined)) return RETIRE_COPY.early;
   const d = baselineDiff(upgradeRecord(rec, snap).record, now);
   // A marker says an update stopped inside it, so its differences are not all the designer's: kept either way.
   if (d.changed.length + d.added.length + d.removed.length || c.getSharedPluginData?.(NS, UPDATING_KEY)) return RETIRE_COPY.edited;
   // The whole hash, which holds the bound paints' opacity `baselineDiff` leaves out as the theme's.
   if (Object.keys(now.nodes).some((p) => now.nodes[p] !== rec.nodes[p])) return RETIRE_COPY.opacity;
+  return null;
+};
+/** AN UPDATE NEVER MAKES AN ICON LOOK UNEDITED: called before an update writes the icons, each of which then gets a new
+ *  record of itself as it stands, a person's leftover edit included. One whose record can't clear it now is marked, and
+ *  stays kept. An edit the update keeps needs no mark (`rewrites` false), because its record keeps the old hash. */
+export const holdUnproven = async (icons: readonly unknown[], rewrites: boolean): Promise<void> => {
+  for (const c of icons as readonly Live[]) {
+    if (!stamped(c)) continue;
+    const why = await recordReason(c);
+    if (why && (rewrites || (why !== RETIRE_COPY.edited && why !== RETIRE_COPY.opacity) || c.getSharedPluginData?.(NS, UPDATING_KEY))) markUnproven(c);
+  }
+};
+
+/** Why an icon stays whatever uses it, or `null`. Everything but the instance count. */
+const keepReason = async (c: Live): Promise<string | null> => {
+  const why = await recordReason(c);
+  if (why) return why;
   // The description under the deprecation marks, against the one Prism3 recorded.
   const text = ownDescription(String(c.description ?? ''));
   if (!descriptionIsOurs({ description: text, getSharedPluginData: (a, b) => c.getSharedPluginData?.(a, b) ?? '' })) return RETIRE_COPY.edited;
@@ -242,12 +266,13 @@ export const retireIcons = async (root: Root, ids: readonly string[], names: Rea
     const [c, name] = live.get(id) ?? [undefined, 'An icon'];
     try {
       if (!c || (!gone(c) && !isRetired(c, c.name, names))) { out.kept.push({ name, why: RETIRE_COPY.changed }); continue; }
+      const was = faceOf(c);
       let why = await keepReason(c);
       if (!why) {
         await breathe?.();
         const uses = await instancesOf(c);
         // Nothing is awaited from here to `remove()`.
-        why = !uses ? RETIRE_COPY.uncounted : uses.length ? RETIRE_COPY.used(uses.length, placesOf(uses)) : namedBy(c, holdersIn(root), false);
+        why = !uses ? RETIRE_COPY.uncounted : uses.length ? RETIRE_COPY.used(uses.length, placesOf(uses)) : namedBy(c, holdersIn(root), false) ?? (faceOf(c) === was ? null : RETIRE_COPY.changed);
       }
       if (gone(c)) out.gone.push(name);
       else if (why) out.kept.push({ name, why });
