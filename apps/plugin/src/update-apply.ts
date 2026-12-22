@@ -592,7 +592,7 @@ const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
   aspectRatio: ['aspect ratio', (to) => String(Math.round(Number(said(to)) * 100) / 100)], aspectLock: ['aspect ratio'],
   glyphPx: ['icon size'], glyphInset: ['icon size', (to) => to.replace(/ of the parent's box.*$/, ' of its frame')], glyphSvg: ['icon drawing', () => "Prism3's"], glyph: ['icon drawing'],
   firstLine: ['icon alignment', () => 'centered on the first line'],
-  clipsContent: ['clip content'], overflowDirection: ['scrolling'], strokeInLayout: ['border', () => 'inside, included in layout'], clearStroke: ['border', () => 'transparent'],
+  clipsContent: ['clip content'], overflowDirection: ['scrolling'], strokeInLayout: ['border', () => 'inside, included in layout'],
   zeroOpacity: ['opacity'], visible: ['visibility', (to) => (to.endsWith('true') ? 'shown' : 'hidden')],
   characters: ['text', (to) => to], textStyle: ['text style'], effectStyle: ['effect style'], textAutoResize: ['text resizing'],
   literalFont: ['font', (to) => { const f = parsed(to) as { family?: string; style?: string; size?: number }; return `${f.family} ${f.style} ${f.size}`; }],
