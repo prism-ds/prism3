@@ -1463,6 +1463,11 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
     ['row', 'textStyle', 'label/md/emphasis', 'VERTICAL', 'row: text style → label/md/emphasis'],
     ['.', 'paddingPx', '{"paddingTop":9,"paddingRight":17,"paddingBottom":9,"paddingLeft":13}', 'HORIZONTAL', 'padding → 9, 17, 9, 13'],
     ['.', 'literalPaints', '{"fills":["#ffffff"],"strokes":"#000000"}', 'HORIZONTAL', 'fill → #ffffff | border → #000000'],
+    ['.', 'aspectRatio', 'targetAspectRatio ≈ 0.6666666666666666', 'HORIZONTAL', 'aspect ratio → 0.67'],
+    ['.', 'aspectRatio', 'targetAspectRatio ≈ 1.7777777777777777', 'HORIZONTAL', 'aspect ratio → 1.78'],
+    ['.', 'aspectRatio', 'targetAspectRatio ≈ 1', 'HORIZONTAL', 'aspect ratio → 1'],
+    ['.', 'stamp', 're-applied — no field-level difference visible', 'HORIZONTAL', 'Prism3 version → current'],
+    ['row', 'pin', 'ABSOLUTE, constraints MAX, 8px from that edge', 'VERTICAL', 'row: position → absolute, 8px from the end'],
     ['row', 'aFieldWithNoWord', 'X', 'VERTICAL', 'row'],
   ];
   const off = TYPED.map(([part, field, to, dir, want]) => [want, heldWords(part, field, to, planOf(dir))]).filter(([want, got]) => want !== got);
@@ -1480,10 +1485,11 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
     for (const c of (n.children ?? []) as Record<string, unknown>[]) visit(c);
   };
   for (const d of componentDefs) for (const p of figmaAnatomySet(d, { swapTarget: SWAP_TARGET })) visit(p.root as unknown as Record<string, unknown>);
-  const own: [string, string][] = [['children', 'present'], ['layoutPositioning', 'AUTO'], ['nestVariant', 'link/size=medium'], ['fill', 'none'], ['fills', 'color/a, which resolves to #fff at 100%'], ['strokes', 'color/a'],
+  const own: [string, string][] = [['children', 'present'], ['layoutPositioning', 'AUTO'], ['layoutWrap', 'NO_WRAP'],   // no plan carries these three values
+    ['textAutoResize', 'NONE'], ['textAutoResize', 'WIDTH_AND_HEIGHT'], ['nestVariant', 'link/size=medium'], ['fill', 'none'], ['fills', 'color/a, which resolves to #fff at 100%'], ['strokes', 'color/a'],
     ['glyph', 'inside its 20×20 frame'], ['stamp', 're-applied'], ['moves into', '.'], ['prototype reactions', 'While hovering → state=hover'], ['pin', 'ABSOLUTE, constraints MAX, 8px from that edge']];
   const all = [...own, ...[...seen].flatMap(([k, vs]) => [...vs].filter(Boolean).map((v) => [k, v] as [string, string]))];   // an empty binding list differs from nothing
-  const HOST = /\b(layoutMode|\w+Axis\w*|layoutGrow|layoutAlign|minWidth|maxWidth|minHeight|clipsContent|targetAspectRatio|instanceSizing|glyphPx|padding[A-Z]\w*|[a-z]+Children|AUTO|FIXED|STRETCH|ABSOLUTE|SPACE_BETWEEN|HORIZONTAL|VERTICAL|SCALE|undefined)\b|object Object|[{}[\]"]/;
+  const HOST = /\b(layoutMode|\w+Axis\w*|layoutGrow|layoutAlign|minWidth|maxWidth|minHeight|clipsContent|targetAspectRatio|instanceSizing|glyphPx|padding[A-Z]\w*|[a-z]+Children|AUTO|FIXED|MIN|MAX|CENTER|BASELINE|WRAP|NO_WRAP|HEIGHT|WIDTH_AND_HEIGHT|NONE|STRETCH|ABSOLUTE|SPACE_BETWEEN|HORIZONTAL|VERTICAL|SCALE|undefined)\b|object Object|[{}[\]"]/;
   const bad = all.map(([field, to]) => [field, heldWords('.', field, to, planOf('HORIZONTAL'))] as const)
     .filter(([field, w]) => !w || w === 'the member' || !w.includes(' → ') || / → $/.test(w) || (/[A-Z]/.test(field) && w.includes(field)) || (field !== 'characters' && HOST.test(w)));
   ok(seen.size >= 50 && seen.has('counterAxisSizingMode') && !bad.length,
@@ -1503,6 +1509,40 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
   const line = applyVerdict(res).lines.find((l) => l.startsWith('field-message: hand edits kept on')) ?? '';
   ok(pre.sets[0].handEdits.some((h) => h.member === EDITED && h.conflict) && line === "field-message: hand edits kept on 1 variant keep out 1 of Prism3's values (height → hug contents). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.",
     `kept report/sizing kept: the line says "height → hug contents", never the host's key (${line || JSON.stringify(pre.sets[0].handEdits)})`);
+}
+{
+  // #5685 review: ONE SETTING PER SIDE, as Figma's panel shows it. Text field's control is set by hand to hug its width
+  // (the stretch removed, the width hugging), then the plan moves that layer's alignment. Figma stores the side in two
+  // fields; the line says it fills, once, and never also "fixed". The old plan is today's with that one alignment at start.
+  // Mutation: the sizing change said as itself (`shown` returning `c`) → `kept report/one word a side` and `/fill sampled apart`.
+  const next = plansOf('text-field');
+  const old = next.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; planChild(q.root, 'control').counterAxisAlignItems = 'MIN'; return q; });
+  const w = await world('text-field', old);
+  const c0 = planChild(next[0].root, 'control');
+  ok(next[0].root.layoutMode === 'VERTICAL' && c0.layoutMode === 'HORIZONTAL' && c0.layoutAlign === 'STRETCH' && c0.primaryAxisSizingMode === 'FIXED' && c0.counterAxisAlignItems === 'CENTER',
+    'premise: text field\'s control is a row that fills the width of its column, its width stored as fixed too');
+  const control = childNamed(membersOf(w.set())[0], 'control') as Record<string, unknown>;
+  control.layoutAlign = 'INHERIT';
+  control.primaryAxisSizingMode = 'AUTO';
+  const { pre, res } = await confirm(w, [{ def: 'text-field', plans: next }]);
+  const line = applyVerdict(res).lines.find((l) => l.startsWith('text-field: hand edits kept on')) ?? '';
+  ok(line === "text-field: hand edits kept on 1 variant keep out 2 of Prism3's values (control: width → fill container and control: vertical alignment → center). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.",
+    `kept report/one word a side: a side that fills its container is said once, and the count is 2 (${line || JSON.stringify(pre.sets[0].handEdits)})`);
+  ok(control.layoutAlign === 'INHERIT' && control.primaryAxisSizingMode === 'AUTO', `kept report/one word a side kept: the hand edit is still in the file (${String(control.layoutAlign)}, ${String(control.primaryAxisSizingMode)})`);
+
+  // The dry run samples three members a change, so a held member can be sampled for the sizing mode and not for the fill.
+  // It is still reported, as the fill. The other side's sizing mode, and a sizing mode with no fill held, read as they are.
+  type Ch = [field: string, to: string, sample: string];
+  const said = (...cs: Ch[]): string => (heldOf(
+    { moves: [], handEdits: [{ member: 'm', path: 'control', conflict: true }], changes: cs.map(([field, to, s]) => ({ part: 'control', field, from: '', to, members: 1, sample: [s] })) } as unknown as Parameters<typeof heldOf>[0],
+    new Map([['m', {}]]), 'keep', new Map([['m', next[0]]]))?.changes ?? []).join(' | ');
+  const stretch = (s: string): Ch => ['layoutAlign', 'layoutAlign STRETCH', s];
+  const apart = said(['primaryAxisSizingMode', 'FIXED', 'm'], stretch('other'));
+  ok(apart === 'control: width → fill container', `kept report/fill sampled apart: a held change is never dropped, only said as the fill (${apart})`);
+  const cross = said(['counterAxisSizingMode', 'FIXED', 'm'], stretch('m'));
+  const alone = said(['primaryAxisSizingMode', 'FIXED', 'm']);
+  ok(cross === 'control: height → fixed | control: width → fill container' && alone === 'control: width → fixed',
+    `kept report/other side stays: the height beside a filled width, and a width no fill is held for, keep their sizing words (${cross}; ${alone})`);
 }
 {
   // A BINDING THE HOST DROPPED, NO HAND EDIT. Every member as built, so nothing is kept; the host accepts the dot's

@@ -6,6 +6,8 @@
 
 **The check reads the plans, not the word list.** `kept report/plain fields` walks every definition's plans for each field the readback compares and every value given to it, so a new field with no word fails by name.
 
+**One setting a side.** Figma stores a side in two fields, so a layer could read both `width → fill container` and `width → fixed`. Where a layer's held changes fill a side, its sizing mode is now said as that fill, once, so the count matches Figma's panel. The hand edit is still kept and reported (`kept report/one word a side`).
+
 **Two places still show a key.** A set whose kept edits were recorded by an earlier version keeps the old text in its record until those edits are resolved. The check's own difference lines (`Prism3 expects AUTO, the file has FIXED`) are a separate line with their own draft wording, and are not changed here.
 
 **Wording is DRAFT** for the owner. No engine change note: only the plugin's text changes.

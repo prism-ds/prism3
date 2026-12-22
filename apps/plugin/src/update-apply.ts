@@ -537,7 +537,11 @@ export const heldOf = (p: SetPreview, members: ReadonlyMap<string, unknown>, cho
     const node = nodeAt(plans.get(at)?.root, path);
     const own = node?.paints ? JSON.stringify(node.paints) : null;
     const mine = onPart.filter((c) => c.sample.includes(h.member) || (c.field === 'paints' && own !== null && c.to === own));
-    for (const c of mine.length ? mine : onPart) for (const w of changeWords(c, plans.get(at)?.root)) changes.add(w);
+    // A side that fills its container has no sizing mode in Figma's panel, so where the node's changes fill a side, its
+    // sizing mode is said as that fill, once, and the count is the panel's. Never dropped: the fill may be sampled elsewhere.
+    const root = plans.get(at)?.root;
+    const shown = (c: (typeof onPart)[number]) => (SIZING_MODES.includes(c.field) ? onPart.find((f) => FILLS.some((k) => k === f.field && node?.[k] !== undefined) && sideWord(f, root) === sideWord(c, root)) : undefined) ?? c;
+    for (const c of mine.length ? mine : onPart) for (const w of changeWords(shown(c), root)) changes.add(w);
     if (!onPart.length) changes.add(path === '.' ? 'the member' : path);
   }
   return names.size ? { members: [...names], changes: [...changes] } : null;
@@ -569,16 +573,17 @@ const ABSOLUTE: PlainWord = ['position', () => 'absolute'];
 /** #5685: THE PLAIN WORD FOR EVERY OTHER FIELD A CHANGE CAN NAME (the readback's `FIELDS`, and the dry run's own), each
  *  with its value in words. `kept report/plain fields` holds the list to every field the plans carry. DRAFT wording. */
 const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
-  type: ['layer type', (to) => said(to).toLowerCase().replace(/_/g, ' ')], children: ['layer'], stamp: ['Prism3 version'],
+  type: ['layer type', (to) => said(to).toLowerCase().replace(/_/g, ' ')], children: ['layer'], stamp: ['Prism3 version', () => 'current'],
   layoutMode: ['direction'], layoutWrap: ['wrap'],
   primaryAxisSizingMode: [(n) => sideOf(n, true)], counterAxisSizingMode: [(n) => sideOf(n, false)],
   primaryAxisAlignItems: [(n) => alignOf(n, true)], counterAxisAlignItems: [(n) => alignOf(n, false)],
   layoutGrow: [(_, p) => sideOf(p, true), () => 'fill container'], layoutAlign: [(_, p) => sideOf(p, false), () => 'fill container'],
   instanceSizing: ['size', () => 'fixed'], layoutPositioning: ['position', () => 'in auto layout'],
-  pin: ABSOLUTE, absoluteInset: ABSOLUTE, absoluteCenter: ABSOLUTE, absoluteScale: ABSOLUTE, cornerInset: ABSOLUTE, footPin: ABSOLUTE, atNextStart: ABSOLUTE,
+  pin: ['position', (to) => to.replace(/^ABSOLUTE, constraints (MIN|MAX), (.*) from that edge$/, (_, e, px) => `absolute, ${px} from the ${HOST_WORD[e]}`)],
+  absoluteInset: ABSOLUTE, absoluteCenter: ABSOLUTE, absoluteScale: ABSOLUTE, cornerInset: ABSOLUTE, footPin: ABSOLUTE, atNextStart: ABSOLUTE,
   minWidth: ['min width'], maxWidth: ['max width'], placementWidth: ['width'], placementHeight: ['height'],
   minLines: ['min height', (to) => to.replace('minHeight = ', '')], paddingPx: ['padding', (to) => list(parsed(to))],
-  aspectRatio: ['aspect ratio', (to) => said(to).replace(/(\.\d\d)\d+$/, '$1')], aspectLock: ['aspect ratio'],
+  aspectRatio: ['aspect ratio', (to) => String(Math.round(Number(said(to)) * 100) / 100)], aspectLock: ['aspect ratio'],
   glyphPx: ['icon size'], glyphInset: ['icon size', (to) => to.replace(/ of the parent's box.*$/, ' of its frame')], glyphSvg: ['icon drawing', () => "Prism3's"], glyph: ['icon drawing'],
   firstLine: ['icon alignment', () => 'centered on the first line'],
   clipsContent: ['clip content'], overflowDirection: ['scrolling'], strokeInLayout: ['border', () => 'inside, included in layout'], clearStroke: ['border', () => 'transparent'],
@@ -597,6 +602,10 @@ const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
   [MOVES]: [MOVES, (to) => (to === '.' ? 'the member' : to)],
 };
 
+const SIZING_MODES: readonly string[] = ['primaryAxisSizingMode', 'counterAxisSizingMode'];
+const FILLS = ['layoutGrow', 'layoutAlign'] as const;
+/** The side a sizing change is on, as `changeWords` says it. */
+const sideWord = (c: SetPreview['changes'][number], root?: AnatomyPlan['root']): string => changeWords(c, root)[0].split(' → ')[0];
 /** #3421 (DRAFT wording, Q3421.2): one dry-run change, in the designer's words: `border → <variable>` on the member,
  *  `<part>: fill → <variable>` on a part. A paint change names each paint the plan binds; any other change its field in
  *  its plain word (#5685), and a field with no word yet the layer alone, never its key (owner Q826 A). */
