@@ -318,7 +318,7 @@ export interface HostSession {
 }
 
 /** Documentation's settings as the panel holds them (#2909). */
-export type DocSettingsView = { readonly panels: boolean; readonly cover: boolean; readonly styleGuide: Readonly<Record<string, unknown>> | null; readonly error: string | null };
+export type DocSettingsView = { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: Readonly<Record<string, unknown>> | null; readonly error: string | null };
 
 /** The session before the host has said anything — and, on web, forever. */
 export const initialHostSession = (): HostSession => ({
@@ -556,11 +556,11 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // the ledger's a full one. Before, the read after open always landed first; now it yields, so a request can win.
       if (m.atOpen && s.fileSets && !s.fileSets.atOpen) return s;
       if (m.partial && s.fileSets && !s.fileSets.partial) return s;
-      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, due: m.due, ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.retired ? { retired: m.retired } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
+      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, due: m.due, ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.retired ? { retired: m.retired } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.cover ? { cover: m.cover } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
         addQueue: m.error ? s.addQueue : m.queued };
     case 'file-due':
       // An answer older than the one held was overtaken by a newer request: the newer answer is the brand on screen.
-      return s.liveDue && m.seq < s.liveDue.seq ? s : { ...s, liveDue: { seq: m.seq, present: m.present, theme: m.theme, themeDetail: m.themeDetail, error: m.error, due: m.due, ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}) }, addQueue: m.error ? s.addQueue : m.queued };
+      return s.liveDue && m.seq < s.liveDue.seq ? s : { ...s, liveDue: { seq: m.seq, present: m.present, theme: m.theme, themeDetail: m.themeDetail, error: m.error, due: m.due, ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.cover ? { cover: m.cover } : {}) }, addQueue: m.error ? s.addQueue : m.queued };
     case 'add-queue':
       // #3129: the queue after the panel's write, the teammates' writes since included.
       return { ...s, addQueue: m.queued };
