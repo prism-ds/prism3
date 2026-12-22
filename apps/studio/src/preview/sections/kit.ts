@@ -35,6 +35,7 @@
  * NO DOM AT IMPORT, NO STORE. The context is handed the resolved roles; nothing here reads the session.
  */
 import { contrast, hexToRgb } from '@prism3/engine';
+import { escapeTip } from '../../shell/dom';
 import { fmtRatio } from '../../ui/step-picker';
 import { copyButton } from './copy';
 
@@ -303,7 +304,12 @@ export const sgContext = (o: {
     p.textContent = '';
     path.split('.').forEach((seg, i, all) => { p.append(i < all.length - 1 ? `${seg}.` : seg); if (i < all.length - 1) p.append(el('wbr')); });
     // `title` is the visible label on every pill (#1147). Without the identity line, `data-sgtip` reveals what the role RESOLVES to.
-    if (o.identity) p.title = path; else p.setAttribute('data-sgtip', tipOf(m, k));
+    if (o.identity) p.title = path;
+    else {
+      const tip = (on: boolean): void => { if (on) p.setAttribute('data-sgtip', tipOf(m, k)); else p.removeAttribute('data-sgtip'); };
+      tip(true);
+      escapeTip(p, () => p.matches(':hover'), tip);   // #4872
+    }
     // a shared token pill flagged by the style guide's own contrast verdict
     if (fails(m, k)) { p.className = `${p.className} sg-failpill`.trim(); p.append(el('b', 'sg-fx', '!')); }
     // The inverse badge goes on LAST, so `.sg-failpill`'s marker and the bubble both stay on the pill (#1147).

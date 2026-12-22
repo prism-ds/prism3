@@ -111,11 +111,6 @@
           "$value": "{rsds.core.palette.neutral.025}",
           "$description": "Text on a solid brand fill — 4.5:1"
         },
-        "on-success": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.black}",
-          "$description": "Text on a solid success fill — 4.5:1"
-        },
         "link": {
           "default": {
             "$type": "color",
@@ -226,11 +221,6 @@
           "$type": "color",
           "$value": "{rsds.core.palette.neutral.025}",
           "$description": "Icon on a solid brand fill — 4.5:1"
-        },
-        "on-success": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.black}",
-          "$description": "Icon on a solid success fill — 4.5:1"
         },
         "link": {
           "default": {

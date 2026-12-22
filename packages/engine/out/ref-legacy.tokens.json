@@ -5486,9 +5486,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.black}",
-                  "aliasOf": "refds.core.palette.black",
-                  "contrast": 4.66,
+                  "$value": "{refds.core.palette.white}",
+                  "aliasOf": "refds.core.palette.white",
+                  "contrast": 4.5,
                   "against": "foreground.warning",
                   "min": 4.5
                 },
@@ -7052,9 +7052,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.black}",
-                  "aliasOf": "refds.core.palette.black",
-                  "contrast": 4.66,
+                  "$value": "{refds.core.palette.white}",
+                  "aliasOf": "refds.core.palette.white",
+                  "contrast": 4.5,
                   "against": "foreground.warning",
                   "min": 4.5
                 },
