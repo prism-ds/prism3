@@ -7263,7 +7263,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Whether a choice must be made. Drives the FieldLabel's required marker and aria-required on the group. An optional single group needs a \"None\" option, because a radio cannot be deselected."
+          "description": "Whether a choice must be made. Drives the FieldLabel's required marker and, at single, aria-required on the group. An optional single group needs a \"None\" option, because a radio cannot be deselected."
         },
         {
           "name": "size",
@@ -7341,6 +7341,7 @@
           "1.3.1 Info and Relationships (the group role and the shared label)",
           "1.4.10 Reflow (the columns drop on a small screen and at 200% text)",
           "2.4.13 Focus Appearance (as intent, on each tile)",
+          "2.5.8 Target Size (Minimum) (each tile is its own target)",
           "3.3.1 Error Identification / 3.3.3 Error Suggestion (one message for the group, saying how to fix it)",
           "3.3.2 Labels or Instructions (the question, announced once)",
           "4.1.2 Name, Role, Value (the group's name; each tile carries its own checked)"

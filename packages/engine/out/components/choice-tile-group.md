@@ -70,6 +70,7 @@ Use for 2 to 6 options that need comparing, or where a large target helps, such 
 - 1.3.1 Info and Relationships (the group role and the shared label)
 - 1.4.10 Reflow (the columns drop on a small screen and at 200% text)
 - 2.4.13 Focus Appearance (as intent, on each tile)
+- 2.5.8 Target Size (Minimum) (each tile is its own target)
 - 3.3.1 Error Identification / 3.3.3 Error Suggestion (one message for the group, saying how to fix it)
 - 3.3.2 Labels or Instructions (the question, announced once)
 - 4.1.2 Name, Role, Value (the group's name; each tile carries its own checked)
@@ -124,7 +125,7 @@ Write to the length given; past it, the last column says what the component does
 | `defaultValue` | string \| string[] | — | no | Uncontrolled initial selection, in the same shape as value. Start empty to ask for a deliberate choice, and never pre-select a consent option. |
 | `onChange` | (value: string \| string[], event) => void | — | no | Fires with the new value, one string at single and an array at multiple. A tile never owns its own. Keep it cheap at single, where selection follows focus. |
 | `name` | string | — | no | The shared control name. Required at single, where it makes the options exclusive. Optional at multiple, where it submits the set as one field. |
-| `required` | boolean | `false` | no | Whether a choice must be made. Drives the FieldLabel's required marker and aria-required on the group. An optional single group needs a "None" option, because a radio cannot be deselected. |
+| `required` | boolean | `false` | no | Whether a choice must be made. Drives the FieldLabel's required marker and, at single, aria-required on the group. An optional single group needs a "None" option, because a radio cannot be deselected. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the label and every tile together. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The group's validation status. error draws the danger border on every tile, shows validationMessage under them, and sets aria-invalid on the group. Set it here, never on one tile. |
 | `validationMessage` | string \| node | — | no | The error text under the tiles at error, added to the group's aria-describedby. Say how to fix it: "Choose a delivery option", never "Invalid". |
