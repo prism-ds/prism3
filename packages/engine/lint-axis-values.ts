@@ -628,7 +628,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'size',
     values: ['medium', 'small', 'large'],
-    defs: ['_accordion-indicator', 'accordion', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'tag', 'tag-group', 'tab-item', 'tabs', 'segmented-control-segment', 'segmented-control', 'text-field', 'select', 'textarea', 'password-field', 'counter', 'search-field', 'card-number-field', 'pagination-item', 'pagination', '_slider-thumb', 'slider', 'wallet-button', 'sign-in-button'],
+    defs: ['_accordion-indicator', 'accordion', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'flush-icon-button', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'tag', 'tag-group', 'tab-item', 'tabs', 'segmented-control-segment', 'segmented-control', 'text-field', 'select', 'textarea', 'password-field', 'counter', 'search-field', 'card-number-field', 'pagination-item', 'pagination', '_slider-thumb', 'slider', 'wallet-button', 'sign-in-button'],
     relation: 'canonical',
     reason:
       'The three-rung ladder, led by `medium` (#2752, owner decision Q1 B, 2026-10-16). Canonical on weight of use: '
@@ -755,7 +755,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'shape',
     values: ['flush', 'round'],
-    defs: ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'],
+    defs: ['flush-icon-button'],
     relation: 'disjoint',
     reason:
       'The flush icon button\'s two shapes (#2457, owner decision Q287 A: "one component with two shapes"). NOT pure '
@@ -763,8 +763,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'decorative edge and a hover wash, so the two differ in size, corner AND paint. DISJOINT, and the pair is named '
       + 'here on purpose because it is the near-overlap this register exists to flag: `round` draws the same full-round '
       + 'corner IconButton calls `circular`. The owner\'s decision spells it `round`, and the canonical set has no `flush`, '
-      + 'so the two sets are not one ladder; the owner kept `round` (Q295.5 A). Shared by the three flush icon-button '
-      + 'components BY DESIGN (Q295.2 B, one anatomy through `makeFlushIconButton`), so this one entry records all three. '
+      + 'so the two sets are not one ladder; the owner kept `round` (Q295.5 A). '
       + '`flush` LEADS because it is the code default and the shape built first, so Figma\'s inserted member is flush.',
   },
   {
@@ -862,7 +861,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'surface',
     values: ['default', 'inverse'],
-    defs: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'focus-ring', 'link', 'title'],
+    defs: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'focus-ring', 'link', 'title'],
     relation: 'sole',
     reason:
       'The ground a control sits on (#1134): `default` the page, `inverse` a dark or brand-filled band. THE '
@@ -873,7 +872,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'in #1427, following `button` 1:1 apart from the `shape` axis — each carries `surface` and drives its '
       + 'nested `focus-ring` by the same `follow: [\'surface\']`, and its inverse fill inherits the shared '
       + '`inverse.interactive.<family>.fill` role (white/black at rest since #1384, stepped 2 rungs per state since #1456). '
-      + 'The flush icon-button siblings join in #2668 (Q386): no fill, so the axis changes the glyph ink only, for the Toast\'s close. '
+      + 'The flush icon button joins in #2668 (Q386): no fill, so the axis changes the glyph ink only, for the Toast\'s close. '
       + 'Title joins in #2456 (owner decision Q-TR6 A): text only, so the axis changes the ink, for the Toast\'s message. '
       + '`focus-ring`\'s axis was `color` until #1134 renamed it here; the two are one entry now because they '
       + 'are one distinction. ORDER matters as everywhere here: `default` is the rest coordinate the '

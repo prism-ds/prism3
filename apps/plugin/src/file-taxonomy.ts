@@ -97,10 +97,10 @@ export const TAXONOMY: Taxonomy = {
         // LEADS (#2927, Q551 A): the owner named Button, and the Row for Checkbox, Radio and Switch. The other pages'
         // leads (the plain variant, or the composite over its building block) are DRAFT, held for the owner in the PR.
         { page: 'Buttons', defs: ['button', 'button-destructive', 'button-neutral', 'button-group'], lead: 'button' },
-        // #5391 (owner decision, 2026-12-14): the flush icon button's three families join Icon Button's page, after its own
-        // three, in the order listed (Q295.2 B). They were under Subcomponents (Q283.14 A, #2427); a file built then has
+        // #5391 (owner decision, 2026-12-14): the flush icon button joins Icon Button's page, after its own
+        // three (one component since #5629). They were under Subcomponents (Q283.14 A, #2427); a file built then has
         // them moved here (`FORMER_PAGES`). Flush Icon Button stays its own component (Q283.3 A).
-        { page: 'Icon button', defs: ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'], lead: 'icon-button' },
+        { page: 'Icon button', defs: ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button'], lead: 'icon-button' },
         // #4112: the toggle pair on its own page beside Button's. DRAFT, held for the owner (the proposal leaves the page open).
         { page: 'Toggle button', defs: ['toggle-button', 'toggle-icon-button'], lead: 'toggle-button' },
         // #2343 PR 4: the express-checkout button a wallet provider draws. Its own page, DRAFT, held for the owner (Q-W4).
@@ -268,8 +268,8 @@ export const FORMER_PAGES: readonly { readonly page: string; readonly defs: read
   // Image placeholder's page until it became Image (#4113, OD-I1 A): the set moves to the Image page, and the old one stays.
   { page: 'Image Placeholder', defs: ['image'], by: '#4113' },
   // The flush icon button's own page under Subcomponents (#2457, Q283.14 A) until it joined Icon Button's page (#5391,
-  // owner decision 2026-12-14): its three sets move there, and the old page stays, named as safe to delete.
-  { page: 'Flush Icon Button', defs: ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'], by: '#5391' },
+  // owner decision 2026-12-14): it moves there, and the old page stays, named as safe to delete.
+  { page: 'Flush Icon Button', defs: ['flush-icon-button'], by: '#5391' },
 ];
 
 /**
