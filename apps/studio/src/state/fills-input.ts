@@ -87,11 +87,11 @@ export const surfaceSourceOf = (mode: string): { source: string; family: Surface
   if ((SURFACE_MODES as readonly string[]).includes(mode)) return { source: mode, family: mode as SurfaceMode, editable: true };
   const derived = BUILTIN_MODES.find((d) => d.name === mode)?.family;
   if (derived) return { source: derived === 'dark' ? 'dark' : 'light', family: derived === 'dark' ? 'dark' : 'light', editable: false };
-  // An added brand's high contrast (#4472) is in the theme, not the input: its controls show the surfaces of the brand's
+  // What the engine generates for an added brand (#4472) is in the theme, not the input: its controls show the surfaces of the brand's
   // own mode it measures against, or its family's defaults where the brand has none.
   const custom = brandState.customModes?.find((c) => c.name === mode);
   const generated = custom ? undefined : theme.customModes?.find((c) => c.name === mode);
-  if (generated) return { source: generated.surfaces ?? mode, family: generated.base === 'hc-dark' ? 'dark' : 'light', editable: false };
+  if (generated) return { source: generated.surfaces ?? mode, family: generated.base.endsWith('dark') ? 'dark' : 'light', editable: false };
   if (custom) return { source: mode, family: custom.base === 'dark' ? 'dark' : 'light', editable: true };
   return { source: 'light', family: 'light', editable: false };
 };

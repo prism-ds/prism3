@@ -37,16 +37,17 @@ import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
 import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree, STYLE_RENAMES } from '@prism3/engine/figma';
 import { writeBrandTwins, bindBrandTwins } from './write-brand';
-import { staleModesOf, supersededBrandMode, supersededBrandModes } from './prune-figma';
-import { brandTheme, type BrandInput } from '@prism3/engine';
+import { oldModeNamesOf, staleModesOf, supersededBrandMode, supersededBrandModes } from './prune-figma';
+import { brandTheme, type BrandInput, type Theme } from '@prism3/engine';
 
 export type { ThemeHost };
 
 /** Every plan one apply writes, built once from the brand. Exported so the paste harness slices the SAME
  *  objects the plugin writes, rather than rebuilding them by a second route. #4230: the plans share one token tree
  *  (`withSharedTree`), where each emitter built its own: about nine builds of the same tree, 129 ms of 158. */
-export const themePlans = (input: BrandInput) => withSharedTree(() => {
-  const theme = brandTheme(input);
+export const themePlans = (input: BrandInput) => plansOfTheme(brandTheme(input));
+/** `themePlans` over a resolved theme. */
+export const plansOfTheme = (theme: Theme) => withSharedTree(() => {
   const textPlan = buildTextStylePlan(theme);
   // Hoisted rather than inlined into the calls below because the #1152 stranded-collection pass
   // needs the set of collections the plans NAME, and an axis label (`core/dimension`) is not that
@@ -232,7 +233,8 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // THE OLD BRAND MODES (#5356, owner decision A): a mode on another collection that a brand in `brand` replaced (the
       // old `brand-b` on `color` and `core`). Kept, never removed here (docs/47 §2.12); the run log names them and offers
       // Clean up, which removes them on the designer's confirm. Only the engine's own modes (the stamp), as Clean up offers. None for a file with one brand.
-      const ob = brandPlan.length ? supersededBrandModes(cols.map((c) => { const named = c.modes.filter((m) => supersededBrandMode(m.name, brandPlan[0].modes.slice(1))); const own = named.length ? ownedModeIds(c) : []; return { name: c.name, modes: named.filter((m) => own.includes(m.modeId)) }; }), brandPlan[0].modes.slice(1), brandPlan[0].name) : [];
+      const old = oldModeNamesOf(plans.theme, brandPlan[0]?.modes.slice(1) ?? []);
+      const ob = brandPlan.length ? supersededBrandModes(cols.map((c) => { const named = c.modes.filter((m) => supersededBrandMode(m.name, old)); const own = named.length ? ownedModeIds(c) : []; return { name: c.name, modes: named.filter((m) => own.includes(m.modeId)) }; }), old, brandPlan[0].name) : [];
       // THE OTHER LEFTOVER MODES ON `core` (#5642, owner decision Q4 A): every mode an earlier theme gave it that no plan
       // here writes and `ob` doesn't name, such as a removed custom mode's, by Clean up's own rule (`staleModesOf`). Kept.
       const core = cols.find((c) => c.name === names.core);

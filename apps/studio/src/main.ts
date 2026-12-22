@@ -1578,8 +1578,8 @@ const barChanged = (): void => {
 
 /** An added brand's swatch: its primary palette's color, else the file's own primary. The palette's name is the engine's
  *  naming rule, `brandPaletteName` (`brand-mode.ts`, `<slug>-primary`), which the engine's public entry does not export. */
-const brandSwatch = (slug: string): string =>
-  hex(oklchToRgb(brandState.brandColors?.find((c) => c.name === `${slug}-primary`)?.oklch ?? brandState.primary));
+const brandSwatch = (slug: string, mode: string): string =>
+  hex(oklchToRgb(brandState.brandColors?.find((c) => c.name === (theme.modePalettes?.[mode]?.swaps.primary ?? `${slug}-primary`))?.oklch ?? brandState.primary));
 
 /** The bar's view of this file's state: the brand menu, the import box, the pending load, the dialogs. */
 const barRead = (): BarView => ({
@@ -1589,7 +1589,7 @@ const barRead = (): BarView => ({
   // #5345 step 2: this file's brands. On an empty file no brand has been chosen, so none is listed.
   brands: firstRun() ? [] : fileBrands(rp.modes as readonly string[], theme.customModes, shownName(brandState)).flatMap((b) => b.mode === null ? [] : [{
     key: b.mode, label: b.name, current: b.members.includes(currentMode),
-    hex: b.slug ? brandSwatch(b.slug) : hex(oklchToRgb(brandState.primary)),
+    hex: b.slug ? brandSwatch(b.slug, b.mode) : hex(oklchToRgb(brandState.primary)),
     desc: `${b.main ? 'Main brand · ' : ''}${b.modes} ${b.modes === 1 ? 'mode' : 'modes'}`,   // "1 mode" is DRAFT (#5345): the list has "4 modes" and "2 modes"
   }]),
   confirm: pendingLoad && pendingLoad.origin.kind === 'new' ? { text: overwriteText(pendingLoad) } : null,

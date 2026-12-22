@@ -192,8 +192,9 @@ export const planOverride = (stored: BrandInput, changes: readonly OverrideChang
   const ns = theme0.namespace;
   const all0 = resolveAllModes(theme0);
   const modes0 = new Set(all0.map((m) => m.mode as string));
-  // An added brand's high contrast is in the theme's custom modes and generated (#4472), so it is refused like the file's.
-  const authored = (theme0.customModes ?? []).filter((c) => c.base === 'light' || c.base === 'dark');
+  // A mode the engine generates for an added brand is in the theme's custom modes (#4472), and is refused like the file's
+  // high contrast.
+  const authored = (theme0.customModes ?? []).filter((c) => !c.generated);
   const customizable = new Set(['light', 'dark', ...authored.map((c) => c.name)].filter((m) => modes0.has(m)));
   /** The modes to edit instead of a generated one: its own brand's. */
   const editInstead = (mode: string): string[] | undefined => {

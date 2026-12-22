@@ -439,10 +439,11 @@ export type Theme = {
   // User-added custom modes (C1) — each `{ name, base }` is a snapshot (#1946): its per-mode input lives
   // under its own name, copied from the mode it started from when it was created. `base` is that source,
   // kept for reference, and the appearance (light/dark) it derives with; the source need not be generated.
-  // Their names are already appended to `modes` above. The last entries are each added brand's generated high-contrast
-  // modes (`brandHighContrastModes`, #4472): `base` is `hc-light` or `hc-dark`, and `surfaces` the brand's own mode whose
-  // page they measure against. They are never in the input, and nothing may edit them.
-  customModes?: { name: string; base: BuiltinModeName; brand?: string; surfaces?: string }[];
+  // Their names are already appended to `modes` above. Each is an added brand's, its own where the input names none
+  // (`modesAsBrands`, #5642). The last entries, marked `generated`, are the appearances a brand wasn't given
+  // (`generatedBrandModes`, #4472): `surfaces` is the brand's own mode whose page a high-contrast one measures against.
+  // They are never in the input, and nothing may edit them.
+  customModes?: { name: string; base: BuiltinModeName; brand?: string; surfaces?: string; generated?: true }[];
   palettes: PaletteBuild[];
   roleToPalette: Record<Role, string>;
   roleAnchorStep: Record<Role, number>;
@@ -659,7 +660,7 @@ export type BrandInput = {
    *  descriptor, same kind/family/mins). The base need NOT be a mode this brand generates. `name` must
    *  be a slug (`/^[a-z0-9][a-z0-9-]*$/`), unique, and NOT a reserved built-in mode. Custom modes ARE
    *  customizable. Omit for none (byte-identical). `brand` marks a mode an added brand owns (#4472, docs/47 §2.16):
-   *  that brand's slug, on each of its modes, so they read as one brand. */
+   *  that brand's slug, on each of its modes, so they read as one brand. A mode without it is its own brand (#5642). */
   customModes?: { name: string; base: BuiltinModeName; brand?: string }[];
   primary: OKLCH;                    // the exact brand anchor (palette 'primary')
   /** Up to three more colors pinned exactly in the primary palette, beside `primary` (#5534). Each snaps to the step

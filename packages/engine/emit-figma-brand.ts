@@ -2,15 +2,15 @@
  * Prism3 engine — THE BRAND LAYER in the Figma emission (#4472 phase 5, `docs/47-brands-as-modes.md` §2.16–§2.18, §4).
  * PURE, node-free, so it can bundle wherever the other Figma builders do.
  *
- * A file with a second brand (any `customModes[].brand` record) gains one `brand` collection with one mode per brand,
+ * A file with a second brand (any custom mode: each is a brand's since #5642, `modesAsBrands`) gains one `brand` collection with one mode per brand,
  * named by `brandLayerModeName`: the file's own brand first (`prism3`), then each added brand in the order its modes are
  * declared. Today's collections keep their names, their variables and their bindings. What changes is where a value
  * comes from:
  *
  *   · `color` keeps only its appearance modes. In `light` and `dark` each role ALIASES its twin in `brand`, at
  *     `<root>/brand/<appearance>/color/…` (Q-BL1 A, §4.1: appearance first, then the path of the variable it feeds), and
- *     so does each role in the high-contrast modes (phase 3: the engine generates each brand's, §2.17). Wireframe and any
- *     custom mode no brand owns are left exactly as they were. A tinted wash is not twinned: it aliases a fill role in `color`, which follows the
+ *     so does each role in the high-contrast modes (phase 3: the engine generates each brand's, §2.17). Wireframe is
+ *     left exactly as it was. A tinted wash is not twinned: it aliases a fill role in `color`, which follows the
  *     brand already.
  *   · Every non-color collection keeps one mode where a brand used to add one. Its `Default` row aliases a twin at
  *     `<root>/brand/<path of the row>` when any brand's value differs from the file's own. `core/font/family/*` always
@@ -45,7 +45,7 @@
 import type { Theme } from './theme';
 import type { FigmaCollectionFile, FigmaVar } from './emit-figma-color';
 import type { FigmaEffectStylesFile, FigmaEffectStyle, FigmaShadowEffect } from './emit-figma-styles';
-import { brandLayerModeName, brandModeSlug, type LayerAppearance } from './brand-mode';
+import { brandLayerModeName, fileBrandSlug, type LayerAppearance } from './brand-mode';
 import { figmaBrandTwinDescription, figmaBrandShadowTwinDescription } from './figma-description';
 
 /** The collection the brand layer is. Owner decision 2026-11-26 Q6 A, kept by 2026-12-09 (§2.7, §2.16). */
@@ -81,7 +81,7 @@ export const brandLayerOf = (theme: Theme): BrandLayer | null => {
   return {
     root: theme.root,
     brands: [
-      { mode: brandLayerModeName({ slug: brandModeSlug(theme.id), isDefault: true }), modes: null },
+      { mode: brandLayerModeName({ slug: fileBrandSlug(theme.id, theme.root), isDefault: true }), modes: null },
       ...[...added].map(([slug, modes]) => ({ mode: brandLayerModeName({ slug, isDefault: false }), modes })),
     ],
     internal: new Set(owned.map((c) => c.name)),

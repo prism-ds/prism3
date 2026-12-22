@@ -14,6 +14,7 @@ import { buildFigmaColor, buildWritePlan, verifyReadback, verifyFloatReadback, v
 import { brandTheme, refLegacyThemeFrom, type BrandInput } from '@prism3/engine';
 import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan } from './src/write-figma';
 import { FileShim } from './file-shim';
+import { plainTheme } from './plain-modes';
 import { runApplyTheme } from './src/apply-theme';
 import { applyStylesPlan } from './src/write-styles';
 import { readFigmaVariables } from './src/read-figma';
@@ -543,19 +544,19 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
   // (E) ONE VALUE, EVERY MODE (#1729). A custom mode with its own face gives `core` a second mode, and its palette and
   // dimension rows are one value each. On a re-apply `core` already holds that mode when they are written, and on a first
   // apply the font pass adds it after them: either way, every `core` primitive must hold the same value in every mode.
-  // Brand B is a brand since #4472, so its family is in `brand` and `core` keeps one mode; the arm takes its two modes
-  // with the brand record removed, plain custom modes, which is the case `writeExtraModes` exists for.
+  // Every added mode is a brand since #5642, so no input gives `core` a second mode; a file written before can hold one,
+  // which is what `writeExtraModes` is kept for. The arm writes Brand B's two modes as that plugin did (`plain-modes.ts`).
   {
     const prism3 = structuredClone(exampleBrands['prism3'] as unknown as BrandInput);
     const plain: BrandInput = { ...prism3, customModes: (prism3.customModes ?? []).map(({ name, base }) => ({ name, base })) };
     const moved: BrandInput = { ...plain, primary: { l: 0.45, c: 0.2, h: 150 } };
     const vars = makeCapped(10);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await applyVarCollectionPlan(buildFontVarPlan(brandTheme(plain)), vars as any);
+    await applyVarCollectionPlan(buildFontVarPlan(plainTheme(plain)), vars as any);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await applyFloatPlan(buildFloatWritePlan(brandTheme(moved)), vars as any);
+    await applyFloatPlan(buildFloatWritePlan(plainTheme(moved)), vars as any);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await applyWritePlan(buildWritePlan(buildFigmaColor(brandTheme(moved))), vars as any);
+    await applyWritePlan(buildWritePlan(buildFigmaColor(plainTheme(moved))), vars as any);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const core = (await vars.getLocalVariableCollectionsAsync()).find((c: any) => c.name === 'core')!;
     const prim = (await vars.getLocalVariablesAsync()).filter((v) => v.variableCollectionId === core.id && /\/core\/(palette|dimension)\//.test(v.name));

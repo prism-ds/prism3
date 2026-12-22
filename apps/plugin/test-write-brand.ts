@@ -62,6 +62,8 @@ import { brandFamilyFaces, brandFontGapLines, modeFamilyFaces } from './src/prel
 import { modeLimitLine, variableLimitLine } from './src/preflight';
 import { brandLayerItem, brandLayerChangeNotes, removeOrphanTwins } from './src/write-brand';
 import { supersededBrandModesItem } from './src/prune-figma';
+import { plansOfTheme } from './src/apply-theme';
+import { plainTheme, writeOld } from './plain-modes';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
 import { addBrandAsModes } from '@prism3/engine/harness';
 
@@ -135,10 +137,10 @@ const main = async () => {
   console.log('A — a file with one brand converts to the brand layer');
   {
     const f = fileFor([oldPrism3(), prism3]);
-    const first = await apply(oldPrism3(), f);
+    await writeOld(oldPrism3(), f);
     const roleId = v(f, ROLE)?.id, familyId = v(f, FAMILY)?.id;
     const oldBrandB = at(f, ROLE, 'brand-b');
-    ok(first.guarded.ok && !col(f, 'brand') && JSON.stringify(col(f, 'color')?.modes.map((m: any) => m.name)) === '["light","dark","hc-light","hc-dark","brand-b"]',
+    ok(!col(f, 'brand') && JSON.stringify(col(f, 'color')?.modes.map((m: any) => m.name)) === '["light","dark","hc-light","hc-dark","brand-b"]',
       `A premise: the old prism3 writes Brand B as a fifth color mode and no brand collection (${J(col(f, 'color')?.modes.map((m: any) => m.name))})`);
     const APPS = ['light', 'dark', 'hc-light', 'hc-dark'];
     // Every color role's end of chain in each appearance, the file's own brand picked: what a designer sees.
@@ -190,8 +192,8 @@ const main = async () => {
     ok(JSON.stringify(seen()) === JSON.stringify(seenAfter), 'A: applying the same file again changes no color');
     ok(again.guarded.ok && again.guarded.result.bl?.created === 0 && brandVars(f).length === twins.length && !again.guarded.result.bl?.removed.length,
       'A: applying the same file again creates nothing and removes nothing');
-    ok(!first.guarded.ok || !first.guarded.result.ob.length,
-      `#5356 A: a file with one brand has no old brand mode to offer (${J(first.guarded.ok ? first.guarded.result.ob : first.guarded)})`);
+    const alone = await tryApply(prism3Alone(), fileFor([prism3Alone()]));
+    ok(alone.ok && !alone.result.ob.length, `#5356 A: a file with one brand has no old brand mode to offer (${J(alone.ok ? alone.result.ob : alone)})`);
     // #5356 (R1): phase 2 named a brand's appearances `<brand>-light` and `<brand>-dark`; those modes are old brand modes too.
     // A mode that only shares the prefix is not. A designer's own collection (no engine stamp) is never offered, as Clean up never offers it.
     {
@@ -598,29 +600,29 @@ const main = async () => {
     const withMode = (n: string) => ({ ...structuredClone(prism3), customModes: [...prism3.customModes!, { name: n, base: 'light' }], surfaces: { ...prism3.surfaces, [n]: { base: 100 } },
       modeLevers: { ...prism3.modeLevers, [n]: { radius: 2, shadow: { softness: 0.9 } } } }) as BrandInput;
     const f = fileFor([prism3]);
-    await apply(withMode('promo'), f);
+    await writeOld(withMode('promo'), f);
     for (const c of f.collections) for (const m of c.modes) if (m.name === 'promo') m.name = OLD;
     for (const s of f.styles.effect as any[]) s.name = s.name.replace('shadow-promo/', `shadow-${OLD}/`);
     persistInput(f.root as any, withMode(OLD));
     const holds = (name: string): string[] => f.collections.flatMap((c: any) => c.modes.filter((m: any) => m.name === name).map((m: any) => `${c.name} ${m.modeId}`));
     const shadows = (name: string): string[] => (f.styles.effect as any[]).filter((s) => s.name.startsWith(`shadow-${name}/`)).map((s) => `${s.id} ${s.name.split('/')[1]}`);
-    const values = (): string => JSON.stringify(f.vars.map((x: any) => [x.id, x.name, Object.entries(x.valuesByMode).sort(([a], [b]) => (a < b ? -1 : 1))]));
-    const count = (): string => J([f.vars.length, f.styles.effect.length, f.collections.map((c: any) => c.modes.length)]);
-    const modes0 = holds(OLD), shadows0 = shadows(OLD), values0 = values(), count0 = count();
+    const modes0 = holds(OLD), shadows0 = shadows(OLD), ids = modes0.map((m) => m.split(' ')[1]!);
+    const keptNow = (): string[] => f.vars.flatMap((x: any) => ids.filter((m) => m in x.valuesByMode).map((m) => `${x.id} ${m} ${JSON.stringify(x.valuesByMode[m])}`));
+    const kept0 = keptNow();
     const pending = pendingModeRenames(f.root as any), next = restoreInput(f.root as any)!;
-    const drawer = detailOf(recordAsRenamed(recordOf(themePlans(withMode('promo'))), [{ from: 'promo', to: NEW, brand: 'brand-b' }]), recordOf(themePlans(next)));
-    // A style's print covers its name, so the renamed shadows read as changed; nothing reads as added.
-    const rows = drawer.styles.flatMap((s) => s.rows);
-    ok(drawer.collections.length === 0 && rows.length === shadows0.length && rows.every((r) => r.status === 'changed' && r.name.startsWith(`shadow-${NEW}/`)),
-      `#4472 N: in the Updates drawer a rename lists no variable, and the mode's ${shadows0.length} shadow styles as changed, not added (${J(drawer)})`);
+    const drawer = detailOf(recordAsRenamed(recordOf(plansOfTheme(plainTheme(withMode('promo')))), [{ from: 'promo', to: NEW, brand: 'brand-b' }]), recordOf(themePlans(next)));
+    ok(drawer.collections.length === 1 && drawer.collections[0]!.name === 'brand',
+      `#4472 N: in the Updates drawer the rename itself lists nothing: only the new brand's values do (${J(drawer.collections.map((c) => c.name))})`);
     // A Figma plan that allows as many modes as the largest collection has now, and no more, on every collection.
     const most = Math.max(...f.collections.map((c: any) => c.modes.length)), make = f.createVariableCollection.bind(f);
     f.createVariableCollection = (n: string) => { const c = make(n), add = c.addMode.bind(c); c.addMode = (x: string) => { if (c.modes.length >= most) throw new Error(`in addMode: Limited to ${most} modes only`); return add(x); }; return c; };
     const g = await tryApply(next, f);
     ok(g.ok, `#4472 N: a file at its plan's mode limit takes the update (${J(g.ok ? 'ok' : g)})`);
-    ok(modes0.length >= 2 && shadows0.length > 0 && pending.length === 1 && J(holds(NEW)) === J(modes0) && J(shadows(NEW)) === J(shadows0) && !holds(OLD).length && !shadows(OLD).length,
-      `#4472 N: the update renames the mode and its shadow styles in place, each under its own id (${J([modes0, holds(NEW)])})`);
-    ok(values() === values0 && count() === count0, `#4472 N: no variable, style or mode is added or removed, and no value moves (${count0} → ${count()})`);
+    ok(modes0.length >= 2 && shadows0.length > 0 && pending.length === 1 && J(holds(NEW).filter((x) => !x.startsWith('brand '))) === J(modes0) && holds(NEW).length === modes0.length + 1 && !holds(OLD).length && J(shadows(OLD)) === J(shadows0),
+      `#4472 N: the update renames the mode in place under its own id, beside the brand's own mode (#5642), and keeps its shadow styles (${J([modes0, holds(NEW)])})`);
+    // The renamed modes keep every value, so a layer on one looks as it did; the run log names them as old brand modes.
+    ok(kept0.length > 250 && J(keptNow()) === J(kept0) && g.ok && J(g.result.ob.map((o) => `${o.collection}/${o.mode}`)) === J([`radius/${NEW}`, `color/${NEW}`]),
+      `#4472 N: the renamed mode's ${kept0.length} values don't move, and the run log offers it to Clean up (${J(g.ok ? g.result.ob : g)})`);
     ok(!pendingModeRenames(f.root as any).length && J(restoreInput(f.root as any)) === J(next), '#4472 N: the file then stores the new name, so nothing is left to rename');
   }
 
@@ -634,7 +636,7 @@ const main = async () => {
   {
     const OLD = oldPrism3() as BrandInput & Record<string, any>;
     OLD.modeLevers = { ...OLD.modeLevers, 'brand-b': { ...OLD.modeLevers?.['brand-b'], families: { display: 'Urbanist', title: 'Urbanist' } } };
-    const p = themePlans(OLD);
+    const p = plansOfTheme(plainTheme(OLD));
     const FAM = 'pds3/core/font/family/display';
     // The cut Brand B's display resolves to IN ITS OWN MODE, typed from the input (#5204 × #5385): where Brand B sets display
     // italic (`modeLevers['brand-b'].italicDefault`, the example's since #5204), each style's default-mode cut takes its
@@ -673,7 +675,7 @@ const main = async () => {
   {
     const MOVED = oldPrism3() as BrandInput & Record<string, any>;
     MOVED.modeLevers = { ...MOVED.modeLevers, 'brand-b': { ...MOVED.modeLevers?.['brand-b'], families: { body: 'Urbanist' }, weights: { strong: 500 } } };
-    const p = themePlans(MOVED);
+    const p = plansOfTheme(plainTheme(MOVED));
     const styleRow = p.fontPlan.flatMap((c) => c.rows).find((r) => /\/font\/style\/body\/strong$/.test(r.name))!;
     const own = new Set(styleRow.valuesByMode.map(String)), baked = p.textPlan.find((r) => r.fontStyleVar === styleRow.name)!.fontStyle;
     const mine = modeFamilyFaces(p.fontPlan, p.textPlan).filter((x) => x.family === 'Urbanist').map((x) => x.style);
@@ -739,7 +741,7 @@ const main = async () => {
     // THE FONT PRELOAD AND THE CUTS read a family's font beside its typeface alias, in a one-brand file too.
     const old = oldPrism3() as BrandInput & Record<string, any>;
     old.modeLevers = { ...old.modeLevers, 'brand-b': { ...old.modeLevers?.['brand-b'], families: { display: 'Urbanist', title: 'Urbanist' } } };
-    const p = themePlans(old);
+    const p = plansOfTheme(plainTheme(old));
     ok(modeFamilyFaces(p.fontPlan, p.textPlan).some((x) => x.family === 'Urbanist'),
       `#5642 K: a custom mode's own family is still loaded before the write (${J(modeFamilyFaces(p.fontPlan, p.textPlan).map((x) => x.family))})`);
     const tight = { ...harbor, typography: { ...harbor.typography, weights: { ...harbor.typography?.weights, body: ['default', 'emphasis'] }, weightRoles: { ...harbor.typography?.weightRoles, emphasis: 600 } } } as BrandInput;
@@ -764,13 +766,15 @@ const main = async () => {
     own.surfaces = { ...(own.surfaces ?? {}), night: {} };
     const f = fileFor([own]);
     await apply(own, f);
-    const read = () => ['light', 'dark', 'night'].map((m) => at(f, ROLE, m));
-    const [l0, d0, n0] = read();
+    // Every added mode is a brand (#5642): `night`'s dark page is its own mode of the dark twin, and its light is generated.
+    const twinIn = (a: string, b: string) => at(f, `pds3/brand/${a}/color/background/primary`, b);
+    const read = () => [twinIn('light', 'prism3'), twinIn('dark', 'prism3'), twinIn('dark', 'night'), twinIn('light', 'night')];
+    const [l0, d0, n0, g0] = read();
     own.surfaces.night = { base: 850 };
     const r = await apply(own, f);
-    const [l1, d1, n1] = read();
-    ok(r.guarded.ok && n0 === d0 && n1 === 'pds3/core/palette/neutral/850', `#4274 L: a custom mode's page moved to neutral 850 is written to its own color mode (${J(n0)} -> ${J(n1)})`);
-    ok(l1 === l0 && d1 === d0, `#4274 L: and Light's and Dark's pages stay as they were (${J([l0, d0])} -> ${J([l1, d1])})`);
+    const [l1, d1, n1, g1] = read();
+    ok(r.guarded.ok && n0 === d0 && n1 === 'pds3/core/palette/neutral/850', `#4274 L: a custom mode's page moved to neutral 850 is written to its own mode of the dark twin (${J(n0)} -> ${J(n1)})`);
+    ok(l1 === l0 && d1 === d0 && g1 === g0 && !!g0, `#4274 L: and Light's and Dark's pages, and its generated light, stay as they were (${J([l0, d0])} -> ${J([l1, d1])})`);
     const two = structuredClone(prism3) as BrandInput & Record<string, any>;
     const g = fileFor([two]);
     await apply(two, g);

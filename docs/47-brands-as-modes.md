@@ -2,7 +2,7 @@
 
 **Status:** decided by the owner; phases 2 and 3 of §3 are built, phase 5's engine side (the
 brand layer in the Figma emission), and phase 6's writer (Apply Theme writes the layer, and the prism3 example is two brands, §4.5); the rest is
-not. Of #5642's four decisions of 2026-12-21, §4.7 and §4.8 are built. On 2026-12-09 the owner set the multi-brand
+not. Of #5642's four decisions of 2026-12-21, §4.7, §4.8 and §4.6's engine side are built. On 2026-12-09 the owner set the multi-brand
 model in Figma: a `brand` layer under today's collections (§2.16, §2.17), which replaces §2.2's color pairs and the
 per-collection modes phase 2 first built. This is the design record for #4472: it holds the owner's decisions, the model
 they set, the build plan, and the questions still open. The proposal the decisions answer
@@ -222,6 +222,7 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    on. They are generated on every resolve and never stored: a saved file needs no edit, and no per-mode setting may name
    one. Each takes its brand's palettes and non-color settings, high contrast's own bars, and its brand's own light or dark
    page. HC light comes from the brand's light and HC dark from its dark; a brand with no dark gets HC dark from its light.
+   Since #5642 that brand's dark is generated too, where the file has Dark on (§4.6).
    As in the file's own high contrast, a brand's color overrides and anchors in light and dark don't reach it. A name the
    file already holds is refused. In Figma every hc-light and hc-dark color role but a tinted wash aliases
    `brand/hc-light/color/…` or `brand/hc-dark/color/…`, whether or not a brand differs, so a color edit never creates or
@@ -261,7 +262,7 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    **Built, engine side (2026-12-11):** `applyBrandLayer` in `packages/engine/emit-figma-brand.ts`, run by `figmaArtifacts`.
    With a `customModes[].brand` record, the added brand's internal modes leave every collection, and a `brand` collection
    holds one mode per brand, the file's own first. In `color`, every light and dark role except a tinted wash aliases its
-   twin, and since step 3 every hc-light and hc-dark role too; wireframe and any custom mode no brand owns are unchanged. In `core` fonts, `radius` and
+   twin, and since step 3 every hc-light and hc-dark role too; wireframe is unchanged, and every custom mode has an owner since §4.6. In `core` fonts, `radius` and
    `motion`, a row aliases its twin when a brand's value differs from the file's, and every `core/font/family/*` row
    always does (§4.2), so every family a text style binds, and through it each component's, follows the brand. Every twin
    is hidden from publishing with no scopes and no code syntax (§2.18). The summary line counts the layer's modes and
@@ -357,8 +358,8 @@ its `brand/*` twin, named by §4.1's path rule, whose value in each brand's mode
 
 Q-BL3 A. A brand's durations at its own tempo take the nearest `motion.duration-ms` step the file already emits, the
 shorter on a tie, so adding a brand adds no duration variable (§2.14). Two of a brand's durations can land on one
-step: relaxed harbor's 1040ms `slower` and 1170ms `long` both become prism3's 1100ms. `brandTheme` snaps a brand's
-mode (one with a `customModes[].brand` record), and a custom mode no brand owns keeps its exact ramp. The translator's
+step: relaxed harbor's 1040ms `slower` and 1170ms `long` both become prism3's 1100ms. `brandTheme` snaps every
+added mode, since each is a brand's (§4.6). Dark's own tempo keeps its exact ramp. The translator's
 `snapped` names each one, by token, from and to.
 
 ### 4.4 Decided (2026-12-11, #4472): designers don't get Add a brand until each brand's high contrast is generated
@@ -387,10 +388,27 @@ leaves a mode it does not plan as it is.
 #5642 Q1 A. A custom mode with no `customModes[].brand` record is to be treated as its own brand, named after the mode,
 and Studio's Add custom mode becomes adding a brand, the engine change first. So an added mode never gives `core` a mode of its own.
 
-**Not built.** It waited for high contrast per brand (§3 step 3), now built: before that, a mode turned into a brand would
-have shown the file's high-contrast colors. Today a plain custom mode is still a mode on
-`color`, plus one on `radius`, `motion` or `core` where it changes those. When it is built, the next Theme run on a file
-with a plain mode adds the `brand` collection and leaves the old modes for Clean up (§4.5, §4.9).
+**Built, engine side (#5642 PR 5, 2026-12-22).** `modesAsBrands` (`packages/engine/brand-mode.ts`) gives a mode with no record
+its own on every resolve, and nothing is stored, so a saved file needs no edit. The mode keeps its name, so its tokens and
+its `[data-theme]` selector do too. What the code does with it:
+
+- **Its missing appearances are generated** (`generatedBrandModes`), each one the file has on (§2.3, §2.17): dark for a mode
+  started from light, light for one started from dark, and high contrast. A generated dark takes the brand's palettes, type,
+  corners, motion and shadow on Dark's default page. Overrides and surfaces set in the brand's light don't reach it. It is
+  read-only, as high contrast is, until Studio adds brands rather than modes. A brand recorded with one appearance gets the
+  other the same way.
+- **Its brand is named after the mode,** as a slug (`a--b` is `a-b`). Where the file's own brand or a recorded one has the name,
+  the mode's takes the next number (`harbor-2`), and the theme's notes say so. A generated mode's name steps aside the same
+  way (`promo-dark-2`), so no file that compiled before is refused. A recorded brand's high contrast keeps its name (Q-HC2).
+- **No input gives `core` a second mode.** `test.ts` 5642-1 tries each way one could, and fails by name.
+- **A mode started from dark in a file with Dark off** is in the token files and not in Figma, which has no Dark to show it in.
+  The theme's notes say so.
+- **An existing file.** The next Theme run adds the brand to `brand`, and in light it looks as the old mode did. The old modes on
+  `color`, `core`, `radius` and `motion` keep their values for Clean up (§4.5, §4.9). Until that run Clean up does not offer
+  them, since they are the file's only copy (`unmovedModesOf`, `apps/plugin/src/prune-figma.ts`). A mode renamed for Q-HC2 is
+  still renamed in place, then left beside its brand like the others.
+
+**Not yet:** Studio's Add custom mode still adds a mode by that name, which now shows as a brand of its own.
 
 ### 4.7 Decided (2026-12-21, #5642): a font family is a token in the one `core` set
 
@@ -407,7 +425,7 @@ styles follow the longer alias chain still needs a check in Figma; #5679 carries
 Light's type in Dark, and Apply Theme's run log says so. Code keeps Dark's own type, so for such a brand Figma and code
 differ, as they already do for density and text spacing (#5279).
 
-**Built in #5677.** The Figma emission writes no `dark` mode on `core`. A plain custom mode still adds its own (§4.6).
+**Built in #5677.** The Figma emission writes no `dark` mode on `core`. Since §4.6 no custom mode adds one either.
 
 ### 4.9 Decided (2026-12-21, #5642): an extra `core` mode in a file is never removed without a confirm, and the run log names every one
 

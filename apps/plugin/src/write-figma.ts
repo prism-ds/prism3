@@ -829,8 +829,9 @@ export const applyFloatPlan = async (
       v.hiddenFromPublishing = row.hidden;
       writeCodeSyntax(v, row, misses);
       p.modes.forEach((m, i) => v!.setValueForMode(modeIds[m], row.valuesByMode[i]));
-      // A one-mode plan into a collection with more modes (`core` beside a per-mode font, #1729): every mode holds it.
-      if (p.modes.length === 1 && row.valuesByMode[0] !== undefined) writeExtraModes(v, collection, modeIds, row.valuesByMode[0]);
+      // A one-mode plan into a `core` with more modes (#1729): a primitive is one value in every mode. Only there: an old
+      // brand mode left on `radius` keeps what it held, so a layer still set to it looks as it did (#5642, docs/47 §2.12).
+      if (p.modes.length === 1 && row.valuesByMode[0] !== undefined && row.name.split('/')[1] === 'core') writeExtraModes(v, collection, modeIds, row.valuesByMode[0]);
       await tick?.();
     }
     const createNames = p.create.map((r) => r.name);
