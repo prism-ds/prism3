@@ -5955,8 +5955,8 @@
       "projectedStates": [],
       "axes": {
         "ramp": [
-          "label",
-          "body"
+          "body",
+          "label"
         ],
         "size": [
           "medium",
@@ -5979,10 +5979,10 @@
         },
         {
           "name": "ramp",
-          "default": "label",
+          "default": "body",
           "values": [
-            "label",
-            "body"
+            "body",
+            "label"
           ]
         },
         {
@@ -10108,10 +10108,10 @@
     "ramp": [
       {
         "id": "title",
-        "default": "label",
+        "default": "body",
         "values": [
-          "label",
-          "body"
+          "body",
+          "label"
         ]
       }
     ],

@@ -9,7 +9,7 @@
  * weight changes in one place (owner decisions Q-TR1 to Q-TR6, 2026-12-21, on #2456). `titleRow` (`title-row.ts`) builds
  * the row around it. No def nests it yet: Toast, List.Item and Banner follow, each in a PR of its own.
  *
- * SHAPE. `ramp` [label, body] × `size` [medium, x-small, small, large] × `weight` [regular, bold] × `surface` [default,
+ * SHAPE. `ramp` [body, label] × `size` [medium, x-small, small, large] × `weight` [regular, bold] × `surface` [default,
  * inverse] = 32, less the 4 of label × x-small, because no brand emits a 12px label style: 28 members. No state axis: the
  * brief's Text has no runtime states.
  *
@@ -36,16 +36,17 @@ export const title: ComponentDef = {
 
   props: [
     { name: 'title', type: 'string | node', required: true, description: 'The text: a short title, or the one sentence a component leads with.' },
-    { name: 'ramp', type: "enum: 'label' | 'body'", values: ['label', 'body'], default: 'label', required: false, description: 'The type styles the text uses: label for a short title over other text, body for a sentence.' },
+    { name: 'ramp', type: "enum: 'body' | 'label'", values: ['body', 'label'], default: 'body', required: false, description: 'The type styles the text uses: body for a sentence, label for a short title over other text.' },
     { name: 'size', type: "enum: 'x-small' | 'small' | 'medium' | 'large'", values: ['x-small', 'small', 'medium', 'large'], default: 'medium', required: false, description: 'The step within the ramp. x-small is for body only.' },
     { name: 'weight', type: "enum: 'regular' | 'bold'", values: ['regular', 'bold'], default: 'regular', required: false, description: 'How heavy the text reads. bold is the heaviest weight the brand ships for the ramp.' },
     { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the text sits on: default for a normal page, inverse for a dark or brand-filled band.' },
   ],
 
   states: [],
-  // Every axis leads with its code default (Q347); sizes lead with medium, then run small to large (Q1 B).
+  // Every axis leads with its code default (Q347); sizes lead with medium, then run small to large (Q1 B). Figma lists a
+  // set's sizes in the order its members first show them, so `body`, the ramp with all four, leads (Q-TR13, held).
   variants: {
-    ramp: ['label', 'body'],
+    ramp: ['body', 'label'],
     size: ['medium', 'x-small', 'small', 'large'],
     weight: ['regular', 'bold'],
     surface: ['default', 'inverse'],
@@ -95,7 +96,6 @@ export const title: ComponentDef = {
     },
     codeOnly: [
       { class: 'semantics', disposition: 'refused', description: 'the element — the host picks it (a heading at the level the page needs, a paragraph, a list item\'s own text) from the document\'s structure, never from the ramp, the size or the weight. A design file has no heading level.' },
-      { class: 'right-to-left', disposition: 'unsupported', description: 'RTL — the text aligns to the start edge (`text-align: start`), never left.' },
       { class: 'localization', disposition: 'unsupported', description: 'text expansion — no fixed height and no line limit: the text wraps, and the box grows with it, at 200% text and under the reader\'s own text spacing. Letter spacing is not applied to Arabic and other joining scripts.' },
     ],
   },
@@ -154,7 +154,7 @@ export const title: ComponentDef = {
 
   composition: {
     composesWith: [],
-    alternativeTo: ['field-label'],
+    alternativeTo: [],
     replacesPatterns: ['a text layer styled by hand inside each component'],
   },
 
@@ -171,7 +171,7 @@ export const title: ComponentDef = {
     ],
     evolution: [
       'THE BRIEF\'S `as` IS NOT A PROP HERE. The brief separates the semantic element from the size and ships both. This def keeps the separation and leaves the element to the host (Banner\'s `headingLevel`), because the approved proposal names four axes and one text (owner decision Q-TR9 A, 2026-12-22).',
-      'The brief\'s `tone` (a semantic ink), `align`, `truncate`, `lineClamp` and `visuallyHidden` are not built: the proposal gives Title one ink per surface, and no shipped def truncates (D3).',
+      'The brief\'s `tone` (a semantic ink), `align` and `visuallyHidden` are not built: the proposal gives Title one ink per surface. Nor are its two line-count props, because text always wraps (D3 on #1758).',
       'Its own page under Subcomponents and FieldLabel\'s queue drawing are owner decisions (Q-TR10 A, Q-TR11 A, 2026-12-22). Generation priority 3 holds until a host is registered: the scale\'s 6, a part a host nests, needs one.',
       'THE NAME AND THE AXES (#2456, owner decisions of 2026-12-21): Title; `surface` with default and inverse; text, size and weight exposed by a host that nests it. Banner and Toast do not expose it (Q-TR7 A, 2026-12-22), because the first-line pad is a number written at build and does not follow a size changed on a placed instance.',
       'The field is moving toward one text component whose element is a value of its own, and heading order toward lint rules (brief §13).',

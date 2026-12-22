@@ -1036,14 +1036,14 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   },
   {
     axis: 'ramp',
-    values: ['label', 'body'],
+    values: ['body', 'label'],
     defs: ['title'],
     relation: 'sole',
     reason:
       'Which type family a Title is set in (#2456, the title row proposal): `label`, the tight emphatic styles a heading '
       + 'over other text uses (Banner), or `body`, the reading styles a sentence uses (List.Item, Toast). The words are the '
-      + 'token groups\' own, `type.label.*` and `type.body.*`. `label` LEADS as the proposal lists it, so it is the code '
-      + 'default and Figma\'s default member. A `title` value for `type.title.*` is left to the Card proposal (#2587).',
+      + 'token groups\' own, `type.label.*` and `type.body.*`. `body` LEADS, so it is the code default and '
+      + 'Figma\'s default member: it holds all four sizes, so Figma lists them in the ladder\'s order (Q-TR13, held for the owner). A `title` value for `type.title.*` is left to the Card proposal (#2587).',
   },
   {
     axis: 'weight',

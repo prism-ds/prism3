@@ -27514,7 +27514,8 @@ arm: {
     // underlined twin at hover, pressed and focus, and an inline link the underlined twin throughout. `state` is the first
     // non-variant axis here, and the schema admits it in a type key only (`component-schema.ts`, `keyAxes`).
     // `selection` stays with Tab and joins NavItem (#4981); Link's label crossed it from #2872 until #4981 retired the axis.
-    const TYPE_KEY_AXES = ['size', 'weight', 'appearance', 'selection', 'style', 'state'] as const;
+    // `ramp` joined with Title (#2456): its text is set in the label or the body group.
+    const TYPE_KEY_AXES = ['size', 'weight', 'appearance', 'selection', 'style', 'state', 'ramp'] as const;
     // The (def, part) pairs that template a `type` key, and the axes each one names — authored from
     // reading the six defs, and asserted below to be exactly the set the corpus contains. Both
     // directions matter: a seventh binding added without a row here fails, and a row naming a binding
@@ -27635,6 +27636,8 @@ arm: {
       { def: componentDefs.find((d) => d.id === 'sign-in-button')!, part: 'label', axes: { size: 3 }, at: { provider: 'apple', style: 'black' } },
       // AVATAR (#4110, OD-A4 A): the initials on three label rungs across five sizes, at the initials member only.
       { def: componentDefs.find((d) => d.id === 'avatar')!, part: 'initials', axes: { size: 3 }, at: { type: 'initials' } },
+      // TITLE (#2456): one text over two type groups, by size and weight. The size sweep runs at body, which has all four.
+      { def: componentDefs.find((d) => d.id === 'title')!, part: 'label', axes: { ramp: 2, size: 4, weight: 2 } },
     ];
 
     // DIRECTION 1 — the authored table is the corpus. Discovered by walking every def's anatomy for a
@@ -41416,7 +41419,9 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     // #5436: Scrim's build rules (fill the screen, dismiss on click) ship as implementation from the start, as Veil's do.
     'scrim',
     // #4420: Popover arrived after the move with its two focus rules in docs.do; they ship as implementation now.
-    'popover'];
+    'popover',
+    // #2456: Title's build rules (the element, the text alignment) ship as implementation from the start.
+    'title'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
   ok(JSON.stringify(got) === JSON.stringify([...WITH].sort()), `#2778 the defs carrying docs.implementation are the ${WITH.length} the move named (got ${got.length}: ${JSON.stringify(got.filter((x) => !WITH.includes(x)))} extra, ${JSON.stringify(WITH.filter((x) => !got.includes(x)))} missing)`);
   const both = componentDefs.flatMap((d) => (d.docs.implementation ?? []).filter((l) => (d.docs.do ?? []).includes(l)).map((l) => `${d.id}: ${l.slice(0, 50)}`));
@@ -45956,8 +45961,8 @@ arm: {
   const set = refusable('#2456 title/members: the set', () => figmaAnatomySet(def, {}));
   if (!set) break arm;
   const got = set.map(planComponentName);
-  ok(NAMES.length === 28 && JSON.stringify([...got].sort()) === JSON.stringify(NAMES) && got[0] === 'ramp=label, weight=regular, surface=default, size=medium' && figmaVariantCount(def) === 28,
-    `#2456 title/members: 28 members, both ramps at every size but label at x-small, both weights, both surfaces, label medium regular first (${got.length}; first ${got[0]}; extra ${got.filter((n) => !NAMES.includes(n)).slice(0, 2).join(' | ') || 'none'})`);
+  ok(NAMES.length === 28 && JSON.stringify([...got].sort()) === JSON.stringify(NAMES) && got[0] === 'ramp=body, weight=regular, surface=default, size=medium' && figmaVariantCount(def) === 28,
+    `#2456 title/members: 28 members, both ramps at every size but label at x-small, both weights, both surfaces, body medium regular first (${got.length}; first ${got[0]}; extra ${got.filter((n) => !NAMES.includes(n)).slice(0, 2).join(' | ') || 'none'})`);
   ok(!def.props.some((p) => p.name === 'as') && def.states.length === 0 && def.tileGlyph === componentDefs.find((d) => d.id === 'field-label')!.tileGlyph,
     '#2456 title/decisions: no `as` prop (Q-TR9 A), no states, and Field label\'s drawing (Q-TR11 A)');
 
@@ -55096,7 +55101,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 }
 
 // ---- #5556 (owner decisions 2026-12-21): THE SIZES SETTING, `componentSizes` (component-sizes.ts) ----
-// The oracles are literals: the measured member counts (lg off = -1,524 of 5,219; the plan's 5,203, plus Nav item's 16 from #5115), the owner's table of what
+// The oracles are literals: the measured member counts (lg off = -1,524 of 5,219; the plan's 5,203, plus Nav item's 16 from #5115; Title's 28 came later, #2456), the owner's table of what
 // each component may turn off, and the nests the plan listed. None is read back from the resolver.
 {
   const members = (defs: readonly ComponentDef[]): number => defs.reduce((n, d) => n + figmaVariantCount(d), 0);
@@ -55167,7 +55172,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5219, `componentSizes: the catalog projects 5,219 members (the plan's 5,203, plus Nav item's 16) — got ${base}`);
+  ok(base === 5247, `componentSizes: the catalog projects 5,247 members (the plan's 5,203, plus Nav item's 16 and Title's 28) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
   ok(members(narrowed(largeOff)) - base === -1524, `componentSizes: large off everywhere removes 1,524 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.

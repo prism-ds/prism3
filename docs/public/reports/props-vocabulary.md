@@ -184,7 +184,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `presence` | avatar | enum: 'online' \| 'away' \| 'busy' \| 'offline' | [away, busy, offline, online] in avatar |
 | `previousLabel` | pagination-item | string | — |
 | `provider` | sign-in-button, wallet-button | enum: 'apple' \| 'google' \| 'facebook'; enum: 'apple-pay' \| 'google-pay' \| 'paypal' \| 'shop-pay' | [apple, facebook, google] in sign-in-button; [apple-pay, google-pay, paypal, shop-pay] in wallet-button |
-| `ramp` | title | enum: 'label' \| 'body' | [body, label] in title |
+| `ramp` | title | enum: 'body' \| 'label' | [body, label] in title |
 | `ratio` | image | enum: '2:3' \| '3:4' \| '4:5' \| '1:1' \| '4:3' \| '3:2' \| '16:9' | [16:9, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5] in image |
 | `readOnly` | 11 components | boolean | — |
 | `renderInput` | card-number-field | function | — |

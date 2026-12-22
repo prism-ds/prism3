@@ -4200,8 +4200,8 @@
           {
             "name": "ramp",
             "values": [
-              "label",
-              "body"
+              "body",
+              "label"
             ]
           },
           {
@@ -4222,9 +4222,9 @@
             "name": "size",
             "values": [
               "medium",
+              "x-small",
               "small",
-              "large",
-              "x-small"
+              "large"
             ]
           }
         ],

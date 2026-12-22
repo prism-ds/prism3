@@ -18341,14 +18341,14 @@
         },
         {
           "name": "ramp",
-          "type": "enum: 'label' | 'body'",
-          "default": "label",
+          "type": "enum: 'body' | 'label'",
+          "default": "body",
           "required": false,
           "values": [
-            "label",
-            "body"
+            "body",
+            "label"
           ],
-          "description": "The type styles the text uses: label for a short title over other text, body for a sentence."
+          "description": "The type styles the text uses: body for a sentence, label for a short title over other text."
         },
         {
           "name": "size",
@@ -18390,8 +18390,8 @@
       "variants": {
         "ramp": {
           "values": [
-            "label",
-            "body"
+            "body",
+            "label"
           ],
           "kind": "authoring"
         },
@@ -18483,9 +18483,7 @@
       },
       "composition": {
         "composesWith": [],
-        "alternativeTo": [
-          "field-label"
-        ],
+        "alternativeTo": [],
         "supersedes": [],
         "supersededBy": [],
         "planned": [],
@@ -18497,10 +18495,6 @@
         {
           "class": "semantics",
           "disposition": "REFUSED"
-        },
-        {
-          "class": "right-to-left",
-          "disposition": "UNSUPPORTED"
         },
         {
           "class": "localization",

@@ -26,6 +26,10 @@ size, not the width of a box around one. Giving the cell a fixed width does not 
 only child is an icon-sized glyph. Banner's templated tone glyph (#5582) works in the
 helper as it is: with the body set to fill instead of hug, all ten trial members project.
 
+**`body` leads the ramp, not `label`.** Figma lists a set's sizes in the order its members first show them. The label ramp
+has no extra-small size, so with it first Figma lists x-small last, against the size order the owner set (#2752). With `body`
+first the order holds, and `body` becomes the default. Held for the owner as Q-TR13 on #2456.
+
 **`ui.html` had no room.** Main's was 2,794,737 B of 2,800,000 and Title adds about 6 KB, after its wording was cut to say
 each thing once. The branch carries #5788's head, which frees 172 KB there, as a normal merge. It must not land before #5788.
 

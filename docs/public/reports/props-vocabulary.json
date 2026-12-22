@@ -4254,16 +4254,16 @@
       "components": [
         {
           "id": "title",
-          "type": "enum: 'label' | 'body'",
-          "default": "label",
+          "type": "enum: 'body' | 'label'",
+          "default": "body",
           "values": [
-            "label",
-            "body"
+            "body",
+            "label"
           ]
         }
       ],
       "types": [
-        "enum: 'label' | 'body'"
+        "enum: 'body' | 'label'"
       ],
       "valueSets": [
         {

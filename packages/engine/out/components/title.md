@@ -17,7 +17,7 @@ The title or lead text of a component: one run of text in a label or body style,
 
 ## Anatomy
 
-Shown on the default member: ramp `label`, size `medium`, weight `regular`, surface `default`.
+Shown on the default member: ramp `body`, size `medium`, weight `regular`, surface `default`.
 
 1. **Container** — The box around the text. It adds no padding.
 2. **Label** — The text. It fills the width it is given and wraps.
@@ -26,7 +26,7 @@ Shown on the default member: ramp `label`, size `medium`, weight `regular`, surf
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `ramp` | `label`, `body` | once, when authored | The type styles the text uses: label for a short title over other text, body for a sentence. |
+| `ramp` | `body`, `label` | once, when authored | The type styles the text uses: body for a sentence, label for a short title over other text. |
 | `size` | `medium`, `x-small`, `small`, `large` | once, when authored | The step within the ramp. x-small is for body only. |
 | `weight` | `regular`, `bold` | once, when authored | How heavy the text reads. bold is the heaviest weight the brand ships for the ramp. |
 | `surface` | `default`, `inverse` | once, when authored | The ground the text sits on: default for a normal page, inverse for a dark or brand-filled band. |
@@ -82,7 +82,6 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Instead, consider:** `field-label`
 - **Often used with:** `banner`, `toast`, `list-item`, `icon`
 - **Replaces:**
   - a text layer styled by hand inside each component
@@ -97,7 +96,7 @@ Write to the length given; past it, the last column says what the component does
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `title` | string \| node | — | yes | The text: a short title, or the one sentence a component leads with. |
-| `ramp` | enum: 'label' \| 'body' | `label` | no | The type styles the text uses: label for a short title over other text, body for a sentence. |
+| `ramp` | enum: 'body' \| 'label' | `body` | no | The type styles the text uses: body for a sentence, label for a short title over other text. |
 | `size` | enum: 'x-small' \| 'small' \| 'medium' \| 'large' | `medium` | no | The step within the ramp. x-small is for body only. |
 | `weight` | enum: 'regular' \| 'bold' | `regular` | no | How heavy the text reads. bold is the heaviest weight the brand ships for the ramp. |
 | `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the text sits on: default for a normal page, inverse for a dark or brand-filled band. |
@@ -125,6 +124,12 @@ Keyed by `size`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | — | — | — | — | build width 320px (literal) |
 
+**size=x-small**
+
+| Part | Padding | Gap | Height | Width | Min width | Other |
+| --- | --- | --- | --- | --- | --- | --- |
+| `container` | — | — | — | — | — | build width 320px (literal) |
+
 **size=small**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
@@ -137,24 +142,12 @@ Keyed by `size`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | — | — | — | — | build width 320px (literal) |
 
-**size=x-small**
-
-| Part | Padding | Gap | Height | Width | Min width | Other |
-| --- | --- | --- | --- | --- | --- | --- |
-| `container` | — | — | — | — | — | build width 320px (literal) |
-
 ### Type
 
 Keyed by `size`, `weight`, `ramp`.
 
 | Members | Part | Text style |
 | --- | --- | --- |
-| size=medium, weight=regular, ramp=label | `container/label` | `type.label.md.default` |
-| size=small, weight=regular, ramp=label | `container/label` | `type.label.sm.default` |
-| size=large, weight=regular, ramp=label | `container/label` | `type.label.lg.default` |
-| size=medium, weight=bold, ramp=label | `container/label` | `type.label.md.emphasis` |
-| size=small, weight=bold, ramp=label | `container/label` | `type.label.sm.emphasis` |
-| size=large, weight=bold, ramp=label | `container/label` | `type.label.lg.emphasis` |
 | size=medium, weight=regular, ramp=body | `container/label` | `type.body.md.default` |
 | size=x-small, weight=regular, ramp=body | `container/label` | `type.body.xs.default` |
 | size=small, weight=regular, ramp=body | `container/label` | `type.body.sm.default` |
@@ -163,34 +156,16 @@ Keyed by `size`, `weight`, `ramp`.
 | size=x-small, weight=bold, ramp=body | `container/label` | `type.body.xs.strong` |
 | size=small, weight=bold, ramp=body | `container/label` | `type.body.sm.strong` |
 | size=large, weight=bold, ramp=body | `container/label` | `type.body.lg.strong` |
+| size=medium, weight=regular, ramp=label | `container/label` | `type.label.md.default` |
+| size=small, weight=regular, ramp=label | `container/label` | `type.label.sm.default` |
+| size=large, weight=regular, ramp=label | `container/label` | `type.label.lg.default` |
+| size=medium, weight=bold, ramp=label | `container/label` | `type.label.md.emphasis` |
+| size=small, weight=bold, ramp=label | `container/label` | `type.label.sm.emphasis` |
+| size=large, weight=bold, ramp=label | `container/label` | `type.label.lg.emphasis` |
 
 ### Color
 
 Keyed by `ramp`, `weight`, `surface`.
-
-**ramp=label, weight=regular, surface=default**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/label` | — | — | `color.text.primary` | — |
-
-**ramp=label, weight=regular, surface=inverse**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/label` | — | — | `color.inverse.text.primary` | — |
-
-**ramp=label, weight=bold, surface=default**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/label` | — | — | `color.text.primary` | — |
-
-**ramp=label, weight=bold, surface=inverse**
-
-| Part | Fill | Stroke | Ink | Icon |
-| --- | --- | --- | --- | --- |
-| `container/label` | — | — | `color.inverse.text.primary` | — |
 
 **ramp=body, weight=regular, surface=default**
 
@@ -211,6 +186,30 @@ Keyed by `ramp`, `weight`, `surface`.
 | `container/label` | — | — | `color.text.primary` | — |
 
 **ramp=body, weight=bold, surface=inverse**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/label` | — | — | `color.inverse.text.primary` | — |
+
+**ramp=label, weight=regular, surface=default**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/label` | — | — | `color.text.primary` | — |
+
+**ramp=label, weight=regular, surface=inverse**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/label` | — | — | `color.inverse.text.primary` | — |
+
+**ramp=label, weight=bold, surface=default**
+
+| Part | Fill | Stroke | Ink | Icon |
+| --- | --- | --- | --- | --- |
+| `container/label` | — | — | `color.text.primary` | — |
+
+**ramp=label, weight=bold, surface=inverse**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |

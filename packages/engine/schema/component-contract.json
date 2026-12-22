@@ -6552,7 +6552,7 @@
       "props": {
         "ramp": {
           "type": "enum",
-          "default": "label",
+          "default": "body",
           "values": [
             "body",
             "label"
