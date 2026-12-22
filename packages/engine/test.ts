@@ -4771,8 +4771,9 @@ it03: {
       'search-field': { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
       // #2343 PR 4: the Card number field too.
       'card-number-field': { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
-      // #2343 PR 5: SignInButton's Apple and Facebook spacing is Button's, per provider; Google's is Google's and fixed.
-      'sign-in-button': { keys: ['apple.padding-x', 'apple.padding-x-visual', 'apple.padding-y', 'apple.gap', 'facebook.padding-x', 'facebook.padding-x-visual', 'facebook.padding-y', 'facebook.gap', 'google.padding-x', 'google.padding-x-visual', 'google.gap'], sizes: ['small', 'medium', 'large'] },
+      // #2343 PR 5: SignInButton's Apple and Facebook spacing is Button's, per provider; Google's sides and gap are Google's and
+      // fixed, and its block padding follows density (#1758, Q2 A).
+      'sign-in-button': { keys: ['apple.padding-x', 'apple.padding-x-visual', 'apple.padding-y', 'apple.gap', 'facebook.padding-x', 'facebook.padding-x-visual', 'facebook.padding-y', 'facebook.gap', 'google.padding-x', 'google.padding-x-visual', 'google.padding-y', 'google.gap'], sizes: ['small', 'medium', 'large'] },
       textarea: { keys: ['pad-x', 'pad-y'], sizes: ['small', 'medium', 'large'] },
       select: { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
       // #2894 (owner Q539, Q?4 A): the rows' block padding follows density too.
@@ -4815,11 +4816,12 @@ it03: {
       'text-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       'password-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       'search-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
-      // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 / 8 at every density.
+      // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 and an 8 gap at
+      // every density, and its block padding (third of its four) steps 4 · 8 · 8 from comfortable.
       'sign-in-button': {
-        compact: 'small 12/8/4/6/12/8/4/6/12/12/8 · medium 12/8/6/6/12/8/6/6/12/12/8 · large 20/12/6/8/20/12/6/8/12/12/8',
-        comfortable: 'small 16/12/6/8/16/12/6/8/12/12/8 · medium 16/12/8/8/16/12/8/8/12/12/8 · large 24/16/8/12/24/16/8/12/12/12/8',
-        spacious: 'small 20/16/8/12/20/16/8/12/12/12/8 · medium 20/16/12/12/20/16/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/8',
+        compact: 'small 12/8/4/6/12/8/4/6/12/12/2/8 · medium 12/8/6/6/12/8/6/6/12/12/6/8 · large 20/12/6/8/20/12/6/8/12/12/6/8',
+        comfortable: 'small 16/12/6/8/16/12/6/8/12/12/4/8 · medium 16/12/8/8/16/12/8/8/12/12/8/8 · large 24/16/8/12/24/16/8/12/12/12/8/8',
+        spacious: 'small 20/16/8/12/20/16/8/12/12/12/6/8 · medium 20/16/12/12/20/16/12/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/12/8',
       },
       'card-number-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       textarea: { compact: 'small 12/4 · medium 12/6 · large 20/6', comfortable: 'small 16/6 · medium 16/8 · large 24/8', spacious: 'small 20/8 · medium 20/12 · large 32/12' },
@@ -21237,6 +21239,45 @@ arm: {
         ok(checked > 0 && bad.length === 0,
           `#1758 one-line button height: ${def.id} hugs above a bound minHeight, and one line fits under it at every size, brand and density (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
       }
+      // SIGNINBUTTON, the same rule on its own terms (#1758, Q2 A): its edge is the hairline whatever the brand's button border,
+      // and Google's label is a literal 20px line where Apple's and Facebook's read the brand's. Over every brand's committed
+      // tokens, so the brand's own files are the source. The second arm doubles the label, which is both a second line and
+      // 200% text: the frame hugs it, so nothing overflows, and it stands taller than the floor except where the doubled
+      // label still fits, typed here.
+      // MUTATIONS: Google's `padding-y` off `densitySpacing` → the first arm, at compact small and medium; `sizing.y` back to
+      // fixed with a bound `height` → both.
+      {
+        const sb = componentDefs.find((d) => d.id === 'sign-in-button')!;
+        const LINE = 20, EDGE = 1;
+        const STILL_FITS = ['spacious large apple', 'spacious large facebook', 'spacious large google'];
+        const files = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
+        const bad: string[] = [], still = new Set<string>(), short: string[] = [];
+        let checked = 0;
+        for (const f of files) {
+          const tr = JSON.parse(readFileSync(resolve(HERE, `out/${f}.tokens.json`), 'utf8'));
+          const label = tr[Object.keys(tr).find((k) => !k.startsWith('$'))!].type.label;
+          for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const p of figmaAnatomySet(applySpacingDensity(sb, density), {})) {
+            const r = p.root, size = p.size!, provider = String(p.coord.provider), at = `${f} ${density} ${planComponentName(p)}`, floor = FLOOR_PX[density]![size]!;
+            if (r.bound.height !== undefined || r.bound.minHeight !== `size/${RUNG[size]}/height` || r.counterAxisSizingMode !== 'AUTO') {
+              bad.push(`${at}: height ${r.bound.height}, minHeight ${r.bound.minHeight}, ${r.counterAxisSizingMode}`);
+              short.push(`${at}: does not hug`);
+              continue;
+            }
+            const text = r.children.find((c) => c.type === 'TEXT')!, mark = r.children.find((c) => c.nestTarget?.startsWith('provider-logo/'))!;
+            const line = provider === 'google' ? LINE : parseFloat(String(label[text.textStyle!.split('/')[1]!]['line-box'].$value));
+            const need = (labelPx: number): number => spacePx.get(r.bound.paddingTop!)! + spacePx.get(r.bound.paddingBottom!)! + 2 * EDGE + Math.max(labelPx, ICON_PX[mark.bound.height!] ?? NaN);
+            checked++;
+            if (!(need(line) <= floor)) bad.push(`${at}: one line needs ${need(line)}px, the floor is ${floor}px`);
+            const doubled = need(2 * line);
+            if (Number.isNaN(doubled)) short.push(`${at}: not measurable`);
+            else if (doubled <= floor) still.add(`${density} ${size} ${provider}`);
+          }
+        }
+        ok(checked === 96 * 3 * files.length && bad.length === 0,
+          `#1758 one-line sign-in button height: every provider hugs above the same bound minHeight, and one line fits under it at every size and density in every committed brand (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+        ok(checked > 0 && short.length === 0 && JSON.stringify([...still].sort()) === JSON.stringify(STILL_FITS),
+          `#1758 sign-in button growth: a second line or 200% text makes the button taller at every size and density, except where it still fits under the floor (fits: ${[...still].sort().join(', ') || 'none'}; ${short.slice(0, 3).join('; ') || 'all hug'})`);
+      }
     }
 
     // (2) "Attached to label" IS TODAY'S PLAN plus the floor: every member of every family, with the root's
@@ -24268,7 +24309,7 @@ arm: {
     ok(narrow.length === 0, `#2343 PR 5 provider rules WIDTH: every member's width floor is at least 140 (${narrow.slice(0, 3).join(', ') || 'clean'})`);
     // PARITY: every provider in a stack is the same height at a size (Apple's and Google's parity rules, Q-S3 A).
     const heights = new Map<string, Set<string>>();
-    for (const p of plans) heights.set(String(p.size), (heights.get(String(p.size)) ?? new Set()).add(String(p.root.bound?.height)));
+    for (const p of plans) heights.set(String(p.size), (heights.get(String(p.size)) ?? new Set()).add(String(p.root.bound?.minHeight)));
     ok([...heights.values()].every((h) => h.size === 1) && heights.size === 3, `#2343 PR 5 provider rules PARITY: one height per size across every provider (${[...heights].map(([s, h]) => `${s}: ${[...h].join('|')}`).join('; ')})`);
     // MARK: the provider's own glyph for the style, nested whole, height bound, width from its proportion, its own paint
     // or, on a dark fill, the typed tint in its place (Q846 A).
@@ -40607,10 +40648,10 @@ arm: {
     // vertical labeled divider is a column that hugs the word across, so its two lines center under and over it.
     'divider.container':
       "a labeled divider's label is one short word, drawn on one line; across a row the root is one label line box tall, so the two lines center against the only line, and down a column it hugs the word, so the lines center above and below it; the plain rule stretches across and is not moved by it.",
-    // `sign-in-button` (#2343 PR 5): the button is one fixed height and its wording is one short line that never wraps
+    // `sign-in-button` (#2343 PR 5): the button hugs above a minimum height (#1758) and its wording is one short line
     // (the provider's own words), so the glyph centers against the only line, as Button's icon does.
     'sign-in-button.container':
-      "a sign-in button is one fixed height and its label is the provider's one-line wording, which never wraps, so the glyph centers against the only line, as on Button.",
+      "a sign-in button's label is the provider's one-line wording, drawn on one line, so the glyph centers against the only line, as on Button.",
     // `avatar` (#4110): the mask holds one or two initials, which never wrap, or a glyph, never both, in a fixed square.
     'avatar.mask':
       "an avatar's initials are one or two letters on one line, never wrapped, in a fixed square, so a centered glyph or line is the only case.",
