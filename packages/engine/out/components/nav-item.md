@@ -21,7 +21,7 @@ Shown on the default member: orientation `horizontal`, selection `unselected`, e
 
 1. **Container** — The item: the whole box is the link. Horizontal items hug their label and any arrow; vertical items stretch to their column, the chevron at the end. A current vertical item shows a 2px edge at its start and a light tint.
 2. **Content** — The optional leading icon, the label and the optional count.
-3. **Leading visual** (optional) — An optional icon before the label.
+3. **Leading visual** (optional) — An optional icon before the label: 16px on a horizontal item, 20px on a vertical one.
 4. **Label box** — Holds the label at the width of its bold weight, so marking an item current never moves the items beside it.
 5. **Reserve** — A zero-height frame that clips the bold copy of the label: it takes the bold width and shows nothing.
 6. **Label reserve** — A hidden copy of the label in the bold weight, which holds each item at its current width.
@@ -129,7 +129,7 @@ Page titles, one to three words, sentence case. Horizontal labels stay on one li
 | `defaultExpanded` | boolean | `false` | no | Whether a vertical item's second level or a horizontal item's menu starts open, when the item manages its own state. |
 | `onExpandedChange` | function | — | no | Called with the new value when a person opens or closes the second level or the menu. |
 | `children` | slot | — | no | The second level: further Nav items, revealed when the item expands. Vertical items only. |
-| `leadingIcon` | slot | — | no | An icon before the label. Decorative: the label carries the meaning. Common in a side navigation. |
+| `leadingIcon` | slot | — | no | An icon before the label, 16px on a horizontal item and 20px on a vertical one. Decorative: the label carries the meaning. Common in a side navigation. |
 | `count` | number | — | no | A count after the label, drawn as a count badge and read as part of the item's name, such as "Inbox, 3 unread". |
 | `asChild` | boolean | `false` | no | Merges the item's styling and accessibility onto a router's link child, so one anchor renders and the component depends on no router. |
 
@@ -166,7 +166,7 @@ Keyed by `orientation`, `selection`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.200` | `space.100` | — | — | — | min height `size.md.min-height`; stroke `border-width.none` |
 | `container/content` | — | `space.100` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
 | `container/collapsedGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/expandedGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
@@ -177,7 +177,7 @@ Keyed by `orientation`, `selection`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.200` | `space.100` | — | — | — | min height `size.md.min-height`; stroke `border-width.none` |
 | `container/content` | — | `space.100` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
 | `container/bar` | — | — | `border-width.thick` | — | — | — |
 | `container/collapsedGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |

@@ -57,7 +57,7 @@
         "contested": [
           "Delivery — tree-shaken inline SVG (the default for a locked fixed-stroke language) vs a variable WOFF2 font (for multi-axis / optical-sizing systems) vs an SVG sprite. Legacy ligature/PUA icon fonts are settled as dead; the FONT model is not (§11).",
           "Sizing model — px grid vs `em`. This def binds the grid; an `em` treatment belongs on the container an icon sits inline with.",
-          "Taxonomy — literal glyph names (`chevron-right`) vs semantic ones (`next`). The field's resolution, adopted here: literal names for the immutable primitives, semantic names at an alias layer above them."
+          "Taxonomy — literal glyph names (`chevron-right`) vs semantic ones (`next`). Prism3 names an icon by its role, and uses a literal name where one drawing serves several jobs."
         ],
         "unverified": [
           "The brief flags an externally-supplied figure that font glyphs render materially faster than inline SVG in high-frame-rate tests, pending source backing. Nothing in this def depends on it."
@@ -5165,6 +5165,7 @@
           "Owner decision Q483 A (2026-10-20, #2877), amending Q303.1: a side placement, as a value of `placement` and not a new component, for a sign-in or filter panel that slides in from the edge. Q488 A: it is `end`, the writing direction's end edge. Q489 A: one width, 480px, and no size, so 18 members. Q490 A: every corner square. Q491 A: reduced motion stays instant at every placement, and the contract no longer calls it a fade. Q492 A: the existing footers (an equal-width footer is #2880). Q493 A: the aliases side-sheet and drawer. Still a modal dialog with the scrim behind it.",
           "Owner decision Q-M5 A (2026-11-07, #3413; #3488), amending Q491 A: under reduced motion every placement and the backdrop fade only, on `motion.duration-reduced.normal`, instead of opening and closing at once. A fade is not vestibular motion, and an instant swap of a full-screen layer loses the cue that a new layer opened. The movement is substituted, not deleted (`prism3-motion` R7), as Toast already does.",
           "Owner decision Q721 A (2026-10-27, #3049; Q3049.1 C, Q3049.2 A, Q3049.3 A, Q3049.4): the panel fills with its own role, `color.foreground.raised`, not the card surface. It holds the card surface unless the brand sets `raisedSurface` to `page` or `white`, which acts in light and hc-light only, so every dialog keeps its lift in dark.",
+          "Owner decision (2026-12-22, #3103), amending Q3049.4: an unset `raisedSurface` is `white`, not `card`, so in light and hc-light the panel is white unless the brand sets the card surface or the page. Dark modes are not part of this setting, and the panel gets no border.",
           "Owner decision Q492 B (2026-10-20, on #2877), built on #2880 with every recommendation accepted (2026-10-21): a fourth footer, `fill`, in the order inline, stacked, fill, none, that nests the Button group at `layout=fill` on every placement. The halves stay equal at every width and a long label wraps inside its button; nothing switches to stacked by itself, and the docs say to pick stacked for long labels. One to three buttons, as the `actions` slot allows, two being the case it is for. The defaults are Cancel then Save, with Cancel a Button.Neutral where the file has it.",
           "Owner decision A (2026-12-06, #4976): no API change for an end panel on a phone. The end panel stays 480px wide, at most `100vw − 48px`, now stated in the `size` and `placement` prop text as well as under 1.4.10 Reflow; below 768px the docs prefer full for a form and bottom for a short list; and the usage tells a design file to resize an end panel on a small frame to the frame width less 48 (327 on a 375 frame). The 48px gutter and the 768px width are the owner's numbers, no longer held for the visual QA on #2877. A start-edge navigation drawer (Q488) is left for the navigation drawer work.",
           "Owner decision #3392 A (2026-11-18), superseding Q303/Q489 for the axis: `size` is not a variant. It changed only the centered panel's built width, so Dialog is one set of 16 members, the designer or the container sets the width, and 400, 560 and 720px are the recommended sizes. The code prop stays. An Update file moves each existing `size=medium` member off the axis in place and removes the `size=small` and `size=large` members."
@@ -5499,11 +5500,12 @@
           "The aliases are judgment calls."
         ],
         "unverified": [
-          "The separator's contrast (lowest 3.51:1 on background.primary, 3.16:1 on background.secondary, measured for the proposal) is decorative and held to no floor."
+          "The separator's contrast (lowest 15.98:1 on background.primary, 14.05:1 on background.secondary, measured on #5519) is decorative and held to no floor."
         ],
         "evolution": [
           "2026-10-16 (Q382 A): split out of BreadcrumbItem as its own part, with a slash beside the chevron.",
-          "2026-10-22 (Q531 A): the slash is drawn for this project and the name stays BreadcrumbSeparator, matching BreadcrumbItem. The owner then made the slash a permanent icon in the set, which the part nests."
+          "2026-10-22 (Q531 A): the slash is drawn for this project and the name stays BreadcrumbSeparator, matching BreadcrumbItem. The owner then made the slash a permanent icon in the set, which the part nests.",
+          "2026-12-22 (#5519, owner decision A): both looks take the primary icon color, color.icon.primary, in place of the secondary one. The separator now matches the current page's text and is stronger than the links before it. Size and spacing are unchanged."
         ],
         "projection": []
       },
@@ -7245,7 +7247,8 @@
         ],
         "evolution": [
           "2026-12-06 (#4981, owner decisions D1–D4, the 2026-12-06 confirmations and indicator Q1–Q6): built as its own component, separate from Link; re-points the retired PageNav.Item, so a placed page navigation item becomes a horizontal Nav item in place.",
-          "2026-12-22 (#5115, owner decisions Q1 A to Q4 A): a horizontal item that opens a menu takes `expansion`, with a 16px arrow that alone changes when open, and is marked current while the current page is inside its menu. 32 members became 48; the 32 keep their names and layouts. The brief already listed this item as a disclosure button."
+          "2026-12-22 (#5115, owner decisions Q1 A to Q4 A): a horizontal item that opens a menu takes `expansion`, with a 16px arrow that alone changes when open, and is marked current while the current page is inside its menu. 32 members became 48; the 32 keep their names and layouts. The brief already listed this item as a disclosure button.",
+          "2026-12-22 (#5696, owner decision A): a horizontal item's leading icon is 16px, not 20px, so an item with an icon stays 48px tall, level with the plain items beside it. It was 52px. Vertical items keep 20px."
         ],
         "projection": []
       },

@@ -45,7 +45,7 @@ import type { ComponentSpec, SpecValue, SpecWhere } from './component-specs';
 import { projectDef } from './project-def';
 import { componentSizes, RADIO_DOT_DEFAULT, sizeRefPx, SPACE_BASE } from './scale';
 import type { Density, RadioDotShare, SizeStep } from './scale';
-import { brandTheme, weightAvailability } from './theme';
+import { brandTheme, RAISED_SURFACE_DEFAULT, weightAvailability } from './theme';
 import type { BrandInput, Theme } from './theme';
 import { at, buildTree, pxOf } from './tree';
 import { CONTRACT_VERSION, ENGINE_VERSION } from './version';
@@ -127,7 +127,7 @@ const leversOf = (input: BrandInput | null, given?: Theme): Levers => {
         borderWeight: input?.buttonBorderWeight ?? DEFAULT_BUTTON_LAYOUT.borderWeight,
       },
       radioDot: input ? input.radioDot ?? RADIO_DOT_DEFAULT : theme?.radioDot ?? RADIO_DOT_DEFAULT,
-      raisedSurface: input ? input.raisedSurface ?? 'card' : theme?.raisedSurface ?? 'card',
+      raisedSurface: input ? input.raisedSurface ?? RAISED_SURFACE_DEFAULT : theme?.raisedSurface ?? RAISED_SURFACE_DEFAULT,
       ...(input?.icons && (Object.keys(input.icons.map ?? {}).length || Object.keys(input.icons.glyphs ?? {}).length) ? { icons: input.icons } : {}),
     },
   };

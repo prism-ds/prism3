@@ -159,6 +159,23 @@ Owner decision Q-TXT1 A, with its refinements on #3212.
   metadata lists (Q3212.6 A). `secondaryTextGround` is not a lever (Q3212.7 A). The `prism3-build-ui` skill states
   the exception generally: read `sits_on` (Q3212.8 A).
 
+#### Decided (2026-12-22, #3103): white is the default Dialog surface
+
+Owner decision, amending Q3049.4 on #3049, which made the card the default.
+
+- **The decision.** An unset `raisedSurface` reads as `white`. `card` and `page` stay as options, and a brand that
+  has set one keeps it.
+- **What it moves.** `color.foreground.raised` in light and high contrast light. Dialog, Popover and Menu all fill
+  their panel with it, so all three turn white. High contrast light was already white in every example brand.
+  The shadcn/ui and Tailwind themes' `popover` binds it too since #5812 (owner decision, 2026-12-22), so it follows
+  the same setting.
+- **What it leaves.** Dark and high contrast dark, where the panel holds the card surface whatever the setting says.
+  Their values are decided on #5792.
+- **No border on dialogs** (owner, 2026-12-22, #3103). The panel separates from the page by its surface, its shadow
+  and the scrim. Popover and Menu keep the hairline edge they have.
+- **A card override no longer reaches the panel by default.** An override of `foreground.primary` carries to
+  `foreground.raised` only where the panel holds the card: in dark, and in light under `raisedSurface: card`.
+
 ### `interactive.<color>.*` — interactive
 
 > **Superseded naming:** this section originally specified a top-level `action.*`

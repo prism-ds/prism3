@@ -41,6 +41,9 @@
  *     the item's own icon ink: 16px sits inside the 14px label's line, so an arrow item is as tall as a plain one, where
  *     the vertical 20px chevron would make it 52px beside 48px. Open changes the arrow and nothing else (Q3). The item is
  *     marked current while the current page is inside its menu, open or closed (Q4). The panel's layout is parked (#5651).
+ *   - THE LEADING ICON (#5696, owner decision A, 2026-12-22): 16px on a horizontal item, the menu arrow's size and for its
+ *     reason, so an item with an icon is as tall as a plain one and the current-page bars sit level. A vertical item keeps
+ *     20px, which its 44px floor holds.
  *   - No visited, no disabled, no tone (the brief's §3).
  */
 import { ComponentDef } from '../component-schema';
@@ -66,7 +69,7 @@ export const navItem: ComponentDef = {
     { name: 'defaultExpanded', type: 'boolean', default: false, required: false, description: 'Whether a vertical item\'s second level or a horizontal item\'s menu starts open, when the item manages its own state.' },
     { name: 'onExpandedChange', type: 'function', required: false, description: 'Called with the new value when a person opens or closes the second level or the menu.' },
     { name: 'children', type: 'slot', required: false, description: 'The second level: further Nav items, revealed when the item expands. Vertical items only.' },
-    { name: 'leadingIcon', type: 'slot', required: false, description: 'An icon before the label. Decorative: the label carries the meaning. Common in a side navigation.' },
+    { name: 'leadingIcon', type: 'slot', required: false, description: 'An icon before the label, 16px on a horizontal item and 20px on a vertical one. Decorative: the label carries the meaning. Common in a side navigation.' },
     { name: 'count', type: 'number', required: false, description: 'A count after the label, drawn as a count badge and read as part of the item\'s name, such as "Inbox, 3 unread".' },
     { name: 'asChild', type: 'boolean', default: false, required: false, description: 'Merges the item\'s styling and accessibility onto a router\'s link child, so one anchor renders and the component depends on no router.' },
   ],
@@ -100,7 +103,10 @@ export const navItem: ComponentDef = {
     'orientation.vertical.padding-y': 'space.150',
     'gap': 'space.100',
     'reserve-height': 'space.0',
-    'icon-size': 'icon.size.sm',
+    // The leading icon per orientation. Horizontal: 16px, inside the label's line, so an icon item is as tall as a plain
+    // one, 48px (#5696, owner decision A). Vertical: 20px, inside the 44px floor.
+    'orientation.horizontal.icon-size': 'icon.size.2xs',
+    'orientation.vertical.icon-size': 'icon.size.sm',
     // The arrow per orientation. Horizontal: 16px, inside the label's line, so an arrow item is as tall as a plain one
     // (#5115 Q2). Vertical: 20px, inside the 44px floor.
     'orientation.horizontal.arrow-size': 'icon.size.2xs',
@@ -170,9 +176,9 @@ export const navItem: ComponentDef = {
       leadingVisual: {
         kind: 'slot', mirror: 'per-glyph',
         optional: true,
-        size: 'icon-size',
+        size: 'orientation.{orientation}.icon-size',
         nesting: { kind: 'swap' },
-        note: 'An optional icon before the label.',
+        note: 'An optional icon before the label: 16px on a horizontal item, 20px on a vertical one.',
       },
       labelBox: {
         kind: 'box',
@@ -418,6 +424,7 @@ export const navItem: ComponentDef = {
     evolution: [
       '2026-12-06 (#4981, owner decisions D1–D4, the 2026-12-06 confirmations and indicator Q1–Q6): built as its own component, separate from Link; re-points the retired PageNav.Item, so a placed page navigation item becomes a horizontal Nav item in place.',
       '2026-12-22 (#5115, owner decisions Q1 A to Q4 A): a horizontal item that opens a menu takes `expansion`, with a 16px arrow that alone changes when open, and is marked current while the current page is inside its menu. 32 members became 48; the 32 keep their names and layouts. The brief already listed this item as a disclosure button.',
+      '2026-12-22 (#5696, owner decision A): a horizontal item\'s leading icon is 16px, not 20px, so an item with an icon stays 48px tall, level with the plain items beside it. It was 52px. Vertical items keep 20px.',
     ],
   },
 };

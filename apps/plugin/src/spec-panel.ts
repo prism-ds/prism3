@@ -91,6 +91,9 @@ const BARE_NAMES = 5;
  *  column beside the usage panel, and the color table in fixed columns (Q2830.1 B, Q2830.8 A). 3: every auto-layout frame
  *  and color cell hugs its height, so a value cell no longer clips to 1px and a row no longer keeps 100 (#4883). */
 const SPEC_FORMAT = 3;
+/** The border a box keeps where it draws none (#5637), and the line that says why it is there. */
+const TRANSPARENT_BORDER = 'color/border/transparent';
+const TRANSPARENT_BORDER_TEXT = `${TRANSPARENT_BORDER} wherever the box has no visible border. It holds the border's width, so the box keeps one size across its variants and states.`;
 
 /* ── the pure planner ──────────────────────────────────────────────────────────────────────────────────── */
 
@@ -199,10 +202,13 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
     const k = groupAxes.map((ax) => `${ax} ${r.where[ax] ?? ''}`).join(', ');
     groups.set(k, [...groups.get(k) ?? [], r]);
   }
-  // The transparent border (#5637) is not listed: it draws nothing, and the panel reads as it did when that stroke was an
-  // unbound black at 0%. Whether a designer should see it named here is an open question on #5637.
+  // THE TRANSPARENT BORDER (#5637, owner decision 2026-12-22) is listed because code draws it too: without it a box is a
+  // border's width smaller where it has no visible border. One line per box, under the intro, rather than a row in every
+  // state. The one row it does take is a state that loses a visible border, which would otherwise read "none".
+  const edges = [...new Set(spec.colors.flatMap((r) => r.parts.filter((p) => p.stroke && figmaVarName(p.stroke) === TRANSPARENT_BORDER).map((p) => nameOf(p.part))))];
+  color.push(...edges.map((part): SpecBlock => ({ type: 'Field', label: `${part} stroke`, text: TRANSPARENT_BORDER_TEXT })));
   const bindingsOf = (r: (typeof spec.colors)[number]): SpecBinding[] => r.parts.flatMap((p) => (['fill', 'stroke', 'ink', 'icon'] as const)
-    .filter((role) => p[role] && figmaVarName(p[role]!) !== 'color/border/transparent').map((role): SpecBinding => ({ part: nameOf(p.part), role, variable: figmaVarName(p[role]!) }))
+    .filter((role) => p[role] && figmaVarName(p[role]!) !== TRANSPARENT_BORDER).map((role): SpecBinding => ({ part: nameOf(p.part), role, variable: figmaVarName(p[role]!) }))
     // A gradient names a variable per stop: a row each, so every name stays whole on its own line.
     .concat((p.gradient ?? []).map((t, i): SpecBinding => ({ part: nameOf(p.part), role: `gradient stop ${i + 1}`, variable: figmaVarName(t) }))));
   const bare: string[] = [];
@@ -216,7 +222,9 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
       const changed = r === rest ? all : all.filter((b) => !restKeys.has(JSON.stringify(b)));
       // A (part, role) bound at rest and unbound here is a change too: a row reading "none" (Q2994.1 A).
       const held = new Set(all.map(slot));
-      const dropped = r === rest ? [] : restBindings.filter((b) => !held.has(slot(b))).map((b): SpecBinding => ({ part: b.part, role: b.role, variable: 'none', dropped: true }));
+      const clear = new Set(r.parts.filter((p) => p.stroke && figmaVarName(p.stroke) === TRANSPARENT_BORDER).map((p) => slot({ part: nameOf(p.part), role: 'stroke', variable: '' })));
+      const dropped = r === rest ? [] : restBindings.filter((b) => !held.has(slot(b)))
+        .map((b): SpecBinding => (clear.has(slot(b)) ? { part: b.part, role: b.role, variable: TRANSPARENT_BORDER } : { part: b.part, role: b.role, variable: 'none', dropped: true }));
       const bindings = [...changed, ...dropped];
       return { state: r.where.state ?? 'every state', bindings, ...(bindings.length ? {} : { same: true }) };
     });
@@ -228,15 +236,17 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
   // The nested parts are named only where the set nests a component: a mark drawn in literal art nests none.
   const nests = spec.nesting.some((n) => n.kind !== 'slot');
   const theirs = nests ? '; their nested parts carry theirs, in their own tables' : '';
-  if (bare.length && bare.length === groups.size) color.splice(0, color.length, { type: 'Paragraph', text: `No member binds a color of its own${theirs}.` });
+  // A box with a transparent border does bind one, so there the line speaks of visible color.
+  const no = edges.length ? 'no visible color' : 'no color';
+  if (bare.length && bare.length === groups.size && !edges.length) color.splice(0, color.length, { type: 'Paragraph', text: `No member binds a color of its own${theirs}.` });
   // A long list is counted, not named (owner, 2026-12-03): Provider logo's 75 names were a wall of text.
-  else if (bare.length > BARE_NAMES) color.splice(1, 0, { type: 'Paragraph', text: `${bare.length} members bind no color of their own${theirs}.` });
+  else if (bare.length > BARE_NAMES) color.splice(1, 0, { type: 'Paragraph', text: `${bare.length} members bind ${no} of their own${theirs}.` });
   else if (bare.length) {
     // Member names hold commas ("Path full, separator slash"), so a list of more than two is split by semicolons.
     const list = bare.length === 1 ? bare[0] : `${bare.slice(0, -1).join(bare.length > 2 && bare.some((b) => b.includes(',')) ? '; ' : ', ')} and ${bare[bare.length - 1]}`;
     color.splice(1, 0, { type: 'Paragraph', text: bare.length === 1
-      ? `${list} binds no color of its own${nests ? '; its nested parts carry theirs, in their own tables' : ''}.`
-      : `${list} bind no color of their own${theirs}.` });
+      ? `${list} binds ${no} of its own${nests ? '; its nested parts carry theirs, in their own tables' : ''}.`
+      : `${list} bind ${no} of their own${theirs}.` });
   }
   if (spec.codeOnlyStates.length) color.push({ type: 'Paragraph', text: `No colors for ${spec.codeOnlyStates.join(', ')}: code-only, with no design-file member.` });
   sections.push({ id: 'color', title: 'Color', blocks: color });

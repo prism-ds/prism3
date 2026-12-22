@@ -86,7 +86,7 @@
             "status-warning-solid",
             "upload"
           ],
-          "description": "Which glyph, from the set's own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. A renamed glyph's old name still resolves to its new one, with a warning, until the next major version. Per-glyph components, such as SearchIcon, are the equivalent for a tree-shaken delivery."
+          "description": "Which glyph, from the set's own list of names, so an unknown name fails at compile time instead of rendering as an invisible gap. The list (IconName) is generated from the icon set, so a new glyph reaches the API the day it joins the set. A code projection that widens the type back to a plain string loses that check. Use a glyph's own component, such as SearchIcon (once the code library ships), when you know the icon as you write the code. Use this prop when the name arrives as data, such as from a CMS. A name that has been replaced is refused."
         },
         {
           "name": "size",
@@ -12775,8 +12775,8 @@
       ],
       "category": "navigation",
       "status": "draft",
-      "summary": "The mark between two breadcrumb steps: a chevron or a slash, in the secondary icon color.",
-      "description": "The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the secondary icon color, and decorative: it is never read aloud or focused. It is left out of the published library, so it cannot be placed from the library.",
+      "summary": "The mark between two breadcrumb steps: a chevron or a slash, in the primary icon color.",
+      "description": "The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the primary icon color, and decorative: it is never read aloud or focused. It is left out of the published library, so it cannot be placed from the library.",
       "props": [
         {
           "name": "type",
@@ -16619,7 +16619,7 @@
           "name": "leadingIcon",
           "type": "slot",
           "required": false,
-          "description": "An icon before the label. Decorative: the label carries the meaning. Common in a side navigation."
+          "description": "An icon before the label, 16px on a horizontal item and 20px on a vertical one. Decorative: the label carries the meaning. Common in a side navigation."
         },
         {
           "name": "count",

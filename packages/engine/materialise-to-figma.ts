@@ -285,14 +285,16 @@ export const floatCollections = (brand: string): string[] => floatPlans(brand).m
  *  `core.<group>` (one file per group, so a reader of `out/figma/**` can still find the font
  *  primitives by name) while every one of them declares `$collection: 'core'`. Nothing here spells
  *  the collection — it is read back off the loaded file, below. */
-const fontFiles = (brand: string): { font: FigmaCollectionFile[]; fluid: FigmaCollectionFile[] } => {
+const fontFiles = (brand: string): { font: FigmaCollectionFile[]; fluid: FigmaCollectionFile[]; script: FigmaCollectionFile[] } => {
   const single = 'core.font.json';
   // Mode names aren't known ahead of time here (they're the brand's appearance modes), so read the
   // per-mode files by the same MODE_ORDER the colour lane uses, then fall back to the single file.
   const perMode = modesOnDisk(brand, 'core.font', ['Default', ...MODE_ORDER]).map((m) => `core.font.${m}.json`);
   const font = perMode.length ? perMode : has(brand, single) ? [single] : [];
   const fluid = FONT_FLUID_MODES.map((m) => `type-sets.${m}.json`).filter((f) => has(brand, f));
-  return { font: font.map((f) => load(brand, f)), fluid: fluid.map((f) => load(brand, f)) };
+  // #5510: `latin` first, the collection's default mode. None for a brand with no `scripts`.
+  const script = SCRIPT_MODES.map((m) => `script.${m}.json`).filter((f) => has(brand, f));
+  return { font: font.map((f) => load(brand, f)), fluid: fluid.map((f) => load(brand, f)), script: script.map((f) => load(brand, f)) };
 };
 
 // The viewport modes `type-sets` emits (mirrors `emit-figma-font.ts` FONT_FLUID_MODES). Kept as a
@@ -300,10 +302,11 @@ const fontFiles = (brand: string): { font: FigmaCollectionFile[]; fluid: FigmaCo
 // internals — and the suite asserts the two agree. DESKTOP first so the paste path's plan makes desktop
 // the collection default, matching the emitter (#1520).
 const FONT_FLUID_MODES = ['desktop', 'mobile'] as const;
+const SCRIPT_MODES = ['latin', 'arabic'] as const;
 
 const fontVarPlans = (brand: string): VarCollectionPlan[] => {
-  const { font, fluid } = fontFiles(brand);
-  return fontVarPlanFrom(font, fluid).filter((p) => p.rows.length > 0);
+  const { font, fluid, script } = fontFiles(brand);
+  return fontVarPlanFrom(font, fluid, script).filter((p) => p.rows.length > 0);
 };
 
 /** The `motion` files (#2394, #2412): per-mode only for a brand whose mode levers move its tempo or an easing role,
@@ -333,9 +336,9 @@ const stylesPlan = (brand: string): StylesPlan => {
 
 const textStylePlan = (brand: string): TextStylePlan => {
   if (!has(brand, 'text-styles.json')) return [];
-  const { font } = fontFiles(brand);
+  const { font, script } = fontFiles(brand);
   if (!font.length) return [];
-  return textStylePlanFromFiles(load(brand, 'text-styles.json') as unknown as FigmaTextStylesFile, font[0]);
+  return textStylePlanFromFiles(load(brand, 'text-styles.json') as unknown as FigmaTextStylesFile, font[0], script[0]);
 };
 
 // ---- pass: migrate (the #1013 rename pass, run by the paste path since #1024) -----------
@@ -1039,6 +1042,7 @@ const textStylesPass = (brand: string): string => {
     r.name, r.description, r.fontFamilyVar, r.fontFamilyPrimary, r.fontSizeVar,
     r.fontStyleVar, r.fontStyle, r.lineHeightPct, r.letterSpacingPct, r.textCase, r.textDecoration,
     r.underlineThicknessPct ?? null, r.underlineOffsetPct ?? null,
+    ...(r.lineHeightVar ? [r.lineHeightVar, r.letterSpacingVar] : []),   // #5510
   ]);
   return `const T=${JSON.stringify(T)};
 const byName=new Map((await figma.getLocalTextStylesAsync()).map(s=>[s.name,s]));
@@ -1054,17 +1058,18 @@ for(const r of T){
   catch(e){faces.set(key,false);}
 }
 const ul=v=>typeof v==='number'?{unit:'PERCENT',value:v}:{unit:'AUTO'};
-for(const [name,desc,famVar,face,sizeVar,styleVar,style,lhPct,lsPct,tCase,tDec,ulThick,ulOff] of T){
+for(const [name,desc,famVar,face,sizeVar,styleVar,style,lhPct,lsPct,tCase,tDec,ulThick,ulOff,lhVar,lsVar] of T){
   if(!faces.get(face+'\\u0000'+style)){skipped.push({name:name,reason:'font unavailable: '+face+' '+style});continue;}
   let s=byName.get(name);
   if(!s){s=figma.createTextStyle();s.name=name;byName.set(name,s);created++;}
   s.description=desc;
   s.fontName={family:face,style:style};
+  for(const f of ['lineHeight','letterSpacing'])if(s.boundVariables&&s.boundVariables[f])s.setBoundVariable(f,null);
   s.lineHeight={unit:'PERCENT',value:lhPct};
   s.letterSpacing={unit:'PERCENT',value:lsPct};
   s.textCase=tCase;s.textDecoration=tDec;
   if(tDec==='UNDERLINE'){s.textDecorationThickness=ul(ulThick);s.textDecorationOffset=ul(ulOff);}
-  for(const [field,target] of [['fontFamily',famVar],['fontSize',sizeVar],['fontStyle',styleVar]]){
+  for(const [field,target] of [['fontFamily',famVar],['fontSize',sizeVar],['fontStyle',styleVar],['lineHeight',lhVar],['letterSpacing',lsVar]]){
     if(!target)continue;
     const v=varByName.get(target);
     if(!v){misses.push(name+'.'+field+' -> '+target);continue;}

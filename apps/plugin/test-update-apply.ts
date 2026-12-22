@@ -308,7 +308,7 @@
  *
  * Run: `npx tsx apps/plugin/test-update-apply.ts`
  */
-import { applyIconMap, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planStamp, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
+import { applyIconMap, figmaAnatomySet, planBoundVars, planSetProperties, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planStamp, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey, parseDesignMd, type BrandInput } from '@prism3/engine';
 import { createHash } from 'node:crypto';
 import { adoptions, applyComponentPlan, lifts, memberStamp, respaceSets, snugSets, STAMP_KEY } from './src/write-components';
@@ -4378,7 +4378,7 @@ for (const [def, renames] of RENAMES_5577) {
   await applyUpdate(w.host, w.api as any, [{ def: DEF, plans: planned }], previewHashOf(pre));
   const slots = Object.entries(defsOf()).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
   ok(slots.length === 1 && slots[0] === `${TO}${slotKey.slice(slotKey.lastIndexOf('#'))}`, `#5577 slot/in place: one slot property, '${TO}', under the id it had (${slots.join(', ')})`);
-  ok(membersOf(w.set()).every((m, i) => String(slotIn(m)?.id) === slotIds[i] && slotIn(m)?.name === LAYER), `#5577 slot/layer kept: on all ${slotIds.length} members the slot layer is '${LAYER}', with no arrow, under the id it had`);
+  ok(membersOf(w.set()).every((m, i) => String(slotIn(m)?.id) === slotIds[i] && slotIn(m)?.name === TO), `#5577 slot/layer kept: on all ${slotIds.length} members the slot layer is under the id it had, named '${TO}' for its property as Figma names it`);
   ok(membersOf(w.set()).every((m) => (slotIn(m)?.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slots[0]), `#5577 slot/reference: every member's slot points at '${slots[0]}'`);
   ok(contentOf() === 'A designer\'s list', `#5577 slot/content kept: the placed banner's slot still holds what the designer put in it (${String(contentOf())})`);
   ok(keyOf('body') === bodyKey && valueOf(bodyKey) === false && valueOf(richKey) === true, `#5577 slot/switch kept: 'body' is still the switch it was, off on the placed banner, and 'rich body' still on (${keyOf('body')}: ${String(valueOf(bodyKey))}, ${String(valueOf(richKey))})`);
@@ -4389,7 +4389,7 @@ for (const [def, renames] of RENAMES_5577) {
 }
 
 {
-  // A FRESH BUILD gives Banner's slot property the arrow and leaves its layer plain, and a set whose property still has
+  // A FRESH BUILD gives Banner's slot property the arrow, and Figma names the layer for it (#5789), and a set whose property still has
   // the layer's name (a build stopped before the rename) is put right by one update, under the id it had. Mutations: the
   // executor's rename dropped → `#5577 slot/fresh build`; the `layer` clause in `update-plan.ts` dropped → `#5577 slot/half-built`.
   const DEF = 'banner', LAYER = 'body content', TO = '↳ body content';
@@ -4398,8 +4398,8 @@ for (const [def, renames] of RENAMES_5577) {
   const slotKeys = (): string[] => Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string }>).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
   const slotsOf = (n: Node): Node[] => (n.type === 'SLOT' ? [n] : n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(slotsOf));
   const layers = (): Node[] => membersOf(w.set()).flatMap(slotsOf);
-  const wired = (): boolean => layers().length === planned.length && layers().every((n) => n.name === LAYER && (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slotKeys()[0]);
-  ok(slotKeys().length === 1 && slotKeys()[0].split('#')[0] === TO && wired(), `#5577 slot/fresh build: one slot property '${TO}', which all ${layers().length} layers named '${LAYER}' point at (${slotKeys().join(', ')})`);
+  const wired = (): boolean => layers().length === planned.length && layers().every((n) => n.name === TO && (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slotKeys()[0]);
+  ok(slotKeys().length === 1 && slotKeys()[0].split('#')[0] === TO && wired(), `#5577 slot/fresh build: one slot property '${TO}', which all ${layers().length} layers point at (${slotKeys().join(', ')})`);
   const id = slotKeys()[0].split('#')[1];
   (w.set().editComponentProperty as (k: string, e: { name: string }) => string)(slotKeys()[0], { name: LAYER });
   const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
@@ -4427,6 +4427,8 @@ for (const [def, renames] of RENAMES_5577) {
   // The shim's own model of a slot made on a member already in the set (`component-shim.ts`): a property named for the layer.
   // It sets the slot's references whole, so the switch's one, which a build wires on such a slot too, is put back.
   const refs = { ...(odd.componentPropertyReferences as Record<string, string>) };
+  odd.componentPropertyReferences = {};
+  odd.name = LAYER;
   (w.set() as unknown as { _slotProp: (n: Node) => void })._slotProp(odd);
   odd.componentPropertyReferences = { ...refs, slotContentId: refOf(odd)! };
   ok(slotKeys().length === 2 && refOf(odd) !== kept && refOf(odd)?.split('#')[0] === LAYER && layers().length === 10 && layers().filter((n) => refOf(n) === kept).length === 9,
@@ -6563,6 +6565,245 @@ section('image — a file\'s 7-member Image placeholder set is renamed Image in 
 }
 
 /* ── switch: the thumb glyphs and the state icon switch removed (#5564) ──────────────────────────────── */
+section('kept slots — an Update that moves a native slot, or a part holding one, keeps the slot (#5047)');
+// THE FILE: Banner as built, ten members, each with the native slot `body content`. Each case below re-parents that slot, or
+// the column it sits in, by hand-written plan edits, so the answers are known here and not read from a def.
+// EXPECTED, typed here: the slot keeps its layer id, its type, its SLOT property and its link to the `rich body` switch in all 10
+// members, sits where the plan puts it, and the update lists nothing to check.
+// THE HOST (`slotsMove` in the shim), as measured live on 2026-12-22: a slot outside its component keeps its id and type and
+// its references read null; back inside, its SLOT property reads as before and its `visible` link is gone.
+// THE ORDER IS HELD BY `slot link/stopped run` ALONE. The executor puts a new frame in the member before it moves the slot in, so
+// the slot never leaves its component. The other way round the link is lost at the move, and is back only once the wire
+// loop, after the last member, writes it again: `slot stays/…` reads a finished run, so it passes either way.
+// WHAT THESE ARMS DO NOT SHOW: why live Figma gave Banner's slot a new id in all 10 members. `slot edited/rebuilt` below pins
+// the one way the update itself makes a kept slot anew: the check read the slot as edited by hand, and Overwrite was chosen.
+// Mutations, each on a `wip:` commit: no kept child moved into a new frame (`offer` always empty) → `#5047 slot stays/into a
+// new frame`, `/inside a part` and `/between frames`; the shim's `slotsMove` calls removed → `#5047 host/slot outside`; the
+// old order (`adopt?.attach(node)` dropped from `build`) → `#5047 slot link/stopped run`; an
+// edited slot let through `adoptions` → `#5047 slot edited/rebuilt`.
+{
+  const DEF = 'banner', SLOT = 'body content';
+  // The nested Link, Button and close declare the properties the plans override on them, as a real file's do.
+  const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
+  const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
+  const clone = (n: PlanNode): PlanNode => JSON.parse(JSON.stringify(n)) as PlanNode;
+  const edit = (f: (root: PlanNode) => void): AnatomyPlan[] => plansOf(DEF).map((p) => { const q = { ...p, root: clone(p.root) }; f(q.root); return q; });
+  // Found by search, never by a fixed path, so a change to Banner's own columns does not move these arms.
+  const trail = (n: PlanNode, at: PlanNode[] = []): PlanNode[] | undefined => {
+    for (const c of n.children ?? []) { const hit = c.name === SLOT ? [...at, n] : trail(c, [...at, n]); if (hit) return hit; }
+    return undefined;
+  };
+  /** `parent`'s children named in `names`, moved into a new frame `name`: a copy of the slot's own column, so its layout is a real frame's. */
+  const wrapIn = (parent: PlanNode, name: string, names: string[], column: PlanNode): void => {
+    const kids = parent.children!, held = kids.filter((c) => names.includes(c.name));
+    const frame = { ...clone(column), name, children: held } as PlanNode;
+    parent.children = kids.filter((c) => !held.includes(c));
+    parent.children.splice(kids.indexOf(held[0]), 0, frame);
+  };
+  const holderOf = (r: PlanNode): PlanNode => trail(r)!.at(-1)!;
+  const HOLDER = trail(plansOf(DEF)[0].root)!.slice(1).map((n) => n.name).join('/'), PART = HOLDER.split('/')[0];
+  const column = (name: string) => edit((r) => { const h = holderOf(r); wrapIn(h, name, h.children!.map((c) => c.name), h); });
+  // The slot's layer is named for its property (`↳ body content`), so these arms spell it as the part, arrow off.
+  const spelled = (n: Node): string => (n.type === 'SLOT' ? String(n.name).replace('↳ ', '') : String(n.name));
+  const pathTo = (n: Node, name: string, at = ''): string | undefined => {
+    for (const c of (n.type === 'INSTANCE' ? [] : (n.children as Node[] | undefined) ?? [])) {
+      const here = at ? `${at}/${spelled(c)}` : spelled(c);
+      const hit = spelled(c) === name ? here : pathTo(c, name, here);
+      if (hit) return hit;
+    }
+    return undefined;
+  };
+  const nodeAt = (n: Node, path: string): Node => path.split('/').reduce((k, name) => (k.children as Node[]).find((c) => spelled(c) === name)!, n);
+  const slotOf = (m: Node) => { const path = pathTo(m, SLOT) ?? 'missing', s = path === 'missing' ? undefined : nodeAt(m, path);
+    return { path, id: String(s?.id), type: String(s?.type), prop: String((s?.componentPropertyReferences as Record<string, string> | null | undefined)?.slotContentId), link: String((s?.componentPropertyReferences as Record<string, string> | null | undefined)?.visible) }; };
+
+  const cases: { name: string; from: AnatomyPlan[]; to: AnatomyPlan[]; at: string }[] = [
+    { name: 'into a new frame', from: plansOf(DEF), to: column('newColumn'), at: `${HOLDER}/newColumn/${SLOT}` },
+    { name: 'inside a part', from: plansOf(DEF), to: edit((r) => wrapIn(r, 'newColumn', [PART], holderOf(r))), at: `newColumn/${HOLDER}/${SLOT}` },
+    { name: 'between frames', from: column('oldColumn'), to: column('newColumn'), at: `${HOLDER}/newColumn/${SLOT}` },
+    { name: 'out of a removed frame', from: column('oldColumn'), to: plansOf(DEF), at: `${HOLDER}/${SLOT}` },
+    { name: 're-ordered', from: plansOf(DEF), to: edit((r) => { const h = holderOf(r); h.children = [planChild(h, SLOT), ...h.children!.filter((k) => k.name !== SLOT)]; }), at: `${HOLDER}/${SLOT}` },
+  ];
+  for (const c of cases) {
+    const w = await world(DEF, c.from, { extraVars: c.to.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), componentProps });
+    const was = membersOf(w.set()).map(slotOf);
+    ok(was.length === 10 && was.every((s) => s.type === 'SLOT' && s.prop !== 'undefined') && (c.name === 're-ordered' || was.every((s) => s.path !== c.at)), `premise: #5047 slot stays/${c.name}: 10 members hold the slot, before the move (${was[0].path})`);
+    const { pre, res } = await confirm(w, [{ def: DEF, plans: c.to }]);
+    const now = membersOf(w.set()).map(slotOf);
+    const off = now.filter((s, i) => s.id !== was[i].id || s.type !== 'SLOT' || s.prop !== was[i].prop || s.link !== was[i].link || s.link === 'undefined' || s.path !== c.at);
+    ok(pre.sets[0].counts.update === 10 && now.length === 10 && off.length === 0 && applyVerdict(res).ok && !res.outcomes[0].content.length,
+      `#5047 slot stays/${c.name}: in all 10 members the slot keeps its layer id, type, property and switch link at ${c.at}, and nothing is listed to check (${off.length} off${off[0] ? `: ${JSON.stringify(off[0])}` : ''}; ${res.outcomes[0].content.length} listed)`);
+  }
+
+  // A RUN THAT STOPS BEFORE THE WIRE LOOP (an error, or the plugin closed) after every member was built: the file is left as the
+  // moves left it. EXPECTED: each slot is in its new frame and the `rich body` switch still shows and hides it.
+  {
+    const to = column('newColumn');
+    const w = await world(DEF, plansOf(DEF), { extraVars: to.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), componentProps });
+    const was = membersOf(w.set()).map(slotOf), targets = [{ def: DEF, plans: to }], pre = await previewUpdate(w.host, targets);
+    let boundary = 0;
+    const res = await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), { chunk: 1, yieldTo: async () => { if (++boundary === 10) throw new Error('the plugin was closed'); } });
+    const now = membersOf(w.set()).map(slotOf), moved = now.filter((s) => s.path === `${HOLDER}/newColumn/${SLOT}`).length;
+    ok(boundary === 10 && /the plugin was closed/.test(String(res.outcomes[0].stopped)) && moved === 10 && was.every((s) => s.link !== 'undefined'), `premise: #5047 slot link: the run stopped once all 10 members were built, with the slot moved in each (${moved} moved; ${res.outcomes[0].stopped})`);
+    const cut = now.filter((s, i) => s.link !== was[i].link);
+    ok(cut.length === 0, `#5047 slot link/stopped run: an update that stops part-way leaves the rich body switch linked to the slot in all 10 members (${cut.length} unlinked${cut[0] ? `: visible reads ${cut[0].link}` : ''})`);
+  }
+
+  // THE HOST ITSELF, held to the live reading: in a loose frame, alone or inside a part, the slot keeps its id and type and
+  // its references read null; back in its component its SLOT property reads as before and its `visible` link is gone; moved
+  // within its component, nothing changes.
+  {
+    const w = await world(DEF, plansOf(DEF), { componentProps });
+    const [m0, m1, m2, m3] = membersOf(w.set()), content = (m: Node) => nodeAt(m, HOLDER);
+    const put = (to: Node, n: Node, at?: number) => (at === undefined ? (to.appendChild as (c: Node) => void)(n) : (to.insertChild as (i: number, c: Node) => void)(at, n));
+    const loose = () => w.api.createFrame() as Node;
+    const trip = (m: Node, out: (slot: Node, frame: Node) => void, back: (slot: Node, frame: Node) => void): string => {
+      const s = nodeAt(content(m), SLOT), f = loose(), id = s.id, refs = JSON.stringify(s.componentPropertyReferences);
+      const { visible: link, ...rest } = s.componentPropertyReferences as Record<string, string>;
+      if (!link || !rest.slotContentId) throw new Error('premise: the slot has a visible link and a SLOT property before it moves');
+      const say = () => `${s.type} ${s.id === id ? 'same id' : 'new id'} ${s.componentPropertyReferences === null ? 'null' : JSON.stringify(s.componentPropertyReferences) === refs ? 'refs' : JSON.stringify(s.componentPropertyReferences) === JSON.stringify(rest) ? 'refs but visible' : 'other refs'}`;
+      out(s, f); const away = say(); back(s, f);
+      return `${away}, then ${say()}`;
+    };
+    const got = [
+      trip(m0, (s, f) => put(f, s), (_s, f) => put(content(m0), f)),
+      trip(m1, (s, f) => put(f, s, 0), (s) => put(content(m1), s, 0)),
+      trip(m2, (_s, f) => put(f, content(m2)), (_s, f) => put(m2, f)),
+      trip(m3, (s, f) => { put(content(m3), f); put(f, s); }, (s) => put(content(m3), s, 0)),
+    ];
+    const LEFT = 'SLOT same id null, then SLOT same id refs but visible';
+    ok(got.join(' | ') === [LEFT, LEFT, LEFT, 'SLOT same id refs, then SLOT same id refs'].join(' | '),
+      `#5047 host/slot outside: in a loose frame, alone or inside a part, a slot keeps its id and type and its references read null; back inside it has its SLOT property and no visible link; moved within its component, all of it stays (${got.join(' | ')})`);
+  }
+
+  // A SLOT THE CHECK READS AS EDITED IS MADE AGAIN UNDER OVERWRITE. `adoptions` never moves an edited child into a new frame, so
+  // the plan's slot is built fresh and `toSlots` makes it a SLOT with a new id, still on the property it had. A pin of what
+  // the update does today, not an owner decision that it should. The edit here: the slot's `visible` link taken off.
+  {
+    const to = column('newColumn');
+    const w = await world(DEF, plansOf(DEF), { extraVars: to.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), componentProps });
+    const was = membersOf(w.set()).map(slotOf);
+    for (const m of membersOf(w.set())) { const s = nodeAt(m, pathTo(m, SLOT)!), { visible: _off, ...rest } = s.componentPropertyReferences as Record<string, string>; s.componentPropertyReferences = rest; }
+    const targets = [{ def: DEF, plans: to }], pre = await previewUpdate(w.host, targets);
+    const res = await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), { choices: { handEdits: 'overwrite' } });
+    const now = membersOf(w.set()).map(slotOf);
+    ok(pre.sets[0].counts.handEdited === 10 && res.outcomes[0].updated.length === 10 && now.every((s, i) => s.id !== was[i].id && s.type === 'SLOT' && s.prop === was[i].prop && s.path === `${HOLDER}/newColumn/${SLOT}`),
+      `#5047 slot edited/rebuilt: a slot read as edited, updated with Overwrite, is a new layer on the same property in all 10 members (${pre.sets[0].counts.handEdited} read as edited, ${now.filter((s, i) => s.id !== was[i].id).length} new ids, property ${was[0].prop} → ${now[0].prop})`);
+  }
+}
+
+section('slot names — Figma names a slot\'s layer for its property, and an Update still finds the slot (#5789)');
+// THE FILE, as the live trace read it (2026-12-22): Banner's slot layer reads `↳ body content`, its property's name, where the
+// plan's part is `body content`. The update looked for a child of the part's name, made a plain frame, took the real slot out and
+// made another in all 10 members, and its read-back listed 10 `ABSENT` notes. EXPECTED, typed here: every slot keeps its layer
+// id, its type, its property's id and its switch, a placed banner keeps what it holds, and nothing is listed to check.
+// THREE FILES: `main`, whose record paths hold the arrow as main's builds wrote them; `last release`, whose slot layer and
+// property are both `richBody`; and `this build`.
+// Mutations, each on a `wip:` commit: `layerPart` reading the layer's own name → Banner's build reports 10 lost links, which
+// `world` refuses as a premise; `plainPaths` returning its input → the `main` arms and `/hand edit`; the slot's property renamed after the
+// layers, as before → `#5789 slot named/last release, …/layer`.
+{
+  const DEF = 'banner', PART = 'body content', NAMED = '↳ body content';
+  const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
+  const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
+  type Kid = { name: string; type?: string; children?: Kid[] };
+  const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+  const slotsUnder = (n: Node): Node[] => (n.type === 'SLOT' ? [n] : n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(slotsUnder));
+  const refsOf = (n: Node): Record<string, string> => (n.componentPropertyReferences as Record<string, string> | null) ?? {};
+  const idOfProp = (k?: string): string => String(k).replace(/^.*#/, '#');
+  const readSlots = (w: World) => membersOf(w.set()).flatMap((m) => slotsUnder(m).map((s) => ({ member: String(m.name), id: String(s.id), prop: idOfProp(refsOf(s).slotContentId), link: idOfProp(refsOf(s).visible) })));
+  /** Each native slot of the plan put in a new frame of its own: the holder's layout, one level down. */
+  const wrapSlots = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => {
+    const q = clone(p);
+    const walk = (n: Kid): void => { n.children = (n.children ?? []).map((c) => { walk(c); return c.type === 'CONTENT_SLOT' ? { ...clone({ ...n, children: [] }), type: 'FRAME', name: `new ${c.name}`, children: [c] } : c; }); };
+    walk(q.root as unknown as Kid);
+    return q;
+  });
+  const varsIn = (plans: AnatomyPlan[]) => plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]);
+  const planned = plansOf(DEF);
+  const older = planned.map((p) => JSON.parse(JSON.stringify(p).split(`"slotProp":${JSON.stringify(NAMED)},`).join('').split(JSON.stringify(PART)).join('"richBody"')) as AnatomyPlan);
+  /** What main's builds wrote: the record's paths under the layer's own name. */
+  const asMain = (w: World): number => membersOf(w.set()).filter((m) => {
+    const was = pdOfMember(m, BASELINE_KEY), now = was.split(`/${PART}"`).join(`/${NAMED}"`);
+    (m.setSharedPluginData as (a: string, b: string, c: string) => void)(NS, BASELINE_KEY, now);
+    return now !== was;
+  }).length;
+
+  {
+    const built: string[] = [];
+    const w = await world(DEF, planned, { componentProps, allowMisses: built });
+    const slots = membersOf(w.set()).flatMap(slotsUnder);
+    ok(!built.length && slots.length === 10 && slots.every((s) => s.name === NAMED && idOfProp(refsOf(s).visible) !== '#undefined' && refsOf(s).visible?.startsWith('rich body#')),
+      `#5789 slot named/fresh build: a build reports nothing it could not bind, and all ${slots.length} slots, their layers named '${String(slots[0]?.name)}', are shown by 'rich body' (${built.length} listed${built[0] ? `: ${built[0]}` : ''})`);
+  }
+
+  for (const file of ['main', 'last release', 'this build'] as const) for (const [change, to] of [['a gap', moveGap(planned)], ['a new column', wrapSlots(planned)]] as const) {
+    const w = await world(DEF, file === 'last release' ? older : planned, { componentProps, extraVars: [...varsIn(planned), ...varsIn(to)] });
+    const main = file === 'main' ? asMain(w) : 10;
+    const was = readSlots(w), names = [...new Set(membersOf(w.set()).flatMap(slotsUnder).map((s) => String(s.name)))].join();
+    ok(main === 10 && was.length === 10 && names === (file === 'last release' ? 'richBody' : NAMED), `premise: #5789 slot named/${file}, ${change}: 10 slots, their layers named '${names}'`);
+    // What a placed banner's slot holds, keyed as the host keys it: the main's slot layer and the slot property's id.
+    const held = new Map([[`${was[0].id}|${was[0].prop}`, 'A designer\'s list']]);
+    // A layer's name is its property's, so the update may not write one: the property is renamed, and Figma names the layer.
+    let namings = 0;
+    for (const s of membersOf(w.set()).flatMap(slotsUnder)) {
+      const d = Object.getOwnPropertyDescriptor(s, 'name')!;
+      Object.defineProperty(s, 'name', { ...d, set: (v: string) => { namings++; d.set!.call(s, v); } });
+    }
+    const { pre, res } = await confirm(w, [{ def: DEF, plans: to }]);
+    const now = readSlots(w), off = was.filter((s, i) => JSON.stringify(s) !== JSON.stringify(now[i]) || s.link === '#undefined');
+    ok(pre.sets[0].counts.handEdited === 0 && !pre.sets[0].replacements.length && !off.length && now.length === 10 && held.get(`${now[0].id}|${now[0].prop}`) === 'A designer\'s list',
+      `#5789 slot named/${file}, ${change}/update: every slot keeps its layer id, property and switch, and a placed banner its content (${off.length} off; ${pre.sets[0].counts.handEdited} read as edited)`);
+    ok(applyVerdict(res).ok && !res.outcomes[0].content.length && !res.outcomes[0].misses.length && !res.outcomes[0].identity.length,
+      `#5789 slot named/${file}, ${change}/read back: nothing is listed to check (${[...res.outcomes[0].content, ...res.outcomes[0].misses, ...res.outcomes[0].identity].slice(0, 2).join(' | ') || 'none'})`);
+    ok(namings === 0 && membersOf(w.set()).flatMap(slotsUnder).every((s) => s.name === NAMED), `#5789 slot named/${file}, ${change}/layer: the update names no slot layer itself, and each reads '${NAMED}' (${namings} written)`);
+    const post = (await previewUpdate(w.host, [{ def: DEF, plans: to }])).sets[0];
+    ok(post.counts.current === 10, `#5789 slot named/${file}, ${change}/settled: a second dry run reads every member current (${JSON.stringify(post.counts)})`);
+  }
+
+  // A SLOT EDITED BY HAND IN A FILE MAIN BUILT is reported under its part's path and kept, as any other layer's edit is.
+  {
+    const w = await world(DEF, planned, { componentProps, extraVars: varsIn(moveGap(planned)) });
+    asMain(w);
+    const slot = slotsUnder(membersOf(w.set())[0])[0], id = slot.id;
+    slot.clipsContent = !slot.clipsContent;
+    const edit = slot.clipsContent;
+    const { pre, res } = await confirm(w, [{ def: DEF, plans: moveGap(planned) }]);
+    const paths = pre.sets[0].handEdits.flatMap((h) => JSON.stringify(h).includes(`/${PART}`) ? [PART] : []);
+    const now = slotsUnder(membersOf(w.set())[0])[0];
+    ok(pre.sets[0].counts.handEdited === 1 && paths.length === 1 && now.id === id && now.clipsContent === edit && applyVerdict(res).completed,
+      `#5789 slot named/hand edit: one member reads as edited, at the slot's part, and the update keeps the slot and the edit (${pre.sets[0].counts.handEdited} edited; ${JSON.stringify(pre.sets[0].handEdits).slice(0, 160)})`);
+  }
+
+  // A LINK THAT REALLY IS MISSING IS STILL NAMED (#5753): the host drops the `visible` write on one member's slot.
+  {
+    const w = await world(DEF, planned, { componentProps, extraVars: varsIn(moveGap(planned)) });
+    const slot = slotsUnder(membersOf(w.set())[3])[0];
+    let kept: Record<string, string> = refsOf(slot);
+    Object.defineProperty(slot, 'componentPropertyReferences', { configurable: true, get: () => kept, set: (v: Record<string, string>) => { const { visible: _dropped, ...rest } = v; kept = rest; } });
+    const { res } = await confirm(w, [{ def: DEF, plans: moveGap(planned) }]);
+    const said = res.outcomes[0].misses.concat(res.outcomes[0].editedMisses ?? []).filter((x) => x.includes('body content.visible'));
+    ok(said.length === 1 && said[0].includes(String(membersOf(w.set())[3].name)), `#5789 slot named/link missing: a slot whose switch link the host drops is named, once, on its member (${said.join(' | ') || 'nothing said'})`);
+  }
+
+  // EVERY SET WITH A NATIVE SLOT, not Banner alone: each slot moved into a frame the plan gains.
+  const sets = componentDefs.filter((d) => d.figmaProperties && planSetProperties(plansOf(d.id)).some((p) => p.type === 'SLOT')).map((d) => d.id);
+  ok(sets.length === 18 && sets.includes(DEF), `premise: #5789 every slot: ${sets.length} sets hold a native slot (${sets.join(', ')})`);
+  for (const def of sets) {
+    const plans = plansOf(def), to = wrapSlots(plans);
+    // The nested components here are plain stand-ins with none of their sets' properties, so a build names each value it could
+    // not write on one. Those are collected; one that names a slot or a lost link fails the arm.
+    const built: string[] = [];
+    const w = await world(def, plans, { extraVars: varsIn(to), componentProps, allowMisses: built });
+    const was = readSlots(w);
+    const { pre, res } = await confirm(w, [{ def, plans: to }]);
+    const now = new Map(readSlots(w).map((s) => [s.id, s])), off = was.filter((s) => JSON.stringify(now.get(s.id)) !== JSON.stringify(s));
+    const absent = [...built, ...res.outcomes[0].content, ...res.outcomes[0].misses].filter((x) => /ABSENT|\.slot |DISCARDED|REFUSED/.test(x));
+    ok(was.length > 0 && now.size === was.length && !off.length && !absent.length && pre.sets[0].counts.handEdited === 0,
+      `#5789 every slot/${def}: all ${was.length} slots keep their layer id, property and switch (${off.length} off; ${absent.slice(0, 1).join('') || 'nothing listed'})`);
+  }
+}
+
 section('switch glyphs — a file built before #5564 drops the check, the X and the `state icon` switch on Update, every other id and override kept');
 // THE FILE: switch-control as main built it before #5564 (a check at on, an X at off, both behind the `state icon`
 // boolean) and Switch.Row nesting it live. Reconstructed from today's def by putting the glyphs back; the row's plans

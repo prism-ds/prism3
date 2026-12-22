@@ -55,7 +55,7 @@
  * assertion instead, because with no caller the port could have drifted out of satisfaction with the
  * whole suite green; the trigger retired it rather than leaving two mechanisms for one guarantee.
  */
-import { planSetLayout, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, applyNestOverrides, applyNestItemPrefers, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type SwapFound } from '@prism3/engine/components';
+import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, applyNestOverrides, applyNestItemPrefers, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type SwapFound } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
@@ -1411,7 +1411,7 @@ const insideNestedInstance = (node: CompNode, stop: CompNode): boolean => {
  * gate measures, one call per lookup exactly as before.
  */
 const findOwnPart = (member: CompNode | undefined, name: string): CompNode | undefined =>
-  (member?.findOne?.((x) => x.name === name && !insideNestedInstance(x, member) && !importedGeometry(x, member)) as CompNode | null | undefined) ?? undefined;
+  (member?.findOne?.((x) => (x.name === name || (x.type === 'SLOT' && layerPart(x) === name)) && !insideNestedInstance(x, member) && !importedGeometry(x, member)) as CompNode | null | undefined) ?? undefined;
 
 /** #2795 — a GLYPH's own layers are never a part. A glyph's frame holds what Figma's SVG importer drew (a VECTOR per
  *  path, named by the path's `id`; a GROUP per `<g>`), and nothing this executor builds is one of those types: a part is
@@ -2160,7 +2160,7 @@ const writeComponentSet = async (
    *  `keep` holds the paths (`.` for the member, then child names joined by `/`) of the nodes a designer edited
    *  by hand (owner decision Q1): such a node keeps every field of its own, and only its children are visited.
    *  A build passes none of `ex`, `keep` or `path`, and runs exactly as it always has. */
-  const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void }): Promise<Wr | null> => {
+  const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void; attach: (frame: Wr) => void }): Promise<Wr | null> => {
     let node: Wr;
     const kept = !!ex && !!keep?.has(path);
     if (kept && ex.id != null) keptIds.add(String(ex.id));
@@ -2767,6 +2767,11 @@ const writeComponentSet = async (
       return appliedStyle;
     };
     const appliedStyle = kept ? undefined : await own();
+    // INTO THE MEMBER BEFORE THE KEPT CHILDREN MOVE IN (#5047). A frame made by this update is loose until its parent takes
+    // it, and a slot moved into it is then outside its component. MEASURED live: a slot that goes out and back keeps its id
+    // and its SLOT property and loses its `visible` link. The wire loop writes the link again, but only after the last
+    // member, so a run that stopped before it left the switch doing nothing. Not shown to keep a slot's id (#5789).
+    adopt?.attach(node);
 
     // FLOW CHILDREN FIRST, absolute ones after — three passes, because an absolute child is positioned
     // against its parent's FINAL size and the parent hugs its flow content. One loop would read
@@ -2791,15 +2796,15 @@ const writeComponentSet = async (
     const pool = ex && n.type !== 'GLYPH' && node.type !== 'INSTANCE' ? [...((node.children ?? []) as Wr[])] : adopt?.from ?? [];
     const paired = new Set<Wr>();
     const at$ = (name: string): string => (path === '.' ? name : `${path}/${name}`);
-    const moves = ex && pool.length ? adoptions(n.children, pool.map((k) => String(k.name ?? '')), edited, path) : new Map<string, string>();
+    const moves = ex && pool.length ? adoptions(n.children, pool.map(layerPart), edited, path) : new Map<string, string>();
     // LIFTED OUT OF A FRAME THE PLAN REMOVES (#5466, `lifts`): each joins the pool, so a direct target is paired by name
     // and moved up by `insertChild`, and a gained frame's is offered to it as an adopted child is. The emptied frame stays
     // unpaired and the sweep below removes it, after its children have left it.
     if (ex && pool.length && !adopt) {
-      const lifted = lifts(n.children, pool.map((k) => ({ name: String(k.name ?? ''), type: String(k.type ?? ''), children: k.type === 'FRAME' ? ((k.children ?? []) as Wr[]).map((g) => ({ name: String(g.name ?? '') })) : [] })), edited, path);
+      const lifted = lifts(n.children, pool.map((k) => ({ name: layerPart(k), type: String(k.type ?? ''), children: k.type === 'FRAME' ? ((k.children ?? []) as Wr[]).map((g) => ({ name: layerPart(g) })) : [] })), edited, path);
       for (const [old, to] of lifted) {
         const [f, g] = old.split('/');
-        const kid = pool.flatMap((k) => (k.name === f ? ((k.children ?? []) as Wr[]) : [])).find((x) => x.name === g);
+        const kid = pool.flatMap((k) => (k.name === f ? ((k.children ?? []) as Wr[]) : [])).find((x) => layerPart(x) === g);
         if (!kid) continue;
         pool.push(kid);
         if (to !== '.') moves.set(g, to);
@@ -2807,12 +2812,12 @@ const writeComponentSet = async (
     }
     let at = 0;
     for (const c of n.children) {
-      const cand = pool.find((k) => !paired.has(k) && k.name === c.name);
+      const cand = pool.find((k) => !paired.has(k) && layerPart(k) === c.name);
       if (cand) paired.add(cand);
       const fits = !!cand && fitsHost(c, cand);
-      const offer = !cand && ex ? pool.filter((k) => !paired.has(k) && moves.get(String(k.name ?? '')) === c.name) : [];
+      const offer = !cand && ex ? pool.filter((k) => !paired.has(k) && moves.get(layerPart(k)) === c.name) : [];
       const kid = await build(c, parts, expose, fits ? cand : undefined, keep, at$(c.name), edited,
-        offer.length ? { from: offer, take: (k) => paired.add(k) } : undefined);
+        offer.length ? { from: offer, take: (k) => paired.add(k), attach: (f) => { node.insertChild?.(at, f); trail.loose.delete(f); } } : undefined);
       if (!kid) continue;   // a missing shared component — one precise miss, the rest still builds
       // Moved in: its in-place parent no longer removes it.
       if (adopt && cand && fits) adopt.take(cand);
@@ -3893,7 +3898,7 @@ const writeComponentSet = async (
       if (keys.length < 2) { rename(); continue; }
       for (const m of (liveSet().children ?? []) as CompNode[])
         for (const n of [m, ...((m.findAll?.(() => true) ?? []) as CompNode[])]) {
-          if (n.type !== 'SLOT' || n.name !== layer) continue;
+          if (n.type !== 'SLOT' || layerPart(n) !== layer) continue;
           const r = (n.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
           if (r?.slotContentId === keep) continue;
           try { wr(n).componentPropertyReferences = { ...(r ?? {}), slotContentId: keep }; }
