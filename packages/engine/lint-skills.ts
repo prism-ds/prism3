@@ -1882,7 +1882,7 @@ export const plannedExampleFindings = (text: string, ids: ReadonlySet<string>, p
     process.exit(1);
   }
   const ui = join(skillsDir, 'prism3-build-ui', 'SKILL.md');
-  if (existsSync(ui)) findings.push(...plannedExampleFindings(readFileSync(ui, 'utf8'), ids, plannedOnly));
+  if (existsSync(ui)) findings.push(...plannedExampleFindings(wholeSkill('prism3-build-ui'), ids, plannedOnly));
 }
 
 // ---- 8b3. THE CODE FACTS A SKILL NAMES (#5108) -----------------------------------------------------------------------
