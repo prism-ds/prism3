@@ -9,3 +9,4 @@
 - **Found on the way.** The Studio's pickers read `roleToPalette`, the file's routing, in every mode, so an override in Brand B's modes was written on Prism3's blue. The same one-line lookup fixes that for the primary as for the grays.
 - An inverse band that names a palette (`{ palette: primary, step: 800 }`) was copied into the brand's mode unswapped, so it drew the file's color. The grays need the same swap, so one line fixes both.
 - A brand added before this keeps the file's grays until its design.md is added again. Nothing in a saved file is rewritten on open.
+- **Status colors take no `pins`.** Their ramp comes from hue and chroma alone, so a pin was saved and then dropped. The engine now refuses one by name, and Studio draws no Add a color under such a color. The brand's grays take pins as the file's do.
