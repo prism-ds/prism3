@@ -51,6 +51,7 @@ import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
 import { firstLineAndWhy, GLIDE_DUR, hookGuard, settleMotion } from './test-hooks.mjs';
 import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, stallWhere, watchStalls, WHY } from './test-bounded.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
+import { filesIn } from './test-unpack.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 // Every element this suite LOCATES is found by its `data-p3` hook (F1), minted by `hook()` in
@@ -657,8 +658,9 @@ const describeField = (u) => `${u.cls} ${u.text} at ${u.ratio}:1, caret ${u.care
 const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
 
 /** Export › Download, collecting every file it writes (#2552). The download is the CONSUMER set — the base plus one
- *  overlay per mode, several files — so a test reading one download would see only the base. The count expected is
- *  read off the brand's committed base + overlay files, never from the page. Returns { name → parsed JSON }.
+ *  overlay per mode, in one ZIP (#4303), whose files are read by `filesIn`; one file alone arrives as itself. The count
+ *  expected is of files, read off the brand's committed base + overlay files, never from the page. Returns
+ *  { name → parsed JSON }.
  *
  *  ONLY THIS CLICK'S FILES (#4503). An export's downloads can still be arriving after the test moved on (#4487: 10 of
  *  10 italic failures read the previous export's overlay), and a late file carries the same name as this export's. Keyed
@@ -670,7 +672,7 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
  *  limit: an earlier export whose own anchors are still being clicked after the reset would read as this one's.
  *
  *  A set that comes back short says why, in its non-enumerable `why` (#4596): how many downloads the click started,
- *  counted in the page (each anchor with `download` the page clicks), how many of the expected arrived and whether the
+ *  counted in the page (each anchor with `download` the page clicks), how many of the expected files arrived and whether the
  *  15s ran out, any download refused as another click's (#4503), and each file that arrived but could not be read,
  *  with the browser's failure. Without it a short set read the same whether the click started nothing, the browser
  *  dropped a file, or a download failed: #4596's "no base file" on one Mac, every run, could not be told apart. The
@@ -691,13 +693,25 @@ const downloadSet = async (page, id, expect) => {
   await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
   let started = null;
   const got = new Map();
+  const unread = [];
+  const unpacked = new Map();   // each of this click's downloads, unpacked once: { name → text }
   const deadline = Date.now() + 15000;
   let inTime = false;
   for (;;) {
     started = await page.evaluate(() => [...(window.__p3Started ?? [])]).catch(() => null) ?? started;
     const ours = new Set((started ?? []).map((s) => s.url));
     got.clear();
-    for (const dl of seen) if (ours.has(dl.url())) got.set(dl.suggestedFilename(), dl);
+    for (const dl of [...seen]) {
+      if (!ours.has(dl.url())) continue;
+      if (!unpacked.has(dl)) {
+        let files = new Map();
+        try { files = filesIn(await dl.path(), dl.suggestedFilename()); } catch (e) {
+          unread.push(`${dl.suggestedFilename()}: ${(await dl.failure().catch(() => null)) ?? firstLineAndWhy(e)}`);
+        }
+        unpacked.set(dl, files);
+      }
+      for (const [name, text] of unpacked.get(dl)) got.set(name, text);
+    }
     if (got.size >= count) { inTime = true; break; }
     if (Date.now() >= deadline) break;
     await new Promise((r) => setTimeout(r, 100));
@@ -706,15 +720,12 @@ const downloadSet = async (page, id, expect) => {
   const ours = new Set((started ?? []).map((s) => s.url));
   const refused = seen.filter((dl) => !ours.has(dl.url())).map((dl) => dl.suggestedFilename());
   const out = {};
-  const unread = [];
-  for (const [name, dl] of got) {
-    try { out[name] = JSON.parse(await readFile(await dl.path(), 'utf8')); } catch (e) {
-      unread.push(`${name}: ${(await dl.failure().catch(() => null)) ?? firstLineAndWhy(e)}`);
-    }
+  for (const [name, text] of got) {
+    try { out[name] = JSON.parse(text); } catch (e) { unread.push(`${name}: ${firstLineAndWhy(e)}`); }
   }
   Object.defineProperty(out, 'why', {
     enumerable: false,
-    value: `the click started ${started ? `${started.length} download${started.length === 1 ? '' : 's'}` : 'an unknown number of downloads (the page did not answer)'}; ${got.size} of ${count} arrived${inTime ? '' : ' before 15s ran out'}${got.size ? ` (${[...got.keys()].join(', ')})` : ''}${refused.length ? `; refused ${refused.length} download${refused.length === 1 ? '' : 's'} this click did not start (${refused.join(', ')}), #4503` : ''}${unread.length ? `; arrived but unreadable: ${unread.join(' | ')}` : ''}`,
+    value: `the click started ${started ? `${started.length} download${started.length === 1 ? '' : 's'}` : 'an unknown number of downloads (the page did not answer)'}; ${got.size} of ${count} files arrived${inTime ? '' : ' before 15s ran out'}${got.size ? ` (${[...got.keys()].join(', ')})` : ''}${refused.length ? `; refused ${refused.length} download${refused.length === 1 ? '' : 's'} this click did not start (${refused.join(', ')}), #4503` : ''}${unread.length ? `; arrived but unreadable: ${unread.join(' | ')}` : ''}`,
   });
   return out;
 };
@@ -4003,8 +4014,8 @@ s5aArm: for (const brand of BRANDS) {
   const pending = page.waitForEvent('download');
   await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
   const dl = await pending;
-  ok(dl.suggestedFilename().endsWith('.tokens.json'), `${brand}: the export downloads ${dl.suggestedFilename()}`);
-  const body = await readFile(await dl.path(), 'utf8');
+  ok(dl.suggestedFilename().endsWith('.tokens.zip'), `${brand}: the export downloads ${dl.suggestedFilename()}`);
+  const body = [...filesIn(await dl.path(), dl.suggestedFilename())].find(([n]) => n.endsWith('.base.tokens.json'))?.[1] ?? '';
   let parsed = null;
   try { parsed = JSON.parse(body); } catch { /* reported by the assertion below */ }
   ok(parsed !== null && typeof parsed === 'object', `${brand}: the exported token file is valid JSON (${body.length} bytes)`);
@@ -5364,7 +5375,10 @@ await hooks.arm('smoke arm 24 of 42', async () => {
   const dl = await pending;
   let raw = '';
   let roots = [];
-  try { raw = await readFile(await dl.path(), 'utf8'); roots = Object.keys(JSON.parse(raw)); } catch { /* reported below */ }
+  try {
+    const files = [...filesIn(await dl.path(), dl.suggestedFilename()).values()];   // every file of the set, not the first to arrive (#4303)
+    raw = files.join('\n'); roots = [...new Set(files.flatMap((f) => Object.keys(JSON.parse(f))))];
+  } catch { /* reported below */ }
   const staleRefs = (raw.match(/\{prism\./g) || []).length;   // alias syntax is `"{prism.core.palette…}"` — the brace anchors it to a ref, never prose
   const freshRefs = (raw.match(/\{ttds\./g) || []).length;
   ok(roots.includes(NS), `#1196: the exported DTCG tree is rooted at the custom namespace (roots: ${roots.join(', ') || 'none'})`);
@@ -5793,7 +5807,7 @@ await hooks.arm('smoke arm 31 of 42', async () => {
   ok(!!brief && brief.suggestedFilename().endsWith('.design.md'), `#3982 Download design.md writes the brief (${brief?.suggestedFilename() ?? 'no download'})`);
   ok(await page.locator(confirm).count() === 1, '#3982 Download design.md leaves the confirm open');
   const [tokens] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), hooks.click(page.locator('[data-p3="overwrite-save-tokens"]'))]);
-  ok(!!tokens && tokens.suggestedFilename().endsWith('.json'), `#3982 Download tokens writes the token set (${tokens?.suggestedFilename() ?? 'no download'})`);
+  ok(!!tokens && tokens.suggestedFilename().endsWith('.tokens.zip'), `#3982 Download tokens writes the token set (${tokens?.suggestedFilename() ?? 'no download'})`);
   ok(await page.locator(confirm).count() === 1, '#3982 Download tokens leaves the confirm open');
   ok(await leaveAsks() === true, '#3982 with the confirm still open after the downloads, leaving still asks (nothing loaded)');
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="overwrite-replace"]'));
@@ -6736,9 +6750,9 @@ console.log(`\nItalic chips, through the exported DTCG (S6.3)\n${'='.repeat(78)}
 // headless Chromium drops a page's downloads past ten in quick succession: three exports on one page under a second
 // apart delivered 10 files and 2 bases, the third export dropped whole, which is the merge queue's "no export" on
 // "Upright". So each chip gets its own page, where it replays the chips before it in the same order (each write is the
-// same transition as before: both, both → only, both → only → upright) and exports once. And the read waits for the
-// base by name, not the first download: within one export the base sometimes lands after the overlays (22 of 174
-// exports in a local loop), and an overlay read as the export has no `type.<text type>` leaves (CI's `()`).
+// same transition as before: both, both → only, both → only → upright) and exports once. And the read takes the
+// base by name, not the first file: an overlay read as the export has no `type.<text type>` leaves (CI's `()`). The
+// set is one ZIP since #4303, so the base is found inside it.
 await hooks.arm('smoke arm 39 of 42', async () => {
 {
   const brand = BRANDS[0];
@@ -6747,11 +6761,11 @@ await hooks.arm('smoke arm 39 of 42', async () => {
   const exported = async (page) => {
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, '[data-p3="export-page"]');
-    const pending = page.waitForEvent('download', { predicate: (d) => d.suggestedFilename().endsWith('.base.tokens.json'), timeout: 15000 });
+    const pending = page.waitForEvent('download', { predicate: (d) => d.suggestedFilename().endsWith('.tokens.zip'), timeout: 15000 });
     await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
     try {
       const dl = await pending;
-      const tree = JSON.parse(await readFile(await dl.path(), 'utf8'));
+      const tree = JSON.parse([...filesIn(await dl.path(), dl.suggestedFilename())].find(([n]) => n.endsWith('.base.tokens.json'))[1]);
       const root = tree[Object.keys(tree).find((k) => !k.startsWith('$'))];
       const out = [];
       const walk = (n, path) => { for (const [k, v] of Object.entries(n ?? {})) { if (k.startsWith('$') || !v || typeof v !== 'object') continue; if (v.$type === 'typography') out.push({ key: `${path}.${k}`, italic: v.$value?.fontStyle === 'italic' }); else walk(v, `${path}.${k}`); } };

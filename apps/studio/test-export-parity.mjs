@@ -12,7 +12,8 @@
  * `dist/ui.html` (host=figma), each opened in Chromium, each given a brand from its start screen, then Export ›
  * Download with every export setting at its default. The files the browser downloads are what is compared: since
  * #2552 the download is the consumer set, the base plus one overlay per mode with no `$extensions`, so a brand
- * writes several files and every one is held. No
+ * writes several files, in one ZIP since #4303 (owner decision #2425 A), and every file inside is held. The ZIP is
+ * unpacked by Info-ZIP's `unzip` (`test-unpack.mjs`), which checks each CRC, so the writer cannot vouch for itself. No
  * export function is imported here: a gate that called `projectDtcg` itself would test a function, not the two
  * products, and a host-only branch (a `PRISM3_HOST` define, a figma-only seed) could differ and stay green.
  *
@@ -25,6 +26,13 @@
  *
  *   1. PARITY: for each brand, the web download and the plugin download are the same set of file names, and each
  *      file is BYTE-IDENTICAL across the two. No normalization, no tolerance.
+ *   1b. ONE DOWNLOAD (#4303): an export of more than one file is exactly one download, the `.zip` named here, and the
+ *      two hosts' ZIPs are byte-identical; an export of one file is that file. The component specs, whose files are
+ *      not committed, are held to this rule and to rule 1.
+ *      MUTATIONS (each after a `wip:` commit, both bundles rebuilt): `packaged` zipping a single file too →
+ *      `#4303 … Tailwind theme: web — the download is one plain file`; `zipStore` dropping its last file → `ACCURACY …
+ *      not downloaded`; each file of a set downloaded on its own →
+ *      `#4303 …: web — the download is one ZIP`.
  *   2. ACCURACY: the set is exactly `packages/engine/out/<id>.base.tokens.json` plus each
  *      `out/<id>.<mode>.overlay.tokens.json`, read off disk, and each file is byte-identical to its committed copy.
  *   2b. THE WEB THEMES (the lane after #2997): each "shadcn/ui theme" and "Tailwind theme" download is the committed
@@ -68,10 +76,10 @@
  *   · TokenPress, which exports a FIGMA FILE rather than a brand, and is gap 2's subject
  *     (`apps/plugin/test-readback-parity.ts`).
  */
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -80,6 +88,7 @@ import { boundEvaluates } from './test-bounded.mjs';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
 import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS, PLUGIN_UI_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
+import { filesIn } from './test-unpack.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..', '..');
@@ -150,7 +159,8 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 // #3138: Google Fonts answers every request with nothing here (`test-web-fonts-stub.mjs`), so a run never reaches it.
-const browser = await launchWithoutWebFonts(chromium);
+// Under a locale that isn't UTF-8, Chromium on Linux names a download outside ASCII `download`, so the locale is named (#4303).
+const browser = await launchWithoutWebFonts(chromium, { env: { ...process.env, LC_ALL: 'C.UTF-8' } });
 /** #4647: every evaluate, raw input and CDP command on every page this suite opens is bounded (`boundEvaluates`,
  *  test-bounded.mjs, as in test-chrome), so a busy page fails the call by name, with its call site and the last check
  *  reached, in 60 s, not at the job timeout. Installed before any page; `lint-chrome-bounds` holds it there. */
@@ -177,7 +187,7 @@ const openStart = async (host) => {
   return { ctx, page, errors, chips: chips.map((s) => s.trim()) };
 };
 
-/** The committed consumer set for a brand, read off disk: the expected side, and how many downloads to wait for. */
+/** The committed consumer set for a brand, read off disk: the expected side. */
 const consumerSet = (id) => readdirSync(OUT).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && f.endsWith('.overlay.tokens.json'))).sort();
 /** Every `$extensions` removed, at any depth: the test's own strip, so it does not borrow the subject's. */
 const strip = (n) => Array.isArray(n) ? n.map(strip) : n && typeof n === 'object'
@@ -187,13 +197,14 @@ const METADATA_LABEL = 'Include build metadata';
  *  mapped to the committed file it must be byte for byte. Typed here, never read from the subject. */
 const FORMAT_LABEL = 'Format';
 const WEB_THEMES = {
-  shadcn: { tab: 'shadcn/ui theme', files: (id) => ({ [`${id}.shadcn.css`]: `shadcn/${id}.css`, [`${id}.shadcn.registry-item.json`]: `shadcn/${id}.registry-item.json` }) },
-  tailwind: { tab: 'Tailwind theme', files: (id) => ({ [`${id}.tailwind.theme.css`]: `tailwind/${id}.theme.css` }) },
+  shadcn: { tab: 'shadcn/ui theme', sent: (id) => `${id}.shadcn.zip`, files: (id) => ({ [`${id}.shadcn.css`]: `shadcn/${id}.css`, [`${id}.shadcn.registry-item.json`]: `shadcn/${id}.registry-item.json` }) },
+  tailwind: { tab: 'Tailwind theme', sent: (id) => `${id}.tailwind.theme.css`, files: (id) => ({ [`${id}.tailwind.theme.css`]: `tailwind/${id}.theme.css` }) },
 };   // #2552, DRAFT wording; the option's own aria-label prefix
 
 /** Load `id` from the start screen the way a person does, then Export › Download at the default settings, collecting
- *  every file the download writes. With `metadataOn`, the metadata option is switched On first. */
-const exportFrom = async (host, id, metadataOn = false, theme = null, source = null) => {
+ *  every file the download holds, and `sent`: each download as the browser received it, its name and its bytes' hash.
+ *  With `metadataOn`, the metadata option is switched On first; with `artifact`, that tab is chosen first. */
+const exportFrom = async (host, id, metadataOn = false, theme = null, source = null, artifact = null) => {
   const { ctx, page, errors } = await openStart(host);
   try {
     const src = source ?? SOURCES[id];
@@ -210,6 +221,7 @@ const exportFrom = async (host, id, metadataOn = false, theme = null, source = n
     const box = 'export-page';
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, `[data-p3="${box}"]`);
+    if (artifact) await hooks.click(page.locator(`#p3-export-tab-${artifact}`));
     // #4221: each setting is a radio group named by its label, so an option is found by its row and its own word.
     const metaOpt = (word) => page.locator('.p3-export-set').filter({ has: page.locator('.p3-export-lab', { hasText: METADATA_LABEL }) })
       .locator('[data-p3="export-setting"]').filter({ hasText: new RegExp(`^${word}$`) });
@@ -219,24 +231,34 @@ const exportFrom = async (host, id, metadataOn = false, theme = null, source = n
     // A web theme: the tokens' Format option, by its row's label and the option's own words, before the download.
     if (theme) await hooks.click(page.locator('.p3-export-set').filter({ has: page.locator('.p3-export-lab', { hasText: FORMAT_LABEL }) })
       .locator('[data-p3="export-setting"]').filter({ hasText: new RegExp(`^${WEB_THEMES[theme].tab}$`) }));
-    const want = theme ? Object.keys(WEB_THEMES[theme].files(id)).length : consumerSet(id).length;
     const got = new Map();
-    // The listener stays attached through the beat below: detaching it at `want` files left the beat listening to
-    // nothing, so a download beyond the expected count (the single-file tree, arriving last) passed silently.
+    // An export is one download (#4303). The listener stays attached through the beat below, so a second one is seen
+    // rather than raced past.
     let on;
-    const all = new Promise((res) => {
-      on = (dl) => { got.set(dl.suggestedFilename(), dl); if (got.size >= want) res(); };
+    const first = new Promise((res) => {
+      on = (dl) => { got.set(dl.suggestedFilename(), dl); res(); };
       page.on('download', on);
     });
     await hooks.click(page.locator(`[data-p3="${box}"] [data-p3="dialog-confirm"]`));
-    await Promise.race([all, new Promise((res) => setTimeout(res, 15000))]);
-    // A beat for a download beyond the expected count, so an extra file is seen rather than raced past.
+    await Promise.race([first, new Promise((res) => setTimeout(res, 15000))]);
     await new Promise((res) => setTimeout(res, 500));
     page.off('download', on);
-    const files = new Map();
-    for (const [name, dl] of got) files.set(name, await readFile(await dl.path(), 'utf8'));
-    return { files, metadataDefault, errors };
+    const files = new Map(), sent = [];
+    for (const [name, dl] of got) {
+      const path = await dl.path();
+      sent.push({ name, sha: createHash('sha256').update(readFileSync(path)).digest('hex') });
+      for (const [inner, text] of filesIn(path, name)) files.set(inner, text);
+    }
+    return { files, sent, metadataDefault, errors };
   } finally { await ctx.close(); }
+};
+
+/** Rule 1b: one download, under the name typed here, and the same bytes from both hosts. */
+const oneDownload = (where, name, web, figma) => {
+  const kind = name.endsWith('.zip') ? 'one ZIP' : 'one plain file';
+  for (const [host, x] of [['web', web], ['plugin', figma]]) ok(x.sent.length === 1 && x.sent[0].name === name,
+    `#4303 ${where}: ${host} — the download is ${kind}, ${name} (${x.sent.map((d) => d.name).join(', ') || 'nothing'})`);
+  ok(web.sent.length > 0 && JSON.stringify(web.sent) === JSON.stringify(figma.sent), `#4303 ${where}: PARITY — the web and plugin downloads are byte-identical as sent (${web.sent[0]?.sha.slice(0, 12)} / ${figma.sent[0]?.sha.slice(0, 12)})`);
 };
 
 /** The first differing line, so a failure points somewhere. */
@@ -277,6 +299,7 @@ for (const id of GATED) {
       ok(body === undefined || !body.includes('"$extensions"'), `${id}: ${host} — ${name} carries no $extensions`);
     }
   }
+  oneDownload(id, `${id}.tokens.zip`, web, figma);
   ok(JSON.stringify(names(web.files)) === JSON.stringify(names(figma.files)), `${id}: PARITY — web and plugin download the same files`);
   for (const name of names(web.files)) {
     const a = web.files.get(name), b = figma.files.get(name);
@@ -303,6 +326,7 @@ for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
       ok(body === expect, `${id}: ACCURACY — the ${host} ${name} is out/${committed} byte for byte (${body?.length ?? 0} / ${expect.length} bytes)${body === expect ? '' : ` — ${body === undefined ? 'not downloaded' : firstDiff(body, expect)}`}`);
     }
   }
+  oneDownload(`${id} ${WEB_THEMES[theme].tab}`, WEB_THEMES[theme].sent(id), web, figma);
   for (const name of Object.keys(want)) {
     const a = web.files.get(name), b = figma.files.get(name);
     ok(a !== undefined && a === b, `${id}: PARITY — web and plugin ${name} are byte-identical (${a?.length ?? 0} / ${b?.length ?? 0} bytes)`);
@@ -340,6 +364,25 @@ for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
   } finally { rmSync(tmpDir, { recursive: true, force: true }); }
 }
 
+// ── the component specs, and a brand named outside ASCII (#4303) ─────────────────────────────────────────────────
+// The specs' files are not committed, so what is held is rule 1 and rule 1b: the three names, typed here, one ZIP, the
+// same bytes from both hosts (the web's exporter arrives as a chunk, the plugin's is in its bundle). The brand is made
+// up, and pasted, so its names inside the ZIP have to survive an unpacking by a tool that is not ours.
+{
+  const id = 'Größe-日本';
+  const text = `---\nid: "${id}"\nprimary: { l: 0.55, c: 0.18, h: 265 }\nneutral: { hue: cool, chroma: 0.01 }\n---\n`;
+  const want = { 'component-specs': ['component-contracts', 'component-defs', 'component-defs.specs'].map((k) => `${id}.${k}.json`), shadcn: Object.keys(WEB_THEMES.shadcn.files(id)) };
+  for (const kind of Object.keys(want)) {
+    let web, figma;
+    const run = (host) => exportFrom(host, id, false, kind === 'shadcn' ? kind : null, { text }, kind === 'shadcn' ? null : kind);
+    try { web = await run('web'); } catch (e) { ok(false, `#4303 ${id}: the web ${kind} export ran — ${firstLineAndWhy(e)}`); continue; }
+    try { figma = await run('figma'); } catch (e) { ok(false, `#4303 ${id}: the plugin ${kind} export ran — ${firstLineAndWhy(e)}`); continue; }
+    oneDownload(`${id} ${kind}`, `${id}.${kind}.zip`, web, figma);
+    for (const [host, x] of [['web', web], ['plugin', figma]]) ok(JSON.stringify(names(x.files)) === JSON.stringify([...want[kind]].sort()) && [...x.files.values()].every((t) => t.length > 0),
+      `#4303 ${id}: ${host} — the ${kind} ZIP holds ${want[kind].join(', ')} (${names(x.files).join(', ') || 'nothing'})`);
+  }
+}
+
 // ── the option does what it says: On writes the same files with the metadata kept ─────────────────────
 {
   const id = GATED.includes('prism3') ? 'prism3' : GATED[0];
@@ -359,7 +402,7 @@ for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
 
 // ── a per-group export delivers every file (#4508) ─────────────────────────────────────────────────
 // Chromium drops downloads past 10 in a burst, with no error and no event. "One per group" writes more than 10 files
-// for a brand with many groups, so the download is counted against the file list the page itself shows (its `title`
+// for a brand with many groups, in one ZIP since #4303, so the files inside are counted against the file list the page itself shows (its `title`
 // carries the whole list, `exportFileNames`), never against what the download function returned.
 {
   const { ctx, page } = await openStart('web');
@@ -373,11 +416,10 @@ for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
     const listed = (await page.locator('.p3-export-files').first().getAttribute('title')).split('\n');
     ok(new Set(listed).size === listed.length, '#4508: the per-group file names are all distinct, so counting names counts files');
     ok(listed.length > 10, `#4508: the per-group file list is longer than Chromium's burst cap of 10 (${listed.length} files)`);
-    const got = new Set();
-    page.on('download', (dl) => got.add(dl.suggestedFilename()));
+    const pending = page.waitForEvent('download', { timeout: 30000 }).catch(() => null);
     await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
-    const until = Date.now() + 30000;
-    while (got.size < listed.length && Date.now() < until) await new Promise((r) => setTimeout(r, 200));
+    const dl = await pending;
+    const got = dl ? filesIn(await dl.path(), dl.suggestedFilename()) : new Map();
     ok(got.size === listed.length && listed.every((f) => got.has(f)),
       `#4508: "One per group" delivers every file the page lists (${got.size} of ${listed.length}${got.size < listed.length ? `; missing ${listed.filter((f) => !got.has(f)).slice(0, 3).join(', ')}…` : ''})`);
   } finally { await ctx.close(); }
