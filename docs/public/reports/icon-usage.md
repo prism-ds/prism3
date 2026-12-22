@@ -93,6 +93,8 @@ Parts that take any icon from the set. The file nominates the default unless the
 
 ## By glyph
 
+`placeholder` lists each component with an icon slot that names no default.
+
 | Glyph | Drawn by |
 |---|---|
 | `check` | checkbox-control, list-item, menu-item, step-item, tag |

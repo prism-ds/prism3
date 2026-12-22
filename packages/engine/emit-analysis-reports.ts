@@ -722,7 +722,7 @@ const renderComparison = (c: ReturnType<typeof comparison>) => {
 const renderIcons = (i: ReturnType<typeof iconUsage>) => {
   const data = {
     $schema: 'prism3-report/icon-usage/1', generated: true, sources: [...SOURCES.slice(0, 2), 'packages/engine/icon-glyphs.ts', 'packages/engine/component-glyphs.ts'],
-    note: 'components.<id>.glyphs: each part that draws a fixed glyph (how: drawn) starts its icon slot at one (how: swap default) or sets one on a component it nests (how: nested); source is the icon set, a component-owned glyph, or any glyph chosen through a prop. iconSlots: parts that take any icon. glyphs: the inverse, per glyph. For an icon-set glyph it is usedBy in packages/engine/out/components/icon-slots.json, so placeholder lists each component with an icon slot that names no default. notDrawnByAnyComponent: icon-set glyphs no definition names; each one is still reachable through Icon and every icon slot.',
+    note: 'components.<id>.glyphs: each part that draws a fixed glyph (how: drawn), starts its icon slot at one (how: swap default), or sets one on a component it nests (how: nested); source is the icon set, a component-owned glyph, or any glyph chosen through a prop. iconSlots: parts that take any icon. glyphs: the inverse, per glyph. For an icon-set glyph it is usedBy in packages/engine/out/components/icon-slots.json, so placeholder lists each component with an icon slot that names no default. notDrawnByAnyComponent: icon-set glyphs no definition names; each one is still reachable through Icon and every icon slot.',
     ...i,
   };
   const md: string[] = header('Icon usage', [
@@ -734,7 +734,7 @@ const renderIcons = (i: ReturnType<typeof iconUsage>) => {
   }
   md.push('', '### Icon slots', '', 'Parts that take any icon from the set. The file nominates the default unless the definition names one (a swap default above).', '', '| Component | Slots |', '|---|---|');
   for (const [id, c] of Object.entries(i.components)) if (c.iconSlots.length) md.push(`| ${id} | ${c.iconSlots.join(', ')} |`);
-  md.push('', '## By glyph', '', '| Glyph | Drawn by |', '|---|---|');
+  md.push('', '## By glyph', '', '`placeholder` lists each component with an icon slot that names no default.', '', '| Glyph | Drawn by |', '|---|---|');
   for (const [g, ids] of Object.entries(i.glyphs)) if (ids.length) md.push(`| ${code(g)} | ${ids.join(', ')} |`);
   md.push('', `## Glyphs no component names (${i.notDrawnByAnyComponent.length})`, '', 'Each is still reachable through Icon and through every icon slot.', '', i.notDrawnByAnyComponent.map(code).join(', '), '');
   return { md: md.join('\n'), json: data };
