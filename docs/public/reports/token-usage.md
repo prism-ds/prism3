@@ -718,10 +718,12 @@ Type: color. Bound by 1 component(s).
 
 ### `color.icon.primary`
 
-Type: color. Bound by 9 component(s).
+Type: color. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| _breadcrumb-separator | `icon` | chevronGlyph | type: chevron (1 of 2) |
+|  |  | slashGlyph | type: slash (1 of 2) |
 | card-number-field | `icon` | leadingVisual | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | icon | `icon`, `tone.primary` (not drawn) | glyph | every member (63 of 63) |
 | list-item | `icon`, `indicator` | bullet | type: unordered (4 of 12) |
@@ -738,12 +740,10 @@ Type: color. Bound by 9 component(s).
 
 ### `color.icon.secondary`
 
-Type: color. Bound by 5 component(s).
+Type: color. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| _breadcrumb-separator | `icon` | chevronGlyph | type: chevron (1 of 2) |
-|  |  | slashGlyph | type: slash (1 of 2) |
 | avatar | `icon` | organizationGlyph | shape: square · type: icon (5 of 30) |
 |  |  | personGlyph | shape: circular · type: icon (5 of 30) |
 | field-message | `default.icon` | (not drawn) | — |
@@ -4257,7 +4257,7 @@ Every token each component uses. "Declared, not drawn" names tokens the definiti
 
 2 token(s); 2 design-file member(s).
 
-`color.icon.secondary`, `icon.size.xs`
+`color.icon.primary`, `icon.size.xs`
 
 ### _slider-thumb
 
