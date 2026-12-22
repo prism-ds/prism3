@@ -53912,6 +53912,12 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'button-destructive.label': 'as button.label',
     'button-neutral.label': 'as button.label',
     'breadcrumb-item.label': 'the current page wraps in code (#1758, B1); the item hugs one line in the design file, since a build width on its root would widen the ancestor members too (codeOnly: the current page in code)',
+    'checkbox-row.label': 'the label wraps at its container\'s width in code; the row hugs it on one line in the design file (#4473; codeOnly: text expansion)',
+    'checkbox-row.description': 'as checkbox-row.label: the description sits in the same text column',
+    'radio-row.label': 'as checkbox-row.label',
+    'radio-row.description': 'as checkbox-row.description',
+    'switch-row.label': 'as checkbox-row.label',
+    'switch-row.description': 'as checkbox-row.description',
   };
   const overflowOff: string[] = [];
   const admissionsUsed = new Set<string>();
@@ -53997,14 +54003,13 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
   // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
   const NOT_YET_MODELED = [
-    'toggle-button', 'checkbox-row', 'checkbox-group', 'radio-row', 'radio-group',
-    'switch-row', 'badge', 'tag', 'tag-group', 'divider', 'accordion', 'list-item', 'list', 'segmented-control-segment',
+    'toggle-button', 'badge', 'tag', 'tag-group', 'divider', 'accordion', 'segmented-control-segment',
     'segmented-control', 'link', 'button-group', 'toast', 'counter', 'pagination-item', 'pagination', 'progress',
     'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'popover', 'step-item',
-    'steps', 'menu-item', 'menu-group', 'menu', 'tooltip',
+    'steps', 'menu-item', 'tooltip',
   ];
   /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 34;
+  const NOT_YET_MODELED_CEILING = 25;
   /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
    *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
   const MARKER_TEXTS: Record<string, string> = {
@@ -54046,6 +54051,26 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
   ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
     `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
+
+  // ---- #5072 batch 2, the stacked rows and the lists that hold them. The words are typed here from the defs' prose, not
+  // read from the models: every text wraps (#1758), a label that can hold a link is richText, only the menu scrolls.
+  // Mutation: any one of these nine entries changed -> its own `def.prop` is named.
+  const BATCH2: Record<string, Record<string, unknown>> = {
+    'checkbox-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'radio-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'switch-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'list-item': { children: { kind: 'richText', budget: { unit: 'sentences', target: 1 }, overflow: 'wrap' }, value: { kind: 'number' } },
+    'menu-group': { heading: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'wrap' }, items: { kind: 'items' } },
+    'checkbox-group': { items: { kind: 'items' } },
+    'radio-group': { items: { kind: 'items' } },
+    list: { items: { kind: 'items' } },
+    menu: { items: { kind: 'items', overflow: 'scroll' } },
+  };
+  const batch2Off = Object.entries(BATCH2).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(batch2Off.length === 0, `#5072 the stacked rows and their lists state what their props hold (${Object.keys(BATCH2).length} defs; off: ${batch2Off.join('; ') || 'none'})`);
 
   // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
   // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.
