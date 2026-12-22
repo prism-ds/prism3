@@ -31788,12 +31788,13 @@ arm: {
           && cells.every((n) => (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === slotDefs[0][0])
           && cells.every((n) => ((n.children as Record<string, unknown>[]) ?? []).map((c) => String(c.name)).join() === 'closeGlyph'),
           `#2417 paste: the paste executor builds each dismiss cell as a native SLOT holding its glyph, and the set holds one SLOT property they all reference (${cells.length} cells, ${[...new Set(cells.map((n) => n.type))].join('/')}; ${slotDefs.map(([k]) => k).join(', ') || 'no SLOT property'}${run.misses.length ? `; misses ${JSON.stringify(run.misses.slice(0, 2))}` : ''})`);
-        // #5577 — A SLOT A SWITCH SHOWS, through the paste executor: Banner's property takes the arrow and its layers do not.
-        // Mutation: `PAYLOAD_SLOT_NAMES` not shipped → this arm (the property reads `body content`).
+        // #5577 — A SLOT A SWITCH SHOWS, through the paste executor: Banner's property takes the arrow, and Figma names its
+        // layers for it (#5789), so the wiring finds them by that name. Mutations: `PAYLOAD_SLOT_NAMES` not shipped → this arm (the
+        // property reads `body content`); `wireRefsFor` returning the wiring as it is → `#5789 paste`.
         {
           const bg = figmaAnatomySet(componentDefs.find((d) => d.id === 'banner')!, { swapTarget: 'placeholder' });
           const bPage = { children: [] as Record<string, unknown>[] };
-          await runPayload(planSetToPluginJs(bg), {
+          const bRun = await runPayload(planSetToPluginJs(bg), {
             vars: bg.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), styles: bg.flatMap((p) => planTextStyles(p.root)),
             comps: [...new Set(bg.flatMap((p) => { const walk = (n: { swapTarget?: string; nestTarget?: string; children: unknown[] }): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...(n.children as (typeof n)[]).flatMap(walk)]; return walk(p.root); }))],
             page: bPage,
@@ -31802,8 +31803,10 @@ arm: {
           const bSlots = every(bSet ?? {}).filter((n) => n.type === 'SLOT');
           const bKeys = Object.entries(((bSet?.componentPropertyDefinitions ?? {}) as Record<string, { type: string }>)).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
           ok(bKeys.length === 1 && bKeys[0].split('#')[0] === '↳ body content' && bSlots.length === 10
-            && bSlots.every((n) => n.name === 'body content' && (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === bKeys[0]),
-            `#5577 paste: Banner's slot property is '↳ body content', and its ${bSlots.length} slot layers, named 'body content', point at it (${bKeys.join(', ') || 'no SLOT property'})`);
+            && bSlots.every((n) => n.name === '↳ body content' && (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId === bKeys[0]),
+            `#5577 paste: Banner's slot property is '↳ body content', and its ${bSlots.length} slot layers, named for it, point at it (${bKeys.join(', ') || 'no SLOT property'})`);
+          const lost = bRun.misses.filter((m) => /body content/.test(m)), shown = bSlots.filter((n) => (n.componentPropertyReferences as Record<string, string> | null)?.visible?.startsWith('rich body#')).length;
+          ok(!lost.length && shown === 10, `#5789 paste: 'rich body' shows Banner's slot in all 10 members, and none is listed as lost (${shown} linked${lost[0] ? `; ${lost.length} listed: ${lost[0]}` : ''})`);
         }
         // A SLOT'S TEXT IS LITERAL (#2417): Figma refuses a component-property reference on a slot sublayer (measured), so
         // a text part inside a slot carries its own `characters`, and a TEXT property claiming one is refused, as is
