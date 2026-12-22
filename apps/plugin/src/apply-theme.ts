@@ -27,7 +27,7 @@ import { conflictKey, resolveCollisions, type CollisionChoices, type ChoiceTally
 /** How many times one apply resolves the person's choices before the guarded pre-flight decides (#1909). Each pass needs
  *  a choice for a collision the last pass made, which only a renamed name already taken does; this bounds it. */
 const RESOLVE_PASSES = 8;
-import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces } from './preload-fonts';
+import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces, followScripts } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
 import { pendingModeRenames, persistInput, restoreInput } from './persist-figma';
 import { beforeMoves, modeMovesOf, modeStyleRules } from './rename-modes';
@@ -129,11 +129,14 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // #4472 (JOB 137's second lesson): every brand's family, crossed with each text style's cut, so a style whose family a
   // brand switch resolves to another face never meets an unloaded cut (`brandFamilyFaces`). #5376: and every mode's own
   // family, as a custom mode sets it with no `brand` layer (`modeFamilyFaces`).
-  const pf = await preloadFonts(textPlan, fontPreloadApiOf(host), [...brandFamilyFaces(brandPlan, textPlan), ...modeFamilyFaces(fontPlan, textPlan)]);
+  // #5510: with `scripts`, through the `script` variables each text style binds, so the same three readers find the `core`
+  // family and cut behind Latin, and the script's own font beside them (`followScripts`).
+  const faced = followScripts(textPlan, fontPlan);
+  const pf = await preloadFonts(textPlan, fontPreloadApiOf(host), [...brandFamilyFaces(brandPlan, faced), ...modeFamilyFaces(fontPlan, faced)]);
   // EVERY BRAND'S FONTS, CHECKED BEFORE THE WRITE (#5355), with the brand-layer preflight: each brand's families and cuts
   // against this Figma's font list (or, with no list, the preload's own loads). Named in the run log, never refused: a
   // frame switched to that brand shows Figma's missing-font state, and the rest of the theme still applies. None for one brand.
-  const brandFonts = brandFontGaps(brandFacesByBrand(brandPlan, textPlan), stylesByFamily, pf.unavailable);
+  const brandFonts = brandFontGaps(brandFacesByBrand(brandPlan, faced), stylesByFamily, pf.unavailable);
   // THE CUT VARIABLES IN EACH FAMILY'S OWN SPELLING (#1728), resolved before the variable stage writes them, so no
   // stage writes a cut the family lacks under that name (Playfair's `SemiBold Italic`, not the engine's `Semi Bold
   // Italic`). Only the values the variable stage writes change: the pre-flight and the print read the plans as built.

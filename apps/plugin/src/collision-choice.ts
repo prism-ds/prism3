@@ -28,7 +28,7 @@
  *   · VARIABLE (a type mismatch) — Rename renames its row in its own collection and every reference to it. Skip drops
  *     the row and each reference.
  *   References are every field a plan uses to name another variable: color and FLOAT alias targets, the wash's
- *   opacity, mixed-type `aliasByMode`, gradient stops, the glass blur's radius, and a text style's three bound fields.
+ *   opacity, mixed-type `aliasByMode`, gradient stops, the glass blur's radius, and a text style's bound fields.
  *   · STYLE (effect, paint, text) — Rename renames the style. Skip drops it. Grid styles never collide (Q234 A).
  *
  * BY NAME, ACROSS THE FILE: after a collection Rename, the text-style writer and the wash binder look a variable up by
@@ -212,6 +212,8 @@ export const resolveCollisions = (plans: ApplyPlans, conflicts: readonly Conflic
     if (r.fontSizeVar && ref(r.fontSizeVar) === null) { const px = resolvedSize(r.fontSizeVar); if (px !== undefined) r.fontSizePx = px; }
     r.fontSizeVar = ref(r.fontSizeVar) ?? '';
     r.fontStyleVar = ref(r.fontStyleVar) ?? '';
+    // #5510: skipped, a line height or letter spacing keeps the row's percentage.
+    for (const k of ['lineHeightVar', 'letterSpacingVar'] as const) if (r[k]) r[k] = ref(r[k]) ?? undefined;
   }
   return { ok: true, plans: p, names, tally };
 };
