@@ -80,14 +80,14 @@ const readBase128 = (b, at) => {
   throw new Error('bad UIntBase128');
 };
 
-/** The set of code points a woff2 file's cmap maps (every Unicode subtable, formats 4 and 12). */
-export function woff2Cmap(buf) {
+/** One of a woff2 file's tables, decompressed, by its known-tag index, or null when the file has none. */
+function woff2Table(buf, want) {
   if (buf.toString('latin1', 0, 4) !== 'wOF2') throw new Error('not a woff2 file (no wOF2 signature)');
   const numTables = buf.readUInt16BE(12);
   const compressed = buf.readUInt32BE(20);
   const at = { i: 48 };
   let offset = 0;
-  let cmap = null;
+  let found = null;
   for (let t = 0; t < numTables; t++) {
     const flags = buf[at.i++];
     const tagIndex = flags & 0x3f;
@@ -96,12 +96,26 @@ export function woff2Cmap(buf) {
     const origLength = readBase128(buf, at);
     const transformed = tagIndex === 10 || tagIndex === 11 ? version !== 3 : version !== 0;
     const length = transformed ? readBase128(buf, at) : origLength;
-    if (tagIndex === 0) cmap = { offset, length };
+    if (tagIndex === want) found = { offset, length };
     offset += length;
   }
-  if (!cmap) throw new Error('no cmap table');
-  const tables = brotliDecompressSync(buf.subarray(at.i, at.i + compressed));
-  const c = tables.subarray(cmap.offset, cmap.offset + cmap.length);
+  return found && brotliDecompressSync(buf.subarray(at.i, at.i + compressed)).subarray(found.offset, found.offset + found.length);
+}
+
+/** The lightest weight a variable woff2 file draws: its `wght` axis's minimum, from `fvar` (known-tag index 47). */
+export function woff2MinWeight(buf) {
+  const f = woff2Table(buf, 47);
+  for (let i = 0; f && i < f.readUInt16BE(8); i++) {
+    const axis = f.readUInt16BE(4) + i * f.readUInt16BE(10);
+    if (f.toString('latin1', axis, axis + 4) === 'wght') return f.readInt32BE(axis + 4) / 65536;
+  }
+  throw new Error('no wght axis');
+}
+
+/** The set of code points a woff2 file's cmap maps (every Unicode subtable, formats 4 and 12). */
+export function woff2Cmap(buf) {
+  const c = woff2Table(buf, 0);
+  if (!c) throw new Error('no cmap table');
   const out = new Set();
   const n = c.readUInt16BE(2);
   const seen = new Set();

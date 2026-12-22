@@ -48,7 +48,8 @@
  *               no such pair and is not listed in DECORATIVE or INACTIVE; a PAIRS, DECORATIVE or INACTIVE
  *               entry names a variable no row defines (#1927); or an INACTIVE variable reads a token that is
  *               not a `color.disabled.*` role (INACTIVE_ROLE, typed here) in either theme (F1 A).
- *   [fonts]     a chrome face's woff2 file is missing.
+ *   [fonts]     a chrome face's woff2 file is missing, or holds weights under CHROME_MIN_WEIGHT; or `chrome.css`,
+ *               `styles.css` or a `--p3-fw-*` variable asks for one (#5787).
  *   [license]   a chrome face's OFL file is missing, has no copyright line, or no longer carries the
  *               face's LICENSE_COPYRIGHT literal; or the output lacks, for a face in CHROME_FONTS, a
  *               comment line carrying that literal and the OFL URL (#1927).
@@ -74,10 +75,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
-  ROOT, FONTS_DIR, CHROME_FONTS, C, P, loadModes, resolve, fontFaceCss, fontVarsCss, themeBlock, brandLeaks, BRAND_ALLOW,
+  ROOT, FONTS_DIR, CHROME_FONTS, CHROME_MIN_WEIGHT, C, P, loadModes, resolve, fontFaceCss, fontVarsCss, themeBlock, brandLeaks, BRAND_ALLOW,
   scanRawStrict, ratio, fmtRatio,
 } from './tokens.mjs';
-import { chromeTexts, glyphGaps, glyphWatchFiles } from './glyphs.mjs';
+import { chromeTexts, glyphGaps, glyphWatchFiles, woff2MinWeight } from './glyphs.mjs';
 import { minifyCss, minifyCssKeepingComments } from './minify-css.mjs';
 import { VARS_FOR, PRODUCT_FOR, ALIAS, SHELL_VARS, PAIRS as MOCKUP_PAIRS, PRODUCT_PAIRS, DECORATIVE, INACTIVE, SANCTIONED_SHADOWS } from './spec.mjs';
 
@@ -652,7 +653,9 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
   // [fonts] each face's file must exist before anything reads it.
   for (const [, family, file] of CHROME_FONTS) {
     const p = join(FONTS_DIR, file);
-    if (!existsSync(p)) fail('fonts', `chrome font missing: ${rel(p)} (${family})`);
+    if (!existsSync(p)) { fail('fonts', `chrome font missing: ${rel(p)} (${family})`); continue; }
+    const min = woff2MinWeight(readFileSync(p));
+    if (min !== CHROME_MIN_WEIGHT) fail('fonts', `${rel(p)} starts at weight ${min}, not ${CHROME_MIN_WEIGHT}: the chrome draws nothing lighter, so those weights are bytes no one sees (the recipe is beside CHROME_FONTS, tokens.mjs)`);
   }
 
   // [glyphs] every code point the chrome can be handed is in the embedded UI face (oracle: its cmap).
@@ -841,6 +844,13 @@ ${themeBlock(modes.dark, rows.dark).replace(/^/gm, '  ')}
   }
 }
 ${shippedRules(src)}`;
+
+  // [fonts] nothing asks for a weight the embedded faces no longer hold: it would draw at CHROME_MIN_WEIGHT, silently.
+  for (const [where, text] of [['the generated chrome stylesheet', written], [rel(STYLES_CSS_FILE), readFileSync(STYLES_CSS_FILE, 'utf8')]]) {
+    for (const [decl, value] of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:font-weight|--p3-fw-[\w-]+)\s*:\s*(\d+|lighter)\b/g)) {
+      if (!(Number(value) >= CHROME_MIN_WEIGHT)) fail('fonts', `${where} has "${decl}", and the embedded faces start at ${CHROME_MIN_WEIGHT}`);
+    }
+  }
 
   // [minify] the sheet as it ships (#4869): whitespace only, every comment kept word for word, and any esbuild warning
   // a failure. After every check that reads `src`; the [offline] and [license] checks below read the shipped text.
