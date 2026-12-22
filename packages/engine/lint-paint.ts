@@ -307,6 +307,8 @@
  * ITS LIMITS, STATED. A binding only code uses is never drawn, so it is not read (`UNREACHED_EXPLAINED` lists them). A
  * provider's literal colors carry no role. A nested component's paint is judged in its own def. And the table says
  * which KIND a role paints, not whether it is the right role of that kind: a brand fill on a neutral box passes.
+ * Defs are read as authored, so paint a brand setting rebinds or moves afterward (banner, field and tag style, outline
+ * interaction) is not read.
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -1396,7 +1398,7 @@ const PAINT_KIND_EXCEPTIONS: readonly KindException[] = [
     rows: ['list-item/row/markerBox/bullet | fill | icon.primary'],
   },
   {
-    why: 'A disabled mark on the disabled fill: `disabled.on-fill` was widened to "label, icon or mark" (owner D4 and D8 on #5564, 2026-12-21)',
+    why: 'A mark in the disabled on-fill role, matched by role and not by state: `disabled.on-fill` was widened to "label, icon or mark" (owner D4 and D8 on #5564, 2026-12-21)',
     widened: /\bmark\b/,
     rows: [
       'slider/container/field/control/track/bar | fill | disabled.on-fill',
@@ -1517,6 +1519,11 @@ const PLANTED_CROSSINGS: readonly (readonly [string, PaintKind])[] = [
 const paintKinds = (): { fails: string[]; drawn: number; members: number; exceptions: number } => {
   const { drawn, glyphs, members, fails } = drawnPaints();
   fails.push(...judgePaintKinds(drawn, PAINT_KIND_EXCEPTIONS));
+  // COVERAGE: the def's own color bindings say what must have been read, so a narrowed walk fails here. It holds per
+  // def and role, not per coordinate: a lost state whose role is also drawn elsewhere in the def is not seen.
+  for (const def of componentDefs) for (const [key, ref] of Object.entries(def.tokens ?? {}))
+    if (typeof ref === 'string' && ref.startsWith('color.') && !(`${def.id}|${key}` in UNREACHED_EXPLAINED) && !drawn.some((d) => d.at.startsWith(`${def.id}/`) && `color.${d.role}` === ref))
+      fails.push(`paint kind: ${def.id}|${key} -> ${ref} is bound and this arm never read it`);
   for (const at of Object.keys(INLINE_GLYPHS)) if (!glyphs.has(at)) fails.push(`paint kind: INLINE_GLYPHS lists '${at}', which no member draws — remove the entry`);
 
   // A widened role keeps its exception only while its committed description still says so, in every brand and mode.
