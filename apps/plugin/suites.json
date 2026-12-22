@@ -20,7 +20,7 @@
     { "file": "test-prune-main.ts", "floor": 23, "shard": 4 },
     { "file": "test-prune-hold.ts", "floor": 7, "shard": 2 },
     { "file": "test-icon-retire.ts", "floor": 74, "shard": 2 },
-    { "file": "test-size-removal.ts", "floor": 57, "shard": 3 },
+    { "file": "test-size-removal.ts", "floor": 58, "shard": 3 },
     { "file": "test-list-fonts.ts", "floor": 16, "shard": 3 },
     { "file": "test-apply-summary.ts", "floor": 99, "shard": 2 },
     { "file": "test-write-components.ts", "floor": 821, "shard": 3 },

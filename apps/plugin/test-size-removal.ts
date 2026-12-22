@@ -19,6 +19,9 @@
  *   · the removal run without the tick → `untouched unless ticked`;
  *   · the mark left on a size turned back on → `on again/unmarked`;
  *   · what is left recorded as built (`sizesLeft` out of `ledgerAfter`) → `unticked/still listed`;
+ *   · every live panel skipped, edited or not → `missed/usage panel`, `missed/spec panel`; none skipped → `missed/drawn panel`;
+ *   · unreadable properties read as naming nothing → `missed/unread properties`;
+ *   · a variant Prism3 can't remove passed over → `missed/unreadable name`, `missed/not ours`;
  *   · the set not fitted round what stays (`closeUp`) → `ticked/closed up`.
  */
 import { makeShim } from './component-shim';
@@ -33,7 +36,7 @@ import { BASELINE_KEY, writeBaseline } from './src/member-baseline';
 import { DEPRECATED_MARK, RETAINED_KEY, previewUpdate, previewVerdict, type UpdateHost } from './src/update-plan';
 import { sizesLeftOut } from './src/size-removal';
 import { materializerFor, sizePlanFor } from './src/brand-def';
-import { DOC_PANEL_KEY } from './src/doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_PRINT, panelPrint } from './src/doc-panel';
 import { SPEC_PANEL_KEY } from './src/spec-tag';
 import { parseCommand } from './src/agent-protocol';
 
@@ -320,6 +323,14 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
     const i = ofSize('tag', 'large')[2].createInstance(); f.appendChild(i); if (!i.parent) i.parent = f;
     return f;
   };
+  {
+    keep(['small', 'medium'], T);
+    const f = panel(DOC_PANEL_KEY);
+    f.setSharedPluginData(NS, DOC_PANEL_PRINT, await panelPrint(f));
+    const c = await check(T);
+    ok(offer(c).includes('{"def":"tag","sizes":["large"],"variants":15}'), `missed/drawn panel: a panel that is as Prism3 drew it keeps nothing (${offer(c)}; ${j(c.sizes?.kept)})`);
+    drop(f);
+  }
   for (const [label, key] of [['usage', DOC_PANEL_KEY], ['spec', SPEC_PANEL_KEY]] as const) {
     const [offered, stayed, line] = await tryWith(() => { const f = panel(key); return () => drop(f); });
     ok(!offered && stayed && line.includes('1 instance uses it (Tag usage on Components)'), `missed/${label} panel: an instance in a panel that is not as Prism3 drew it keeps the size (${line})`);
