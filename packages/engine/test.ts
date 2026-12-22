@@ -46501,6 +46501,15 @@ arm: {
       `#2791 progress footprint + Q535.1 A: the linear determinate and indeterminate headers share one floor (icon/size/md) and one alignment, the label and value on one baseline (BASELINE), so the two types measure the same height at size=medium (got ${[...sigs].join(' / ')})`);
   }
 
+  // #5577 (owner decision, 2026-12-22): a bar always shows its label in Figma, as in code, so the header is never empty
+  // and the value stays at its end. Typed: the four linear members draw the label with no switch on it. Mutation: a
+  // boolean on `label` put back in the def.
+  {
+    const heads = MEMBERS.filter((m) => m.startsWith('shape=linear')).map((m) => (part(m, 'header')?.children ?? []).find((c) => c.name === 'label') as (PNode & { visibleProp?: string; propertyRef?: { prop: string } }) | undefined);
+    ok(heads.length === 4 && heads.every((l) => !!l && l.visibleProp === undefined && l.propertyRef?.prop === 'label text'),
+      `#5577 progress label: every linear member draws its label through 'label text', and no switch hides it (got ${heads.map((l) => `${l?.propertyRef?.prop ?? 'no label'}${l?.visibleProp ? ` behind '${l.visibleProp}'` : ''}`).join(', ')})`);
+  }
+
   // Call 3: the ring's value text sits beside the ring, on by default.
   const ringRow = part(MEMBERS[4], 'ringRow');
   ok(JSON.stringify((ringRow?.children ?? []).map((c) => c.name)) === JSON.stringify(['ring', 'ringValue']) && progress.figmaProperties?.booleans?.showValue !== undefined
@@ -46512,7 +46521,7 @@ arm: {
   // what each property's ONE caption says. Typed here per member: the value captions shown, in order, each with the
   // property behind it; then the host's rule over the whole set, so no property is behind two captions.
   type RNode = PNode & { propertyRef?: { field: string; prop: string } };
-  const shown = (name: string) => (member(name) as RNode[]).filter((n) => n.propertyRef?.field === 'characters' && n.propertyRef.prop !== '↳ label text').map((n) => `${n.characters}<${n.propertyRef!.prop}>`);
+  const shown = (name: string) => (member(name) as RNode[]).filter((n) => n.propertyRef?.field === 'characters' && n.propertyRef.prop !== 'label text').map((n) => `${n.characters}<${n.propertyRef!.prop}>`);
   const VALUE: Record<string, string[]> = {
     [MEMBERS[0]]: ['50%<↳ value text>'], [MEMBERS[1]]: ['100%<↳ complete value text>'], [MEMBERS[2]]: ['50%<↳ value text>'], [MEMBERS[3]]: [],
     [MEMBERS[4]]: ['50%<↳ value text>'], [MEMBERS[5]]: ['50%<↳ value text>'], [MEMBERS[6]]: ['100%<↳ complete value text>'], [MEMBERS[7]]: ['100%<↳ complete value text>'],

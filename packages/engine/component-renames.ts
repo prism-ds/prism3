@@ -298,7 +298,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     ['radio-row', 'description text'],
     ['switch-row', 'description text'],
     ['dialog', 'description text'], ['dialog', 'close'],
-    ['progress', 'label text'], ['progress', 'value text'], ['progress', 'complete value text'],
+    ['progress', 'value text'], ['progress', 'complete value text'],
     ['banner', 'title text'], ['banner', 'body text'], ['banner', 'link'],
     ['slider', 'min label'], ['slider', 'milestone'], ['slider', 'max label'],
     ['popover', 'title'], ['popover', 'title text'], ['popover', 'close'],
@@ -317,6 +317,10 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     .map((def) => ({ def, kind: 'property-rename', from: 'value', to: 'entered text', issue: 5577 }) as const),
   ...([['textarea', 'count'], ['slider', 'value text'], ['slider', 'range text'], ['pagination-item', 'previous label'], ['pagination-item', 'next label']] as const)
     .map(([def, from]) => ({ def, kind: 'property-rename', from, to: `↳ ${from}`, issue: 5577 }) as const),
+  // #5577 (owner decision 2026-12-22): a progress bar always shows its label in code, so Progress's `label` switch goes,
+  // and its text is no switch's child. A file from before #5476 already holds `label text`.
+  { def: 'progress', kind: 'property', property: 'label', issue: 5577 },
+  { def: 'progress', kind: 'property-rename', from: '↳ label text', to: 'label text', issue: 5577 },
 ];
 
 /** The ledger's slot entry for `def`, if its rows moved into a native slot (#2649). */
