@@ -2050,8 +2050,8 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
       theme: document.querySelector('[data-p3="review-open-theme"]')?.textContent ?? null,
     }));
     ok(done.line === 'Added Lakeside to this file as 1 mode: lakeside-light.', `#5345 step 3 plugin: the result names the brand and its one mode (the file is light-only) — "${done.line}"`);
-    ok(done.rows.includes("name · the file's default") && done.rows.includes("neutral · the file's value") && done.title === "A brand's modes can't hold these, so the file kept its own:",
-      `#5345 step 3 plugin: each dropped field is listed with what the file kept — ${JSON.stringify(done.rows.slice(0, 3))} under "${done.title}"`);
+    ok(done.rows.includes("name · the file's default") && done.rows.includes("root · the file's value") && !done.rows.some((r) => r.startsWith('neutral')) && done.title === "A brand's modes can't hold these, so the file kept its own:",
+      `#5345 step 3 plugin: each dropped field is listed with what the file kept, and its grays, which come in (#4472), are not — ${JSON.stringify(done.rows.slice(0, 3))} under "${done.title}"`);
     ok(done.another && done.theme === 'Open it in Theme', `#5345 step 3 plugin: the result offers Add another brand and Open it in Theme — ${JSON.stringify(done)}`);
     await openMenu(page);
     const listed = await page.evaluate(() => [...document.querySelectorAll('[data-p3="brand-menu-brand"]')].map((n) => n.textContent));

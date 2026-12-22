@@ -27,7 +27,7 @@ export { ICON_BRIEFS, ICON_FALLBACKS, iconComponentDescription, iconSlotManifest
 export { iconArtDuplicates } from './icon-art';
 export type { BrandGlyph, BrandIcons, IconCoverage, IconCoverageEntry } from './icon-map';
 export type { IconBrief, IconManifestEntry, IconSlotEntry, IconSlotManifest } from './icon-slots';
-export { diffAnatomy, fieldCoverage, unclassifiedFields } from './anatomy-readback';
+export { diffAnatomy, layerPart, fieldCoverage, unclassifiedFields } from './anatomy-readback';
 export type { Divergence, HostNode, ReadPorts } from './anatomy-readback';
 export { componentSpec, specMaterialize } from './component-specs';
 export type { ComponentSpec, SpecValue } from './component-specs';

@@ -790,5 +790,24 @@ console.log('\n16. #4294: the Light anchor of a legacy `accentPalette` brand\'s 
     '#4294 an anchor on another column leaves the legacy field as it is');
 }
 
+// #4472: in an added brand's mode a row's palette is the brand's own, so an override there is written on it. The default
+// theme's Brand B swaps `primary` for `brand-b-primary`; the names are typed here, and the engine's resolved path is the
+// second witness. Mutation: `interactivePaletteOf` without `inMode`.
+console.log('\n17. #4472: in Brand B\'s modes, a primary row writes on Brand B\'s own primary');
+{
+  reset(); store.rebuild();
+  const text = row('interactive.primary.text.hover');
+  store.setCurrentMode('brand-b-light');
+  ok(I.interactivePaletteOf(text) === 'brand-b-primary' && I.pickerPalettesOf('brand-b-light', text)[0] === 'brand-b-primary',
+    `#4472 the row's picker offers brand-b-primary in Brand B Light (${I.interactivePaletteOf(text)})`);
+  I.writeInteractiveRow('brand-b-light', text, '800');
+  const held = store.brandState.overrides?.['brand-b-light']?.['interactive.primary.text.hover'];
+  const path = (resolveAllModes(brandTheme(structuredClone(store.brandState))).find((m) => m.mode === 'brand-b-light')?.roles as Record<string, { path?: string }>)['interactive.primary.text.hover']?.path;
+  ok(same(held, { palette: 'brand-b-primary', step: '800' }) && !!path?.endsWith('.brand-b-primary.800'),
+    `#4472 the override is written on brand-b-primary and resolves there (${JSON.stringify(held)}, ${path})`);
+  store.setCurrentMode('light');
+  ok(I.interactivePaletteOf(text) === 'primary', `#4472 the file's own light still writes on primary (${I.interactivePaletteOf(text)})`);
+}
+
 console.log(`\n${executed - failed}/${executed} interactive-input assertions passed.`);
 if (failed) process.exit(1);
