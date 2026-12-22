@@ -133,7 +133,7 @@ A brand can turn off the sizes a component doesn't need. The setting has no cont
 4. Open **Updates**. **Variables and styles** is checked, because the file's brand changed, and each component you listed is out of date. The sizes that can go are under **Sizes turned off**.
 5. Check **Remove sizes turned off**, then choose **Update file**. The row opens unchecked each time, and checking every row at once doesn't check it.
 
-The update saves a version and writes the sets first. Then it counts each size again and removes it only if nothing in this file uses any of its variants. A size goes whole or stays whole. One that stays is marked deprecated, and the result says why: <!-- src: apps/plugin/src/size-removal.ts@"/** What uses `c` now".."export const readSizes"#97a1bbfc -->
+The update saves a version and writes the sets first. Then it counts each size again and removes it only if nothing in this file uses any of its variants. A size goes whole or stays whole. One that stays is marked deprecated, and the result says why: <!-- src: apps/plugin/src/size-removal.ts@"/** What uses `c` now".."export const readSizes"#63ec4a06 -->
 
 - an instance of it is on any page, or inside a component or another instance, with where they are;
 - a component property starts on one of its variants or lists it as a preferred value;
