@@ -16,6 +16,7 @@
  * (`apps/plugin/test-persist.ts`) with no live Figma; `figma.root` structurally satisfies it.
  */
 import { type BrandInput, serializeBrandInput, deserializeBrandInput, UnrecognizedPersistedInputError } from '@prism3/engine';
+import { raiseMinViewport } from '../../studio/src/state/min-viewport';
 import { failureDetail } from './host-detail';
 
 /** The minimal shared-plugin-data surface the adapter needs — the slice of Figma's `PluginDataMixin`
@@ -44,11 +45,19 @@ export const persistInput = (root: SharedDataPort, input: BrandInput): void =>
  * `restoreToUi`) must catch it and surface a loud, user-visible refusal instead of silently keeping
  * the UI on defaults, which is what let a pre-#341/#415 blob's numeric `displayCeiling` risk a silent
  * mis-parse.
+ *
+ * #4538 (owner decision 2026-12-22): a minimum viewport of 0 or below, which the engine now refuses, is raised as the
+ * panel raises it, so a build, a prune or an agent's command on a file saved before then still reads its brand.
  */
 export const restoreInput = (root: SharedDataPort): BrandInput | null => {
-  const raw = root.getSharedPluginData(NS, KEY);
-  return deserializeBrandInput(raw);
+  const input = storedInputOf(root);
+  raiseMinViewport(input);
+  return input;
 };
+
+/** The file's brand exactly as stored, for the two readers that must see an old value: the panel's boot read, which
+ *  changes it itself and says so in a note, and `holdsInput`, so Update file still offers the write that saves it. */
+export const storedInputOf = (root: SharedDataPort): BrandInput | null => deserializeBrandInput(root.getSharedPluginData(NS, KEY));
 
 /** Recursively key-sorted JSON: two brands are the same when these match, whatever order their keys were set in. */
 export const canon = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
@@ -62,7 +71,7 @@ export const canon = (v: unknown): string => JSON.stringify(v, (_, x) => (x && t
  */
 export const holdsInput = (root: SharedDataPort, input: BrandInput): boolean => {
   try {
-    const held = restoreInput(root);
+    const held = storedInputOf(root);
     return !!held && canon(held) === canon(deserializeBrandInput(serializeBrandInput(input)));
   } catch { return false; }
 };

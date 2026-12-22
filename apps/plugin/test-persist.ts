@@ -14,8 +14,8 @@
  * than quietly returning `null`, so a designer re-opening an old file is told instead of silently
  * landing on defaults. Mirrors test-write.ts's `ok(...)` style; exits non-zero on any failure.
  */
-import { persistInput, restoreInput, savedInputReply, NS, KEY, type SharedDataPort } from './src/persist-figma';
-import { serializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
+import { holdsInput, persistInput, restoreInput, savedInputReply, storedInputOf, NS, KEY, type SharedDataPort } from './src/persist-figma';
+import { brandTheme, serializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
 import { exampleBrands } from '@prism3/engine/harness';
 
 /** Assert `fn` throws an `UnrecognizedPersistedInputError`; returns its message for further checks. */
@@ -120,6 +120,27 @@ ok(JSON.parse(serializeBrandInput(brand)).v === PERSIST_VERSION, `persist: seria
   let bad: ReturnType<typeof savedInputReply> | null = null;
   try { bad = savedInputReply(file); } catch { bad = null; }
   ok(bad !== null && bad.input === null && typeof bad.error === 'string' && bad.error.length > 0, `#4808 saved-input: unreadable is no brand with its reason, never a throw (${bad?.error})`);
+}
+
+// ---- #4538: a file saved with a minimum viewport of 0 -------------------------------------------------------------------
+// The engine refuses it now, so every main-thread read of the file's brand (a build, a prune, an agent's command) gets it
+// raised to 1, while the panel's boot read and `holdsInput` see the 0: the panel says what changed, and Update file still
+// has a write to offer, whose save stores the 1. Mutations that fail here BY NAME: `raiseMinViewport` dropped from
+// `restoreInput` → `#4538 file: read as 1`; `storedInputOf` raising it too → `#4538 file: the panel's read`; `holdsInput`
+// reading `restoreInput` → `#4538 file: Theme is still due`.
+{
+  const file = new SharedDataShim();
+  const vpOf = (b: BrandInput | null): number | undefined => b?.typography?.responsive?.minViewport;
+  const at = (minViewport: number): BrandInput => ({ ...brand, typography: { ...(brand.typography ?? {}), responsive: { minViewport } } });
+  persistInput(file, at(0));
+  const read = restoreInput(file);
+  let builds = true;
+  try { brandTheme(read as BrandInput); } catch { builds = false; }
+  ok(vpOf(read) === 1 && builds, `#4538 file: read as 1, and it builds (${vpOf(read)}, builds ${builds})`);
+  ok(vpOf(storedInputOf(file)) === 0, `#4538 file: the panel's read sees the stored 0, so it can say what changed (${vpOf(storedInputOf(file))})`);
+  ok(!holdsInput(file, at(1)), '#4538 file: Theme is still due while the file holds the 0');
+  persistInput(file, at(1));
+  ok(vpOf(storedInputOf(file)) === 1 && holdsInput(file, at(1)), `#4538 file: the next save stores 1, and nothing is due (${vpOf(storedInputOf(file))})`);
 }
 
 console.log(`\nPlugin persist test: ${failed === 0 ? 'all passed' : failed + ' FAILED'} — ${executed} assertions executed`);

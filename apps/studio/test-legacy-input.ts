@@ -16,8 +16,12 @@
  * read off `TYPE_LINK_REQUIRED`. Mutations that fail here by name: drop the caption restore → `#5068 [title] …` and
  * `#5068 [body.lg, caption] …`; always add the note → `#5068 compliant …: … no note`; return a copy of a compliant brand
  * (`input: b`) → `#5068 compliant …: returned as given` and `#4206 current: …`.
+ *
+ * #4538 (section 7): a stored minimum viewport of 0 or below. Mutations that fail here by name: drop the
+ * `raiseMinViewport` call → `#4538 0: …`; raise to the 375 default → `#4538 0: becomes 1` and `… a 48px heading`; compare
+ * with `=== 0` → `#4538 -100: …`; always raise to 1 → `#4538 0 under a maximum of 1: …`.
  */
-import { brandTheme, type BrandInput } from '@prism3/engine';
+import { brandTheme, buildTree, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { migrateStoredInput, migratedLine, migratedWebLine } from './src/state/legacy-input';
 import { initialHostSession, reduce } from './src/state/host-session';
@@ -168,6 +172,48 @@ console.log('\n6. #5068: typography.links without bare body or caption (written 
     `#5068 the file's strip line carries the links note ("${migratedLine(m.notes)}")`);
   ok(migratedWebLine(m.notes) === `The saved brand was updated to load in this version: ${LINKS}`,
     `#5068 the web's strip line carries the links note and no save step ("${migratedWebLine(m.notes)}")`);
+}
+
+console.log('\n7. #4538: a minimum viewport of 0 or below (Studio saved a 0 until the engine refused it)');
+{
+  const typo = (aurora as { typography?: Record<string, unknown> }).typography ?? {};
+  const withVp = (responsive: unknown): Record<string, unknown> => plant({ typography: { ...structuredClone(typo), responsive } });
+  const vpOf = (b: unknown): Record<string, unknown> => (b as { typography: { responsive: Record<string, unknown> } }).typography.responsive;
+  /** Every shipped `clamp()` as px at `vw`, read off the emitted tree. */
+  const sizesAt = (b: unknown, vw: number): number[] =>
+    [...JSON.stringify(buildTree(brandTheme(structuredClone(b) as BrandInput))).matchAll(/clamp\(([\d.]+)rem, (-?[\d.]+)rem \+ (-?[\d.]+)vw, ([\d.]+)rem\)/g)]
+      .map(([, lo, rem, slope, hi]) => Math.min(Number(hi) * 16, Math.max(Number(lo) * 16, Number(rem) * 16 + (Number(slope) * vw) / 100)));
+  const cases: [string, Record<string, unknown>, number, string][] = [
+    ['0', { fluid: true, minViewport: 0 }, 1, 'The minimum viewport moved from 0px to 1px, because it must be above 0px.'],
+    ['0 with fluid type off', { fluid: false, minViewport: 0 }, 1, 'The minimum viewport moved from 0px to 1px, because it must be above 0px.'],
+    ['-100', { minViewport: -100, maxViewport: 800 }, 1, 'The minimum viewport moved from -100px to 1px, because it must be above 0px.'],
+    ['0 under a maximum of 1', { minViewport: 0, maxViewport: 1 }, 0.5, 'The minimum viewport moved from 0px to 0.5px, because it must be above 0px.'],
+  ];
+  for (const [name, stored, want, note] of cases) {
+    const b = withVp(stored), before = JSON.stringify(b);
+    ok(/must be above 0px/.test(refusal(b) ?? '') && !restores(b), `#4538 ${name} premise: the engine refuses it, and so does the restore (${refusal(b)})`);
+    const m = migrateStoredInput(b);
+    ok(JSON.stringify(vpOf(m.input)) === JSON.stringify({ ...stored, minViewport: want }), `#4538 ${name}: becomes ${want}, and the rest is kept (${JSON.stringify(vpOf(m.input))})`);
+    ok(refusal(m.input) === null && restores(m.input), `#4538 ${name}: the migrated brand loads (${refusal(m.input)})`);
+    ok(JSON.stringify(m.notes) === JSON.stringify([note]), `#4538 ${name}: one note (${JSON.stringify(m.notes)})`);
+    ok(JSON.stringify(b) === before, `#4538 ${name}: the stored blob itself is not changed`);
+    const again = migrateStoredInput(m.input);
+    ok(again.input === m.input && again.notes.length === 0, `#4538 ${name}: migrating again changes nothing and adds no note`);
+  }
+  // Type looks the same, on the Prism3 example, which has a 36px to 48px heading. 39.5px is the review's reading on `main` (#5757): that heading on a 375px phone
+  // with the 0 still in place: 36 + 12 × 375 / 1280 = 39.52. Raised to 1 it must be within a tenth of that; the 375
+  // default would draw it at 36.
+  const p3 = structuredClone((exampleBrands as Record<string, BrandInput>).prism3) as unknown as { typography?: Record<string, unknown> };
+  p3.typography = { ...(p3.typography ?? {}), responsive: { minViewport: 0 } };
+  const heads = sizesAt(migrateStoredInput(p3).input, 375);
+  ok(heads.some((px) => Math.abs(px - 39.5) < 0.1), `#4538 0: a 48px heading still draws at 39.5px on a 375px phone (${[...new Set(heads.map((p) => p.toFixed(1)))].join(', ')})`);
+  // Left alone: a brand already in range, and a maximum no minimum fits under.
+  for (const [name, r] of [['0.5', { minViewport: 0.5 }], ['unset', { fluid: true }]] as const) {
+    const b = withVp(r), m = migrateStoredInput(b);
+    ok(refusal(b) === null && m.input === b && m.notes.length === 0, `#4538 ${name}: returned as given, with no note (${JSON.stringify(m.notes)})`);
+  }
+  const none = withVp({ minViewport: -5, maxViewport: 0 }), n = migrateStoredInput(none);
+  ok(n.input === none && n.notes.length === 0 && refusal(none) !== null, `#4538 a maximum of 0: left as stored, and still refused (${refusal(none)})`);
 }
 
 console.log(`\n${executed - failed}/${executed} legacy-input assertions passed.`);

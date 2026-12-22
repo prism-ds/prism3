@@ -51787,6 +51787,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
 //   #4031  the closing fence back to `l.trim() === '---'`          → `#4031 an indented '---' …`
 //   #4032  drop the null check in `standardToBrandInput`           → `#4032 an empty type style …`
 //   #4095  drop the `allOf` line from `validate`                   → `#4095 surfaces.light.base …`
+//   #4031  the closing fence compared untrimmed                    → `#4031 a closing '---' with …`
 //   #4538  drop the `vpMin > 0` refusal                            → `#4538 a minimum viewport of -100 …`
 //   #4542  drop the breakpoint-name refusal, or its note           → `#4542 …`
 //   #4543  drop the blank-name refusal                             → `#4543 …`
@@ -51807,6 +51808,12 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   }
   const whole = parseStandardDesignMd(std('rounded:\n  sm: 4px\n'));
   ok(whole.rounded.sm === '4px' && whole.prose === 'Prose.', `#4031 the same file without the line keeps its rounded group and its prose (got ${JSON.stringify([whole.rounded, whole.prose])})`);
+  // A closing fence other tools write: Windows line endings, or trailing spaces.
+  for (const [what, text] of [['Windows line endings', std('rounded:\n  sm: 4px\n').replace(/\n/g, '\r\n')], ['trailing spaces', std('rounded:\n  sm: 4px\n').replace('4px\n---\n', '4px\n---  \n')]] as const) {
+    let got: { sm?: unknown; prose?: string; said?: string };
+    try { const d = parseStandardDesignMd(text); got = { sm: d.rounded.sm, prose: d.prose }; } catch (e) { got = { said: (e as Error).message }; }
+    ok(got.sm === '4px' && got.prose?.trim() === 'Prose.', `#4031 a closing '---' with ${what} still ends the settings (got ${JSON.stringify(got)})`);
+  }
   ok(/frontmatter is empty/.test(said(() => parseStandardDesignMd('---\n---\n'))), `#4031 an empty front matter is reported as empty (got ${JSON.stringify(said(() => parseStandardDesignMd('---\n---\n')))})`);
   const bare = said(() => standardToBrandInput(parseStandardDesignMd(std('typography:\n  body-x:\n'))));
   ok(bare.startsWith('typography.body-x: the type style is empty') && !bare.includes('Cannot read'), `#4032 an empty type style is refused by its name, with no internal error text (got ${JSON.stringify(bare)})`);

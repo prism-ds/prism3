@@ -1234,8 +1234,10 @@ export const buildTypography = (t: TypographyInput = {}): Typography => {
   const vpMin = t.responsive?.minViewport ?? 375, vpMax = t.responsive?.maxViewport ?? 1280;
   // The wording is the owner's, approved 2026-10-05 on #2068: one sentence for both the equal and the
   // inverted pair, with the two values as entered.
-  // #4538: a minimum of 0 or below pinned every clamp() at its maximum, so fluid type was off and nothing said so. DRAFT
-  // wording, in the approved sentence's shape. A maximum of 0 or below fails here or below, since the minimum is under it.
+  // #4538: no screen is 0px wide or less, so a minimum there is a typing mistake, and nothing said so. With a maximum of 0
+  // as well it pinned every clamp() at its largest size. A saved brand with one is raised when it opens (`min-viewport.ts`
+  // in Studio). DRAFT wording, in the approved sentence's shape. A maximum of 0 or below fails here or below, since the
+  // minimum is under it.
   if (!(vpMin > 0)) throw new Error(`The minimum viewport (${vpMin}px) must be above 0px.`);
   if (vpMin >= vpMax)
     throw new Error(`The minimum viewport (${vpMin}px) must be smaller than the maximum viewport (${vpMax}px).`);
