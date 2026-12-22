@@ -30395,6 +30395,8 @@ const railRead = (page) => page.evaluate(() => {
     focus: a?.dataset.key ?? a?.getAttribute('data-p3') ?? null, focusInRail: !!(rail && rail.contains(a)),
   };
 });
+// #5823: the rail stays about a second after its run ends, so an arm on the run's end waits for it to go.
+const railGone = (page) => page.waitForFunction(() => !document.querySelector('[data-p3="update-rail"]'), null, WAIT).catch(() => {});
 if (runs('4992-S3')) {
 console.log(`\n#4992 S3 — the run in the right rail, and the minimized strip\n${'='.repeat(78)}`);
 const S3_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['badge'],
@@ -31601,7 +31603,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 //   · an agent's update that starts with the drawer closed brings the rail after a wait, never the drawer; focus stays put;
 //   · the rail names the set the update is on, its ring filled by the sets, with a clock and Stop, which asks for that run;
 //   · an agent's Apply theme fills its ring by its stages and offers no Stop; a run that sends no count draws a track alone;
-//   · a run over before the wait never shows it; the run's end takes it; closing the drawer mid-run leaves it at once;
+//   · a run over before the wait never shows it; closing the drawer mid-run leaves it at once;
+//   · it stays about a second after the run ends, its Stop unavailable, then goes (owner decision, 2026-12-22); runs one after
+//     another in that time show one rail, the page at one width and focus where it was;
+//   · in small windows the brand switcher keeps its icon's width, with no control drawn over another;
 //   · a person's Draw specs brings it too, untagged in the Queue; a drawer drawn while a run is out shows it.
 // EXPECTED is typed here: the 60 the rail takes, its words, and the messages the host really sends (`agent-progress`).
 if (runs('5823')) {
@@ -31661,6 +31666,11 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: Stop in the rail asks for the agent's run once, then reads "Stopping after this set", unavailable, and keeps focus (${JSON.stringify([stops, s1.stop, s1.focus])})`);
     step = 'the run ends';
     await postMsg(page, { type: 'agent-finished', id: 'q1', cmd: 'update-file' });
+    await r23Beat(page, 500);
+    const z0 = await railRead(page);
+    ok(z0.rail && z0.frameRight === z0.vw - 60 && /^Button · /.test(z0.now ?? '') && z0.stop?.[2] === 'true' && z0.focus === 'rail-stop' && z0.busy !== 'true',
+      `${where}: half a second after the run ends the rail is still there as it last read, Stop unavailable and focus on it (${JSON.stringify([z0.rail, z0.frameRight, z0.now, z0.stop, z0.focus, z0.busy])})`);
+    await railGone(page);
     await settle(page);
     const z1 = await railRead(page);
     ok(!z1.rail && !z1.drawer && z1.frameRight === z1.vw && z1.focus === 'update-file',
@@ -31727,6 +31737,7 @@ for (const [w, tier] of [[640, 'wide'], [600, 'narrow']]) {
     await settle(page);
     const during = await read();
     await postMsg(page, { type: 'agent-finished', id: 'w1', cmd: 'apply-theme' });
+    await railGone(page);
     await settle(page);
     const after = await read();
     // MUTATION: the tier read from the frame's own width again (`frame.ts`) → this arm at 640, by name.
@@ -31737,6 +31748,88 @@ for (const [w, tier] of [[640, 'wide'], [600, 'narrow']]) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// Runs one after another: three of 2 s, 30 ms apart. Every frame is read, so a blink of one frame is seen.
+await Promise.all([['light', 1280, 900], ['dark', 1280, 900], ['light', 380, 420], ['dark', 420, 420]].map(async ([theme, w, h]) => {
+  const where = `#5823 figma ${theme} ${w}, three runs one after another`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h });
+  try {
+    await page.evaluate(() => {
+      window.__r23log = [];
+      const read = () => {
+        const f = document.querySelector('[data-p3="frame"]').getBoundingClientRect(), a = document.activeElement;
+        const now = JSON.stringify([!!document.querySelector('[data-p3="update-rail"]'), Math.round(f.width), Math.round(document.querySelector('[data-p3="top-bar"]').getBoundingClientRect().height), a?.dataset.key ?? a?.getAttribute('data-p3') ?? null]);
+        if (window.__r23log.at(-1) !== now) window.__r23log.push(now);
+        requestAnimationFrame(read);
+      };
+      read();
+    });
+    for (let i = 0; i < 3; i++) {
+      await r23Start(page, `s${i}`, 'build-components');
+      if (i === 0) {
+        await r23Shown(page);
+        await page.locator('[data-p3="update-expand"]').focus();
+        await settle(page);
+        await page.evaluate(() => { window.__r23log.splice(0, window.__r23log.length - 1); });
+        await r23Beat(page, 900);
+      } else await r23Beat(page, 2000);
+      await postMsg(page, { type: 'agent-finished', id: `s${i}`, cmd: 'build-components' });
+      if (i < 2) await r23Beat(page, 30);
+    }
+    const ended = await page.evaluate(() => performance.now());
+    const during = await page.evaluate(() => window.__r23log.map((x) => JSON.parse(x)));
+    // MUTATION: the rail taken as its run ends (`RAIL_LINGER_MS` 0) → this arm, by name.
+    ok(during.length === 1 && during[0][0] && during[0][1] === w - 120 && during[0][3] === 'expand',
+      `${where}: one rail throughout, the page at one width and the bar at one height, focus on Expand (${JSON.stringify(during)})`);
+    await railGone(page);
+    const stayed = await page.evaluate((t) => performance.now() - t, ended);
+    await settle(page);
+    const after = await railRead(page);
+    ok(stayed > 700 && stayed < 3000 && !after.rail && after.focus === 'update-file', `${where}: about a second after the last one the rail goes, and focus goes to the Updates button (${JSON.stringify([Math.round(stayed), after.rail, after.focus])})`);
+    // The next run waits as the first did: a short one after a long one shows no rail.
+    await page.evaluate(() => { window.__r23log.splice(0); });
+    await r23Start(page, 's9', 'build-components');
+    await r23Beat(page, 200);
+    await postMsg(page, { type: 'agent-finished', id: 's9', cmd: 'build-components' });
+    await r23Beat(page, R23_WAITED + 300);
+    // MUTATION: the end of the stay leaves `railed` set → this arm, by name.
+    ok(!(await page.evaluate(() => window.__r23log.some((x) => JSON.parse(x)[0]))), `${where}: a short run once the rail has gone shows none`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}));
+// The top bar in small windows. The switcher at its least is 34 wide, typed here: a 16 px chevron, 8 px each side, two 1 px
+// edges. 320 with no run is the same fault with no rail in it.
+await Promise.all(['light', 'dark'].flatMap((theme) => [380, 420, 320].map(async (w) => {
+  const where = `#5823 figma ${theme} ${w}, the top bar`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: 420, scale: SHOTS ? 2 : 1 });
+  try {
+    const bar = () => page.evaluate(() => {
+      const box = (n) => { const r = n.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+      const q = (p) => document.querySelector(`[data-p3="${p}"]`);
+      const sw = q('brand-switcher'), main = box(q('bar-main'));
+      const parts = [['switcher', box(sw)], ['chevron', box(sw.querySelector('svg'))], ...['bar-reset', 'bar-agent', 'update-file'].map((p) => [p, box(q(p))])];
+      const over = [];
+      for (const [i, [a, x]] of parts.entries()) for (const [b, y] of parts.slice(i + 1)) if (`${a} ${b}` !== 'switcher chevron' && Math.min(x.r, y.r) - Math.max(x.l, y.l) > 0.5 && Math.min(x.b, y.b) - Math.max(x.t, y.t) > 0.5) over.push(`${a} over ${b}`);
+      const [s, c] = [parts[0][1], parts[1][1]];
+      return { w: Math.round((s.r - s.l) * 10) / 10, wrap: Math.round(sw.parentElement.getBoundingClientRect().width * 10) / 10, chevronIn: c.l >= s.l && c.r <= s.r, over,
+        out: parts.filter(([, x]) => x.l < main.l - 0.5 || x.r > main.r + 0.5).map(([n]) => n), resetGap: Math.round(parts[2][1].l - s.r) };
+    });
+    const good = (b) => b.w >= 34 && b.wrap >= b.w - 0.5 && b.chevronIn && b.over.length === 0 && b.out.length === 0 && b.resetGap === 6;
+    const idle = await bar();
+    await r23Start(page, 'b1', 'update-file', { apply: true });
+    const came = await r23Shown(page);
+    await settle(page);
+    const run = await bar();
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5823-bar-${theme}-${w}.png`) });
+    // MUTATION: the switcher's least width dropped (`min-width: 0` on `.p3-brandwrap`) → this arm, by name.
+    ok(good(idle), `${where}: with no run the switcher holds its icon and nothing is drawn over anything (${JSON.stringify(idle)})`);
+    ok(came && good(run), `${where}: with the rail the switcher holds its icon and nothing is drawn over anything (${JSON.stringify(run)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+})));
 } // 5823
 
 // =============================================================================================
