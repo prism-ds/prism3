@@ -975,7 +975,7 @@ const targetsOf = (plans: AnatomyPlan[]): string[] => [...new Set(plans.flatMap(
 }))].sort();
 // BOTH DIRECTIONS, because a `retarget` that silently did nothing would drive the whole block with one
 // target, find every advice naming it, and report a vacuous pass on the exact property under test.
-// The pending spinner nominates its OWN component since #1670 (`spinner/small` here), which `fullFor` puts
+// The pending spinner nominates its OWN component since #1670 (`spinner/x-small` here), which `fullFor` puts
 // in the file; the icon slots are what this block retargets, so the count is over the icon targets.
 const iconTargetsOf = (plans: AnatomyPlan[]): string[] => targetsOf(plans).filter((t) => !t.startsWith('spinner/'));
 ok(iconTargetsOf(twoSlot).length === 1 && iconTargetsOf(twoSlot)[0] === SWAP,
