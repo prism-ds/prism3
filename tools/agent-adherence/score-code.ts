@@ -57,7 +57,7 @@ const leavesOf = (root: any): Map<string, Leaf> => {
  * A leaf's CSS custom-property name (without `--`), as stock Style Dictionary's `css` transform group names it: the
  * full path, namespace root first, each `.` a `-` (#3408 Q98 A). `root` is the tree's own top-level key (`rootOf`),
  * passed in, never a literal here, so the oracle (the tree) and the subject (this mapping) stay two things (`docs/34`).
- * Measured equal to Style Dictionary 5's names for all 820 leaves of the pinned tree.
+ * Measured equal to Style Dictionary 5's names for all 940 leaves of the pinned tree.
  */
 export const cssName = (root: string, path: string): string => `${root}-${path.replace(/\./g, '-')}`;
 

@@ -45,8 +45,6 @@ Generated from the component definitions and the emission by `packages/engine/em
 | spinner | ringGlyph | `spinner` | component-owned | drawn | always |
 | step-item | checkGlyph | `check` | icon set | drawn | status: complete |
 |  | errorGlyph | `status-danger` | icon set | drawn | status: error |
-| switch-control | offGlyph | `close` | icon set | drawn | selection: off |
-|  | onGlyph | `check` | icon set | drawn | selection: on |
 | tag | checkGlyph | `check` | icon set | drawn | selection: selected |
 |  | closeGlyph | `close` | icon set | drawn | type: dismissible |
 | textarea | gripGlyph | `resize-grip` | icon set | drawn | always |
@@ -90,13 +88,13 @@ Parts that take any icon from the set. The file nominates the default unless the
 
 | Glyph | Drawn by |
 |---|---|
-| `check` | checkbox-control, list-item, menu-item, step-item, switch-control, tag |
+| `check` | checkbox-control, list-item, menu-item, step-item, tag |
 | `chevron-down` | _accordion-indicator, nav-item, select |
 | `chevron-left` | breadcrumbs, pagination-item |
 | `chevron-right` | _breadcrumb-separator, menu-item, pagination-item |
 | `chevron-up` | _accordion-indicator, nav-item |
 | `clear` | search-field |
-| `close` | switch-control, tag |
+| `close` | tag |
 | `image-empty` | image |
 | `image-unavailable` | image |
 | `minus` | _accordion-indicator, checkbox-control |

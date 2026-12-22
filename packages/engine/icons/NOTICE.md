@@ -90,9 +90,9 @@ Provider marks (sign-in glyphs, payment tiles and logos, social marks) live in `
 icon type with its own vocabulary (`provider-logo-set.ts`), emitter (`emit-marks.ts`) and per-file
 provenance (`marks/provenance.json`). They are not Remix glyphs: §3.3 above prohibits Remix icons as a
 logo, trademark or brand identifier, so no mark is ever drawn from this set. Read `marks/NOTICE.md` for
-the marks' own terms.
+what is known about the marks' rights and terms.
 
-**If this repository goes public, refactor the marks first** (owner decision on #2343, Q-B1 B,
-2026-10-26). The owner's marks are committed because the repository is for internal use for now. Before
-it is published, move to the Q-B1 A model: commit a mark only where its source's terms permit it,
-recorded in `marks/provenance.json`, and keep a same-name neutral placeholder for every other mark.
+**The marks belong to their owners. Prism3 claims no rights in them and grants none.** This doesn't cover
+`payment/generic`, which is Prism3's own card. The marks are included as standard UI-kit artwork, by owner
+decision on 2026-12-21 (#5153, Q-PM1 E), which is not permission from any mark's owner. Anyone who uses a
+mark must follow its owner's own terms. `marks/provenance.json` says what is known about each mark's source.

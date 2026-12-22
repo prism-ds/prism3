@@ -700,6 +700,13 @@ rejects. The studio says so wherever it sets a per-mode density, in the density 
 
 > Spacing follows the brand’s density, not the mode’s: a mode’s density changes control heights only.
 
+**Accepted (owner decision, 2026-12-21, #1758): a button can stand taller than a denser mode's height.** Button,
+Button.Destructive, Button.Neutral and ToggleButton hug above a bound minimum height, so where a mode is denser than its
+brand, the brand's padding can need more than the mode's height and the button grows by the difference. A comfortable
+brand's compact mode draws a medium button with an icon at 38px against a 36px minimum; a spacious brand's draws it at
+46px. Nothing is squeezed, and code with a minimum height and the same padding grows the same way. At the brand's own
+density a one-line button keeps its height (`#1758 one-line button height`, `packages/engine/test.ts`).
+
 #### 5.4.4 Decided (2026-09-29): a dismissible tag's label row takes a fixed 4px inset, and the gap floor holds the distance the eye reads
 
 From live QA on a real Figma file, dismissible tags only. The label-and-check row (`labelCheck`) takes a

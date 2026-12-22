@@ -206,7 +206,6 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `showInputs` | slider | boolean | — |
 | `showMessage` | 9 components | boolean | — |
 | `showMilestones` | slider | boolean | — |
-| `showStateLabel` | switch-control, switch-row | boolean | — |
 | `showValue` | progress, slider | boolean | — |
 | `showZero` | badge | boolean | — |
 | `siblingCount` | pagination | number | — |
