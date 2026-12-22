@@ -3134,6 +3134,12 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   });
   const descriptors = [...BUILTIN_MODES, ...custom];
   const cfgs = modeConfigs(theme.namespace, theme.roleToPalette.neutral, neutral, theme.surfaces, descriptors, theme.palettes);
+  // A mode with its own grays (an added brand's, #4472) lays its page and tiers on them, so its config reads that ramp.
+  for (const d of descriptors) {
+    const own = withModePalettes(theme, d.name).roleToPalette.neutral;
+    if (own !== theme.roleToPalette.neutral)
+      cfgs[d.name] = must(modeConfigs(theme.namespace, own, must(ramps.get(own), `palette '${own}'`), theme.surfaces, [d], theme.palettes)[d.name], `mode config '${d.name}'`);
+  }
   // Only the modes the brand opted into (light always; dark/HC opt-in — docs/11 Pillar 1; customs
   // appended last). Canonical order preserved (Object.keys order: built-ins first, then customs),
   // so `rp.modes` is stable regardless of input order.

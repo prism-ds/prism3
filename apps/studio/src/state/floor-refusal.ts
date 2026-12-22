@@ -29,7 +29,7 @@ export const groundStepsOf = (input: BrandInput, mode: FloorMode): { palette: st
   for (const m of floorModesOf(b)) delete (b.surfaces?.[m] as { floorStep?: number } | undefined)?.floorStep;
   try {
     const t = brandTheme(b);
-    const nPal = t.roleToPalette.neutral;
+    const nPal = t.modePalettes?.[mode]?.swaps.neutral ?? t.roleToPalette.neutral;
     const roles = (resolveAllModes(t).find((x) => x.mode === mode)?.roles ?? {}) as Record<string, { path?: string } | undefined>;
     const on = new Set(GROUND_ROLES.map((r) => (roles[r]?.path ?? '').split('.')).map((p) => {
       const i = p.indexOf('palette');

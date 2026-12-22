@@ -374,6 +374,8 @@ export const clearOrigin = (): void => {
   invalidate('origin');
 };
 
+/** The palette `palette` is in `mode`: an added brand's modes swap the file's for its own (`modePalettes`, #4472). */
+export const inMode = (palette: string, mode: string = currentMode): string => theme.modePalettes?.[mode]?.swaps[palette] ?? palette;
 export const setCurrentMode = (m: Mode): void => { currentMode = m; invalidate('mode'); };
 export const setPage = (k: PageKey): void => { page = k; invalidate('page'); };
 

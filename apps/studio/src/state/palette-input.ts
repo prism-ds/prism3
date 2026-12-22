@@ -39,7 +39,7 @@ export const anchorStepFor = (palette: string): number | null => {
   if (palette === 'primary') return autoPlaceStep(lastGoodInput.primary.l);
   if (palette === 'neutral') return lastGoodInput.neutral.anchor ? autoPlaceStep(lastGoodInput.neutral.anchor.l) : null;
   const bc = (lastGoodInput.brandColors ?? []).find((b) => b.name === palette);
-  if (bc) return autoPlaceStep(bc.oklch.l);
+  if (bc) return bc.ramp && bc.ramp !== 'pinned-neutral' ? null : autoPlaceStep(bc.oklch.l);
   // A custom-hue status ramp (#157): `roleToPalette` defaults each status role to its own name, so a
   // status ramp that borrows nothing is named for its role.
   const seed = (STATUS_ROLES as readonly string[]).includes(palette) ? lastGoodInput.status?.[palette as StatusRole] : undefined;
