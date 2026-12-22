@@ -376,7 +376,7 @@ export const checkboxRow: ComponentDef = {
       // control against its label is done one level down, INSIDE `controlCell`, which is exactly one line-box
       // tall. Draws nothing. Fills the row's width so the label has a bounded width to wrap in.
       content: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         gap: 'size.{size}.gap',
@@ -437,7 +437,7 @@ export const checkboxRow: ComponentDef = {
       // cell grows to it. FILLS the row's width beside the hugging cell, so both texts have a bounded width to wrap
       // in. Draws nothing.
       textStack: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         paddingTop: 'size.{size}.label-inset',

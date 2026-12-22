@@ -418,7 +418,7 @@ export const textarea: ComponentDef = {
       // so it takes no cell: the value text keeps the control's whole width with the grip drawn or not, and
       // the control's box does not move. Inset from the corner by the control's own edge weight.
       gripGlyph: {
-        kind: 'vector',
+        kind: 'vector', mirror: 'mirrors',
         glyph: 'resize-grip',
         size: 'grip-size',
         corner: 'bottom-right',

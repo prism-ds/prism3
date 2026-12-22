@@ -47390,7 +47390,8 @@ arm: {
 // own phrase list, never through `rtl-mirror.ts`, so the field is held to something it was not derived from
 // (`docs/34` shape 1). Three claims, each read off both sides:
 //   row  — the prose says the row or layout mirrors; a part says `reverses`.
-//   flip — the prose says a glyph flips, mirrors or points the other way; a part says `mirrors` or `per-glyph`.
+//   flip — the prose says a glyph flips, mirrors or points the other way; a part says `mirrors` or `per-glyph`. Textarea's
+//          "resize handle moves to the bottom-left corner" is one: the grip is drawn for its corner (Q4005.1 A).
 //   hold — the prose says something does not mirror, stays as drawn or stays left to right; a part says `never` or
 //          `per-glyph` (an icon's glyph flips or holds by which glyph it is).
 // What a def's own parts state, its prose must say; what its prose says, its own parts or the defs it nests must state
@@ -47400,7 +47401,7 @@ arm: {
   type Claim = 'row' | 'flip' | 'hold';
   const HOLD = /\b(?:do(?:es)?\s+not|doesn't|never)\s+(?:mirror|flip)|\bmust not\b|\bnot (?:mirrored|flipped)\b|\bnever flipped\b|\bstays? as drawn\b|\bno glyph mirrors\b|\bnothing (?:of its own )?to mirror\b|\bmirrors nothing\b|\bunmirrored\b|dir="ltr"|\bstays? left to right\b|\bstays? clockwise\b|\bno\b[^.;]*\bflips?\b/i;
   const ROW_WITH = /\bmirrors? with the (?:row|document)\b/i;
-  const FLIP = /\bflips?\b|\bpoints? (?:left|right)\b|\bmirrors, so it points\b|\b(?:glyphs?|chevrons?|arrow|icon)\b[^.;()]*?\bmirror\b|\bcounterclockwise\b/i;
+  const FLIP = /\bflips?\b|\bpoints? (?:left|right)\b|\bmirrors, so it points\b|\b(?:glyphs?|chevrons?|arrow|icon)\b[^.;()]*?\bmirror\b|\bcounterclockwise\b|\bresize handle moves to the bottom-left corner\b/i;
   const ROW = /\blogical properties\b|\b(?:row|layout|header|group)\s+(?:mirrors|reverses)\b|\bmirrors? with the (?:row|document)\b|\bmirror the row\b|\bswap (?:edges|sides|ends)\b|\bfollows? the reading direction\b|\bsits (?:at the )?(?:right|left)most\b|\bsits at the (?:right|left)\b|\bgrows (?:leftward|from the inline-start)\b|\bposition mirror\b/i;
   const proseClaims = (text: string): Set<Claim> => {
     const out = new Set<Claim>();
@@ -47466,7 +47467,7 @@ arm: {
   // by the def's name. `row`: a box reverses; `flip`: an icon slot flips by glyph; `hold`: a glyph that never mirrors.
   const OWN_PARTS: Record<string, Claim[]> = {
     image: ['hold'],
-    'field-label': ['row'], 'field-message': ['row', 'hold'], 'text-field': ['row', 'flip', 'hold'], textarea: ['row'],
+    'field-label': ['row'], 'field-message': ['row', 'hold'], 'text-field': ['row', 'flip', 'hold'], textarea: ['row', 'flip'],
     'checkbox-group': ['row'], 'radio-group': ['row'], 'switch-control': ['row'], select: ['row', 'flip', 'hold'],
     badge: ['row'], 'tag-group': ['row'], list: ['row'], menu: ['row'],
   };
@@ -47556,11 +47557,12 @@ arm: {
     return hit[0];
   };
   const rtlSet = (d: ComponentDef): RtlPlan[] => rtlAnatomySets([d]).get(d.id)!;
-  // What a designer would see move, one line a node: layout and alignment, left|right padding, placement, what it holds.
+  // What a designer would see move, one line a node: layout and alignment, left|right padding, its corner, what it holds.
   const drawn = (n: N, depth = 0): string[] => [
     `${'  '.repeat(depth)}${n.name}`
       + (n.layoutMode ? ` ${n.layoutMode === 'HORIZONTAL' ? 'row' : 'column'} ${n.primaryAxisAlignItems}/${n.counterAxisAlignItems}` : '')
       + (n.bound.paddingLeft ? ` pad ${n.bound.paddingLeft}|${n.bound.paddingRight}` : '')
+      + (n.cornerInset ? ` corner ${n.cornerEdge === 'MIN' ? 'left' : 'right'}` : '')
       + (n.nestTarget ? ` -> ${n.nestTarget}` : '') + (n.characters ? ` "${n.characters}"` : ''),
     ...n.children.flatMap((c) => drawn(c, depth + 1))];
   const expectTree = (what: string, plan: RtlPlan, want: string[]) => {
@@ -47591,6 +47593,74 @@ arm: {
     '      entry row MIN/CENTER',
     '        placeholder "Placeholder"',
     '      leadingVisual',
+    '  message -> field-message',
+  ]);
+  // The other six form components (#5657, and #5510's build plan, Q2 A), each written from how the field reads from the
+  // right: the control or icon at the right, the text beside it, what trails at the left.
+  expectTree('Select', memberOf(rtlSet(defOf('select')), 'status=default', 'size=medium', 'state=rest'), [
+    'container column MIN/MIN',
+    '  label -> field-label',
+    '  control row SPACE_BETWEEN/CENTER pad space/200|space/200',
+    '    chevronGlyph -> icon/chevron-down',
+    '    content row MAX/CENTER',
+    '      placeholder "Placeholder"',
+    '      leadingVisual',
+    '  message -> field-message',
+  ]);
+  expectTree('Textarea', memberOf(rtlSet(textarea), 'status=default', 'footer=none', 'size=medium', 'state=rest'), [
+    'container column MIN/MIN',
+    '  label -> field-label',
+    '  body column MIN/MIN',
+    '    control row MAX/MIN pad space/200|space/200',
+    '      placeholder "Placeholder"',
+    '      gripGlyph corner left -> icon/resize-grip',
+  ]);
+  expectTree('Textarea with a message and a counter', memberOf(rtlSet(textarea), 'status=error', 'footer=both', 'size=large', 'state=disabled'), [
+    'container column MIN/MIN',
+    '  label -> field-label',
+    '  body column MIN/MIN',
+    '    control row MAX/MIN pad space/300|space/300',
+    '      placeholder "Placeholder"',
+    '      gripGlyph corner left -> icon/resize-grip',
+    '    footer row MIN/MIN',
+    '      counterCell row MAX/MIN',
+    '        counter "0 / 200"',
+    '      messageCell column MIN/MIN',
+    '        message -> field-message',
+  ]);
+  expectTree('Checkbox row', memberOf(rtlSet(defOf('checkbox-row')), 'size=medium', 'status=default'), [
+    'row row MAX/CENTER pad space/0|space/0',
+    '  content row MAX/MIN',
+    '    textStack column MIN/MAX',
+    '      label "Checkbox label"',
+    '      description "Supporting text"',
+    '    controlCell row CENTER/CENTER',
+    '      control -> checkbox-control',
+  ]);
+  expectTree('Radio row', memberOf(rtlSet(defOf('radio-row')), 'size=medium', 'status=default'), [
+    'row row MAX/CENTER pad space/0|space/0',
+    '  content row MAX/MIN',
+    '    textStack column MIN/MAX',
+    '      label "Radio option"',
+    '      description "Supporting text"',
+    '    controlCell row CENTER/CENTER',
+    '      control -> radio-control',
+  ]);
+  expectTree('Checkbox group', memberOf(rtlSet(defOf('checkbox-group')), 'size=medium', 'status=default'), [
+    'container column MIN/MAX pad space/0|space/0',
+    '  label -> field-label',
+    '  items column MIN/MIN',
+    '    row1 -> checkbox-row',
+    '    row2 -> checkbox-row',
+    '    row3 -> checkbox-row',
+  ]);
+  expectTree('Radio group at error', memberOf(rtlSet(defOf('radio-group')), 'size=medium', 'status=error'), [
+    'container column MIN/MAX pad space/0|space/0',
+    '  label -> field-label',
+    '  items column MIN/MIN',
+    '    row1 -> radio-row',
+    '    row2 -> radio-row',
+    '    row3 -> radio-row',
     '  message -> field-message',
   ]);
   expectTree('Dialog', memberOf(rtlSet(defOf('dialog')), 'placement=center', 'footer=inline', 'title=title'), [
@@ -47652,12 +47722,16 @@ arm: {
 
   // ---- glyphs
   const DIRECTIONAL = ['arrow-down-left', 'arrow-down-right', 'arrow-left', 'arrow-right', 'arrow-up-left', 'arrow-up-right',
-    'chevron-double-left', 'chevron-double-right', 'chevron-left', 'chevron-right', 'external-link'];
+    'chevron-double-left', 'chevron-double-right', 'chevron-left', 'chevron-right', 'external-link', 'resize-grip'];
   const svgOf = (n: N): string | undefined => n.glyphSvg ?? n.children.map(svgOf).find((x) => x !== undefined);
   const iconLtr = figmaAnatomySet(icon), iconRtl = rtlSet(icon);
   const flipped = iconRtl.filter((p, i) => svgOf(p.root) !== svgOf(iconLtr[i].root)).map((p) => p.coord.name).sort();
   ok(JSON.stringify(flipped) === JSON.stringify(DIRECTIONAL) && iconRtl.map((p) => p.coord.name).join() === iconLtr.map((p) => p.coord.name).join(),
     `#5510 the directional glyphs, and only those, are redrawn under their own names (${flipped.length} of ${iconRtl.length}: ${flipped.join(', ')})`);
+  // The resize grip's two strokes, by hand: each x is 24 less the left-to-right one, so they run to the bottom left corner.
+  const GRIP = 'M5.7071 10.2929L4.2929 11.7071L12.2929 19.7071L13.7071 18.2929L5.7071 10.2929ZM5.7071 15.2929L4.2929 16.7071L7.2929 19.7071L8.7071 18.2929L5.7071 15.2929Z';
+  const grip = / d="([^"]*)"/.exec(svgOf(iconRtl.find((p) => p.coord.name === 'resize-grip')!.root)!)![1];
+  ok(grip === GRIP, `#5657 the resize grip is drawn for the bottom left corner (${grip})`);
   // The set draws these pairs as each other's mirror image, so its own right-pointing drawing is the oracle for the left one.
   const numbers = (d: string): number[] => (d.match(/-?[\d.]+/g) ?? []).map(Number).sort((a, b) => a - b);
   const drawnAs = (name: string): number[] => numbers(/ d="([^"]*)"/.exec(svgOf(iconRtl.find((p) => p.coord.name === name)!.root)!)![1]);
@@ -47738,12 +47812,10 @@ arm: {
   // mirrored member leaves it as drawn. Typed here, so a new one fails, and so does one that has since been stated.
   const RTL_UNSTATED = [
     'accordion.titleRow', 'banner.bodyRow', 'banner.content', 'breadcrumbs.container', 'card-number-field.control',
-    'checkbox-row.content', 'checkbox-row.textStack', 'code-input.container', 'counter.container', 'list-item.markerBox',
+    'code-input.container', 'counter.container', 'list-item.markerBox',
     'nav-item.labelBox', 'pagination.items', 'pagination.simpleRow', 'password-field.content', 'progress.container',
-    'progress.ringRow', 'radio-row.content', 'radio-row.textStack', 'search-field.control', 'slider.bar', 'slider.header',
+    'progress.ringRow', 'search-field.control', 'slider.bar', 'slider.header',
     'slider.inputs', 'slider.milestones', 'switch-row.textStack', 'tag.content', 'tag.labelCheck',
-    // The owner decided `mirrors` (Q4005.1 A); the field is not filled yet, so the grip moves corner and keeps its drawing.
-    'textarea.gripGlyph',
     'toast.content', 'toast.controls', 'tooltip.container',
   ];
   const unstated = new Set<string>();
@@ -47757,7 +47829,7 @@ arm: {
     const column = n.layoutMode === 'VERTICAL' && n.counterAxisAlignItems !== 'CENTER' && flow.some((c) => c.layoutAlign !== 'STRETCH')
       && (n.counterAxisSizingMode === 'FIXED' || flow.length > 1);
     // An icon whose drawing mirrors, held by a part that does not say so, or the reverse.
-    const glyph = n.nestTarget?.startsWith('icon/') && (DIRECTIONAL.includes(n.nestTarget.slice(5)) !== (says === 'mirrors') || !!n.cornerInset);
+    const glyph = n.nestTarget?.startsWith('icon/') && (DIRECTIONAL.includes(n.nestTarget.slice(5)) !== (says === 'mirrors') || (!!n.cornerInset && says === undefined));
     if (glyph || (says === undefined && (uneven || row || column))) unstated.add(`${d.id}.${n.name}`);
   }
   const found = [...unstated].sort();
