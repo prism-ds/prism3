@@ -172,32 +172,32 @@ Keyed by `size`, `leading`, `trailing`, `inset`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 104px (derived: height × multiplier, rounded up to 8px) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=medium, leading=true, trailing=false, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.200` / `space.100` / `space.150` | `space.100` | — | — | 104px (derived: height × multiplier, rounded up to 8px) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=medium, leading=false, trailing=true, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.150` / `space.100` / `space.200` | `space.100` | — | — | 104px (derived: height × multiplier, rounded up to 8px) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=medium, leading=true, trailing=true, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.150` / `space.100` / `space.150` | `space.100` | — | — | 104px (derived: height × multiplier, rounded up to 8px) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, leading=false, trailing=false, inset=default**
 
@@ -236,64 +236,64 @@ Keyed by `size`, `leading`, `trailing`, `inset`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.300` / `space.100` / `space.300` | `space.150` | — | — | 128px (derived: height × multiplier, rounded up to 8px) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=large, leading=true, trailing=false, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.300` / `space.100` / `space.200` | `space.150` | — | — | 128px (derived: height × multiplier, rounded up to 8px) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=large, leading=false, trailing=true, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.200` / `space.100` / `space.300` | `space.150` | — | — | 128px (derived: height × multiplier, rounded up to 8px) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/trailingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=large, leading=true, trailing=true, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.200` / `space.100` / `space.200` | `space.150` | — | — | 128px (derived: height × multiplier, rounded up to 8px) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/trailingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=medium, leading=false, trailing=false, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | — | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=medium, leading=true, trailing=false, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | — | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=medium, leading=false, trailing=true, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | — | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=medium, leading=true, trailing=true, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | — | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, leading=false, trailing=false, inset=flush**
 
@@ -332,32 +332,32 @@ Keyed by `size`, `leading`, `trailing`, `inset`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.150` | — | — | — | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=large, leading=true, trailing=false, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.150` | — | — | — | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=large, leading=false, trailing=true, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.150` | — | — | — | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/trailingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=large, leading=true, trailing=true, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.150` | — | — | — | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/trailingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 ### Type
 
@@ -815,7 +815,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 - `container/leadingVisual` is a swap slot, property `↳ swap leading icon`
 - `container/trailingVisual` is a swap slot, property `↳ swap trailing icon`
-- `container/spinner` holds `spinner/small`, `spinner/2x-small`, `spinner/medium`, by member; it is not a swap
+- `container/spinner` holds `spinner/x-small`, `spinner/2x-small`, `spinner/small`, by member; it is not a swap
 - `container/focusRing` nests `focus-ring` at `surface=default`; follows `surface`
 
 | Property | Type | Default |
