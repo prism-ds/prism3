@@ -282,8 +282,8 @@ const SLASH_CORNERS = ['4.207,2.793', '21.207,19.793', '19.793,21.207', '2.793,4
 /** The mark's square in px: the empty marker's literal (#1340), so the two states share a size. */
 const SLASHED_PX = 180;
 
-/** The icon ladder in px, per rung variable — the owner's 16 / 20 / 24 / 32. */
-const RUNG_PX: Record<string, number> = { 'icon/size/xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24, 'icon/size/lg': 32 };
+/** The icon ladder in px, per rung variable — the owner's 16 / 18 / 20 / 24 / 32. */
+const RUNG_PX: Record<string, number> = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'icon/size/lg': 32 };
 
 type ArcSeg = { rx: number; ry: number; large: number; sweep: number; from: [number, number]; to: [number, number] };
 /** A path made of M / A / Z only, split into subpaths of arc segments. Throws on anything else — a composed

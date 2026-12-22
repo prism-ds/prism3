@@ -443,7 +443,7 @@ boolean otherwise.** Verify which case a new component is in against the actual 
 
 **Axis value order is fixed (owner decisions Q213, Q1 B and Q2 A).** A size axis leads with medium, the code default, and the rest run small to large, so an
 inserted control is medium. There are two named exceptions: Field label, whose code default is small, leads
-with small, and Spinner keeps the icon ladder from `x-small` up, because it builds one component per size and
+with small, and Spinner keeps the icon ladder from `2x-small` up, because it builds one component per size and
 no set member is ever inserted as a default. A slot
 presence axis leads with `false`, so the inserted member's slots are empty, as in code. States run in ladder
 order, for example rest, hover, pressed, pending, focus-visible, disabled (the full ladder is `STATE_LADDER`

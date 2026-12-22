@@ -103,9 +103,9 @@ Keyed by nothing: one row covers every member.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `frame` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `frame/chevronGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `frame/slashGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `frame` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `frame/chevronGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `frame/slashGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 ### Color
 

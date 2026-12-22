@@ -176,9 +176,9 @@ Keyed by `size`.
 | `container/labelBox/balance` | — | — | `border-width.thick` | `space.0` | — | — |
 | `container/labelBox/underline` | — | — | `border-width.thick` | — | — | — |
 | `container/labelBox/underline/underlineReserve` | — | — | `space.0` | — | — | — |
-| `container/gapGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/previousGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/nextGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/gapGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/previousGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/nextGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=large**
 

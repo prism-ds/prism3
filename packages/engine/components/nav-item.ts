@@ -37,7 +37,7 @@
  *   - EXPANDABLE (D1, #4975): a vertical item's second level. A chevron at the row's end, down when collapsed and up
  *     when expanded; disclosure semantics in code, never `role=menu`.
  *   - THE MENU ARROW (#5115, owner decisions 2026-12-22, all the recommendations): a horizontal item that opens a menu
- *     takes the same `expansion` values (Q1). Its arrow is 16px (`icon.size.xs`, Q2), 8px after the label and count, in
+ *     takes the same `expansion` values (Q1). Its arrow is 16px (`icon.size.2xs`, Q2), 8px after the label and count, in
  *     the item's own icon ink: 16px sits inside the 14px label's line, so an arrow item is as tall as a plain one, where
  *     the vertical 20px chevron would make it 52px beside 48px. Open changes the arrow and nothing else (Q3). The item is
  *     marked current while the current page is inside its menu, open or closed (Q4). The panel's layout is parked (#5651).
@@ -103,7 +103,7 @@ export const navItem: ComponentDef = {
     'icon-size': 'icon.size.sm',
     // The arrow per orientation. Horizontal: 16px, inside the label's line, so an arrow item is as tall as a plain one
     // (#5115 Q2). Vertical: 20px, inside the 44px floor.
-    'orientation.horizontal.arrow-size': 'icon.size.xs',
+    'orientation.horizontal.arrow-size': 'icon.size.2xs',
     'orientation.vertical.arrow-size': 'icon.size.sm',
     'type.unselected': 'type.label.md.default',
     'type.selected': 'type.label.md.emphasis',

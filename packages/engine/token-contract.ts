@@ -139,7 +139,7 @@ import { refLegacyTheme } from './ref-legacy-fixture';
 import { buildTree } from './tree';
 import { parseDesignMd } from './design-md';
 import { parseStandardDesignMd, standardToBrandInput } from './standard-design-md';
-import { CONTRACT_VERSION, ENGINE_VERSION, DEPRECATIONS, classify, contractVersionDrift, satisfiesBump, Contract } from './version';
+import { CONTRACT_VERSION, ENGINE_VERSION, DEPRECATIONS, REASSIGNED_PATHS, classify, contractVersionDrift, satisfiesBump, Contract } from './version';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const CONTRACT_PATH = resolve(here, 'schema', 'token-contract.json');
@@ -283,6 +283,7 @@ export const buildContract = (): Contract => {
     guaranteed,
     brandDependent,
     deprecations: DEPRECATIONS,
+    reassigned: REASSIGNED_PATHS,
   };
 };
 
@@ -321,12 +322,13 @@ const main = (): void => {
   const baseline = readBaseline(baselinePath);
   // `live.brandDependent` is passed so a DEMOTION reads as one and a CONDITIONAL migration is not
   // mistaken for rot — see `classify`. It cannot move the level; both of those are reporting.
-  const diff = classify(baseline, live.guaranteed, DEPRECATIONS, live.brandDependent);
+  const diff = classify(baseline, live.guaranteed, DEPRECATIONS, live.brandDependent, REASSIGNED_PATHS);
   const clashes = typeClashes();
   const informationalOnly =
     diff.level === 'none' &&
     (JSON.stringify(baseline.brandDependent) !== JSON.stringify(live.brandDependent) ||
-      JSON.stringify(baseline.deprecations) !== JSON.stringify(live.deprecations));
+      JSON.stringify(baseline.deprecations) !== JSON.stringify(live.deprecations) ||
+      JSON.stringify(baseline.reassigned) !== JSON.stringify(live.reassigned));
 
   console.log(`Prism3 token contract — engine ${ENGINE_VERSION}, contract ${CONTRACT_VERSION}`);
   console.log(`  corpus: ${live.corpus.length} brands · guaranteed ${Object.keys(live.guaranteed).length} · brand-dependent ${live.brandDependent.length}`);
@@ -360,6 +362,11 @@ const main = (): void => {
     for (const d of diff.danglingDeprecations) console.error(`    ${d.path} → ${d.replacedBy} (missing)`);
     process.exit(1);
   }
+  if (diff.danglingReassignments.length) {
+    console.error(`\n✗ ${diff.danglingReassignments.length} reassigned path(s) name a path the engine does not guarantee (#4017):`);
+    for (const r of diff.danglingReassignments) console.error(`    ${r.path} → ${r.movedTo}`);
+    process.exit(1);
+  }
   // The mirror of the check above (#1137). That one asks whether the DESTINATION exists; this asks
   // whether the SOURCE is actually gone. Both are rot in the same table and only one was checked.
   if (diff.liveDeprecations.length) {
@@ -387,6 +394,7 @@ const main = (): void => {
     for (const d of diff.conditionalMigrations)
       console.log(`    CONDITIONAL  ${d.path} → ${d.replacedBy} (brand-dependent — emitted only for brands that do not suppress it)`);
     for (const r of diff.retyped) console.log(`    RETYPED  ${r.path}: ${r.from} → ${r.to}`);
+    for (const r of diff.reassigned) console.log(`    REASSIGNED  ${r.path}: ${r.was}px → ${r.now}px; what it meant is ${r.movedTo} (since ${r.since})`);
     for (const p of diff.added.slice(0, 20)) console.log(`    ADDED    ${p}`);
     if (diff.added.length > 20) console.log(`    ADDED    … and ${diff.added.length - 20} more`);
   };

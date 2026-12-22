@@ -8,9 +8,9 @@
  * The KB briefs and the engine's emitted tier use THE SAME RUNG NAMES FOR DIFFERENT VALUES, offset by
  * exactly one rung:
  *
- *              16     20     24     32     40
- *   brief      sm     md*    lg     xl      —      (`components/icon.md` §15, * = its default)
- *   engine     xs     sm     md*    lg     xl      (`ICON_SIZES` in `scale.ts`)
+ *              16     18     20     24     32     40
+ *   brief      sm     —      md*    lg     xl     —      (`components/icon.md` §15, * = its default)
+ *   engine     2xs    xs     sm     md*    lg     xl     (`ICON_SIZES` in `scale.ts`; `2xs` was `xs` before #4017)
  *
  * On the overlap the VALUES agree exactly, so nothing is wrong — the two just name one ladder
  * differently. That is what makes it dangerous. A def that adopted the brief's names would make
@@ -118,7 +118,7 @@
  * gate records that as `ICON_OFFSET_DEFS`: those defs' `icon.size.*` family is expected at exactly
  * `OFFSET_DEFAULT_RUNG` (one rung below `md`), every other family on them at `md`. The invariant is not
  * softened — it changed shape (docs/34). It still FAILS BY NAME if the button icon drifts to any rung
- * other than the sanctioned offset: a revert to `md` (24) and a slip to `xs` (16) each fail arm 3. The
+ * other than the sanctioned offset: a revert to `md` (24) and a slip to `xs` (18) each fail arm 3. The
  * expected rung is derived from the RULE (`RUNG_ORDER` minus one from `md`), never from the button's own
  * binding, so the two sides of the comparison stay independent.
  *
@@ -204,7 +204,7 @@ const OUT = join(import.meta.dirname, 'out');
  * `expectedDefaultRung` and the failure message keep both branches, since the pinned ladder and the ring offset name
  * different defs.
  */
-const RUNG_ORDER = ['xs', 'sm', 'md', 'lg', 'xl', '2xl'];
+const RUNG_ORDER = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl'];
 
 /**
  * THE DEFAULT RULE (#756's third bullet): a size axis defaults to the rung reaching the tier's `md`.
