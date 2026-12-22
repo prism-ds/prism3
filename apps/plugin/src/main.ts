@@ -2840,7 +2840,7 @@ const readStyleGuideCatalog = async () => {
 
 /**
  * Boot read-back (#109): read the current file's variables + verify the materialisation contract
- * (the colors, and every size and font link, #5713), and hand the UI a summary. Informational — reports that an
+ * (the colors, and every size, font and motion link, #5713, #5736), and hand the UI a summary. Informational — reports that an
  * existing themed file's contract holds; the actual knob-rehydration is `restoreToUi` (#131), which is independent.
  */
 const seedFromFile = async (sink: ActionSink): Promise<void> => {
