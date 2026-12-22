@@ -35,9 +35,10 @@
  *   · the set not fitted round what stays (`closeUp`) → `ticked/closed up`;
  *   · no variant recorded again after the set's properties are written → `property/renamed`, `property/removed`,
  *     `property/retyped`, `property/unticked`;
- *   · one recorded again whether or not it read as recorded → `property/edited first`, `property/edited inside`; the
- *     compare after the records are read off → `property/edited as read`; the old record not put back → `property/edited
- *     as recorded`; instances not looked inside (`faceOf`) → `property/edited inside`;
+ *   · one recorded again whether or not it read as recorded → `property/edited first`; the compare after the records are
+ *     read off → `property/edited as read`; the compare before each record is written → `property/edited as recorded`; the
+ *     old record not put back → `property/edited as itself recorded`; instances not looked inside (`faceOf`) →
+ *     `property/edited inside`; the wiring the build adds not passed over → `property/retyped`;
  *   · a failed read letting the size go (the `catch` in `removeSizes`) → `running/read fails`; a variant that left the set
  *     while counted not looked for → `running/moved out as counted`.
  */
@@ -543,9 +544,25 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
     let x: any;
     await stillEdited('property/edited as recorded: a variant edited while the records are written stays edited', () => at(checked()[0], 'setSharedPluginData', BASELINE_KEY, () => { x = checked()[1]; x.opacity = 0.5; })(), () => x);
   }
+  const nested = (c: any): any => flat(c).find((n: any) => n.type === 'INSTANCE');
   {
+    // Typed while the variant's own record is being read: the icon is read first, and the label after it.
     let x: any;
-    await stillEdited('property/edited inside: a nested instance changed before the write stays edited', asSaved(() => { x = checked()[2]; (flat(x).find((n: any) => n.type === 'INSTANCE') as any).opacity = 0.5; }), () => x);
+    await stillEdited('property/edited as itself recorded: a variant edited while its own record is read keeps its old one', () => {
+      const n = nested(checked()[0]), own = Object.getOwnPropertyDescriptor(n, 'getMainComponentAsync'), real = n.getMainComponentAsync?.bind(n) ?? (async () => n.mainComponent);
+      let k = 0;
+      const undo = asSaved(() => { n.getMainComponentAsync = async () => { if (++k === 2) { x = checked()[0]; (flat(x).find((t: any) => t.name === 'label') as any).characters = 'Ours'; } return real(); }; })();
+      return () => { undo(); if (own) Object.defineProperty(n, 'getMainComponentAsync', own); else delete n.getMainComponentAsync; };
+    }, () => x);
+  }
+  {
+    // A swap inside a nested instance, which shows only in the layers under it.
+    let x: any;
+    await stillEdited('property/edited inside: a nested instance changed while the records are written stays edited', () => at(checked()[0], 'setSharedPluginData', BASELINE_KEY, () => {
+      x = checked()[1];
+      const n = nested(x), under = w.shim.createFrame(); under.name = 'swapped in';
+      (n.children ??= []).push(under);
+    })(), () => x);
   }
 
   // In an older plugin's file the update rewrites every kept variant, and records it. Here their stamps are current, so
