@@ -9211,7 +9211,11 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
   // The rebuilt def projects exactly the set main shipped: origin/main's `component-surface.json` records dialog at
   // 24 members, sha256 529ad20a… over its sorted `name|stamp` rows (typed here, from that baseline; it was 5a835955… until #4057 moved main's Dialog projection, 17ff3a9b… until #4084, 529ad20a… until #2857 phase 2 rewrote its motion notes, and 4891dd31… until #4974 added the header switch, b34711e0… until #5476 named its children with ↳, and a5e5542c… until #5475 reworded the alertdialog note, the only planned byte this pre-axis rebuild moves).
   const oldPlans = figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET });
-  const oldSha = createHash('sha256').update(figmaAnatomySet(oldDef).map((x) => `${planComponentName(x)}|${planStamp(x)}`).sort().join('\n')).digest('hex');
+  // #5629: main's Dialog nested the neutral flush icon button under its own id, with no tone. The pin reads the def so.
+  const parts = oldDef.anatomy!.parts as Record<string, { nesting?: { variant?: Record<string, string> } }>;
+  const { tone: _tone, ...closeAt } = parts.close.nesting!.variant!;
+  const pinned = { ...oldDef, anatomy: { ...oldDef.anatomy!, parts: { ...parts, close: { ...parts.close, nests: 'flush-icon-button-neutral', nesting: { ...parts.close.nesting, variant: closeAt } } } } } as unknown as ComponentDef;
+  const oldSha = createHash('sha256').update(figmaAnatomySet(pinned).map((x) => `${planComponentName(x)}|${planStamp(x)}`).sort().join('\n')).digest('hex');
   ok(oldPlans.length === 24 && oldSha === '9dd643893f61fec02a226f9e4bc2d1695d327c58dadc6e2165a2119f43464c49',
     `premise: the old def rebuilt here projects main's 24-member Dialog set exactly (${oldPlans.length}, ${oldSha.slice(0, 12)}…)`);
   ok(names.length === 24 && names.includes(SMALL) && names.includes(LARGE) && names.filter((n) => n.includes('size=')).length === 24,
