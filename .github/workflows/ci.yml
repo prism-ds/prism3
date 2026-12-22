@@ -456,6 +456,8 @@ jobs:
       # never reads `ratio` to decide the truth, then requires a shortfall to be warned rather than
       # silent. It sweeps declared surfaces deliberately: at defaults every brand is clean, so a
       # corpus-only run would report a confident zero over the only inputs that cannot show the bug.
+      # Its arms pick roles by the minimum each role carries, so arm H (#1063) first holds that minimum
+      # to a table typed in the gate: a family that loses it fails by name instead of leaving the set.
       - name: Every reported contrast ratio matches the color it was measured against
         run: npx tsx packages/engine/lint-ratio-truth.ts
 
@@ -631,6 +633,8 @@ jobs:
       # ARM 7 (#5564) is a RULE: each role paints only its own kind of paint (a border role a stroke, a text role
       # text, an icon role an icon, a fill role a fill), read off the emitted plans against a table typed in the
       # gate. The approved crossings are exact rows, and a row nothing draws any more fails.
+      #
+      # ARM 8 (#2305) is a RULE at zero: no text part below WCAG's large-text size takes an ink that clears only 3:1.
       - name: Component paint is where the defs say it is
         run: npx tsx packages/engine/lint-paint.ts
 

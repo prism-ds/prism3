@@ -123,7 +123,8 @@ const REDUCED_KEPT = new Set(['spin', 'sweep']);
 const MOBILE_QUERY = '@media (max-width: 767.98px)';
 const MOBILE_SHARED = [[':root', null], [':root:not([data-theme])', null], ['[data-theme]', null]];
 const MOBILE_BLOCKS = {
-  prism3: [...MOBILE_SHARED, ['[data-theme="brand-b-dark"]', 'brand-b-dark'], ['[data-theme="brand-b-light"]', 'brand-b-light']],
+  prism3: [...MOBILE_SHARED, ['[data-theme="brand-b-dark"]', 'brand-b-dark'], ['[data-theme="brand-b-hc-dark"]', 'brand-b-hc-dark'],
+    ['[data-theme="brand-b-hc-light"]', 'brand-b-hc-light'], ['[data-theme="brand-b-light"]', 'brand-b-light']],
   harbor: MOBILE_SHARED,
 };
 const MOBILE_FILE = '@prism3/tokens/prism3/mobile.css';
@@ -155,6 +156,7 @@ const PROMISED_BLOCKS = [
   ['[data-theme="dark"]', 'dark'], ['[data-theme="hc-dark"]', 'hc-dark'], ['[data-theme="hc-light"]', 'hc-light'],
   // #1729: the default theme's Brand B, a second brand in the same file: since #4472 a brand, its light and dark modes.
   ['[data-theme="brand-b-light"]', 'brand-b-light'], ['[data-theme="brand-b-dark"]', 'brand-b-dark'],
+  ['[data-theme="brand-b-hc-light"]', 'brand-b-hc-light'], ['[data-theme="brand-b-hc-dark"]', 'brand-b-hc-dark'],
   // #4140 (owner decision A): a page that sets no `data-theme` follows the OS into dark, and `dark.css` carries it.
   [`${SYSTEM_DARK} :root:not([data-theme])`, 'dark'],
 ];
