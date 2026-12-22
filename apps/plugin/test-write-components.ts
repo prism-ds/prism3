@@ -2622,8 +2622,6 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
     { def: 'field-message', part: 'successGlyph', icon: 'icon/status-success', size: 'icon/size/xs' },
     { def: 'checkbox-control', part: 'checkGlyph', icon: 'icon/check', size: 'control/size/{size}/height', inset: 0.8 },
     { def: 'checkbox-control', part: 'dashGlyph', icon: 'icon/minus', size: 'control/size/{size}/height', inset: 0.8 },
-    { def: 'switch-control', part: 'onGlyph', icon: 'icon/check', size: 'control/size/{size}/thumb' },
-    { def: 'switch-control', part: 'offGlyph', icon: 'icon/close', size: 'control/size/{size}/thumb' },
     { def: 'tag', part: 'checkGlyph', icon: 'icon/check', size: 'icon/size/{size-1}' },
     { def: 'tag', part: 'closeGlyph', icon: 'icon/close', size: 'icon/size/{size-1}' },
     { def: 'select', part: 'chevronGlyph', icon: 'icon/chevron-down', size: 'icon/size/sm' },
@@ -5582,7 +5580,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const first = pg.children[0];
   // 794 since #4599, measured on that branch: the shim now resolves `space/*` and `border-width/*` at their real px
   // (the literal reserve has to agree with the bound paddings), and each button lays its border out, as CSS does.
-  ok(at(first) === '0,0' && box(first) === '794x120',
+  // 210 high since #1758: each button hugs its content above the shim's height value, where it was fixed at it.
+  ok(at(first) === '0,0' && box(first) === '794x210',
     `#1750 the first set on an empty page stays at 0,0; its box is pinned here as the input to the arms below (${at(first)}, ${box(first)})`);
 
   // (b) TWO DEFS ON ONE PAGE, in the taxonomy's order (`↳ Buttons`: button, then button-destructive): the

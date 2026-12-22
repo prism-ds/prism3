@@ -1457,7 +1457,7 @@
         "SHAPE_FILL",
         "TEXT_FILL"
       ],
-      "description": "Label on the primary fill — 4.5:1 at rest",
+      "description": "Label, icon or mark on the primary fill — 4.5:1 at rest",
       "value": {
         "r": 1,
         "g": 1,
@@ -1943,7 +1943,7 @@
         "SHAPE_FILL",
         "TEXT_FILL"
       ],
-      "description": "Label on the destructive fill — 4.5:1 at rest",
+      "description": "Label, icon or mark on the destructive fill — 4.5:1 at rest",
       "value": {
         "r": 1,
         "g": 1,
@@ -2403,7 +2403,7 @@
         "SHAPE_FILL",
         "TEXT_FILL"
       ],
-      "description": "Label on the neutral fill — 4.5:1 at rest",
+      "description": "Label, icon or mark on the neutral fill — 4.5:1 at rest",
       "value": {
         "r": 0.054901961237192154,
         "g": 0.05098039284348488,
@@ -2829,7 +2829,7 @@
         "SHAPE_FILL",
         "TEXT_FILL"
       ],
-      "description": "Label / icon on a disabled fill — muted, 3:1",
+      "description": "Label, icon or mark on a disabled fill — muted, 3:1",
       "value": {
         "r": 0.41960784792900085,
         "g": 0.40784314274787903,
@@ -4475,7 +4475,7 @@
         "SHAPE_FILL",
         "TEXT_FILL"
       ],
-      "description": "Label on the primary inverse fill — 4.5:1 at rest",
+      "description": "Label, icon or mark on the primary inverse fill — 4.5:1 at rest",
       "value": {
         "r": 0,
         "g": 0.3450980484485626,
@@ -4935,7 +4935,7 @@
         "SHAPE_FILL",
         "TEXT_FILL"
       ],
-      "description": "Label on the destructive inverse fill — 4.5:1 at rest",
+      "description": "Label, icon or mark on the destructive inverse fill — 4.5:1 at rest",
       "value": {
         "r": 0.5686274766921997,
         "g": 0.16078431904315948,
@@ -5395,7 +5395,7 @@
         "SHAPE_FILL",
         "TEXT_FILL"
       ],
-      "description": "Label on the neutral inverse fill — 4.5:1 at rest",
+      "description": "Label, icon or mark on the neutral inverse fill — 4.5:1 at rest",
       "value": {
         "r": 0.054901961237192154,
         "g": 0.05098039284348488,
@@ -5767,7 +5767,7 @@
         "SHAPE_FILL",
         "TEXT_FILL"
       ],
-      "description": "Label / icon on a disabled fill — muted, 3:1",
+      "description": "Label, icon or mark on a disabled fill — muted, 3:1",
       "value": {
         "r": 0.46666666865348816,
         "g": 0.4588235318660736,

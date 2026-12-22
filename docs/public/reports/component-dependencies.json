@@ -1919,8 +1919,7 @@
       ],
       "expose": [
         "selection",
-        "state",
-        "showStateLabel"
+        "state"
       ]
     },
     {

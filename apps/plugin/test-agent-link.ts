@@ -663,7 +663,7 @@ section('update — the dry run and the baseline capture reach their handlers, r
 }
 
 /* ── style-guide tables + progress (#1778) ───────────────────────────────────────────────────────────── */
-section('style-guide — tables reach the handler; a table reading is progress, never a verdict (#1778)');
+section('style-guide — its args reach the handler; a table reading is progress, never a verdict (#1778)');
 {
   const orig = actions.styleGuide;
   let got: unknown = null;
@@ -676,11 +676,11 @@ section('style-guide — tables reach the handler; a table reading is progress, 
     sink.post({ type: 'style-guide-result', ok: true, headline: '✓ style guide: 2 tables', summary: '2 tables updated in place' });
   };
   posted.length = 0;
-  const { id } = await send('style-guide', { tables: ['Primary — refds', 'Text — pds3'] });
+  const { id } = await send('style-guide', { collections: ['refds', 'pds3'], tables: ['color|C:1|primary', 'grid|grid-styles|'] });
   await tick();
   const r = (await read(id)) as AgentResult;
   actions.styleGuide = orig;
-  ok(JSON.stringify(got) === JSON.stringify({ tables: ['Primary — refds', 'Text — pds3'] }), `style-guide: args.tables reaches the handler as sent (${JSON.stringify(got)})`);
+  ok(JSON.stringify(got) === JSON.stringify({ collections: ['refds', 'pds3'], tables: ['color|C:1|primary', 'grid|grid-styles|'] }), `#5404 style-guide: args.collections and args.tables, as keys, reach the handler as sent (${JSON.stringify(got)})`);
   ok(r.ok && (r.result?.verdict as { type?: string } | null)?.type === 'style-guide-result' && !('earlierVerdicts' in (r.result?.data ?? {}))
     && JSON.stringify((r.progress ?? []).map((p) => `${p.phase} ${p.done}/${p.total} ${p.chunkMs}ms`)) === JSON.stringify(['table 0/2 0ms', 'table 1/2 12ms', 'table 2/2 7ms']),
     `style-guide: each table reading streams as progress phase "table", and the verdict is the result alone (${JSON.stringify(r.progress?.map((p) => p.phase))})`);
@@ -1400,12 +1400,23 @@ section('failures — answered, never silent');
     const rb = (await read(sb.id)) as AgentResult;
     ok(rb.ok === false && rb.error?.code === 'bad-args' && re.test(rb.error.message) && calls.length === 0, `style-guide with ${what} → bad-args, and the style guide is not run`);
   }
-  for (const [tables, what] of [['Primary — refds', 'a string'], [[], 'an empty list'], [['Primary — refds', ''], 'an empty name'], [['Primary — refds', '   '], 'a name of spaces alone']] as const) {
+  // #5404 (owner decision 2026-12-14): adding by typed title was removed. `style-guide` takes table keys and refuses a
+  // title, saying how to list the keys; `style-guide-select` refuses its old title box. Neither handler is reached.
+  // Mutation: either refusal dropped, or the key check taken out of `style-guide`'s → its arm fails by name.
+  const KEYS_NOT_TITLES = /args\.tables: a non-empty array of table keys, not titles\..*style-guide-select \{"tables":\["\?"\]\}/;
+  for (const [cmd, args, re, what] of [
+    ['style-guide', { tables: ['Primary — refds'] }, KEYS_NOT_TITLES, 'a typed title in tables'],
+    ['style-guide', { tables: ['color|C:1|primary', 'Primary — refds'] }, KEYS_NOT_TITLES, 'a typed title beside a key'],
+    ['style-guide', { tables: 'color|C:1|primary' }, KEYS_NOT_TITLES, 'one key as a string'],
+    ['style-guide', { tables: [] }, KEYS_NOT_TITLES, 'an empty tables list'],
+    ['style-guide-select', { titles: 'Primary' }, /takes no args\.titles/, 'the title box as text'],
+    ['style-guide-select', { titles: '', add: true }, /takes no args\.titles/, 'an empty title box, with add'],
+  ] as const) {
     calls.length = 0;
-    const st = await send('style-guide', { tables });
+    const st = await send(cmd, args);
     await tick();
     const rt = (await read(st.id)) as AgentResult;
-    ok(rt.ok === false && rt.error?.code === 'bad-args' && /args\.tables/.test(rt.error.message) && calls.length === 0, `style-guide with ${what} for tables → bad-args, and the style guide is not run`);
+    ok(rt.ok === false && rt.error?.code === 'bad-args' && re.test(rt.error.message) && calls.length === 0, `#5404 ${cmd} with ${what} → bad-args, and nothing runs (${rt.ok}; ${rt.error?.message})`);
   }
 
   // An entry with no usable id cannot be answered by id — it is reported on the link record instead.

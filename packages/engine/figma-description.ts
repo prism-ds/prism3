@@ -143,7 +143,7 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       }
       if (part === 'on-fill') {
         // `at rest` names the ground (the ink is gated against `fill.rest`), so no path is spent on it.
-        const rest = `Label on the ${seg[1]} ${inverse}fill — ${num(floor ?? fail())}:1 at rest`;
+        const rest = `Label, icon or mark on the ${seg[1]} ${inverse}fill — ${num(floor ?? fail())}:1 at rest`;
         return f.dropsOn?.length ? `${rest} only` : rest;
       }
       if (part === 'text') return `${c} label, ${st} — ${claim} (outline, text)`;
@@ -169,7 +169,7 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       if (k === 'fill') return 'Disabled control fill — one muted neutral, any intent';
       // Its ratio and ground, as disabled text states them (#5430, owner A): the border is measured on the same floor.
       if (k === 'border') return `Disabled control border — muted neutral, ${claim || fail()}`;
-      if (k === 'on-fill') return `Label / icon on a disabled fill — muted, ${num(floor ?? fail())}:1`;
+      if (k === 'on-fill') return `Label, icon or mark on a disabled fill — muted, ${num(floor ?? fail())}:1`;
       if (k === 'text' || k === 'icon') return `Disabled ${k} — reduced contrast, ${claim}`;
       return fail();
     }

@@ -55,7 +55,7 @@ export type ComponentRename =
   /** A non-variant component property (BOOLEAN, TEXT, INSTANCE_SWAP or SLOT) gone with no successor, by its panel name. */
   | { readonly def: string; readonly kind: 'property'; readonly property: string; readonly issue: number }
   /** A component property renamed in the Figma panel, its type kept (#2759, owner decision Q345 A), e.g.
-   *  `State icon` → `state icon`. An update renames the set's property in place, so every instance keeps the
+   *  `Check icon` → `check icon`. An update renames the set's property in place, so every instance keeps the
    *  value a designer gave it. Names are the panel's, without Figma's `#id` suffix. */
   | { readonly def: string; readonly kind: 'property-rename'; readonly from: string; readonly to: string; readonly issue: number }
   /** A whole def renamed (#2759, owner decisions Q353, Q394), e.g. `tab` → `tab-item`. `def` is the OLD id, and
@@ -181,6 +181,11 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'dialog', kind: 'property', property: '↳ show title', issue: 5475 },
   { def: 'dialog', kind: 'property', property: '↳ description', issue: 5475 },
   { def: 'dialog', kind: 'property-rename', from: '↳ title', to: '↳ title text', issue: 5475 },
+  // #5564 (owner decision, 2026-12-21): Switch's thumb glyphs are gone, and the `state icon` switch with them. Both its
+  // spellings are dropped: `state icon`, and `State icon` from before #2759 (whose `property-rename` into `state icon`
+  // would now name a property the set no longer declares).
+  { def: 'switch-control', kind: 'property', property: 'state icon', issue: 5564 },
+  { def: 'switch-control', kind: 'property', property: 'State icon', issue: 5564 },
   // #2343 PR 3 — the provider logos' kinds renamed, `card/` → `payment/` (Q780 A) and `wallet/` → `logo/` (Q783 A), as the
   // owner's artwork replaced the placeholders. Each mark is a single component, `provider-logo/<kind>/<name>`, so an update
   // renames the component in place and every instance keeps it. A wallet lockup was the logo in one ink; its black
@@ -195,7 +200,6 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'provider-logo', kind: 'drop', axis: 'name', value: 'wallet/google-pay-white', issue: 2343 },
   { def: 'provider-logo', kind: 'drop', axis: 'name', value: 'provider/apple-white', issue: 2343 },
   // #2759 PR 2 — Figma property names are lowercase (owner decision Q345 A).
-  { def: 'switch-control', kind: 'property-rename', from: 'State icon', to: 'state icon', issue: 2759 },
   { def: 'tag', kind: 'property-rename', from: 'Check icon', to: 'check icon', issue: 2759 },
   { def: 'segmented-control', kind: 'property-rename', from: 'Label', to: 'label', issue: 2759 },
   // #3225 (owner decisions 2026-11-01, Q-BN2.1 A and Q-BN2.2 A) — Banner's body. The sentence moves out of the slot into

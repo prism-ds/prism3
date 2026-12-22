@@ -6,14 +6,14 @@
  * The catalog below is typed here, the shape the plugin's `style-guide-catalog` carries: three collections, a
  * later-phase variable, the text styles. Every expected value is a literal (docs/34): the tree's rows and which carry a
  * box (P3 B, whole tables), what starts open (the mockup's call 2), the boxes' states, the counts and words beside
- * Draw (P12), the title box (H8), and what Draw sends: the defaults of H4–H9 (Hex, from each role, REM off, Name cell
+ * Draw (P12), and what Draw sends: the defaults of H4–H9 (Hex, from each role, REM off, Name cell
  * off), and the selection as table keys only when it is not every table.
  *
  * Mutations that fail here by name (see the S11.2 page PR's progress entry): a leaf boxed below the table level →
  * `tree: below the table level nothing carries a box`; REM on by default → `draw: the defaults (H4–H9) …`; the
  * selection always sent as keys → `draw: every table selected sends no tables filter …`.
  */
-import { addedWith, addedAfter, guidesQueuedOf, guidesDueOf, guidesRunOf, guidesDrawOptions, savedOf, readSaved, selectionOf, drawnOf, treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, byTitles, drawOptions, DEFAULT_OPTIONS, keepSelection, tablesInView, type SgNode } from './src/state/style-guides';
+import { addedWith, addedAfter, guidesQueuedOf, guidesDueOf, guidesRunOf, guidesDrawOptions, savedOf, readSaved, selectionOf, drawnOf, treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS, keepSelection, tablesInView, type SgNode } from './src/state/style-guides';
 import type { StyleGuideCatalog } from '../plugin/src/messages';
 
 let failed = 0;
@@ -121,10 +121,6 @@ ok(same([...kindsOf(CAT, new Set([0, 3]))], ['color']) && !hasLengths(kindsOf(CA
 ok(same(tablesInView(CAT, trees, null), [0, 1, 2, 3, 4, 5]) && same(tablesInView(CAT, trees, 'C:color'), [3, 4]) && same(tablesInView(CAT, trees, 'C:opacity'), []),
   'view: every collection, or one collection\'s tables');
 
-console.log('\nthe title box (H8)');
-ok(same(byTitles(CAT, 'text\n  Interactive \nNope\n', [0, 1, 2, 3, 4, 5]), { tables: [3, 4], unknown: ['Nope'] }), 'titles: one a line, any case, trimmed; a name that matches nothing is reported');
-ok(same(byTitles(CAT, 'Primary', [3, 4]), { tables: [], unknown: [] }), 'titles: only tables in view are selected');
-
 console.log('\nwhat Draw sends');
 ok(same(DEFAULT_OPTIONS, { header: 'dark', aliases: true, description: true, nameCell: false, rem: false, valueFormat: 'hex', colorSample: 'auto', dimensionDisplay: 'filled', fontSample: 'auto', paragraphSpacing: false, textDecoration: false, tokenNames: 'full' }),
   'draw: the defaults (H4–H9): Hex, from each token\'s role, REM off, Name cell off, full token paths (#2372)');
@@ -142,8 +138,8 @@ ok(same([...keepSelection(CAT, new Set([0, 3]), newer)], [0]), 'selection: a new
 // literals: the keys this test's own catalog names, and H4–H9's defaults.
 {
   const every = new Set(CAT.tables.map((_, i) => i));
-  ok(savedOf(CAT, every, null, '', DEFAULT_OPTIONS).tables === null, 'saved: every table selected is kept as tables: null, so a table the file gains later is drawn too');
-  const two = savedOf(CAT, new Set([3, 0]), null, '', { ...DEFAULT_OPTIONS, rem: true });
+  ok(savedOf(CAT, every, null, DEFAULT_OPTIONS).tables === null, 'saved: every table selected is kept as tables: null, so a table the file gains later is drawn too');
+  const two = savedOf(CAT, new Set([3, 0]), null, { ...DEFAULT_OPTIONS, rem: true });
   ok(same(two.tables, [CAT.tables[0].key, CAT.tables[3].key]), 'saved: a part selection is kept by table key, in catalog order');
   const back = readSaved(JSON.parse(JSON.stringify(two)));
   ok(same([...selectionOf(CAT, back)], [0, 3]) && back?.opt.rem === true, 'saved: a record read back selects the same tables and keeps its options');

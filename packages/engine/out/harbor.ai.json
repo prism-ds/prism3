@@ -1055,9 +1055,9 @@
       ]
     },
     "interactive.primary.on-fill": {
-      "$description": "Ink on the primary interactive fill",
+      "$description": "Label, icon or mark on the primary interactive fill",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The label / icon placed on a filled primary interactive element.",
+      "when_to_use": "The label, icon or mark placed on a filled primary interactive element.",
       "avoid_when": "Do not use on the page or on outline controls — use `interactive.primary.text.*`.",
       "mode_overrides": {
         "light": "{hds.core.palette.white}",
@@ -1499,9 +1499,9 @@
       ]
     },
     "interactive.destructive.on-fill": {
-      "$description": "Ink on the destructive interactive fill",
+      "$description": "Label, icon or mark on the destructive interactive fill",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The label / icon placed on a filled destructive interactive element.",
+      "when_to_use": "The label, icon or mark placed on a filled destructive interactive element.",
       "avoid_when": "Do not use on the page or on outline controls — use `interactive.destructive.text.*`.",
       "mode_overrides": {
         "light": "{hds.core.palette.white}",
@@ -1907,9 +1907,9 @@
       }
     },
     "interactive.neutral.on-fill": {
-      "$description": "Ink on the neutral interactive fill",
+      "$description": "Label, icon or mark on the neutral interactive fill",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The label / icon placed on a filled neutral interactive element.",
+      "when_to_use": "The label, icon or mark placed on a filled neutral interactive element.",
       "avoid_when": "Do not use on the page or on outline controls — use `interactive.neutral.text.*`.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.950}",
@@ -2525,9 +2525,9 @@
       ]
     },
     "inverse.interactive.primary.on-fill": {
-      "$description": "Ink on the primary inverse fill — the most vivid brand step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes",
+      "$description": "Label, icon or mark on the primary inverse fill — the most vivid brand step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes",
       "meaning": "Interactivity / actions (inverse ground)",
-      "when_to_use": "The label / icon placed on a filled primary interactive element. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
+      "when_to_use": "The label, icon or mark placed on a filled primary interactive element. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
       "avoid_when": "Do not use on the page ground; that is `interactive.primary.on-fill`. Do not use on the page or on outline controls — use `interactive.primary.text.*`.",
       "mode_overrides": {
         "light": "{hds.core.palette.primary.650}",
@@ -2973,9 +2973,9 @@
       ]
     },
     "inverse.interactive.destructive.on-fill": {
-      "$description": "Ink on the destructive inverse fill — the danger step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes",
+      "$description": "Label, icon or mark on the destructive inverse fill — the danger step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes",
       "meaning": "Interactivity / actions (inverse ground)",
-      "when_to_use": "The label / icon placed on a filled destructive interactive element. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
+      "when_to_use": "The label, icon or mark placed on a filled destructive interactive element. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
       "avoid_when": "Do not use on the page ground; that is `interactive.destructive.on-fill`. Do not use on the page or on outline controls — use `interactive.destructive.text.*`.",
       "mode_overrides": {
         "light": "{hds.core.palette.danger.650}",
@@ -3423,9 +3423,9 @@
       ]
     },
     "inverse.interactive.neutral.on-fill": {
-      "$description": "Ink on the neutral inverse fill — a neutral high-contrast label on the white / black rest fill",
+      "$description": "Label, icon or mark on the neutral inverse fill — a neutral high-contrast label on the white / black rest fill",
       "meaning": "Interactivity / actions (inverse ground)",
-      "when_to_use": "The label / icon placed on a filled neutral interactive element. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
+      "when_to_use": "The label, icon or mark placed on a filled neutral interactive element. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
       "avoid_when": "Do not use on the page ground; that is `interactive.neutral.on-fill`. Do not use on the page or on outline controls — use `interactive.neutral.text.*`.",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.950}",
@@ -4049,9 +4049,9 @@
       ]
     },
     "disabled.on-fill": {
-      "$description": "Label / icon on a disabled fill — muted but clears 3:1",
+      "$description": "Label, icon or mark on a disabled fill — muted but clears 3:1",
       "meaning": "Unavailable / inactive state",
-      "when_to_use": "The label or icon on a disabled control's fill — muted but legible on it.",
+      "when_to_use": "The label, icon or mark on a disabled control's fill — muted but legible on it.",
       "avoid_when": "Do not use on an enabled fill (use `interactive.*` on-fill inks) or on the page (use `disabled.text`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.550}",
@@ -4160,9 +4160,9 @@
       ]
     },
     "inverse.disabled.on-fill": {
-      "$description": "Label / icon on a disabled fill on an inverse surface — muted but clears 3:1",
+      "$description": "Label, icon or mark on a disabled fill on an inverse surface — muted but clears 3:1",
       "meaning": "Unavailable / inactive state (inverse ground)",
-      "when_to_use": "The label or icon on a disabled control's fill — muted but legible on it. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
+      "when_to_use": "The label, icon or mark on a disabled control's fill — muted but legible on it. Only on an `inverse.*` ground — a dark band on a light page, or the reverse.",
       "avoid_when": "Do not use on the page ground; that is `disabled.on-fill`. Do not use on an enabled fill (use `interactive.*` on-fill inks) or on the page (use `inverse.disabled.text`).",
       "mode_overrides": {
         "light": "{hds.core.palette.neutral.500}",

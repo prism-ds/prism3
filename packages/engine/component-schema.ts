@@ -2006,9 +2006,9 @@ export type FigmaProperties = {
    *  leading glyph is a boolean `leading icon` (present?) AND a swap `↳ swap leading icon` (which icon),
    *  the #1380 canon. The one-property-per-node rule below is keyed on the FIELD for exactly this reason.
    *
-   *  ONE PROPERTY, SEVERAL PARTS (switch-control's `state icon`). `part` may be a LIST when one toggle
-   *  governs two nodes that never coexist — the switch thumb's check (at `selection=on`) and X (at
-   *  `selection=off`) are one affordance a designer turns on or off once, not two. Each listed part
+   *  ONE PROPERTY, SEVERAL PARTS (tooltip's `arrow`). `part` may be a LIST when one toggle governs
+   *  nodes that never coexist — the tooltip's four arrows, one per `placement`, are one affordance a
+   *  designer turns on or off once, not four. Each listed part
    *  carries `visibleProp` on its own node; the set declares the property once (`planSetProperties`
    *  dedupes by name). A targeted part — one or several — MAY be `presentWhen`-gated on VARIANT axes
    *  (Tag's check, present only on a selected select tag, is the one-part case): the gates must be
@@ -2922,7 +2922,7 @@ export const textFigmaName = (prop: string, t: { figmaName?: string }): string =
 
 type BooleanEntry = string | { part: string | readonly string[]; default?: boolean; figmaName?: string; figmaOnly?: boolean; together?: true };
 /** The parts whose `visible` a `booleans` entry drives — bare string, `{ part }`, or `{ part: [...] }`
- *  (#1331; the list form is switch-control's `state icon`, one toggle over two glyphs). Always a list. */
+ *  (#1331; the list form is tooltip's `arrow`, one toggle over four glyphs). Always a list. */
 export const booleanPartsOf = (v: BooleanEntry): readonly string[] =>
   typeof v === 'string' ? [v] : typeof v.part === 'string' ? [v.part] : v.part;
 /** A `booleans` entry's Figma panel name — its `figmaName` decoupling (#1380) or, absent one, the prop KEY. */
@@ -3262,7 +3262,7 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
   // to toggle, which Figma allows — a component property is declared once on the set, and a variant with no
   // node bound to it ignores it. Two users, one rule (reconciled in the #1743 merge of #1765):
   //   · Tag's `check icon` — ONE part, present only at `type=select × selection=selected`, switchable there;
-  //   · switch-control's `state icon` — TWO parts, the check at `selection=on` and the X at `selection=off`.
+  //   · tooltip's `arrow` — FOUR parts, one per `placement`.
   // Full coverage of an axis is NOT required: Tag's unselected members carry no check and nothing is wrong.
   //
   // THREE REFUSALS, each a way the composition goes wrong without a sound:
@@ -3574,12 +3574,16 @@ export const fillKey = (
  * `indicator` is a de-emphasised suffix. No existing entry expresses "text that belongs to the page, not to the
  * control". A text part asks for it with `paintSlot: 'body'`, and it is a text part's primary paint, as
  * `indicator` is, so it sits in `PRIMARY_PAINT_SLOTS` too.
+ *
+ * `line` (#5564, owner decision D2) passes the test as a ROLE: a rule drawn between things, as opposed to `border`, the
+ * edge of a surface. It is a STROKE slot, the second one (`STROKE_PAINT_SLOTS`), so a line can bind a border role, which
+ * is scoped to strokes only. A Steps connector needs it beside the disc's own `border`, which paints at one status only.
  */
 /** The reserved `presentWhen` key that gates a part on the projected STATE rather than on a variant axis
  *  (owner decision, 2026-09-26). See `PartDef.presentWhen`. */
 export const STATE_GATE = 'state';
 
-export const PAINT_SLOTS = ['fill', 'overlay', 'border', 'label', 'icon', 'indicator', 'caret', 'caret-end', 'body'] as const;
+export const PAINT_SLOTS = ['fill', 'overlay', 'border', 'label', 'icon', 'indicator', 'caret', 'caret-end', 'body', 'line'] as const;
 
 /**
  * The paint slots a SLOT-FREE template is allowed to answer (#758).
@@ -3633,11 +3637,13 @@ export const PRIMARY_PAINT_SLOTS = new Set(['fill', 'label', 'icon', 'indicator'
  * `field-label`'s indicator is unaffected — it is a `text` part reaching `indicator` through the
  * singular `paintSlot`, a different field and a different branch of the projector.
  *
- * Which leaves the three grounds and the one edge, and the split is exhaustive by construction rather
- * than by a list the projector also keeps: `border` is the only edge slot, so it is the only one that
- * reaches `strokes`, and everything else competes for the single `fills` array in declaration order.
+ * Which leaves the three grounds and the one edge, and the split is exhaustive by construction: `STROKE_PAINT_SLOTS`
+ * names the slots that reach `strokes` (`border`, and `line` since #5564), and everything else competes for the single
+ * `fills` array in declaration order. A box takes one stroke slot at most, because a node has one stroke paint.
  */
-export const BOX_PAINT_SLOTS = ['overlay', 'fill', 'border', 'indicator', 'caret', 'caret-end'] as const;
+export const BOX_PAINT_SLOTS = ['overlay', 'fill', 'border', 'line', 'indicator', 'caret', 'caret-end'] as const;
+/** The box slots that reach `strokes`, never `fills`: a surface's edge and a drawn line (#5564). */
+export const STROKE_PAINT_SLOTS: ReadonlySet<string> = new Set(['border', 'line']);
 
 /**
  * The RUNTIME INTERACTION STATES a def may declare (#821, argued in `docs/39` §7(a)).
@@ -5075,19 +5081,19 @@ const anatomyErrors = (def: ComponentDef): string[] => {
   for (const [n, p] of Object.entries(parts)) {
     if (p.kind !== 'box' || !(p.paintSlots ?? []).includes('indicator')) continue;
     const drawn = (p.children ?? []).filter((c) => parts[c]?.kind === 'vector' || parts[c]?.kind === 'text');
-    // A `size`+`radius` DISC is the one shape allowed to parent a glyph (#1354, the switch thumb). #864's
+    // A `size`+`radius` DISC is the one shape allowed to parent a glyph (#1354; the switch
+    // thumb did until #5564, and no def does today). #864's
     // case was an SVG WRAPPER FRAME — a box with no shape of its own — whose fill landed as an incidental
-    // SQUARE behind the glyph; the fix was "move the ink to the drawing part's slot". A Prism 2 switch
-    // thumb is the opposite: a deliberately-shaped round filled mark (bound `size` AND `radius`) that
-    // legitimately carries a check/X, the round disc behind the glyph being the INTENDED visual (Prism 2's
-    // filled handle). So the refusal is narrowed with a stated reason rather than dodged with a wrapper
+    // SQUARE behind the glyph; the fix was "move the ink to the drawing part's slot". A shaped
+    // disc is the opposite: a deliberately-shaped round filled mark (bound `size` AND `radius`) that
+    // legitimately carries a glyph, the round disc behind it being the INTENDED visual. So the refusal is narrowed with a stated reason rather than dodged with a wrapper
     // node that would reproduce the exact fill-behind-glyph #864 exists to prevent. A wrapper frame binds
     // neither `size` nor `radius`, so it stays refused; `checkbox-control`'s filled `control` box already
     // parents its `mark` the same way, using `fill` (never refused).
     const isShapedDisc = p.size !== undefined && p.radius !== undefined;
     if (drawn.length && !isShapedDisc)
       // `!` twice: `drawn` is non-empty here (the guard), and filtered to children that are declared parts.
-      e.push(`anatomy part '${n}' declares paintSlots 'indicator' and has ${parts[drawn[0]!]!.kind} child${drawn.length > 1 ? 'ren' : ''} [${drawn.join(', ')}] — a box may take an ink slot only when it DRAWS the mark itself, the fill lands behind the node that does (#864), or it is a deliberately-shaped filled mark (binds 'size' AND 'radius', e.g. the switch thumb carrying a state glyph — #1354). Move the ink to the drawing part's own slot, or shape the box.`);
+      e.push(`anatomy part '${n}' declares paintSlots 'indicator' and has ${parts[drawn[0]!]!.kind} child${drawn.length > 1 ? 'ren' : ''} [${drawn.join(', ')}] — a box may take an ink slot only when it DRAWS the mark itself, the fill lands behind the node that does (#864), or it is a deliberately-shaped filled mark (binds 'size' AND 'radius' — #1354). Move the ink to the drawing part's own slot, or shape the box.`);
   }
   // A BOX CLAIMING `caret` DRAWS THE CARET ITSELF, and nothing else (owner decision, 2026-09-26). The bar
   // is the whole mark, so a child under it is either content the caret's fill would sit behind (#864) or
@@ -6193,6 +6199,10 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       const dupes = p.paintSlots.filter((s, i) => p.paintSlots!.indexOf(s) !== i);
       if (dupes.length)
         e.push(`anatomy part '${n}': paintSlots repeats [${[...new Set(dupes)].join(', ')}] — order is precedence, so a repeat can only ever be unreachable`);
+      // One stroke slot per box (#5564): a node has one stroke paint, so a second would be dropped in silence.
+      const strokes = [...new Set(p.paintSlots.filter((s) => STROKE_PAINT_SLOTS.has(s)))];
+      if (strokes.length > 1)
+        e.push(`anatomy part '${n}': paintSlots names the stroke slots [${strokes.join(', ')}] together — a box has one stroke paint, so only the first would draw`);
     }
     // ---- `gradient`, the BOX kind's directional fill (#1318) ----
     // Every clause is a way the field could validate clean and project nothing: on another kind, or on a box

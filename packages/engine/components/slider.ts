@@ -71,7 +71,7 @@
  * halo a `fill` at pressed only, in `color.interactive.neutral.indicator.halo.pressed` (the disc's ink at 20%), across
  * both bands (#5185, owner Option A 2026-12-09). Both are emitted for every brand and every outline method, so the
  * halo never depends on an `overlay.*` wash a brand can turn off. Focus-visible shows the shared ring and no halo.
- * Disabled: the track `color.disabled.fill`; the bar and the disc together `color.disabled.icon`; text
+ * Disabled: the track `color.disabled.fill`; the bar and the disc together `color.disabled.on-fill` (#5564 D4); text
  * `color.disabled.text`; no halo.
  */
 import { ComponentDef } from '../component-schema';
@@ -124,8 +124,9 @@ export const sliderThumb: ComponentDef = {
     'indicator': 'color.interactive.neutral.indicator.rest',
     'indicator.hover': 'color.interactive.neutral.indicator.hover',
     'indicator.pressed': 'color.interactive.neutral.indicator.pressed',
-    // Disabled (contrast-exempt): the disc dims with the Slider's selected bar; no halo.
-    'disabled.indicator': 'color.disabled.icon',
+    // Disabled (contrast-exempt): the disc dims with the Slider's selected bar, in the ink for a mark on the disabled
+    // track, as the Switch's disabled thumb does (owner, #5564 D4); no halo.
+    'disabled.indicator': 'color.disabled.on-fill',
     'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
@@ -416,9 +417,10 @@ export const slider: ComponentDef = {
     'label': 'color.text.primary',
     'body': 'color.text.secondary',
 
-    // Q550 f: disabled dims the selected bar with the thumb (`color.disabled.icon`, the disc's own disabled ink).
+    // Q550 f: disabled dims the selected bar with the thumb. Both take `color.disabled.on-fill`, the ink measured on the
+    // disabled track they lie on (owner, #5564 D4); `color.disabled.icon` left the bar under 3:1 on that track.
     'disabled.fill': 'color.disabled.fill',
-    'disabled.indicator': 'color.disabled.icon',
+    'disabled.indicator': 'color.disabled.on-fill',
     'disabled.label': 'color.disabled.text',
     'disabled.body': 'color.disabled.text',
   },

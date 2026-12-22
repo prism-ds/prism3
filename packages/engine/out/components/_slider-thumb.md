@@ -172,7 +172,7 @@ Keyed by `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame/pressHalo/hoverHalo/disc` | `color.disabled.icon` | — | — | — |
+| `frame/pressHalo/hoverHalo/disc` | `color.disabled.on-fill` | — | — | — |
 
 ### Nesting and properties
 

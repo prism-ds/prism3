@@ -7495,7 +7495,7 @@
           "on-fill": {
             "$type": "color",
             "$value": "{hds.core.palette.white}",
-            "$description": "Ink on the primary interactive fill",
+            "$description": "Label, icon or mark on the primary interactive fill",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -8573,7 +8573,7 @@
           "on-fill": {
             "$type": "color",
             "$value": "{hds.core.palette.white}",
-            "$description": "Ink on the destructive interactive fill",
+            "$description": "Label, icon or mark on the destructive interactive fill",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -9557,7 +9557,7 @@
           "on-fill": {
             "$type": "color",
             "$value": "{hds.core.palette.neutral.950}",
-            "$description": "Ink on the neutral interactive fill",
+            "$description": "Label, icon or mark on the neutral interactive fill",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -10498,7 +10498,7 @@
         "on-fill": {
           "$type": "color",
           "$value": "{hds.core.palette.neutral.550}",
-          "$description": "Label / icon on a disabled fill — muted but clears 3:1",
+          "$description": "Label, icon or mark on a disabled fill — muted but clears 3:1",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -10520,7 +10520,7 @@
                   "contrast": 4.53,
                   "against": "disabled.fill",
                   "min": 4.5,
-                  "description": "Label / icon on a disabled fill — muted but clears 4.5:1"
+                  "description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
                 },
                 "hc-dark": {
                   "$value": "{hds.core.palette.neutral.300}",
@@ -10528,7 +10528,7 @@
                   "contrast": 4.88,
                   "against": "disabled.fill",
                   "min": 4.5,
-                  "description": "Label / icon on a disabled fill — muted but clears 4.5:1"
+                  "description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
                 }
               },
               "figma": {
@@ -14029,7 +14029,7 @@
             "on-fill": {
               "$type": "color",
               "$value": "{hds.core.palette.primary.650}",
-              "$description": "Ink on the primary inverse fill — the most vivid brand step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes",
+              "$description": "Label, icon or mark on the primary inverse fill — the most vivid brand step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -15033,7 +15033,7 @@
             "on-fill": {
               "$type": "color",
               "$value": "{hds.core.palette.danger.650}",
-              "$description": "Ink on the destructive inverse fill — the danger step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes",
+              "$description": "Label, icon or mark on the destructive inverse fill — the danger step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -16037,7 +16037,7 @@
             "on-fill": {
               "$type": "color",
               "$value": "{hds.core.palette.neutral.950}",
-              "$description": "Ink on the neutral inverse fill — a neutral high-contrast label on the white / black rest fill",
+              "$description": "Label, icon or mark on the neutral inverse fill — a neutral high-contrast label on the white / black rest fill",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -16852,7 +16852,7 @@
           "on-fill": {
             "$type": "color",
             "$value": "{hds.core.palette.neutral.500}",
-            "$description": "Label / icon on a disabled fill on an inverse surface — muted but clears 3:1",
+            "$description": "Label, icon or mark on a disabled fill on an inverse surface — muted but clears 3:1",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -16874,7 +16874,7 @@
                     "contrast": 4.95,
                     "against": "inverse.disabled.fill",
                     "min": 4.5,
-                    "description": "Label / icon on a disabled fill on an inverse surface — muted but clears 4.5:1"
+                    "description": "Label, icon or mark on a disabled fill on an inverse surface — muted but clears 4.5:1"
                   },
                   "hc-dark": {
                     "$value": "{hds.core.palette.neutral.700}",
@@ -16882,7 +16882,7 @@
                     "contrast": 4.71,
                     "against": "inverse.disabled.fill",
                     "min": 4.5,
-                    "description": "Label / icon on a disabled fill on an inverse surface — muted but clears 4.5:1"
+                    "description": "Label, icon or mark on a disabled fill on an inverse surface — muted but clears 4.5:1"
                   }
                 },
                 "figma": {

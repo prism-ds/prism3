@@ -630,7 +630,7 @@
           "on-fill": {
             "$type": "color",
             "$value": "{refds.core.palette.neutral.025}",
-            "$description": "Ink on the neutral interactive fill"
+            "$description": "Label, icon or mark on the neutral interactive fill"
           },
           "text": {
             "rest": {
@@ -770,7 +770,7 @@
         "on-fill": {
           "$type": "color",
           "$value": "{refds.core.palette.neutral.450}",
-          "$description": "Label / icon on a disabled fill — muted but clears 3:1"
+          "$description": "Label, icon or mark on a disabled fill — muted but clears 3:1"
         },
         "text": {
           "$type": "color",
@@ -1126,7 +1126,7 @@
             "on-fill": {
               "$type": "color",
               "$value": "{refds.core.palette.red.350}",
-              "$description": "Ink on the primary inverse fill — the most vivid brand step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes"
+              "$description": "Label, icon or mark on the primary inverse fill — the most vivid brand step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes"
             },
             "text": {
               "rest": {
@@ -1257,7 +1257,7 @@
             "on-fill": {
               "$type": "color",
               "$value": "{refds.core.palette.red.350}",
-              "$description": "Ink on the destructive inverse fill — the danger step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes"
+              "$description": "Label, icon or mark on the destructive inverse fill — the danger step clearing 4.5:1 on every state of the white / black fill, rest through selected, or the max-contrast extreme in the high-contrast modes"
             },
             "text": {
               "rest": {
@@ -1388,7 +1388,7 @@
             "on-fill": {
               "$type": "color",
               "$value": "{refds.core.palette.neutral.025}",
-              "$description": "Ink on the neutral inverse fill — a neutral high-contrast label on the white / black rest fill"
+              "$description": "Label, icon or mark on the neutral inverse fill — a neutral high-contrast label on the white / black rest fill"
             },
             "text": {
               "rest": {
@@ -1498,7 +1498,7 @@
           "on-fill": {
             "$type": "color",
             "$value": "{refds.core.palette.neutral.600}",
-            "$description": "Label / icon on a disabled fill on an inverse surface — muted but clears 3:1"
+            "$description": "Label, icon or mark on a disabled fill on an inverse surface — muted but clears 3:1"
           },
           "text": {
             "$type": "color",

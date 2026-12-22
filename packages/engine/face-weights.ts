@@ -20,7 +20,7 @@ export const KNOWN_WEIGHTS: Readonly<Record<string, readonly number[]>> = {
   'Clash Display': [200, 300, 400, 500, 600, 700], 'JetBrains Mono': [100, 200, 300, 400, 500, 600, 700, 800],
   'Helvetica': [400, 700], 'Helvetica Neue': [400, 700], 'Arial': [400, 700],
   'Georgia': [400, 700], 'Times New Roman': [400, 700],
-  'Space Grotesk': [300, 400, 500, 600, 700], 'DM Sans': [400, 500, 700], 'DM Mono': [300, 400, 500],
+  'Space Grotesk': [300, 400, 500, 600, 700], 'DM Sans': [100, 200, 300, 400, 500, 600, 700, 800, 900], 'DM Mono': [300, 400, 500],
   'IBM Plex Sans': [100, 200, 300, 400, 500, 600, 700], 'IBM Plex Mono': [100, 200, 300, 400, 500, 600, 700],
   'Work Sans': [100, 200, 300, 400, 500, 600, 700, 800, 900], 'Manrope': [200, 300, 400, 500, 600, 700, 800],
   'Poppins': [100, 200, 300, 400, 500, 600, 700, 800, 900], 'Montserrat': [100, 200, 300, 400, 500, 600, 700, 800, 900],

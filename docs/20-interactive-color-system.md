@@ -38,7 +38,7 @@ interactive.<color>.<slot>.<state>
 ```
 
 - **`<color>`** — `primary` · `neutral` · `destructive` (always) + `accent` (optional, §3).
-- **`<slot>`** — `fill` · `on-fill` (ink on the fill) · `text` (ink for outline/text appearances) · `border` · `icon` · `overlay` (§6).
+- **`<slot>`** — `fill` · `on-fill` (the label, icon or mark on the fill) · `text` (ink for outline/text appearances) · `border` · `icon` · `overlay` (§6).
 - **`<state>`** — `rest` · `hover` · `pressed` · `focused` (+ `selected` where a component needs it). `rest` is the base.
 
 Rest colours + their states all live here. Nothing about how an interactive element behaves lives anywhere else. That single-home rule is the load-bearing decision (§8 is its mirror image).
