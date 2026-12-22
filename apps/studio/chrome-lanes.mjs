@@ -9,16 +9,18 @@
  * is a whole process with its own server port, browser and record, so a stall reading sees only its own lane's
  * browser. Both run to their end, and this exits 0 only when both did. A lane's lines carry its name (`[1a]`).
  *
+ * The suite's file is the first argument, so the `test:chrome` script names the test it runs (`lint-doc-gates.ts`, #3727).
+ *
  * What the lanes ran together is not checked here: `test:chrome-shards` reads their records and fails by name on a
  * section that ran in none or in two.
  */
 import { spawn } from 'node:child_process';
-import { dirname, join } from 'node:path';
+import { basename } from 'node:path';
 import { createInterface } from 'node:readline';
-import { fileURLToPath } from 'node:url';
 import { LANES } from './chrome-shards.mjs';
 
-const SUITE = join(dirname(fileURLToPath(import.meta.url)), 'test-chrome.mjs');
+const [suite, ...rest] = process.argv.slice(2);
+if (basename(suite ?? '') !== 'test-chrome.mjs') { console.error('usage: node chrome-lanes.mjs test-chrome.mjs [args]'); process.exit(1); }
 const shard = process.env.CHROME_SHARD ?? '';
 const want = process.env.CHROME_LANES ?? '';
 if (want && want !== 'both') { console.error(`✗ CHROME_LANES=${want}: the one value it takes is "both".`); process.exit(1); }
@@ -26,7 +28,7 @@ if (want && !Object.hasOwn(LANES, shard)) { console.error(`✗ CHROME_LANES=both
 
 /** One run of the suite; resolves to its exit code, or the signal or error that ended it. */
 const run = (lane) => new Promise((done) => {
-  const child = spawn(process.execPath, [SUITE, ...process.argv.slice(2)], {
+  const child = spawn(process.execPath, [suite, ...rest], {
     stdio: lane ? ['ignore', 'pipe', 'pipe'] : 'inherit',
     env: { ...process.env, CHROME_LANES: '', CHROME_LANE: lane },
   });
