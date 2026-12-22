@@ -11206,6 +11206,42 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     await hooks.click(page.locator('[data-p3="weight-pick"][data-role="strong"]'));
     const tf = await frames('preview');
     ok(tf.tops.every((t) => t === 0), `QA-B9: opening a value picker on Type does not move the preview (scrollTops ${JSON.stringify([...new Set(tf.tops)])})`);
+    // (h) #5195: every pair in PAIRS_FILLS, not Border and Fields alone. One edit in each lever section, from the end of the
+    // preview its pair is wholly out of view at, brings that pair into view. "Into view" is any of the section, since a row
+    // deep in a tall section lands on its own card (#2832, section 21b). Under reduced motion, so each reveal is one step.
+    // Mutation: the `'Page background fills'` key dropped from `PREVIEW_HEADING`, or renamed → `#5195: editing Page
+    // background fills …`, alone.
+    await goPlace(page, 'color-fills');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    /** The edit made in each section: a picker (`pick`) and then a step in it, or one control that edits by itself. */
+    const FILLS_EDIT = { 'Page background fills': { pick: 'surface-secondary-pick' }, Scrim: { press: 'scrim-strength-choice-strong' }, Icon: { press: 'icons-unpair' }, Gradients: { press: 'gradient-stop-add' } };
+    const leverTitles = await page.evaluate(() => [...document.querySelectorAll('[data-p3="fills-levers"] .p3-lsec .p3-lsec-title')].map((n) => n.textContent));
+    // Glass draws no preview section, so it has no pair to reveal.
+    ok(JSON.stringify(leverTitles.filter((t) => t !== 'Glass').sort()) === JSON.stringify(Object.keys(PAIRS_FILLS).sort()), `#5195: every Surfaces & fills lever section but Glass is a pair this section checks — drew ${JSON.stringify(leverTitles)}`);
+    /** The box of the preview section headed `title` against the preview body's: whether any of it shows. */
+    const shows = (title) => page.evaluate((t) => {
+      const body = document.querySelector('[data-p3="preview-body"]');
+      const el = [...body.querySelectorAll('[data-p3="section-title"]')].find((n) => n.textContent === t)?.closest('.psec');
+      const b = body.getBoundingClientRect(), r = el?.getBoundingClientRect();
+      return { found: !!el, shown: !!r && r.bottom > b.top + 1 && r.top < b.bottom - 1, top: Math.round(body.scrollTop) };
+    }, title);
+    for (const [lever, want] of Object.entries(PAIRS_FILLS)) {
+      const how = FILLS_EDIT[lever] ?? { pick: 'fill-pick' };
+      const box = page.locator('[data-p3="fills-levers"] .p3-lsec').filter({ has: page.locator('.p3-lsec-title', { hasText: new RegExp(`^${lever}$`) }) });
+      if (how.pick) {
+        await hooks.click(box.locator(`[data-p3="${how.pick}"]`).first());
+        await hooks.need(page, '[data-p3="levers-pane"] [data-p3="step-picker"]');
+      }
+      await setTop('preview-body', 0);
+      if ((await shows(want)).shown) await setTop('preview-body', 1e6);
+      const s0 = await shows(want);
+      await hooks.click(how.pick ? box.locator('[data-p3="step-picker-step"][aria-pressed="false"]').first() : box.locator(`[data-p3="${how.press}"]`).first());
+      await frames('preview', `#5195 ${lever}`);
+      const s1 = await shows(want);
+      ok(s0.found && !s0.shown && s1.shown, `#5195: editing ${lever} on Surfaces & fills brings the preview's ${want} section into view, from wholly out of it (before ${JSON.stringify(s0)}, after ${JSON.stringify(s1)})`);
+      if (how.pick) await page.keyboard.press('Escape');
+    }
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     ok(errors.length === 0, `QA-B9/B17/I11: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `QA-B9/B17/I11: the case stopped at a step that threw — ${stopped(e)}`);
