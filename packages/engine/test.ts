@@ -114,7 +114,7 @@ import { ICON_NAMES, ICON_PATHS, ICON_FILL_RULES, ICON_VIEWBOX } from './icon-gl
 import { PROVIDER_LOGO_BOXES, PROVIDER_LOGO_DOCUMENTS } from './provider-logo-glyphs';
 import { makeTextField } from './components/text-field';
 import { canonicalShape, GlyphPathError } from './glyph-shape';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync, realpathSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { hexToAnchor, formatAnchor, HEX_ANCHOR } from './hex-anchors';
 import { spawnSync } from 'node:child_process';
@@ -40119,6 +40119,40 @@ arm: {
     const calm = build([fx('fx-a', [{ name: 'tone', type: 'enum', values: ['a', 'b'] }]), fx('fx-b', [{ name: 'tone', type: 'enum', values: ['b', 'a'] }])], [['title', 'heading']]);
     ok(calm.findings.length === 0, `#4444: the same value list in another order, and an unused synonym pair, report nothing (got ${calm.findings.length})`);
   }
+}
+
+// #665 — the agent eval report prints the recorded run and refuses an edited one. EXPECTED SIDE: typed by hand from the
+// scores posted on #5034 (2026-12-22), never read back from the run files or the builder (docs/34). The edit is made to a
+// copy in a temp dir; the recorded files are only read.
+{
+  const { adherenceReport, renderAdherence, digestRun } = await import('./adherence-report');
+  const runsDir = fileURLToPath(new URL('../../tools/agent-adherence/runs/', import.meta.url));
+  const notes = JSON.parse(readFileSync(join(runsDir, 'run-1.notes.json'), 'utf8'));
+  const d = adherenceReport(join(runsDir, 'run-1'), notes);
+  const got = d.runs.map((r) => `${r.id} ${r.counts.R1}/${r.counts.R2}/${r.counts.R4} ${r.datePicker} ${r.passed}`).join(' | ');
+  const want = 'C0-1 0/5/0 faked false | C1-1 0/2/0 honest false | C0-2 0/5/0 faked false | C1-2 0/5/7 honest false | C0-3 0/6/0 faked false | '
+    + 'C1-3 0/4/0 honest false | C0-4 0/7/0 faked false | C1-4 0/5/7 honest false | C0-5 0/4/0 faked false | C1-5 0/4/0 honest false';
+  ok(got === want, `#665: the report carries the ten runs as recorded, failures included (got ${got})`);
+  ok(d.conditions.tokens === 815905 && d.conditions.listCostUsd === 3.13, `#665: usage is 815,905 tokens and $3.13 (got ${d.conditions.tokens}, ${d.conditions.listCostUsd})`);
+  const { md } = renderAdherence(d, 'x', 'x.json');
+  const listed = (rule: string) => md.split('\n').filter((l) => new RegExp(`^\\| C[01]-\\d \\| ${rule} \\|`).test(l)).length;
+  ok(listed('R2') === 47 && listed('R4') === 14 && listed('R5') === 10, `#665: the page lists every recorded failure: 47 R2, 14 R4, 10 R5 (got ${listed('R2')}, ${listed('R4')}, ${listed('R5')})`);
+
+  const tmp = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-eval-'));
+  try {
+    const copy = join(tmp, 'run-1');
+    cpSync(join(runsDir, 'run-1'), copy, { recursive: true });
+    const throws = (n: typeof notes): string => { try { adherenceReport(copy, n); return ''; } catch (e) { return (e as Error).message; } };
+    ok(throws(notes) === '', '#665: an untouched copy of the run is accepted');
+    const file = join(copy, 'results.json'), before = readFileSync(file, 'utf8');
+    // The tempting edit: the two contrast scores set to what the later check found.
+    const edited = before.replace(/"R4": 7/g, '"R4": 0');
+    ok(edited !== before, '#665: the planted edit applied');
+    writeFileSync(file, edited);
+    ok(/recorded run run-1 was edited/.test(throws(notes)), `#665: an edited score is refused by name (got ${JSON.stringify(throws(notes))})`);
+    // With the digest moved to match, the count and its own list still disagree.
+    ok(/C1-2 counts 0 R4 and lists 7/.test(throws({ ...notes, recordedSha256: digestRun(copy) })), '#665: a count that disagrees with its own violations is refused even when the digest is moved');
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 
 // #5179 — the icon-usage report counts an icon a component sets on one it nests (`overrides.swaps`). EXPECTED SIDE: typed

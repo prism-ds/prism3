@@ -1,7 +1,7 @@
 /**
  * Prism3 engine — ANALYSIS REPORTS (#2651, part of the docs effort #2637). Five reports read off the
- * component definitions and the emission, each as a Markdown page for people and a JSON twin for agents,
- * plus an index for each form.
+ * component definitions and the emission, and one off a recorded agent eval run (#665, `adherence-report.ts`), each as a
+ * Markdown page for people and a JSON twin for agents, plus an index for each form.
  *
  *   npx tsx packages/engine/emit-analysis-reports.ts
  *     → docs/public/reports/token-usage.{md,json}             every token: who binds it, on which part, where
@@ -9,6 +9,7 @@
  *     → docs/public/reports/component-comparison.{md,json}    states, axes, props, sizes and defaults side by side
  *     → docs/public/reports/props-vocabulary.{md,json}        every prop name: its components, types and value sets, and where they disagree
  *     → docs/public/reports/icon-usage.{md,json}              which glyphs each component draws
+ *     → docs/public/reports/agent-adherence.{md,json}         how well an agent followed Prism3 in one scored run, failures included
  *     → docs/public/reports/index.{md,json}                   the entry point, linked from docs/public/llms.txt
  *
  * Run as a `regen.ts` step, so `regen.ts --check` names a stale report by path (`REPORT_ARTIFACTS`).
@@ -58,6 +59,7 @@ import { COMPONENT_GLYPHS } from './component-glyphs';
 // The file list lives in `regen.ts`, which compares exactly these; `buildReports` refuses to write any other set.
 import { REPORT_ARTIFACTS, REPORTS_DIR } from './regen';
 import { isEntry } from './entry-point';
+import { adherenceReport, renderAdherence, type Notes } from './adherence-report';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..', '..');
@@ -740,6 +742,10 @@ const renderIcons = (i: ReturnType<typeof iconUsage>) => {
   return { md: md.join('\n'), json: data };
 };
 
+/** The recorded agent eval run the report prints (#665), and its authored notes beside it. */
+const EVAL_RUN = 'tools/agent-adherence/runs/run-1';
+const evalNotes = (): Notes => JSON.parse(readFileSync(join(repo, `${EVAL_RUN}.notes.json`), 'utf8'));
+
 export const buildReports = (): Record<string, string> => {
   const t = { ...tokenUsage(), universe: universe.size };
   if (t.missing.length) throw new Error(`analysis reports: a definition binds ${t.missing.join(', ')}, which the emission does not carry`);
@@ -749,12 +755,13 @@ export const buildReports = (): Record<string, string> => {
     { file: 'component-comparison', title: 'Component comparison', about: 'state sets, variant axes, props, size rungs and defaults side by side, with every difference between peers', ...renderComparison(comparison()) },
     { file: 'props-vocabulary', title: 'Props vocabulary', about: 'every prop name with its components, types and value sets, and where one name takes several value sets or two names read as one concept', ...renderPropsVocabulary(propsVocabulary(defs)) },
     { file: 'icon-usage', title: 'Icon usage', about: 'which glyphs each component draws, and which icon-set glyphs no component names', ...renderIcons(iconUsage()) },
+    { file: 'agent-adherence', title: 'Agent eval', about: 'how well a coding agent followed Prism3 in one recorded run, with and without the build-ui skill, every failure included', ...renderAdherence(adherenceReport(join(repo, EVAL_RUN), evalNotes()), EVAL_RUN, 'agent-adherence.json') },
   ];
   const out: Record<string, string> = {};
   for (const r of reports) { out[`${r.file}.md`] = r.md; out[`${r.file}.json`] = json(r.json); }
   out['index.md'] = [
     '# Analysis reports', '',
-    `Generated reports on the ${defs.length} registered components, read from their definitions and the emission. Each report is a page and a JSON twin with the same data; \`regen.ts --check\` fails when either is stale.`, '',
+    `Generated reports on the ${defs.length} registered components, read from their definitions and the emission, and one on a recorded agent eval. Each report is a page and a JSON twin with the same data; \`regen.ts --check\` fails when either is stale.`, '',
     '| Report | Covers | JSON |', '|---|---|---|',
     ...reports.map((r) => `| [${r.title}](${r.file}.md) | ${r.about} | [${r.file}.json](${r.file}.json) |`),
     '', 'For agents: [index.json](index.json) lists the same reports.', '',
