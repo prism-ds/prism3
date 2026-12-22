@@ -8158,7 +8158,7 @@
     "radius.3xl": {
       "$description": "radius 3xl — 32px",
       "meaning": "Corner-radius role — 3xl",
-      "when_to_use": "A larger corner than a dialog has, for a large container. No Prism3 component uses it; a dialog uses `radius.2xl`.",
+      "when_to_use": "A larger corner than a dialog has, for a large container. No component uses it; a dialog uses `radius.2xl`.",
       "resolves_to": "{ads.core.dimension.32}"
     },
     "radius.round": {
@@ -8206,7 +8206,7 @@
     "border-width.x-heavy": {
       "$description": "border-width x-heavy — 6px",
       "meaning": "Border-width role — x-heavy",
-      "when_to_use": "The thickness of a large slider's track, and nothing else in Prism3. A medium slider's track uses `border-width.heavy`.",
+      "when_to_use": "The thickness of a large slider's track. A medium slider's track uses `border-width.heavy`.",
       "resolves_to": "{ads.core.dimension.6}"
     },
     "focus.ring.width": {
@@ -8610,7 +8610,7 @@
     "motion.easing-role.emphasized": {
       "$description": "easing role 'emphasized' → expressive — the intent a transition names, so a mode can substitute a curve without redefining one",
       "meaning": "Easing role — emphasized",
-      "when_to_use": "A rare moment that should stand out. No Prism3 motion preset uses it by default; a change in place takes `motion.easing-role.default`. Reference the role, not the curve it maps to.",
+      "when_to_use": "A rare moment that should stand out. No motion preset uses it by default; a change in place takes `motion.easing-role.default`. Reference the role, not the curve it maps to.",
       "resolves_to": "{ads.motion.easing.expressive}"
     },
     "motion.preset.state.duration": {
@@ -13585,19 +13585,19 @@
       "$description": "shadow xs — elevation 1 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — xs (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — the smallest lift. No Prism3 component uses it. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — the smallest lift. No component uses it. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
     },
     "shadow.sm": {
       "$description": "shadow sm — elevation 2 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — sm (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — a small lift, one step above `shadow.xs`. No Prism3 component uses it. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — a small lift, one step above `shadow.xs`. No component uses it. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
     },
     "shadow.md": {
       "$description": "shadow md — elevation 3 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — md (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — a medium lift, one step below a menu. No Prism3 component uses it; a menu uses `shadow.lg`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — a medium lift, one step below a menu. No component uses it; a menu uses `shadow.lg`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
     },
     "shadow.lg": {
       "$description": "shadow lg — elevation 4 of 6, 2-layer (key+ambient)",
@@ -13609,13 +13609,13 @@
       "$description": "shadow xl — elevation 5 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — xl (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — a dialog, the deepest shadow a Prism3 component uses. A menu, popover or toast uses `shadow.lg`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — a dialog, the deepest shadow a component uses. A menu, popover or toast uses `shadow.lg`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
     },
     "shadow.2xl": {
       "$description": "shadow 2xl — elevation 6 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — 2xl (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — the largest lift, one step above a dialog. No Prism3 component uses it; a dialog uses `shadow.xl`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — the largest lift, one step above a dialog. No component uses it; a dialog uses `shadow.xl`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
     },
     "shadow.inset": {
       "$description": "shadow inset — inner shadow for wells / pressed states / inputs",

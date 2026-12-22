@@ -739,7 +739,7 @@ const RADIUS_USE: Record<string, string> = {
   lg: 'The corner of a menu or a popover. A tooltip uses `radius.md`; a toast uses `radius.xl`.',
   xl: 'The corner of a toast. A menu or a popover uses `radius.lg`; a dialog uses `radius.2xl`.',
   '2xl': 'The corner of a dialog. Buttons start from `radius.md` and fields from `radius.sm`; the brand\'s control shape can change both.',
-  '3xl': 'A larger corner than a dialog has, for a large container. No Prism3 component uses it; a dialog uses `radius.2xl`.',
+  '3xl': 'A larger corner than a dialog has, for a large container. No component uses it; a dialog uses `radius.2xl`.',
   round: 'The full round of a small, fixed-size part, such as a radio, a switch track or a count badge. A pill button uses `radius.capsule`.',
   capsule: 'The full round of a part that can be any height: a progress bar, or a button when the brand\'s control shape is pill. A radio or a switch track uses `radius.round`.',
   hairline: 'The corner of a button, field or checkbox when the brand\'s control shape is hairline. In the default shape, buttons use `radius.md` and fields use `radius.sm`.',
@@ -749,7 +749,7 @@ const BORDER_WIDTH_USE: Record<string, string> = {
   hairline: 'The default stroke: a divider, a field at rest or the edge of a contained banner. A checkbox or a selected tag uses `border-width.thick`.',
   thick: 'A stronger stroke: the edge of a checkbox or a radio, a selected tag, or the line under the selected tab. A divider uses `border-width.hairline`.',
   heavy: 'The thickness of a drawn bar: a progress track or a medium slider\'s track. For the edge of a box, use `border-width.hairline` or `border-width.thick`.',
-  'x-heavy': 'The thickness of a large slider\'s track, and nothing else in Prism3. A medium slider\'s track uses `border-width.heavy`.',
+  'x-heavy': 'The thickness of a large slider\'s track. A medium slider\'s track uses `border-width.heavy`.',
 };
 const FOCUS_RING_USE: Record<string, string> = {
   width: 'The thickness of the focus ring, and of a field\'s border while the field has focus. Its color is `color.border.focus`.',
@@ -761,16 +761,16 @@ const EASING_USE: Record<string, string> = {
   default: 'A change in place, such as a hover, a switch thumb moving or an accordion opening. Something that arrives takes `motion.easing-role.enter`.',
   enter: 'Something arriving, such as a dialog, toast or tooltip opening: it slows into place. When it leaves, use `motion.easing-role.exit`.',
   exit: 'Something leaving, such as a dialog, toast or tooltip closing: it speeds up as it goes. When it arrives, use `motion.easing-role.enter`.',
-  emphasized: 'A rare moment that should stand out. No Prism3 motion preset uses it by default; a change in place takes `motion.easing-role.default`.',
+  emphasized: 'A rare moment that should stand out. No motion preset uses it by default; a change in place takes `motion.easing-role.default`.',
 };
 /** A shadow is a primitive with no `when_to_use`, so its choice is in `consume`, where the reader is told it may be used directly. */
 const SHADOW_USE: Record<string, string> = {
-  xs: 'the smallest lift. No Prism3 component uses it',
-  sm: 'a small lift, one step above `shadow.xs`. No Prism3 component uses it',
-  md: 'a medium lift, one step below a menu. No Prism3 component uses it; a menu uses `shadow.lg`',
+  xs: 'the smallest lift. No component uses it',
+  sm: 'a small lift, one step above `shadow.xs`. No component uses it',
+  md: 'a medium lift, one step below a menu. No component uses it; a menu uses `shadow.lg`',
   lg: 'a menu, popover or toast, which floats over the page. A dialog uses `shadow.xl`',
-  xl: 'a dialog, the deepest shadow a Prism3 component uses. A menu, popover or toast uses `shadow.lg`',
-  '2xl': 'the largest lift, one step above a dialog. No Prism3 component uses it; a dialog uses `shadow.xl`',
+  xl: 'a dialog, the deepest shadow a component uses. A menu, popover or toast uses `shadow.lg`',
+  '2xl': 'the largest lift, one step above a dialog. No component uses it; a dialog uses `shadow.xl`',
 };
 /** #4204 D4: what a space step is for, by the size band it sits in. */
 const spaceUse = (step: string): string => {

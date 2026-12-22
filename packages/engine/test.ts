@@ -14051,7 +14051,7 @@ arm: {
 //   · GENERIC: two tokens of one set say the same thing, where swapping only a token's own name is no difference.
 //   · CIRCULAR: the text adds almost nothing to the token's name and `meaning`.
 //   · EXAMPLES: a component is named only for a token it binds, read from the component defs and the motion patterns.
-//   · UNUSED: an entry says "No Prism3 component uses it" exactly when no def binds it.
+//   · UNUSED: an entry says "No component uses it" exactly when no def binds it.
 // Independence (docs/34): the text is read from the COMMITTED `out/<brand>.ai.json`; the sets, the exemptions and the claims
 // are typed here and never read `ai-metadata.ts`'s tables. An entry in no typed set fails, so a new family can't arrive unread.
 //   MUTATIONS: give every `radius.*` "Corner rounding of surfaces and controls." → `#689 generic` names radius; make
@@ -14166,7 +14166,7 @@ arm: {
         if (!has(t, c[0])) examples.push(`${b} ${k}: does not say "${c[0]}"`);
         if (bindingOf(c) !== (c[3] ?? k)) examples.push(`${b} ${k}: says "${c[0]}", but ${c[1]}'s ${c[2]} binds ${bindingOf(c)}`);
       }
-      const says = /No Prism3 component uses it/.test(t);
+      const says = /No component uses it/.test(t);
       if (says === bound.has(k)) unused.push(`${b} ${k}: ${says ? 'says no component uses it, and one binds it' : 'no component binds it, and the entry does not say so'}`);
     }
     for (const [k, rows] of Object.entries(MOVES)) for (const [phrase, pattern, element] of rows) {
@@ -14181,7 +14181,7 @@ arm: {
       for (const n of NOUNS) if (new RegExp(`\\b${n}(?:s|es)?\\b`, 'i').test(rest)) examples.push(`${b} ${k}: names "${n}" in no typed claim`);
     }
     const loud = Object.entries<any>(ai.motion_presets).filter(([, p]) => [p, p.exit].some((x) => x?.resolves_to?.easing === 'motion.easing-role.emphasized')).map(([n]) => n);
-    if (loud.length || !/No Prism3 motion preset uses it/.test(es['motion.easing-role.emphasized']?.text ?? '')) unused.push(`${b} motion.easing-role.emphasized: used by ${loud.join(', ') || 'no preset'}`);
+    if (loud.length || !/No motion preset uses it/.test(es['motion.easing-role.emphasized']?.text ?? '')) unused.push(`${b} motion.easing-role.emphasized: used by ${loud.join(', ') || 'no preset'}`);
   }
   for (const [re, why] of SHARED_OK) if (!excused.has(re)) generic.push(`stale exemption ${re} (${why})`);
   const say = (xs: string[]) => (xs.length ? ` — ${xs.length}: ${xs.slice(0, 5).join(' | ')}` : '');
