@@ -17,11 +17,12 @@
 # each hosted registry item (`registry-hosted.mjs`) and all of `skills/` (`skills-hosted.mjs`). It is configured by files it never imports: `vercel.json`, the root
 # `package.json` and `package-lock.json`, Studio's and the engine's `package.json`, and each `tsconfig.json` esbuild
 # applies. Measured against esbuild's own metafile, the bundle's only out-of-`apps/studio/` inputs are
-# `packages/engine/**`, `packages/engine/schema/**` and four plugin files. `apps/plugin/src/causes.ts`: the Activity
+# `packages/engine/**`, `packages/engine/schema/**` and five plugin files. `apps/plugin/src/causes.ts`: the Activity
 # cause phrases and their merge, which Studio imports at run time (#3326 PR 1); its own imports are type-only.
 # `apps/plugin/src/agent-run-notice.ts` (an agent's run's words) and `apps/plugin/src/agent-stop.ts` (which runs offer
 # Stop), which the Updates drawer's agent row reads (#4992 S5), and `apps/plugin/src/run-guard.ts`, which
-# `agent-run-notice.ts` imports. The rest of the Figma plugin is NOT part of this build and cannot affect the deployed
+# `agent-run-notice.ts` imports, and `apps/plugin/src/output-choice.ts` (None, All or Chosen), which Docs reads (#5410).
+# The rest of the Figma plugin is NOT part of this build and cannot affect the deployed
 # site, so `apps/plugin/**` is absent from the trigger list except for those files. What is skipped is
 # EXCLUDED (engine files) and EXCLUDED_PATHS (whole classes, #4921), below; `vercel-ignore-check.mjs` holds both against
 # every one of those inputs.
