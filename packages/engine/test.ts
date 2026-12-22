@@ -47088,12 +47088,12 @@ arm: {
     const texts: string[] = [];
     const walkText = (n: AnatomyPlan['root']): void => { if (n.type === 'TEXT') texts.push(n.name); n.children.forEach(walkText); };
     walkText(m.root);
-    const got = { h: m.root.bound?.height, minW: m.root.bound?.minWidth, r: m.root.bound?.topLeftRadius, px: m.root.bound?.paddingLeft, fill: m.root.paints?.fills, stroke: m.root.paints?.strokes,
+    const got = { h: m.root.bound?.minHeight, fixedH: m.root.bound?.height, minW: m.root.bound?.minWidth, r: m.root.bound?.topLeftRadius, px: m.root.bound?.paddingLeft, fill: m.root.paints?.fills, stroke: m.root.paints?.strokes,
       sw: m.root.bound?.strokeWeight ?? m.root.bound?.strokeTopWeight, bar: bar && [bar.paints?.fills, bar.bound?.height], balance: balance?.bound?.height, ink: page ? text?.paints?.fills : gap?.descendantFills,
       type: text?.textStyle, reserve: reserve?.textStyle, ring: !!ring, chars: text?.characters, ref: text?.propertyRef?.prop,
       icon: gap && [gap.type, gap.nestTarget, gap.bound?.width, gap.bound?.height], texts: texts.join(','),
       under: ((u) => u && [u.textStyle, u.propertyRef?.prop])(findIn(m.root, 'underlineLabel')) };
-    const exp = { h: `size/${RUNG[size]}/height`, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', fill: want?.fill, stroke: want?.stroke,
+    const exp = { h: `size/${RUNG[size]}/height`, fixedH: undefined, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', fill: want?.fill, stroke: want?.stroke,
       sw: 'border-width/hairline', bar: want?.bar && [want.bar, 'border-width/thick'], balance: want?.bar && 'border-width/thick', ink: want?.ink,
       type: page ? `label/${RUNG[size]}/${c.selection === 'selected' ? 'emphasis' : 'default'}` : undefined, reserve: page ? `label/${RUNG[size]}/emphasis` : undefined, ring: c.state === 'focus-visible',
       chars: page ? '1' : undefined, ref: page ? 'label' : undefined,
@@ -47103,7 +47103,7 @@ arm: {
     if (JSON.stringify(got) !== JSON.stringify(exp)) cellOff.push(`${planComponentName(m)}: ${JSON.stringify(got)} (want ${JSON.stringify(exp)})`);
   }
   ok(pageCells.length === 27 && cellOff.length === 0,
-    `#2665 call 8 / Q381 / Q427 A / Q428 A pagination item cell: size/{md,sm,lg}/height tall and as wide, radius/md, space/100 inset; the current page unfilled with a hairline border/secondary border (border style, Q427 A) or a 2px interactive/neutral/indicator underline balanced above (underline style, Q-CC12 A), its number neutral in the emphasis weight; a page neutral text with the overlay wash at hover and pressed; the ellipsis the more-horizontal icon at icon/size/{sm,xs,md} (Q428 A) in icon/primary (owner QA) with no text node (Q404 A); the bold reserve in emphasis; the ring at focus-visible only (${cellOff.length} off — ${cellOff.slice(0, 2).join('; ') || 'none'})`);
+    `#2665 call 8 / Q381 / Q427 A / Q428 A pagination item cell: at least size/{md,sm,lg}/height tall and as wide, radius/md, space/100 inset; the current page unfilled with a hairline border/secondary border (border style, Q427 A) or a 2px interactive/neutral/indicator underline balanced above (underline style, Q-CC12 A), its number neutral in the emphasis weight; a page neutral text with the overlay wash at hover and pressed; the ellipsis the more-horizontal icon at icon/size/{sm,xs,md} (Q428 A) in icon/primary (owner QA) with no text node (Q404 A); the bold reserve in emphasis; the ring at focus-visible only (${cellOff.length} off — ${cellOff.slice(0, 2).join('; ') || 'none'})`);
 
   // (2b) PREVIOUS AND NEXT (Q414 A), per member: the page cell's box (rung height and floor, radius.md, the space.100
   // inset), a chevron (left on previous, right on next) at the chevrons' glyph rung in the neutral icon ink, and on a
@@ -47126,11 +47126,11 @@ arm: {
     const [icon, ink, stateWash] = STEP_INK[c.state];
     // Q426 A: a labeled cell (simple's) draws no fill at any state; only its inks move.
     const wash = labeled ? undefined : stateWash;
-    const got = { h: m.root.bound?.height, minW: m.root.bound?.minWidth, r: m.root.bound?.topLeftRadius, px: m.root.bound?.paddingLeft, gap: m.root.bound?.itemSpacing,
+    const got = { h: m.root.bound?.minHeight, fixedH: m.root.bound?.height, minW: m.root.bound?.minWidth, r: m.root.bound?.topLeftRadius, px: m.root.bound?.paddingLeft, gap: m.root.bound?.itemSpacing,
       fill: m.root.paints?.fills, stroke: m.root.paints?.strokes, kids: m.root.children.map((k) => k.name).filter((n) => n !== 'focusRing'), ring: !!findIn(m.root, 'focusRing'),
       chev: chev && [chev.type, chev.nestTarget, chev.bound?.width, chev.bound?.height, chev.descendantFills],
       word: word && [word.characters, word.propertyRef?.prop, word.textStyle, word.paints?.fills] };
-    const exp = { h: `size/${RUNG[size]}/height`, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', gap: 'space/050',
+    const exp = { h: `size/${RUNG[size]}/height`, fixedH: undefined, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', gap: 'space/050',
       fill: wash, stroke: undefined, kids: prev ? (labeled ? ['previousGlyph', 'previousText'] : ['previousGlyph']) : (labeled ? ['nextText', 'nextGlyph'] : ['nextGlyph']), ring: c.state === 'focus-visible',
       chev: ['NESTED_INSTANCE', `icon/chevron-${prev ? 'left' : 'right'}`, `icon/size/${GLYPH[size]}`, `icon/size/${GLYPH[size]}`, icon],
       word: labeled ? [prev ? 'Previous' : 'Next', prev ? '↳ previous label' : '↳ next label', `label/${RUNG[size]}/default`, ink] : undefined };
@@ -47138,6 +47138,67 @@ arm: {
   }
   ok(stepCells.length === 60 && stepOff.length === 0,
     `#2665 Q414 A / Q426 A / Q428 A pagination item previous and next: the page cell's box, a chevron-left or chevron-right at icon/size/{sm,xs,md} in interactive/neutral/icon, the word "Previous" before or "Next" after it on a labeled cell (its own TEXT property, label default, neutral text, 4px gap), the neutral wash at hover and pressed on an unlabeled cell only (a labeled one no fill, its inks moving), disabled inks with no wash at disabled, the ring at focus-visible only (${stepCells.length} cells, ${stepOff.length} off — ${stepOff.slice(0, 2).join('; ') || 'none'})`);
+
+  // (2c) #1758 — ONE LINE KEEPS THE OLD HEIGHT, AND MORE TEXT GROWS THE CELL. The cell hugs above a bound `minHeight`, as
+  // Button does, so its height is the larger of the floor and what it holds. ACTUAL lays each member's plan out: every
+  // bound space, border and icon at its px, and a text at its brand's emitted line box times `lines`, in every committed
+  // brand (each `out/<brand>.tokens.json`) at every density. EXPECTED is typed here. `lines` is how many line boxes a text
+  // stands in: 2 is two lines, or one line at 200% text; 4 is two lines at 200%. Two lines still fit under the floor at
+  // comfortable and spacious, so the cell first grows at compact; at 4 it grows everywhere. The current page's underline
+  // and the empty frame that balances it add 2px each. MUTATIONS: `pad-y` to space.100 fails both arms; `height`
+  // fixed again fails the growth arm.
+  {
+    type Need = Record<string, Record<string, [plain: number, underlined: number]>>;
+    const FLOOR: Record<string, Record<string, number>> = {
+      compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 },
+    };
+    const TWO: Need = {
+      compact: { small: [30, 34], medium: [36, 38], large: [44, 48] },
+      comfortable: { small: [36, 36], medium: [44, 44], large: [56, 56] },
+      spacious: { small: [44, 44], medium: [56, 56], large: [68, 68] },
+    };
+    const FOUR: Record<string, [number, number]> = { small: [58, 62], medium: [66, 70], large: [86, 90] };
+    const FIXED_PX = new Map<string, number>([...spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px] as const),
+      ['border-width/hairline', 1], ['border-width/thick', 2], ['icon/size/xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
+    const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
+    type PN = AnatomyPlan['root'];
+    const heightOf = (n: PN, px: (v: string) => number, line: (style: string | undefined) => number): number => {
+      if (n.type === 'TEXT') return line(n.textStyle);
+      const b = n.bound as Record<string, string | undefined>;
+      if (b.height !== undefined) return px(b.height);
+      const kids = n.children.filter((c) => c.name !== 'focusRing').map((c) => heightOf(c, px, line));
+      const gaps = b.itemSpacing ? px(b.itemSpacing) * Math.max(0, kids.length - 1) : 0;
+      const content = n.layoutMode === 'VERTICAL' ? kids.reduce((x, y) => x + y, 0) + gaps : Math.max(0, ...kids);
+      const pad = (['paddingTop', 'paddingBottom'] as const).reduce((x, k) => x + (b[k] ? px(b[k]!) : 0), 0);
+      const edge = n.strokeInLayout ? 2 * px((b.strokeWeight ?? b.strokeTopWeight)!) : 0;
+      return Math.max(b.minHeight ? px(b.minHeight) : 0, pad + content + edge);
+    };
+    const oneOff: string[] = [], growOff: string[] = [];
+    let one = 0, grown = 0;
+    for (const brand of brands) {
+      const tree = JSON.parse(readFileSync(resolve(HERE, `out/${brand}.tokens.json`), 'utf8'));
+      const label = tree[Object.keys(tree).find((k) => !k.startsWith('$'))!].type.label;
+      for (const density of ['compact', 'comfortable', 'spacious'] as const) {
+        const ladder = sizeRefPx(componentSizes(density));
+        const px = (v: string): number => FIXED_PX.get(v) ?? ladder(v.replace(/\//g, '.')) ?? NaN;
+        for (const m of figmaAnatomySet(applySpacingDensity(itemDef, density), { swapTarget: 'placeholder' })) {
+          const c = m.coord as Record<string, string>, size = m.size!, at = `${brand} ${density} ${planComponentName(m)}`;
+          const tall = (lines: number) => heightOf(m.root, px, (style) => lines * parseFloat(String(label[style?.split('/')[1] ?? '']?.['line-box']?.$value)));
+          one++;
+          if (tall(1) !== FLOOR[density][size]) oneOff.push(`${at}: ${tall(1)}px, not ${FLOOR[density][size]}px`);
+          if (c.type !== 'page' && c.labeled !== 'true') continue;   // an icon alone: no text to grow
+          grown++;
+          const i = c.selection === 'selected' && c.style === 'underline' ? 1 : 0;
+          if (tall(2) !== TWO[density][size][i] || tall(4) !== FOUR[size][i])
+            growOff.push(`${at}: ${tall(2)}px and ${tall(4)}px, not ${TWO[density][size][i]}px and ${FOUR[size][i]}px`);
+        }
+      }
+    }
+    ok(brands.length >= 5 && one === brands.length * 3 * 87 && oneOff.length === 0,
+      `#1758 one-line pagination item height: every member stands at its size's height, in every committed brand at every density (${brands.length} brands, ${one} checked)${oneOff.length ? ` — WRONG (${oneOff.length}): ${oneOff.slice(0, 3).join('; ')}` : ''}`);
+    ok(grown === brands.length * 3 * 54 && growOff.length === 0,
+      `#1758 pagination item growth: two lines, or one at 200%, grow a cell once they pass its minimum height (at compact), and two lines at 200% grow every cell with text (${grown} checked)${growOff.length ? ` — WRONG (${growOff.length}): ${growOff.slice(0, 3).join('; ')}` : ''}`);
+  }
 
   // Q404 A (superseding Q396): the gap marker is an icon, so the item has no `mark` prop, and the ellipsis no TEXT
   // property: the item's TEXT properties are the page number and, Q414 A, previous's and next's words, one caption each;

@@ -3938,6 +3938,11 @@
           "description": "text expansion — in a horizontal list the label stays on one line and the list scrolls first, at 320 CSS px and at 200% text alike. A label wraps only when its one tab is still wider than the list, and it never truncates."
         },
         {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the tab taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
+        },
+        {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
           "description": "The hit-target expansion — a small tab is 36px tall on comfortable density; reaching 44px there is a code-side hit area larger than the visible box."
@@ -4694,6 +4699,11 @@
           "class": "forced-colors",
           "disposition": "UNSUPPORTED",
           "description": "forced-colors — the pill fill drops out, so give the selected option a system-color border or outline (for example 1px solid Highlight) and keep the bold label; the selection still shows."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the option taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
         },
         {
           "class": "hit-target",
@@ -6021,8 +6031,8 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED",
-          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the cell taller, and its number or word is not clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
+          "disposition": "CARRIED",
+          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the cell taller, and its number or word is not clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
         },
         {
           "class": "hit-target",

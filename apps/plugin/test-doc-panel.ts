@@ -3470,6 +3470,7 @@ section('specs/min height — every def that binds a minimum height shows it, la
     select: marks('control', SHARED), accordion: marks('header', SHARED),
     toast: [...marks('root', { '—': 'size/md/height' }), ...rows('Glyph cell', { '—': 'type/body/sm/line-box' })],
     'nav-item': marks('root', { '—': 'size/md/min-height' }),
+    'pagination-item': marks('root', HEIGHTS),
     'menu-item': [...marks('root', { '—': 'size/md/min-height' }), ...rows('Trail cell', { '—': 'icon/size/sm' })],
     'field-message': marks('root', { '—': 'icon/size/xs' }),
     progress: rows('Header', { medium: 'icon/size/md' }),

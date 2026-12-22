@@ -9484,6 +9484,10 @@
           "disposition": "UNSUPPORTED"
         },
         {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
+        },
+        {
           "class": "hit-target",
           "disposition": "UNSUPPORTED"
         }
@@ -10855,6 +10859,10 @@
         {
           "class": "forced-colors",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
         },
         {
           "class": "hit-target",
@@ -13590,7 +13598,7 @@
         },
         {
           "class": "responsive-layout",
-          "disposition": "LOWERED"
+          "disposition": "CARRIED"
         },
         {
           "class": "hit-target",
