@@ -58,7 +58,7 @@
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
 import { RGB, contrast, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
 import { Step } from './ramp';
-import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, ScrimStrength, outlineWashSteps } from './theme';
+import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps } from './theme';
 
 // The five built-in appearance modes — the closed set the engine ships with autocomplete.
 export type BuiltinModeName = 'light' | 'dark' | 'hc-light' | 'hc-dark' | 'wireframe';
@@ -742,13 +742,14 @@ export function withFillStateTwins(ov: ModeOverrides | undefined): ModeOverrides
 /**
  * THE RAISED SURFACE (#3049, owner Q721 A; Q3049.2 A, Q3049.4). `foreground.raised` is the panel a dialog or sheet
  * draws over the scrim. The `raisedSurface` lever chooses it in the LIGHT family only (light, hc-light, and a custom
- * mode cloned from light): the card surface (`card`, the default), the page (`page`) or the palette's white (`white`).
+ * mode cloned from light): the palette's white (`white`, the default since #3103, owner 2026-12-22), the card surface
+ * (`card`) or the page (`page`). Popover and Menu bind the same role.
  * The DARK family always takes the card, whatever the lever says, so a dialog keeps its lift above a dark page.
- * Under `card` the role aliases the card's own palette step (Q3049.3 A), so every brand that leaves the lever unset
- * emits a value identical to `foreground.primary` in every mode. Exported so `test.ts` can hold the rule.
+ * Under `card` the role aliases the card's own palette step (Q3049.3 A), so a brand that sets it emits a value
+ * identical to `foreground.primary` in every mode. Exported so `test.ts` can hold the rule.
  */
 export const raisedChoice = (family: 'light' | 'dark', lever: RaisedSurface | undefined): RaisedSurface =>
-  family === 'light' ? lever ?? 'card' : 'card';
+  family === 'light' ? lever ?? RAISED_SURFACE_DEFAULT : 'card';
 
 /**
  * THE SCRIM'S STEP (#3050, owner Q825 B). `scrim.default` aliases `black-alpha.<step>`, and the `scrimStrength` lever
@@ -780,7 +781,8 @@ export const scrimStep = (family: 'light' | 'dark', hc: boolean, lever: ScrimStr
 /**
  * THE CARD → RAISED OVERRIDE TWIN (#3049). The override layer rewrites one role, so an override on
  * `foreground.primary` alone would move the card and leave `foreground.raised` on the derived step, and a dialog
- * would stop matching the card it is meant to hold. So where the raised surface follows the card in this mode, a
+ * would stop matching the card it is meant to hold. So where the raised surface follows the card in this mode (dark
+ * always, light under `raisedSurface: card`), a
  * `foreground.primary` override is carried to it, unless `foreground.raised` carries its own, which wins. Applied
  * before derivation (the `asGround` reads) and in the post-derivation layer, so both see the same value.
  */
@@ -1533,7 +1535,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // #3049 — the panel over the scrim; `raisedChoice` holds the rule. It has no inverse twin: a dialog renders in
   // the top layer, never inside an inverse band.
   putSurf('foreground.raised', raisedAs === 'page' ? cfg.bg.primary : raisedAs === 'white' ? cand(`${ns}.white`, WHITE) : cfg.fg.primary,
-    'Raised surface — the panel a dialog or sheet draws over the scrim. The card surface (foreground.primary) unless the brand sets it to the page or to white; in dark modes it is always the card surface');
+    'Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (foreground.primary) or to the page; in dark modes it is always the card surface');
   putSurf('inverse.foreground.primary', cfg.fgInverse.primary, 'Inverse / bold surface — the opposite-polarity fill (dark on a light page, light on a dark page)');
   putSurf('inverse.foreground.secondary', cfg.fgInverse.secondary, 'Inverse surface, second tier');
   // THE BOLD NEUTRAL FILL (#1745). Badge paints its bold neutral member with this surface under
