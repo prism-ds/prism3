@@ -305,7 +305,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     ['radio-row', 'description text'],
     ['switch-row', 'description text'],
     ['dialog', 'description text'], ['dialog', 'close'],
-    ['progress', 'label text'], ['progress', 'value text'], ['progress', 'complete value text'],
+    ['progress', 'value text'], ['progress', 'complete value text'],
     ['banner', 'title text'], ['banner', 'body text'], ['banner', 'link'],
     ['slider', 'min label'], ['slider', 'milestone'], ['slider', 'max label'],
     ['popover', 'title'], ['popover', 'title text'], ['popover', 'close'],
@@ -329,6 +329,10 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // lands on `both`. A Slider built since is a member of its own value, which no reorder moves.
   { def: 'search-field', kind: 'keep', property: 'label', value: true, issue: 5577 },
   { def: 'slider', kind: 'keep', axis: 'header', value: 'both', issue: 5577 },
+  // #5577 (owner decision 2026-12-22): a progress bar always shows its label in code, so Progress's `label` switch goes,
+  // and its text is no switch's child. A file from before #5476 already holds `label text`.
+  { def: 'progress', kind: 'property', property: 'label', issue: 5577 },
+  { def: 'progress', kind: 'property-rename', from: '↳ label text', to: 'label text', issue: 5577 },
 ];
 
 /** The value placed instances keep for `def`'s BOOLEAN property `name` when its default moves, or `undefined` (#5577). */
