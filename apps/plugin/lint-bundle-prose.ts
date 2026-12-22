@@ -12,6 +12,10 @@
  *      `// …/packages/engine/components/<file>.ts` region headers), no `Prism 2` / `Prism2`, any case.
  *   C. THE SUMMARY IS PRESENT. Every def's `summary` — the Figma description the plugin writes — is in
  *      both bundles.
+ *   D. NO LEVER HELP TEXT ON THE MAIN THREAD (#5710). The tips and descriptions of the brand settings are for the iframe, which
+ *      draws them; the main thread reads only an option's label, so `slim-lever-manifest.mjs` keeps the rest out of
+ *      `dist/main.js`, where it was 26 KB. The same probes must all be in `ui.html`, so a probe that can't match anything
+ *      cannot pass. Mutation: the plugin dropped from `build.mjs`'s main entry, rebuilt → arm D, once per string.
  *
  * INDEPENDENCE (docs/34). The oracle for A and C is the real def objects, imported here; the subject is
  * the bundle esbuild wrote. The strip itself (`strip-maintainer-prose.mjs`) is NOT imported, so a strip
@@ -27,7 +31,7 @@
  *
  * THE WEB STUDIO'S SPECS CHUNK (#3429). The web Studio builds the same definitions into
  * `apps/studio/dist/component-specs.js` through the same strip (`apps/studio/component-specs-build.mjs`), and
- * the same three arms hold there. `--web` reads that one bundle instead of the plugin's two, so the CI step
+ * arms A, B and C hold there. `--web` reads that one bundle instead of the plugin's two, so the CI step
  * sits in the job that builds the web, after its build.
  *
  * Runs AFTER the plugin build: `npm run -w @prism3/plugin build`, then `npx tsx apps/plugin/lint-bundle-prose.ts`.
@@ -37,6 +41,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { leverManifest } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -131,6 +136,9 @@ const main = (): void => {
   if (notes.length === 0 || codeOnly.length === 0)
     problems.push(`representation: the registry yielded ${notes.length} notes string(s) and ${codeOnly.length} codeOnly entr(ies) — arm A would scan nothing`);
 
+  const leverText = leverManifest.flatMap((l) => (['tip', 'description'] as const).flatMap((f) => (l[f] ? [{ where: `${l.key}.${f}`, text: l[f] }] : [])));
+  if (leverText.length < 100) problems.push(`representation: the lever manifest yielded ${leverText.length} tips and descriptions — arm D would scan almost nothing`);
+
   for (const b of BUNDLES) {
     if (!existsSync(b.path)) { console.error(`✗ ${TAG} — ${DIST}/${b.name} is missing. Run the build first (${BUILD}).`); process.exit(1); }
     const text = decode(readFileSync(b.path, 'utf8'));
@@ -138,6 +146,13 @@ const main = (): void => {
     // A — maintainer prose absent.
     for (const m of probes) {
       if (text.includes(m.probe)) problems.push(`A ${b.name}: maintainer text from ${m.where} shipped — "…${m.probe.slice(0, 80)}…"`);
+    }
+
+    // D — lever help text absent from the main thread, and present in the iframe, which draws it.
+    if (!WEB) for (const t of leverText) {
+      const here = text.includes(t.text);
+      if (b.name === 'main.js' && here) problems.push(`D ${b.name}: lever help text shipped to the main thread, which never reads it — ${t.where} "${t.text.slice(0, 80)}…"`);
+      if (b.name !== 'main.js' && !here) problems.push(`D ${b.name}: ${t.where} is not in the bundle that draws it, so its absence from main.js proves nothing`);
     }
 
     // B — no Prism 2 in component text, with one region per def file.
@@ -157,10 +172,10 @@ const main = (): void => {
     console.error(`✗ ${TAG} — ${problems.length} problem(s) in ${DIST}:`);
     problems.slice(0, 40).forEach((p) => console.error(`    ${p}`));
     if (problems.length > 40) console.error(`    … and ${problems.length - 40} more`);
-    console.error('  Maintainer-only `notes` / `codeOnly` prose is stripped by apps/plugin/strip-maintainer-prose.mjs; shipped component text states behavior and names no Prism 2 (#1623 sign-off).');
+    console.error('  Maintainer-only `notes` / `codeOnly` prose is stripped by apps/plugin/strip-maintainer-prose.mjs; shipped component text states behavior and names no Prism 2 (#1623 sign-off). Lever help text is kept off the main thread by apps/plugin/slim-lever-manifest.mjs.');
     process.exit(1);
   }
-  console.log(`✓ ${TAG} — ${notes.length} notes strings and ${codeOnly.length} codeOnly entries absent (${shared} wholly shared with a shipped field, not probed), 0 "Prism 2" in ${defFiles.length} component regions, ${componentDefs.length} summaries present — in ${BUNDLES.map((b) => b.name).join(' and ')} (self-check ok).`);
+  console.log(`✓ ${TAG} — ${notes.length} notes strings and ${codeOnly.length} codeOnly entries absent (${shared} wholly shared with a shipped field, not probed), 0 "Prism 2" in ${defFiles.length} component regions, ${componentDefs.length} summaries present${WEB ? '' : `, ${leverText.length} lever tips and descriptions absent from main.js`} — in ${BUNDLES.map((b) => b.name).join(' and ')} (self-check ok).`);
 };
 
 main();
