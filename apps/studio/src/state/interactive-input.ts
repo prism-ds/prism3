@@ -19,7 +19,7 @@
  * only link write: Surfaces & fills' link row is gone (#1961, owner decision Q28).
  */
 import { resolveAllModes, type Theme } from '@prism3/engine';
-import { brandState, setPath, theme } from './store';
+import { brandState, inMode, setPath, theme } from './store';
 import { setRoleOverride, stepsOf } from './fills-input';
 import { commitAtomic, removeColumn } from './name-refs';
 import { must } from '../must';
@@ -299,7 +299,7 @@ export const INTERACTIVE_ROWS: readonly InteractiveRow[] = [
 /** The palette a row's steps come from: `theme.linkPalette` for `link`, else `roleToPalette[key]`, else the
  *  key itself (an accent's palette). */
 export const interactivePaletteOf = (row: InteractiveRow): string =>
-  row.paletteKey === 'link' ? theme.linkPalette : (theme.roleToPalette as Record<string, string>)[row.paletteKey] ?? row.paletteKey;
+  inMode(row.paletteKey === 'link' ? theme.linkPalette : (theme.roleToPalette as Record<string, string>)[row.paletteKey] ?? row.paletteKey);
 /** What an overridden row holds in `mode` (#3391): the palette its override NAMES, and the step. Never the row's own
  *  family: an override keeps the palette it was written under after the action palette moves, and the engine resolves
  *  the palette it names. `null` for a row that is not an override row, or is not overridden in `mode`. */
@@ -314,7 +314,7 @@ export const overrideHeldOf = (mode: string, row: InteractiveRow): { palette: st
  *  builds (removed, #3391) is not offered: it has no steps to show. Every other row offers its own ramp only. */
 export const pickerPalettesOf = (mode: string, row: InteractiveRow): string[] => {
   const own = interactivePaletteOf(row);
-  const nPal = theme.roleToPalette.neutral;
+  const nPal = inMode('neutral', mode);
   const out = row.write === 'inverse-fill' && nPal !== own ? [own, nPal] : [own];
   const held = overrideHeldOf(mode, row);
   if (held && !out.includes(held.palette) && stepsOf(held.palette).length) out.push(held.palette);
