@@ -228,6 +228,11 @@ section('style-guide-select — Docs › Style guides\' selection and add');
   const r3 = await agent('style-guide-select', { tables: ['no-such-table'] });
   ok(r3?.ok === false && String(verdictOf(r3)?.error).startsWith('no style-guide table no-such-table in this file — it lists ') && fileData() === before,
     `guides/unknown: an unknown table key is refused by name, nothing saved (${verdictOf(r3)?.error})`);
+  // #5404: what `style-guide`'s title refusal tells an agent to send. Mutation: the keys left out of the unknown-key
+  // error → fails by name.
+  const list = await agent('style-guide-select', { tables: ['?'] });
+  ok(list?.ok === false && String(verdictOf(list)?.error).endsWith(` — it lists ${KEYS[0]}, ${KEYS[1]}`) && fileData() === before,
+    `#5404 guides/keys: style-guide-select {"tables":["?"]} names every table key in the file and saves nothing (${verdictOf(list)?.error})`);
   refuse = /docSettings/; notices.length = 0;
   const shut = await agent('style-guide-select', { tables: [KEYS[0]], add: true });
   refuse = null;

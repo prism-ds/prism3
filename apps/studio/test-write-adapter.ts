@@ -269,6 +269,9 @@ accepts('style-guide-result with a malformed stopped leaves it off', { type: 'st
     { kind: 'update-check', previewHash: 'H', missing: [], sets: [{ ...base, breaks: '2 changes affect files that use this library: 2 Button members retired. Their instances keep working and show as deprecated.' }, base], error: null });
   accepts('update-check with a malformed breaks line leaves it off', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, breaks: 7 }] },
     { kind: 'update-check', previewHash: 'H', missing: [], sets: [base], error: null });
+  // #5466: the layers an update rebuilds, on one line, cross the same way.
+  accepts('update-check with a rebuilds line', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, rebuilds: 'content/label (1 variant) · Rebuilt with a new id: overrides on placed instances may reset.' }, { ...base, rebuilds: 7 }] },
+    { kind: 'update-check', previewHash: 'H', missing: [], sets: [{ ...base, rebuilds: 'content/label (1 variant) · Rebuilt with a new id: overrides on placed instances may reset.' }, base], error: null });
   // #3711 (Q-UF2 A): a set's changes for the callout cross as a count above 0 and every line a string; anything else is
   // left off, the set kept.
   const CH = { count: 2, lines: ['Button · variant=a · retired — its instances in files that use this library keep working and show as deprecated.', 'Button · variant=b · retired — its instances in files that use this library keep working and show as deprecated.'] };

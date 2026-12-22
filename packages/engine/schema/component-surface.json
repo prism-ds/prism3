@@ -554,7 +554,7 @@
     },
     "badge": {
       "members": 50,
-      "sha256": "d818a776681f254a87085e77791dfa2cfa7ae0e332bbcd047c2603c5580a331e",
+      "sha256": "301ec62f605df2ddb075be4697cdf625388f97320d0aba8815f774859e14cc70",
       "properties": [
         "label:TEXT",
         "value:TEXT"
@@ -640,7 +640,7 @@
     },
     "tab-item": {
       "members": 30,
-      "sha256": "297556224fc28af6528b2449f8c2a24987fafce89dcb43dd8c4b952198f7858c",
+      "sha256": "6cbb633ff4b2243bfb532f615aaa7bbeded2dc8ca5a4d5e29cfa63dba08d7f63",
       "properties": [
         "count:BOOLEAN",
         "label:TEXT",
@@ -649,7 +649,7 @@
     },
     "tabs": {
       "members": 6,
-      "sha256": "cc803ed7eb347a0d251d8f16b205f13182e911f9f3e14cfbb10091cbb0fd8c49",
+      "sha256": "ee8ccf029febd67a23af7ad73778d332fb82dc95e53bc18a58265a8ae49b7b4a",
       "properties": [
         "items:SLOT"
       ]

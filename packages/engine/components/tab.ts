@@ -27,8 +27,9 @@
  * near-black label. A shape never binds the text role, even where the values match, so the bar has its own. The
  * hover bar stays on `border.secondary` as a named exception (Q2 A), and pressed leaves the bar as it is (Q3 A).
  *
- * The bar is ONE always-present box painting its `fill` slot, keyed per selection. `fill` is structural, so
- * at `disabled` it paints only where a REST key exists (`anatomy-figma.ts` `paintKeyOf`): a disabled selected
+ * The bar is ONE always-present box, its height the bar's 2px, drawn as a 2px stroke on its bottom side, inside
+ * (`strokeEdges`, #5564 T1): a line takes a border role, and a border role is offered for strokes only. It paints its
+ * `border` slot, keyed per selection. `border` is structural, so at `disabled` it paints only where a REST key exists (`anatomy-figma.ts` `paintKeyOf`): a disabled selected
  * tab keeps a disabled bar, and a disabled unselected tab has none — its hover bar is keyed at hover and
  * pressed only, never at rest.
  */
@@ -72,6 +73,8 @@ export const tab: ComponentDef = {
     // label box is always as wide as the bold label and selecting a tab never moves its neighbors.
     'reserve-height': 'space.0',
     'indicator-height': 'border-width.thick',
+    // The bar's other three sides (#5564): the line is its bottom stroke only, at `indicator-height`.
+    'indicator-none': 'border-width.none',
     'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
@@ -100,8 +103,8 @@ export const tab: ComponentDef = {
 
     // UNSELECTED — neutral ink. No wash (Q178.2 B): hover and pressed show the neutral bar instead. No rest
     // key for the bar, on purpose — that is what keeps it off at rest, at focus-visible and at disabled.
-    'unselected.fill.hover': 'color.border.secondary',
-    'unselected.fill.pressed': 'color.border.secondary',
+    'unselected.border.hover': 'color.border.secondary',
+    'unselected.border.pressed': 'color.border.secondary',
     'unselected.label': 'color.interactive.neutral.text.rest',
     'unselected.label.hover': 'color.interactive.neutral.text.hover',
     'unselected.label.pressed': 'color.interactive.neutral.text.pressed',
@@ -116,15 +119,15 @@ export const tab: ComponentDef = {
     'selected.icon': 'color.interactive.primary.icon.rest',
     'selected.icon.hover': 'color.interactive.primary.icon.hover',
     'selected.icon.pressed': 'color.interactive.primary.icon.pressed',
-    // The bar paints its `fill` slot: `fill` is structural, so the disabled branch paints it only where a rest
+    // The bar paints its `border` slot: `border` is structural, so the disabled branch paints it only where a rest
     // key exists — a disabled selected tab keeps a disabled bar, a disabled unselected one has none.
-    'selected.fill': 'color.interactive.primary.indicator.rest',
-    'selected.fill.hover': 'color.interactive.primary.indicator.hover',
-    'selected.fill.pressed': 'color.interactive.primary.indicator.pressed',
+    'selected.border': 'color.interactive.primary.indicator.rest',
+    'selected.border.hover': 'color.interactive.primary.indicator.hover',
+    'selected.border.pressed': 'color.interactive.primary.indicator.pressed',
 
     'disabled.label': 'color.disabled.text',
     'disabled.icon': 'color.disabled.icon',
-    'disabled.fill': 'color.disabled.border',
+    'disabled.border': 'color.disabled.border',
   },
 
   anatomy: {
@@ -198,8 +201,9 @@ export const tab: ComponentDef = {
       indicator: {
         kind: 'box',
         role: 'presentation',
-        paintSlots: ['fill'],
+        paintSlots: ['border'],
         height: 'indicator-height',
+        strokeEdges: { top: 'indicator-none', right: 'indicator-none', bottom: 'indicator-height', left: 'indicator-none' },
         // PINNED ACROSS THE FOOT, NOT STRETCHED (#2928, the shape Q537 found in Pagination): the host does not let a
         // column hug a child that fills it, so a stretch here turned the tab's width FIXED at the width it had when the
         // stretch was written, and a longer label on an instance kept the old width. Out of the flow and constrained
@@ -347,6 +351,7 @@ export const tab: ComponentDef = {
     contested: [],
     unverified: [],
     evolution: [
+      '2026-12 (#5564, owner decision T1): the bar is drawn as a 2px stroke on the bottom side of its box, inside, where it was a filled box. Same roles, same thickness, same place: a border role paints a stroke, never a fill.',
       '2026-11 (#3346): the selected bar binds `interactive.primary.indicator.*`, the selection mark, which matches the label\'s color, so a brand\'s outline-edge setting never reaches it. The hover preview stays on `border.secondary` by decision (Q2 A), and pressed on an unselected tab shows the same bar as hover, with only the label ink stepping (Q3 A); both were held as contested items.',
       '2026-10-10 (Q225 A, Q226 A): the selected label in the emphasis weight and the unselected in the default weight, with every tab held at its bold width by a hidden bold copy of the label, so selecting still never moves the neighbors. Revises Q178.1 A\'s one weight; its goal stands.',
       '2026-10-09 (#2416): owner decisions Q177 (the nested Tab + Tabs shape, line tabs only, its own page), Q178.1 A (primary label plus a 2px primary bar on a 1px border.primary baseline, one weight), Q178.2 B (no hover wash; a 2px neutral bar previews the selected bar), Q179 A (names Tab and Tabs, S/M/L, the count as a nested Badge, automatic activation). The hover bar\'s role, border.secondary, was the build PR\'s technical pick: contracted at 3:1 against the page when picked (#1745), and a decorative ~2:1 rung since #2569 (owner Q259 C), which the bar keeps: a pointer-only preview reads lighter than the selected bar.',

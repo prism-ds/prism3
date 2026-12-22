@@ -142,7 +142,8 @@ npx tsx tools/figma-mcp/agent-link.ts send apply-theme --brand aurora
 npx tsx tools/figma-mcp/agent-link.ts send build-components '{"def":"button"}'
 npx tsx tools/figma-mcp/agent-link.ts send file-setup
 npx tsx tools/figma-mcp/agent-link.ts send style-guide '{"collections":["color"]}'
-npx tsx tools/figma-mcp/agent-link.ts send style-guide '{"tables":["Primary — refds"]}'   # one table, by title or key
+npx tsx tools/figma-mcp/agent-link.ts send style-guide-select '{"tables":["?"]}'           # lists the table keys: refused, nothing saved
+npx tsx tools/figma-mcp/agent-link.ts send style-guide '{"tables":["<table key>"]}'       # one table, by key
 npx tsx tools/figma-mcp/agent-link.ts send prune '{"confirm":false}' --brand aurora
 npx tsx tools/figma-mcp/agent-link.ts send readback
 npx tsx tools/figma-mcp/agent-link.ts send inspect '{"ids":["12:34"],"depth":1}'          # read-only: any layer
@@ -198,9 +199,11 @@ is too large to return in one `use_figma` call, read one subtree with `--path`.
 Rules:
 
 - **One command in flight at a time.** Send, read until done, then send the next.
-- **Work up to a full style guide one table at a time.** `style-guide` takes `tables`, a list of table titles as
-  drawn ("Primary — refds") or keys, in any case. A name that matches no table comes back in
-  `result.verdict.summary` with every title the run can draw. A filtered run never deletes or reports another
+- **Work up to a full style guide one table at a time.** `style-guide` takes `tables`, a list of table keys, such as
+  `color|<collection id>|<group path>`. A title is refused with `bad-args` (#5404). To list the file's keys, send
+  `style-guide-select {"tables":["?"]}`: no table has that key, so it saves nothing and `result.verdict.error` names
+  every key. A finished run also gives each table's key in `result.data.styleGuide.tables`. A key that matches no table
+  is reported in `result.verdict.summary`. A run limited to chosen tables never deletes or reports another
   table as stale; run without `tables` to have the generator judge those.
 - **`prune` with `confirm: true` deletes.** Send the preview (`confirm: false`) first and report its
   `result.verdict.summary` to the owner before sending the delete. The delete echoes the preview's
