@@ -26746,7 +26746,7 @@ arm: {
       });
       ok(sepOff.length === 0, `#2666 breadcrumbs/separator (call 6 A, Q382 A): one BreadcrumbSeparator in the member's own look (chevron or slash) ends every ancestor and overflow member, and no current member${sepOff.length ? ` — OFF: ${sepOff.map((p) => `${p.kind}/${p.sep}/${p.size}`).join(', ')}` : ''}`);
 
-      // THE SEPARATOR'S TWO LOOKS (Q382 A): a 16px (icon.size.xs) chevron-right or slash in color/icon/secondary, the
+      // THE SEPARATOR'S TWO LOOKS (Q382 A; the ink by #5519, owner decision A): a 16px (icon.size.xs) chevron-right or slash in color/icon/primary, the
       // chevron first (the default). The slash is the set's own glyph, typed here (a 2px stroke on the 24px grid).
       const sepDef = componentDefs.find((d) => d.id === '_breadcrumb-separator');
       const sepPlans = sepDef ? figmaAnatomySet(sepDef, { swapTarget: 'placeholder' }) : [];
@@ -26756,9 +26756,9 @@ arm: {
         return [String((p.coord as Record<string, string>).type), g.length, g[0]?.name, g[0]?.nestTarget, g[0]?.descendantFills, g[0]?.bound?.width, g[0]?.bound?.height];
       });
       const slashPath = (ICON_PATHS as Record<string, string | undefined>)['slash'];
-      ok(!!sepDef && sepDef.name === 'BreadcrumbSeparator' && JSON.stringify(looks) === JSON.stringify([['chevron', 1, 'chevronGlyph', 'icon/chevron-right', 'color/icon/secondary', 'icon/size/xs', 'icon/size/xs'], ['slash', 1, 'slashGlyph', 'icon/slash', 'color/icon/secondary', 'icon/size/xs', 'icon/size/xs']])
+      ok(!!sepDef && sepDef.name === 'BreadcrumbSeparator' && JSON.stringify(looks) === JSON.stringify([['chevron', 1, 'chevronGlyph', 'icon/chevron-right', 'color/icon/primary', 'icon/size/xs', 'icon/size/xs'], ['slash', 1, 'slashGlyph', 'icon/slash', 'color/icon/primary', 'icon/size/xs', 'icon/size/xs']])
         && slashPath !== undefined && canonicalShape(slashPath) === canonicalShape(SLASH),
-        `#2666 breadcrumbs/separator-looks (Q382 A): _breadcrumb-separator is a 16px chevron-right or slash in color/icon/secondary, chevron first, and the set's slash is the 2px stroke typed here (got ${JSON.stringify(looks)}, slash ${slashPath ?? 'not in the set'})`);
+        `#2666 breadcrumbs/separator-looks (Q382 A, #5519 A): _breadcrumb-separator is a 16px chevron-right or slash in color/icon/primary, chevron first, and the set's slash is the 2px stroke typed here (got ${JSON.stringify(looks)}, slash ${slashPath ?? 'not in the set'})`);
 
       // THE OVERFLOW STEP (calls 8 A, 14 A): FlushIconButton.Neutral, flush, small at both sizes, three dots, state exposed.
       const ovOff = itemPlans.filter((p) => {

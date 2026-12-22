@@ -6666,6 +6666,29 @@
     "color.icon.primary": {
       "type": "color",
       "components": {
+        "_breadcrumb-separator": {
+          "keys": [
+            "icon"
+          ],
+          "parts": {
+            "chevronGlyph": {
+              "members": 1,
+              "where": {
+                "type": [
+                  "chevron"
+                ]
+              }
+            },
+            "slashGlyph": {
+              "members": 1,
+              "where": {
+                "type": [
+                  "slash"
+                ]
+              }
+            }
+          }
+        },
         "card-number-field": {
           "keys": [
             "icon"
@@ -6887,29 +6910,6 @@
     "color.icon.secondary": {
       "type": "color",
       "components": {
-        "_breadcrumb-separator": {
-          "keys": [
-            "icon"
-          ],
-          "parts": {
-            "chevronGlyph": {
-              "members": 1,
-              "where": {
-                "type": [
-                  "chevron"
-                ]
-              }
-            },
-            "slashGlyph": {
-              "members": 1,
-              "where": {
-                "type": [
-                  "slash"
-                ]
-              }
-            }
-          }
-        },
         "avatar": {
           "keys": [
             "icon"
@@ -35145,7 +35145,7 @@
         ]
       },
       "tokens": [
-        "color.icon.secondary",
+        "color.icon.primary",
         "icon.size.xs"
       ],
       "declaredNotDrawn": [],

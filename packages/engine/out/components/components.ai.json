@@ -12772,8 +12772,8 @@
       ],
       "category": "navigation",
       "status": "draft",
-      "summary": "The mark between two breadcrumb steps: a chevron or a slash, in the secondary icon color.",
-      "description": "The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the secondary icon color, and decorative: it is never read aloud or focused. It is left out of the published library, so it cannot be placed from the library.",
+      "summary": "The mark between two breadcrumb steps: a chevron or a slash, in the primary icon color.",
+      "description": "The mark between two steps of a Breadcrumbs trail, after every step but the current page. A chevron that points toward the current page, or a slash. Breadcrumbs chooses one for the whole trail. It is 16px at both breadcrumb sizes, in the primary icon color, and decorative: it is never read aloud or focused. It is left out of the published library, so it cannot be placed from the library.",
       "props": [
         {
           "name": "type",
