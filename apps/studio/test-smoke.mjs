@@ -4480,12 +4480,24 @@ await hooks.arm('smoke arm 15 of 42', async () => {
   // so every click is a change and must write.
   const FLOORS = [3, 3.5, 4, 4.5];
   const at = FLOORS.findIndex((f) => String(f) === r0.checked[0]);
+  // #3687: the 4:1 click timed out because the 3.5:1 click before it started the edit-reveal's glide, and a glide's script
+  // scroll can wait forever on a commit that never completes (#4465, #5463): the page renders no frame and takes no input.
+  // Contrast opens on By ground, which has no section to reveal, so no chip here starts one. Count the scripted scrolls
+  // over the clicks and hold them at none: under load a glide drops steps (2 were seen), so an allowance could hide one.
+  // MUTATION: `preview/contrast.ts` opening on `sections` → the #3687 check below, by name.
+  await page.evaluate(() => {
+    const own = Element.prototype.scrollTo;
+    window.__p3Scrolls = 0;
+    Element.prototype.scrollTo = function (...a) { window.__p3Scrolls++; return own.apply(this, a); };
+  });
   for (const f of [...FLOORS.slice(at + 1), ...FLOORS.slice(0, at + 1)]) {
     await hooks.click(page.locator(`${dm} button[role="radio"][data-value="${f}"]`));
     await page.waitForFunction(([s, w]) => document.querySelector(`${s} button[aria-checked="true"]`)?.dataset.value === w, [dm, String(f)], { timeout: 5000 }).catch(() => {});
     const wrote = await persistedAt(page, 'disabledMin');
     ok(wrote === f, `${brand} / Interactive / disabledMin: ${f}:1 writes the number ${f} (wrote ${JSON.stringify(wrote)})`);
   }
+  const glided = await page.evaluate(() => window.__p3Scrolls);
+  ok(glided === 0, `#3687 ${brand} / Contrast / disabledMin: no floor chip scrolls the preview, so no click lands on a running glide (${glided} scripted scrolls in ${FLOORS.length} clicks)`);
   await hooks.click(page.locator(fullSwitch));
   await page.waitForFunction((s) => !document.querySelector(s), dm, { timeout: 5000 }).catch(() => {});
   const r1 = await page.evaluate(readNewChips, dm);
