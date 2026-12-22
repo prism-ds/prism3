@@ -321,7 +321,7 @@ export const link: ComponentDef = {
     primaryPurpose: 'Navigate from text to a URL, a fragment or a file, rendered as a real `<a href>`.',
     whenToUse: 'The interaction changes the address or the place on the page: a page, an in-page anchor, a document, another site. Standalone for a link on its own line (below a form, in a footer, beside a control); inline for a link that sits in body copy.',
     avoidWhen: 'The interaction acts in place without changing the address: submit, open a dialog, toggle, show a password (use Button, or Button.Neutral for a light look). A navigation that needs a button\'s weight, such as "Continue to checkout", is a Button given an `href`, which renders an `<a>`. A row in a navigation that marks the current page is NavItem. Switching panels in place is Tabs.',
-    commonPartners: ['icon', 'button', 'text-field', 'breadcrumbs'],
+    commonPartners: ['icon', 'button', 'text-field', 'breadcrumbs', 'breadcrumb-item', 'banner', 'step-item'],
     triggerKeywords: ['link', 'text link', 'hyperlink', 'anchor', 'inline link', 'standalone link', 'skip link', 'external link', 'neutral link', 'quiet link', 'footer link'],
     generationPriority: 2,
   },

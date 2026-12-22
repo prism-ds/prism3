@@ -131,7 +131,7 @@ export type HostMessage =
   // #3137 Q3137.3 A: `unpaneled`, while usage panels are added (#4809), the present sets that lead a family and have no
   // live usage panel; absent while they are not, and on the ledger's read at open. #4809: `addablePanels`, while they are
   // not added, how many such sets the file holds (Docs' add names it).
-  | { kind: 'file-sets'; present: readonly string[]; setUp: boolean; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; docBlockLacks?: readonly string[]; setupIncomplete?: readonly string[]; partial?: boolean; atOpen?: boolean; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number }
+  | { kind: 'file-sets'; present: readonly string[]; setUp: boolean; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; docBlockLacks?: readonly string[]; setupIncomplete?: readonly string[]; retired?: number; partial?: boolean; atOpen?: boolean; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number }
   // #3081 Q810 A — the badge's live recount: what is due against the panel's brand, and whether the file holds it.
   // #5198 slice 2: `themeDetail`, what Theme would change (the value record against the panel's brand), or null.
   | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; themeDetail: ThemeDetail | null; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number }
@@ -150,7 +150,8 @@ export type HostMessage =
   | { kind: 'hand-edits-done' }
   // #2909 Q2909.8 A — the full check scoped to the flagged sets: each set's counts and the hash its update must echo.
   // #5011: `refused`, each def the check refused (two or more sets of its name) and why, so the Updates drawer names it.
-  | { kind: 'update-check'; previewHash: string; sets: readonly CheckedSetView[]; missing: readonly string[]; refused?: readonly { readonly def: string; readonly reason: string }[]; error: string | null }
+  | { kind: 'update-check'; previewHash: string; sets: readonly CheckedSetView[]; missing: readonly string[]; refused?: readonly { readonly def: string; readonly reason: string }[]; error: string | null;
+      /** #4100: the icons nothing builds any more. */ retire?: IconOfferView }
   // #3302 Q3302.1–.3 A — how far that check has got: `done` of `total` sets, the one being checked now, and the one just checked.
   | { kind: 'update-check-progress'; done: number; total: number; next: string | null; set: CheckedSetView | null };
 
@@ -167,6 +168,9 @@ export type MovedView = {
   readonly added: readonly string[]; readonly dropped: readonly string[]; readonly set: boolean;
 };
 export type FacetView = 'size' | 'color' | 'type' | 'effect' | 'layout' | 'content';
+/** #4100: the icons nothing builds any more: the ones an opted-in delete would act on, and the ones it would leave, each
+ *  with why (`IconOffer` in `apps/plugin/src/icon-retire.ts`). */
+export type IconOfferView = { readonly offer: readonly { readonly id: string; readonly name: string }[]; readonly kept: readonly { readonly name: string; readonly why: string }[] };
 /** A set as the scoped check reads it (#2909, `CheckedSet` in `apps/plugin/src/messages.ts`). */
 export type CheckedSetView = {
   readonly def: string; readonly hash: string; readonly members: number; readonly update: number; readonly add: number; readonly drop: number;
@@ -310,7 +314,8 @@ export interface HostCommit {
    *  Figma only; inert on the web. */
   postPanelsClean(confirm: boolean, hold?: readonly string[]): void;
   /** #2909: update `defs` in place under the check's hash (`update-sets`). Figma only; inert on the web. */
-  postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept'>>): void;
+  postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept'>>,
+    /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[]): void;
   /** Register a callback for host→UI notifications: the result of an `apply-theme` write, the #109
    *  read-back seed summary, the #131 knob-rehydration (the persisted `BrandInput`, typed `unknown`
    *  here to keep this DOM layer free of the engine type import) or its #480 loud refusal when the
@@ -540,6 +545,15 @@ const movedOf = (x: unknown): MovedView => {
     return facets.length ? [{ part: q.part, facets }] : [];
   }) : [];
   return { parts, added: names(m.added), dropped: names(m.dropped), set: m.set === true };
+};
+/** #4100: the icon offer. An icon with no id or name is dropped, and with nothing left there is no offer, so a malformed
+ *  answer never offers a delete. */
+const iconOfferOf = (x: unknown): { retire?: IconOfferView } => {
+  const r = x as { offer?: unknown; kept?: unknown } | null | undefined;
+  const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((i) => !!i && typeof i === 'object') : []);
+  const offer = list(r?.offer).flatMap((i) => (isId(i.id) && isId(i.name) ? [{ id: i.id, name: i.name }] : []));
+  const kept = list(r?.kept).flatMap((i) => (isId(i.name) && str(i.why) ? [{ name: i.name, why: i.why }] : []));
+  return offer.length + kept.length ? { retire: { offer, kept } } : {};
 };
 /** #2909: one checked set, or none when a count or a flag is malformed. */
 const checkedSet = (x: unknown): CheckedSetView[] => {
@@ -780,7 +794,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null }),
   // #2909. Ids that are not strings are dropped; a malformed `setUp` reads as not set up, the claim that asks for more.
   'file-sets': (m) => ({ kind: 'file-sets', present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [], setUp: m.setUp === true,
-    error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued), ...(Array.isArray(m.docBlockLacks) ? { docBlockLacks: idsOf(m.docBlockLacks) } : {}), ...(Array.isArray(m.setupIncomplete) ? { setupIncomplete: idsOf(m.setupIncomplete) } : {}), ...(m.partial === true ? { partial: true } : {}), ...(m.atOpen === true ? { atOpen: true } : {}),
+    error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued), ...(Array.isArray(m.docBlockLacks) ? { docBlockLacks: idsOf(m.docBlockLacks) } : {}), ...(Array.isArray(m.setupIncomplete) ? { setupIncomplete: idsOf(m.setupIncomplete) } : {}), ...(typeof m.retired === 'number' && m.retired > 0 ? { retired: Math.floor(m.retired) } : {}), ...(m.partial === true ? { partial: true } : {}), ...(m.atOpen === true ? { atOpen: true } : {}),
     ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}) }),
   // #3081 Q810 A. An answer with no number to match is dropped; a malformed `theme` reads as nothing to apply.
   'file-due': (m) => (typeof m.seq === 'number' ? { kind: 'file-due', seq: m.seq, present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [],
@@ -809,7 +823,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'update-check': (m) => ({ kind: 'update-check', previewHash: str(m.previewHash) ? m.previewHash : '', missing: Array.isArray(m.missing) ? (m.missing as unknown[]).filter(str) : [],
     sets: Array.isArray(m.sets) ? (m.sets as unknown[]).flatMap(checkedSet) : [], error: str(m.error) && m.error ? m.error : null,
     // #5011: only when the check refused a set, so a check that refused none reads as it did before.
-    ...((refused) => (refused.length ? { refused } : {}))(Array.isArray(m.refused) ? (m.refused as unknown[]).flatMap((x) => { const r = x as { def?: unknown; reason?: unknown } | null; return r && isId(r.def) && str(r.reason) && r.reason ? [{ def: r.def, reason: r.reason }] : []; }) : []) }),
+    ...((refused) => (refused.length ? { refused } : {}))(Array.isArray(m.refused) ? (m.refused as unknown[]).flatMap((x) => { const r = x as { def?: unknown; reason?: unknown } | null; return r && isId(r.def) && str(r.reason) && r.reason ? [{ def: r.def, reason: r.reason }] : []; }) : []), ...iconOfferOf(m.retire) }),
   // #3302: a reading with a count of the wrong type is dropped; a set that does not read as one is left out of it.
   'update-check-progress': (m) => {
     const done = count(m.done), total = count(m.total);
@@ -928,8 +942,8 @@ const figmaCommit = (): HostCommit => ({
   requestUpdateCheck(defs, input) {
     post({ type: 'update-check-request', defs: [...defs], input: input as ApplyTheme['input'] });
   },
-  postUpdateSets(defs, previewHash, handEdits, input, sets) {
-    post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}) });
+  postUpdateSets(defs, previewHash, handEdits, input, sets, retire) {
+    post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}), ...(retire?.length ? { retire: [...retire] } : {}) });
   },
   postUpdateStop() {
     post({ type: 'update-stop' });

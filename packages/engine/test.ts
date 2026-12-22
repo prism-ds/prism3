@@ -3286,6 +3286,9 @@ it03: {
   if (scopeOf('color/field/border/rest') !== JSON.stringify(['STROKE_COLOR'])) fieldScopeBad.push('field/border/rest');
   if (scopeOf('color/field/border/hover') !== JSON.stringify(['STROKE_COLOR'])) fieldScopeBad.push('field/border/hover');
   if (scopeOf('color/field/placeholder') !== JSON.stringify(['TEXT_FILL'])) fieldScopeBad.push('field/placeholder');
+  // The caret is a filled bar (#5564): the fill pickers, page and inverse, never the text one.
+  for (const v of ['color/field/caret', 'color/inverse/field/caret'])
+    if (scopeOf(v) !== JSON.stringify(['FRAME_FILL', 'SHAPE_FILL'])) fieldScopeBad.push(v.slice('color/'.length));
   ok(fieldScopeBad.length === 0, 'field: Figma slots carry slot-aware scopes' + (fieldScopeBad.length ? ` — ${fieldScopeBad.join(',')}` : ''));
 
   // (e4) TOP-LEVEL ROLE-FAMILY scopes (#1484). The blocks above pin the SLOT-scoped families
@@ -9300,15 +9303,15 @@ arm: {
 // is a `close` glyph in a square slot the tag's height), a trailing and switchable check mark on a selected
 // select tag, a minimum width equal to the height, a selected tint + 2px primary outline at a constant label
 // weight, the group spacing bound to `space.100` and measured at >= 8px, and every color ref in the interactive
-// family (plus disabled and the focus ring).
+// family (plus disabled).
 {
   const tagDef = componentDefs.find((d) => d.id === 'tag')!;
   ok(!!tagDef, 'tag: the def is registered');
   const colorRefs = Object.entries(tagDef.tokens).filter(([, r]) => r.startsWith('color.'));
   const TAG_COLOR_FAMILIES = ['interactive', 'disabled'];
-  const offFamily = colorRefs.filter(([k, r]) => !TAG_COLOR_FAMILIES.includes(r.split('.')[1]) && !(k === 'focus-ring' && r === 'color.border.focus'));
+  const offFamily = colorRefs.filter(([, r]) => !TAG_COLOR_FAMILIES.includes(r.split('.')[1]));
   ok(offFamily.length === 0 && colorRefs.filter(([, r]) => r.startsWith('color.interactive.')).length >= 5,
-    `tag binds the interactive family: every color ref is interactive.* or disabled.* (plus the focus ring)${offFamily.length ? ` — ${offFamily.map(([k, r]) => `${k} → ${r}`).join('; ')}` : ''}`);
+    `tag binds the interactive family: every color ref is interactive.* or disabled.*${offFamily.length ? ` — ${offFamily.map(([k, r]) => `${k} → ${r}`).join('; ')}` : ''}`);
   const projected = tagDef.figmaProperties?.stateAxis?.values ?? [];
   ok(['rest', 'hover', 'pressed', 'focus-visible', 'disabled'].every((st) => projected.includes(st)),
     `tag is interactive: the projected state axis carries rest, hover, pressed, focus-visible and disabled (${JSON.stringify(projected)})`);
@@ -13699,7 +13702,7 @@ arm: {
     veil: ['dark.clear', 'dark.medium', 'dark.strong', 'dark.subtle', 'light.clear', 'light.medium', 'light.strong', 'light.subtle'],
     foreground: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'primary', 'raised', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
     disabled: ['border', 'fill', 'icon', 'on-fill', 'text'],
-    field: ['border.hover', 'border.rest', 'fill', 'placeholder'],
+    field: ['border.hover', 'border.rest', 'caret', 'fill', 'placeholder'],
     track: ['fill'],
     text: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
     icon: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
@@ -20020,6 +20023,9 @@ arm: {
       for (const n of nested) {
         nestsRead++;
         ok(cw.has(n), `component-refs: ${def.id} nests '${n}' in its anatomy but its composition.composesWith leaves it out — a nested component is one it composes with (#1238)`);
+        // #4526, THE REVERSE: the nested component names this host as a partner, so a reader of either page finds the
+        // other. BY-NAME MUTATION: drop 'tag' from focus-ring's `commonPartners` → fails here, naming both.
+        ok(!!componentDefs.find((d) => d.id === n)?.ai.commonPartners?.includes(def.id), `#4526 component-refs: ${def.id} nests '${n}', and ${n}'s ai.commonPartners leaves ${def.id} out — every host is a partner`);
       }
       for (const c of cw) {
         listedRead++;
@@ -21829,7 +21835,7 @@ arm: {
               const endAt = names.indexOf('caretEnd');
               const end = findIn(root, 'caretEnd');
               if (endAt < 0 || names[endAt - 1] !== 'value') bad.push(`${at}: no caret immediately after the value (${names.join(' ')})`);
-              else if (end?.paints?.fills !== 'color/text/primary') bad.push(`${at}: end caret ink ${String(end?.paints?.fills)}`);
+              else if (end?.paints?.fills !== 'color/field/caret') bad.push(`${at}: end caret ink ${String(end?.paints?.fills)}`);
             } else if (names.includes('caretEnd')) bad.push(`${at}: an end caret is drawn`);
           }
           const set = figmaAnatomySet(def, { swapTarget: 'placeholder' });
@@ -40215,6 +40221,13 @@ arm: {
   const wrongUnused = Object.keys(USED).filter((g) => usage.notDrawnByAnyComponent.includes(g));
   ok(!wrongUnused.length && usage.notDrawnByAnyComponent.includes('edit'),
     `#5179: icon usage lists edit as named by no component, and none of the icons above (wrongly listed: ${wrongUnused.join(', ') || 'none'})`);
+  // #5694 — a component-owned glyph drawn from a templated name (`progress-arc-{type}-{size}`) is listed under its real
+  // name. EXPECTED SIDE: the seven glyphs `progress` draws, typed. Mutation: the inverse matched on the name as written
+  // → the six templated ones, by name.
+  const PROGRESS = ['progress-arc-determinate-medium', 'progress-arc-determinate-small', 'progress-arc-indeterminate-medium', 'progress-arc-indeterminate-small',
+    'progress-ring-medium', 'progress-ring-small', 'progress-stop'];
+  const missed = PROGRESS.filter((g) => JSON.stringify(usage.glyphs[g]) !== '["progress"]');
+  ok(!missed.length, `#5694: icon usage says progress draws each of its seven own glyphs (missing: ${missed.join(', ') || 'none'})`);
 }
 
 // #4229 — `keysNotDrawn` probes every shared key of a def in ONE projection, not one projection per key. That is the
@@ -41242,7 +41255,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
       ok(stale.length === 0, `#3336 ${m.mode}: no role aliases brand-neutral${stale.length ? ` — ${stale.slice(0, 5).join(', ')}${stale.length > 5 ? ` and ${stale.length - 5} more` : ''}` : ''}`);
       // (c)
       const { checked, broken } = contracts(roles);
-      ok(checked.length === 215 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 215: #2750 rates the two disabled borders, #5185 slice B leaves the twenty subtle inks off, and #5196 adds the control track)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
+      ok(checked.length === 217 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 217: #2750 rates the two disabled borders, #5185 slice B leaves the twenty subtle inks off, #5196 adds the control track, and #5564 adds the caret and its inverse twin)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
       // (d)
       const b = roles['interactive.primary.border.rest'];
       ok(!!b && b.hex === '#8f8d8d' && /\.palette\.neutral\.400$/.test(b.path) && Math.abs(b.ratio - 3.30) < 0.005 && b.min === 3 && b.against === 'background.primary',
@@ -47083,12 +47096,12 @@ arm: {
     const texts: string[] = [];
     const walkText = (n: AnatomyPlan['root']): void => { if (n.type === 'TEXT') texts.push(n.name); n.children.forEach(walkText); };
     walkText(m.root);
-    const got = { h: m.root.bound?.height, minW: m.root.bound?.minWidth, r: m.root.bound?.topLeftRadius, px: m.root.bound?.paddingLeft, fill: m.root.paints?.fills, stroke: m.root.paints?.strokes,
+    const got = { h: m.root.bound?.minHeight, fixedH: m.root.bound?.height, minW: m.root.bound?.minWidth, r: m.root.bound?.topLeftRadius, px: m.root.bound?.paddingLeft, fill: m.root.paints?.fills, stroke: m.root.paints?.strokes,
       sw: m.root.bound?.strokeWeight ?? m.root.bound?.strokeTopWeight, bar: bar && [bar.paints?.fills, bar.bound?.height], balance: balance?.bound?.height, ink: page ? text?.paints?.fills : gap?.descendantFills,
       type: text?.textStyle, reserve: reserve?.textStyle, ring: !!ring, chars: text?.characters, ref: text?.propertyRef?.prop,
       icon: gap && [gap.type, gap.nestTarget, gap.bound?.width, gap.bound?.height], texts: texts.join(','),
       under: ((u) => u && [u.textStyle, u.propertyRef?.prop])(findIn(m.root, 'underlineLabel')) };
-    const exp = { h: `size/${RUNG[size]}/height`, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', fill: want?.fill, stroke: want?.stroke,
+    const exp = { h: `size/${RUNG[size]}/height`, fixedH: undefined, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', fill: want?.fill, stroke: want?.stroke,
       sw: 'border-width/hairline', bar: want?.bar && [want.bar, 'border-width/thick'], balance: want?.bar && 'border-width/thick', ink: want?.ink,
       type: page ? `label/${RUNG[size]}/${c.selection === 'selected' ? 'emphasis' : 'default'}` : undefined, reserve: page ? `label/${RUNG[size]}/emphasis` : undefined, ring: c.state === 'focus-visible',
       chars: page ? '1' : undefined, ref: page ? 'label' : undefined,
@@ -47098,7 +47111,7 @@ arm: {
     if (JSON.stringify(got) !== JSON.stringify(exp)) cellOff.push(`${planComponentName(m)}: ${JSON.stringify(got)} (want ${JSON.stringify(exp)})`);
   }
   ok(pageCells.length === 27 && cellOff.length === 0,
-    `#2665 call 8 / Q381 / Q427 A / Q428 A pagination item cell: size/{md,sm,lg}/height tall and as wide, radius/md, space/100 inset; the current page unfilled with a hairline border/secondary border (border style, Q427 A) or a 2px interactive/neutral/indicator underline balanced above (underline style, Q-CC12 A), its number neutral in the emphasis weight; a page neutral text with the overlay wash at hover and pressed; the ellipsis the more-horizontal icon at icon/size/{sm,xs,md} (Q428 A) in icon/primary (owner QA) with no text node (Q404 A); the bold reserve in emphasis; the ring at focus-visible only (${cellOff.length} off — ${cellOff.slice(0, 2).join('; ') || 'none'})`);
+    `#2665 call 8 / Q381 / Q427 A / Q428 A pagination item cell: at least size/{md,sm,lg}/height tall and as wide, radius/md, space/100 inset; the current page unfilled with a hairline border/secondary border (border style, Q427 A) or a 2px interactive/neutral/indicator underline balanced above (underline style, Q-CC12 A), its number neutral in the emphasis weight; a page neutral text with the overlay wash at hover and pressed; the ellipsis the more-horizontal icon at icon/size/{sm,xs,md} (Q428 A) in icon/primary (owner QA) with no text node (Q404 A); the bold reserve in emphasis; the ring at focus-visible only (${cellOff.length} off — ${cellOff.slice(0, 2).join('; ') || 'none'})`);
 
   // (2b) PREVIOUS AND NEXT (Q414 A), per member: the page cell's box (rung height and floor, radius.md, the space.100
   // inset), a chevron (left on previous, right on next) at the chevrons' glyph rung in the neutral icon ink, and on a
@@ -47121,11 +47134,11 @@ arm: {
     const [icon, ink, stateWash] = STEP_INK[c.state];
     // Q426 A: a labeled cell (simple's) draws no fill at any state; only its inks move.
     const wash = labeled ? undefined : stateWash;
-    const got = { h: m.root.bound?.height, minW: m.root.bound?.minWidth, r: m.root.bound?.topLeftRadius, px: m.root.bound?.paddingLeft, gap: m.root.bound?.itemSpacing,
+    const got = { h: m.root.bound?.minHeight, fixedH: m.root.bound?.height, minW: m.root.bound?.minWidth, r: m.root.bound?.topLeftRadius, px: m.root.bound?.paddingLeft, gap: m.root.bound?.itemSpacing,
       fill: m.root.paints?.fills, stroke: m.root.paints?.strokes, kids: m.root.children.map((k) => k.name).filter((n) => n !== 'focusRing'), ring: !!findIn(m.root, 'focusRing'),
       chev: chev && [chev.type, chev.nestTarget, chev.bound?.width, chev.bound?.height, chev.descendantFills],
       word: word && [word.characters, word.propertyRef?.prop, word.textStyle, word.paints?.fills] };
-    const exp = { h: `size/${RUNG[size]}/height`, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', gap: 'space/050',
+    const exp = { h: `size/${RUNG[size]}/height`, fixedH: undefined, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', gap: 'space/050',
       fill: wash, stroke: undefined, kids: prev ? (labeled ? ['previousGlyph', 'previousText'] : ['previousGlyph']) : (labeled ? ['nextText', 'nextGlyph'] : ['nextGlyph']), ring: c.state === 'focus-visible',
       chev: ['NESTED_INSTANCE', `icon/chevron-${prev ? 'left' : 'right'}`, `icon/size/${GLYPH[size]}`, `icon/size/${GLYPH[size]}`, icon],
       word: labeled ? [prev ? 'Previous' : 'Next', prev ? '↳ previous label' : '↳ next label', `label/${RUNG[size]}/default`, ink] : undefined };
@@ -47133,6 +47146,67 @@ arm: {
   }
   ok(stepCells.length === 60 && stepOff.length === 0,
     `#2665 Q414 A / Q426 A / Q428 A pagination item previous and next: the page cell's box, a chevron-left or chevron-right at icon/size/{sm,xs,md} in interactive/neutral/icon, the word "Previous" before or "Next" after it on a labeled cell (its own TEXT property, label default, neutral text, 4px gap), the neutral wash at hover and pressed on an unlabeled cell only (a labeled one no fill, its inks moving), disabled inks with no wash at disabled, the ring at focus-visible only (${stepCells.length} cells, ${stepOff.length} off — ${stepOff.slice(0, 2).join('; ') || 'none'})`);
+
+  // (2c) #1758 — ONE LINE KEEPS THE OLD HEIGHT, AND MORE TEXT GROWS THE CELL. The cell hugs above a bound `minHeight`, as
+  // Button does, so its height is the larger of the floor and what it holds. ACTUAL lays each member's plan out: every
+  // bound space, border and icon at its px, and a text at its brand's emitted line box times `lines`, in every committed
+  // brand (each `out/<brand>.tokens.json`) at every density. EXPECTED is typed here. `lines` is how many line boxes a text
+  // stands in: 2 is two lines, or one line at 200% text; 4 is two lines at 200%. Two lines still fit under the floor at
+  // comfortable and spacious, so the cell first grows at compact; at 4 it grows everywhere. The current page's underline
+  // and the empty frame that balances it add 2px each. MUTATIONS: `pad-y` to space.100 fails both arms; `height`
+  // fixed again fails the growth arm.
+  {
+    type Need = Record<string, Record<string, [plain: number, underlined: number]>>;
+    const FLOOR: Record<string, Record<string, number>> = {
+      compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 },
+    };
+    const TWO: Need = {
+      compact: { small: [30, 34], medium: [36, 38], large: [44, 48] },
+      comfortable: { small: [36, 36], medium: [44, 44], large: [56, 56] },
+      spacious: { small: [44, 44], medium: [56, 56], large: [68, 68] },
+    };
+    const FOUR: Record<string, [number, number]> = { small: [58, 62], medium: [66, 70], large: [86, 90] };
+    const FIXED_PX = new Map<string, number>([...spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px] as const),
+      ['border-width/hairline', 1], ['border-width/thick', 2], ['icon/size/xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
+    const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
+    type PN = AnatomyPlan['root'];
+    const heightOf = (n: PN, px: (v: string) => number, line: (style: string | undefined) => number): number => {
+      if (n.type === 'TEXT') return line(n.textStyle);
+      const b = n.bound as Record<string, string | undefined>;
+      if (b.height !== undefined) return px(b.height);
+      const kids = n.children.filter((c) => c.name !== 'focusRing').map((c) => heightOf(c, px, line));
+      const gaps = b.itemSpacing ? px(b.itemSpacing) * Math.max(0, kids.length - 1) : 0;
+      const content = n.layoutMode === 'VERTICAL' ? kids.reduce((x, y) => x + y, 0) + gaps : Math.max(0, ...kids);
+      const pad = (['paddingTop', 'paddingBottom'] as const).reduce((x, k) => x + (b[k] ? px(b[k]!) : 0), 0);
+      const edge = n.strokeInLayout ? 2 * px((b.strokeWeight ?? b.strokeTopWeight)!) : 0;
+      return Math.max(b.minHeight ? px(b.minHeight) : 0, pad + content + edge);
+    };
+    const oneOff: string[] = [], growOff: string[] = [];
+    let one = 0, grown = 0;
+    for (const brand of brands) {
+      const tree = JSON.parse(readFileSync(resolve(HERE, `out/${brand}.tokens.json`), 'utf8'));
+      const label = tree[Object.keys(tree).find((k) => !k.startsWith('$'))!].type.label;
+      for (const density of ['compact', 'comfortable', 'spacious'] as const) {
+        const ladder = sizeRefPx(componentSizes(density));
+        const px = (v: string): number => FIXED_PX.get(v) ?? ladder(v.replace(/\//g, '.')) ?? NaN;
+        for (const m of figmaAnatomySet(applySpacingDensity(itemDef, density), { swapTarget: 'placeholder' })) {
+          const c = m.coord as Record<string, string>, size = m.size!, at = `${brand} ${density} ${planComponentName(m)}`;
+          const tall = (lines: number) => heightOf(m.root, px, (style) => lines * parseFloat(String(label[style?.split('/')[1] ?? '']?.['line-box']?.$value)));
+          one++;
+          if (tall(1) !== FLOOR[density][size]) oneOff.push(`${at}: ${tall(1)}px, not ${FLOOR[density][size]}px`);
+          if (c.type !== 'page' && c.labeled !== 'true') continue;   // an icon alone: no text to grow
+          grown++;
+          const i = c.selection === 'selected' && c.style === 'underline' ? 1 : 0;
+          if (tall(2) !== TWO[density][size][i] || tall(4) !== FOUR[size][i])
+            growOff.push(`${at}: ${tall(2)}px and ${tall(4)}px, not ${TWO[density][size][i]}px and ${FOUR[size][i]}px`);
+        }
+      }
+    }
+    ok(brands.length >= 5 && one === brands.length * 3 * 87 && oneOff.length === 0,
+      `#1758 one-line pagination item height: every member stands at its size's height, in every committed brand at every density (${brands.length} brands, ${one} checked)${oneOff.length ? ` — WRONG (${oneOff.length}): ${oneOff.slice(0, 3).join('; ')}` : ''}`);
+    ok(grown === brands.length * 3 * 54 && growOff.length === 0,
+      `#1758 pagination item growth: two lines, or one at 200%, grow a cell once they pass its minimum height (at compact), and two lines at 200% grow every cell with text (${grown} checked)${growOff.length ? ` — WRONG (${growOff.length}): ${growOff.slice(0, 3).join('; ')}` : ''}`);
+  }
 
   // Q404 A (superseding Q396): the gap marker is an icon, so the item has no `mark` prop, and the ellipsis no TEXT
   // property: the item's TEXT properties are the page number and, Q414 A, previous's and next's words, one caption each;
@@ -50072,16 +50146,11 @@ arm: {
 
   // (5) NO SHAPE BINDS A TEXT ROLE (owner, 2026-11-03), even where the values match. SUBJECT = every projected member
   // of every def; a node whose part is a `box` may not fill or stroke with a `text` role on either band. The oracle is
-  // the rule, typed here. `TEXT_CARET` is the one exception, exempt by owner decision (#3397 A, 2026-11-18): the text
-  // cursor keeps the field's value ink, matching CSS `caret-color: currentColor`, so it is not rebound to a shape role.
-  // It is a floor: an entry that stops breaching fails as stale. The skill states the same exemption, so an agent
-  // authoring a def reads it where it reads the rule (the arm below this one).
+  // the rule, typed here, with no exception: the text caret was exempt by #3397 A until #5564 gave it a fill role of its
+  // own, `field.caret`, at the same value.
   // MUTATION: bind the tab's selected bar to `color.interactive.primary.text.rest` and this arm fails by name.
   const TEXT_ROLE = /^color\/(?:inverse\/)?(?:interactive\/[^/]+\/)?text\//;
-  const TEXT_CARET = new Set(['text-field caret', 'text-field caretEnd', 'textarea caret', 'password-field caret', 'password-field caretEnd',
-    'search-field caret', 'search-field caretEnd', 'card-number-field caret', 'card-number-field caretEnd', 'code-input-cell caret']);
   const shapeOnText = new Set<string>();
-  const caretSeen = new Set<string>();
   let shapeNodes = 0;
   const walkShapes = (n: any, f: (x: any) => void): void => { f(n); (n.children ?? []).forEach((k: any) => walkShapes(k, f)); };
   for (const d of componentDefs) {
@@ -50089,25 +50158,70 @@ arm: {
     for (const p of figmaAnatomySet(d, { swapTarget: 'placeholder' })) walkShapes(p.root, (n) => {
       if (kinds[n.name] !== 'box') return;
       shapeNodes++;
-      for (const v of [n.paints?.fills, n.paints?.strokes]) if (typeof v === 'string' && TEXT_ROLE.test(v)) {
-        const at = `${d.id} ${n.name}`;
-        if (TEXT_CARET.has(at)) caretSeen.add(at); else shapeOnText.add(`${at}: ${v}`);
-      }
+      for (const v of [n.paints?.fills, n.paints?.strokes]) if (typeof v === 'string' && TEXT_ROLE.test(v)) shapeOnText.add(`${d.id} ${n.name}: ${v}`);
     });
   }
-  const stale = [...TEXT_CARET].filter((x) => !caretSeen.has(x));
-  ok(shapeNodes > 1000 && shapeOnText.size === 0 && stale.length === 0,
-    `#3346 no shape binds a text role: no box part fills or strokes with a text role on either band, the caret exempt by #3397 A (${shapeNodes} box nodes; ${shapeOnText.size} off — ${[...shapeOnText].slice(0, 3).join('; ') || 'none'}; ${stale.length} stale caret exemption(s) ${stale.join(', ')})`);
+  ok(shapeNodes > 1000 && shapeOnText.size === 0,
+    `#3346 no shape binds a text role: no box part fills or strokes with a text role on either band, the caret included (${shapeNodes} box nodes; ${shapeOnText.size} off — ${[...shapeOnText].slice(0, 3).join('; ') || 'none'})`);
 
-  // (6) THE CARET EXEMPTION IS RECORDED WHERE THE RULE IS READ (#3397 A). `TEXT_CARET` above is the code's half; an
-  // agent authoring a def reads the rule in `prism3-build-component`, so the skill names the caret as the exemption,
-  // cites the decision and states the ink it keeps. The oracle is the skill's text, independent of the set.
+  // (6) THE CARET'S ROLE IS RECORDED WHERE THE RULE IS READ (#5564). An agent authoring a def reads the rule in
+  // `prism3-build-component`, so the skill names the role a caret binds. The oracle is the skill's text.
   // MUTATION: delete the skill's caret sentence and this arm fails by name.
   // The rule sits in the skill's `styling.md` pack (#4442); read that pack by name, so moving it fails here too.
   const skillText = readFileSync(resolve(HERE, '../../skills/prism3-build-component/styling.md'), 'utf8').replace(/\s+/g, ' ');
   const caretRule = skillText.match(/The text cursor \(caret\).{0,240}?currentColor/)?.[0] ?? '';
-  ok(/#3397/.test(caretRule) && /color\.text\.primary/.test(caretRule) && /caret-color: currentColor/.test(caretRule),
-    `#3397 the skill records the caret's exemption from "no shape binds a text role": it keeps color.text.primary, matching caret-color: currentColor (${caretRule ? 'found: ' + caretRule.slice(0, 80) : 'no caret sentence in prism3-build-component'})`);
+  ok(/#5564/.test(caretRule) && /color\.field\.caret/.test(caretRule) && /color\.text\.primary/.test(caretRule),
+    `#5564 the skill names the caret's role: color.field.caret, which holds color.text.primary's value (${caretRule ? 'found: ' + caretRule.slice(0, 80) : 'no caret sentence in prism3-build-component'})`);
+
+  // (7) THE CARET BINDS ITS OWN ROLE, AND NOTHING MOVED (#5564, owner D3 and the name, 2026-12-21).
+  // (a) BINDINGS: every projected node painted by a caret slot, listed by hand, fills with `color/field/caret`, and no
+  //     other node does. MUTATION: put `caret` back on `color.text.primary` in one def and this arm names it.
+  const CARETS = ['card-number-field caret', 'card-number-field caretEnd', 'code-input-cell caret', 'password-field caret', 'password-field caretEnd',
+    'search-field caret', 'search-field caretEnd', 'text-field caret', 'text-field caretEnd', 'textarea caret'];
+  const onCaret = new Set<string>();
+  for (const d of componentDefs) for (const p of figmaAnatomySet(d, { swapTarget: 'placeholder' })) walkShapes(p.root, (n) => {
+    if (n.paints?.fills === 'color/field/caret') onCaret.add(`${d.id} ${n.name}`);
+    else if (/^caret(End)?$/.test(n.name)) onCaret.add(`${d.id} ${n.name} fills ${n.paints?.fills ?? 'nothing'}`);
+  });
+  ok(JSON.stringify([...onCaret].sort()) === JSON.stringify(CARETS),
+    `#5564 the caret's 10 nodes, and only they, fill with color.field.caret (${onCaret.size} of ${CARETS.length}; ${[...onCaret].filter((x) => !CARETS.includes(x)).join('; ') || 'none'} off)`);
+
+  // (b) VALUE AND CONTRACT, over the contract corpus and the example brands, every mode, page and inverse. The value
+  //     oracle is `text.primary`'s own resolved color; the floors are typed here (7:1, 15:1 in high contrast) and the
+  //     ratio is measured from the two hexes, never read off the role. MUTATION: pick the caret from `text.secondary`
+  //     in `modes.ts` and this arm fails by name.
+  const caretBrands: Array<[string, Theme]> = [['ref-legacy', refLegacyTheme()],
+    ...corpus().filter(({ id }) => id.split(' ')[0] !== 'ref-legacy').map(({ id, theme }) => [id, theme] as [string, Theme]),
+    ...EXAMPLE_IDS.map((id) => [`example ${id}`, brandTheme(exampleBrands()[id] as BrandInput)] as [string, Theme])];
+  const caretOff: string[] = [], caretLow: string[] = []; let caretCells = 0, caretMin = Infinity;
+  for (const [id, t] of caretBrands) for (const m of resolveAllModes(t)) for (const p of ['', 'inverse.']) {
+    caretCells++;
+    const R = m.roles as Record<string, { path: string; hex: string; against: string } | undefined>;
+    const c = R[`${p}field.caret`], ink = R[`${p}text.primary`], at = `${id} ${m.mode} ${p}field.caret`;
+    if (!c || !ink || c.path !== ink.path || c.hex !== ink.hex) { caretOff.push(`${at} ${c?.path ?? '(none)'} ≠ ${ink?.path ?? '(none)'}`); continue; }
+    // Its ground is the one the field's own border is gated on.
+    const ground = R[c.against];
+    if (!ground || c.against !== R[`${p}field.border.rest`]?.against) { caretLow.push(`${at} rated on ${c.against}`); continue; }
+    const r = contrast(hexToRgb(c.hex), hexToRgb(ground.hex));
+    caretMin = Math.min(caretMin, r);
+    if (r < (m.mode.startsWith('hc') ? 15 : 7)) caretLow.push(`${at} ${r.toFixed(2)}`);
+  }
+  ok(caretCells >= 80 && caretOff.length === 0,
+    `#5564 no visual change: field.caret resolves to text.primary's own step in every brand and mode, page and inverse (${caretBrands.length} brands, ${caretCells} cells${caretOff.length ? `; OFF ${caretOff.length}: ${caretOff.slice(0, 4).join('; ')}` : ''})`);
+  ok(caretLow.length === 0 && caretMin < Infinity,
+    `#5564 field.caret clears 7:1, 15:1 in high contrast, on the ground the field's border is gated on (lowest ${caretMin.toFixed(2)}${caretLow.length ? `; BELOW ${caretLow.length}: ${caretLow.slice(0, 4).join('; ')}` : ''})`);
+
+  // (c) AN OVERRIDE FOLLOWS: `text.primary` pinned alone moves the caret with it, and a caret pinned on its own wins.
+  //     Steps are literals. MUTATION: drop `withCaretTwin` from `modes.ts` and this arm fails by name.
+  const pinned = (ov: object): Array<string | undefined> => {
+    const R = resolveAllModes(brandTheme({ ...exampleBrands()['prism3'], overrides: { light: ov } } as BrandInput)).find((m) => m.mode === 'light')!.roles;
+    return ['field.caret', 'inverse.field.caret'].map((k) => R[k]?.path.split('.').slice(-2).join('.'));
+  };
+  const N = (step: string) => ({ palette: 'neutral', step });
+  const carried = pinned({ 'text.primary': N('800'), 'inverse.text.primary': N('100') });
+  const own = pinned({ 'text.primary': N('800'), 'field.caret': N('900') });
+  ok(JSON.stringify(carried) === JSON.stringify(['neutral.800', 'neutral.100']) && own[0] === 'neutral.900',
+    `#5564 an override on text.primary carries to field.caret, page and inverse, and the caret's own override wins (${carried.join(', ')}; own ${own[0]})`);
 }
 
 // #3555 C10 — A DERIVED SPEC RULE STATES ITS OWN ARITHMETIC. Tag's Specs rows read "64px (derived: height × 1.5)" while

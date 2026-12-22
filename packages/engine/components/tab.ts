@@ -75,7 +75,6 @@ export const tab: ComponentDef = {
     'indicator-height': 'border-width.thick',
     // The bar's other three sides (#5564): the line is its bottom stroke only, at `indicator-height`.
     'indicator-none': 'border-width.none',
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 
@@ -269,6 +268,13 @@ export const tab: ComponentDef = {
         disposition: 'unsupported',
         description:
           'text expansion — in a horizontal list the label stays on one line and the list scrolls first, at 320 CSS px and at 200% text alike. A label wraps only when its one tab is still wider than the list, and it never truncates.',
+      },
+      {
+        class: 'responsive-layout',
+        disposition: 'lowered',
+        // DRAFT (#1758): the floor line #5692 wrote for the other fixed-height controls.
+        description:
+          'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the tab taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed.',
       },
       {
         class: 'hit-target',

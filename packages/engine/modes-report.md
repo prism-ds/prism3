@@ -284,6 +284,8 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.icon.link.visited | red.150 | 11.49 | 4.5 | ✅ |
 | inverse.icon.link.focused | red.450 | 4.66 | 4.5 | ✅ |
 | inverse.icon.link.pressed | red.250 | 8.70 | 4.5 | ✅ |
+| field.caret | neutral.950 | 15.99 | 7 | ✅ |
+| inverse.field.caret | neutral.025 | 16.74 | 7 | ✅ |
 | border.primary | neutral.100 | — | — | · |
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.500 | 4.59 | 3 | ✅ |
@@ -593,6 +595,8 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.icon.link.visited | red.850 | 13.42 | 4.5 | ✅ |
 | inverse.icon.link.focused | red.550 | 4.62 | 4.5 | ✅ |
 | inverse.icon.link.pressed | red.750 | 9.93 | 4.5 | ✅ |
+| field.caret | neutral.025 | 16.74 | 7 | ✅ |
+| inverse.field.caret | neutral.950 | 15.99 | 7 | ✅ |
 | border.primary | neutral.750 | — | — | · |
 | border.secondary | neutral.650 | — | — | · |
 | border.tertiary | neutral.500 | 4.23 | 3 | ✅ |
@@ -902,6 +906,8 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.icon.link.visited | red.050 | 17.28 | 7 | ✅ |
 | inverse.icon.link.focused | red.350 | 7.52 | 7 | ✅ |
 | inverse.icon.link.pressed | red.150 | 13.43 | 7 | ✅ |
+| field.caret | black | 21.00 | 15 | ✅ |
+| inverse.field.caret | white | 21.00 | 15 | ✅ |
 | border.primary | neutral.500 | — | — | · |
 | border.secondary | neutral.700 | — | — | · |
 | border.tertiary | neutral.950 | 19.44 | 4.5 | ✅ |
@@ -1211,6 +1217,8 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.icon.link.visited | red.950 | 19.58 | 7 | ✅ |
 | inverse.icon.link.focused | red.650 | 8.28 | 7 | ✅ |
 | inverse.icon.link.pressed | red.850 | 16.31 | 7 | ✅ |
+| field.caret | white | 21.00 | 15 | ✅ |
+| inverse.field.caret | black | 21.00 | 15 | ✅ |
 | border.primary | neutral.500 | — | — | · |
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.025 | 19.56 | 4.5 | ✅ |
@@ -1567,6 +1575,8 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.link.visited | primary.100 | 12.75 | 4.5 | ✅ |
 | inverse.icon.link.focused | primary.400 | 4.79 | 4.5 | ✅ |
 | inverse.icon.link.pressed | primary.200 | 9.47 | 4.5 | ✅ |
+| field.caret | neutral.950 | 16.00 | 7 | ✅ |
+| inverse.field.caret | neutral.025 | 16.72 | 7 | ✅ |
 | border.primary | neutral.050 | — | — | · |
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.500 | 4.56 | 3 | ✅ |
@@ -1842,6 +1852,8 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.link.visited | primary.850 | 13.22 | 4.5 | ✅ |
 | inverse.icon.link.focused | primary.550 | 4.58 | 4.5 | ✅ |
 | inverse.icon.link.pressed | primary.750 | 9.81 | 4.5 | ✅ |
+| field.caret | neutral.025 | 16.72 | 7 | ✅ |
+| inverse.field.caret | neutral.950 | 16.00 | 7 | ✅ |
 | border.primary | neutral.750 | — | — | · |
 | border.secondary | neutral.650 | — | — | · |
 | border.tertiary | neutral.500 | 4.26 | 3 | ✅ |
@@ -2117,6 +2129,8 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.link.visited | primary.025 | 19.52 | 7 | ✅ |
 | inverse.icon.link.focused | primary.300 | 8.07 | 7 | ✅ |
 | inverse.icon.link.pressed | primary.100 | 14.94 | 7 | ✅ |
+| field.caret | black | 21.00 | 15 | ✅ |
+| inverse.field.caret | white | 21.00 | 15 | ✅ |
 | border.primary | neutral.500 | — | — | · |
 | border.secondary | neutral.700 | — | — | · |
 | border.tertiary | neutral.950 | 19.42 | 4.5 | ✅ |
@@ -2392,6 +2406,8 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.link.visited | primary.950 | 19.52 | 7 | ✅ |
 | inverse.icon.link.focused | primary.650 | 8.16 | 7 | ✅ |
 | inverse.icon.link.pressed | primary.850 | 16.06 | 7 | ✅ |
+| field.caret | white | 21.00 | 15 | ✅ |
+| inverse.field.caret | black | 21.00 | 15 | ✅ |
 | border.primary | neutral.500 | — | — | · |
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.025 | 19.60 | 4.5 | ✅ |
@@ -2667,6 +2683,8 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.link.visited | brand-b-primary.150 | 11.40 | 4.5 | ✅ |
 | inverse.icon.link.focused | brand-b-primary.450 | 4.60 | 4.5 | ✅ |
 | inverse.icon.link.pressed | brand-b-primary.250 | 8.64 | 4.5 | ✅ |
+| field.caret | neutral.950 | 16.00 | 7 | ✅ |
+| inverse.field.caret | neutral.025 | 16.72 | 7 | ✅ |
 | border.primary | neutral.050 | — | — | · |
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.500 | 4.56 | 3 | ✅ |
@@ -2942,6 +2960,8 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.link.visited | brand-b-primary.850 | 13.75 | 4.5 | ✅ |
 | inverse.icon.link.focused | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
 | inverse.icon.link.pressed | brand-b-primary.750 | 10.54 | 4.5 | ✅ |
+| field.caret | neutral.025 | 16.72 | 7 | ✅ |
+| inverse.field.caret | neutral.950 | 16.00 | 7 | ✅ |
 | border.primary | neutral.750 | — | — | · |
 | border.secondary | neutral.650 | — | — | · |
 | border.tertiary | neutral.500 | 4.26 | 3 | ✅ |
@@ -3314,6 +3334,8 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.link.visited | accent.200 | 9.81 | 3 | ✅ |
 | inverse.icon.link.focused | accent.500 | 3.92 | 3 | ✅ |
 | inverse.icon.link.pressed | accent.300 | 7.32 | 3 | ✅ |
+| field.caret | neutral.950 | 16.01 | 7 | ✅ |
+| inverse.field.caret | neutral.025 | 16.71 | 7 | ✅ |
 | border.primary | neutral.100 | — | — | · |
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.500 | 4.53 | 3 | ✅ |
@@ -3590,6 +3612,8 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.link.visited | accent.800 | 11.47 | 3 | ✅ |
 | inverse.icon.link.focused | accent.500 | 3.76 | 3 | ✅ |
 | inverse.icon.link.pressed | accent.700 | 8.26 | 3 | ✅ |
+| field.caret | neutral.025 | 16.71 | 7 | ✅ |
+| inverse.field.caret | neutral.950 | 16.01 | 7 | ✅ |
 | border.primary | neutral.750 | — | — | · |
 | border.secondary | neutral.650 | — | — | · |
 | border.tertiary | neutral.500 | 4.28 | 3 | ✅ |
@@ -3866,6 +3890,8 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.link.visited | accent.200 | 11.51 | 4.5 | ✅ |
 | inverse.icon.link.focused | accent.500 | 4.60 | 4.5 | ✅ |
 | inverse.icon.link.pressed | accent.300 | 8.59 | 4.5 | ✅ |
+| field.caret | black | 21.00 | 15 | ✅ |
+| inverse.field.caret | white | 21.00 | 15 | ✅ |
 | border.primary | neutral.500 | — | — | · |
 | border.secondary | neutral.700 | — | — | · |
 | border.tertiary | neutral.950 | 19.42 | 4.5 | ✅ |
@@ -4142,6 +4168,8 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.link.visited | accent.800 | 13.91 | 4.5 | ✅ |
 | inverse.icon.link.focused | accent.500 | 4.56 | 4.5 | ✅ |
 | inverse.icon.link.pressed | accent.700 | 10.03 | 4.5 | ✅ |
+| field.caret | white | 21.00 | 15 | ✅ |
+| inverse.field.caret | black | 21.00 | 15 | ✅ |
 | border.primary | neutral.500 | — | — | · |
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.025 | 19.60 | 4.5 | ✅ |
@@ -4496,6 +4524,8 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.icon.link.visited | primary.150 | 11.36 | 4.5 | ✅ |
 | inverse.icon.link.focused | primary.450 | 4.61 | 4.5 | ✅ |
 | inverse.icon.link.pressed | primary.250 | 8.61 | 4.5 | ✅ |
+| field.caret | neutral.950 | 14.05 | 7 | ✅ |
+| inverse.field.caret | neutral.025 | 16.70 | 7 | ✅ |
 | border.primary | neutral.200 | — | — | · |
 | border.secondary | neutral.300 | — | — | · |
 | border.tertiary | neutral.550 | 4.55 | 3 | ✅ |
@@ -4772,6 +4802,8 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.icon.link.visited | primary.900 | 14.72 | 4.5 | ✅ |
 | inverse.icon.link.focused | primary.600 | 5.58 | 4.5 | ✅ |
 | inverse.icon.link.pressed | primary.800 | 11.49 | 4.5 | ✅ |
+| field.caret | neutral.025 | 16.70 | 7 | ✅ |
+| inverse.field.caret | neutral.950 | 15.98 | 7 | ✅ |
 | border.primary | neutral.750 | — | — | · |
 | border.secondary | neutral.650 | — | — | · |
 | border.tertiary | neutral.500 | 4.22 | 3 | ✅ |
@@ -5048,6 +5080,8 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.icon.link.visited | primary.050 | 17.25 | 7 | ✅ |
 | inverse.icon.link.focused | primary.350 | 7.46 | 7 | ✅ |
 | inverse.icon.link.pressed | primary.150 | 13.33 | 7 | ✅ |
+| field.caret | black | 21.00 | 15 | ✅ |
+| inverse.field.caret | white | 21.00 | 15 | ✅ |
 | border.primary | neutral.500 | — | — | · |
 | border.secondary | neutral.700 | — | — | · |
 | border.tertiary | neutral.950 | 19.41 | 4.5 | ✅ |
@@ -5324,6 +5358,8 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.icon.link.visited | primary.950 | 19.29 | 7 | ✅ |
 | inverse.icon.link.focused | primary.650 | 8.27 | 7 | ✅ |
 | inverse.icon.link.pressed | primary.850 | 15.91 | 7 | ✅ |
+| field.caret | white | 21.00 | 15 | ✅ |
+| inverse.field.caret | black | 21.00 | 15 | ✅ |
 | border.primary | neutral.500 | — | — | · |
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.025 | 19.58 | 4.5 | ✅ |

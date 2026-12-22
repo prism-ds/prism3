@@ -93,7 +93,7 @@ Name the state, not the color: "Failed", not "Red". Use the same word for the sa
 ## Related components
 
 - **Instead, consider:** `tag`, `banner`
-- **Often used with:** `icon-button`, `button`, `tab-item`, `avatar`
+- **Often used with:** `icon-button`, `button`, `tab-item`, `avatar`, `nav-item`
 - **Replaces:**
   - a hand-drawn colored pill
   - a red circle with a number drawn over an icon
