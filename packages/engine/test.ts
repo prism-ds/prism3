@@ -28,6 +28,7 @@ import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './des
 import { componentSizesErrors, resolveComponentSizes, applySizePlan, narrowSizes, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED } from './component-sizes';
 import { readFailure, writeFailure } from './fs-errors';
 import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
+import { renameClashingModes } from './mode-clash';
 import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIcons } from './icon-map';
 import { componentDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
@@ -7983,6 +7984,29 @@ arm: {
       && saved[1] === "customModes: the file already has a custom mode named 'brand-b-hc-dark', the name brand-b's generated hc-dark mode takes. Rename that custom mode."
       && heldBy('harbor-light').includes("duplicate custom mode name 'harbor-light'"),
       `#4472 j7 a saved file whose custom mode holds a generated high-contrast name is told which brand takes it, and to rename it (${JSON.stringify(saved)})`);
+    // j9 (Q-HC2 A). A SAVED brand's clashing custom mode is moved aside at load; new input still meets the refusal above.
+    // The reference is the same brand with the mode named `promo` from the start: the rename must change nothing else.
+    const H = 'harbor-hc-light', H2 = 'harbor-hc-light-2';
+    const own = (n: string) => ({ customModes: [...phIn.customModes!, { name: n, base: 'light' as const }], surfaces: { ...phIn.surfaces, [n]: { base: 100 } },
+      overrides: { ...phIn.overrides, [n]: { 'text.link.default': { palette: 'primary', step: '700' } } }, modeAnchors: { ...phIn.modeAnchors, [n]: { primary: 700 } },
+      modeLevers: { ...phIn.modeLevers, [n]: { radius: 2 } }, modePalettes: { ...phIn.modePalettes, [n]: { primary: 'accent' } } });
+    const held = { ...phIn, ...own(H) } as BrandInput, bytes = JSON.stringify(held), freed = renameClashingModes(held);
+    ok(threw(() => brandTheme(held)).includes(`named '${H}'`) && JSON.stringify(freed.renamed) === JSON.stringify([{ from: H, to: H2, brand: 'harbor' }])
+      && JSON.stringify(freed.input) === JSON.stringify({ ...phIn, ...own(H2) }) && JSON.stringify(held) === bytes && JSON.stringify(renameClashingModes(held)) === JSON.stringify(freed),
+      `#4472 j9 a saved custom mode on a generated high-contrast name takes ${H2}, every setting with it, the same each time (${JSON.stringify(freed.renamed)})`);
+    const tokens = (i: BrandInput): string => JSON.stringify(buildTree(brandTheme(i)).tree);
+    ok(tokens(freed.input) === tokens({ ...phIn, ...own('promo') } as BrandInput).split('promo').join(H2), '#4472 j9 the renamed mode exports exactly as it would under any other name');
+    ok(renameClashingModes(freed.input).input === freed.input && renameClashingModes(phIn).input === phIn
+      && renameClashingModes({ ...held, modes: ['light', 'dark'] } as BrandInput).renamed.length === 0,
+      '#4472 j9 a brand with no clash comes back as given, and so does one whose high contrast is off');
+    // Taken: another mode, a mode only a setting names, and the file's own name. Both high-contrast names at once.
+    const both = renameClashingModes({ ...held, id: 'Harbor HC light 4', customModes: [...held.customModes!, { name: H2, base: 'dark' }, { name: 'harbor-hc-dark', base: 'dark' }], outlineHoverFill: { [`${H}-3`]: {} } } as BrandInput);
+    ok(JSON.stringify(both.renamed.map((r) => r.to)) === JSON.stringify([`${H}-5`, 'harbor-hc-dark-2']), `#4472 j9 the new name is one nothing in the file uses (${JSON.stringify(both.renamed)})`);
+    const twice = { ...phIn, customModes: [...phIn.customModes!, { name: H, base: 'light' }, { name: H, base: 'dark' }] } as BrandInput;
+    ok(renameClashingModes(twice).input === twice && [{}, { customModes: 'x' }, { customModes: [null] }].every((x) => renameClashingModes(x as never).input === x as never),
+      '#4472 j9 two custom modes of one name, or a brand malformed another way, are left for the refusal');
+    // A design.md, by hand or through the CLI, is new input: parsing it renames nothing, and it is refused by name.
+    ok(threw(() => brandTheme(parseDesignMd(toDesignMd(held)).input)).includes(`named '${H}'`), '#4472 j9 a design.md with the name is still refused');
     // j8. High contrast off for the file is off for every brand.
     const off = brandTheme({ ...phIn, modes: ['light', 'dark'] } as BrandInput);
     ok(JSON.stringify(off.modes) === '["light","dark","brand-b-light","brand-b-dark","harbor-light","harbor-dark"]'
