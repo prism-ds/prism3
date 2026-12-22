@@ -18,6 +18,10 @@ dropped, doubled, or missing from the map. Parallel is the default because it me
 cloud container with no change in the result (the numbers are in `verify.ts`); `--unsharded` runs the
 suite whole, the way it ran before, for a machine where three browsers at once contend.
 
+CI also runs each shard as two processes, its lanes, inside the shard's one job (#4520): `CHROME_LANES: both` in
+`ci.yml`, read by `apps/studio/chrome-lanes.mjs`. The sections are the same, so `verify.ts` leaves it out and starts
+three browsers, not six. Each lane writes its own record, and `chrome-shards` holds the lanes to every section exactly once.
+
 Five properties, each of them a defect that has actually shipped in this repo, and all five are
 stated in `verify.ts`'s header:
 
