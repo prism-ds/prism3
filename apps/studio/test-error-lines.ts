@@ -267,5 +267,5 @@ ok(!went && reported.length === 1 && boundedSaid.startsWith('the Remove click: t
 
 console.log(`\n${executed - failed}/${executed} passed`);
 // 61 since #2229 placed test-hooks-stall.mjs in SCOPE: one more scanned suite, one more arm.
-if (executed !== 61) { console.error(`expected 61 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 62) { console.error(`expected 62 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);
