@@ -1618,6 +1618,11 @@
           "id": "sign-in-button",
           "type": "boolean",
           "default": false
+        },
+        {
+          "id": "wallet-button",
+          "type": "boolean",
+          "default": false
         }
       ],
       "types": [

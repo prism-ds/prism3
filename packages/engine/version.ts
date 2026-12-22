@@ -891,9 +891,12 @@ export const CONTRACT_VERSION = '18.3.0';
  *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
  * 7.1.0 (the contract, MINOR): a new component, `title` (#2456, owner decisions Q-TR1 to Q-TR11): one run of text with
  *   `ramp`, `size`, `weight` and `surface`, for other components to nest. No component nests it yet, and no name moves.
+ * 7.2.0 (the contract, MINOR): Wallet button gains `fullWidth`, a boolean, false by default (#4556, owner decision B of
+ *   2026-12-22), as Sign-in button has. The button hugs without it, where it used to fill its column. Nothing is renamed
+ *   or removed.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '7.1.0';
+export const COMPONENT_CONTRACT_VERSION = '7.2.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {
