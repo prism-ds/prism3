@@ -7574,6 +7574,42 @@ section('stepdown — Segmented control, Tab and Tag move their glyph one rung d
   }
 }
 
+section('button icons — a file built at 16 / 20 / 24 takes 16 / 18 / 20 in place, the pending spinner with it (#4017)');
+{
+  // THE FILE AS A BUILD BEFORE #4017 LEFT IT, reconstructed from today's def by putting its two bindings back.
+  // EXPECTED, typed from the owner's decision of 2026-12-22. Mutation: medium back to `icon.size.sm` → `button icons/written`.
+  const id = 'button';
+  const now = componentDefs.find((x) => x.id === id)!;
+  const old = { ...now, tokens: { ...now.tokens, 'size.medium.icon': 'icon.size.sm', 'size.large.icon': 'icon.size.md' } } as typeof now;
+  const PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'size/sm/height': 36, 'size/md/height': 44, 'size/lg/height': 56 };
+  // One slice of the 576: every size with an icon on each side, at rest and pending.
+  const slice = (d: ComponentDef) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }).filter((q) => ['rest', 'pending'].includes(String(q.coord.state)) && q.coord.appearance === 'filled' && q.coord.surface === 'default');
+  const newPlans = slice(now);
+  // The spinner sizes the new plans swap in are in the file: Update file runs Spinner before the sets that nest it.
+  const w = await world(id, slice(old), { extraVars: newPlans.flatMap((q) => planBoundVars(q.root)), extraComps: newPlans.flatMap((q) => planComps(q.root)), varPx: PX });
+  const sizeOf = (m: Node): string => /size=(small|medium|large)/.exec(String(m.name))?.[1] ?? '?';
+  const PARTS = ['leadingVisual', 'trailingVisual', 'spinner'];
+  const read = (): string => {
+    const seen: Record<string, Set<string>> = {};
+    for (const m of membersOf(w.set())) for (const g of (m.children as Node[]).filter((c) => PARTS.includes(String(c.name))))
+      (seen[`${sizeOf(m)} ${g.name === 'spinner' ? 'spinner' : 'icon'}`] ??= new Set()).add(`${String(g.width)}×${String(g.height)}`);
+    return Object.entries(seen).map(([k, v]) => `${k} ${[...v].join('+')}`).sort().join(', ');
+  };
+  const heights = (): string => ['small', 'medium', 'large'].map((z) => [...new Set(membersOf(w.set()).filter((m) => sizeOf(m) === z).map((m) => m.height))].join('+')).join('/');
+  ok(read() === 'large icon 24×24, large spinner 24×24, medium icon 20×20, medium spinner 20×20, small icon 16×16, small spinner 16×16', `premise: the old buttons carry 16 / 20 / 24px icons and spinners (${read()})`);
+  const before = identityOf(w.set()), oldHeights = heights();
+  const { pre, res } = await confirm(w, [{ def: id, plans: newPlans }]);
+  const c = pre.sets[0].counts;
+  ok(c.update > 0 && c.add === 0 && c.drop === 0 && !pre.sets[0].blockers.length && applyVerdict(res).ok,
+    `button icons/dry run: members update in place, none added or dropped, and the update applies (${JSON.stringify(c)}; ${applyVerdict(res).headline})`);
+  ok(read() === 'large icon 20×20, large spinner 20×20, medium icon 18×18, medium spinner 18×18, small icon 16×16, small spinner 16×16', `button icons/written: icons and the pending spinner are 16 / 18 / 20px (${read()})`);
+  ok(heights() === oldHeights, `button icons/heights: no button's height moves (${oldHeights} → ${heights()})`);
+  const after = identityOf(w.set());
+  ok(JSON.stringify(after.set) === JSON.stringify(before.set) && JSON.stringify([...after.members]) === JSON.stringify([...before.members]), 'button icons/kept: the set and every member keep their keys and ids');
+  const post = (await previewUpdate(w.host, [{ def: id, plans: newPlans }])).sets[0];
+  ok(post.counts.current === newPlans.length, `button icons/current: the next dry run reads all ${newPlans.length} current (${JSON.stringify(post.counts)})`);
+}
+
 /* ── stretched mode (#2696) ──────────────────────────────────────────────────────────────────────────── */
 // A HUGGING AXIS THE PARENT STRETCHES IS THE PARENT'S SIZE, so the host may hold FIXED there where the plan says AUTO.
 // The host is modeled by the test: Accordion's indicator (a row in the row `titleRow`, `layoutAlign: STRETCH`) switches

@@ -3676,16 +3676,16 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     };
   };
   const base = medium({});
-  ok(base.type === 'type.label.md.emphasis' && base.style === 'label/md/emphasis' && base.icon === 'icon.size.sm' && base.floor === 104 && base.pins === '',
-    `#1667 plugin button settings: ref-legacy-redesign unset builds the medium label at type.label.md.emphasis (label/md/emphasis), icon.size.sm, a 104px floor and no pinned icons (got ${JSON.stringify(base)})`);
+  ok(base.type === 'type.label.md.emphasis' && base.style === 'label/md/emphasis' && base.icon === 'icon.size.xs' && base.floor === 104 && base.pins === '',
+    `#1667 plugin button settings: ref-legacy-redesign unset builds the medium label at type.label.md.emphasis (label/md/emphasis), icon.size.xs, a 104px floor and no pinned icons (got ${JSON.stringify(base)})`);
   const weight = medium({ buttonLabelWeight: 'default' });
   ok(weight.type === 'type.label.md.default' && weight.style === 'label/md/default',
     `#1752 plugin button settings: buttonLabelWeight 'default' builds the medium label at type.label.md.default (label/md/default) (got ${weight.type} / ${weight.style})`);
   ok(buildFigmaTextStyles(brandTheme({ ...refLegacyInput, buttonLabelWeight: 'default' } as BrandInput)).styles.some((st) => st.name === 'label/md/default'),
     `#1752 plugin button settings: the ref-legacy-redesign host holds label/md/default under buttonLabelWeight 'default', so the medium label resolves`);
   const smaller = medium({ buttonContentSize: 'smaller' });
-  ok(smaller.type === 'type.label.sm.emphasis' && smaller.icon === 'icon.size.xs',
-    `#1667 plugin button settings: buttonContentSize 'smaller' builds the medium label at type.label.sm.emphasis with icon.size.xs (got ${smaller.type}, ${smaller.icon})`);
+  ok(smaller.type === 'type.label.sm.emphasis' && smaller.icon === 'icon.size.2xs',
+    `#1667 plugin button settings: buttonContentSize 'smaller' builds the medium label at type.label.sm.emphasis with icon.size.2xs (got ${smaller.type}, ${smaller.icon})`);
   const both = medium({ buttonContentSize: 'smaller', buttonLabelWeight: 'default' });
   ok(both.type === 'type.label.sm.default' && both.style === 'label/sm/default',
     `#1752 plugin button settings: 'smaller' + 'default' builds the medium label at type.label.sm.default (label/sm/default) (got ${both.type} / ${both.style})`);
