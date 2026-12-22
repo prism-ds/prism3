@@ -17,6 +17,7 @@
  * the damage still reads as damaged. The dry run makes such a member "to update", never current; the apply's verify
  * fails by the same lines after it writes.
  */
+import { layerPart } from '@prism3/engine/components';
 
 export type DrawVar = { name: string; resolveForConsumer(consumer: unknown): { value: unknown } };
 /** `part` is `.` for the member, then child names joined by `/`, as the dry run and verify name parts. */
@@ -93,7 +94,7 @@ export const drawnFaults = (root: unknown, vars: ReadonlyMap<string, DrawVar>, s
       }
       // …and on into the vectors, whose own paints are the glyph's ink: a glyph's geometry and its ink are both drawn.
     }
-    for (const k of kids) walk(k, part === '.' ? String(k.name ?? '') : `${part}/${String(k.name ?? '')}`);
+    for (const k of kids) walk(k, part === '.' ? layerPart(k) : `${part}/${layerPart(k)}`);
   };
   walk(root as Live, '.');
   return out;

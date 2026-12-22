@@ -404,6 +404,7 @@ export const viewportRefusal = (key: 'minViewport' | 'maxViewport', n: number): 
   const bound = (k: 'minViewport' | 'maxViewport'): number => brandState.typography?.responsive?.[k] ?? theme.typography[k];
   const min = key === 'minViewport' ? n : bound('minViewport');
   const max = key === 'maxViewport' ? n : bound('maxViewport');
+  if (!(min > 0)) return `The minimum viewport (${min}px) must be above 0px.`;   // #4538
   return min >= max ? `The minimum viewport (${min}px) must be smaller than the maximum viewport (${max}px).` : null;
 };
 /** A responsive viewport bound. A non-finite number writes nothing; returns whether it wrote. */

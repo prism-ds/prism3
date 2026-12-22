@@ -38,7 +38,7 @@
  * legacy repaint tier and never imports `main.ts` (`test-shell-imports.ts`).
  */
 import { contrast, hexToRgb } from '@prism3/engine';
-import { brandState, currentMode, getPath, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
+import { brandState, currentMode, getPath, inMode, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { isDerived, resolvedModes } from '../state/verdict';
 import { rolesIn, stepHex, stepOfPath, stepsOf } from '../state/fills-input';
 import {
@@ -408,7 +408,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const hfOwn = hf ? readOutlineHoverFill()[mode]?.sets?.[hf.col] : undefined;
     const hfHeld = hf ? (hf.st === 'hover' ? hfOwn?.hover : hfOwn?.pressed) : undefined;
     const locked = !!hf && hf.st === 'pressed' && !hfOwn;
-    const palette = hf ? (hfHeld ? hfHeld.slice(0, hfHeld.lastIndexOf('.')) : at?.palette ?? theme.roleToPalette.neutral) : interactivePaletteOf(r);
+    const palette = hf ? (hfHeld ? hfHeld.slice(0, hfHeld.lastIndexOf('.')) : at?.palette ?? inMode('neutral', mode)) : interactivePaletteOf(r);
     const steps = stepsOf(palette);
     if (!steps.length) return null;
     // What the row holds now, and what its Auto names.

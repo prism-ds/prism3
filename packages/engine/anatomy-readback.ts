@@ -950,6 +950,20 @@ export const fieldCoverage = (): { checked: string[]; unchecked: { field: string
   unchecked: Object.entries(FIELDS).filter(([, f]) => !f.check).map(([field, f]) => ({ field, reason: f.reason ?? '' })).sort((a, b) => localeFreeCompare(a.field, b.field)),
 });
 
+/** The arrow a slot's property is named with where a switch shows the slot (`slotProp`, #5577). */
+const SLOT_ARROW = /^↳ /;
+/**
+ * WHICH PART A LAYER IS (#5789): its name, but for a native SLOT its content property's name with that arrow dropped. Figma
+ * keeps a slot's layer named for its property, so Banner's `body content` slot reads `↳ body content` in every file, and a
+ * search by the part's name missed it: an update took the real slot out and made another. Falls back to the layer's own name
+ * where the slot names no property (one outside its component). Every search for a part by name goes through this.
+ */
+export const layerPart = (n: { name?: unknown; type?: unknown; componentPropertyReferences?: unknown }): string => {
+  if (n.type !== 'SLOT') return String(n.name ?? '');
+  const key = (n.componentPropertyReferences as Record<string, unknown> | null | undefined)?.slotContentId;
+  return (key ? String(key).replace(/#[^#]*$/, '') : String(n.name ?? '')).replace(SLOT_ARROW, '');
+};
+
 const childrenOf = (n: HostNode): HostNode[] => (Array.isArray(n.children) ? (n.children as HostNode[]) : []);
 
 /** The plan fields that take a child out of its parent's flow (#5419). Written out here rather than shared with the
@@ -984,7 +998,8 @@ const diffNode = (plan: FigmaNodePlan, node: HostNode, member: string, path: str
   for (const k of kids) byName.set(String(k.name ?? ''), k);
   const planned = plan.children ?? [];
   for (const cp of planned) {
-    const found = byName.get(cp.name);
+    // By its own name first: a snapshot read under the ledger's new names keeps the property it was read with.
+    const found = byName.get(cp.name) ?? kids.find((k) => layerPart(k) === cp.name);
     if (!found) {
       out.push({ member, path: `${path}/${cp.name}`, field: 'children', expected: 'present', actual: `ABSENT — the host has [${kids.map((k) => String(k.name)).join(', ') || 'no children'}]` });
       continue;
