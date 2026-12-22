@@ -1123,7 +1123,7 @@ type FontNamed = { typography?: TypographyInput; modeLevers?: Record<string, { f
  *  everywhere, so each family's value is the name its typeface holds. CSS matches family names whatever their case, so
  *  these were never two fonts. The engine's default face counts as a spelling where a category is left out: `inter` on
  *  body alone meets `Inter`. The spelling used is the known family's own (`knownNameOf`, the name Figma loads), else the
- *  first with a capital on every word, else the first.
+ *  first with a capital on every word (a number counts, so `Exo 2` beats `exo 2`), else the first.
  *
  *  Two names are one font when they share a slug AND match with case and spaces removed. The slug keeps `DMSans` apart
  *  from `DM Sans`, two typefaces as before; `DM-Sans` still differs from `DM Sans`, and `deriveTypefaces` refuses it.
@@ -1148,7 +1148,7 @@ export const oneSpellingPerFont = <T extends FontNamed>(input: T): T => {
     if (names.length < 2) continue;
     const tidy = names.map((n) => n.trim().replace(/\s+/g, ' '));
     chosen.set(key, tidy.map(knownNameOf).find((n) => n !== null)
-      ?? tidy.find((n) => n.split(' ').every((w) => w[0] !== w[0]!.toLowerCase())) ?? tidy[0]!);
+      ?? tidy.find((n) => n.split(' ').every((w) => w[0] === w[0]!.toUpperCase())) ?? tidy[0]!);
   }
   if (!chosen.size) return input;
 

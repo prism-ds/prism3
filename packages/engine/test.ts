@@ -12566,6 +12566,10 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     ['the library', 'DM Sans', { families: every('DM Sans'), typefaceLibrary: ['dm sans'] }],
     ['a font stack', 'DM Sans', { families: { ...every('DM Sans'), body: ['dm sans', 'Arial'] } }],
     ['an unknown font, lower case first', 'Zz Grotesk', { families: { ...every('Zz Grotesk'), display: 'zz grotesk' } }],
+    // Review S4: a word that starts with a digit has no lower case, so it counts as capitalized. Mutation: the test back to
+    // `w[0] !== w[0].toLowerCase()` → these two.
+    ['a number in the name, Exo 2, lower case first', 'Exo 2', { families: { ...every('Exo 2'), display: 'exo 2' } }],
+    ['a number in the name, Baloo 2, lower case first', 'Baloo 2', { families: { ...every('Baloo 2'), display: 'baloo 2' } }],
     ['a non-Latin name, by spacing', 'ヒラギノ 角ゴ', { families: { ...every('ヒラギノ 角ゴ'), body: 'ヒラギノ角ゴ' } }],
     ['a face pin in the other spelling', 'Zz Grotesk', { families: { ...every('Zz Grotesk'), display: 'zz grotesk' }, faces: { display: { strong: { family: 'zz grotesk', style: 'Condensed Bold' } } } }],
     ['control: one spelling stays as written', 'dm sans', { families: every('dm sans') }],
