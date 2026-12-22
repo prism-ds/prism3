@@ -1,0 +1,163 @@
+{
+  "hds": {
+    "type": {
+      "display": {
+        "sm": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{hds.core.font.family.display}",
+              "fontSize": "{hds.core.font.size.32}",
+              "fontWeight": "{hds.core.font.weight-role.strong}",
+              "lineHeight": "{hds.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.64,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "md": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{hds.core.font.family.display}",
+              "fontSize": "{hds.core.font.size.40}",
+              "fontWeight": "{hds.core.font.weight-role.strong}",
+              "lineHeight": "{hds.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.8,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "lg": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{hds.core.font.family.display}",
+              "fontSize": "{hds.core.font.size.40}",
+              "fontWeight": "{hds.core.font.weight-role.strong}",
+              "lineHeight": "{hds.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -0.8,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "xl": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{hds.core.font.family.display}",
+              "fontSize": "{hds.core.font.size.40}",
+              "fontWeight": "{hds.core.font.weight-role.strong}",
+              "lineHeight": "{hds.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -0.8,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "2xl": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{hds.core.font.family.display}",
+              "fontSize": "{hds.core.font.size.48}",
+              "fontWeight": "{hds.core.font.weight-role.strong}",
+              "lineHeight": "{hds.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -1.44,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "3xl": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{hds.core.font.family.display}",
+              "fontSize": "{hds.core.font.size.48}",
+              "fontWeight": "{hds.core.font.weight-role.strong}",
+              "lineHeight": "{hds.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -1.44,
+                "unit": "px"
+              }
+            }
+          }
+        }
+      },
+      "title": {
+        "lg": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{hds.core.font.family.title}",
+              "fontSize": "{hds.core.font.size.20}",
+              "fontWeight": "{hds.core.font.weight-role.strong}",
+              "lineHeight": "{hds.core.font.line-height-role.compact}",
+              "letterSpacing": {
+                "value": -0.2,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "xl": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{hds.core.font.family.title}",
+              "fontSize": "{hds.core.font.size.24}",
+              "fontWeight": "{hds.core.font.weight-role.strong}",
+              "lineHeight": "{hds.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.24,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "2xl": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{hds.core.font.family.title}",
+              "fontSize": "{hds.core.font.size.32}",
+              "fontWeight": "{hds.core.font.weight-role.strong}",
+              "lineHeight": "{hds.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.32,
+                "unit": "px"
+              }
+            }
+          }
+        }
+      },
+      "eyebrow": {
+        "lg": {
+          "emphasis": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{hds.core.font.family.eyebrow}",
+              "fontSize": "{hds.core.font.size.16}",
+              "fontWeight": "{hds.core.font.weight-role.emphasis}",
+              "lineHeight": "{hds.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": 0.8,
+                "unit": "px"
+              },
+              "textCase": "uppercase"
+            }
+          }
+        }
+      }
+    }
+  }
+}

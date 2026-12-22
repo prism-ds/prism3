@@ -8,9 +8,9 @@
  *
  * WHAT THE MAIN THREAD READS. `panels`: whether usage panels are ADDED in this file (#4809, owner decisions 2026-12-02 and
  * 2026-12-03): once added, a build or an update draws a usage panel beside each set it writes, and Update file lists each
- * set that has none. A new file starts with none added; Docs › Usage panels adds them, and nothing un-adds them. `cover`
- * (draw and keep the library cover current, and set the file thumbnail) is on unless the file says off, so a file set up
- * before this record existed keeps drawing what it always drew. `styleGuide` is the Style guides tab's
+ * set that has none. A new file starts with none added; Docs › Usage panels adds them, and nothing un-adds them. `cover`:
+ * whether the library cover is ADDED (#5414, owner decisions 2026-12-04 and 2026-12-22): once added, Update file draws it,
+ * keeps it current and sets the file thumbnail. A new file starts without one. `styleGuide` is the Style guides tab's
  * choices (what to draw, and every option), stored as the panel sent it: the panel turns it into the options a run
  * takes, so the main thread never reads inside it, and keeps it only if it is a plain object under `MAX_BYTES`.
  *
@@ -22,6 +22,12 @@
  * same value, so a plugin from before #4809 reads the same answer. The other way round, a save from a plugin from before
  * #4809 writes `{ panels, cover, styleGuide }` with no `panelsAdded`, so the record reads `'legacy'` again and the census
  * decides it once more: a file holding panels reads as added still, and its old `panels: false` as not added.
+ *
+ * THE COVER FOLLOWS THE SAME RULE (#5414). It was a switch, on unless set off, so a record with no `coverAdded` says only
+ * "off" for certain. Any other reads `'legacy'` (`storedCoverOf`): the cover counts as added if the file holds one, so a
+ * file set up before this keeps its cover and a new file draws none. `cover` is null in the panel's record until a read
+ * has looked, and a save that carries null leaves the stored answer as it is, so a Docs save made before then never turns
+ * a cover off. `false` in a save is always a person turning it off. A write keeps `cover` beside `coverAdded`, for an older plugin.
  *
  * NOTHING UN-ADDS PANELS, SO A DOCS SAVE NEVER LOWERS THE ADDED STATE (#4809 review must-fix 1, `saveDocSettings`). Docs
  * saves its whole record on any change (the Cover switch, a Style guides option, Style guides' add), and it may hold
@@ -41,14 +47,19 @@ export const MAX_BYTES = 32_000;
 export type DocSettings = {
   /** Usage panels are added in this file (#4809): draw one beside each set a build or an update writes (#846). */
   readonly panels: boolean;
-  /** Draw and keep the library cover current, and set the file thumbnail while it is Figma's default (#2977). */
-  readonly cover: boolean;
+  /** #5414: the library cover is added: draw it, keep it current, and set the file thumbnail while it is Figma's default
+   *  (#2977). Null: a record from before the add, in a file not read yet. */
+  readonly cover: boolean | null;
   /** The Style guides tab's choices, as the panel sent them; `null` until the panel saves some. */
   readonly styleGuide: Record<string, unknown> | null;
 };
 
 /** #4809 (owner decision 2026-12-03, item 1): a new file starts with no usage panels added. */
-export const DEFAULT_DOC_SETTINGS: DocSettings = { panels: false, cover: true, styleGuide: null };
+export const DEFAULT_DOC_SETTINGS: DocSettings = { panels: false, cover: null, styleGuide: null };
+
+/** #5414: what a stored record says of the cover: added or not, or `'legacy'`, which the file's own cover decides. */
+export const storedCoverOf = (v: unknown): boolean | 'legacy' =>
+  isPlain(v) && typeof v.coverAdded === 'boolean' ? v.coverAdded : isPlain(v) && v.cover === false ? false : 'legacy';
 
 /** #4154: kept in shared plugin data (`file-record.ts`), so the online and offline builds read one record. */
 type DataRoot = RecordNode;
@@ -72,9 +83,9 @@ export const docSettingsOf = (v: unknown): DocSettings => {
 };
 
 /** A stored record's settings: `docSettingsOf`, with `panels` from `storedPanelsOf`, a legacy record's from `hasPanels`. */
-const storedDocSettingsOf = (v: unknown, hasPanels: boolean): DocSettings => {
-  const p = storedPanelsOf(v);
-  return { ...docSettingsOf(v), panels: p === 'legacy' ? hasPanels : p };
+const storedDocSettingsOf = (v: unknown, hasPanels: boolean, hasCover: boolean | null): DocSettings => {
+  const p = storedPanelsOf(v), c = storedCoverOf(v);
+  return { ...docSettingsOf(v), panels: p === 'legacy' ? hasPanels : p, cover: c === 'legacy' ? hasCover : c };
 };
 
 /** The file's raw record, parsed; `undefined` when it is missing, unreadable or malformed. Never a throw. */
@@ -84,17 +95,25 @@ const rawOf = (root: DataRoot): unknown => {
 
 /** #4809: whether the file's record says panels are added, are not, or is a legacy record the census decides. */
 export const readStoredPanels = (root: DataRoot): boolean | 'legacy' => storedPanelsOf(rawOf(root));
+/** #5414: the same for the cover. */
+export const readStoredCover = (root: DataRoot): boolean | 'legacy' => storedCoverOf(rawOf(root));
 
 /** The file's settings. A missing, unreadable or malformed record reads as the defaults, with `panels` decided as a legacy
- *  record's: by `hasPanels`, whether the file already holds usage panels (false when the caller does not know). */
-export const readDocSettings = (root: DataRoot, hasPanels = false): DocSettings => storedDocSettingsOf(rawOf(root), hasPanels);
+ *  record's: by `hasPanels`, whether the file already holds usage panels (false when the caller does not know). `cover`
+ *  likewise, by `hasCover`, whether it holds a cover (null when the caller does not know). */
+export const readDocSettings = (root: DataRoot, hasPanels = false, hasCover: boolean | null = null): DocSettings => storedDocSettingsOf(rawOf(root), hasPanels, hasCover);
 
 /** Keep `next` (the panel's shape: `panels` is the added state) in the file, normalized. Returns what was kept. A refused
  *  write throws, for the caller to report. */
 export const writeDocSettings = (root: DataRoot, next: unknown): DocSettings => {
   const s = docSettingsOf(next);
-  writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, panelsAdded: s.panels }));
+  writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, ...coverFields(root, s.cover), panelsAdded: s.panels }));
   return s;
+};
+/** What a write keeps of the cover: the answer, or, with none (null), what the record says already, legacy as legacy. */
+const coverFields = (root: DataRoot, cover: boolean | null): { cover: boolean; coverAdded?: boolean } => {
+  const c = cover ?? readStoredCover(root);
+  return c === 'legacy' ? { cover: true } : { cover: c, coverAdded: c };
 };
 
 /** #4809: keep Docs' save (`doc-settings-save`), which NEVER LOWERS the added state: panels are added if the save adds
@@ -102,15 +121,16 @@ export const writeDocSettings = (root: DataRoot, next: unknown): DocSettings => 
  *  (no `panelsAdded`, `panels` not `false`), so only the census decides it (`readDocSettings`' `hasPanels`), never a stale
  *  `false` Docs held before the file's first read finished. Returns what the file now says, a legacy record's `panels`
  *  from `hasPanels`. A refused write throws, for the caller to report. */
-export const saveDocSettings = (root: DataRoot, next: unknown, hasPanels = false): DocSettings => {
+export const saveDocSettings = (root: DataRoot, next: unknown, hasPanels = false, hasCover: boolean | null = null): DocSettings => {
   const s = docSettingsOf(next);
   const stored = readStoredPanels(root);
   if (stored === 'legacy' && !s.panels) {
-    writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, panels: true }));
-    return { ...s, panels: hasPanels };
-  }
-  return writeDocSettings(root, { ...s, panels: s.panels || stored === true });
+    writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, ...coverFields(root, s.cover), panels: true }));
+  } else writeDocSettings(root, { ...s, panels: s.panels || stored === true });
+  return readDocSettings(root, hasPanels, hasCover);
 };
 
-/** The cover's outcome when the switch is off: nothing drawn, and the reason. DRAFT wording (#2909 Q2909.10 A). */
-export const COVER_OFF = 'not drawn, the cover is off in Docs';
+/** The cover's outcome while none is added: nothing drawn, and the reason. DRAFT wording (#5414). */
+export const COVER_OFF = 'not drawn, no cover is added in Docs';
+/** #5415: and while one is, with its row held. DRAFT. */
+export const COVER_HELD = 'not drawn, held for a later update';

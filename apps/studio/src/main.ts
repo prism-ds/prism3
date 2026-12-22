@@ -45,7 +45,7 @@ import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
 import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
-import { addedAfter, guidesDrawOptions, guidesRunOf, readSaved } from './state/style-guides';
+import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
 import type { BarActions, BarView, ExportBlock, ExportView } from './shell/bar';
 import { errorStrip, type ErrorStrip } from './shell/notices';
 // The error line's one Layout fix (owner Q189 A, #2146). The write stays in the Layout domain: `main.ts` makes none.
@@ -440,6 +440,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (PRISM3_HOST === 'figma') advanceUpdate(m, prev);
   // #3081 Q810 A: a write's verdict, or a fresh read of the file's sets, may change what Update file would change.
   if (DUE_AFTER.has(m.kind)) recountDue();
+  // #5411: style guides just set to None, or a clean-up answered: the host reads again which tables Clean up offers.
+  if (commit.isFigma && guidesNone() && (m.kind === 'style-guide-cleanup-result' || (m.kind === 'doc-settings' && readSaved(prev.docSettings?.styleGuide)?.choice !== 'none'))) commit.requestStyleGuideCatalog();
   // #2956: "Turn off updates" / "Turn updates back on" answered, written or not: Update file reads the file again, against
   // the brand its Theme tick picked when asked, and its checklist redraws in place from that answer.
   if (PRISM3_HOST === 'figma' && m.kind === 'updates-off') commit.requestFileSets(panelBrand(updatesOffTheme));
@@ -2063,11 +2065,11 @@ const runPrune = (): void => {
 };
 /** Set up file (#1558). `openDetail` is cleared for the reason the build clears it: the previous run's
  *  detail is stale the instant a new one starts. */
-const runFileSetup = (): void => {
+const runFileSetup = (holdCover = false): void => {
   if (fileSetupBusy()) return;
   setHost({ fileSetupState: 'pending', openDetail: null });
   hostChanged();
-  commit.postFileSetup();
+  commit.postFileSetup(holdCover);
 };
 /** Build a component set (UI redesign S8.2): the Components preview's Build button, lent as `lend.sets.run`. Refuses
  *  while a build runs, the panel's or an agent's (the one re-fire guard, #1956 decision 4), and for a set the catalog
@@ -2232,6 +2234,8 @@ const panelsClean = (confirm: boolean, hold?: readonly string[]): void => {
 let updateRun: UpdateRun | null = null;
 /** The last run that ended on a failed step, with that step's words, until the next run starts. */
 let updateStopped: { readonly step: StepKey; readonly headline: string } | null = null;
+/** #5410: Docs' style guides are set to None, as the host last said. */
+const guidesNone = (): boolean => readSaved(host.docSettings?.styleGuide)?.choice === 'none';
 /** The style-guide step asked for a fresh catalog and waits for it, to draw with Documentation's saved settings. */
 let guidesWait = false;
 /** #4762: the table keys the Style guides step asked for, so its result takes them out of Docs' queue. */
@@ -2255,7 +2259,7 @@ const panelBrand = (theme: boolean): BrandInput | undefined => brandFor(theme, p
 const runTheme = (steps: readonly StepKey[] | undefined): boolean => !!steps?.includes('theme');
 const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string): void => {
   updatePhase = 'apply';
-  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire);
+  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover);
 };
 const updateChanged = (): void => { hostChanged(); invalidate('host:update'); };
 /** The run after the step out ended: record it, then start the next or end the run. */
@@ -2288,6 +2292,8 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     stripRun = null;
     updateRun = null;
     updatePhase = null;
+    // #5413: a run with no Style guides step settles a record from before the choice too; that step keeps its own.
+    if (!steps.includes('guides')) keepGuides([]);
     writesMoved();
     // Q2909.8 A: what is due now, and the hand edits after it, so the badge and the statuses follow the run.
     setHost({ handPass: 'running', handEdits: new Map(), updateCheck: null, updateProgress: null });
@@ -2308,7 +2314,7 @@ const startStep = (): void => {
   if (!step || !updateRun) return;
   if (stripRun) stripRun = heard(stripRun, Date.now());
   const busy = 'This step is already running. Try again when it ends.';
-  if (step === 'setup') { runFileSetup(); if (host.fileSetupState !== 'pending') { endStep(false, busy); return; } }
+  if (step === 'setup') { runFileSetup(!!updateRun.holdCover); if (host.fileSetupState !== 'pending') { endStep(false, busy); return; } }
   else if (step === 'theme') { runApply(); if (host.applyState !== 'pending') { endStep(false, busy); return; } }
   else if (step === 'update') {
     const u = updateRun.update;
@@ -2326,6 +2332,12 @@ const startStep = (): void => {
   else if (agentRunning('styleguide') || host.styleGuideState === 'pending') { endStep(false, busy); return; }
   else { guidesWait = true; commit.requestStyleGuideCatalog(); }
   updateChanged();
+};
+/** Keep Docs' style-guide record as a run leaves it (`recordAfter`), if it moved. */
+const keepGuides = (drawn: readonly string[]): void => {
+  const d = host.docSettings, c = host.styleGuideCatalog;
+  const rec = d && c && !c.error ? recordAfter(c.catalog, readSaved(d.styleGuide), drawn) : null;
+  if (d && rec) commit.saveDocSettings({ panels: d.panels, cover: null, styleGuide: rec });
 };
 const STEP_OF_OP: Partial<Record<OpKey, StepKey>> = { filesetup: 'setup', apply: 'theme', components: 'sets', styleguide: 'guides' };
 const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void => {
@@ -2365,10 +2377,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   if (step === 'guides' && !guidesWait && m.kind === 'style-guide-result') {
     // #4762: a run that drew its tables takes them out of Docs' queue, as a built set leaves Components' (#3129); a failed
     // run leaves the queue as it was.
-    const rec = readSaved(host.docSettings?.styleGuide);
-    if (m.ok && rec && host.docSettings && rec.added.some((k) => guidesDrawn.includes(k))) {
-      commit.saveDocSettings({ panels: host.docSettings.panels, cover: host.docSettings.cover, styleGuide: { ...rec, added: addedAfter(rec, guidesDrawn) } });
-    }
+    keepGuides(m.ok ? guidesDrawn : []);
     guidesDrawn = [];
     endStep(m.ok, m.headline, false, true);
     // #4762 (re-review finding 3): the file's tables as the run left them. The catalog the step read still marks the
@@ -2512,6 +2521,7 @@ const updateFileLend: UpdateFileLend = {
     // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
     // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.
     guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? guidesRunOf(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)).size : null,
+    guidesOff: guidesNone() ? host.styleGuideCatalog?.catalog.removable ?? [] : [],
     // #4992 S4 (B4): the run that ended, for the drawer's Done receipt: History's reading of it, and each set the build
     // queue added (`lastRun`, this run's queue once its sets step has run).
     ended: activityRun?.done ? { reading: runReading()!, built: (id) => {
@@ -2526,11 +2536,11 @@ const updateFileLend: UpdateFileLend = {
   queueSets,
   check: (theme) => commit.requestFileSets(panelBrand(theme)),
   checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); commit.requestUpdateCheck(defs, panelBrand(theme)); },
-  run: (steps, sets, update) => {
+  run: (steps, sets, update, holdCover) => {
     if (updateRun || restoreFailure) return;
     updateStopped = null;
     updateReviewed = update?.checked ?? [];
-    updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}) } : null);
+    updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}) } : null, holdCover);
     activityRun = { n: ++activityRuns, steps: [...steps], ended: [], done: false, kind: null, verdict: null };
     stripRun = startStripRun(Date.now());
     writesMoved();

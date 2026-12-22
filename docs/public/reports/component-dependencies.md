@@ -117,6 +117,7 @@ A component not in this table is nested by nothing; a change to it reaches only 
 | tag-group | 2 | tag | focus-ring, tag |
 | text-field | 1 | field-label, field-message | field-label, field-message |
 | textarea | 1 | field-label, field-message | field-label, field-message |
+| title | 0 | — | — |
 | toast | 2 | button, flush-icon-button-neutral | button, flush-icon-button-neutral, focus-ring, spinner |
 | toggle-button | 1 | focus-ring | focus-ring |
 | toggle-icon-button | 1 | focus-ring | focus-ring |

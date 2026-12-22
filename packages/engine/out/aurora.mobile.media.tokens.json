@@ -1,0 +1,179 @@
+{
+  "ads": {
+    "type": {
+      "display": {
+        "sm": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{ads.core.font.family.display}",
+              "fontSize": "{ads.core.font.size.40}",
+              "fontWeight": "{ads.core.font.weight-role.strong}",
+              "lineHeight": "{ads.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.8,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "md": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{ads.core.font.family.display}",
+              "fontSize": "{ads.core.font.size.40}",
+              "fontWeight": "{ads.core.font.weight-role.strong}",
+              "lineHeight": "{ads.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -0.8,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "lg": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{ads.core.font.family.display}",
+              "fontSize": "{ads.core.font.size.48}",
+              "fontWeight": "{ads.core.font.weight-role.strong}",
+              "lineHeight": "{ads.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -1.44,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "xl": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{ads.core.font.family.display}",
+              "fontSize": "{ads.core.font.size.48}",
+              "fontWeight": "{ads.core.font.weight-role.strong}",
+              "lineHeight": "{ads.core.font.line-height-role.tight}",
+              "letterSpacing": {
+                "value": -1.44,
+                "unit": "px"
+              }
+            }
+          }
+        }
+      },
+      "title": {
+        "sm": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{ads.core.font.family.title}",
+              "fontSize": "{ads.core.font.size.20}",
+              "fontWeight": "{ads.core.font.weight-role.strong}",
+              "lineHeight": "{ads.core.font.line-height-role.compact}",
+              "letterSpacing": {
+                "value": -0.2,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "md": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{ads.core.font.family.title}",
+              "fontSize": "{ads.core.font.size.24}",
+              "fontWeight": "{ads.core.font.weight-role.strong}",
+              "lineHeight": "{ads.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.24,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "lg": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{ads.core.font.family.title}",
+              "fontSize": "{ads.core.font.size.28}",
+              "fontWeight": "{ads.core.font.weight-role.strong}",
+              "lineHeight": "{ads.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.28,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "xl": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{ads.core.font.family.title}",
+              "fontSize": "{ads.core.font.size.32}",
+              "fontWeight": "{ads.core.font.weight-role.strong}",
+              "lineHeight": "{ads.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.32,
+                "unit": "px"
+              }
+            }
+          }
+        },
+        "2xl": {
+          "strong": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{ads.core.font.family.title}",
+              "fontSize": "{ads.core.font.size.40}",
+              "fontWeight": "{ads.core.font.weight-role.strong}",
+              "lineHeight": "{ads.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": -0.4,
+                "unit": "px"
+              }
+            }
+          }
+        }
+      },
+      "eyebrow": {
+        "md": {
+          "emphasis": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{ads.core.font.family.eyebrow}",
+              "fontSize": "{ads.core.font.size.14}",
+              "fontWeight": "{ads.core.font.weight-role.emphasis}",
+              "lineHeight": "{ads.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": 0.7,
+                "unit": "px"
+              },
+              "textCase": "uppercase"
+            }
+          }
+        },
+        "lg": {
+          "emphasis": {
+            "$type": "typography",
+            "$value": {
+              "fontFamily": "{ads.core.font.family.eyebrow}",
+              "fontSize": "{ads.core.font.size.20}",
+              "fontWeight": "{ads.core.font.weight-role.emphasis}",
+              "lineHeight": "{ads.core.font.line-height-role.snug}",
+              "letterSpacing": {
+                "value": 1,
+                "unit": "px"
+              },
+              "textCase": "uppercase"
+            }
+          }
+        }
+      }
+    }
+  }
+}

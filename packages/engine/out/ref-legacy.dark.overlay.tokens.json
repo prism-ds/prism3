@@ -141,11 +141,6 @@
           "$value": "{refds.core.palette.neutral.025}",
           "$description": "Text on a solid success fill — 4.5:1"
         },
-        "on-warning": {
-          "$type": "color",
-          "$value": "{refds.core.palette.black}",
-          "$description": "Text on a solid warning fill — 4.5:1"
-        },
         "on-danger": {
           "$type": "color",
           "$value": "{refds.core.palette.neutral.025}",
@@ -291,11 +286,6 @@
           "$type": "color",
           "$value": "{refds.core.palette.neutral.025}",
           "$description": "Icon on a solid success fill — 4.5:1"
-        },
-        "on-warning": {
-          "$type": "color",
-          "$value": "{refds.core.palette.black}",
-          "$description": "Icon on a solid warning fill — 4.5:1"
         },
         "on-danger": {
           "$type": "color",

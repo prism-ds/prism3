@@ -106,11 +106,6 @@
           "$value": "{pds3.core.palette.info.450}",
           "$description": "info text — 4.5:1 on `background.secondary` and on its own tint"
         },
-        "on-brand": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.black}",
-          "$description": "Text on a solid brand fill — 4.5:1"
-        },
         "link": {
           "default": {
             "$type": "color",
@@ -217,11 +212,6 @@
           "$value": "{pds3.core.palette.info.450}",
           "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint"
         },
-        "on-brand": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.black}",
-          "$description": "Icon on a solid brand fill — 4.5:1"
-        },
         "link": {
           "default": {
             "$type": "color",
@@ -263,11 +253,6 @@
               "$value": "{pds3.core.palette.primary.250}",
               "$description": "primary interactive fill — pressed, clears 3:1 on `background.secondary`"
             }
-          },
-          "on-fill": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.black}",
-            "$description": "Label, icon or mark on the primary interactive fill"
           },
           "text": {
             "rest": {

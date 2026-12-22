@@ -890,9 +890,11 @@ export const CONTRACT_VERSION = '18.3.0';
  * 7.0.0 (the contract, MAJOR): the icon set's 23 deprecated names removed (#5131, owner decision of 2026-12-21). They
  *   were `aliases` on `icon` since 5.0.0; a brand input or a def that uses one now fails, naming its successor
  *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
+ * 7.1.0 (the contract, MINOR): a new component, `title` (#2456, owner decisions Q-TR1 to Q-TR11): one run of text with
+ *   `ramp`, `size`, `weight` and `surface`, for other components to nest. No component nests it yet, and no name moves.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '7.0.0';
+export const COMPONENT_CONTRACT_VERSION = '7.1.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

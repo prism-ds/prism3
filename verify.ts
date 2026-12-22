@@ -1002,6 +1002,13 @@ export const GATES: Gate[] = [
     precondition: chromiumPrecondition,
   },
   {
+    // #4152 — builds each brand's token CSS with sd.ship.mjs and reads its type styles in Chromium around 768px.
+    id: 'lint-mobile-type',
+    ciStep: 'The token CSS gives a phone the phone type sizes, in Chromium (#4152)',
+    cmd: engine('lint-mobile-type.ts'),
+    precondition: chromiumPrecondition,
+  },
+  {
     // The FOURTH component-tier suite, and the only one whose ACTUAL comes from the HOST rather than
     // from the plan. `plugin-test` drives the executor and asserts what the executor reports;
     // this reads the built tree back and diffs it against the plan, which is the direction that

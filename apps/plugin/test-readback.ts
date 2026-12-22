@@ -18,7 +18,7 @@ import { runApplyTheme } from './src/apply-theme';
 import { applyStylesPlan } from './src/write-styles';
 import { readFigmaVariables } from './src/read-figma';
 import { persistInput } from './src/persist-figma';
-import { declaredModesOf, failedChecks, seedSummary, SKIP_NO_BRAND, SKIP_UNREADABLE } from './src/seed-modes';
+import { declaredModesOf, failedChecks, seedSummary, verifySeed, SKIP_NO_BRAND, SKIP_UNREADABLE } from './src/seed-modes';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/harness';
 /** Code-unit order, which no host locale moves (#3701). Both sides of every comparison here sort the same way. */
@@ -614,6 +614,48 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
     const others = (Object.keys(said) as Axis[]).filter((a) => a !== axis && said[a].length);
     ok(held > 0 && said[axis].length === held && said[axis].includes(row + DELETED) && !others.length,
       `deleted target (#5686), ${id}: with ${target} deleted, the ${axis} check names all ${held} aliases to it, ${row} among them (${said[axis].length} named${others.length ? `; also ${others.join(', ')}` : ''})`);
+  }
+  // #5713: what the panel says of each at open. One deleted variable fails one check, by the literal name here, in the
+  // line a broken color link fails in; the file as applied fails none. A file with colors only has no size or font link to
+  // break, so it passes as it did. Mutations: `verifySeed`'s `ok` or a check left as `verifyReadback`'s → these.
+  for (const [target, name] of [['hds/core/palette/neutral/050', 'aliasesResolve'], ['hds/core/dimension/28', 'sizeAliasesResolve'], ['hds/core/font/weight/700', 'fontAliasesResolve'], ['', '']]) {
+    const f = await applied('harbor');
+    f.vars = f.vars.filter((v) => v.name !== target);
+    const snap = await readFigmaVariables(f.variables);
+    const v = verifySeed(snap, { modes: ['light', 'dark', 'hc-light', 'hc-dark'] });
+    const want = `Existing theme: ${snap.color.length} color vars, modes light/dark/hc-light/hc-dark${name ? ` — FAILED: ${name}` : ' — contract holds ✓'}`;
+    ok(v.ok === !name && seedSummary(v) === want && failedChecks(v).join() === name, `seed line (#5713): ${target ? `with ${target} deleted` : 'the file as applied'}, it reads "${seedSummary(v)}"`);
+  }
+  {
+    const s = await readFigmaVariables((await applied('harbor')).variables);
+    const v = verifySeed({ ...s, float: undefined, font: undefined }, { skipped: 'not under test in this arm' });
+    ok(v.ok && !failedChecks(v).length, `seed line (#5713): a file with colors only fails neither added check (${JSON.stringify(failedChecks(v))})`);
+  }
+  // ONLY THE LINKS COUNT: an older file lacks a collection today's engine writes, and with every link intact it must not
+  // read as failed. "Intact" is counted in the file by id. The premise shows the fuller verdict does fail on each case.
+  // The font case drops the axis from the snapshot: the reader lists `core/font` whenever the shared `core` collection
+  // exists, so no file with its colors intact lacks it. Mutations: `verifySeed` requiring `verifyFloatReadback(…).ok` →
+  // the first; `verifyTypographyReadback(…).ok` → the second.
+  {
+    const DECLARED = { modes: ['light', 'dark', 'hc-light', 'hc-dark'] };
+    const f = await applied('harbor');
+    const whole = await readFigmaVariables(f.variables);
+    const coll = f.collections.find((c) => c.name === 'text-spacing')!;
+    const gone = new Set(f.vars.filter((v) => v.variableCollectionId === coll.id).map((v) => v.id));
+    f.vars = f.vars.filter((v) => !gone.has(v.id));
+    f.collections = f.collections.filter((c) => c !== coll);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cut = f.vars.flatMap((v) => Object.values(v.valuesByMode) as any[]).filter((x) => gone.has(x?.id) || gone.has(x?.opacity?.id)).length;
+    const noSpacing = await readFigmaVariables(f.variables);
+    const { 'core/font': dropped, ...restFont } = whole.font!;
+    const noFont = { ...whole, font: restFont };
+    ok(gone.size > 0 && cut === 0 && !verifyFloatReadback(noSpacing, false).ok && verifyTypographyReadback(noSpacing).ok
+      && !!dropped?.length && !verifyTypographyReadback(noFont).ok && verifyFloatReadback(noFont, false).ok,
+      `seed line premise (#5713): the full size verdict fails without text-spacing (${gone.size} variables deleted, ${cut} links cut) and the full font verdict fails without core/font, each alone`);
+    for (const [what, snap] of [['text-spacing', noSpacing], ['core/font', noFont]] as const) {
+      const v = verifySeed(snap, DECLARED);
+      ok(v.ok && !failedChecks(v).length && seedSummary(v).endsWith(' — contract holds ✓'), `seed line (#5713): only the links count, so with ${what} missing and every link intact it reads "${seedSummary(v)}"`);
+    }
   }
   // A brand's own row off the color and font axes: no example brand moves one, so aurora's twin is made by hand here.
   {

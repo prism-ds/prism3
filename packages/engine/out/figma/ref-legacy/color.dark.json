@@ -699,14 +699,14 @@
       ],
       "description": "Text on a solid warning fill — 4.5:1 on foreground/warning",
       "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/black"
+        "name": "refds/core/palette/white"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-text-on-warning)"
@@ -1408,14 +1408,14 @@
       ],
       "description": "Icon on a solid warning fill — 4.5:1 on foreground/warning",
       "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
+        "r": 1,
+        "g": 1,
+        "b": 1,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/black"
+        "name": "refds/core/palette/white"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-icon-on-warning)"

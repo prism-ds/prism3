@@ -124,6 +124,22 @@ const checkClicks = (src, file) => {
   }
 };
 
+/** Every page `ctx` opens reads the CSS time variables in `names` as 0s, from before the app boots (#3150). */
+export const settleMotion = (ctx, names) => ctx.addInitScript((vars) => {
+  const put = () => {
+    const s = document.createElement('style');
+    s.dataset.testMotion = 'settled';
+    s.textContent = `* { ${vars.map((n) => `${n}: 0s !important;`).join(' ')} }`;
+    (document.head ?? document.documentElement).append(s);
+  };
+  if (document.documentElement) put();
+  else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); put(); } }).observe(document, { childList: true });
+}, names);
+/** THE PREVIEW'S GLIDE (#4465, owner decision 2A, 2026-12-22): how long `easedScrollTo` (`preview/follow-edit.ts`) steps a
+ *  scroll, one `scrollTo` a frame. At 0s it makes the one jump it already makes for a duration it cannot use, still a frame
+ *  after a palette edit, and `prefers-reduced-motion` stays as the page has it, so nothing else a test reads changes. */
+export const GLIDE_DUR = '--p3-scroll-dur';
+
 /** The guard for one suite. `suiteUrl` is the suite's own `import.meta.url`. */
 export const hookGuard = (suiteUrl) => {
   const file = fileURLToPath(suiteUrl);
