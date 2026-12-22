@@ -1570,11 +1570,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -3476,11 +3471,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.composesWith",
           "reason": "empty"
@@ -3754,11 +3744,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -3862,11 +3847,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -4210,11 +4190,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.composesWith",
           "reason": "empty"
@@ -4420,11 +4395,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -4738,11 +4708,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.alternativeTo",
           "reason": "empty"
@@ -4847,11 +4812,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -4969,11 +4929,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -5065,11 +5020,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -5503,11 +5453,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -5960,11 +5905,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {

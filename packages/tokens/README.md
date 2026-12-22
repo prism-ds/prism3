@@ -31,7 +31,7 @@ npm install ./prism3-tokens-<version>.tgz       # in the client project
 ```
 
 ```css
-@import "@prism3/tokens";                       /* every block: :root and light, brand-b-dark, brand-b-light, dark, hc-dark, hc-light */
+@import "@prism3/tokens";                       /* every block: :root and light, brand-b-dark, brand-b-hc-dark, brand-b-hc-light, brand-b-light, dark, hc-dark, hc-light */
 
 .card { color: var(--pds3-color-text-primary); }
 ```
@@ -51,7 +51,7 @@ unit too, since `parseFloat` alone gives `0.2`.
 |---|---|
 | `@prism3/tokens` (also `@prism3/tokens/prism3.css`) | every block, `:root` first |
 | `@prism3/tokens/prism3/base.css` | the light defaults, on `:root` and `[data-theme="light"]` |
-| `@prism3/tokens/prism3/<mode>.css` | one `[data-theme="<mode>"]` block: `brand-b-dark`, `brand-b-light`, `dark`, `hc-dark`, `hc-light` (Brand B's two modes since #4472). `dark.css` also holds the system-preference block below |
+| `@prism3/tokens/prism3/<mode>.css` | one `[data-theme="<mode>"]` block: `brand-b-dark`, `brand-b-hc-dark`, `brand-b-hc-light`, `brand-b-light`, `dark`, `hc-dark`, `hc-light` (Brand B's four modes since #4472). `dark.css` also holds the system-preference block below |
 | `@prism3/tokens/prism3/reduced-motion.css` | the reduced-motion block below. Import it last if you import blocks one by one |
 
 **Following the OS (#4140).** A page that sets no `data-theme` follows the system setting: the dark values also apply

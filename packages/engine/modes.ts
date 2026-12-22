@@ -344,7 +344,7 @@ const cand = (path: string, rgb: RGB): Cand => ({ path, rgb });
 // behaviour (hc / wireframe specialisations) in place of matching the mode name. `wireframe` reuses the
 // LIGHT family's surfaces (its greyscale redirect happens in resolveMode). Extended by custom modes (C).
 export type MinSet = Pick<ModeCfg, 'primaryMin' | 'secondaryMin' | 'tertiaryMin' | 'actionMin' | 'borderTarget' | 'borderSecondaryTarget' | 'borderTertiaryTarget' | 'nonTextMin'>;
-export type ModeDescriptor = { name: ModeName; kind: 'standard' | 'hc' | 'wireframe'; family: 'light' | 'dark'; mins: MinSet };
+export type ModeDescriptor = { name: ModeName; kind: 'standard' | 'hc' | 'wireframe'; family: 'light' | 'dark'; mins: MinSet; surfaces?: string };
 export const BUILTIN_MODES: ModeDescriptor[] = [
   { name: 'light',     kind: 'standard',  family: 'light', mins: { primaryMin: 7,  secondaryMin: 4.5, tertiaryMin: 3,   actionMin: 4.5, borderTarget: 1.4, borderSecondaryTarget: 2, borderTertiaryTarget: 3, nonTextMin: 3 } },
   // Dark's `borderSecondaryTarget` is 2.4, not light's 2 (#2569, owner Q270.2): at 2 it lands one half step
@@ -492,9 +492,10 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   // defaults (#1946), so the surfaces it was given at creation hold whatever later happens to its base's.
   const builtinNames = new Set<string>(BUILTIN_MODES.map((b) => b.name));
   for (const d of descriptors) {
-    const r = builtinNames.has(d.name) ? resolved[d.family] : resolve(d.family, d.family === 'light' ? 'white' : 950, d.name);
+    // An added brand's high contrast names its source in `surfaces` (#4472), so it measures against the brand's own page.
+    const r = builtinNames.has(d.name) ? resolved[d.family] : resolve(d.family, d.family === 'light' ? 'white' : 950, d.surfaces ?? d.name);
     out[d.name] = d.kind === 'hc'
-      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, resolved[d.family].floor, resolved[d.family].floorLabel, d.family, d.mins, resolved[d.family].tintNum)
+      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, r.floor, r.floorLabel, d.family, d.mins, r.tintNum)
       : mk(r, d.kind, d.family, d.mins);
   }
   return out;
@@ -3131,7 +3132,7 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // base was rejected in brandTheme — guard defensively (skip if not found).
   const custom: ModeDescriptor[] = (theme.customModes ?? []).flatMap((cm) => {
     const baseDesc = BUILTIN_MODES.find((d) => d.name === cm.base);
-    return baseDesc ? [{ ...baseDesc, name: cm.name }] : [];
+    return baseDesc ? [{ ...baseDesc, name: cm.name, ...(cm.surfaces ? { surfaces: cm.surfaces } : {}) }] : [];
   });
   const descriptors = [...BUILTIN_MODES, ...custom];
   const cfgs = modeConfigs(theme.namespace, theme.roleToPalette.neutral, neutral, theme.surfaces, descriptors, theme.palettes);

@@ -99,6 +99,15 @@ Titles are short, parallel noun phrases or questions, in sentence case, with no 
 
 - **Labels:** Concise, parallel noun phrases, or questions in an FAQ. The title says what the panel holds. Sentence case, no trailing colon.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `title` | `text` | — | `wrap`: wraps onto more lines |
+| `children` | `region`, in the `content` part | — | `grow`: the component grows taller |
+
 ## Related components
 
 - **Built from:** `_accordion-indicator`, `focus-ring`, `divider`

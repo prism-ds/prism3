@@ -3255,7 +3255,7 @@ const stopped = (e) => {
 // =============================================================================================
 if (runs('8')) console.log(`\n#5095 S2 — the verdict opens Color › Contrast; Tokens is a rail area; no Inspect\n${'='.repeat(78)}`);
 /** The verdict, as the owner decided it (v4 review Q2, v5 Q2) and concept v6 words it: literals. */
-const VERDICT_LINE = 'All 1272 pairs at or above floor';   // 1272 since #5564: the caret and its inverse twin, six modes of 212; 1260 since #5196: the control track, six modes of 210; 1254 since #4472: Brand B is a brand, light and dark, six modes of 209;   // 1145 until #5185 slice B made the 20 subtle inks opt-in (off in the default theme); 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
+const VERDICT_LINE = 'All 1696 pairs at or above floor';   // 1696 since #4472 phase 3: Brand B's generated HC light and HC dark, eight modes of 212; 1272 since #5564: the caret and its inverse twin, six modes of 212; 1260 since #5196: the control track, six modes of 210; 1254 since #4472: Brand B is a brand, light and dark, six modes of 209;   // 1145 until #5185 slice B made the 20 subtle inks opt-in (off in the default theme); 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
 /** #5095 S2: the verdict's name, approved by the owner, 2026-12-08 (it read "Verdict: <line>. Open Inspect, Contrast"). */
 const VERDICT_NAME = `Verdict: ${VERDICT_LINE}. Open Contrast`;
 if (runs('8')) {
@@ -3396,8 +3396,8 @@ if (runs('9')) console.log(`\nThe preview header — the mode control and Inspec
 /** The default theme's modes, as the mode control must show them, and which are derived (hatched): the
  *  owner's mode model (Q1, model B) and the engine's mode registry, typed here. Brand B (#1729) is the default
  *  theme's second brand, two custom modes since #4472: `brand-b-light` reads "Brand B Light" and `brand-b-dark` "Brand B Dark",
- *  and a custom mode is editable, so not hatched. */
-const EXPECT_MODES = [['light', 'Light', false], ['dark', 'Dark', false], ['hc-light', 'HC light', true], ['hc-dark', 'HC dark', true], ['brand-b-light', 'Brand B Light', false], ['brand-b-dark', 'Brand B Dark', false]];
+ *  and a custom mode is editable, so not hatched. Its high contrast is generated (#4472 phase 3), so it is. */
+const EXPECT_MODES = [['light', 'Light', false], ['dark', 'Dark', false], ['hc-light', 'HC light', true], ['hc-dark', 'HC dark', true], ['brand-b-light', 'Brand B Light', false], ['brand-b-dark', 'Brand B Dark', false], ['brand-b-hc-light', 'Brand B HC Light', true], ['brand-b-hc-dark', 'Brand B HC Dark', true]];
 /** How many of the mode control's radios and select are held (`disabled` or `aria-disabled`): 0 where it is live. */
 const modeHeld = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-option"], [data-p3="mode-select"]')]
   // #5291: a segment the chosen brand has no mode for (`data-held`) is held by the brand, not by the page; it is not the control's hold.
@@ -3461,16 +3461,17 @@ for (const theme of ['light', 'dark']) {
   const focusMode = await page.evaluate(() => document.activeElement?.dataset.mode);
   ok(c.radios.find((r) => r.mode === 'hc-dark')?.checked === 'true' && focusMode === 'hc-dark', `${where}: ArrowRight on HC light checks and focuses HC dark (checked ${c.radios.filter((r) => r.checked === 'true').map((r) => r.mode)}, focus ${focusMode})`);
   // #5291 (owner decision Q5291.1 B2), #5345 step 4: the preview head keeps appearance only. A file with an added brand draws
-  // the appearance segments of the brand the top bar's menu picked, and no brand select of its own. Brand B has Light and Dark
-  // only, so its two high-contrast segments are held: disabled, out of the tab order, with no verdict dot, described by the line
-  // the owner approved (Q5291.2), typed here.
+  // the appearance segments of the brand the top bar's menu picked, and no brand select of its own. Brand B has all
+  // four since #4472 phase 3: its high contrast is generated, so its HC light and HC dark are live and hatched. In a file with
+  // high contrast off, no brand has one, and the two segments are held: disabled, out of the tab order, with no verdict dot,
+  // described by the line the owner approved (Q5291.2), typed here.
   // MUTATION: the brand select restored in `shell/preview.ts` (a select beside the segments in the head) → the "holds no
   // brand select" arm below, by name; `applyHold` no longer disabling a segment with no mode (`brandHeld`) → the held-segment
   // assertion, by name; `appearanceSegments` returning no `null` mode → the same; the segments no longer following the viewed
   // mode's brand (`here` always the first group) → the "choosing Brand B in the top bar" arm, by name.
   {
     const HELD_LINE = 'This brand has no high-contrast modes yet';
-    const split = () => page.evaluate(() => ({
+    const split = (pg = page) => pg.evaluate(() => ({
       brandSelects: [...document.querySelectorAll('.p3-modes-wrap select')].filter((n) => n.dataset.p3 !== 'mode-select').length,
       segs: [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((n) => ({
         mode: n.dataset.mode ?? null, slot: n.dataset.slot ?? null, label: n.querySelector('.p3-mode-name')?.textContent, disabled: n.disabled, tab: n.tabIndex,
@@ -3487,17 +3488,14 @@ for (const theme of ['light', 'dark']) {
     await pickBarBrand(page, 'Brand B');
     await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"]')?.getAttribute('aria-checked') === 'true');
     const bb = await split();
-    ok(JSON.stringify(bb.segs.map((x) => [x.label, x.mode, x.disabled])) === JSON.stringify([['Light', 'brand-b-light', false], ['Dark', 'brand-b-dark', false], ['HC light', null, true], ['HC dark', null, true]]),
-      `${where}: #5345 step 4 choosing Brand B in the top bar draws its segments, Light and Dark live and HC light and HC dark held, Light checked (${JSON.stringify(bb.segs)})`);
-    const held = bb.segs.filter((x) => x.mode === null);
-    ok(held.length === 2 && held.every((x) => x.disabled && x.tab === -1 && !x.dot && x.line === HELD_LINE && x.title === HELD_LINE && x.checked === 'false'),
-      `${where}: #5291 a held segment is disabled, out of the tab order, has no verdict dot, and says "${HELD_LINE}" (${JSON.stringify(held)})`);
+    ok(JSON.stringify(bb.segs.map((x) => [x.label, x.mode, x.disabled])) === JSON.stringify([['Light', 'brand-b-light', false], ['Dark', 'brand-b-dark', false], ['HC light', 'brand-b-hc-light', false], ['HC dark', 'brand-b-hc-dark', false]]),
+      `${where}: #5345 step 4 choosing Brand B in the top bar draws its four segments, all live (#4472), Light checked (${JSON.stringify(bb.segs)})`);
+    // #4472 phase 3: Brand B's high contrast is marked as generated, its light and dark are not. Mutation: `isDerived` reading
+    // the built-in names alone → this arm.
+    const marked = await page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((n) => [n.dataset.mode, n.dataset.derived === 'true', /, derived,/.test(n.getAttribute('aria-label') ?? '')]));
+    ok(JSON.stringify(marked) === '[["brand-b-light",false,false],["brand-b-dark",false,false],["brand-b-hc-light",true,true],["brand-b-hc-dark",true,true]]',
+      `${where}: #4472 Brand B's HC light and HC dark are marked derived, its Light and Dark are not (${JSON.stringify(marked)})`);
     ok(bb.segs.filter((x) => x.mode).every((x) => x.dot && x.tab === (x.checked === 'true' ? 0 : -1)), `${where}: #5291 Brand B's live segments keep their verdict dots and a single tab stop (${JSON.stringify(bb.segs)})`);
-    // Arrow keys step over a held segment: from Dark, ArrowRight wraps to Light, not into HC light.
-    await hooks.click(page.locator('[data-p3="mode-option"][data-mode="brand-b-dark"]'));
-    await page.keyboard.press('ArrowRight');
-    const wrapped = await page.evaluate(() => [document.activeElement?.dataset.mode, document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode]);
-    ok(JSON.stringify(wrapped) === '["brand-b-light","brand-b-light"]', `${where}: #5291 ArrowRight on Brand B's Dark skips the held segments and wraps to Light (${JSON.stringify(wrapped)})`);
     // A brand picked in the bar previews its first appearance (step 2), from whichever appearance the last brand was in.
     await hooks.click(page.locator('[data-p3="mode-option"][data-mode="brand-b-dark"]'));
     await pickBarBrand(page, 'Prism3');
@@ -3505,6 +3503,29 @@ for (const theme of ['light', 'dark']) {
     const back = await split();
     ok(back.segs.length === 4 && back.segs.every((x) => !x.disabled && x.mode) && back.segs.find((x) => x.checked === 'true')?.mode === 'light' && back.brandSelects === 0,
       `${where}: #5345 step 4 choosing Prism3 in the top bar returns the four live segments, Light checked, and still no brand select (${JSON.stringify(back.segs.map((x) => [x.mode, x.checked]))})`);
+    // High contrast off for the file: a second page on the same theme with HC light and HC dark off, Brand B picked.
+    {
+      const noHc = await open({ host: 'web', theme, w: 1600, h: 900 });
+      const blob = JSON.stringify({ v: 2, input: { ...JSON.parse(readFileSync(join(REPO, 'packages/engine/schema/example-brands.json'), 'utf8')).prism3, modes: ['light', 'dark'] } });
+      await noHc.page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), blob);
+      await noHc.page.reload({ waitUntil: 'networkidle' });
+      await hooks.need(noHc.page, '[data-p3="frame"]');
+      try {
+        await goPlace(noHc.page, 'color-fills');
+        await settleModes(noHc.page);
+        await pickBarBrand(noHc.page, 'Brand B');
+        await noHc.page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"]')?.getAttribute('aria-checked') === 'true');
+        const bare = await split(noHc.page);
+        const held = bare.segs.filter((x) => x.mode === null);
+        ok(held.length === 2 && held.every((x) => x.disabled && x.tab === -1 && !x.dot && x.line === HELD_LINE && x.title === HELD_LINE && x.checked === 'false'),
+          `${where}: #5291 a held segment is disabled, out of the tab order, has no verdict dot, and says "${HELD_LINE}" (${JSON.stringify(held)})`);
+        // Arrow keys step over a held segment: from Dark, ArrowRight wraps to Light, not into HC light.
+        await hooks.click(noHc.page.locator('[data-p3="mode-option"][data-mode="brand-b-dark"]'));
+        await noHc.page.keyboard.press('ArrowRight');
+        const wrapped = await noHc.page.evaluate(() => [document.activeElement?.dataset.mode, document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode]);
+        ok(JSON.stringify(wrapped) === '["brand-b-light","brand-b-light"]', `${where}: #5291 ArrowRight on Brand B's Dark skips the held segments and wraps to Light (${JSON.stringify(wrapped)})`);
+      } finally { await noHc.ctx.close(); }
+    }
     await hooks.click(page.locator('[data-p3="mode-option"][data-mode="hc-dark"]'));   // as the section left it
   }
   // #5095 S2: the header holds no Inspect, beside the levers or anywhere (section 8 holds its absence in the document).
@@ -4939,7 +4960,7 @@ const EMITTED_AT = (() => {
 /** The default theme's per-mode levers as they ship (#1729, #5204): Brand B's display face and italic headings. Typed here, never read from the
  *  input, so an edit that wrote to a per-mode map it should not touch fails by name. */
 const BRAND_B_LEVERS = JSON.stringify({ 'brand-b-light': { families: { display: 'Instrument Serif', title: 'Instrument Serif' }, italicDefault: ['display', 'title'], weights: { max: 400 } }, 'brand-b-dark': { families: { display: 'Instrument Serif', title: 'Instrument Serif' }, italicDefault: ['display', 'title'], weights: { max: 400 } } });   // and its italic headings (#5204), in Instrument Serif at 400 since #5384
-const EMITTED = Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'].map((m) => [m, EMITTED_AT(m, 'background.primary')]));   // the default theme's Brand B, light and dark (#1729, #4472)
+const EMITTED = Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark', 'brand-b-hc-light', 'brand-b-hc-dark'].map((m) => [m, EMITTED_AT(m, 'background.primary')]));   // the default theme's Brand B, light and dark (#1729, #4472)
 /** PM1 B (#2321): Palettes always shows Light, so its opacity scale's ink is Light's `color.text.primary`. */
 const EMITTED_LIGHT_INK = EMITTED_AT('light', 'text.primary');
 if (runs('11')) {
@@ -5746,7 +5767,8 @@ const DARK_OFF_TITLE = 'Turn off Dark and high contrast dark';
 // 1254 since #4472: Brand B is two modes, and its dark is a snapshot (#1946), so it stays when Dark goes: four modes' 836.
 // 1260 since #5196: the control track is one more gated role, 210 per mode: two modes' 420 leave, four modes' 840 stay.
 // 1272 since #5564: the caret and its inverse twin, 212 per mode: 424 leave, 848 stay.
-const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 424 pairs leave the contrast check (1272 becomes 848).';
+// 1696 since #4472 phase 3: Brand B's HC dark goes with the file's, so dark, HC dark and it leave, 636, and 1060 stay.
+const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 636 pairs leave the contrast check (1696 becomes 1060).';
 const persisted = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null; } catch { return null; } });
 const modeRadios = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((b) => b.dataset.mode));
 /** The default theme without Brand B (#1729): its two modes (#4472) removed on Brand, each through its confirm, so a case
@@ -5877,7 +5899,7 @@ for (const host of ['web', 'figma']) {
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === 2);
   const hcd = await checkState(page, '[data-p3="mode-on-hc-dark"]');
   const verdictNow = await page.evaluate(() => document.querySelector('[data-p3="verdict-tip"]')?.textContent);
-  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light"]' && verdictNow === 'All 848 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark, so the file's own brand has two segments (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
+  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light"]' && verdictNow === 'All 1060 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark, so the file's own brand has two segments (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
   ok(hcd?.checked === 'false' && hcd.locked && hcd.note === 'Off while dark is off: it follows dark.', `Q3: high contrast dark stays off and locked while dark is off, and says why (${JSON.stringify(hcd)})`);
   // A locked check keeps its focus stop (aria-disabled), so it is activated the way a keyboard user would:
   // Playwright refuses a click on an aria-disabled element, which is itself the pointer half of the claim.
@@ -6018,8 +6040,8 @@ for (const { w, h } of WIDTHS) {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w, h });
   try {
     await goPlace(page, 'brand');
-    const want = ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'];
-    // The default theme's six modes first (four built-in and Brand B's light and dark, #1729, #4472): none clipped at any width (at 640 they did not fit, and the old
+    const want = ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark', 'brand-b-hc-light', 'brand-b-hc-dark'];
+    // The default theme's eight modes first (four built-in and Brand B's four, #1729, #4472): none clipped at any width (at 640 they did not fit, and the old
     // scroll hid one; the select shows them all).
     if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     // The control fits itself one frame after its header resizes (`modeControl`'s observer), and revealing the
@@ -6027,12 +6049,12 @@ for (const { w, h } of WIDTHS) {
     // to the select (web light 380 flaked on main at d61c9e23, #3033); a fixed two frames is not enough under a
     // slow frame. `settled` also stands in for #3028's bounded wait, which checked the same condition here.
     const c4 = await settled(page);
-    ok(c4.clipped.length === 0 && JSON.stringify(c4.modes) === JSON.stringify(want), `web light ${w} / brand, 6 modes: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c4)}`);
+    ok(c4.clipped.length === 0 && JSON.stringify(c4.modes) === JSON.stringify(want), `web light ${w} / brand, 8 modes: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c4)}`);
     if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
     // A new custom mode is numbered after the ones the brand has, so beside Brand B's two modes (#1729, #4472) the first is custom-3.
     for (const n of [3, 4]) {
       await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-      want.push(`custom-${n}`);
+      want.splice(-2, 0, `custom-${n}`);   // a brand's generated high contrast comes after every mode the brand holds (#4472)
       await page.waitForFunction((m) => !!document.querySelector(`[data-p3="mode-control"] [data-p3="mode-option"][data-mode="${m}"]`), `custom-${n}`);
       if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       const c = await settled(page);
@@ -6118,7 +6140,7 @@ const EMITTED_FLOOR = (() => {
     return m ? resolveHex(tree, m[1], seen + 1) : v.toLowerCase();
   };
   // brand-b-*: the default theme's Brand B (#1729, two modes since #4472), read through its own overlays like the built-in modes.
-  return Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'].map((m) => {
+  return Object.fromEntries(['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark', 'brand-b-hc-light', 'brand-b-hc-dark'].map((m) => {
     const t = treeFor(m);
     // #2552: the overlays carry no `$extensions`, so `against` is read from the canonical tree's own record for this
     // mode (its `modes.<mode>` entry, else the leaf's), the same tree the engine writes and the projection reads.
@@ -7290,7 +7312,7 @@ if (runs('18-s4f')) {
 // picker's contains its visible label as one contiguous piece (WCAG 2.5.3), and the floor's on Auto is exactly the
 // owner's option 1 on #2193, its mode word from the literal map below.
 {
-  const MODE_WORD = { light: 'Light', dark: 'Dark', 'hc-light': 'HC light', 'hc-dark': 'HC dark', wireframe: 'Wireframe', 'brand-b-light': 'Brand B Light', 'brand-b-dark': 'Brand B Dark' };   // the default theme's Brand B, light and dark (#1729, #4472)
+  const MODE_WORD = { light: 'Light', dark: 'Dark', 'hc-light': 'HC light', 'hc-dark': 'HC dark', wireframe: 'Wireframe', 'brand-b-light': 'Brand B Light', 'brand-b-dark': 'Brand B Dark', 'brand-b-hc-light': 'Brand B HC Light', 'brand-b-hc-dark': 'Brand B HC Dark' };   // the default theme's Brand B, light and dark (#1729, #4472)
   /** The computed accessible name of every picker in the rows box `box` (Default background fills', or the floor's), in
    *  row order. */
   const axNames = async (cdp, box) => {
@@ -8052,8 +8074,8 @@ for (const host of ['web', 'plugin']) {
         below: wrap ? wrap.querySelectorAll('[data-p3="link-mode"][data-below="true"]').length : null,
         follow: wrap?.querySelector('[data-p3="link-follow"]')?.textContent ?? null };
     }), ROLES);
-    ok(lines.every((l) => l.modes?.length === 6 && l.below === 0 && /hover \d+.*visited \d+.*pressed \d+/.test(l.follow ?? '')),
-      `${host} #2990: each text-link row shows its contrast in all six modes (four built-in and Brand B's light and dark, #1729, #4472), none below floor, and the steps its states follow (${JSON.stringify(lines)})`);
+    ok(lines.every((l) => l.modes?.length === 8 && l.below === 0 && /hover \d+.*visited \d+.*pressed \d+/.test(l.follow ?? '')),
+      `${host} #2990: each text-link row shows its contrast in all eight modes (four built-in and Brand B's four, #1729, #4472), none below floor, and the steps its states follow (${JSON.stringify(lines)})`);
     if (host === 'web') {
       const role = 'inverse.text.link.default';
       await hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="int-pick"][data-role="${role}"]`));
@@ -15047,7 +15069,7 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="verdict"]')?.dataset.state === 'fail', null, { timeout: 5000 }).catch(() => {});
         const c1 = await page.evaluate(CONTRAST_PROBE);
         const lead = /^(\d+) of \d+ below floor, \d+ modes?$/.exec(c1.tip ?? '');
-        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1272 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
+        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1696 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
           `${where}: Contrast: pairs below floor, so its mark is the warning glyph and the count below floor (${JSON.stringify(c1)})`);
         ok(c1.name === `Verdict: ${c1.tip}. Open Contrast`, `${where}: Contrast keeps its name, the full line ("${c1.name}")`);
 
@@ -30646,7 +30668,7 @@ for (const w of [1280, 380]) {
     await pickBarBrand(page, 'Brand B');
     await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"]')?.getAttribute('aria-checked') === 'true');
     const bb = await headRead(page);
-    ok(bb.brandSelects === 0 && JSON.stringify(bb.segs) === '["brand-b-light","brand-b-dark",null,null]', `${where}: choosing Brand B in the top bar draws its segments in the head (${JSON.stringify(bb)})`);
+    ok(bb.brandSelects === 0 && JSON.stringify(bb.segs) === '["brand-b-light","brand-b-dark","brand-b-hc-light","brand-b-hc-dark"]', `${where}: choosing Brand B in the top bar draws its segments in the head (${JSON.stringify(bb)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

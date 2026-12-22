@@ -89,7 +89,7 @@ export type ReadbackSnapshot = {
   font?: Record<string, { name: string; scopes: string[]; hidden: boolean; valuesByMode: Record<string, ReadValue> }[]>;
   textStyles?: string[];
   /** THE BRAND LAYER (#4472, docs/47 §2.16): the `brand` collection's twins, keyed by brand mode, the shape of `float`.
-   *  A two-brand file's `color` light and dark, families and changed rows alias these, so the alias checks resolve
+   *  A two-brand file's `color`, families and changed rows alias these, so the alias checks resolve
    *  against them, and each twin's own alias must resolve too. Absent on a file with one brand. */
   brand?: { name: string; scopes: string[]; hidden: boolean; valuesByMode: Record<string, ReadValue> }[];
 };
@@ -237,7 +237,7 @@ type AliasRow = { name: string; valuesByMode: Record<string, ReadValue> };
 const missingTargets = (rows: readonly AliasRow[]): string[] => rows.flatMap((v) => Object.entries(v.valuesByMode).flatMap(([m, val]) =>
   isAlias(val) ? [...(val.alias === null ? [`${v.name} @${m} -> a variable not in this file`] : []), ...('opacity' in val && val.opacity === null ? [`${v.name} @${m} opacity -> a variable not in this file`] : [])] : []));
 /** A two-brand file's twins, by the axis that checks them: the colors, the `core/font` rows, and every other row. */
-const COLOR_TWIN = /\/brand\/(light|dark)\/color\//;
+const COLOR_TWIN = /\/brand\/(light|dark|hc-light|hc-dark)\/color\//;
 const FONT_TWIN = /\/brand\/core\/font\//;
 
 /**

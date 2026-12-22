@@ -347,6 +347,11 @@ export const toggleButton: ComponentDef = {
     labelPattern: 'A short verb or noun naming the action or mode ("Pin", "Mute", "Show archived"), sentence case, the same in both states — never "Pin" / "Unpin".',
   },
 
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). The label wraps rather than truncating (codeOnly: label overflow). No length is stated, so no budget.
+  contentModel: {
+    label: { kind: 'text', overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use for an action or mode that stays on until pressed again, usually in a command surface: Pin, Mute, Favorite, a view filter that stays on. For a system setting use Switch.Row; for a form value submitted later use Checkbox.Row; for one choice out of a set use SegmentedControl.',
     do: [
