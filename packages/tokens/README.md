@@ -52,7 +52,8 @@ unit too, since `parseFloat` alone gives `0.2`.
 | `@prism3/tokens` (also `@prism3/tokens/prism3.css`) | every block, `:root` first |
 | `@prism3/tokens/prism3/base.css` | the light defaults, on `:root` and `[data-theme="light"]` |
 | `@prism3/tokens/prism3/<mode>.css` | one `[data-theme="<mode>"]` block: `brand-b-dark`, `brand-b-light`, `dark`, `hc-dark`, `hc-light` (Brand B's two modes since #4472). `dark.css` also holds the system-preference block below |
-| `@prism3/tokens/prism3/reduced-motion.css` | the reduced-motion block below. Import it last if you import blocks one by one |
+| `@prism3/tokens/prism3/mobile.css` | the phone type sizes below. If you import blocks one by one, import it after every theme block |
+| `@prism3/tokens/prism3/reduced-motion.css` | the reduced-motion block below. Import it after every theme block too. It and `mobile.css` can go in either order |
 
 **Following the OS (#4140).** A page that sets no `data-theme` follows the system setting: the dark values also apply
 under `@media (prefers-color-scheme: dark)` on `:root:not([data-theme])`, with no script and no flash of light. A page
@@ -71,6 +72,26 @@ picks one itself, such as a shorter exit than its entrance.
 ```css
 .dialog { transition: opacity var(--pds3-motion-preset-fade-duration) var(--pds3-motion-preset-fade-easing); }
 /* Nothing else to write: under reduced motion the duration is the reduced one. */
+```
+
+**Type sizes on a phone (#4152).** Headings get smaller on a phone, with no work on your side. Below 768px wide, each
+type style that has a phone size takes it: every `display` style, and the larger `title` and `eyebrow` styles.
+`--pds3-type-display-sm-max` is 48px on a tablet or desktop and 36px on a phone. The line height follows, because it is
+a multiple of the size, and so does the letter spacing when you set it as
+[below](#what-a-typography-styles-font-shorthand-leaves-out-3507). Every other style is the same size at every width.
+
+- **It is a step, not a slide.** The size changes once, at 768px. A style's comment in the CSS, such as
+  `36→48px fluid`, names its two sizes.
+- **The switch is 768px for every brand.** The query is `@media (max-width: 767.98px)`, so a width between 767px and
+  768px, which browser zoom gives, counts as a phone. A media query can't read a custom property, so changing
+  `--pds3-breakpoint-md` doesn't move it.
+- **It works in every theme**, on the page or on a subtree. Brand B's headings are italic, and stay italic on a phone.
+- **Your own override of a type style** has to come after the import. For a phone, put it under the same query, on
+  `:root, :root:not([data-theme]), [data-theme]`.
+
+```css
+h1 { font: var(--pds3-type-display-sm-max); }
+/* Nothing else to write: 48px from 768px up, 36px below. */
 ```
 
 **With the shadcn/ui theme.** The shadcn/ui theme the engine exports switches on the `.dark` class, not on
@@ -111,6 +132,15 @@ and each preset duration, pointed at its reduced twin and nothing else, in the l
 specificity no other rule beats (#4146). The block is built from the engine's
 `prism3.reduced-motion.media.tokens.json`. Its `.media.` suffix keeps every theme-mode reader from taking it for a
 theme.
+
+Its [MOBILE] arm does the same for the phone type sizes (#4152): every fluid style, in every block, at the engine's phone
+size with that mode's own slant and weight, in rules that come after every theme rule. The engine writes them to
+`prism3.mobile.media.tokens.json`, and to `prism3.mobile.<mode>.media.tokens.json` for a mode whose type styles differ
+from the light ones. `packages/engine/lint-mobile-type.ts` then reads the built CSS in Chromium, at 767, 767.98, 768 and
+1280px and at two zoomed widths.
+
+If you build from the DTCG files yourself, the base and overlay files hold the desktop sizes only. Build the mobile file
+the way `sd.ship.mjs` does: the base as `include`, the mobile file as `source`, under the media query.
 
 ### Springs (#3510)
 

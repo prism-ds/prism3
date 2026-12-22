@@ -67,6 +67,14 @@
  *     the durations (the cascade rule: equal specificity, later wins);
  *   - ships alone at `@prism3/tokens/prism3/reduced-motion.css`, holding that one rule.
  *
+ * [MOBILE] (#4152, owner decisions of 2026-11-19 and 2026-12-22): on a phone each fluid type style takes its phone size.
+ * The installed CSS holds the rules written below (`MOBILE_BLOCKS`), all under the owner's `@media (max-width: 767.98px)`:
+ * one for every block, and one for each mode whose type styles differ from the light ones. The value each promised
+ * block ends up with on a phone (its own mobile rule's, or the shared one's) is the engine's for that mode with its
+ * `fontSize` at `responsive.min.ref`, read from the full tree's `$extensions`, which the build never reads. The rules
+ * set those styles and nothing else, come after every theme block, and no theme block outranks them. `mobile.css` holds
+ * the same rules alone. What Chromium does with them, at the edge and at a zoomed width, is `lint-mobile-type.ts`'s.
+ *
  * [SECOND BRAND] (#5117, owner decision A on #4180): the same stock build makes the full token CSS for any brand
  * (`sd.ship.mjs --brand <id> --in <dir> --out <dir>`, which `cli.ts --css` and `export_theme` `include: ["css"]` run).
  * So it is run here for `harbor`, a committed example brand that is not the house brand, from the engine's committed
@@ -110,6 +118,15 @@ const REDUCED_SELECTORS = [':root', ':root:not([data-theme])', '[data-theme]'];
 const REDUCED_FILE = '@prism3/tokens/prism3/reduced-motion.css';
 /** The duration roles the reduced block leaves alone (owner, #4146): looping indicators keep their own twins. */
 const REDUCED_KEPT = new Set(['spin', 'sweep']);
+/** The mobile rules (#4152), written here, not read off the build: the query, and per brand each rule's selectors with the
+ *  mode it is for (null: every block). Brand B is italic where the light default is upright, so it has rules of its own. */
+const MOBILE_QUERY = '@media (max-width: 767.98px)';
+const MOBILE_SHARED = [[':root', null], [':root:not([data-theme])', null], ['[data-theme]', null]];
+const MOBILE_BLOCKS = {
+  prism3: [...MOBILE_SHARED, ['[data-theme="brand-b-dark"]', 'brand-b-dark'], ['[data-theme="brand-b-light"]', 'brand-b-light']],
+  harbor: MOBILE_SHARED,
+};
+const MOBILE_FILE = '@prism3/tokens/prism3/mobile.css';
 /** The decided prefix (Q98 A): stock Style Dictionary's root-prefixed names. */
 const PREFIX = '--pds3-';
 /**
@@ -337,9 +354,12 @@ try {
   console.log(`  blocks: ${[...blocks.keys()].join(' · ')}\n`);
   // The reduced-motion rule (#4146) is checked on its own below; every other selector is a promised theme block.
   const isReduced = (k) => k.startsWith(`${REDUCED_QUERY} `);
-  const themed = [...blocks.keys()].filter((k) => !isReduced(k));
-  ok(themed.length === PROMISED_BLOCKS.length && blocks.rules === PROMISED_RULES + 1,
-    `the CSS holds exactly the ${PROMISED_BLOCKS.length} promised selectors in ${PROMISED_RULES} rules, plus the reduced-motion rule (got ${themed.length} in ${blocks.rules - 1} plus 1)`);
+  const isMobile = (k) => k.startsWith(`${MOBILE_QUERY} `);
+  const themed = [...blocks.keys()].filter((k) => !isReduced(k) && !isMobile(k));
+  /** The media rules beside the theme ones: reduced motion, and the mobile rules (the shared one, then one per mode). */
+  const mediaRules = (id) => 1 + new Set(MOBILE_BLOCKS[id].map(([, m]) => m)).size;
+  ok(themed.length === PROMISED_BLOCKS.length && blocks.rules === PROMISED_RULES + mediaRules('prism3'),
+    `the CSS holds exactly the ${PROMISED_BLOCKS.length} promised selectors in ${PROMISED_RULES} rules, plus ${mediaRules('prism3')} media rules (got ${themed.length} in ${blocks.rules} rules in all)`);
   /**
    * [NAMES], [PREFIX], [VALUE] and [MODE] over one block, read from `where`. Each file is held against the
    * contract and the engine's tree directly, never against another file of the build (#3877): a per-mode
@@ -463,6 +483,52 @@ try {
     `[OWN FILE] \`${REDUCED_FILE}\` resolves and holds exactly one rule, the reduced-motion rule${reducedFile ? ` (got ${[...ownReduced.keys()].join(' · ') || 'none'})` : ''}`);
   if (reducedFile) checkReduced('reduced-motion.css', ownReduced);
 
+  // ---- [MOBILE] the phone type sizes (#4152) ----
+  const typeLeaves = (n, path = []) => (!n || typeof n !== 'object' ? [] : n.$type === 'typography' ? [[path.join('-'), n]]
+    : Object.entries(n).filter(([k]) => !k.startsWith('$')).flatMap(([k, v]) => typeLeaves(v, [...path, k])));
+  /** The [MOBILE] arms over one CSS file's blocks: `promised` is the brand's theme blocks, `own` the file's. */
+  const checkMobile = (where, id, own, promised, brand) => {
+    const rules = MOBILE_BLOCKS[id];
+    const got = [...own.keys()].filter(isMobile).map((k) => k.slice(MOBILE_QUERY.length + 1));
+    ok(got.length === rules.length && rules.every(([sel]) => got.includes(sel)),
+      `[MOBILE] ${where} holds \`${MOBILE_QUERY}\` on \`${rules.map(([s]) => s).join(', ')}\`${got.length === rules.length ? '' : ` — got ${got.join(', ') || 'none'}`}`);
+    const shared = own.get(`${MOBILE_QUERY} :root`) ?? {};
+    const wrong = [], named = new Set();
+    let compared = 0;
+    for (const [sel, mode] of promised) {
+      const vars = { ...shared, ...(own.get(`${MOBILE_QUERY} ${sel}`) ?? {}) };
+      for (const [path, leaf] of typeLeaves(brand.tree)) {
+        const p3 = leaf.$extensions?.prism3 ?? {}, entry = p3.modes?.[mode], r = entry?.responsive ?? p3.responsive;
+        if (!r?.fluid) continue;
+        const name = `${brand.prefix}${path}`, value = { ...(entry?.$value ?? leaf.$value), fontSize: r.min.ref };
+        const want = Object.fromEntries(FONT_SHORTHAND.filter((f) => f in value).map((f) => [f, value[f]]));
+        named.add(name);
+        compared++;
+        if (!(name in vars) || !sameValue(want, vars[name], 'typography')) wrong.push(`${sel} ${name}: ${vars[name] ?? '(absent)'}, expected ${JSON.stringify(want)}`);
+      }
+    }
+    ok(compared > 0 && wrong.length === 0,
+      `[MOBILE] on a phone, every fluid type style in ${where} takes the engine's phone size in every block, with its own slant, weight and line height (${compared - wrong.length}/${compared})${wrong.length ? ` — e.g. ${wrong.slice(0, 3).join('; ')}` : ''}`);
+    const extra = [...own].filter(([k]) => isMobile(k)).flatMap(([, v]) => Object.keys(v)).filter((n) => !named.has(n));
+    ok(extra.length === 0, `[MOBILE] the mobile rules in ${where} set nothing else${extra.length ? ` — also ${[...new Set(extra)].slice(0, 5).join(', ')}` : ''}`);
+  };
+  /** Equal specificity resolves by order, so the mobile rules come after every theme rule, and none outranks them. */
+  const checkMobileOrder = (where, rules) => {
+    const at = rules.flatMap((r, i) => (r.query === MOBILE_QUERY ? [i] : []));
+    const themes = rules.flatMap((r, i) => (r.query !== MOBILE_QUERY && r.query !== REDUCED_QUERY ? [i] : []));
+    ok(at.length > 0 && Math.min(...at) > Math.max(...themes), `[MOBILE] every mobile rule in ${where} comes after every theme rule, so it wins the tie`);
+    const lead = top(rules.filter((r) => r.query === MOBILE_QUERY).flatMap((r) => r.sels));
+    const over = themes.map((i) => rules[i]).filter((r) => cmpSpec(top(r.sels), lead) > 0);
+    ok(over.length === 0, `[MOBILE] no theme rule in ${where} outranks the mobile rules on specificity (their top: ${lead.join(',')})`);
+  };
+  checkMobile('the installed CSS', 'prism3', blocks, PROMISED_BLOCKS, house);
+  checkMobileOrder('prism3.css', order);
+  let mobileFile;
+  try { mobileFile = req.resolve(MOBILE_FILE); } catch { mobileFile = null; }
+  const ownMobile = mobileFile ? readBlocks(readFileSync(mobileFile, 'utf8')) : new Map();
+  ok(Boolean(mobileFile) && ownMobile.size === MOBILE_BLOCKS.prism3.length, `[OWN FILE] \`${MOBILE_FILE}\` resolves and holds only the mobile rules${mobileFile ? ` (${ownMobile.size} selectors)` : ''}`);
+  if (mobileFile) checkMobile('mobile.css', 'prism3', ownMobile, PROMISED_BLOCKS, house);
+
   // ---- [SECOND BRAND] the same stock build for a brand that is not the house brand (#5117) ----
   console.log(`\n  second brand: ${SECOND_BRAND.id}, built by \`sd.ship.mjs --brand ${SECOND_BRAND.id}\` from the engine's committed out/\n`);
   const secondOut = join(tmp, 'second-brand');
@@ -480,10 +546,10 @@ try {
   ok(secondCss.length > 0, `[SECOND BRAND] the build writes ${SECOND_BRAND.id}.css`);
   const secondBlocks = readBlocks(secondCss);
   console.log(`  blocks: ${[...secondBlocks.keys()].join(' · ')}\n`);
-  const secondThemed = [...secondBlocks.keys()].filter((k) => !isReduced(k));
+  const secondThemed = [...secondBlocks.keys()].filter((k) => !isReduced(k) && !isMobile(k));
   const secondRules = new Set(SECOND_BRAND.blocks.map(ruleOf)).size;
-  ok(secondThemed.length === SECOND_BRAND.blocks.length && secondBlocks.rules === secondRules + 1,
-    `[SECOND BRAND] ${SECOND_BRAND.id}.css holds exactly the ${SECOND_BRAND.blocks.length} promised selectors in ${secondRules} rules, plus the reduced-motion rule (got ${secondThemed.length} in ${secondBlocks.rules - 1} plus 1)`);
+  ok(secondThemed.length === SECOND_BRAND.blocks.length && secondBlocks.rules === secondRules + mediaRules(SECOND_BRAND.id),
+    `[SECOND BRAND] ${SECOND_BRAND.id}.css holds exactly the ${SECOND_BRAND.blocks.length} promised selectors in ${secondRules} rules, plus ${mediaRules(SECOND_BRAND.id)} media rules (got ${secondThemed.length} in ${secondBlocks.rules} rules in all)`);
   const secondRoot = secondBlocks.get(':root') ?? {};
   for (const [sel, mode] of SECOND_BRAND.blocks) {
     const vars = secondBlocks.get(sel);
@@ -491,6 +557,8 @@ try {
     if (vars) checkBlock(` in ${SECOND_BRAND.id}.css`, sel, mode, vars, secondRoot, second);
   }
   checkReduced(`${SECOND_BRAND.id}.css`, secondBlocks, reducedWant(SECOND_BRAND.prefix));
+  checkMobile(`${SECOND_BRAND.id}.css`, SECOND_BRAND.id, secondBlocks, SECOND_BRAND.blocks, second);
+  checkMobileOrder(`${SECOND_BRAND.id}.css`, ruleOrder(secondCss));
   const secondLast = ruleOrder(secondCss).at(-1);
   ok(secondLast?.query === REDUCED_QUERY, `[SECOND BRAND] [REDUCED] the reduced-motion rule is the LAST rule in ${SECOND_BRAND.id}.css`);
 } finally {
@@ -502,4 +570,4 @@ if (fail.length) {
   console.log(`\n✗ ${fail.length} check(s) failed:\n${fail.map((f) => `    - ${f}`).join('\n')}\n`);
   process.exit(1);
 }
-console.log('\n✓ the packed @prism3/tokens installs and defines every guaranteed name, with the engine\'s value, in every mode block, and follows reduced motion\n');
+console.log('\n✓ the packed @prism3/tokens installs and defines every guaranteed name, with the engine\'s value, in every mode block, takes the phone type sizes on a phone, and follows reduced motion\n');

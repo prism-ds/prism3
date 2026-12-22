@@ -1286,6 +1286,12 @@ jobs:
       - name: Every shadcn oklch() is the emitted color, through Chromium (#2997)
         run: npx tsx packages/engine/lint-shadcn-roundtrip.ts
 
+      # #4152 — the shipped token CSS, built for every example brand and two planted ones, read back in Chromium: each type
+      # style computes its phone size, line height and letter spacing below 768px and its desktop ones from 768px, at the
+      # edge (767.98), at two zoomed widths, in every theme and import order. Here because it is where the browser is.
+      - name: The token CSS gives a phone the phone type sizes, in Chromium (#4152)
+        run: npx tsx packages/engine/lint-mobile-type.ts
+
       # The studio's DOM/interaction coverage (#767, deciding #333) — and the ONLY step in this
       # workflow that runs a browser. It loads every page in every mode across both corpus brands
       # (72 states), drives the mode switch, an override picker and an export, and asserts zero

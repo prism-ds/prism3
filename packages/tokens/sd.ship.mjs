@@ -21,9 +21,10 @@
  * this build is the one reader that can use them, and it does so with no transform.
  *
  *   dist/prism3/<mode>.css           one file per mode, straight out of Style Dictionary
+ *   dist/prism3/mobile.css           the phone type sizes (#4152), below
  *   dist/prism3/reduced-motion.css   the reduced-motion block (#4146), below
- *   dist/prism3.css                  those files joined in order (`:root` first, reduced motion last), so one import
- *                                    carries every mode
+ *   dist/prism3.css                  those files joined in order (`:root` first, the two media blocks last), so one
+ *                                    import carries every mode
  *
  * The base is the WEB flavor (#4155, owner decision B): the conforming base with each typeface's fallback stack
  * as its DTCG array `$value`, so `--pds3-core-font-typeface-inter` reads `Inter, system-ui, …, sans-serif` and a
@@ -51,6 +52,15 @@
  * The selector (`REDUCED_SELECTOR`) reaches every block that restates the durations: `:root`, any `[data-theme]`,
  * and `:root:not([data-theme])`, which the system-dark rule uses and which outranks `:root` on specificity.
  *
+ * THE MOBILE BLOCK (#4152, owner decisions of 2026-11-19 and 2026-12-22). `mobile.css` is the engine's
+ * `prism3.mobile.media.tokens.json` (each fluid type style at its phone size), built the same way as the reduced-motion
+ * block, under `@media (max-width: 767.98px)`. That is just under 768px, so a width between 767 and 768, which browser
+ * zoom gives, is a phone and never neither. The query is the owner's literal, the same for every brand.
+ * A type style is one value, so restating its size restates its slant and weight. A mode that sets those itself would
+ * lose them, so the engine writes `prism3.mobile.<mode>.media.tokens.json` for it, and that becomes a second rule, on
+ * that mode's own selectors, after the shared one it ties with. It is joined after every theme block, because it ties
+ * with them too, and before reduced motion, with which it shares no name.
+ *
  * Joining finished files is file plumbing after Style Dictionary has run, not a format: no client runs it.
  * Modes are discovered from the input folder, so a new overlay ships the day it is emitted;
  * `check-package.mjs` asserts the promised ones by name.
@@ -59,7 +69,7 @@
  *
  *   node sd.ship.mjs --brand <id> --in <dir> [--out <dir>]
  *
- * reads `<dir>/<id>.web.base.tokens.json`, its overlays, `<id>.css-only.json` and `<id>.reduced-motion.media.tokens.json`
+ * reads `<dir>/<id>.web.base.tokens.json`, its overlays, `<id>.css-only.json` and its `.media.` overlays
  * (the files `cli.ts` writes), and writes `<out>/<id>.css` and `<out>/<id>/<mode>.css`. With no arguments it builds the
  * house brand from the engine's `out/` into `dist/`, which is the package. The names keep the brand's own root as stock
  * Style Dictionary writes it, `--<root>-…`: nothing in this file knows a brand. The engine reaches this file, rather than
@@ -101,19 +111,23 @@ const BASE_SELECTOR = ':root, [data-theme="light"]';
  */
 const SYSTEM_SELECTORS = new Map([['dark', ['@media (prefers-color-scheme: dark)', ':root:not([data-theme])']]]);
 
+/** Every block that restates the base's names: what a media block has to reach. See THE REDUCED-MOTION BLOCK above. */
+const EVERY_BLOCK = ':root, :root:not([data-theme]), [data-theme]';
 /** The reduced-motion block (#4146): the stock nested `selector`, and the file it ships as. See the header. */
-const REDUCED_SELECTOR = ['@media (prefers-reduced-motion: reduce)', ':root, :root:not([data-theme]), [data-theme]'];
+const REDUCED_SELECTOR = ['@media (prefers-reduced-motion: reduce)', EVERY_BLOCK];
 export const REDUCED_FILE = 'reduced-motion';
+/** The mobile block (#4152): the owner's query (2026-12-22), and the file it ships as. See the header. */
+const MOBILE_QUERY = '@media (max-width: 767.98px)';
+export const MOBILE_FILE = 'mobile';
 
-/** `base` first, then every overlay the engine emits for the brand, sorted. The id is matched as a literal. */
-export const discoverModes = ([brand, inDir] = HOUSE) => {
-  const prefix = `${brand}.`, suffix = '.overlay.tokens.json';
-  return ['base', ...readdirSync(inDir)
-    .filter((f) => f.startsWith(prefix) && f.endsWith(suffix))
-    .map((f) => f.slice(prefix.length, -suffix.length))
-    .filter((m) => /^[\w-]+$/.test(m))
-    .sort()];
-};
+/** The modes with a file `<prefix><mode><suffix>` in `inDir`, sorted. The prefix is matched as a literal. */
+const modesNamed = (inDir, prefix, suffix) => readdirSync(inDir)
+  .filter((f) => f.startsWith(prefix) && f.endsWith(suffix))
+  .map((f) => f.slice(prefix.length, -suffix.length))
+  .filter((m) => /^[\w-]+$/.test(m))
+  .sort();
+/** `base` first, then every overlay the engine emits for the brand, sorted. */
+export const discoverModes = ([brand, inDir] = HOUSE) => ['base', ...modesNamed(inDir, `${brand}.`, '.overlay.tokens.json')];
 
 /** One stock run of a mode's sources: `css/variables` under `selector`, written to `buildPath/<mode>.css`. */
 const runMode = async ([brand, inDir], mode, buildPath, selector, showFileHeader = true) => {
@@ -148,28 +162,50 @@ const buildMode = async (at, mode, systemDir) => {
   return file;
 };
 
-/** One stock run of the reduced-motion overlay alone, the base as `include` so its aliases resolve (#4146). */
-const buildReducedMotion = async ([brand, inDir, dist]) => {
+/** One stock run of a `.media.` overlay alone, the base as `include` so its aliases resolve (#4146). */
+const runMedia = async ([brand, inDir], overlay, buildPath, selector, showFileHeader = true) => {
   const sd = new StyleDictionary({
     include: [resolve(inDir, `${brand}.web.base.tokens.json`)],
-    source: [resolve(inDir, `${brand}.reduced-motion.media.tokens.json`)],
+    source: [resolve(inDir, `${brand}.${overlay}.media.tokens.json`)],
     usesDtcg: true,
     log: { warnings: 'disabled', verbosity: 'silent' },
     platforms: {
       css: {
         transformGroup: 'css',
-        buildPath: `${resolve(dist, brand)}/`,
+        buildPath: `${buildPath}/`,
         files: [{
-          destination: `${REDUCED_FILE}.css`,
+          destination: `${overlay}.css`,
           format: 'css/variables',
           filter: { isSource: true },
-          options: { outputReferences: true, selector: REDUCED_SELECTOR, formatting: { commentStyle: 'none' } },
+          options: { outputReferences: true, selector, showFileHeader, formatting: { commentStyle: 'none' } },
         }],
       },
     },
   });
   await sd.buildAllPlatforms();
-  return resolve(dist, brand, `${REDUCED_FILE}.css`);
+  return resolve(buildPath, `${overlay}.css`);
+};
+
+/**
+ * `mobile.css` (#4152): the shared rule, then one per mode that has its own phone values. A mode that also applies by
+ * system preference (`SYSTEM_SELECTORS`) gets a third, under both queries. Static type has no phone sizes: no file.
+ */
+const buildMobile = async (at, partsDir) => {
+  const [brand, inDir, dist] = at;
+  const rules = [];
+  if (Object.keys(JSON.parse(readFileSync(resolve(inDir, `${brand}.${MOBILE_FILE}.media.tokens.json`), 'utf8'))).length)
+    rules.push([MOBILE_FILE, [MOBILE_QUERY, EVERY_BLOCK]]);
+  for (const mode of modesNamed(inDir, `${brand}.${MOBILE_FILE}.`, '.media.tokens.json')) {
+    rules.push([`${MOBILE_FILE}.${mode}`, [MOBILE_QUERY, `[data-theme="${mode}"]`]]);
+    const system = SYSTEM_SELECTORS.get(mode);
+    if (system) rules.push([`${MOBILE_FILE}.${mode}`, [`${MOBILE_QUERY} and ${system[0].slice('@media '.length)}`, system[1]]]);
+  }
+  if (!rules.length) return [];
+  const parts = [];
+  for (const [overlay, selector] of rules) parts.push(readFileSync(await runMedia(at, overlay, partsDir, selector, !parts.length), 'utf8'));
+  const file = resolve(dist, brand, `${MOBILE_FILE}.css`);
+  writeFileSync(file, parts.join('\n'));
+  return [file];
 };
 
 /** Builds one brand, `[brand, inDir, dist]`, the house brand by default. Returns the joined file's path. */
@@ -182,8 +218,9 @@ export const buildShip = async (at = HOUSE) => {
   const files = [];
   try {
     for (const mode of discoverModes(at)) files.push(await buildMode(at, mode, systemDir));
-    // LAST (#4146): the reduced-motion block wins over every block above it, at equal or higher specificity.
-    files.push(await buildReducedMotion(at));
+    // After every theme block, which they tie with on specificity: the phone sizes (#4152), then reduced motion (#4146).
+    files.push(...await buildMobile(at, systemDir));
+    files.push(await runMedia(at, REDUCED_FILE, resolve(dist, brand), REDUCED_SELECTOR));
   } finally {
     rmSync(systemDir, { recursive: true, force: true });
   }
