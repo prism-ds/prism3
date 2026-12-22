@@ -1421,7 +1421,7 @@ export const applyUpdate = async (
     // #5094: the nested text, written onto the set's own property once the set holds it. A stopped set fills too, as the
     // slot text does: an instance whose set has no property yet is a named miss, and its capture stays kept (#3761).
     if (nmig && !o.refused) {
-      o.carriedNest = await fillNestText(p.set, nmig.live, nmig.carry, opts.breathe);
+      o.carriedNest = await fillNestText(p.set, nmig.live, nmig.carry, opts.breathe, !!o.stopped);
       o.content.push(...o.carriedNest.misses);
       const { pending } = o.carriedNest;
       note(keepCarry(fresh, 'nest', nmig.carry, new Set([...pending, ...nestIds(false)])));
@@ -1643,7 +1643,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // DRAFT wording for the owner (#2649): the placed instances whose rows became slot items.
     if (o.carriedText) lines.push(`${o.set}: ${n(o.carriedText.instances, 'instance')} carried: ${n(o.carriedText.moved, 'body', 'bodies')} moved into the text property, ${o.carriedText.rich} kept in the slot, ${o.carriedText.emptied} left empty.`);
     // #5094: the nested text carried onto the set's own property (DRAFT wording for the owner), then each instance's
-    // value that had nowhere to go, by name: the menu arrow in the owner's words (`ARROW_LINE`), anything else DRAFT. What could not carry is a warning ("updated with problems"), never silent.
+    // value that had nowhere to go, by name: a trailing icon in the owner's words (`ARROW_LINE`), anything else DRAFT. What could not carry is a warning ("updated with problems"), never silent.
     if (o.carriedNest) {
       lines.push(`${o.set}: ${n(o.carriedNest.instances, 'instance')} carried: ${n(o.carriedNest.carried, 'value')} moved onto the component's own properties.`);
       lines.push(...o.carriedNest.lost);
