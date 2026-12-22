@@ -4,6 +4,9 @@
 for all of them, then judges each in the list's order: the same refusals, in the same words. A rule's witness still
 names the first suite in the list that drew it, whichever finished first.
 
+**What the log says.** The suites share one log, so each error line starts with its suite's name, and the line printed as a
+suite ends says how it ended and which are still running. Every suite that failed is named before the check exits.
+
 **Why.** Over the last 15 green runs (2026-12-22) this one step took a median 748 s of the `surfaces` job's 1057 s, on a
 runner with four CPUs. Each suite already serves on a port of its own and writes a file of its own. `surfaces` was close
 enough behind `chrome` that speeding up chrome alone would have saved about a minute a run. #4520 has the measurement.
