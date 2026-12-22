@@ -2,6 +2,7 @@
   "shards": 4,
   "suites": [
     { "file": "test-write.ts", "floor": 100, "shard": 2 },
+    { "file": "test-set-combine.ts", "floor": 31, "shard": 3 },
     { "file": "test-apply-interrupted.ts", "floor": 7, "shard": 4 },
     { "file": "test-theme-record.ts", "floor": 22, "shard": 3 },
     { "file": "test-weight-fallback.ts", "floor": 24, "shard": 3 },

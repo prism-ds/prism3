@@ -4240,7 +4240,7 @@ section('field and Counter height — a set built at a fixed height hugs above a
       `premise ${DEF}: the ${count} plans fix no control height, and the file is built from plans that do`);
     // Password field sets its nested Button's label and Counter its nested buttons' icons, so those carry the properties.
     const w = await world(DEF, old, { extraVars: [...new Set(plans.flatMap((p) => planBoundVars(p.root)))], componentProps: {
-      button: { 'label#1:0': { type: 'TEXT', defaultValue: 'Button' } }, 'flush-icon-button-neutral': { 'swap icon#1:0': { type: 'INSTANCE_SWAP', defaultValue: SWAP_TARGET } } },
+      button: { 'label#1:0': { type: 'TEXT', defaultValue: 'Button' } }, 'flush-icon-button': { 'swap icon#1:0': { type: 'INSTANCE_SWAP', defaultValue: SWAP_TARGET } } },
       mark: DEF === 'card-number-field' ? planChild(control(plans[0]), 'cardMark').swapTarget : undefined });
     const names = new Map(((await w.api.variables.getLocalVariablesAsync()) as { id: string; name: string }[]).map((v) => [v.id, v.name]));
     const boundTo = (m: Node, f: string): string | undefined => {
@@ -8380,9 +8380,9 @@ section('published — on a set in a team library, what breaks consumer files is
     // `before` is derived from this PR's own plans, so this arm proves the end members are additive, not that the 20
     // existing members are unchanged; their identity is pinned by test.ts's literal `#2609 dialog …` arms.
     const before = next.filter((p) => !/placement=end/.test(planComponentName(p)));
-    // The nested close's `swap icon` is a property of FlushIconButton.Neutral in a real file; the shim's plain component
+    // The nested close's `swap icon` is a property of neutral FlushIconButton in a real file; the shim's plain component
     // carries it here, or the build reads the close's swap override as a miss.
-    const w = await world('dialog', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], componentProps: { 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
+    const w = await world('dialog', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
     (w.api.publish as (n: Node, s: string) => void)(w.set(), 'CURRENT');
     const p = (await previewUpdate(w.host, [{ def: 'dialog', plans: next }])).sets[0];
     // #3392 A: no size axis; #5475: four title values per footer. So 48 members before the end placement and 64 with it.
@@ -8401,9 +8401,9 @@ section('published — on a set in a team library, what breaks consumer files is
     // `before` is derived from this PR's own plans, so this arm proves the fill members are additive, not that the 18
     // existing members are unchanged; their identity is pinned by test.ts's literal `#2609 dialog …` arms.
     const before = next.filter((p) => !/footer=fill/.test(planComponentName(p)));
-    // The nested close's `swap icon` is a property of FlushIconButton.Neutral in a real file; the shim's plain component
+    // The nested close's `swap icon` is a property of neutral FlushIconButton in a real file; the shim's plain component
     // carries it here, or the build reads the close's swap override as a miss.
-    const w = await world('dialog', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], componentProps: { 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
+    const w = await world('dialog', before, { extraVars: [...new Set(next.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))], componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
     (w.api.publish as (n: Node, s: string) => void)(w.set(), 'CURRENT');
     const p = (await previewUpdate(w.host, [{ def: 'dialog', plans: next }])).sets[0];
     // #3392 A: no size axis; #5475: four title values per placement. So 48 members before the fill footer and 64 with it.
@@ -9203,7 +9203,7 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
     anatomy: { ...now.anatomy!, parts: { ...now.anatomy!.parts, panel: { ...panel, builtSize: { ...panel.builtSize, widths: { ...panel.builtSize.widths, center: { medium: 560, small: 400, large: 720 } } } } } },
     figmaProperties: { ...now.figmaProperties!, variantAxes: ['placement', 'size', 'footer'], excludeCoordinates: [{ placement: ['bottom', 'full', 'end'], size: ['small', 'large'] }] },
   } as ComponentDef;
-  const w = await world('dialog', figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET }), { componentProps: { 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
+  const w = await world('dialog', figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET }), { componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
   const set = w.set();
   const names = membersOf(set).map((m) => String(m.name));
   const SMALL = 'placement=center, footer=inline, size=small', LARGE = 'placement=center, footer=stacked, size=large';

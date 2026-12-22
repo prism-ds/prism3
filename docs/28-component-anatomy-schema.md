@@ -856,7 +856,7 @@ the 2026-09-29 Tag entry of `docs/00-progress.md`, whose PR closed #1743. The ch
 #### 5.7.11 Decided (2026-10-08, #2350): flush alignment is for text buttons only (Q143)
 
 Icon buttons were proposed for it too and declined; the first record of Q143 said the opposite and was
-corrected the same day. A component that needs a flush icon owns its edge, through the flush icon buttons.
+corrected the same day. A component that needs a flush icon owns its edge, through the flush icon button.
 
 #### 5.7.12 Decided (2026-10-10, #2501): axis values take one order in every component (Q213)
 
@@ -968,6 +968,11 @@ This replaced C1, which had been recorded by mistake.
 #### 5.7.37 Decided (2026-12-21, #5564): the text cursor binds its own role, `color.field.caret` (D3)
 
 It holds the value of `color.text.primary`.
+
+#### 5.7.38 Decided (2026-12-22, #5629): Flush icon button is one component with a `tone`, neutral or primary (C)
+
+Neutral is the default, and every host nests it. Destructive is left out. It stays separate from Icon button (§5.7.11).
+Files that hold the three earlier sets are carried by the `combine` entry in `COMPONENT_RENAMES`.
 
 ---
 

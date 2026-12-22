@@ -299,7 +299,7 @@ export const componentDefs: readonly ComponentDef[] = [
   pageNav,
   // `skeleton` (#4109) — the content-shaped placeholder for a first load, beside Spinner and Progress. Nests nothing.
   skeleton,
-  // `popover` (#4008, owner Q-FL2) — a non-modal panel anchored to its trigger. Nests the neutral flush icon button
+  // `popover` (#4008, owner Q-FL2) — a non-modal panel anchored to its trigger. Nests the flush icon button
   // (close) and the button group (footer), both above.
   popover,
   // `step-item` and `steps` (#3055, owner decisions 2026-11-19) — one step and the indicator. The item nests `link`,

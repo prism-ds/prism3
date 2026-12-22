@@ -158,13 +158,13 @@ export const TAXONOMY: Taxonomy = {
         // Neutral IconButton, the Divider and the Button, which the build places first wherever their pages sort.
         { page: 'Dialog', defs: ['dialog'] },
         // Popover (#4008, owner Q-FL2) — its own page under Components, beside Dialog (owner decision 5 on #4252,
-        // 2026-11-19). It nests FlushIconButton.Neutral and the Button group.
+        // 2026-11-19). It nests FlushIconButton and the Button group.
         { page: 'Popover', defs: ['popover'] },
         // Menu (#4007, owner Q-FL2) — its own page under Components, its item and group beside it (Q656 A: a part only its
         // family nests shares that family's page). The item builds first, then the group, so both slots resolve on the page.
         { page: 'Menu', defs: ['menu-item', 'menu-group', 'menu'], lead: 'menu' },
         // Banner (#2579, Q327) — its own page under Components. The proposal named a feedback section; none exists, so the
-        // section is held as an owner item in the PR, as Link's was. It nests Button.Neutral and FlushIconButton.Neutral.
+        // section is held as an owner item in the PR, as Link's was. It nests Button.Neutral and FlushIconButton.
         { page: 'Banner', defs: ['banner'] },
         // Breadcrumbs (#2666, owner call 15 A) — its own page under Components. Its step and the step's separator share it
         // (#2989, owner decision Q656 A: a part only one component nests sits on that component's page); they build first,
@@ -179,13 +179,13 @@ export const TAXONOMY: Taxonomy = {
         // wherever its page sorts. Which section it sits in is held for the owner on the PR, as Page navigation's was.
         { page: 'Steps', defs: ['step-item', 'steps'], lead: 'steps' },
         // Toast (#2668, owner call 12 A) — its own page under Components, sorted alphabetically (Q260 A). It nests the
-        // Button and the FlushIconButton.Neutral, which the build places first wherever their pages sort.
+        // Button and the FlushIconButton, which the build places first wherever their pages sort.
         { page: 'Toast', defs: ['toast'] },
         // Tooltip (#4009) — its own page under Components, sorted alphabetically (Q260 A). It nests nothing. Its own page is
         // owner decision OD-TB3 A (2026-11-19).
         { page: 'Tooltip', defs: ['tooltip'] },
         // Counter (#2427, owner decision Q283.14 A) — its own page, alphabetical under Components (between Checkbox and
-        // Divider). It nests FlushIconButton.Neutral, whose sets sit on the Icon button page (#5391).
+        // Divider). It nests FlushIconButton, whose sets sit on the Icon button page (#5391).
         { page: 'Counter', defs: ['counter'] },
         // Pagination (#2665, owner call 16 A) — its own page under Components, Pagination.Item beside it. The item builds
         // first, so the row's slot items resolve against it on the same page; IconButton and Button build wherever their

@@ -108,7 +108,7 @@ const WIRE_COMPONENTS: [string, string[]][] = [
   ['Checkbox', ['Checkbox.Control', 'Checkbox.Group', 'Checkbox.Row']], ['Counter', ['Counter']], ['Divider', ['Divider']],
   // #5391 (owner decision 2026-12-14): the flush icon button's three sets join Icon button's page and row, alphabetical
   // by component name as every family's sets are (note 2).
-  ['Icon button', ['FlushIconButton', 'FlushIconButton.Destructive', 'FlushIconButton.Neutral', 'IconButton', 'IconButton.Destructive', 'IconButton.Neutral']], ['List', ['List', 'List.Item']],
+  ['Icon button', ['FlushIconButton', 'IconButton', 'IconButton.Destructive', 'IconButton.Neutral']], ['List', ['List', 'List.Item']],
   // Pagination (#2665) joins after the wireframe: its own page, the row and its item, a family.
   // #4007: Menu, its own page, its group and item beside it.
   ['Menu', ['Menu', 'Menu.Group', 'Menu.Item']],
@@ -286,7 +286,7 @@ console.log('\n2b. A box per set, needed sets (#3306, Q3306.1–6 A)');
 const WIRE_SPLITS: [string, string[]][] = [
   ['Buttons', ['button-destructive', 'button-group', 'button-neutral']],
   // #5391: the flush icon button's three roots share Icon button's row now, one family of six roots.
-  ['Icon button', ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral']],
+  ['Icon button', ['flush-icon-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral']],
   // #4007: Menu.Group is a root of its own, placed in a Menu's slot rather than nested by default.
   ['Menu', ['menu', 'menu-group']],
   // #4112: the toggle pair, two roots on one page.

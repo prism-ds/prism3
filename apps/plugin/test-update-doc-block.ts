@@ -615,7 +615,7 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   // the wall clock (`PACE_MS`), so the parent's as-built record could miss them and the check read every nested item as
   // edited by hand: green here, red on a slower or faster runner (the merge group of #4963). Each build its own message,
   // a turn passes between them. Checked both ways: `PACE_MS` set to 1e9 (never hands back) and to 5.
-  for (const id of ['badge', 'spinner', 'button', 'flush-icon-button-neutral', 'button-group', 'menu-item', 'popover', 'menu', 'veil']) {
+  for (const id of ['badge', 'spinner', 'button', 'flush-icon-button', 'button-group', 'menu-item', 'popover', 'menu', 'veil']) {
     const r = await build(id, true);
     ok(r?.completed === true && r?.ok === true, `#4928 fixture: ${id} built, clean (${said(r)})`);
   }

@@ -2439,7 +2439,7 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
   // what the fix replaces, drawn by the earlier format with its examples collapsed. The dry run lists it as due; one
   // Update, as `main.ts` runs it, replaces it where it was, not kept as "(edited)", every example 560 wide.
   const p = page('↳ c update');
-  const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+  const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button', 'dialog']);
   const set = sets[sets.length - 1];
   // The close glyph the plan swaps to, which the shim holds off the page: here on the page, where the update finds it.
   p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
@@ -2652,7 +2652,7 @@ section('format due/… — Update file offers and redraws a panel drawn by an o
   // the ledger read decides which sets are due, the scoped check reads only those, and the apply acts on what it read.
   const run = async (label: string, edit?: (old: N) => void, block = false) => {
     const p = page(`↳ format due ${label}`);
-    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button', 'dialog']);
     const set = sets[sets.length - 1];
     p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
     for (const m of set.children) members.set(String(m.id), m);
@@ -2750,7 +2750,7 @@ section('#4097/… — Update records an unedited older-form panel again, and ne
   // The spec panel's call and which set's panels are re-recorded are held by the next section (`#4097/spec…`).
   const run = async (label: string, edit?: (old: N) => void) => {
     const p = page(`↳ #4097 ${label}`);
-    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button', 'dialog']);
     const set = sets[sets.length - 1];
     p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
     for (const m of set.children) members.set(String(m.id), m);
@@ -2792,7 +2792,7 @@ section('#4097/spec… — Update records a spec panel again, and only the panel
   const specTag = (n: N) => JSON.parse(n.getSharedPluginData!('prism3', 'specPanel')) as { def: string; set: string; state: string };
   const run = async (edit?: (spec: N) => void) => {
     const p = page(`↳ #4097 spec${edit ? ' edited' : ''}`);
-    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button-neutral', 'dialog']);
+    const { api, sets } = await buildAll(p, ['button', 'button-group', 'divider', 'flush-icon-button', 'dialog']);
     const dialogSet = sets[sets.length - 1], buttonSet = sets[0];
     p.appendChild!(mk('COMPONENT', 'icon/close', [], { x: -4000, y: 0, _w: 24, _h: 24 }));
     for (const m of dialogSet.children) members.set(String(m.id), m);
