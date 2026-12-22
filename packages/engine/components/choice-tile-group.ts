@@ -23,8 +23,10 @@ const tile = (note: string, columns?: string[]): PartDef => ({
   nests: 'choice-tile',
   nesting: {
     kind: 'nest-fixed',
-    variant: { selection: 'unchecked', selectionMode: 'single', size: 'medium', status: 'default', state: 'rest' },
-    follow: ['selectionMode', 'size', 'status'],
+    // A nested member is matched by its Figma names, and the mode's is two words, so the mode is mapped, not followed.
+    variant: { selection: 'unchecked', 'selection mode': 'single', size: 'medium', status: 'default', state: 'rest' },
+    follow: ['size', 'status'],
+    variantWhen: { selectionMode: { single: { 'selection mode': 'single' }, multiple: { 'selection mode': 'multiple' } } },
   },
   ...(columns ? { presentWhen: { columns } } : {}),
   grow: true,

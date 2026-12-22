@@ -105,7 +105,7 @@ export const SETTING_SECTIONS: readonly { readonly kind: 'buttons' | 'fields' | 
   { kind: 'links', pages: [], ids: ['link'] },
   // #3086: Radio dot size's home (Q578), built as Banner's is (#2924). The whole family: the dot is the control's, and
   // the row and the group draw it through the control they nest.
-  { kind: 'radios', pages: [], ids: ['radio-control', 'radio-group', 'radio-row'] },
+  { kind: 'radios', pages: [], ids: ['choice-tile', 'choice-tile-group', 'radio-control', 'radio-group', 'radio-row'] },
   // #3345: Current page indicator's home (Q4 A on #3345), built as Radio's is (#3086). The row and its item; since
   // #4981 the bar the setting draws is NavItem's, the row's item.
   { kind: 'pagenavs', pages: [], ids: ['page-nav', 'nav-item'] },

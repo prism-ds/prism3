@@ -6,7 +6,7 @@
  * never imports the definitions themselves (UI redesign S7, T4; the generator's header says why).
  */
 export const USED_BY = {
-  defs: 76,
+  defs: 78,
   radius: {
     rounded: {
       "radius.2xl": [
@@ -27,6 +27,7 @@ export const USED_BY = {
         "IconButton",
         "ToggleButton",
         "ToggleIconButton",
+        "ChoiceTile",
         "Avatar",
         "SegmentedControl",
         "Pagination",
@@ -94,6 +95,7 @@ export const USED_BY = {
         "Menu"
       ],
       "radius.md": [
+        "ChoiceTile",
         "Avatar",
         "SegmentedControl",
         "Pagination",
@@ -154,6 +156,7 @@ export const USED_BY = {
         "Menu"
       ],
       "radius.md": [
+        "ChoiceTile",
         "Avatar",
         "SegmentedControl",
         "Pagination",
@@ -237,6 +240,7 @@ export const USED_BY = {
         "Menu"
       ],
       "radius.md": [
+        "ChoiceTile",
         "Avatar",
         "SegmentedControl",
         "Pagination",
@@ -291,6 +295,7 @@ export const USED_BY = {
       "TextField",
       "Checkbox.Row",
       "Radio.Row",
+      "ChoiceTile",
       "Select",
       "Tag",
       "Tab.Item",
@@ -332,6 +337,7 @@ export const USED_BY = {
       "ToggleIconButton",
       "Checkbox.Row",
       "Radio.Row",
+      "ChoiceTile",
       "Switch.Row",
       "Tag",
       "Tab.Item",

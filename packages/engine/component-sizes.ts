@@ -58,7 +58,7 @@ export const SIZE_CHOICES: Record<string, { sizes: readonly string[]; droppable:
   const add = (ids: string[], sizes: readonly string[], droppable: readonly string[]): void => { for (const id of ids) t[id] = { sizes, droppable }; };
   add(['button', 'button-destructive', 'button-neutral', 'sign-in-button', 'wallet-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
     'toggle-button', 'toggle-icon-button', 'text-field', 'select', 'password-field', 'search-field', 'card-number-field', 'textarea',
-    'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'slider', 'tabs', 'segmented-control',
+    'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'slider', 'tabs', 'segmented-control',
     'tag', 'tag-group', 'counter', 'pagination', 'accordion', 'flush-icon-button', 'flush-icon-button-destructive'], three, SL);
   // Neutral small is always kept: Toast, Banner, Breadcrumb item and Popover nest it.
   add(['flush-icon-button-neutral'], three, ['large']);

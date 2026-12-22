@@ -4497,7 +4497,7 @@ it03: {
     // `list-item` (#2319) bound `size.*.dot` for its bullet, the radio dot's diameter, until #3155 (Q3155.1 A) sized the
     // bullet to the text on the space ladder as `size.*.bullet`: a mark beside fixed body text, not a control box, so it
     // left this set. Its bullet is pinned by the #3155 arm below.
-    const CONTROL_DEFS = ['checkbox-control', 'checkbox-row', 'radio-control', 'radio-row', 'switch-control', 'switch-row'];
+    const CONTROL_DEFS = ['checkbox-control', 'checkbox-row', 'radio-control', 'radio-row', 'choice-tile', 'switch-control', 'switch-row'];
     const withControl = componentDefs.filter((d) =>
       Object.keys(d.tokens ?? {}).some((k) => /^size\.[^.]+\.(control|dot|track)$/.test(k)));
     ok(CONTROL_DEFS.every((n) => withControl.some((d) => d.id === n)) && withControl.length === CONTROL_DEFS.length,
@@ -4948,6 +4948,8 @@ it03: {
       'text-field': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
       select: ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
       'checkbox-row': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
+      'choice-tile': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
+      'choice-tile-group': ['tile-gap'],
       'tab-item': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
       'segmented-control-segment': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
       'radio-row': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
@@ -10209,6 +10211,99 @@ arm: {
       `tag contrast (synthetic brands): the tint exists in all ${cells} of 12 synthetic brand × mode cells, the selected label clears 4.5:1 and the check 3:1 on it${bad.length ? ` — ${bad.join('; ')}` : ''}`);
   }
   for (const st of ['', '.hover', '.pressed']) measureTag(`selected outline against the page${st}`, ref(`selected.border${st}`), [], 3);
+
+  // ---- CHOICE TILE AND ITS GROUP (#3102) ----
+  // Every expected value is typed from the approved page and the owner's decisions of 2026-12-22, never read off the defs.
+  // Mutations, each failing here by name: `unchecked.indicator.hover` back to `color.text.secondary` → "description
+  // contrast"; `checked.border-width` to hairline → "selected look"; `presentWhen` dropped from `radioControl` → "visible
+  // control"; a `focus-visible` entry in the control's `variantWhen` → "one focus ring"; `grow` dropped from the group's
+  // tiles → "equal columns"; `status` dropped from the group's `follow` → "the group passes".
+  {
+    const tileDef = componentDefs.find((d) => d.id === 'choice-tile')!;
+    const groupDef = componentDefs.find((d) => d.id === 'choice-tile-group')!;
+    type Node = AnatomyPlan['root'];
+    const walk = (n: Node): Node[] => [n, ...n.children.flatMap(walk)];
+    const members = figmaAnatomySet(tileDef, { swapTarget: 'placeholder' }).map((p) => ({ name: planComponentName(p), nodes: walk(p.root), at: Object.fromEntries(planComponentName(p).split(', ').map((kv) => kv.split('=') as [string, string])) }));
+    ok(members.length === 120, `#3102 choice-tile: 120 members, 2 selections × 2 modes × 3 sizes × 2 statuses × 5 states; the icon and description are switches and add none (got ${members.length})`);
+
+    // The description's contrast (the page's 4.44:1 on hover), and the label's, on every ground a tile paints.
+    for (const lever of ['overlay-neutral', 'solid-tint'] as const) {
+      const t = applyOutlineInteraction(tileDef, lever).tokens;
+      const role = (k: string) => t[k]?.replace(/^color\./, '');
+      for (const [slot, what] of [['indicator', 'description'], ['label', 'label']] as const) {
+        const low: string[] = [];
+        let cells = 0, min = Infinity;
+        for (const [brand, th] of tagThemes(lever)) for (const m of resolveAllModes(th)) for (const sel of ['unchecked', 'checked']) for (const st of ['rest', 'hover', 'pressed']) {
+          const page = hexToRgb(m.roles['background.primary'].hex);
+          const wash = role(`${sel}.overlay.${st}`) ?? role(`${sel}.overlay`);
+          if (!wash && (sel === 'checked' || st !== 'rest')) { low.push(`${brand}/${m.mode} ${sel} ${st}: no wash`); continue; }
+          const ground = wash ? colorOf(m.roles, wash, page) : page;
+          const ink = ground && colorOf(m.roles, role(`${sel}.${slot}.${st}`) ?? role(`${sel}.${slot}`) ?? '', ground);
+          if (!ground || !ink) { low.push(`${brand}/${m.mode} ${sel} ${st}: missing`); continue; }
+          const r = contrast(ink, ground);
+          cells++;
+          min = Math.min(min, r);
+          if (r < 4.5) low.push(`${brand}/${m.mode} ${sel} ${st} ${r.toFixed(2)}`);
+        }
+        ok(cells === TAG_CELLS * 6 && low.length === 0, `#3102 choice-tile ${what} contrast [${lever}]: at least 4.5:1 at rest, hover and pressed, checked or not, in ${cells} of ${TAG_CELLS * 6} cells (lowest ${min.toFixed(2)})${low.length ? ` — ${low.slice(0, 6).join('; ')}` : ''}`);
+      }
+    }
+
+    // The selected look (Q823 A): the tint and a 2px outline, with the label's type and ink unchanged.
+    const badLook = members.filter(({ nodes, at }) => {
+      const root = nodes[0]!, label = nodes.find((n) => n.name === 'label')!;
+      const checked = at.selection === 'checked', off = at.state === 'disabled';
+      const edge = off ? 'color/disabled/border' : at.status === 'error' ? 'color/border/danger'
+        : `color/interactive/${checked ? 'primary/indicator' : 'neutral/border'}/${at.state === 'hover' || at.state === 'pressed' ? at.state : 'rest'}`;
+      const fill = off ? undefined : checked ? 'color/interactive/primary/subtle-fill/selected' : at.state === 'hover' || at.state === 'pressed' ? `color/interactive/neutral/overlay/${at.state}` : undefined;
+      return root.paints?.strokes !== edge || root.paints?.fills !== fill || root.bound?.strokeWeight !== `border-width/${checked ? 'thick' : 'hairline'}`
+        || label.textStyle !== ({ small: 'body/xs/default', medium: 'body/sm/default', large: 'body/md/default' } as Record<string, string>)[at.size!];
+    });
+    ok(badLook.length === 0, `#3102 choice-tile selected look: tint plus a 2px outline when checked, 1px when not, danger at error, one label style at both${badLook.length ? ` — ${badLook.length} wrong: ${badLook.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+
+    // The visible control (Q3102.6 B): a radio at single, a checkbox at multiple, following the tile. The ring is the tile's.
+    const nested = (nodes: Node[]) => nodes.filter((n) => n.nestTarget === 'radio-control' || n.nestTarget === 'checkbox-control');
+    const badControl = members.filter(({ nodes, at }) => {
+      const c = nested(nodes);
+      return c.length !== 1 || c[0]!.nestTarget !== (at['selection mode'] === 'single' ? 'radio-control' : 'checkbox-control')
+        || c[0]!.nestVariant?.selection !== at.selection || c[0]!.nestVariant?.size !== at.size || c[0]!.nestVariant?.status !== at.status
+        || (at.state !== 'focus-visible' && c[0]!.nestVariant?.state !== at.state);
+    });
+    ok(badControl.length === 0, `#3102 choice-tile visible control: one radio at single, one checkbox at multiple, at the tile's selection, size, status and state${badControl.length ? ` — ${badControl.length} wrong: ${badControl.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+    const badRing = members.filter(({ nodes, at }) => nodes.filter((n) => n.nestTarget === 'focus-ring').length !== (at.state === 'focus-visible' ? 1 : 0)
+      || (at.state === 'focus-visible' && nested(nodes)[0]?.nestVariant?.state !== 'rest'));
+    ok(badRing.length === 0, `#3102 choice-tile one focus ring: around the tile at focus, with the control inside at rest${badRing.length ? ` — ${badRing.length} wrong: ${badRing.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+
+    // The icon and the description are in the first version, each a switch that starts off.
+    const icons = members.map(({ nodes, at }) => [at.size, JSON.stringify(nodes.find((n) => n.name === 'visual')?.bound)] as const);
+    const ICON: Record<string, string> = { small: 'icon/size/sm', medium: 'icon/size/md', large: 'icon/size/lg' };
+    ok(JSON.stringify(tileDef.figmaProperties?.booleans) === JSON.stringify({ icon: { part: 'visual', default: false }, description: { part: 'description', default: false } })
+      && icons.length === 120 && icons.every(([s, b]) => !!b && b.includes(ICON[s!]!)) && members.every((m) => m.nodes.some((n) => n.name === 'description')),
+    '#3102 choice-tile icon and description: both on every member, off by default, the icon 20 / 24 / 32 by size');
+
+    // THE GROUP. Columns 2, 3 or 4, 3 first; a line holds that many equal tiles.
+    const groups = figmaAnatomySet(groupDef, { swapTarget: 'placeholder' }).map((p) => ({ name: planComponentName(p), nodes: walk(p.root), at: Object.fromEntries(planComponentName(p).split(', ').map((kv) => kv.split('=') as [string, string])) }));
+    const tilesOf = (nodes: Node[]) => nodes.find((n) => n.name === 'line')?.children.filter((n) => n.nestTarget === 'choice-tile') ?? [];
+    const badCols = groups.filter(({ nodes, at }) => {
+      const line = nodes.find((n) => n.name === 'line');
+      return tilesOf(nodes).length !== Number(at.columns) || tilesOf(nodes).some((t) => t.layoutGrow !== 1) || line?.layoutAlign !== 'STRETCH' || line.layoutMode !== 'HORIZONTAL';
+    });
+    ok(groups.length === 36 && groups[0]!.at.columns === '3' && groups[0]!.at['selection mode'] === 'single' && badCols.length === 0,
+      `#3102 choice-tile-group equal columns: 36 members, three columns first, and as many tiles as columns, each growing to an equal share${badCols.length ? ` — ${badCols.length} wrong: ${badCols.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+    const badPass = groups.filter(({ nodes, at }) => tilesOf(nodes).some((t) => t.nestVariant?.['selection mode'] !== at['selection mode'] || t.nestVariant?.size !== at.size || t.nestVariant?.status !== at.status || t.nestVariant?.selection !== 'unchecked')
+      || nodes.some((n) => n.nestTarget === 'field-message') !== (at.status === 'error'));
+    ok(badPass.length === 0, `#3102 choice-tile-group the group passes its mode, size and status to every tile, starts with nothing chosen, and shows its message only at error${badPass.length ? ` — ${badPass.length} wrong: ${badPass.slice(0, 3).map((m) => m.name).join('; ')}` : ''}`);
+
+    // The contract the two existing groups share, by name; the mode is on the group alone (Q3102.3 A).
+    const names = (id: string) => componentDefs.find((d) => d.id === id)!.props.map((p) => p.name);
+    const SHARED = ['label', 'items', 'value', 'defaultValue', 'onChange', 'name', 'required', 'size', 'validation', 'validationMessage', 'disabled'];
+    const missing = ['choice-tile-group', 'radio-group', 'checkbox-group'].flatMap((id) => SHARED.filter((n) => !names(id).includes(n)).map((n) => `${id}.${n}`));
+    ok(missing.length === 0 && JSON.stringify(names('choice-tile-group').filter((n) => !SHARED.includes(n))) === JSON.stringify(['selectionMode', 'columns']),
+      `#3102 choice-tile-group props: Radio.Group's and Checkbox.Group's, plus selectionMode and columns${missing.length ? ` — missing: ${missing.join(', ')}` : ''}`);
+    const owned = ['checked', 'onChange', 'name', 'required', 'selectionMode'].filter((n) => names('choice-tile').includes(n));
+    ok(owned.length === 0, `#3102 choice-tile props: what the group owns is not on the tile${owned.length ? ` — found: ${owned.join(', ')}` : ''}`);
+  }
+
   // THE × IN EVERY PROJECTED STATE, on its own ground: the page at rest and focus-visible (no key of its own, so
   // the rest ink), the page under the hover and pressed washes, and the disabled glyph ink on the page.
   measureTag('× glyph at rest and focus-visible', ref('unselected.icon'), [], 3);
@@ -24967,6 +25062,8 @@ arm: {
       'provider-logo': 3,
       // Toggle button (#4112, the proposal's tier): a top-level control that loses the tiebreak to Button.
       'toggle-button': 3, 'toggle-icon-button': 3,
+      // Choice tile (#3102): the group loses the tiebreak to Radio.Group and Checkbox.Group; the tile is its part.
+      'choice-tile-group': 3, 'choice-tile': 9,
       // Title (#2456): supports the components that will nest it. 3 until its first host lands: 6 needs a registered host.
       title: 3,
       // Avatar (#4110): a top-level component that supports another, a list row, a card or a comment.
@@ -25715,7 +25812,7 @@ arm: {
     // Defs with a status axis that are NOT a framed field, with the reason. The converse below reads the axis off
     // every def, so a new status-bearing def fails by name until it is pinned or excused here.
     const SH_EXEMPT: Record<string, string> = {
-      ...Object.fromEntries(['checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'switch-control', 'switch-row'].map((id) => [id, CHOICE_ERR])),
+      ...Object.fromEntries(['checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'switch-control', 'switch-row'].map((id) => [id, CHOICE_ERR])),
       'field-message': 'a message line under a field: no state axis and no stroked boundary, so there is no hover border to measure; its status shows in the text and glyph',
       // #2428: the field's border is its cells', and status does not reach a nested cell (Q329), so no status member strokes.
       'code-input': 'the field draws no border of its own: its boxes are nested cells, which the designer sets per cell because status does not reach a slot child (Q329); the cell\'s danger border is held to 3:1 against the page by the #2428 contrast arm',
@@ -39392,7 +39489,7 @@ arm: {
   // `checkbox-group` and `radio-group` since #2751: each gates its nested message on `status=error`.
   // `pagination-item` joins (#2665, Q381, Q404 A): its number and its ellipsis icon are gated on `type`, its underline on
   // `selection` and `style`.
-  const GATED_EXPECTED = ['skeleton', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-group', 'radio-control', 'radio-group', 'select', 'badge', 'tag', '_accordion-indicator', 'accordion', 'list-item', 'link', 'nav-item', 'button-group', 'dialog', 'password-field', 'progress', 'search-field', 'card-number-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', 'code-input-cell', 'pagination-item', 'pagination', 'slider', 'divider', 'counter', 'avatar', 'step-item', 'menu-item', 'tooltip', 'image'];
+  const GATED_EXPECTED = ['skeleton', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-group', 'radio-control', 'radio-group', 'choice-tile', 'choice-tile-group', 'select', 'badge', 'tag', '_accordion-indicator', 'accordion', 'list-item', 'link', 'nav-item', 'button-group', 'dialog', 'password-field', 'progress', 'search-field', 'card-number-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', 'code-input-cell', 'pagination-item', 'pagination', 'slider', 'divider', 'counter', 'avatar', 'step-item', 'menu-item', 'tooltip', 'image'];
   ok(GATED_EXPECTED.every((n) => gatedDefs.some((d) => d.id === n)) && gatedDefs.length === GATED_EXPECTED.length,
     `#910 the presentWhen projection rule below covers exactly [${GATED_EXPECTED.join(', ')}] — a def gaining a variant-gated part must be represented here, and a def losing one is a stale claim (found: ${gatedDefs.map((d) => d.id).join(', ') || 'none'})`);
   for (const def of gatedDefs) {

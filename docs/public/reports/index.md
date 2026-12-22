@@ -1,6 +1,6 @@
 # Analysis reports
 
-Generated reports on the 76 registered components, read from their definitions and the emission, and one on a recorded agent eval. Each report is a page and a JSON twin with the same data; `regen.ts --check` fails when either is stale.
+Generated reports on the 78 registered components, read from their definitions and the emission, and one on a recorded agent eval. Each report is a page and a JSON twin with the same data; `regen.ts --check` fails when either is stale.
 
 | Report | Covers | JSON |
 |---|---|---|

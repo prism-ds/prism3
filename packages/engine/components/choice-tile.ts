@@ -258,7 +258,7 @@ export const choiceTile: ComponentDef = {
       { class: 'semantics', disposition: 'refused', description: 'The native input — the tile is a <label> wrapping one real <input>, type="radio" or type="checkbox" by the group\'s selectionMode. The label text names the input and the description joins it through aria-describedby. The drawn control is that input, never a second one, so nothing is announced twice.' },
       { class: 'keyboard-and-focus', disposition: 'lowered', description: 'The ring moves to the tile — the tile draws it with :has(:focus-visible), and the input\'s own ring is off. Figma draws the nested control at rest on a focused tile for the same reason.' },
       { class: 'live-geometry', disposition: 'unsupported', description: 'Height — the control-height rung is a min-block-size, never a height: a wrapped label, 200% text or the reader\'s own spacing grows the tile. Tiles on one line stretch to the tallest, which the grid does in code and a designer sets by hand in Figma.' },
-      { class: 'visual-treatment', disposition: 'unsupported', description: 'The selected tint — `interactive.primary.subtle-fill.selected` over the page. A brand whose outline interaction is none has no tint, and the 2px outline and the control carry the state. Draw the outline inside the box (an inset box-shadow). In forced-colors mode the shadow drops out, so restore it as an outline.' },
+      { class: 'visual-treatment', disposition: 'unsupported', description: 'The selected tint — `interactive.primary.subtle-fill.selected` over the page. A brand whose outline interaction is none has no tint, and the 2px outline and the control carry the state. Keep the 1px border at every selection and draw the second pixel inside it as an inset box-shadow, so nothing moves. In forced-colors mode the shadow drops out, and the filled control carries the state.' },
       { class: 'hit-target', disposition: 'unsupported', description: 'The small tile — 36px tall on comfortable density. Use medium where touch matters.' },
       { class: 'right-to-left', disposition: 'unsupported', description: 'RTL — logical properties put the control at the reading start and align the text to it. Neither control glyph mirrors. Figma members are drawn left to right.' },
       { class: 'localization', disposition: 'lowered', description: 'text expansion — labels and descriptions wrap and the tile grows, in code and in Figma. Translations run 30–50% longer, so check four columns first.' },
@@ -315,7 +315,7 @@ export const choiceTile: ComponentDef = {
     implementation: [
       'Render one native input per tile, inside the tile\'s `<label>`',
       'Derive the checked look from the group\'s value; never hold it on the tile',
-      'Draw the outline inside the box, so selecting a tile moves nothing',
+      'Draw the thicker selected outline inside the box, so selecting a tile moves nothing',
     ],
     dont: [
       'Place a tile outside a group; a lone opt-in is a Checkbox.Row',

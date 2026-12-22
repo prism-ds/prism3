@@ -508,6 +508,43 @@
         "items:SLOT"
       ]
     },
+    "choice-tile": {
+      "members": 120,
+      "sha256": "90aa7b39b487b28a7cf8337aea0b7d6106f16ef7d7f5f56c8e7f3ef2b3f0e932",
+      "properties": [
+        "description:BOOLEAN",
+        "icon:BOOLEAN",
+        "label:TEXT",
+        "↳ description text:TEXT"
+      ]
+    },
+    "choice-tile@outline-solid-tint": {
+      "members": 120,
+      "sha256": "72e9f419ff72bdb6d1ad2392d96b4dce45d8b16e3f1908e929f08537ec898592",
+      "properties": [
+        "description:BOOLEAN",
+        "icon:BOOLEAN",
+        "label:TEXT",
+        "↳ description text:TEXT"
+      ]
+    },
+    "choice-tile@outline-none": {
+      "members": 120,
+      "sha256": "1e4b5a064b8210f840b386992134d125614461ed636b040ac9df5cebb01707d6",
+      "properties": [
+        "description:BOOLEAN",
+        "icon:BOOLEAN",
+        "label:TEXT",
+        "↳ description text:TEXT"
+      ]
+    },
+    "choice-tile-group": {
+      "members": 36,
+      "sha256": "0f2a58599e489a97f766b934a11523020b96cae0666021492be5cb3415edacdb",
+      "properties": [
+        "items:SLOT"
+      ]
+    },
     "switch-control": {
       "members": 40,
       "sha256": "af94492c9ec01d658a7489c687b2c2e49db82f6dc7b039daf76a27c19f71bc0e",
