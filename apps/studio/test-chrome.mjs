@@ -2704,7 +2704,7 @@ for (const theme of ['light', 'dark']) {
 } // 3
 
 /** The Build style guides page in the sweep (S11.2): a small file, typed here, with one table of each kind, so every
- *  option group draws; and the page's own controls the sweep must reach, its switch and its title box's fold. */
+ *  option group draws; and the page's own controls the sweep must reach, its switch among them. */
 const SG_RING_CATALOG = {
   setUp: true,
   collections: [
@@ -2748,11 +2748,11 @@ console.log(`\n#1031 — fields in a dark theme\n${'='.repeat(78)}`);
   // can land after sg-collection on a slow runner. Wait until every expected field is measurable before measuring; on a
   // timeout the hook check below still fails by name, so a field that is really missing is not hidden by the wait.
   // #2356: the expected fields are a literal list of hooks, not a floor. SG_RING_CATALOG selects one table of each kind,
-  // so the page draws Collection, the titles box, and the color and font option groups' selects. (Mode is disabled and
+  // so the page draws Collection and the color and font option groups' selects. (Mode is disabled and
   // exempt; Table header and Dimension display are segmented controls, and the switches are not text fields, so none is
   // counted.) A floor of 3 passed with the whole color group missing. Kept literal on purpose: deriving it from the page
   // or the catalog would make it agree with whatever the page draws (docs/34 shape 1).
-  const SG_FIELDS = ['sg-collection', 'sg-titles-input', 'sg-opt-value-format', 'sg-opt-color-sample', 'sg-opt-font-sample'];
+  const SG_FIELDS = ['sg-collection', 'sg-opt-value-format', 'sg-opt-color-sample', 'sg-opt-font-sample'];
   await page.waitForFunction((want) => {
     const have = new Set([...document.querySelectorAll('[data-p3="style-guides"] :is(input[type="text"], input:not([type]), select, textarea)')]
       .filter((n) => n.getBoundingClientRect().width > 0 && !n.disabled).map((n) => n.getAttribute('data-p3')));
@@ -15061,7 +15061,7 @@ const FOCUS_SWEEP_NEEDS = {
 /** The focused controls photographed for review when a screenshot directory is given: [hook, file name part]. */
 const FOCUS_SHOTS = [['palettes-continue', 'continue'], ['density-choice-comfortable', 'chip'], ['brand-name', 'text-field'], ['tab-color', 'tab']];
 /** #2909: Documentation › Style guides holds settings only (Q2909.23 A): no Draw and no Close; its tab row is a stop. */
-const SG_RING_NEEDS = ['[data-p3="sg-opt-aliases"]', '[data-p3="sg-titles-summary"]', '[data-p3="docs-tab-guides"]'];
+const SG_RING_NEEDS = ['[data-p3="sg-opt-aliases"]', '[data-p3="docs-tab-guides"]'];
 let focusSwept = 0;
 for (const host of ['web', 'figma']) {
   let hostTotal = 0;
@@ -15113,8 +15113,8 @@ for (const host of ['web', 'figma']) {
         focusSwept += rings.length;
         await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
       }
-      // The plugin's Build style guides page (S11.2; review of #2171), which no tab shows: its switch, its title box's
-      // fold and every other control on it, with a catalog posted so the tree and every option group are drawn.
+      // The plugin's Build style guides page (S11.2; review of #2171), which no tab shows: its switch
+      // and every other control on it, with a catalog posted so the tree and every option group are drawn.
       if (host === 'figma') {
         await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
         await hooks.need(page, '[data-p3="style-guides"]');
@@ -19883,8 +19883,6 @@ console.log(`\nRefusal reasons drawn as hint lines: Title floor, Caption floor a
 //     sheet's toggle; Escape closes the sheet and puts focus on the bar's Activity button.
 //   · A11 (figma 1280): with the Figma menu open on Prune stale, an agent's Apply Theme starting disables that item, and
 //     focus moves to an item that can run; Escape then closes the menu onto its button.
-//   · A12 (figma 1280): the open "Draw by table title" disclosure, focused, keeps focus and stays open through a page
-//     repaint.
 //
 // INDEPENDENCE (docs/34). EXPECTED is typed here: the breakpoint list worked out by hand from the defaults
 // [0, 768, 1024, 1440, 1920], the values each field held before it was emptied, and which hook focus must be on. ACTUAL
@@ -19900,7 +19898,7 @@ console.log(`\nRefusal reasons drawn as hint lines: Title floor, Caption floor a
 //   · the brand color's name, or the gradient's name, back on a plain `change` → its own A2 arm;
 //   · each empty-field guard removed (viewport, stop position, center) → its own A6 arm (`field "0", 1 written`);
 //   · `frame.ts`'s refocus removed → both A5 arms; `activity.ts`'s focus move → the A8 toggle arm; its Escape → the A8
-//     Escape arm; `figma.ts`'s refocus → both A11 arms; the summary's `data-key`, or its kept open state → the A12 arm.
+//     Escape arm; `figma.ts`'s refocus → both A11 arms. (A12, the titles disclosure, went with that disclosure, #5404.)
 // =============================================================================================
 if (runs('44')) {
 console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`);
@@ -20077,21 +20075,10 @@ console.log(`\nInput commit and focus retention (#2487 PR 1)\n${'='.repeat(78)}`
     const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
     let step = 'open Documentation › Style guides';
     try {
-      // A12: the titles disclosure through a repaint.
       await hooks.click(page.locator('[data-p3="rail-documentation"]'), BOUND);
       await hooks.need(page, '[data-p3="style-guides"]', BOUND);
       await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
-      await hooks.need(page, '[data-p3="sg-titles-summary"]', BOUND);
-      step = 'open "Draw by table title" by keyboard';
-      await page.locator('[data-p3="sg-titles-summary"]').focus();
-      await page.keyboard.press('Enter');
-      await page.waitForFunction(() => document.querySelector('[data-p3="sg-titles"]')?.open === true, null, BOUND);
-      step = 'a repaint';
-      await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
-      await after(page);
-      const f3 = await focusOf(page);
-      const det = await page.evaluate(() => document.querySelector('[data-p3="sg-titles"]')?.open ?? null);
-      ok(f3.hook === 'sg-titles-summary' && det === true, `${where} A12: the "Draw by table title" disclosure keeps focus and stays open through a repaint (focus ${JSON.stringify(f3)}, open ${det})`);
+      await hooks.need(page, '[data-p3="sg-collection"]', BOUND);
 
       // A5: Build style guides' Close, by keyboard.
       // A5, re-hosted (#2909: Documentation has no Close): leaving the area by the rail's Theme tile, by keyboard, keeps
@@ -23734,12 +23721,12 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
     // The exits of the surfaces the shell removes (#3207): a menu, a dialog and its scrim, the unread dot.
     ['rule', ':is(.p3-bardlg-scrim, .p3-scrim)[data-leaving="true"]'], ['rule', ':is(.p3-bardlg-scrim, .p3-scrim)[data-leaving="true"] > :is(.p3-bardlg, .p3-dialog)'],
     // Expand: fold-out content, moving only in the frame its toggle opened it.
-    ['rule', ':is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body)'],
-    ['start', ':is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body)[data-enter="true"]'],
+    ['rule', ':is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary))'],
+    ['start', ':is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary))[data-enter="true"]'],
     // Reduced motion: the transforms drop; every surface crossfades.
     ['reduced', ':is(.p3-bardlg-scrim, .p3-scrim) > :is(.p3-bardlg, .p3-dialog)'],
     ['reduced', ':is(.p3-errstrip, .p3-errstrip[hidden])'],
-    ['reduced', ':is(.p3-menu, .p3-tile-tip, .p3-upd [data-land="true"], :is(.p3-bardlg-scrim, .p3-scrim), :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary), .p3-sg-titles-body))'],
+    ['reduced', ':is(.p3-menu, .p3-tile-tip, .p3-upd [data-land="true"], :is(.p3-bardlg-scrim, .p3-scrim), :is(.p3-advbody, .p3-op-body, .p3-op-history > ul, .p3-op-entry > :not(summary)))'],
     ['reduced', '.p3-popwrap > .p3-menu.p3-agent-pair'],
     // #4872: the ⓘ's floating tip fades as the tooltip does (the owner's 2026-12-03 decision: the tiles' look).
     ['rule', '.p3-tip'], ['start', '.p3-tip:popover-open'], ['reduced', '.p3-tip'],
@@ -26537,6 +26524,39 @@ if (runs('focus-audit')) {
       }
       const onK = await key();
       ok(onK === 'tab=queue', `#4217 ${where}: after the last set is turned back on, focus is on the Queue tab, not the collapse control (#4992 S1: the Components fold went with the dialog) (${onK})`);
+      // #5404 (owner decision Q2 A, 2026-12-14): an up-to-date row holds the due rows' Turn off updates. EXPECTED (typed
+      // here): the menu item's words, the message it posts, and focus on the set's "Turn updates back on". MUTATION: the
+      // up-to-date row's `end` removed (turn off on due rows alone) → `#5404 …` fails by name.
+      step = 'turn off an up-to-date set';
+      await page.evaluate(() => { window.__offPosts = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'updates-off' && !('ok' in m)) window.__offPosts.push(m); }); });
+      // `spinner` is a single component with no set to carry the mark, so its up-to-date row offers no ⋯. MUTATION: the
+      // `unit !== 'components'` guard out of `turnOffMenu` → `#5404 … single component` fails by name.
+      await postMsg(page, { type: 'file-sets', present: ['button', 'badge', 'tag', 'spinner'], setUp: true, due: { tag: { state: 'due', reason: 'definition' }, button: { state: 'current' }, badge: { state: 'current' }, spinner: { state: 'current' } } });
+      await hooks.click(page.locator('[data-key="unchanged"]'), WAIT);
+      const single = page.locator('[data-p3="update-unchanged-row"][data-id="spinner"]');
+      const singleRow = await single.count(), singleMore = await single.locator('[data-p3="update-more"]').count();
+      ok(singleRow === 1 && singleMore === 0, `#5404 ${where}: an up-to-date single component, Spinner, is listed with no ⋯ (${singleRow} row, ${singleMore} ⋯)`);
+      const upMore = page.locator('[data-p3="update-unchanged-row"][data-id="badge"] [data-p3="update-more"]');
+      const has = await upMore.count();
+      let item = null;
+      if (has) {
+        await hooks.click(upMore, WAIT);
+        item = await page.locator('[data-key="turn-off=badge"]').textContent().catch(() => null);
+      }
+      ok(has === 1 && !!item && item.startsWith('Turn off updates'), `#5404 ${where}: an up-to-date row's ⋯ offers "Turn off updates" (${has} ⋯, item ${JSON.stringify(item)})`);
+      if (item) {
+        await page.locator('[data-key="turn-off=badge"]').focus();
+        await page.keyboard.press('Enter');
+        await settle(page);
+        await postMsg(page, { type: 'updates-off', def: 'badge', off: true, ok: true });
+        await postMsg(page, sets({ button: { state: 'current' }, badge: { state: 'off', by: 'designer' } }));
+        await hooks.need(page, '[data-key="turn-on=badge"]', WAIT);
+        await settle(page);
+        const upK = await key();
+        const posts = await page.evaluate(() => window.__offPosts);
+        ok(upK === 'turn-on=badge', `#5404 ${where}: turned off from the up-to-date row, the set moves to Updates off with focus on its "Turn updates back on" (${upK})`);
+        ok(posts.length === 1 && posts[0].def === 'badge' && posts[0].off === true, `#5404 ${where}: it asks the host to turn badge's updates off, once (${JSON.stringify(posts)})`);
+      }
       step = 'Clean up, Delete';
       await hooks.click(page.locator('[data-p3="update-tab-clean"]'), WAIT);
       await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 3, summary: '3 stale items: 3 variables.' });
