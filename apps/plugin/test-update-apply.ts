@@ -3485,32 +3485,52 @@ section('single, marks — a mark built under its former kind is renamed in plac
 section('single, icons — a file built before the role rename has each icon renamed in place (#5123)');
 {
   // Typed from the owner's decision (the research comment's table), never read from COMPONENT_RENAMES: each current name
-  // and the name a file built before #5123 holds it under. Three renamed, by drawing (the triangle was `warning-triangle`),
-  // the swap placeholder among them, and one retired name, built as its twin's drawing under its own name.
-  const TYPED: Record<string, string> = { 'status-warning': 'warning-triangle', placeholder: 'FPO-default-icon', show: 'eye' };
-  const RETIRED = 'plus-filled';
-  const base = plansOf('icon').filter((p) => [...Object.keys(TYPED), 'plus', 'check'].includes(String(p.coord.name)));
-  const twin = base.find((p) => p.coord.name === 'plus')!;
-  const retired = { ...JSON.parse(JSON.stringify(twin)), coord: { ...twin.coord, name: RETIRED } } as AnatomyPlan;
-  const w = await singleWorld([...base, retired]);
+  // and the name a file built before #5123 holds it under. All 17 renamed, by drawing (the triangle was
+  // `warning-triangle`), and all 6 retired, each built as its twin's drawing under its own name. #5131 removed these names
+  // from the brand input and the defs; a file still holds them, so this path must outlive that removal. Mutation: a
+  // `value` or `drop` entry of #5123 deleted from `component-renames.ts` → `icons/rename: dry run` fails.
+  const TYPED: Record<string, string> = {
+    clear: 'close-filled', 'status-info': 'info-circle', 'status-info-solid': 'info-circle-filled', 'status-success': 'check-circle',
+    'status-success-solid': 'check-circle-filled', 'status-warning': 'warning-triangle', 'status-warning-solid': 'warning-triangle-filled',
+    'status-danger': 'error-circle', 'status-danger-solid': 'error-circle-filled', show: 'eye', hide: 'eye-off',
+    'more-horizontal': 'more-horizontal-filled', 'more-vertical': 'more-vertical-filled', 'external-link': 'external-link-filled',
+    play: 'play-circle', pause: 'pause-circle', placeholder: 'FPO-default-icon',
+  };
+  const RETIRED: Record<string, string> = { 'minus-filled': 'minus', 'plus-filled': 'plus', 'plus-circle': 'plus', 'plus-circle-filled': 'plus', 'eye-filled': 'show', 'eye-off-filled': 'hide' };
+  const base = plansOf('icon').filter((p) => [...Object.keys(TYPED), 'plus', 'minus', 'check'].includes(String(p.coord.name)));
+  const retired = Object.entries(RETIRED).map(([was, twin]) => {
+    const t = base.find((p) => p.coord.name === twin)!;
+    return { ...JSON.parse(JSON.stringify(t)), coord: { ...t.coord, name: was } } as AnatomyPlan;
+  });
+  const w = await singleWorld([...base, ...retired]);
   const FORMER: Record<string, string> = Object.fromEntries(Object.entries(TYPED).map(([now, was]) => [`icon/${now}`, `icon/${was}`]));
   for (const c of w.comps()) if (FORMER[String(c.name)]) c.name = FORMER[String(c.name)];
   const before = new Map(w.comps().map((c) => [String(c.name), { key: String(c.key), id: String(c.id) }] as const));
-  ok(Object.values(FORMER).every((n) => before.has(n)) && before.has(`icon/${RETIRED}`) && before.size === 6,
-    `premise: three icons sit under their former names and a retired one under its own (${[...before.keys()].join(', ')})`);
+  ok(Object.values(FORMER).every((n) => before.has(n)) && Object.keys(RETIRED).every((n) => before.has(`icon/${n}`)) && before.size === 26,
+    `premise: 17 icons sit under their former names, 6 retired ones under their own, and 3 current ones (${[...before.keys()].join(', ')})`);
   const t = { def: 'icon', plans: base, single: true };
   const pre = await previewUpdate(w.host, [t]);
   const c = pre.sets[0]?.counts;
-  ok(c?.rename === 3 && c.add === 0 && (c.drop ?? 0) === 1,
-    `icons/rename: dry run — the three former names read as icons to rename, the retired one as kept and marked deprecated, none to add (${JSON.stringify(c)})`);
+  ok(c?.rename === 17 && c.add === 0 && (c.drop ?? 0) === 6,
+    `icons/rename: dry run — the 17 former names read as icons to rename, the 6 retired ones as kept and marked deprecated, none to add (${JSON.stringify(c)})`);
   const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(pre));
   const after = new Map(w.comps().map((x) => [String(x.name), { key: String(x.key), id: String(x.id) }] as const));
   const kept = Object.entries(FORMER).every(([now, was]) => after.get(now)?.key === before.get(was)?.key && after.get(now)?.id === before.get(was)?.id);
   ok(applyVerdict(res).ok && Object.values(FORMER).every((n) => !after.has(n)) && kept,
     `icons/rename: apply — each icon renamed in place to its role name, keeping its key and id, so every placed instance stays linked (${applyVerdict(res).headline}; ${[...after.keys()].join(', ')})`);
-  const gone = w.comps().find((x) => String(x.name) === `icon/${RETIRED}`);
-  ok(after.get(`icon/${RETIRED}`)?.id === before.get(`icon/${RETIRED}`)?.id && String(gone?.description ?? '').startsWith(DEPRECATED_MARK),
-    `icons/retired: icon/${RETIRED} is kept, same id, and marked deprecated, never deleted (${String(gone?.description ?? '').slice(0, 60)})`);
+  const unkept = Object.keys(RETIRED).filter((n) => {
+    const gone = w.comps().find((x) => String(x.name) === `icon/${n}`);
+    return !gone || String(gone.id) !== before.get(`icon/${n}`)?.id || !String(gone.description ?? '').startsWith(DEPRECATED_MARK);
+  });
+  ok(unkept.length === 0, `icons/retired: each of the 6 retired icons is kept, same id, and marked deprecated, never deleted (not so: ${unkept.join(', ') || 'none'})`);
+
+  // #5131: A FILE'S STORED BRAND THAT STILL USES AN OLD NAME IS REFUSED, NOT HALF-READ. `materializerFor` falls back to
+  // default levers when `brandTheme` fails, so a refusal swallowed there would update the file as if it had no brand.
+  // Mutation: the `removedIconNameErrors` throw dropped from `applyIconMap` → `icons/old brand` fails.
+  const oldBrand = { ...parseDesignMd(readFileSync(new URL('../../packages/engine/examples/prism3.design.md', import.meta.url), 'utf8')).input, icons: { map: { eye: 'plus' } } } as BrandInput;
+  let why = '';
+  try { materializeForBrand(componentDefs.find((d) => d.id === 'button')!, oldBrand); } catch (e) { why = (e as Error).message; }
+  ok(why.includes('icons.map.eye') && why.includes("use 'show'"), `icons/old brand: a stored brand that maps eye is refused before any set is planned, naming show (${JSON.stringify(why)})`);
 }
 
 section('noop — a set already current is not written');

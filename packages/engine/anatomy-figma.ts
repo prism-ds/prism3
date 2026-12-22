@@ -38,7 +38,7 @@ import { outlineFillRole } from './modes';
 // themselves, and that is a hard constraint rather than a preference: this file bundles into the Figma
 // plugin sandbox, which has no filesystem — see `emit-icons.ts`'s header.
 import { ICON_NAMES, ICON_PATHS, ICON_FILL_RULES, ICON_VIEWBOX } from './icon-glyphs';
-import { resolveIconName } from './icon-set';
+import { iconSuccessor } from './icon-set';
 import { PROVIDER_LOGO_BOXES, PROVIDER_LOGO_DOCUMENTS, PROVIDER_LOGO_NAMES } from './provider-logo-glyphs';
 // Geometry a component owns and the icon set deliberately does not hold — the spinner (#1670).
 import { componentGlyph } from './component-glyphs';
@@ -869,9 +869,12 @@ const glyphPath = (defId: string, part: string, glyph: string | undefined, brand
   if (!path) {
     // Nearest by shared prefix, which is what a typo and a renamed glyph both produce. Not a full edit
     // distance: this is an error message, and the cheap heuristic answers both realistic causes.
-    const near = ICON_NAMES.filter((n) => n.startsWith(glyph.slice(0, 3))).slice(0, 5);
+    // A name the role rename removed (#5131) names its successor instead.
+    const now = iconSuccessor(glyph);
+    const near = now ? [] : ICON_NAMES.filter((n) => n.startsWith(glyph.slice(0, 3))).slice(0, 5);
     throw new Error(
       `${defId}: anatomy part '${part}' names glyph '${glyph}', which is not in the icon vocabulary` +
+      `${now ? ` — use '${now}', the name that replaced it.` : ''}` +
       `${near.length ? ` — did you mean ${near.map((n) => `'${n}'`).join(', ')}?` : ''}` +
       ` The vocabulary is ICON_SOURCES in icon-set.ts (${ICON_NAMES.length} glyphs); a glyph is added by dropping the .svg in icons/ and mapping it there.`,
     );
@@ -916,11 +919,9 @@ const resolveGlyph = (
       );
     out = out.replace(`{${ph}}`, value);
   }
-  // A DEPRECATED ICON NAME (#5123) resolves to the name that replaced it, with a warning, so a def written before the
-  // role rename still draws; any other name is returned as it is, for `glyphPath` to accept or refuse. A brand's icon
-  // map that reaches a templated name is carried on the part (`mappedGlyphs`, #2797) and applied to the filled name.
-  const named = resolveIconName(out);
-  return mapped && Object.prototype.hasOwnProperty.call(mapped, named) ? mapped[named] : named;
+  // The name is returned as it is, for `glyphPath` to accept or refuse. A brand's icon map that reaches a templated name
+  // is carried on the part (`mappedGlyphs`, #2797) and applied to the filled name.
+  return mapped && Object.prototype.hasOwnProperty.call(mapped, out) ? mapped[out] : out;
 };
 
 /**
@@ -1074,12 +1075,10 @@ export const nestOverridesOf = (defId: string, partName: string, p: PartDef, bra
     if (!t) throw new Error(`${defId}: anatomy part '${partName}' overrides text '${key}', which '${nested.id}' does not declare — its texts are [${Object.keys(fp.texts ?? {}).join(', ') || 'none'}] (#2645)`);
     out.push({ property: textFigmaName(key, t), type: 'TEXT', value });
   }
-  for (const [key, named] of Object.entries(p.overrides.swaps ?? {})) {
-    // A deprecated icon name resolves, with a warning (#5123).
-    const glyph = resolveIconName(named);
+  for (const [key, glyph] of Object.entries(p.overrides.swaps ?? {})) {
     const v = fp.swaps?.[key];
     if (!v) throw new Error(`${defId}: anatomy part '${partName}' overrides swap '${key}', which '${nested.id}' does not declare — its swaps are [${Object.keys(fp.swaps ?? {}).join(', ') || 'none'}] (#2645)`);
-    if (!(ICON_NAMES as readonly string[]).includes(glyph) && !brand?.[glyph]) throw new Error(`${defId}: anatomy part '${partName}' swaps '${key}' to '${glyph}', which is no glyph the icon set draws (#2645)`);
+    if (!(ICON_NAMES as readonly string[]).includes(glyph) && !brand?.[glyph]) throw new Error(`${defId}: anatomy part '${partName}' swaps '${key}' to '${glyph}', which is no glyph the icon set draws${iconSuccessor(glyph) ? `; use '${iconSuccessor(glyph)}', the name that replaced it` : ''} (#2645)`);
     out.push({ property: swapFigmaName(key, v), type: 'INSTANCE_SWAP', value: iconComponentName(glyph) });
   }
   return out;
@@ -2354,9 +2353,8 @@ export const figmaAnatomyPlan = (
         providerLogoGlyph(def.id, name, p.swapDefault);
         slotDefault = providerLogoComponentName(p.swapDefault);
       } else {
-        const glyph = resolveIconName(p.swapDefault);
-        glyphPath(def.id, name, glyph, def.brandGlyphs);
-        slotDefault = iconComponentName(glyph);
+        glyphPath(def.id, name, p.swapDefault, def.brandGlyphs);
+        slotDefault = iconComponentName(p.swapDefault);
       }
     }
 

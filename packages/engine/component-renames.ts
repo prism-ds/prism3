@@ -254,7 +254,8 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // small member merges into medium), and the row gains a one-value `orientation` at `horizontal`.
   // #5123 (owner decisions of 2026-12-07) — the icons are named by role. Each glyph is a single component, `icon/<name>`,
   // so an update renames the component in place and every placed instance keeps it, as #2343 renamed the provider
-  // logos. Typed from the research comment's table, never read from `ICON_ALIASES`, which is the engine's own copy.
+  // logos. Typed from the research comment's table, never read from `REMOVED_ICON_NAMES`, which is the engine's own copy.
+  // The code aliases are gone (#5131); these entries stay, because a file may still hold the old components.
   // Each entry moves one DRAWING: `warning-triangle` was always the triangle, so it is `status-warning` (Q-N3 B puts
   // the triangle on warning), and a def that drew it for danger is corrected in the def.
   ...([
@@ -268,7 +269,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     ['play-circle', 'play'], ['pause-circle', 'pause'],
     ['FPO-default-icon', 'placeholder'],
   ] as const).map(([from, to]) => ({ def: 'icon', kind: 'value', axis: 'name', from, to, issue: 5123 }) as const),
-  // The six retired names have no successor of their own: each is an alias of its twin in code, and in Figma its
+  // The six retired names have no successor of their own: in code its twin replaces it, and in Figma its
   // component is kept, marked deprecated, so a placed instance stays linked until a designer swaps it. A rename onto
   // the twin cannot be declared: the twin's component already holds that name.
   ...(['minus-filled', 'plus-filled', 'plus-circle', 'plus-circle-filled', 'eye-filled', 'eye-off-filled'] as const)

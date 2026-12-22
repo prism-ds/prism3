@@ -510,11 +510,11 @@ const sameGate = (a: Record<string, readonly string[]>, b: Record<string, readon
  * and a branded set swapped in later may well draw all six distinctly. See `icon-set.ts`.
  *
  * **#5123 superseded that reasoning under a major it had to take anyway** (owner decision Q7 B, 2026-12-07): the role
- * rename was a MAJOR already, so `plus-filled` and `minus-filled` retired as deprecated aliases of `plus` and `minus`,
+ * rename was a MAJOR already, so `plus-filled` and `minus-filled` retired in favor of `plus` and `minus`,
  * and `close-filled` became `clear`, which keeps its own name and still draws `close` in this set.
  */
 const DUPLICATE_SHAPES: Record<string, string> = {
-  // #5123 retired `plus-filled` and `minus-filled`, the other two #917 pairs, as aliases of their twins. `clear` stays a
+  // #5123 retired `plus-filled` and `minus-filled`, the other two #917 pairs, in favor of their twins. `clear` stays a
   // name of its own (a brand may draw a circled X), so in this set it still draws `close`.
   'clear|close': "Remix's close-line.svg and close-fill.svg are byte-identical (sha256 2d004b029720) — an X has no filled form, so the source set has nothing to put under -fill",
 };

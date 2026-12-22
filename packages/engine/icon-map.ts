@@ -28,7 +28,7 @@
  * every entry path passes through.
  */
 import { ICON_NAMES } from './icon-glyphs';
-import { ICON_NAME_SHAPE, isDeprecatedIconName, resolveIconName } from './icon-set';
+import { ICON_NAME_SHAPE, iconSuccessor } from './icon-set';
 import { componentGlyph } from './component-glyphs';
 import { ICON_FALLBACKS } from './icon-slots';
 import type { ComponentDef, PartDef } from './component-schema';
@@ -160,68 +160,23 @@ const glyphArtError = (d: unknown): string | undefined => {
 const CORE: ReadonlySet<string> = new Set(ICON_NAMES);
 
 /**
- * THE BLOCK WITH EVERY DEPRECATED PRISM3 NAME RESOLVED (#5123). A brand input written before the role rename names
- * Prism3 icons by their old names (`map: { plus-filled: add, close-filled: close }`, `glyphs: { warning-triangle: … }`).
- * Each old name still works for one major version: here it becomes the name that replaced it (`ICON_ALIASES`), with
- * `resolveIconName`'s warning, so every rule and the rewrite below read the current names only.
- *
- *   · A `map` KEY that is an old name maps its successor. Where the block also maps the successor itself, the
- *     successor's own entry wins, and two entries that disagree are reported by `iconMapErrors`.
- *   · A `map` VALUE that is an old name (and not the brand's own glyph) is its successor.
- *   · A `glyphs` KEY that is an old name redraws its successor (Q5 A), unless the block also draws the successor.
- *
- * The identity, the same object, for a block that names no old name, so a current brand's plans do not move.
+ * THE REMOVED ICON NAMES A BLOCK STILL USES (#5131), one message per entry, each naming the entry and the successor
+ * (`REMOVED_ICON_NAMES`). All 23 stay refused as a brand's own icon names too: Update file reads `icon/<old>` in a file
+ * as the Prism3 icon it was and renames it (`component-renames.ts`), so a brand icon under one would be renamed with it.
+ * A `map` value the block also draws is reported once, on its `glyphs` entry. DRAFT wording.
  */
-export const currentIconNames = (icons: BrandIcons | undefined, warn?: (message: string) => void): BrandIcons | undefined => {
-  if (!icons) return icons;
-  const map = icons.map ?? {};
-  const glyphs = icons.glyphs ?? {};
-  const old = (n: string): boolean => isDeprecatedIconName(n) && !own(glyphs, n);
-  const touches = Object.keys(map).some(isDeprecatedIconName) || Object.values(map).some((v) => typeof v === 'string' && old(v))
-    || Object.keys(glyphs).some(isDeprecatedIconName);
-  if (!touches) return icons;
-  const out: BrandIcons = { ...icons };
-  if (icons.map) {
-    const m: Record<string, string> = {};
-    // Current names first, so an old name never overwrites the entry its successor already has.
-    for (const [from, to] of Object.entries(map)) if (!isDeprecatedIconName(from)) m[from] = typeof to === 'string' && old(to) ? resolveIconName(to, warn) : to;
-    for (const [from, to] of Object.entries(map)) {
-      if (!isDeprecatedIconName(from)) continue;
-      const now = resolveIconName(from, warn);
-      if (!own(m, now)) m[now] = typeof to === 'string' && old(to) ? resolveIconName(to, warn) : to;
-    }
-    out.map = m;
-  }
-  if (icons.glyphs) {
-    const g: Record<string, BrandGlyph> = {};
-    for (const [name, art] of Object.entries(glyphs)) if (!isDeprecatedIconName(name)) g[name] = art;
-    for (const [name, art] of Object.entries(glyphs)) {
-      if (!isDeprecatedIconName(name)) continue;
-      const now = resolveIconName(name, warn);
-      if (!own(g, now)) g[now] = art;
-    }
-    out.glyphs = g;
-  }
-  return out;
-};
-
-/** The entries of a block that name one Prism3 icon twice, once by its deprecated name and once by its current one (or
- *  by two deprecated names), and disagree. `currentIconNames` keeps one of them; the brand meant one, so it is told. */
-const aliasClashes = (icons: BrandIcons): string[] => {
+const removedIconNameErrors = (icons: BrandIcons): string[] => {
   const out: string[] = [];
-  const clash = (field: 'map' | 'glyphs', rec: Record<string, unknown>, same: (a: unknown, b: unknown) => boolean): void => {
-    const by = new Map<string, string[]>();
-    for (const k of Object.keys(rec)) { const now = resolveIconName(k, () => {}); by.set(now, [...(by.get(now) ?? []), k]); }
-    for (const [now, keys] of by) {
-      const [first] = keys;
-      if (first === undefined || keys.length < 2 || keys.every((k) => same(rec[k], rec[first]))) continue;
-      const old = keys.find(isDeprecatedIconName) ?? first;
-      const others = keys.filter((k) => k !== old).map((k) => `'${k}'`).join(', ');
-      out.push(`icons.${field}.${old}: '${old}' is the deprecated name of '${now}', which the block also names (${others}) with a different ${field === 'map' ? 'target' : 'path'}; keep one`);
-    }
-  };
-  clash('map', icons.map ?? {}, (a, b) => a === b || (typeof a === 'string' && typeof b === 'string' && resolveIconName(a, () => {}) === resolveIconName(b, () => {})));
-  clash('glyphs', icons.glyphs ?? {}, (a, b) => JSON.stringify(a) === JSON.stringify(b));
+  const glyphs = icons.glyphs ?? {};
+  for (const name of Object.keys(glyphs)) {
+    const now = iconSuccessor(name);
+    if (now) out.push(`icons.glyphs.${name}: '${name}' is no longer a Prism3 icon name; use '${now}' to redraw that icon, or another name for an icon of the brand's own`);
+  }
+  for (const [from, to] of Object.entries(icons.map ?? {})) {
+    const key = iconSuccessor(from), value = typeof to === 'string' && !own(glyphs, to) ? iconSuccessor(to) : undefined;
+    if (key) out.push(`icons.map.${from}: '${from}' is no longer a Prism3 icon name; use '${key}'`);
+    if (value) out.push(`icons.map.${from}: maps to '${to}', which is no longer a Prism3 icon name; use '${value}'`);
+  }
   return out;
 };
 
@@ -232,11 +187,11 @@ const own = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.c
 /** Every rule an `icons` block breaks, each naming the entry. Empty for a valid block or none. */
 export const iconMapErrors = (raw: BrandIcons | undefined): string[] => {
   if (!raw) return [];
-  const out: string[] = aliasClashes(raw);
-  const icons = currentIconNames(raw) as BrandIcons;
-  const map = icons.map ?? {};
-  const glyphs = icons.glyphs ?? {};
+  const out: string[] = removedIconNameErrors(raw);
+  const map = raw.map ?? {};
+  const glyphs = raw.glyphs ?? {};
   for (const [name, g] of Object.entries(glyphs)) {
+    if (iconSuccessor(name)) continue;
     if (!ICON_NAME_SHAPE.test(name)) out.push(`icons.glyphs.${name}: '${name}' is not an icon name (lowercase words joined by hyphens)`);
     if (componentGlyph(name)) out.push(`icons.glyphs.${name}: '${name}' is a glyph a component draws itself, not an icon`);
     if (own(map, name)) out.push(`icons.glyphs.${name}: '${name}' is mapped to '${map[name]}', so this art would never be drawn`);
@@ -245,6 +200,7 @@ export const iconMapErrors = (raw: BrandIcons | undefined): string[] => {
     if (g?.fillRule !== undefined && g.fillRule !== 'evenodd') out.push(`icons.glyphs.${name}.fillRule: '${String(g.fillRule)}' — only 'evenodd' is written; leave it out for the default`);
   }
   for (const [from, to] of Object.entries(map)) {
+    if (iconSuccessor(from) || (typeof to === 'string' && iconSuccessor(to))) continue;
     if (!CORE.has(from)) out.push(`icons.map.${from}: '${from}' is not a Prism3 icon, so nothing uses it to map`);
     if (typeof to !== 'string' || !ICON_NAME_SHAPE.test(to)) { out.push(`icons.map.${from}: '${String(to)}' is not an icon name (lowercase words joined by hyphens)`); continue; }
     if (to === from) out.push(`icons.map.${from}: maps to itself`);
@@ -262,7 +218,7 @@ export const iconMapErrors = (raw: BrandIcons | undefined): string[] => {
  * `-solid` slot. Where the brand names the optional name itself, or names neither, nothing moves, so a brand with no
  * fallback to fill builds as before.
  *
- * Reads current names: pass it what `currentIconNames` returns. The identity, the same object, when nothing is filled.
+ * This is the block as a build reads it. The identity, the same object, when nothing is filled.
  */
 export const withIconFallbacks = (icons: BrandIcons | undefined): BrandIcons | undefined => {
   if (!icons) return icons;
@@ -280,20 +236,12 @@ export const withIconFallbacks = (icons: BrandIcons | undefined): BrandIcons | u
   return m || g ? { ...icons, ...(m ? { map: m } : {}), ...(g ? { glyphs: g } : {}) } : icons;
 };
 
-/** The block as a build reads it: every deprecated name resolved (`currentIconNames`), then every optional name filled
- *  from its fallback (`withIconFallbacks`). */
-export const effectiveIcons = (raw: BrandIcons | undefined, warn?: (message: string) => void): BrandIcons | undefined =>
-  withIconFallbacks(currentIconNames(raw, warn));
-
 /** The icon `name` stands for in this brand: its map target, or itself. */
-export const mappedIcon = (icons: BrandIcons | undefined, name: string): string => {
-  const now = resolveIconName(name);
-  return effectiveIcons(icons)?.map?.[now] ?? now;
-};
+export const mappedIcon = (icons: BrandIcons | undefined, name: string): string => withIconFallbacks(icons)?.map?.[name] ?? name;
 
 /** The icon set this brand's file holds: Prism3's names less the mapped ones, then each brand glyph not already there. */
 export const brandIconNames = (raw: BrandIcons | undefined): string[] => {
-  const icons = effectiveIcons(raw);
+  const icons = withIconFallbacks(raw);
   const map = icons?.map ?? {};
   const kept = ICON_NAMES.filter((n) => !(n in map));
   return [...kept, ...Object.keys(icons?.glyphs ?? {}).filter((n) => !CORE.has(n))];
@@ -324,9 +272,9 @@ const expandGlyph = (def: ComponentDef, part: string, p: PartDef): string[] | un
   }
   if (names.every((n) => componentGlyph(n))) return undefined;
   for (const n of names)
-    if (!CORE.has(resolveIconName(n)))
-      throw new Error(`icon map: ${def.id}.${part} names glyph '${template}', which fills to '${n}', and the icon set has no such glyph — add the glyph or narrow the part's presentWhen`);
-  return [...new Set(names.map((n) => resolveIconName(n)))];
+    if (!CORE.has(n))
+      throw new Error(`icon map: ${def.id}.${part} names glyph '${template}', which fills to '${n}', and the icon set has no such glyph — ${iconSuccessor(n) ? `use '${iconSuccessor(n)}', the name that replaced it` : `add the glyph or narrow the part's presentWhen`}`);
+  return [...new Set(names)];
 };
 
 /**
@@ -334,9 +282,15 @@ const expandGlyph = (def: ComponentDef, part: string, p: PartDef): string[] | un
  * no glyphs. A template glyph (`'{name}'`, the `icon` def's own) is left for the projector to fill per member; the
  * `icon` def's `name` axis is what the map reaches there. Any other template (Banner's `'status-{tone}-solid'`, #2797) is
  * expanded by `expandGlyph` and the map's moves ride on the part as `mappedGlyphs`, which the projector applies.
+ *
+ * REFUSES a block that uses a removed icon name (#5131), though `brandTheme` already does: the plugin materializes a
+ * file's stored brand without validating it (`brand-def.ts` falls back to default levers when the theme fails), so
+ * without this an update would build that file's components with the brand's icons and levers silently missing.
  */
 export const applyIconMap = (def: ComponentDef, raw: BrandIcons | undefined): ComponentDef => {
-  const icons = effectiveIcons(raw);
+  const removed = raw ? removedIconNameErrors(raw) : [];
+  if (removed.length) throw new Error(removed.join('; '));
+  const icons = withIconFallbacks(raw);
   if (!hasIcons(icons)) return def;
   const m = (n: string): string => mappedIcon(icons, n);
   const glyphs = icons.glyphs ?? {};
@@ -394,14 +348,13 @@ const PLACEHOLDER = 'placeholder';
 /**
  * THE COVERAGE REPORT (owner decision 5): for each Prism3 icon, whether this brand draws it with its own art, maps it,
  * reaches it through a fallback, or leaves it on Prism3's default, so a half-swapped set is visible. Read the way a build
- * reads the block (`effectiveIcons`), so the report says what the file draws. `covered` counts the names on the brand's
+ * reads the block (`withIconFallbacks`), so the report says what the file draws. `covered` counts the names on the brand's
  * art, of every name but the placeholder; `empty` lists the required names left on Prism3's art, `optionalEmpty` the
  * optional ones. A brand with no `icons` block covers nothing.
  */
 export const iconCoverage = (raw: BrandIcons | undefined): IconCoverage => {
-  const current = currentIconNames(raw, () => {});
-  const map = current?.map ?? {};
-  const glyphs = current?.glyphs ?? {};
+  const map = raw?.map ?? {};
+  const glyphs = raw?.glyphs ?? {};
   const icons: Record<string, IconCoverageEntry> = {};
   const empty: string[] = [], optionalEmpty: string[] = [];
   let covered = 0;

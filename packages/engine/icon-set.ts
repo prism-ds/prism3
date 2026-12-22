@@ -38,13 +38,14 @@
  *   7. Action glyphs take their verb: `show` and `hide`.
  *   8. Lowercase kebab-case only (`ICON_NAME_SHAPE`, which `emit-icons.ts` holds every name to).
  *
- * The rename took 48 names to 42: 25 kept, 17 renamed, 6 retired. Each old name is a deprecated alias for one major
- * version (`ICON_ALIASES`), and each Figma component is renamed in place, so placed instances stay linked.
+ * The rename took 48 names to 42: 25 kept, 17 renamed, 6 retired. The old names were deprecated aliases for one major
+ * of the component contract and no longer resolve (#5131, `REMOVED_ICON_NAMES`). Each Figma component is renamed in
+ * place, so placed instances stay linked.
  *
  * ── THE `-filled` SUFFIX, AND THE WART IT WAS (history: #5123 retired the suffix) ──────────────────
  *
  * What follows is the record of why the old `-filled` names existed and why three of them were duplicates. The
- * duplicates `plus-filled` and `minus-filled` are now aliases of `plus` and `minus`; `close-filled` is `clear`, still
+ * duplicates `plus-filled` and `minus-filled` retired in favor of `plus` and `minus`; `close-filled` is `clear`, still
  * drawn as `close` in this set and declared as such in `lint-glyph-geometry.ts`'s `DUPLICATE_SHAPES`.
  *
  * Line style is NOT an axis. Measured on the current set: 43 files are 33 concepts and only 10 carry
@@ -120,7 +121,7 @@
  */
 
 /** Our glyph name → the source filename in `icons/` (without the `.svg`). Named by role (#5123, owner decision of
- *  2026-12-07): see "NAMED BY ROLE" above for the rules and `ICON_ALIASES` below for the names they replaced. */
+ *  2026-12-07): see "NAMED BY ROLE" above for the rules and `REMOVED_ICON_NAMES` below for the names they replaced. */
 export const ICON_SOURCES: Record<string, string> = {
   // ── arrows and chevrons ───────────────────────────────────────────────────────────────────────
   // Remix's `-s-` forms are the chevrons; the bare forms are full arrows. The two read almost
@@ -269,26 +270,22 @@ export const ICON_SOURCES: Record<string, string> = {
 };
 
 /**
- * THE DEPRECATED NAMES (#5123, owner decision of 2026-12-07): every name the role rename replaced, to the name that
- * replaced it. AUTHORED, typed from the research comment's rename table, never derived from `ICON_SOURCES`: an alias
- * table computed from the vocabulary it points into would agree with it by construction (`docs/34` shape 1).
+ * THE REMOVED NAMES (#5123, #5131): every name the role rename replaced, to the name to use now. NOTHING RESOLVES
+ * THROUGH THIS TABLE. It exists so a brand input or a def that still uses an old name is refused by a message that names
+ * the successor (`icon-map.ts`, `anatomy-figma.ts`, `emit-dtcg.ts`). AUTHORED, typed from the research comment's rename
+ * table, never derived from `ICON_SOURCES` (`docs/34` shape 1).
  *
- * An old name still RESOLVES for one major version, through `resolveIconName`, which warns each time a name is
- * resolved this way; the next major removes the table. Two kinds of entry:
+ * Two kinds of entry:
  *
- *   · RENAMED (17): the same drawing under its role name. In Figma the component `icon/<old>` is renamed in place
- *     (`component-renames.ts`), so every placed instance stays linked and looks as it did. The status pair moves BY
- *     DRAWING: `warning-triangle` was always the triangle, so it is `status-warning`, and `error-circle`, the circled
- *     exclamation, is `status-danger`. A def that drew the triangle for danger (Banner, FieldMessage) is corrected in
- *     the def, not here.
- *   · RETIRED (6): a name with no successor of its own, aliased to its twin. `minus-filled` and `plus-filled` drew
- *     exactly `minus` and `plus` (#917); `plus-circle` and `plus-circle-filled` had no consumer and fall back to `plus`;
- *     `eye-filled` and `eye-off-filled` had none and fall back to `show` and `hide`. In Figma each is kept, marked
- *     deprecated, so a placed instance stays linked until a designer swaps it.
+ *   · RENAMED (17): the same drawing under its role name. The status pair moved BY DRAWING: `warning-triangle` was always
+ *     the triangle, so it is `status-warning`, and `error-circle`, the circled exclamation, is `status-danger`.
+ *   · RETIRED (6): a name with no successor of its own, so its twin is the one to use. `minus-filled` and `plus-filled`
+ *     drew exactly `minus` and `plus` (#917); the other four had no consumer.
  *
- * Every alias names a live glyph, and no alias is itself a live name; `test.ts` holds both, against a typed list.
+ * FIGMA DOES NOT READ THIS. A file may still hold `icon/<old>`, and Update file renames or retires it through
+ * `component-renames.ts`, which has its own typed list and outlives this removal.
  */
-export const ICON_ALIASES: Readonly<Record<string, string>> = {
+export const REMOVED_ICON_NAMES: Readonly<Record<string, string>> = {
   // renamed
   'close-filled': 'clear',
   'info-circle': 'status-info',
@@ -320,38 +317,9 @@ export const ICON_ALIASES: Readonly<Record<string, string>> = {
  *  to it too (`icon-map.ts`). */
 export const ICON_NAME_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** The issue that deprecated the names in `ICON_ALIASES`, which every warning cites. */
-export const ICON_ALIAS_ISSUE = 5123;
-
-/** What `resolveIconName` says when a deprecated name resolves: the old name, the new one, and when it goes. */
-export const deprecatedIconMessage = (from: string, to: string): string =>
-  `Prism3 icon '${from}' is deprecated: use '${to}'. The old name resolves to it until the next major version (#${ICON_ALIAS_ISSUE}).`;
-
-const hasOwn = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
-
-/** Whether `name` is a deprecated icon name (a key of `ICON_ALIASES`). An own-key test: `constructor` is no alias. */
-export const isDeprecatedIconName = (name: string): boolean => hasOwn(ICON_ALIASES, name);
-
-/**
- * `name` as the icon set spells it now: a deprecated name (`ICON_ALIASES`) resolves to its successor and WARNS, through
- * `warn` (by default `console.warn`, once per name per run, so a regen that projects one def a hundred times says it
- * once). Any other name comes back unchanged, a live glyph or not: whether it exists is the caller's question, asked
- * with its own message.
- */
-const warned = new Set<string>();
-export const resolveIconName = (name: string, warn?: (message: string) => void): string => {
-  const to = isDeprecatedIconName(name) ? ICON_ALIASES[name] : undefined;
-  if (to === undefined) return name;
-  const message = deprecatedIconMessage(name, to);
-  if (warn) warn(message);
-  else if (!warned.has(name)) {
-    warned.add(name);
-    // Pure module (the plugin bundles it, and the component typecheck carries no DOM or Node types), so the console is
-    // reached through `globalThis`, where every host this runs in has one.
-    (globalThis as { console?: { warn: (m: string) => void } }).console?.warn(`⚠ ${message}`);
-  }
-  return to;
-};
+/** The name that replaced `name`, when `name` is one the role rename removed. An own-key test: `constructor` is none. */
+export const iconSuccessor = (name: string): string | undefined =>
+  Object.prototype.hasOwnProperty.call(REMOVED_ICON_NAMES, name) ? REMOVED_ICON_NAMES[name] : undefined;
 
 /**
  * THE GLYPHS THAT MIRROR IN RIGHT-TO-LEFT TEXT (#3986, owner decision Q-RTL1 A). AUTHORED: whether a glyph points a
