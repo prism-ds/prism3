@@ -38,7 +38,7 @@ import { leverManifest, leverGroups, buildLeverManifest, identityFields } from '
 import { previewSpec, previewTokenRefs, buildPreviewSpec } from './preview';
 import { resolvePreview, previewSpecFor } from './resolve-preview';
 import { exampleBrands, exampleBrandsJson, EXAMPLE_DESCRIPTIONS, EXAMPLE_IDS } from './emit-brandinput';
-import { exportComponentDefs } from './component-defs-export';
+import { brandMaterializer, exportComponentDefs } from './component-defs-export';
 import { buildIdentity } from './build-identity';
 import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, darkHasOwnType, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
 import type { FigmaCollectionFile } from './emit-figma';
@@ -21098,6 +21098,51 @@ arm: {
       const floors = (m: number) => ['small', 'medium', 'large'].map((sz) => planOf(applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, minWidthMultiplier: m }, heightOf(nb)), sz).root.minWidth).join('/');
       ok(floors(2.25) === '88/104/128', `#1667 min width: ref-legacy at 2.25 is 88/104/128 (got ${floors(2.25)})`);
       ok(floors(2.5) === '96/112/144', `#1667 min width: ref-legacy at 2.5 is 96/112/144 — Ref Legacy's 142 rounded to the grid (got ${floors(2.5)})`);
+    }
+
+    // (1a) #641 — `anatomy.derived` SAYS WHAT THE ENGINE DOES. The prose is read as a claim: the setting and the grid it
+    // names before the dash are worked here, by counting up as `floorOracle` does, and held to the floor each def's
+    // EXPORTED spec carries when a brand's input sets that same setting. A def whose sentence names a setting that does not
+    // exist, the wrong setting or the wrong rounding fails by name; so does an engine that stops doing what it says.
+    {
+      const aurora = brief('aurora.design.md');
+      const MULTIPLIERS = [1, 1.75, 2.25, 2.5, 4];
+      for (const def of componentDefs.filter(isButtonFamily)) {
+        const said = def.anatomy!.derived!['min-width'];
+        const m = /^height × ([A-Za-z.]+), rounded up to a multiple of (\d+)px — /.exec(said);
+        ok(!!m && leverManifest.some((l) => l.key === m[1]), `#641 derived min-width: ${def.id} names a brand setting and a rounding (${said.split(' — ')[0]})`);
+        if (!m) continue;
+        const grid = Number(m[2]);
+        for (const x of MULTIPLIERS) {
+          const input = { ...aurora, [m[1]]: x } as BrandInput;
+          const heights = brandTheme(input).dims.sizes;
+          const built = brandMaterializer(input)(def).anatomy!.parts[def.anatomy!.root].minWidth as Record<string, number>;
+          const bad = def.variants.size.filter((size) => {
+            const h = heights.find((z) => z.name === stepOf(def, size))!.height;
+            let want = 0;
+            while (want + 1e-9 < h * x) want += grid;
+            return built[size] !== want;
+          });
+          ok(!bad.length, `#641 derived min-width: ${def.id} at ${m[1]} ${x} builds the floor its prose states${bad.length ? ` — not at ${bad.map((s) => `${s} (built ${built[s]})`).join(', ')}` : ''}`);
+        }
+      }
+      // EVERY NAME IN `derived` PROSE IS REAL: a camelCase word is a brand setting, a dotted one a token in the emitted tree.
+      const settings = new Set(leverManifest.map((l) => l.key));
+      const guaranteed = tokenPaths(refLegacyTree, refLegacyT.root);
+      const strangers = (prose: string): string[] => {
+        const dotted = prose.match(/\b[a-z][\w-]*(?:\.[\w-]+)+/g) ?? [];
+        const camel = prose.replace(/\b[a-z][\w-]*(?:\.[\w-]+)+/g, ' ').match(/\b[a-z]+[A-Z]\w*/g) ?? [];
+        return [...camel.filter((w) => !settings.has(w)), ...dotted.filter((w) => !guaranteed.has(w))];
+      };
+      ok(strangers('height × minWidthMultiplier').join() === 'minWidthMultiplier' && strangers('repoints to radius.capsul').join() === 'radius.capsul' && !strangers('height × buttonMinWidthMultiplier under radius.capsule').length,
+        '#641 derived names (self-check): an invented setting and an invented token are both caught, and real ones pass');
+      const named = componentDefs.flatMap((d) => Object.entries(d.anatomy?.derived ?? {}).map(([k, v]) => [d.id, k, strangers(v)] as const));
+      ok(named.length >= 10, `#641 derived names: the scan reads the defs' derivations (${named.length})`);
+      for (const [id, k, bad] of named) ok(!bad.length, `#641 derived names: ${id}'s '${k}' names only settings and tokens the engine has${bad.length ? ` — not ${bad.join(', ')}` : ''}`);
+      // THE KEYS ARE A CLOSED SET, refused by the validator: a misspelled `min-width` would leave the button family in silence.
+      const errsFor = (derived: Record<string, string>) => validateComponentDef({ ...button, anatomy: { ...button.anatomy!, derived } }, refLegacyTree, refLegacyT.root).errors;
+      ok(errsFor({ 'min-wdith': 'height × 2' }).some((x) => /anatomy\.derived names 'min-wdith'/.test(x)), '#641 derived keys: a misspelled key is refused by name');
+      ok(errsFor({ 'min-width': ' ' }).some((x) => /anatomy\.derived\['min-width'\] is blank/.test(x)), '#641 derived keys: a blank derivation is refused by name');
     }
 
     // (1b) #1758 — ONE LINE HUGS TO THE OLD HEIGHT. The four text buttons hug above a bound `minHeight` instead of fixing
