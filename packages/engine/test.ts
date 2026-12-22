@@ -29700,7 +29700,7 @@ arm: {
     // read off the def (docs/34 shape 1). Numbers are each committed brand's own Figma export.
     {
       const nav = componentDefs.find((d) => d.id === 'nav-item')!;
-      type NN = { name: string; children: NN[]; bound?: Record<string, string>; paints?: Record<string, string>; textStyle?: string; footPin?: boolean };
+      type NN = { name: string; children: NN[]; bound?: Record<string, string>; paints?: Record<string, string>; textStyle?: string; footPin?: boolean; visible?: boolean };
       const find = (n: NN, name: string): NN | undefined => n.name === name ? n : n.children.map((k) => find(k, name)).find(Boolean);
       const members = figmaAnatomySet(nav, { swapTarget: 'placeholder' });
       const C = (m: (typeof members)[number]) => m.coord as Record<string, string>;
@@ -29751,7 +29751,8 @@ arm: {
             const r = m.root as NN;
             const kids: number[] = [];
             const walk = (n: NN): void => {
-              if (n.name === 'reserve') return;
+              // A hidden part takes no space. Counting the hidden 20px leading icon made every item 52px, so no arrow could look uneven.
+              if (n.name === 'reserve' || n.visible === false) return;
               if (n !== r && n.bound?.height) kids.push(navPx(n.bound.height));
               if (n.textStyle) kids.push(lineOf(n.textStyle));
               n.children.forEach(walk);
