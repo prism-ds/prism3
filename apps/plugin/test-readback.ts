@@ -631,6 +631,32 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
     const v = verifySeed({ ...s, float: undefined, font: undefined }, { skipped: 'not under test in this arm' });
     ok(v.ok && !failedChecks(v).length, `seed line (#5713): a file with colors only fails neither added check (${JSON.stringify(failedChecks(v))})`);
   }
+  // ONLY THE LINKS COUNT: an older file lacks a collection today's engine writes, and with every link intact it must not
+  // read as failed. "Intact" is counted in the file by id. The premise shows the fuller verdict does fail on each case.
+  // The font case drops the axis from the snapshot: the reader lists `core/font` whenever the shared `core` collection
+  // exists, so no file with its colors intact lacks it. Mutations: `verifySeed` requiring `verifyFloatReadback(…).ok` →
+  // the first; `verifyTypographyReadback(…).ok` → the second.
+  {
+    const DECLARED = { modes: ['light', 'dark', 'hc-light', 'hc-dark'] };
+    const f = await applied('harbor');
+    const whole = await readFigmaVariables(f.variables);
+    const coll = f.collections.find((c) => c.name === 'text-spacing')!;
+    const gone = new Set(f.vars.filter((v) => v.variableCollectionId === coll.id).map((v) => v.id));
+    f.vars = f.vars.filter((v) => !gone.has(v.id));
+    f.collections = f.collections.filter((c) => c !== coll);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cut = f.vars.flatMap((v) => Object.values(v.valuesByMode) as any[]).filter((x) => gone.has(x?.id) || gone.has(x?.opacity?.id)).length;
+    const noSpacing = await readFigmaVariables(f.variables);
+    const { 'core/font': dropped, ...restFont } = whole.font!;
+    const noFont = { ...whole, font: restFont };
+    ok(gone.size > 0 && cut === 0 && !verifyFloatReadback(noSpacing, false).ok && verifyTypographyReadback(noSpacing).ok
+      && !!dropped?.length && !verifyTypographyReadback(noFont).ok && verifyFloatReadback(noFont, false).ok,
+      `seed line premise (#5713): the full size verdict fails without text-spacing (${gone.size} variables deleted, ${cut} links cut) and the full font verdict fails without core/font, each alone`);
+    for (const [what, snap] of [['text-spacing', noSpacing], ['core/font', noFont]] as const) {
+      const v = verifySeed(snap, DECLARED);
+      ok(v.ok && !failedChecks(v).length && seedSummary(v).endsWith(' — contract holds ✓'), `seed line (#5713): only the links count, so with ${what} missing and every link intact it reads "${seedSummary(v)}"`);
+    }
+  }
   // A brand's own row off the color and font axes: no example brand moves one, so aurora's twin is made by hand here.
   {
     const f = await applied('prism3');
