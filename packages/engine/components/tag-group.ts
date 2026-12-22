@@ -196,6 +196,11 @@ export const tagGroup: ComponentDef = {
     labelPattern: 'Name the group for the decision its tags answer ("Filter by color"). Each tag keeps its own short label, one word where possible, in the same casing across the set.',
   },
 
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). The row of tags wraps onto more lines (codeOnly: overflow).
+  contentModel: {
+    items: { kind: 'items', overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use a tag group for a set of tags the user toggles or removes in place: filters above a list, applied filters, or recipients in a field. Any number of select tags can be pressed. Give the group a name, let it own the pressed values, and let the row wrap. For a structured choice submitted with a form, use Checkbox.Group; for exactly one choice, SegmentedControl or Radio.Group.',
     do: [

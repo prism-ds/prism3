@@ -85,6 +85,14 @@ One or two words per option, nouns, sentence case: "List", not "Show list".
 
 - **Labels:** Short nouns or noun phrases, one line each, in sentence case: "List", "Grid". The same kind of content in every option. The control label names what is being chosen ("View", "Time range").
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `segmented-control-segment`, 1 to 5 | — | — |
+
 ## Related components
 
 - **Built from:** `field-label`, `segmented-control-segment`

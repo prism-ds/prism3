@@ -13,7 +13,7 @@ A small vector glyph standing in for a concept, drawn on a square base-4/base-8 
 
 - **Purpose:** Render a set glyph at a grid size, routed correctly into or out of the accessibility tree.
 - **Use when:** Beside a label to reinforce meaning, or on its own with a label when the glyph itself carries the meaning.
-- **Avoid when:** As an interactive element. An icon-only action is a Button (or IconButton) with an accessible name and a hit target of at least 24×24 (44×44 on touch), containing an unnamed glyph — reaching for Icon there puts the affordance on a node with no focus management, no keyboard listeners and no touch target. Also avoid it as an illustration (larger, narrative, its own component), a logo, or a thumbnail; and avoid naming a glyph that sits beside its own text.
+- **Avoid when:** As an interactive element. An icon-only action is a Button (or IconButton) with an accessible name and a hit target of at least 24×24 (44×44 on touch), containing an unnamed glyph — reaching for Icon there puts the affordance on a node with no focus management, no keyboard listeners and no touch target. Also avoid it as an illustration (larger, narrative, its own component, not built yet), a logo, or a thumbnail; and avoid naming a glyph that sits beside its own text.
 
 ## Anatomy
 
