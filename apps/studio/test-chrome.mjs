@@ -5182,6 +5182,24 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
   ok(errors.length === 0, `edits: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   await ctx.close();
 }
+// #4472: an added brand's status color takes no extra pin (the engine refuses one), so no Add a color is drawn under it.
+// Its grays and an ordinary color keep theirs. The colors and which take a pin are typed here. Mutation: the `takesPins`
+// guard dropped in `color-palettes.ts`.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  const WANT = { 'two-neutral': 'yes', 'two-success': 'no', 'two-warning': 'no', 'two-danger': 'no', 'two-info': 'no', plain: 'yes' };
+  await page.evaluate((names) => window.__prism3TestEdit('brandColors', [...JSON.parse(localStorage.getItem('prism3:brandInput') ?? '{}').input?.brandColors ?? [],
+    ...names.map((name) => ({ name, oklch: { l: 0.5, c: 0.02, h: 60 }, ...(name === 'plain' ? {} : { ramp: name.slice(4) }) }))]), Object.keys(WANT));
+  await hooks.need(page, '[data-p3="brand-color-row"]');
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="brand-color-color"][aria-label="plain color"]'), null, { timeout: 5000 }).catch(() => {});
+  const drawn = await page.evaluate((names) => Object.fromEntries(names.map((name) => {
+    const r = document.querySelector(`[data-p3="brand-color-color"][aria-label="${name} color"]`)?.closest('[data-p3="brand-color-row"]');
+    return [name, !r ? 'no row' : r.nextElementSibling?.querySelector('[data-p3="pin-add"]') ? 'yes' : 'no'];
+  })), Object.keys(WANT));
+  ok(JSON.stringify(drawn) === JSON.stringify(WANT), `#4472 Add a color is under an added brand's grays and not its status colors (${JSON.stringify(drawn)})`);
+  ok(errors.length === 0, `#4472 added brand colors: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  await ctx.close();
+}
 } // 13
 
 // =============================================================================================

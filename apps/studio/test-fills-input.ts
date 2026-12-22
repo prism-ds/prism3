@@ -49,6 +49,7 @@ import { addBrandAsModes, brandTheme, type BrandInput, GROUND_INPUT, resolveAllM
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as F from './src/state/fills-input';
+import { groundStepsOf } from './src/state/floor-refusal';
 import * as BI from './src/state/brand-input';
 import { validateDesignMd, importErrorText } from './src/state/start-input';
 
@@ -1065,6 +1066,11 @@ console.log('\nAn added brand\'s grays (#4472)');
     `#4472 an override in harbor's light is written on harbor's grays (${JSON.stringify(store.brandState.overrides?.['harbor-light']?.['field.placeholder'])})`);
   F.setSurfaceBase('harbor-light', '100'); F.setSurfaceFloor('harbor-light', F.floorGroundSteps('harbor-light')[0]!.key);
   ok(store.brandState.surfaces?.['harbor-light']?.floorStep !== undefined && takes(), '#4472 a floor set in harbor\'s light holds');
+  // The floor's refusal and reset read the grounds off the brand's own grays. The steps are typed: harbor's light page, card
+  // and band. Mutation: `groundStepsOf` reading the file's `neutral`.
+  reset(addBrandAsModes(ex.prism3, ex.harbor).input);
+  const grounds = groundStepsOf(store.brandState, 'harbor-light');
+  ok(JSON.stringify(grounds) === '{"palette":"harbor-neutral","steps":["050","100","150"]}', `#4472 a floor in harbor's light can be on harbor's own 050, 100 or 150 (${JSON.stringify(grounds)})`);
   store.setCurrentMode('light');
   ok(F.paletteOf(field) === 'neutral', '#4472 the file\'s own light still draws from neutral');
   reset();

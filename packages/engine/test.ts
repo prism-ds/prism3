@@ -8070,6 +8070,12 @@ arm: {
       && swapped(own, { danger: 'x' }, 'neutral').includes("can't stand in for danger") && swapped(own, { primary: 'x' }, 'gray').includes("ramp 'gray' is not one of"),
       `#4472 k6 a swap of the grays or a status is refused by name outside an added brand, or for a color not built to stand in for it (${swapped(own, { neutral: 'x' })})`);
     ok(threw(() => brandTheme({ ...file, brandColors: [{ name: 'x', oklch: { l: 0.5, c: 0.2, h: 60 }, ramp: 'neutral' }] } as unknown as BrandInput)).includes('out of range'), '#4472 k6 an added brand\'s grays take the chroma a gray may have, no more');
+    // A status color's ramp comes from hue and chroma alone, so a pin on one is refused by name, never dropped. The control: the
+    // brand's grays take the same pin. Mutation: the `pins` check dropped in `brandTheme`.
+    const pinned = (ramp: string) => threw(() => brandTheme({ ...file, brandColors: [{ name: 'x', oklch: { l: 0.5, c: 0.02, h: 60 }, ramp, pins: [{ l: 0.45, c: 0.02, h: 60 }] }] } as unknown as BrandInput));
+    const unrefused = ['success', 'warning', 'danger', 'info'].filter((r) => !pinned(r).startsWith(`brand color 'x': pins can't be set on a ${r} color`));
+    ok(!unrefused.length && pinned('neutral') === '' && pinned('pinned-neutral') === '',
+      `#4472 k6 pins on an added brand's status color are refused by name, and its grays take them (not refused: ${unrefused.join() || 'none'}; grays: ${pinned('neutral') || 'taken'})`);
     // k7. A re-import moves its grays in place and names a status color it no longer sets as stale; the design.md round-trips.
     const first = addBrandAsModes(file, mk('two', { neutral: { hue: 60, chroma: 0.02 }, status: { info: status(290) } })).input;
     const second = addBrandAsModes(first, mk('two', { neutral: { hue: 120, chroma: 0.02 } }));

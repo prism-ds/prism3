@@ -188,15 +188,15 @@ export type Dims = {
   controlsByMode?: Record<string, ControlSizeStep[]>;
 };
 
-/** A declared palette promoted to a full `interactive.<name>.*` column (docs/20 §3). `name` is
- *  the role suffix (`interactive.<name>.*`); `palette` is a defined palette; `anchorStep` is the
- *  fill step its rest colour anchors to (default 500 at generation time). */
 /** What an added brand's own grays or status color stands in for (#4472), and so how its ramp is built from `oklch`:
  *  `neutral` and the statuses from its hue and chroma alone, `pinned-neutral` pinned at its lightness too, as
  *  `neutral.anchor` pins the file's. */
 export const STAND_IN_RAMPS = ['neutral', 'pinned-neutral', 'success', 'warning', 'danger', 'info'] as const;
 export type StandInRamp = (typeof STAND_IN_RAMPS)[number];
 
+/** A declared palette promoted to a full `interactive.<name>.*` column (docs/20 §3). `name` is
+ *  the role suffix (`interactive.<name>.*`); `palette` is a defined palette; `anchorStep` is the
+ *  fill step its rest colour anchors to (default 500 at generation time). */
 /** One mode's resolved palette swap (#1729): the map as authored, and the routing `resolveMode` reads in its place. */
 export type ModePaletteSwap = {
   swaps: Record<string, string>;
@@ -673,11 +673,12 @@ export type BrandInput = {
    *  *live-follows* the brand `primary` (re-tracking whenever the brand is recoloured) instead
    *  of the frozen stored `hue`; `chroma` still applies, and a set `anchor` (Pinned) wins over it. */
   neutral: { hue: number; chroma: number; anchor?: OKLCH; auto?: boolean; pins?: OKLCH[] };
-  /** `ramp` marks a color that is an added brand's own grays or status color (#4472, docs/47 §2.4), and builds its ramp
-   *  the way the file's own is built, so it holds the same colors: `StandInRamp`. Omit it on any other color.
-   *  Additional brand colours — secondary, tertiary, accents. Any number; each
+  /** Additional brand colours — secondary, tertiary, accents. Any number; each
    *  becomes its own ramp and can be pointed at by `actionPalette` (or used
-   *  decoratively). This is what makes the palette set open-ended. */
+   *  decoratively). This is what makes the palette set open-ended.
+   *  `ramp` marks a color that is an added brand's own grays or status color (#4472, docs/47 §2.4), and builds its ramp
+   *  the way the file's own is built, so it holds the same colors: `StandInRamp`. Omit it on any other color. A status
+   *  color takes no `pins`: its ramp is built from hue and chroma alone. */
   brandColors?: { name: string; oklch: OKLCH; pins?: OKLCH[]; ramp?: StandInRamp }[];
   /** Which palette drives interactive/action colour. Defaults to 'primary', but
    *  brands whose hero colour is unsuitable for actions name another palette

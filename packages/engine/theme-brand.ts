@@ -430,6 +430,9 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     seenNames.add(bc.name);
     if (bc.ramp !== undefined && !STAND_IN_RAMPS.includes(bc.ramp))
       throw new Error(`brand color '${bc.name}': ramp '${bc.ramp}' is not one of ${STAND_IN_RAMPS.join(', ')}`);
+    // A status ramp is built from hue and chroma alone (`statusRamp`), so a pin on one would be dropped without a word.
+    if (bc.pins?.length && bc.ramp && standsInFor(bc.ramp) !== 'neutral')
+      throw new Error(`brand color '${bc.name}': pins can't be set on a ${bc.ramp} color — its shades come from its hue and chroma alone, so remove pins`);
   }
   for (const bc of input.brandColors ?? []) {
     // An added brand's own grays or status color (#4472): the ramp its own file would build, in the role it stands in for.

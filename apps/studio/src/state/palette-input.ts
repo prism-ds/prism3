@@ -123,6 +123,10 @@ export const setBrandColor = (i: number, h: string): void => {
  *  (`PIN_CAP`, ramp.ts); this is the same number, held by `test-add-a-color.ts` against the engine's own refusal. */
 export const PIN_CAP = 3;
 
+/** Whether a brand color takes extra pins: every one but an added brand's own status color (#4472), whose ramp the engine
+ *  builds from hue and chroma alone, refusing `pins`. The file's own status colors have no pin list either. */
+export const takesPins = (ramp: string | undefined): boolean => !(STATUS_ROLES as readonly string[]).includes(ramp ?? '');
+
 /** Where a palette's extra pins live in `b`: the primary's `primaryPins`, the neutral's `neutral.pins`, a brand color's `pins`. */
 const holder = (b: BrandInput, palette: string): [Record<string, unknown> | undefined, string] =>
   palette === 'primary' ? [b as never, 'primaryPins'] : palette === 'neutral' ? [b.neutral, 'pins'] : [b.brandColors?.find((c) => c.name === palette), 'pins'];
