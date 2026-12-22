@@ -52,7 +52,7 @@ import { dirname, join, resolve } from 'node:path';
 import { brandTheme, BrandInput, type Theme } from './theme';
 import { buildTree, FAILS_SCHEMA, validateBrandInput, windowsInvalidName } from './emit-dtcg';
 import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
-import { buildOverlaySet } from './emit-dtcg-overlay';
+import { buildOverlaySet, mediaOverlayFiles } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { buildLeverManifest, type Lever } from './levers';
 import { figmaArtifacts } from './emit-figma';
@@ -532,7 +532,7 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'export_theme',
     title: 'Write the token system to disk',
-    description: 'Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this instead of theme_brand include:["tokens"] whenever you want the actual files: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand, which no tool result should carry. Files carry the names the CLI writes. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, with the brand\'s settings resolved), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the same in the Specs format). "shadcn" writes shadcn/<id>.css (the shadcn/ui theme\'s light and dark variables) and shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs, with the full-strength focus ring); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a CSS custom property, with a block for each mode). `include` replaces the default ["tokens", "aiMetadata", "figma"]; for everything, pass all seven. For one release each file is also written under its old unprefixed name (tokens.json, ai-metadata.json, component-contracts.json, component-defs.json, component-defs.specs.json). `consumer: true` writes the clean handoff set instead: no <id>.tokens.json and no tokens.json, only the base and overlay files, and <id>.ai.json names <id>.base.tokens.json as its companion. Arguments: { brand, outDir, include, consumer }. `outDir` must be a RELATIVE path. Requires a host that granted filesystem access; returns an error if not.',
+    description: 'Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this instead of theme_brand include:["tokens"] whenever you want the actual files: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand, which no tool result should carry. Files carry the names the CLI writes. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads), plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ; "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, with the brand\'s settings resolved), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the same in the Specs format). "shadcn" writes shadcn/<id>.css (the shadcn/ui theme\'s light and dark variables) and shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs, with the full-strength focus ring); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a CSS custom property, with a block for each mode). `include` replaces the default ["tokens", "aiMetadata", "figma"]; for everything, pass all seven. For one release each file is also written under its old unprefixed name (tokens.json, ai-metadata.json, component-contracts.json, component-defs.json, component-defs.specs.json). `consumer: true` writes the clean handoff set instead: no <id>.tokens.json and no tokens.json, only the base, overlay and media overlay files, and <id>.ai.json names <id>.base.tokens.json as its companion. Arguments: { brand, outDir, include, consumer }. `outDir` must be a RELATIVE path. Requires a host that granted filesystem access; returns an error if not.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -544,7 +544,7 @@ export const toolDefs = (brandSchema: unknown) => [
           type: 'array', description: 'Artifact families to write, replacing the default ["tokens", "aiMetadata", "figma"]. componentSpecs, shadcn, tailwind and css are written only when named, so pass all seven for everything.',
           items: { type: 'string', enum: [...EXPORT_SECTIONS] },
         },
-        consumer: { type: 'boolean', description: 'true writes the clean handoff set a client team receives: the base and overlay token files, with no single-file tree and no unprefixed legacy copy, and the .ai.json names the base file as its companion. Default false: the single-file tree an agent reads, beside the base and overlay set.' },
+        consumer: { type: 'boolean', description: 'true writes the clean handoff set a client team receives: the base, overlay and media overlay token files, with no single-file tree and no unprefixed legacy copy, and the .ai.json names the base file as its companion. Default false: the single-file tree an agent reads, beside the base and overlay set.' },
       },
       required: ['brand', 'outDir'],
       additionalProperties: false,
@@ -951,6 +951,8 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       const projected = buildOverlaySet(tree);
       files.push({ path: `${id}.base.tokens.json`, content: json(projected.base) });
       for (const o of projected.overlays) files.push({ path: `${id}.${o.mode}.overlay.tokens.json`, content: json(o.tree) });
+      // #5790: the overlays a media query applies, from the list the CLI writes.
+      for (const f of mediaOverlayFiles(tree, projected.base, id)) files.push({ path: f.name, content: json(f.tree) });
       if (LEGACY_EXPORT_NAMES && !consumer) files.push({ path: 'tokens.json', content: json(tree) });
     }
     if (want.includes('aiMetadata')) {

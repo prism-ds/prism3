@@ -670,3 +670,13 @@ export const mobileMediaFiles = (tree: unknown, id: string): Array<{ name: strin
   return [{ name: `${id}.mobile.media.tokens.json`, tree: base },
     ...modes.map((m) => ({ name: `${id}.mobile.${m.mode}.media.tokens.json`, tree: m.tree }))];
 };
+
+/**
+ * Every overlay a media query applies, by file name: reduced motion, then the mobile type sizes (#5790). THE ONE LIST:
+ * the CLI, `export_theme`, the Studio and plugin download and the token CSS build all write it, so an overlay added here
+ * reaches each of them. `base` is `buildOverlaySet(tree).base`, which every caller already holds.
+ */
+export const mediaOverlayFiles = (tree: unknown, base: unknown, id: string): Array<{ name: string; tree: unknown }> => [
+  { name: `${id}.reduced-motion.media.tokens.json`, tree: buildReducedMotionMedia(base) },
+  ...mobileMediaFiles(tree, id),
+];

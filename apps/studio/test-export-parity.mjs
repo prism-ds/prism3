@@ -11,7 +11,7 @@
  * BOTH BUILT BUNDLES, through the person's own path: the studio's `dist/main.js` (host=web) and the plugin's
  * `dist/ui.html` (host=figma), each opened in Chromium, each given a brand from its start screen, then Export ›
  * Download with every export setting at its default. The files the browser downloads are what is compared: since
- * #2552 the download is the consumer set, the base plus one overlay per mode with no `$extensions`, so a brand
+ * #2552 the download is the consumer set, the base plus one overlay per mode with no `$extensions`, and since #5790 the media overlays, so a brand
  * writes several files and every one is held. No
  * export function is imported here: a gate that called `projectDtcg` itself would test a function, not the two
  * products, and a host-only branch (a `PRISM3_HOST` define, a figma-only seed) could differ and stay green.
@@ -26,13 +26,13 @@
  *   1. PARITY: for each brand, the web download and the plugin download are the same set of file names, and each
  *      file is BYTE-IDENTICAL across the two. No normalization, no tolerance.
  *   2. ACCURACY: the set is exactly `packages/engine/out/<id>.base.tokens.json` plus each
- *      `out/<id>.<mode>.overlay.tokens.json`, read off disk, and each file is byte-identical to its committed copy.
+ *      `out/<id>.<mode>.overlay.tokens.json` and `out/<id>.*.media.tokens.json` (#5790), read off disk, and each file is byte-identical to its committed copy.
  *   2b. THE WEB THEMES (the lane after #2997): each "shadcn/ui theme" and "Tailwind theme" download is the committed
  *      `out/shadcn/<id>.css`, `out/shadcn/<id>.registry-item.json` or `out/tailwind/<id>.theme.css`, byte for byte, and
  *      the same in both hosts.
  *   3. THE DEFAULT (#2552): "Include build metadata" shows Off, and no download is the single-file
  *      `<id>.tokens.json`, which keeps its modes inside `$extensions` and is never a handoff file. For one brand
- *      per host the option is then turned On: the same files, each carrying `$extensions`, and each equal to its
+ *      per host the option is then turned On: the same files, each but the media overlays carrying `$extensions`, and each equal to its
  *      committed file once those are removed, so the option is seen to do what it says rather than only to default.
  *
  * ── independence (docs/34) ────────────────────────────────────────────────────────────────────────
@@ -178,7 +178,9 @@ const openStart = async (host) => {
 };
 
 /** The committed consumer set for a brand, read off disk: the expected side, and how many downloads to wait for. */
-const consumerSet = (id) => readdirSync(OUT).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && f.endsWith('.overlay.tokens.json'))).sort();
+const consumerSet = (id) => readdirSync(OUT).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).sort();
+/** #5790: the media overlays never carry metadata, so the metadata-On check asks the rest for `$extensions`. */
+const isMedia = (name) => name.endsWith('.media.tokens.json');
 /** Every `$extensions` removed, at any depth: the test's own strip, so it does not borrow the subject's. */
 const strip = (n) => Array.isArray(n) ? n.map(strip) : n && typeof n === 'object'
   ? Object.fromEntries(Object.entries(n).filter(([k]) => k !== '$extensions').map(([k, v]) => [k, strip(v)])) : n;
@@ -261,6 +263,8 @@ const names = (m) => [...m.keys()].sort();
 for (const id of GATED) {
   const expected = consumerSet(id);
   ok(expected.length >= 4, `${id}: out/ holds its base + overlay set (${expected.join(', ')})`);
+  // #5790: typed here, so a set short of a media overlay on both sides still fails by name.
+  for (const m of ['reduced-motion', 'mobile']) ok(expected.includes(`${id}.${m}.media.tokens.json`), `${id}: #5790 the set holds ${id}.${m}.media.tokens.json`);
   let web, figma;
   try { web = await exportFrom('web', id); } catch (e) { ok(false, `${id}: the web export ran — ${firstLineAndWhy(e)}`); continue; }
   try { figma = await exportFrom('figma', id); } catch (e) { ok(false, `${id}: the plugin export ran — ${firstLineAndWhy(e)}`); continue; }
@@ -351,8 +355,8 @@ for (const id of GATED) for (const theme of Object.keys(WEB_THEMES)) {
     for (const name of expected) {
       const body = x.files.get(name), want = readFileSync(join(OUT, name), 'utf8');
       const back = body === undefined ? undefined : JSON.stringify(strip(JSON.parse(body)), null, 2) + '\n';
-      ok(body !== undefined && body.includes('"$extensions"') && back === want,
-        `${id}: ${host} — with metadata On, ${name} carries $extensions, and without them is out/${name} byte for byte${back === want ? '' : ` — ${back === undefined ? 'not downloaded' : firstDiff(back, want)}`}`);
+      ok(body !== undefined && body.includes('"$extensions"') === !isMedia(name) && back === want,
+        `${id}: ${host} — with metadata On, ${name} carries ${isMedia(name) ? 'no $extensions (a media overlay has none)' : '$extensions'}, and without them is out/${name} byte for byte${back === want ? '' : ` — ${back === undefined ? 'not downloaded' : firstDiff(back, want)}`}`);
     }
   }
 }

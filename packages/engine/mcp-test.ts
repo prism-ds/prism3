@@ -477,7 +477,7 @@ await new Promise((r) => setTimeout(r, 3000));
 
 // ---------------------------------- #2553: export_theme `consumer: true` writes the handoff set
 // Q256 A, Q-B A (option name DRAFT). Default: the single-file tree beside the base + overlay set, as before. With
-// `consumer: true`: base + overlays only (no `<id>.tokens.json`, no unprefixed `tokens.json` or `ai-metadata.json`),
+// `consumer: true`: base, overlays and media overlays only (no `<id>.tokens.json`, no unprefixed `tokens.json` or `ai-metadata.json`),
 // and the sidecar names the base file as its companion. A non-boolean is refused by name.
 // BY-NAME MUTATION: ignore `consumer` in mcp.ts export_theme → "consumer writes base + overlays" fails.
 {
@@ -505,6 +505,27 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(bad.isError === true && String(bad.payload?.error ?? '').includes('consumer must be true or false') && names().length === 0,
     `#2553 a non-boolean consumer is refused by name before any write (got ${JSON.stringify(bad.payload).slice(0, 160)})`);
   rmSync(dir, { recursive: true, force: true });
+  // #5790: export_theme writes the same DTCG set as every other route. The expected side is the committed emission the
+  // CLI path wrote, listed off disk; Studio's and the plugin's downloads are held to the same files by
+  // `test-export-settings.ts` and `test:export-parity`. The media names are typed here too, so losing one from the shared
+  // list (and so from `out/` as well) still fails by name.
+  // BY-NAME MUTATIONS: drop the `mediaOverlayFiles` line in mcp.ts → "writes the committed set" names each missing file;
+  // drop reduced motion from `mediaOverlayFiles` → "writes <id>.reduced-motion.media.tokens.json" fails.
+  const OUT = resolve(HERE, 'out');
+  const inSet = (id: string) => (f: string): boolean => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f));
+  const routed = Object.values(JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')) as Record<string, { id: string }>);
+  ok(routed.length >= 3, `#5790 at least three example brands are held (${routed.map((b) => b.id).join(', ')})`);
+  for (const b of routed) for (const consumer of [false, true]) {
+    const r = await server.callJson('export_theme', { brand: b, outDir: rel, include: ['tokens'], consumer });
+    const got = names().filter(inSet(b.id)), want = readdirSync(OUT).filter(inSet(b.id)).sort();
+    const missing = want.filter((f) => !got.includes(f)), extra = got.filter((f) => !want.includes(f));
+    const differ = got.filter((f) => want.includes(f) && readFileSync(join(dir, f), 'utf8') !== readFileSync(join(OUT, f), 'utf8'));
+    const tag = `#5790 ${b.id}${consumer ? ', consumer' : ''}: export_theme`;
+    ok(r.isError !== true && want.length >= 4 && !missing.length && !extra.length && !differ.length,
+      `${tag} writes the committed set byte for byte (${got.length} of ${want.length} files${missing.length ? `; missing ${missing.join(', ')}` : ''}${extra.length ? `; extra ${extra.join(', ')}` : ''}${differ.length ? `; differs ${differ.join(', ')}` : ''})`);
+    for (const m of ['reduced-motion', 'mobile']) ok(got.includes(`${b.id}.${m}.media.tokens.json`), `${tag} writes ${b.id}.${m}.media.tokens.json`);
+    rmSync(dir, { recursive: true, force: true });
+  }
   // The boolean check covers every tool with a boolean property, not only `consumer`: the text is typed here.
   const ll = await server.callJson('list_levers', { summary: 'true' });
   ok(ll.isError === true && String(ll.payload?.error ?? '').includes('summary must be true or false (got string)'),
