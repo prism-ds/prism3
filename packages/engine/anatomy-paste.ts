@@ -188,6 +188,8 @@ const resolveNestMember=${resolveNestMemberSrc()};
 // of subtree searches and the happy path must not pay for a diagnosis it never prints.
 /*<SWAP_ADVICE*/const swapAdvice=(name)=>{const other=figma.root.findAll(x=>x.name===name)[0];return (one.get(name)===0?AMB:!other?${JSON.stringify(swapMissAdvice('ABSENT'))}:other.type==='COMPONENT_SET'?${JSON.stringify(swapMissAdvice('COMPONENT_SET'))}:other.type==='INSTANCE'?${JSON.stringify(swapMissAdvice('INSTANCE'))}:${JSON.stringify(swapMissAdvice('OTHER'))}).split(${JSON.stringify(SWAP_TARGET_SLOT)}).join(name);};/*SWAP_ADVICE>*/
 const misses=[];
+// A refusal's class, one word, as the plugin executor's \`errorClass\` reads it, so a refused font is one line on both paths (#4417).
+const __cls=(e)=>{const n=e&&typeof e==='object'?e.name:0;return typeof n==='string'&&/^[A-Za-z][A-Za-z0-9]*$/.test(n)?n:'Error';};
 for(const [t,names] of seenTail) if(names.length>1) misses.push('AMBIGUOUS variable tail '+t+' — the file carries it under '+names.length+' brand roots ('+names.join(', ')+'), so a plan binding it cannot say which; remove or relink one of the sets');`;
 
 /**
@@ -466,7 +468,7 @@ const PAYLOAD_LITERAL_READBACK = `  if(n.literalPaints){if(n.literalPaints.fills
   if(n.literalTint){const vecs=node.findAll?node.findAll(x=>x.type==='VECTOR'):[];if(vecs.some(v=>!__litHeld(v.fills,[n.literalTint])))misses.push(n.name+'.literalTint -> DISCARDED (literal '+n.literalTint+' set, not retained)');}`;
 const PAYLOAD_LITERAL_FONT = `  if(n.literalFont){
     const f=n.literalFont;let face=null;
-    for(const want of [{family:f.family,style:f.style},f.fallback]){try{await figma.loadFontAsync(want);face=want;break;}catch(err){misses.push(n.name+'.font -> '+want.family+' '+want.style+' ('+(err&&err.message!=null?String(err.message):String(err))+')');}}
+    for(const want of [{family:f.family,style:f.style},f.fallback]){try{await figma.loadFontAsync(want);face=want;break;}catch(err){misses.push(n.name+'.font -> '+want.family+' '+want.style+' REFUSED ('+__cls(err)+': '+(err&&err.message!=null?String(err.message):String(err))+')');}}
     if(face){
       try{node.fontName={family:face.family,style:face.style};node.fontSize=f.size;node.lineHeight={unit:'PIXELS',value:f.lineHeight};}catch(err){misses.push(n.name+'.literalFont -> '+face.family+' '+face.style+' '+f.size+'/'+f.lineHeight+' ('+err.message+')');}
       const fn=node.fontName,lh=node.lineHeight;
@@ -764,7 +766,7 @@ const build=async(n)=>{
       // Figma requires a font to be loaded before any text write. Loading here rather than once at the
       // top because the plan is what knows which styles it uses, and a hard-coded \`Inter Regular\`
       // would be a guess about a brand's typography.
-      try{await figma.loadFontAsync(st.fontName);}catch(err){misses.push(n.name+'.font -> '+st.fontName.family+' '+st.fontName.style+' ('+(err&&err.message!=null?String(err.message):String(err))+')');}
+      try{await figma.loadFontAsync(st.fontName);}catch(err){misses.push(n.name+'.font -> '+st.fontName.family+' '+st.fontName.style+' REFUSED ('+__cls(err)+': '+(err&&err.message!=null?String(err.message):String(err))+')');}
       await node.setTextStyleIdAsync(st.id);
       sty=st;
     }

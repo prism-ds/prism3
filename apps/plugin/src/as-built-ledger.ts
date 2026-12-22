@@ -1,7 +1,7 @@
 /**
  * THE AS-BUILT LEDGER (#2909 IA v2 phase 2, owner decision Q2909.8 A; v2's "How Update file decides what's due").
  *
- * WHAT IT IS. One record in the file's root plugin data, one entry per component set Prism3 wrote: a hash of the def
+ * WHAT IT IS. One record in the file's root plugin data (shared, `file-record.ts`), one entry per component set Prism3 wrote: a hash of the def
  * the set was built from AFTER the brand's levers were applied (`materializeForBrand`, before projection), the
  * `EXECUTOR_REVISION` and the `ENGINE_VERSION` that wrote it, and (#3082, Q811 A) a print of the plans it was drawn
  * from (`printOf`): one hash of the whole projection, and per part a short hash of each facet of it, for the reason
@@ -45,6 +45,15 @@
  * time (`handEditsOf`, `update-plan.ts`), and the full check scoped to the flagged sets does again, exactly, before
  * anything is written.
  *
+ * TWO COPIES (#4154). The record is shared; a plugin from before #4154 keeps a private one, which the other build cannot
+ * read. So a read merges the two, set by set. The first shared write takes this build's private entries in, clears them
+ * and leaves `MOVED_KEY`. Where both copies hold a set:
+ *   · before `MOVED_KEY`, the shared entry wins. The two carry no time, so they can't be ordered: a set this build built
+ *     last, on the older version, can read as the other build's entry.
+ *   · after it, a private entry can only come from an older version of this plugin run since, so it wins, and a set that
+ *     version rebuilt reads due. If the other build has built the set again since, it still reads due, once.
+ * The other build sees neither until this one writes.
+ *
  * Pure: the root is passed in, so a Node test drives it on a fake. A missing, unreadable or malformed record reads as
  * empty, never a throw: every set is then `unrecorded`.
  */
@@ -52,9 +61,12 @@ import { componentDescription, type AnatomyPlan, type FigmaNodePlan, type Compon
 import { ENGINE_VERSION, formerDefIds } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { reaches } from './executor-reach';
+import { ownCopy, setOwnCopy, sharedCopy, writeRecord, type RecordNode } from './file-record';
 
 /** The root plugin-data key. */
 export const LEDGER_KEY = 'prism3:asBuilt';
+/** #4154: private, set once this build's own record has moved to shared data. */
+export const MOVED_KEY = `${LEDGER_KEY}:moved`;
 /** The record's format. A record in another one reads as empty. */
 export const LEDGER_V = 1;
 
@@ -84,7 +96,8 @@ export type LedgerEntry = { readonly def: string; readonly rev: number; readonly
   readonly desc?: string };
 export type Ledger = Readonly<Record<string, LedgerEntry>>;
 
-type DataRoot = { getPluginData?(key: string): string; setPluginData?(key: string, value: string): void };
+/** #4154: kept in shared plugin data (`file-record.ts`), so the online and offline builds read one record. */
+type DataRoot = RecordNode;
 
 /** FNV-1a, 64-bit as two 32-bit halves, hex: the same hash the update's dry run keeps its stamps in. Fed a piece at a
  *  time (`fnvStream`), so a hash of a long string can be taken across several turns (#3301) and is the hash of the whole. */
@@ -181,10 +194,23 @@ const isEntry = (v: unknown): v is LedgerEntry => !!v && typeof v === 'object'
 const isHeld = (v: unknown): v is Held => !!v && typeof v === 'object' && typeof (v as Held).members === 'number'
   && Array.isArray((v as Held).changes) && (v as Held).changes.every((c) => typeof c === 'string');
 
-/** The file's ledger, by def id. */
+type Copy = typeof sharedCopy;
+/** How many keys a copy of the record spans. */
+const partsIn = (root: DataRoot, copy: Copy): number => {
+  try { const { parts } = JSON.parse(copy(root, LEDGER_KEY)) as { parts?: unknown }; return typeof parts === 'number' && parts > 1 ? parts : 1; } catch { return 1; }
+};
+
+/** The file's ledger, by def id: both copies, merged set by set (TWO COPIES, above). */
 export const readLedger = (root: DataRoot): Ledger => {
+  const shared = readCopy(root, sharedCopy), own = readCopy(root, ownCopy);
+  let moved = false;
+  try { moved = !!ownCopy(root, MOVED_KEY); } catch { /* unreadable: not moved */ }
+  return moved ? { ...shared, ...own } : { ...own, ...shared };
+};
+
+const readCopy = (root: DataRoot, copy: Copy): Ledger => {
   let raw = '';
-  try { raw = root.getPluginData?.(LEDGER_KEY) ?? ''; } catch { return {}; }
+  try { raw = copy(root, LEDGER_KEY); } catch { return {}; }
   if (!raw) return {};
   try {
     const v = JSON.parse(raw) as { v?: unknown; sets?: unknown; parts?: unknown };
@@ -195,7 +221,7 @@ export const readLedger = (root: DataRoot): Ledger => {
     const all: Record<string, unknown> = { ...(v.sets as Record<string, unknown>) };
     for (let i = 1; i < parts; i++) {
       try {
-        const p = JSON.parse(root.getPluginData?.(partKey(i)) ?? '') as { sets?: unknown };
+        const p = JSON.parse(copy(root, partKey(i))) as { sets?: unknown };
         if (p.sets && typeof p.sets === 'object') Object.assign(all, p.sets);
       } catch { /* unreadable part: its sets read as unrecorded */ }
     }
@@ -250,11 +276,14 @@ export const recordSets = (root: DataRoot, entries: Ledger): void => {
   // #4162: the further parts first, then the first key, which names how many there are; then any part an earlier,
   // larger record left past the new count is cleared. A refused write still throws, for the caller to catch.
   const values = ledgerParts({ ...was, ...merged });
-  let before = 1;
-  try { const v = JSON.parse(root.getPluginData?.(LEDGER_KEY) ?? '') as { parts?: unknown }; if (typeof v.parts === 'number' && v.parts > 1) before = v.parts; } catch { /* one key */ }
-  for (let i = 1; i < values.length; i++) root.setPluginData?.(partKey(i), values[i]);
-  root.setPluginData?.(LEDGER_KEY, values[0]);
-  for (let i = values.length; i < before; i++) root.setPluginData?.(partKey(i), '');
+  const before = Math.max(partsIn(root, sharedCopy), partsIn(root, ownCopy));
+  for (let i = 1; i < values.length; i++) writeRecord(root, partKey(i), values[i]);
+  writeRecord(root, LEDGER_KEY, values[0]);
+  for (let i = values.length; i < before; i++) writeRecord(root, partKey(i), '');
+  // #4154: the private entries are in the shared record now (TWO COPIES, above).
+  for (let i = 1; i < before; i++) setOwnCopy(root, partKey(i), '');
+  setOwnCopy(root, LEDGER_KEY, '');
+  setOwnCopy(root, MOVED_KEY, '1');
 };
 
 /** What moved between two prints, for the reason line: each part whose facets moved, each part added or dropped, and

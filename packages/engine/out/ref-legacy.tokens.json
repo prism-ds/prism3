@@ -24219,7 +24219,7 @@
         "width": {
           "$type": "dimension",
           "$value": "{refds.core.dimension.2}",
-          "$description": "focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance)",
+          "$description": "focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)",
           "$extensions": {
             "prism3": {
               "role": "semantic",

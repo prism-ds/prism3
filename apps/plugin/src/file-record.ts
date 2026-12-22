@@ -28,8 +28,27 @@ export type RecordNode = {
 export const readRecord = (node: RecordNode, key: string): string =>
   node.getSharedPluginData?.(RECORD_NS, key) || node.getPluginData?.(key) || '';
 
-/** Keep `value` under `key`, in shared data. */
+/** Each copy on its own, for a record whose two copies are merged (`readLedger`). */
+export const sharedCopy = (node: RecordNode, key: string): string => node.getSharedPluginData?.(RECORD_NS, key) ?? '';
+export const ownCopy = (node: RecordNode, key: string): string => node.getPluginData?.(key) ?? '';
+/** Set this build's private copy; nothing on a node with no shared data, whose private copy is the record. */
+export const setOwnCopy = (node: RecordNode, key: string, value: string): void => {
+  if (node.setSharedPluginData) node.setPluginData?.(key, value);
+};
+
+/** Keep `value` under `key`, in shared data. An empty value clears the record, this build's private copy too: a read
+ *  falls back to that copy when the shared one is empty, so leaving it would bring the cleared record back. */
 export const writeRecord = (node: RecordNode, key: string, value: string): void => {
   if (node.setSharedPluginData) node.setSharedPluginData(RECORD_NS, key, value);
-  else node.setPluginData?.(key, value);
+  if (!node.setSharedPluginData || value === '') node.setPluginData?.(key, value);
+};
+
+/** Copy each of `keys` this build kept privately to shared data, where the shared record is empty: for a record that is
+ *  written once and read on every later run, which would otherwise never move. */
+export const shareRecords = (node: RecordNode, keys: readonly string[]): void => {
+  if (!node.setSharedPluginData) return;
+  for (const key of keys) {
+    const own = node.getPluginData?.(key);
+    if (own && !node.getSharedPluginData?.(RECORD_NS, key)) node.setSharedPluginData(RECORD_NS, key, own);
+  }
 };

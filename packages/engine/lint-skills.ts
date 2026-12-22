@@ -378,7 +378,7 @@ export const scanText = (text: string, rel: string, findings: Finding[], ctx: Id
   // the engine has lived. That is strictly wider than either predecessor, needs no edit the next time
   // the engine moves, and is why the self-check below asserts the CLASS (an unprefixed stale path is
   // read) instead of naming a retired directory.
-  for (const m of text.matchAll(/\b[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.ts\b/g)) {
+  for (const m of text.matchAll(/\b[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:ts|mjs|mts)\b/g)) {
     if (!existsSync(resolve(repo, m[0]))) findings.push({ file: rel, kind: 'missing file', detail: `${m[0]} does not exist` });
   }
 
@@ -800,6 +800,7 @@ const selfCheck = (): string[] => {
   // both, deliberately: the file DOES exist at `packages/engine/cli.ts`, so a pass here can only mean
   // the wrong-directory prefix was read and rejected — not that the filename was unrecognized.
   if (!sampleScan('run Prism3/engine/cli.ts now').length) bad.push('a stale reference to the retired Prism3/engine location is no longer detected');
+  if (!sampleScan('run apps/studio/does-not-exist.mjs now').length) bad.push('a missing `.mjs` file is no longer detected (#1070 M20): the scan reads `.ts` names only');
   if (!sampleScan('run engine/cli.ts now').length) bad.push('a stale UNPREFIXED engine path is no longer detected — the detector is matching a list of directories instead of the claim that a file exists, which is the blind spot #650 PR 3 found in a shipped skill');
 
   // Scan 4, driven through the shipping `scanCoverage`. Left out of the first fix, which is exactly
@@ -1855,6 +1856,144 @@ export const ledgerComponentFindings = (text: string, ids: ReadonlySet<string>, 
   // The worked ledger sits in the skill's `finish.md` (#5164). A missing file reads as no ledger, which fails by name.
   const ui = join(skillsDir, 'prism3-build-ui', 'finish.md');
   findings.push(...ledgerComponentFindings(existsSync(ui) ? readFileSync(ui, 'utf8') : '', ids, plannedOnly));
+}
+
+// ---- 8b2. A WORKED "NOT BUILT" EXAMPLE NAMES A COMPONENT THAT IS STILL PLANNED (#4300) -------------------------------
+// `prism3-build-ui` teaches leaving a missing component out with two worked cases, each naming one: "`split-button` appears
+// only in its `planned` list" and "has no `card`: it appears only in ...". When that component is built the example teaches
+// an agent to leave out something Prism3 has. Oracle: the registry and its `planned` lists; subject: the skill text.
+export const plannedExampleFindings = (text: string, ids: ReadonlySet<string>, plannedOnly: ReadonlySet<string>): Finding[] => {
+  const file = 'skills/prism3-build-ui/SKILL.md';
+  const flat = text.replace(/\s+/g, ' ');
+  const named = [...flat.matchAll(/`([a-z0-9-]+)` appears only in (?:its|other components') `planned` lists?/g), ...flat.matchAll(/has no `([a-z0-9-]+)`: it appears only in (?:its|other components') `planned` lists?/g)].map((m) => m[1]);
+  const out: Finding[] = [];
+  if (named.length < 2) out.push({ file, kind: 'planned example', detail: `read ${named.length} worked "appears only in a \`planned\` list" example(s), expected the split-button case and the ledger's card: the wording moved and nothing checks it` });
+  for (const n of named) if (!plannedOnly.has(n)) out.push({ file, kind: 'planned example', detail: `the skill says \`${n}\` appears only in a \`planned\` list, but ${ids.has(n) ? 'it is a registered component now. Move the example to one that is still planned' : 'no component lists it as planned'}` });
+  return out;
+};
+{
+  const ids = new Set(componentDefs.map((d) => d.id));
+  const plannedOnly = new Set(componentDefs.flatMap((d) => (d.composition as { planned?: string[] } | undefined)?.planned ?? []).filter((p) => !ids.has(p)));
+  const good = 'The catalog has `button`; `alpha` appears only in its `planned` list. It has no `beta`: it appears only in other\ncomponents\' `planned` lists.';
+  const fx = (t: string, built: string[] = []): number => plannedExampleFindings(t, new Set(['button', ...built]), new Set(['alpha', 'beta'].filter((x) => !built.includes(x)))).length;
+  const brokenSelf = [['two planned examples', fx(good), 0], ['one of them built', fx(good, ['alpha']), 1], ['one nobody plans', fx(good.replace('`beta`', '`gamma`')), 1], ['the wording gone', fx('nothing here'), 1]].filter(([, got, want]) => got !== want);
+  if (brokenSelf.length) {
+    console.error(`\n❌ the planned-example check is broken: ${brokenSelf.map(([w, g, n]) => `${w} gave ${g} finding(s), expected ${n}`).join('; ')}`);
+    process.exit(1);
+  }
+  const ui = join(skillsDir, 'prism3-build-ui', 'SKILL.md');
+  if (existsSync(ui)) findings.push(...plannedExampleFindings(wholeSkill('prism3-build-ui'), ids, plannedOnly));
+}
+
+// ---- 8b3. THE CODE FACTS A SKILL NAMES (#5108) -----------------------------------------------------------------------
+// The owner rules above match prose with patterns that have no right edge, so `--tailwindcss` satisfied `--tailwind`. Each
+// fact below is resolved whole, against the code that defines it, never against the skill:
+//   · a FLAG: written after a script, one that script's parser reads. Written alone (`--css`), it is checked only when its
+//     sentence names a command, against the commands named: `--name` is also how CSS and other tools' flags are written.
+//   · an `include` VALUE: "`<tool>` with `a` and `b` in `include`", in that MCP tool's own input schema.
+//   · a README HEADING: "`<file>.md`, under "<heading>"", as a heading line of that file.
+//   · a plugin METHOD: any `…Async` name, in Figma's published typings.
+// WHAT IT CANNOT SEE: a flag alone in a sentence that names no command; a flag, value or heading named in another sentence
+// shape. Another tool's flag in a sentence that also names one of our commands is refused: split the sentence. The floor
+// below fails if a shape stops reading.
+type FactSources = { flagsOf: (script: string) => ReadonlySet<string> | undefined; commandsIn: (sentence: string) => readonly string[]; isCssName: (name: string) => boolean; includeOf: (tool: string) => readonly string[] | undefined; headingsOf: (file: string) => ReadonlySet<string> | undefined; methods: ReadonlySet<string> };
+type FactCounts = { flag: number; include: number; heading: number; method: number };
+const unwrap = (s: string): string => s.replace(/\s+/g, ' ').trim();
+/** The flags a script's argument parser reads: a quoted flag compared (`a === '--css'`), matched (`case`) or looked up
+ *  (`argv.includes('--check')`). Not a flag in a comment, in a message, or in the arguments passed to another script. */
+export const parsedFlags = (source: string): Set<string> => {
+  const code = source.replace(/(^|\s)\/\*[\s\S]*?\*\//g, '$1').replace(/(^|\s)\/\/.*$/gm, '$1');
+  return new Set([...code.matchAll(/(?:===?\s*|\bcase\s+|\b(?:includes|indexOf)\(\s*)(['"`])(--[a-z][a-z0-9-]*)\1/g)].map((m) => m[2]));
+};
+/** Prose as sentences, each on one line. A blank line, a list item, a table row or a heading also ends one. */
+const sentencesOf = (prose: string): string[] =>
+  prose.split(/\n[ \t]*\n|\n(?=[ \t]*(?:[-*|#]|\d+\.)\s)/).flatMap((block) => unwrap(block).split(/(?<=[.!?][)"*]*) /));
+export const codeFactFindings = (text: string, file: string, src: FactSources, read: FactCounts): Finding[] => {
+  const out: Finding[] = [];
+  const bad = (detail: string): void => { out.push({ file, kind: 'code fact', detail }); };
+  // Inline spans (one may wrap a line) and the lines of fenced blocks.
+  const fenced = [...text.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].flatMap((m) => m[1].split('\n'));
+  const prose = text.replace(/^```[^\n]*\n[\s\S]*?^```/gm, '');
+  const spans = [...prose.matchAll(/`((?:[^`\n]|\n(?![ \t]*\n))+)`/g)].map((m) => unwrap(m[1]));
+  const flagsIn = (s: string): string[] => s.match(/(?<![\w-])--[a-z][a-z0-9-]*/g) ?? [];
+  for (const s of [...spans, ...fenced]) {
+    const run = /([A-Za-z0-9_./-]+\.(?:ts|mjs))\b(.*)$/.exec(s);
+    const known = run ? src.flagsOf(run[1]) : undefined;
+    for (const f of run ? flagsIn(run[2]) : []) {
+      read.flag++;
+      if (known && !known.has(f)) bad(`\`${s.slice(0, 90)}\` names the flag \`${f}\`, which ${run![1]} does not read`); // no such script is scan 3's finding
+    }
+  }
+  for (const sentence of sentencesOf(prose)) {
+    const named = src.commandsIn(sentence);
+    if (!named.length) continue;
+    for (const s of [...sentence.matchAll(/`(--[a-z][^`]*)`/g)].map((m) => m[1])) for (const f of flagsIn(s)) {
+      if (src.isCssName(f)) continue;
+      read.flag++;
+      if (!named.some((c) => src.flagsOf(c)?.has(f))) bad(`\`${s.slice(0, 90)}\` names the flag \`${f}\`, which ${named.join(' or ')} does not read`);
+    }
+  }
+  const one = unwrap(prose);
+  for (const m of one.matchAll(/`(\w+)` with ((?:`\w+`(?:, | and |, and )?)+) in `include`/g)) {
+    const allowed = src.includeOf(m[1]);
+    for (const v of [...m[2].matchAll(/`(\w+)`/g)].map((x) => x[1])) {
+      read.include++;
+      if (!allowed) bad(`\`${m[1]}\` is said to take \`include\`, and no MCP tool of that name does`);
+      else if (!allowed.includes(v)) bad(`\`${m[1]}\` is said to take \`${v}\` in \`include\`; it takes ${allowed.join(', ')}`);
+    }
+  }
+  for (const m of one.matchAll(/`([A-Za-z0-9_./-]+\.md)`,? under "([^"]+)"/g)) {
+    read.heading++;
+    if (!src.headingsOf(m[1])?.has(m[2])) bad(`\`${m[1]}\` has no heading "${m[2]}"`);
+  }
+  for (const m of new Set([...text.matchAll(/\b([a-z]\w*Async)\b/g)].map((x) => x[1]))) {
+    read.method++;
+    if (!src.methods.has(m)) bad(`\`${m}\` is not a method in Figma's plugin typings`);
+  }
+  return out;
+};
+{
+  const fx: FactSources = { flagsOf: (s) => (s === 'x/cli.ts' ? new Set(['--out', '--tailwind']) : undefined), commandsIn: (t) => (/\bthe CLI\b|x\/cli\.ts/i.test(t) ? ['x/cli.ts'] : []), isCssName: (f) => f === '--background' || f.startsWith('--p3-color-'), includeOf: (t) => (t === 'export_theme' ? ['css', 'shadcn'] : undefined), headingsOf: (f) => (f === 'a/README.md' ? new Set(['The theme']) : undefined), methods: new Set(['loadFontAsync']) };
+  const good = 'Run `npx tsx x/cli.ts <b> --out <d> --tailwind`, or the CLI\'s `--out`, or `export_theme` with `css` and `shadcn` in\n`include`. See `a/README.md`, under "The\ntheme", and call `loadFontAsync()`. The CLI writes `--background` and `--p3-color-text`. Pass `--overwrite` to the shadcn command. Set `--anything`.\n```\nx/cli.ts --out d\n```\n';
+  const n = (t: string): number => codeFactFindings(t, 'fixture', fx, { flag: 0, include: 0, heading: 0, method: 0 }).length;
+  const brokenSelf = ([['a true skill', good, 0], ['a misspelled flag after a script', good.replace('--tailwind`', '--tailwindcss`'), 1], ['a misspelled flag alone', good.replace('`--out`', '`--oot`'), 1], ['a flag after a wrapped line', good.replace('CLI\'s `--out`', 'CLI\'s\n`--oot`'), 1], ['a flag in a fence', good.replace('--out d\n', '--oot d\n'), 1],
+    ['a wrong include value', good.replace('`shadcn`', '`shadcdn`'), 1], ['a wrong heading', good.replace('The\ntheme', 'The\nthemes'), 1], ['a method Figma lacks', good.replace('loadFontAsync', 'loadFontsAsync'), 1]] as [string, string, number][]).filter(([, t, want]) => n(t) !== want);
+  // The parser reader: each way a script reads a flag, and each place a flag's name appears without being read.
+  const parser = "/** `--a` and '--b', a === '--c' */\n// else if (a === '--d') x();\nif (a === '--css') y(); // === '--e'\nargv.includes('--check'); argv.indexOf('--port'); fail({ flag: '--f' }); spawn('npx', ['x.ts', '--g']);";
+  const parsed = [...parsedFlags(parser)].sort().join(' ');
+  if (parsed !== '--check --css --port') {
+    console.error(`\n❌ the code-fact check is broken: the parser reader read "${parsed}", expected "--check --css --port"`);
+    process.exit(1);
+  }
+  if (brokenSelf.length) {
+    console.error(`\n❌ the code-fact check is broken: ${brokenSelf.map(([w, t, want]) => `${w} gave ${n(t)} finding(s), expected ${want}`).join('; ')}`);
+    process.exit(1);
+  }
+  // Every script a skill could mean by a flag on its own: the engine's commands and the bridge, not tests or gates.
+  const commands = ['packages/engine/cli.ts', 'packages/engine/regen.ts', 'packages/engine/token-contract.ts', 'packages/engine/component-contract.ts', 'tools/figma-bridge/server.ts'];
+  const spoken: [RegExp, string][] = [[/\bthe CLI\b/i, commands[0]], [/\bthe bridge\b/i, commands[4]]];
+  const namesFile = (sentence: string, c: string): boolean => [...sentence.matchAll(/[\w./-]+\.ts\b/g)].some((m) => `/${c}`.endsWith(`/${m[0]}`));
+  // A CSS custom property Prism3 writes: a name in the emitted web themes, or `--<any brand root>-<token family>-…`.
+  const webNames = new Set(['shadcn', 'tailwind'].flatMap((d) => readdirSync(join(here, 'out', d)).filter((f) => f.endsWith('.css')).flatMap((f) => [...readFileSync(join(here, 'out', d, f), 'utf8').matchAll(/^\s*(--[a-z][a-z0-9-]*):/gm)].map((m) => m[1]))));
+  const families = Object.keys((tree as Record<string, object>)[root]).filter((k) => !k.startsWith('$'));
+  const tokenName = new RegExp(`^--[a-z][a-z0-9-]*?-(?:${families.join('|')})-`);
+  const typings = resolve(repo, 'node_modules/@figma/plugin-typings/plugin-api.d.ts');
+  if (!existsSync(typings)) { console.error('\n❌ the code-fact check needs Figma\'s plugin typings, which are not installed: run `npm ci` and rerun.'); process.exit(1); }
+  const live: FactSources = {
+    flagsOf: (s) => (existsSync(resolve(repo, s)) ? parsedFlags(readFileSync(resolve(repo, s), 'utf8')) : undefined),
+    commandsIn: (t) => commands.filter((c) => namesFile(t, c) || spoken.some(([re, to]) => to === c && re.test(t))),
+    isCssName: (f) => webNames.has(f) || tokenName.test(f),
+    includeOf: (t) => (toolDefs({}).find((d) => d.name === t)?.inputSchema as { properties?: { include?: { items?: { enum?: string[] } } } } | undefined)?.properties?.include?.items?.enum,
+    headingsOf: (f) => (existsSync(resolve(repo, f)) ? new Set([...readFileSync(resolve(repo, f), 'utf8').matchAll(/^#{1,6} (.+?)\s*$/gm)].map((m) => m[1])) : undefined),
+    methods: new Set([...readFileSync(typings, 'utf8').matchAll(/\b([a-z]\w*Async)\??[(<]/g)].map((m) => m[1])),
+  };
+  const read: FactCounts = { flag: 0, include: 0, heading: 0, method: 0 };
+  for (const d of dirs) for (const f of ['SKILL.md', ...packsOf(d)]) findings.push(...codeFactFindings(readFileSync(join(skillsDir, d, f), 'utf8'), `skills/${d}/${f}`, live, read));
+  // Counted by hand off the skills when this was written, each floor under today's count. A drop to nothing is a shape that stopped reading.
+  const FLOOR: FactCounts = { flag: 15, include: 4, heading: 2, method: 15 };
+  for (const k of Object.keys(FLOOR) as (keyof FactCounts)[])
+    if (read[k] < FLOOR[k]) findings.push({ file: 'packages/engine/lint-skills.ts', kind: 'code fact', detail: `read ${read[k]} ${k} name(s) in the skills, below the floor of ${FLOOR[k]}: the sentence shape moved, so those names are no longer checked` });
+  console.log(`  code facts: ${read.flag} flags, ${read.include} include values, ${read.heading} README headings and ${read.method} plugin methods, each found in the code that defines it (#5108)`);
 }
 
 // ---- 8c. THE WORKED STAND-INS ENTRY'S COMPONENTS (#4617) ------------------------------------------------------------

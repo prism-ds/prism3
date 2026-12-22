@@ -3000,6 +3000,11 @@ const SEARCH_STANDS_IN_HOOK = { interactivePalettes: 'column-add',
   // the extra small sizes in their own card, the weights and italics in every card (the first, Display, stands in).
   'typography.titleFloor': 'lever-type-title', 'typography.captionFloor': 'lever-type-caption', 'typography.sizeFloor': 'lever-type-caption',
   'typography.weights': 'lever-type-display', 'typography.italics': 'lever-type-display', 'typography.italicDefault': 'lever-type-display' };
+/** Live levers with no Studio control yet (`test-pages.ts`'s `NOT_SURFACED`, typed again here): search shows them
+ *  nowhere, and a control that lands fails here until its entry goes. */
+const SEARCH_NOT_SURFACED = {
+  componentSizes: 'the Sizes control is parked (#5556, owner Q7 C)',
+};
 /** Every place a lever can live, in the tab row's order (`PLACE_CLICKS`, typed above). */
 const SEARCH_PLACES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'color-contrast', 'type', 'shape', 'motion', 'layout', 'components'];   // #4812
 if (runs('6b')) {
@@ -3009,6 +3014,7 @@ for (const s of SEARCH_SAMPLE) {
   const got = levers.find((l) => l.key === s.key)?.label;
   ok(got === s.label, `#3093: ${s.key}'s label is "${s.label}" (the manifest says "${got}")`);
 }
+ok(Object.keys(SEARCH_NOT_SURFACED).every((k) => levers.some((l) => l.key === k)), `#5556: every not-yet-surfaced entry is a live manifest lever (${Object.keys(SEARCH_NOT_SURFACED).join(', ')})`);
 ok(SEARCH_PLACES.every((p) => Object.hasOwn(PLACE_CLICKS, p)) && Object.keys(PLACE_CLICKS).every((p) => SEARCH_PLACES.includes(p)), `#3093: the sweep visits every place (${SEARCH_PLACES.join(', ')})`);
 const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
 // The default theme's Hover fill is None since #4604, which hides Wash opacity; the sweep needs every lever drawn, so it
@@ -3045,6 +3051,10 @@ for (const place of SEARCH_PLACES) {
 }
 for (const l of levers) {
   const at = foundAt.get(l.key);
+  if (Object.hasOwn(SEARCH_NOT_SURFACED, l.key)) {
+    ok(at.length === 0, `#5556: searching "${l.label}" shows no ${l.key} lever, as ${SEARCH_NOT_SURFACED[l.key]} (shown on ${at.length ? at.join(', ') : 'no page'})`);
+    continue;
+  }
   const via = SEARCH_STANDS_IN[l.key] ? ` (by ${SEARCH_STANDS_IN[l.key]}'s block, which draws its control)` : '';
   ok(at.length === 1, `#3093: searching "${l.label}" shows ${l.key}'s lever${via} on one page, its home (shown on ${at.length ? at.join(', ') : 'no page'})`);
 }

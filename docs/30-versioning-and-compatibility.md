@@ -55,7 +55,8 @@ What this changes about the rule above, stated plainly, because the owner accept
   stamp pairs the version with `planStamp`, and `planStamp` still moves, so a stale member is still
   detected.
 - **Nothing about `CONTRACT_VERSION` moves.** A contract bump is rare and carries real baseline content,
-  so a PR still makes it, with its `--accept`, and two concurrent ones should meet.
+  so a PR still makes it, with its `--accept`. Two concurrent PRs that take the same number merge with no
+  conflict, so `lint-contract-version.ts` fails the second against the base's number (#5520).
 
 The two version gates keep their subjects and take the note as the bump: `lint-emission-version.ts`
 asks whether the diff adds a note declaring one, and `lint-component-surface.ts` asks the same of its
@@ -65,7 +66,7 @@ changelog or a pending note, and a fold fails unless its version is exactly the 
 note it deleted appears under it. The semantic-conflict net is the fold PR's own CI, the first run of
 every gate over `main` plus the whole batch. How to fold: `CONTRIBUTING.md` §2.
 
-### Decided (2026-11-12, #3698 R1): the fold runs from a bot, and live output carries a build identity
+### Decided (2026-11-12, #3698): the fold runs from a bot, and live output carries a build identity (R1)
 
 The rule above accepted that `main` runs new behavior under the previous number between folds. The cost
 grew with the gap: #3698 counted 303 pending notes under one `ENGINE_VERSION`. The owner's answer has two
@@ -379,7 +380,7 @@ clamped along their own ramp where they miss their floor on the fill. An engine 
 `applyOutlineInteraction` rebinds it on Button, Icon button and Flush icon button only, so no def binds a
 `hover-fill` name directly. `test.ts` ("#3071 (E)") holds the guaranteed set free of the family.
 
-#### Decided (2026-12-08, #5185 slice B): `statusSubtleInks` removes the subtle inks, and they are brand-dependent
+#### Decided (2026-12-08, #5185): `statusSubtleInks` removes the subtle inks, and they are brand-dependent (slice B)
 
 The same shape as `outlineInteraction` and `typography.displayCeiling` above: a lever whose off setting removes paths.
 The twenty exist only for a brand that sets `statusSubtleInks: true`, so setting or unsetting it never moves
@@ -694,7 +695,7 @@ constants itself, in the PR that moves the surface; the fold assigns `ENGINE_VER
 
 **Stated limit.** Both sides of that number comparison live in the tree, so writing an old number back
 into `version.ts` **and** the baseline after an `--accept` passes `--check`. `lint-contract-version.ts`
-closes that hole for the token contract by reading the merge base; the component twin is a follow-up.
+closes that hole by reading the merge base, for the token contract and for both component numbers (#3978).
 
 **Renames** keep going through `component-renames.ts`, which migrates Figma instances in place. A rename
 recorded there is still MAJOR here: a name in code or in an agent's notes does not move with it.

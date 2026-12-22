@@ -43,7 +43,7 @@ export type FidelityStats = { resolved: number; aliases: number; modePass: numbe
 /** Build the full-parity fidelity report. Returns the Markdown + the anchor ΔE00
  *  (the headline exact-anchor-preservation number, for a caller gate). */
 export const buildFidelityReport = (std: StandardDesignMd, cls: ColorClassification, input: BrandInput, theme: Theme,
-                                    stats: FidelityStats, xApplied: string[]): { md: string; anchorDe: number } => {
+                                    stats: FidelityStats, xApplied: string[], xWarnings: readonly string[] = []): { md: string; anchorDe: number } => {
   const md: string[] = [];
   const P = (...l: string[]) => md.push(...l);
   const brand = std.name;
@@ -63,7 +63,9 @@ export const buildFidelityReport = (std: StandardDesignMd, cls: ColorClassificat
     `- **Aliases**: ${stats.resolved}/${stats.aliases} resolve · **mode contrast contracts**: ${stats.modePass}/${stats.modeChecks} hold.`,
     `- **\`primary\` on white**: the engine measures **${de2(pOnWhite)}:1** (${pOnWhite >= 4.5 ? 'clears' : 'below'} small-text AA). The engine measures every contract, so if the brief's prose states a different figure, the *measured* value governs — a stale contrast claim in the source can't propagate.`,
     `- Palettes generated: ${theme.palettes.map((p) => p.palette).join(', ')} · danger draws from \`${theme.roleToPalette.danger}\`.`,
-    `- x-prism3 levers: ${xApplied.length ? xApplied.join(', ') : 'none (plain spec → engine defaults)'}.`, '');
+    `- x-prism3 levers: ${xApplied.length ? xApplied.join(', ') : 'none (plain spec → engine defaults)'}.`,
+    // #4089: what the brief set and the conversion skipped, as the CLI prints it. None, no line.
+    ...xWarnings.map((w) => `- ⚠ ${w}`), '');
 
   // §1 colour
   P(`## 1. Color fidelity (ΔE00 — observed swatch vs nearest generated step)`, '');

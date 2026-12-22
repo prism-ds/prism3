@@ -113,6 +113,7 @@ import {
   planBindingErrors, planComponentName, planBoundVars, planTextStyles, planEffectStyles, type AnatomyPlan,
 } from './anatomy-figma';
 import { applyIconMap } from './icon-map';
+import { applySizePlan, resolveComponentSizes, type SizePlan } from './component-sizes';
 
 const here = dirname(fileURLToPath(import.meta.url));
 type Value = string | number | boolean | readonly number[] | readonly unknown[];
@@ -165,6 +166,16 @@ const LIST_BOUNDARIES: Record<string, { refused: Value[]; built: Value[]; ruled?
   },
 };
 
+// AN OBJECT LEVER WITH SAMPLES (#5556): `componentSizes` is open-ended, but it is the one object lever that removes
+// MEMBERS, so the sweep builds literal samples of it through both arms, and each must project FEWER plans than the
+// brand's own build (it moves output: a sample that narrows nothing is a setting the materializer dropped). The samples
+// are typed here, not derived from `SIZE_CHOICES`: large off everywhere it can go, and every size that can go off.
+const OBJECT_SAMPLES: Record<string, Value[]> = {
+  componentSizes: [
+    { button: ['medium', 'small'], 'icon-button': ['medium', 'small'], 'text-field': ['small', 'medium'], link: ['x-small', 'small', 'medium'], avatar: ['medium'] } as unknown as Value,
+    { button: ['medium'], 'button-neutral': ['medium'], 'flush-icon-button-neutral': ['small', 'medium'], 'checkbox-control': ['medium'], 'code-input': ['medium'], list: ['medium'], steps: ['medium'] } as unknown as Value,
+  ],
+};
 const valuesOf = (l: Lever): Value[] => {
   if (l.control === 'toggle') return [true, false];
   if (l.control === 'enum') return (l.options ?? []).map((o) => o.value);
@@ -173,7 +184,7 @@ const valuesOf = (l: Lever): Value[] => {
     const b = LIST_BOUNDARIES[l.key];
     return [[], ...(b ? [...b.refused, ...b.built, ...(b.ruled ?? [])].filter((v) => !same(v, [])) : [])];
   }
-  return [];
+  return OBJECT_SAMPLES[l.key] ?? [];
 };
 
 // ── ARM (a) ALLOWLIST: a guaranteed path a setting is ALLOWED to remove, with the reason ─────────────
@@ -270,9 +281,16 @@ const figmaEmitted = (theme: Theme): Emitted => {
 // The materialization, in `materializeForBrand`'s order (see the header for why it is restated).
 // The spacing density (the spacing model) follows the outline family; the button layout (#1667) comes after it,
 // off the raw input like `controlShape`, with the brand's own size ladder; the ratio floor (Tag's) is last.
+// The Sizes setting (#5556) comes first, resolved once per setting.
+const sizePlans = new Map<string, SizePlan | null>();
+const sizePlanOf = (input: BrandInput): SizePlan | null => {
+  const key = JSON.stringify(input.componentSizes ?? null);
+  if (!sizePlans.has(key)) sizePlans.set(key, input.componentSizes ? resolveComponentSizes(input.componentSizes, componentDefs) : null);
+  return sizePlans.get(key)!;
+};
 const materialize = (def: ComponentDef, input: BrandInput, theme: Theme): ComponentDef =>
   applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(def, input.icons), input.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input.tagStyle ?? 'pill'), input.dialogTitleSize ?? 'large'), input.bannerStyle ?? 'tinted'), input.currentIndicator ?? 'full'), weightAvailability(theme.typography)), theme.outlineInteraction), theme.dims.density),
+    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, sizePlanOf(input)), input.icons), input.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input.tagStyle ?? 'pill'), input.dialogTitleSize ?? 'large'), input.bannerStyle ?? 'tinted'), input.currentIndicator ?? 'full'), weightAvailability(theme.typography)), theme.outlineInteraction), theme.dims.density),
     {
       icons: input.buttonIcons ?? DEFAULT_BUTTON_LAYOUT.icons,
       content: input.buttonContentSize ?? DEFAULT_BUTTON_LAYOUT.content,
@@ -325,11 +343,11 @@ const guaranteed = Object.entries(baseline.guaranteed);
 if (guaranteed.length === 0) fail(`read 0 guaranteed paths from ${CONTRACT_PATH}: a sweep over nothing is not a pass (docs/34 shape 9)`);
 
 // Scope: every lever is swept (with >= 2 values) or its control kind is classified out with a reason.
-const swept = leverManifest.filter((l) => SWEPT_CONTROLS.includes(l.control));
+const swept = leverManifest.filter((l) => SWEPT_CONTROLS.includes(l.control) || OBJECT_SAMPLES[l.key]);
 for (const l of leverManifest) {
-  if (SWEPT_CONTROLS.includes(l.control)) {
+  if (SWEPT_CONTROLS.includes(l.control) || OBJECT_SAMPLES[l.key]) {
     // A list sweeps at least its empty list, compared against the brand's own base build; the others need two values.
-    const least = l.control === 'list' ? 1 : 2;
+    const least = l.control === 'list' || OBJECT_SAMPLES[l.key] ? 1 : 2;
     if (valuesOf(l).length < least) fail(`scope: ${l.key} is a ${l.control} with ${valuesOf(l).length} value(s) to sweep${l.control === 'slider' ? ' (no min/max in the manifest)' : ''}; a sweep over too few values compares nothing`);
   } else if (!(l.control in NOT_SWEPT)) {
     fail(`scope: ${l.key} has control '${l.control}', which is neither swept nor classified in NOT_SWEPT with a reason`);
@@ -375,6 +393,7 @@ for (const brand of BRANDS) {
       `${absent.slice(0, 6).join(', ')}. The committed baseline is out of date (run token-contract.ts --check), and the delta arm below would under-report`);
   }
   const baseGuaranteed = guaranteed.filter(([p]) => basePaths.get(p) !== undefined);
+  let basePlans = -1;
   let bSettings = 0, bRemovals = 0, bRefusals = 0, bRefs = 0;
 
   for (const lever of swept) for (const value of valuesOf(lever)) {
@@ -413,6 +432,10 @@ for (const brand of BRANDS) {
     const { misses, refs, plans } = componentMisses(input as unknown as BrandInput, theme, figmaEmitted(theme));
     if (plans === 0 || refs === 0) fail(`(b) ${tag}: projected ${plans} plan(s) carrying ${refs} ref(s). A pass over zero is not a pass (docs/34 shape 9)`);
     bRefs += refs; plansChecked += plans;
+    if (OBJECT_SAMPLES[lever.key]) {
+      if (basePlans < 0) basePlans = componentMisses(brand.input, baseTheme, figmaEmitted(baseTheme)).plans;
+      if (plans >= basePlans) fail(`(b) ${tag}: projected ${plans} plan(s), and the brand's own build projects ${basePlans}. The setting moved no member (#5556)`);
+    }
     const held = BINDING_DEFECTS.find((x) => x.lever === lever.key && same(x.value, value) && x.brands.includes(brand.id));
     if (held) {
       const got: Record<string, number> = {};

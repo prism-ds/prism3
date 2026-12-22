@@ -709,6 +709,11 @@
     "tagStyle": { "type": "string", "enum": ["pill", "underline"], "default": "pill", "description": "The shape every tag draws. 'pill' is a rounded outline; 'underline' is one line under the tag, 1px at rest and 2px when selected or under the pointer, with square corners and no fill in any state. Default 'pill'." },
     "dialogTitleSize": { "type": "string", "enum": ["large", "medium", "small"], "default": "large", "description": "The title size of every dialog, centered or a sheet: 'large' binds type.label.lg.emphasis, 'medium' type.label.md.emphasis, 'small' type.label.sm.emphasis. Default 'large'." },
     "bannerStyle": { "type": "string", "enum": ["tinted", "outlined"], "default": "tinted", "description": "The surface every banner draws: 'tinted' fills it with the tone's tint (color.foreground.{tone}-subtle); 'outlined' fills it with the page color (color.background.primary). Both keep the 1px edge in the tone (color.border.{tone}). Default 'tinted'." },
+    "componentSizes": {
+      "type": "object",
+      "additionalProperties": { "type": "array", "items": { "type": "string", "enum": ["x-small", "small", "medium", "large", "x-large"] }, "minItems": 1 },
+      "description": "The sizes each component keeps (DRAFT name). A map of component id to the list of sizes it keeps; a component not listed keeps every size. Medium is always kept. The other sizes of a listed component build no design-file member and leave the brand's component docs, and every size token stays. A size another component nests is kept for it (Toast's small text Button). Which sizes each component can turn off is in component-sizes.ts."
+    },
     "icons": {
       "type": "object",
       "additionalProperties": false,

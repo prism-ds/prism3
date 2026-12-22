@@ -221,6 +221,12 @@ export const leverManifest: Lever[] = [
     options: enumOpts(['full', 'Full width'], ['partial', 'Partial']),
     tip: 'The bar under the current item in a horizontal navigation: full width or half width.',
     description: 'The 2px bar along the bottom of the current item in a header or page navigation. Full width spans the whole item; Partial is half the item’s width, centered.' },
+  // #5556 (owner decisions 2026-12-21, Q1 B, Q6 A: `componentSizes` and the label "Sizes", all DRAFT, owner-approved): the sizes
+  // each component keeps. Structural: a coded component offers fewer size values. Its home in the Studio is a family row per
+  // component group (PR 3, parked). The tip and description are DRAFT for the owner's voice pass.
+  { key: 'componentSizes', group: 'form', kind: 'structural', label: 'Sizes', control: 'object', itemLabel: 'component id: sizes kept',
+    tip: 'The sizes each component keeps. Medium is always kept; every size token stays.',
+    description: 'The sizes each component keeps, as a list per component. A component not listed keeps every size, and medium is always kept. The other sizes build no design-file member and leave the brand\u2019s component docs; every size token stays. A size another component nests is kept for it.' },
   // #3086 (owner Q816 A, no new token) — label, option labels and description are a DRAFT for the owner. It moves token
   // values, not a binding: Radio binds `control.size.{sm,md,lg}.dot`, and this sets what those hold. Nothing else follows
   // it: List bullets were sized to the text (#3155, Q3155.1 A) and Badge's presence dot to `space.100` (#3226, Q3226.1 A).
