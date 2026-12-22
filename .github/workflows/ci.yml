@@ -632,7 +632,8 @@ jobs:
       #
       # ARM 7 (#5564) is a RULE: each role paints only its own kind of paint (a border role a stroke, a text role
       # text, an icon role an icon, a fill role a fill), read off the emitted plans against a table typed in the
-      # gate. The approved crossings are exact rows, and a row nothing draws any more fails.
+      # gate. The approved crossings are exact rows, and a row nothing draws any more fails. It reads the components again
+      # under each brand setting that swaps one of their colors (field, tag and banner style, outline hover).
       #
       # ARM 8 (#2305) is a RULE at zero: no text part below WCAG's large-text size takes an ink that clears only 3:1.
       - name: Component paint is where the defs say it is
