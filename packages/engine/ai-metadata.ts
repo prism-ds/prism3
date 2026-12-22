@@ -733,7 +733,7 @@ const DURATION_USE: Record<string, string> = {
  *  names), and `#689 examples` in test.ts reads the defs to hold that. A new leaf with no sentence here gets the thin
  *  fallback at its use, which `#689 circular` fails by name. */
 const RADIUS_USE: Record<string, string> = {
-  none: 'A square corner, for a part that meets an edge: an image, a full-bleed banner or a full-screen dialog.',
+  none: 'A square corner, for a part that meets an edge, such as a full-bleed banner or a full-screen dialog. An image is square too.',
   sm: 'The corner of a field, unless the brand\'s control shape changes it, and of a status badge. Buttons start from `radius.md`.',
   md: 'The corner of a tooltip or a contained banner, and of a button unless the brand\'s control shape changes it. Fields start from `radius.sm`; a popover uses `radius.lg`.',
   lg: 'The corner of a menu or a popover. A tooltip uses `radius.md`; a toast uses `radius.xl`.',
@@ -754,7 +754,7 @@ const BORDER_WIDTH_USE: Record<string, string> = {
 const FOCUS_RING_USE: Record<string, string> = {
   width: 'The thickness of the focus ring, and of a field\'s border while the field has focus. Its color is `color.border.focus`.',
   offset: 'The gap between a control and its focus ring, such as a button, a checkbox or a link. An accordion header or a navigation item uses `focus.ring.offset-field`.',
-  'offset-field': 'The gap where the ring sits on the element\'s own edge, so a neighbor never clips it: an accordion header or a navigation item. A button uses `focus.ring.offset`.',
+  'offset-field': 'The gap where the ring sits on the element\'s own edge, so nothing around it clips it: an accordion header or a navigation item. A button uses `focus.ring.offset`.',
   style: 'The line style of the focus ring. Keep it solid: dashed and dotted lines break up at small sizes.',
 };
 const EASING_USE: Record<string, string> = {

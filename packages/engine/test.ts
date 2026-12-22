@@ -14048,7 +14048,7 @@ arm: {
     `#689 every role in the typed corpus is built by some example brand (the corpus does not rot)` + (unreached.length ? ` — UNREACHED: ${unreached.slice(0, 8).join(', ')}` : ''));
 }
 // #689 (owner decision A, 2026-12-22) — AN ENTRY HELPS AN AGENT CHOOSE. The bar holds where a set of tokens offers a choice:
-//   · GENERIC: two tokens of one set say the same thing, where swapping only a token's own name is no difference.
+//   · GENERIC: two tokens of one set say the same thing, word for word or once each token's own name is set aside.
 //   · CIRCULAR: the text adds almost nothing to the token's name and `meaning`.
 //   · EXAMPLES: a component is named only for a token it binds, read from the component defs and the motion patterns.
 //   · UNUSED: an entry says "No component uses it" exactly when no def binds it.
@@ -14083,8 +14083,9 @@ arm: {
   const nameless = (k: string, t: string) => [k, ...k.split('.')].sort((a, b) => b.length - a.length).reduce((x, w) => x.replace(whole(w), '·'), t).toLowerCase();
   const genericIn = (es: Record<string, Entry>, excused = new Set<RegExp>()): string[] => {
     const groups = new Map<string, string[]>();
-    for (const [k, e] of Object.entries(es)) { const g = `${setOf(k)}|${nameless(k, e.text)}`; groups.set(g, [...(groups.get(g) ?? []), k]); }
-    return [...groups.values()].filter((ks) => ks.length > 1 && !ks.every((k) => { const x = sharedOk(k); if (x) excused.add(x[0]); return x; })).map((ks) => ks.join(' = '));
+    // Both readings: a sentence that names one of its two tokens differs from its own copy once names are set aside.
+    for (const [k, e] of Object.entries(es)) for (const g of [`${setOf(k)}|raw|${e.text.toLowerCase()}`, `${setOf(k)}|nameless|${nameless(k, e.text)}`]) groups.set(g, [...(groups.get(g) ?? []), k]);
+    return [...new Set([...groups.values()].filter((ks) => ks.length > 1 && !ks.every((k) => { const x = sharedOk(k); if (x) excused.add(x[0]); return x; })).map((ks) => ks.join(' = ')))];
   };
   const STOP = new Set('a an the of or and in on at to for from by with is it its as that this which up'.split(' '));
   const wordsOf = (t: string) => t.toLowerCase().match(/[a-z0-9]+(?:'s)?/g) ?? [];
@@ -14194,6 +14195,8 @@ arm: {
   const put = (re: RegExp, f: (k: string) => string) => Object.fromEntries(Object.entries(sample).map(([k, e]) => [k, re.test(k) ? { ...e, text: f(k) } : e]));
   const old = genericIn(put(/^radius\./, () => 'Corner rounding of surfaces and controls.')), swapped = genericIn(put(/^radius\./, (k) => `The corner of a part that uses \`${k}\`, the ${k.split('.')[1]} step.`));
   ok(old.length === 1 && old[0].split(' = ').length === 10 && swapped.length === 1 && swapped[0].split(' = ').length === 10, `#689 generic catches the shared corner sentence, and one that swaps only the name (${old.length}, ${swapped.length})`);
+  const copied = genericIn(put(/^radius\.xl$/, () => sample['radius.lg'].text));
+  ok(copied.length === 1 && copied[0] === 'radius.lg = radius.xl', `#689 generic catches one token's exact sentence on another, though it names the other${say(copied)}`);
   const round = circularIn(put(/^radius\.xl$/, () => 'The xl corner radius role.'));
   ok(round.length === 1 && round[0].startsWith('radius.xl:') && adds('grid.lg.gutter', sample['grid.lg.gutter']) < 2, `#689 circular catches a sentence that repeats the name, and the grid sentence the audit quotes${say(round)}`);
 }

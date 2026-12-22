@@ -9825,7 +9825,7 @@
     "radius.none": {
       "$description": "radius none — 0px",
       "meaning": "Corner-radius role — none",
-      "when_to_use": "A square corner, for a part that meets an edge: an image, a full-bleed banner or a full-screen dialog.",
+      "when_to_use": "A square corner, for a part that meets an edge, such as a full-bleed banner or a full-screen dialog. An image is square too.",
       "resolves_to": "{pds3.core.dimension.0}"
     },
     "radius.sm": {
@@ -9927,7 +9927,7 @@
     "focus.ring.offset-field": {
       "$description": "focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)",
       "meaning": "Focus-ring geometry — offset-field",
-      "when_to_use": "The gap where the ring sits on the element's own edge, so a neighbor never clips it: an accordion header or a navigation item. A button uses `focus.ring.offset`.",
+      "when_to_use": "The gap where the ring sits on the element's own edge, so nothing around it clips it: an accordion header or a navigation item. A button uses `focus.ring.offset`.",
       "resolves_to": "{pds3.core.dimension.0}"
     },
     "focus.ring.style": {
