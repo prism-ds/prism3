@@ -768,7 +768,7 @@
     },
     "password-field": {
       "members": 84,
-      "sha256": "1663ef738572e523cac4b8f87c96f89a2bd2ddc71551f9e020ef203eae8dd587",
+      "sha256": "8966f38cf27d4b3653527a37a6b0a67721a8facce81873b2be8ce6ab7f2677e2",
       "properties": [
         "leading icon:BOOLEAN",
         "message:BOOLEAN",
