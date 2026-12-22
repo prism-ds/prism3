@@ -204,6 +204,7 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
         onCompare: (on) => { compare = on; paint('mode'); },
         // #4571 PR 5: the track editor's writes, brand-wide, so in Light only (§4.1). Each rebuilds, and the brand
         // repaint plays the edit once (D9 A).
+        shadow: (token) => rp.shadows[token]?.[cur] ?? 'none',
         track: stageTrack, onTrack: (k) => { stageTrack = k; paint('mode'); },
         edits: cur === 'light' && !isDerived(cur) ? {
           set: trackSet,
