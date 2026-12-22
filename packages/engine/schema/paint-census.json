@@ -387,14 +387,14 @@
     },
     "spinner": {
       "set": {
-        "members": 4,
-        "assignments": 4,
-        "sha256": "da9d0db07fec181e6873e985c43f7f783b4a2be62f79f651f61a34ef961fdae4"
+        "members": 5,
+        "assignments": 5,
+        "sha256": "9d3f51a863a2cdeba314faa0060f0fcb3c391a60280d9b94c789cae999f9aa22"
       },
       "grid": {
-        "members": 4,
-        "assignments": 4,
-        "sha256": "d35e38027d4a95f551efef2a3356c89a74cb8a77f8a09fcc01cdc83e36a7939c"
+        "members": 5,
+        "assignments": 5,
+        "sha256": "e430e8d3680a40b84a489103c3a58128f00242762b3b8e95ca0c4bd7ea4a08f6"
       }
     },
     "badge": {
