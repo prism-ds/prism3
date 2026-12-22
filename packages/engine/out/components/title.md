@@ -9,31 +9,31 @@
 
 ## Overview
 
-The title or lead text of a component, as a part of its own: one run of text in a label or body style, at one of four sizes and two weights. It wraps, and it sets no space around itself; the component that holds it does. On a dark or brand-filled surface it takes the inverse ink.
+The title or lead text of a component: one run of text in a label or body style, at one of four sizes and two weights. It wraps. The component that holds it sets the space around it.
 
 - **Purpose:** Set the title or lead text of a composed component in one shared text part.
-- **Use when:** As the title or lead text of a component you compose, beside a glyph or a marker or over a body, when no component already draws that text.
+- **Use when:** As the title or lead text of a component you compose, when no component already draws that text.
 - **Avoid when:** As the name of a form field (use FieldLabel), or for text a component already draws, such as the title of a Banner or the text of a List.Item. Not for paragraphs of body copy.
 
 ## Anatomy
 
 Shown on the default member: ramp `label`, size `medium`, weight `regular`, surface `default`.
 
-1. **Container** — The box around the text. It adds no padding, so a host can center a glyph on the first line.
+1. **Container** — The box around the text. It adds no padding.
 2. **Label** — The text. It fills the width it is given and wraps.
 
 ## Styles
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `ramp` | `label`, `body` | once, when authored | Which type styles the text uses. label is the tight style of a short title over other text; body is the reading style of a sentence. The component that holds the title sets it. |
-| `size` | `medium`, `x-small`, `small`, `large` | once, when authored | The step within the ramp. x-small is for body only: the label styles have no step that small. |
-| `weight` | `regular`, `bold` | once, when authored | How heavy the text reads. regular is the brand's reading weight, and bold the heaviest weight the brand ships for the ramp. |
-| `surface` | `default`, `inverse` | once, when authored | The ground the text sits on: default for a normal page, inverse for a dark or brand-filled band. The component that holds the title sets it. |
+| `ramp` | `label`, `body` | once, when authored | The type styles the text uses: label for a short title over other text, body for a sentence. |
+| `size` | `medium`, `x-small`, `small`, `large` | once, when authored | The step within the ramp. x-small is for body only. |
+| `weight` | `regular`, `bold` | once, when authored | How heavy the text reads. bold is the heaviest weight the brand ships for the ramp. |
+| `surface` | `default`, `inverse` | once, when authored | The ground the text sits on: default for a normal page, inverse for a dark or brand-filled band. |
 
 ## Usage guidelines
 
-Use it for the title or lead text of a component you compose: beside a glyph or a marker, or over a body. Pick the ramp by the job (label for a short title over other text, body for a sentence), then the size and weight. Set surface to inverse on a dark or brand-filled band. The space around it belongs to the component that holds it.
+Use it for the title or lead text of a component you compose: beside a glyph or a marker, or over a body.
 
 ### Do
 
@@ -45,14 +45,13 @@ Use it for the title or lead text of a component you compose: beside a glyph or 
 
 - Pick a size or a weight to signal a heading level: the level comes from the page
 - Add padding inside it to line it up with a glyph
-- Nest one title in another to mix styles
 
 ## Accessibility
 
 - **Focus:** None. A title is not interactive.
 - **Screen readers:** none of its own: the component that holds it renders the element
 
-  Where the title names its component, the component points at it with `aria-labelledby`. Size and weight never stand in for a heading: a title that heads a section renders as `<h2>` to `<h6>`, at the level the page needs, whatever its size.
+  Where the title names its component, the component points at it with `aria-labelledby`.
 
 ### WCAG
 
@@ -69,7 +68,7 @@ Use it for the title or lead text of a component you compose: beside a glyph or 
 
 ## Content guidelines
 
-Write a title in sentence case, short enough to read at a glance, with no period. When the text is a full sentence, punctuate it as one.
+Write a title short enough to read at a glance. When the text is a full sentence, punctuate it as one.
 
 - **Labels:** Sentence case, short, with no period after a title. A full sentence, as in a message, keeps its period.
 
@@ -90,18 +89,18 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
-- Render the element from the page's structure: a heading at the right level, a `<p>`, or the text of the host's own element. The size never decides it.
+- Render the element from the page's structure, whatever the size: `<h2>` to `<h6>` for a title that heads a section, or a `<p>`
 - Align text with `text-align: start`, so it follows the reading direction
 
 ### Props
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `title` | string \| node | — | yes | The text: a short title, or the one sentence a component leads with. Sentence case. It wraps. |
-| `ramp` | enum: 'label' \| 'body' | `label` | no | Which type styles the text uses. label is the tight style of a short title over other text; body is the reading style of a sentence. The component that holds the title sets it. |
-| `size` | enum: 'x-small' \| 'small' \| 'medium' \| 'large' | `medium` | no | The step within the ramp. x-small is for body only: the label styles have no step that small. |
-| `weight` | enum: 'regular' \| 'bold' | `regular` | no | How heavy the text reads. regular is the brand's reading weight, and bold the heaviest weight the brand ships for the ramp. |
-| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the text sits on: default for a normal page, inverse for a dark or brand-filled band. The component that holds the title sets it. |
+| `title` | string \| node | — | yes | The text: a short title, or the one sentence a component leads with. |
+| `ramp` | enum: 'label' \| 'body' | `label` | no | The type styles the text uses: label for a short title over other text, body for a sentence. |
+| `size` | enum: 'x-small' \| 'small' \| 'medium' \| 'large' | `medium` | no | The step within the ramp. x-small is for body only. |
+| `weight` | enum: 'regular' \| 'bold' | `regular` | no | How heavy the text reads. bold is the heaviest weight the brand ships for the ramp. |
+| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the text sits on: default for a normal page, inverse for a dark or brand-filled band. |
 
 ## Specs
 
