@@ -26,6 +26,22 @@ re-resolve.
 | [`skills/`](skills/) | The **shipped skills** — `prism3-theme` (authoring a brand) and `prism3-build-ui` (building UI from generated tokens), `prism3-motion` (animating UI with the brand's motion tokens), `prism3-rebind` (moving an existing Figma file onto Prism3), `prism3-bridge` (working in a Figma file through the Prism3 bridge) and `prism3-build-screens` (building screens from a brief, in code and in Figma), for an agent working with Prism3; and `prism3-build-component` (authoring a new component definition), for an agent working on the engine. Gated by `lint-skills.ts`, because a skill describing a stale API is worse than no skill. |
 | [`tools/`](tools/) | **Measurement harnesses** — runnable and committed. [`exporter-comparison/`](tools/exporter-comparison/README.md) runs both DTCG exporters over the same brand and classifies every difference: the measurement (`compare.ts`) reports and always exits 0, while the assertable subset of it (`gate.ts`) is a CI gate. Kept as two files, because a tool answers a question and a gate asserts an answer. [`nest-exposed-cost/`](tools/nest-exposed-cost/measure.ts) measures what a `nest-exposed` nested part would cost the parent that exposes it — a measurement only, since nobody has decided what the ceiling ought to be. |
 
+## Install the skills
+
+<!-- DRAFT (#5168): wording for the owner. -->
+
+The site serves every skill in [`skills/`](skills/). Install them into a project with the open `skills`
+installer, which asks which skills to install and which agent to install them for:
+
+```bash
+npx skills add https://prism3-ds.vercel.app
+npx skills add https://prism3-ds.vercel.app --skill prism3-build-ui   # one skill
+```
+
+Without the installer, copy a skill's whole folder from [`skills/`](skills/) into your agent's skills
+folder (`.claude/skills/` for Claude Code). A Claude Code session opened in a clone of this repo already
+loads them. The installer needs Node 22.20 or later.
+
 ## Running the engine
 
 The engine core is **buildless** — self-contained TypeScript run via `tsx`, with no build step and
