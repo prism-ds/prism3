@@ -143,6 +143,7 @@ const CATCHES: Array<[string, string, string, string]> = [
   ['#4710', 'studio/test-export-parity.mjs', 'the spaced-id plugin export', '`spaced id: the plugin ${theme} export ran — '],
   ['#4710', 'studio/test-export-parity.mjs', 'the metadata-On export', 'export with metadata On ran — '],
   ['#4710', 'studio/test-plays-the-data.ts', 'a Motion run that stopped', ': the run reached its end ('],
+  ['#4710', 'studio/test-plays-the-data.ts', 'a shapes run that stopped', ': the shapes were read to the end ('],
   ['#4710', 'plugin/test-build-verdict.mjs', "Update file's checklist", "Update file's checklist could not be driven — "],
   ['#4710', 'plugin/test-start-screen.mjs', 'the shape slider nudge', 'return { v0: null, v1: null, moved: false, err: '],
   ['#4708', 'studio/test-chrome.mjs', "the Update file button's reading", '}).catch((e) => `unreadable ('],
@@ -266,5 +267,5 @@ ok(!went && reported.length === 1 && boundedSaid.startsWith('the Remove click: t
 
 console.log(`\n${executed - failed}/${executed} passed`);
 // 61 since #2229 placed test-hooks-stall.mjs in SCOPE: one more scanned suite, one more arm.
-if (executed !== 61) { console.error(`expected 61 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 62) { console.error(`expected 62 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);
