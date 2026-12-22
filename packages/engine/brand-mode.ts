@@ -310,7 +310,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   // take its `brand` mode in Figma and move the custom mode to `<name>-2`, so frames set to it would show the added brand.
   // Read with the file's records, not the host's: on a re-import the brand's own name is taken, so no mode has it.
   const worn = modesAsBrands(file.customModes ?? [], fileBrand.slug).find((c, i) => c.brand === brand.slug && file.customModes![i]!.brand === undefined);
-  if (worn) throw new Error(`the file already has a mode named '${worn.name}', which is the brand '${brand.slug}', the name ${incoming.id} takes, so ${incoming.id} is not added. Rename or remove that mode, then add ${incoming.id} again.`);
+  if (worn) throw new Error(`the file already has a mode named '${worn.name}', which is the brand '${brand.slug}', so ${incoming.id} is not added. Rename or remove that mode, then add ${incoming.id} again.`);
   // On a re-import, each appearance keeps the name the brand's mode has in the file.
   const modes = appearances.map((appearance) => ({ name: own.find((c) => c.base === appearance)?.name ?? brandModeName(brand, appearance), appearance }));
   // Its generated high-contrast modes take names too, and are refused in the same words.

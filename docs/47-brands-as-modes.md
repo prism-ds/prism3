@@ -402,7 +402,10 @@ its `[data-theme]` selector do too. What the code does with it:
   way (`promo-dark-2`), so no file that compiled before is refused. A recorded brand's high contrast keeps its name (Q-HC2).
 - **No input gives `core` a second mode.** `test.ts` 5642-1 tries each way one could, and fails by name.
 - **A mode started from dark in a file with Dark off** is in the token files and not in Figma, which has no Dark to show it in.
-  The theme's notes say so.
+  The theme's notes say so. In a file an earlier version wrote, its `brand` mode is the generated light, and the old modes are
+  the only copy of its dark colors in the file: Clean up does not offer them, and no run-log line says `brand` holds them.
+- **Adding a brand a mode is already named as** is refused (`addBrandAsModes`), since the added brand would take that mode's
+  place in `brand` and the frames set to it. Rename or remove the mode first. Whether to rename it instead is open (#5875).
 - **An existing file.** The next Theme run adds the brand to `brand`, and in light it looks as the old mode did. The old modes on
   `color`, `core`, `radius` and `motion` keep their values for Clean up (§4.5, §4.9). Until that run Clean up does not offer
   them, since they are the file's only copy (`unmovedModesOf`, `apps/plugin/src/prune-figma.ts`). A mode renamed for Q-HC2 is

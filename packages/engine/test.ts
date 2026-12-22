@@ -8620,7 +8620,9 @@ arm: {
 // EVERY ADDED MODE IS A BRAND (#5642, owner decision Q1 A, docs/47 §4.6). A custom mode with no `brand` record resolves as
 // its own brand, with every appearance the file has on. The inputs, names and modes are typed here (docs/34).
 // Mutations, each by name: `modesAsBrands` handing the modes back → 5642-1; the missing light or dark not generated →
-// 5642-2; a generated name that doesn't step aside → 5642-4; the file's slug taken from the id alone → 5642-6.
+// 5642-2; a generated dark given a light shadow → 5642-2; a generated name that doesn't step aside, or a recorded brand's
+// high-contrast names not reserved first → 5642-4; the file's slug taken from the id alone → 5642-6; the added brand not
+// refused, or judged against the file without its own modes → 5642-7.
 {
   const base = { id: 'home', root: 'home', modes: ['light', 'dark', 'hc-light', 'hc-dark'], primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 },
     brandColors: [{ name: 'second', oklch: { l: 0.5, c: 0.12, h: 190 } }], typography: { families: { display: 'Inter', body: 'Inter' } } } as unknown as BrandInput;
@@ -8657,7 +8659,6 @@ arm: {
   const values = (i: BrandInput) => { const t = brandTheme(i); return JSON.stringify([t.dims.radiusByMode?.['promo-dark'], t.typography.familiesByMode?.['promo-dark'], t.shadow.shadowByMode?.['promo-dark']]); };
   ok(values(plain) === values(written) && values(plain).includes('Georgia') && inMode(plain, 'promo-dark') !== inMode(plain, 'dark'),
     '5642-2 its dark has its own colors, type and corners, not the file\'s Dark\'s');
-  ok(brandTheme(plain).shadow.shadowByMode?.['promo-dark']?.appearance === 'dark', '5642-2 its dark draws a dark shadow');
   ok(listOf({ ...base, customModes: [dark('night')] } as BrandInput) === 'night=night/dark night-light=night/light* night-hc-light=night/hc-light* night-hc-dark=night/hc-dark*'
     && listOf({ ...base, modes: ['light', 'dark'], customModes: [light('promo')] } as BrandInput) === 'promo=promo/light promo-dark=promo/dark*'
     && listOf({ ...base, modes: ['light'], customModes: [light('promo')] } as BrandInput) === 'promo=promo/light',

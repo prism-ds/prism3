@@ -168,6 +168,8 @@ The run log names it. <!-- src: apps/plugin/src/prune-figma.ts@"export const sup
 
 To move a frame, set its `brand` mode to the brand and its `color` mode to Light or Dark. Then remove the old mode in **Clean up**.
 
+A mode that started from Dark, in a file with Dark off, is different. Its `brand` mode shows light colors, and the old mode holds the only dark ones, so **Clean up** does not list it. <!-- src: apps/plugin/src/prune-figma.ts@"export const unmovedModesOf".."!theme.modes.includes(c.base)" -->
+
 ### When a mode is renamed
 
 With one exception, below, Prism3 never renames a mode in a file, and that includes a custom mode renamed in **Custom mode name**. <!-- src: apps/studio/src/domains/brand.ts@"const nm = textField" -->

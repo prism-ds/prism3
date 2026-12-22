@@ -8,4 +8,6 @@
 
 **Trap: Clean up before the update.** The plan no longer has the old mode on `color`, so Clean up read it as stale while it was still the file's only copy. `unmovedModesOf` holds it back until `brand` has the brand.
 
+**From review.** `unmovedModesOf` also holds back a dark-started mode in a file with Dark off, on the run log too. Adding a brand a custom mode is already named as is refused; refuse or rename is still the owner's to choose. A recorded brand's high-contrast names are reserved before any name is picked.
+
 **Trap: a fixture.** No input makes the old layout any more. `apps/plugin/plain-modes.ts` writes it, and matches what `main`'s plugin wrote apart from ids. `modeFamilyFaces`, `fillAddedModes` and most of `rename-modes.ts` are now reached only by such files, which is #5642 PR 7's to sort out.
