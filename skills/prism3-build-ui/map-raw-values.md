@@ -55,7 +55,7 @@ or a gap stays as it was until someone decides.
 
 | Value | Where | Purpose | Role | Bucket | Why |
 |---|---|---|---|---|---|
-| `#f7f7f7` | `.order-card` `background` | a card on the page | `foreground.primary` | exact | `foreground.raised` has the same value, but its `when_to_use` is a panel over the scrim; `inverse.text.primary` does too, and it is ink. |
+| `#f7f7f7` | `.order-card` `background` | a card on the page | `foreground.primary` | exact | `inverse.text.primary` has the same value, and it is ink. `foreground.raised` is for a dialog, sheet, popover or menu, and it is white in this brand. |
 | `#e9e9e9` | `.order-card` `border` | a card outline | `border.primary` | exact | Decorative, so not a 3:1 pair. `background.secondary` has the same value, and it is a surface. |
 | `8px` | `.order-card` `border-radius` | a surface's corners | `radius.xl` | exact | |
 | `16px` | `.order-card` `padding` | padding | `space.200` | exact | At this brand's density. Another density moves the step. |
