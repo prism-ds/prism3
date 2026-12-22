@@ -110,7 +110,7 @@ const PAIRS = PROVIDERS.flatMap((p) => Object.entries(RULES[p].styles).map(([sty
 
 /** The size rungs, with the mark one icon rung under Button's (16 / 20 / 24) and the label type per size. */
 const SIZE_KEYS = {
-  small: { mark: 'icon.size.xs', type: 'type.label.sm.emphasis' },
+  small: { mark: 'icon.size.2xs', type: 'type.label.sm.emphasis' },
   medium: { mark: 'icon.size.sm', type: 'type.label.md.emphasis' },
   large: { mark: 'icon.size.md', type: 'type.label.lg.emphasis' },
 } as const;

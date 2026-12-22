@@ -173,7 +173,7 @@ console.log('\n6. The Button label & icon readout is the brand\'s own sizes (#29
 // readout's words. ORACLE, independent of it: the brand's DTCG emission (`buildTree`), where the label style the build
 // binds (`type.label.<rung>.emphasis`) aliases a `core.font.size.*` primitive whose `$value` is the px, and
 // `icon.size.<step>` is the icon's px. The rung each value binds is a literal here (match → md + icon sm, smaller →
-// sm + icon xs, the #1667 decision), not read from the engine. Every corpus brand gets 14/12 today: the label ladder
+// sm + icon 2xs, the #1667 decision), not read from the engine. Every corpus brand gets 14/12 today: the label ladder
 // is brand-invariant, so a second brand with different label sizes is PLANTED (its label rungs moved to 16 and 14, sizes the font-size primitives carry, on
 // the theme, then emitted), which is the case that proves the readout is read, not hard-coded.
 //
@@ -187,7 +187,7 @@ const pxOf = (tree: Record<string, any>, path: string): number | undefined => {
   for (let i = 0; typeof v === 'string' && v.startsWith('{') && i < 8; i++) v = at(v.slice(1, -1).split('.').slice(1).join('.'))?.$value;
   return typeof v === 'string' ? parseFloat(v) * (v.endsWith('rem') ? 16 : 1) : typeof v === 'number' ? v : undefined;
 };
-const RUNGS = { match: { rung: 'md', icon: 'sm' }, smaller: { rung: 'sm', icon: 'xs' } } as const;
+const RUNGS = { match: { rung: 'md', icon: 'sm' }, smaller: { rung: 'sm', icon: '2xs' } } as const;
 const planted = brandTheme(structuredClone(brands.prism3));
 for (const c of planted.typography.composites) if (c.group === 'label' && (c.variant === 'md' || c.variant === 'sm')) c.sizePx = c.sizeMinPx = c.variant === 'md' ? 16 : 14;
 const readoutThemes: [string, ReturnType<typeof brandTheme>][] = [

@@ -199,7 +199,7 @@ Keyed by `size`, `type`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | — | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
 | `row/markerBox` | — | — | `type.body.xs.line-box` | `space.300` | — | — |
-| `row/markerBox/icon` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `row/markerBox/icon` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, type=icon**
 
