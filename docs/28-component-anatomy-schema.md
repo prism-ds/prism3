@@ -711,6 +711,23 @@ density a one-line button keeps its height (`#1758 one-line button height`, `pac
 SignInButton hugs the same way (#1758). In a comfortable brand's compact mode all three providers draw 30px at small
 (minimum 28) and 38px at medium (minimum 36), so a stack stays level.
 
+**Accepted for the fields too (owner decision, 2026-12-22, #1758).** Text field, Password field, Search field and Card
+number field hug the same way, and match Select, which already did. The field's minimum, in px, against what one line of
+text draws where the mode is denser than its brand:
+
+| Brand | Mode | Size | Minimum | Drawn |
+|---|---|---|---|---|
+| Comfortable | Compact | large | 44 | 45 |
+| Spacious | Compact | medium | 44 | 50 |
+| Spacious | Compact | large | 44 | 53 |
+| Spacious | Comfortable | medium | 44 | 50 |
+
+Every other size and pairing stays at its minimum. In the underline field style each drawn height is 1px less. The
+decision covers Counter, which hugs too, but it pads nothing above or below, so one line stays at its mode's height in
+every pairing. These are calculated from the plans and the committed brands' type, not measured in Figma. No committed
+brand sets a mode denser than itself. At the brand's own density one line keeps its height (`#1758 one-line field
+height`).
+
 #### 5.4.4 Decided (2026-09-29): a dismissible tag's label row takes a fixed 4px inset, and the gap floor holds the distance the eye reads
 
 From live QA on a real Figma file, dismissible tags only. The label-and-check row (`labelCheck`) takes a

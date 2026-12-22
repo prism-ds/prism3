@@ -8,4 +8,4 @@
 
 **The empty field's caret.** It is laid over the placeholder's start out of the flow and pinned to the top (#4706), so it is centered while it is one line tall. A designer who sets larger text on a placed instance sees it stay at the top of the text line. That was so before this change, and moving it means an executor edit.
 
-**A denser mode.** `docs/28` §5.4.3 applies here as it does to Button: a mode denser than its brand keeps the brand's padding, so a large field in it can stand taller than the mode's height. No committed brand sets one.
+**A denser mode (owner decision, 2026-12-22: A).** A field may stand taller than the height of a mode denser than its brand, as Button does, because that mode keeps the brand's padding. `docs/28` §5.4.3 now lists the cases: 45px against 44 for a large field in a comfortable brand's compact mode, and 50 or 53px against 44 in a spacious brand's denser modes. Counter pads nothing above or below, so it never passes its mode's height at normal text size. No committed brand sets such a mode.
