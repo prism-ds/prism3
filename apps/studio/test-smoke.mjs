@@ -769,7 +769,23 @@ const loadEmission = async (brand) => {
     }
     return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? { hex: v.toLowerCase(), against: m.against, min: m.min } : null;
   };
-  return { modes, role };
+  /** #5585: the palette step a role's alias lands on (`neutral.900`, `black-alpha.40`), and that step's hex and opacity, an
+   *  alpha step included (which `role` gives no hex for). Null for a role the tree does not hold. */
+  const primitive = (key, mode) => {
+    let n = at(`color.${key}`), path = null;
+    for (let hops = 0; n && hops < 8; hops++) {
+      const v = inMode(n, mode, base).$value;
+      if (typeof v !== 'string') return null;
+      if (!v.startsWith('{')) {
+        const x = /^(#[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(v);
+        return x && path ? { step: path.replace(/^core\.palette\./, ''), hex: x[1].toLowerCase(), op: x[2] ? `${Math.round(parseInt(x[2], 16) / 2.55)}%` : null } : null;
+      }
+      path = v.slice(1, -1).replace(`${rootKey}.`, '');
+      n = at(path);
+    }
+    return null;
+  };
+  return { modes, role, primitive };
 };
 const hexOf = (c) => (c ? `#${[c.r, c.g, c.b].map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}` : 'none');
 /** Node-side color math for the #812 check, where the colors come back from the page as strings. */
@@ -2005,9 +2021,59 @@ const readSections = (page, hostSel) => page.evaluate((sel) => {
       op: n.querySelector('[data-p3="color-opacity"]')?.textContent ?? null, ratio: !!n.querySelector('[data-p3="ratio-badge"]'), col: grid ? [...grid.children].indexOf(cell) % 3 : null,
       section: n.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null };
   });
-  const pillButtons = [...(host?.querySelectorAll('[data-p3="token-pill"]') ?? [])].filter((p) => p.closest('.sg-ground') && p.closest('.psec')?.querySelector('.psec-t')?.textContent !== 'Background' && p.closest('.psec')?.querySelector('.psec-t')?.textContent !== 'Focus ring' && p.textContent.startsWith('color.')).map((p) => ({ tag: p.tagName, label: p.getAttribute('aria-label') ?? '', text: p.textContent.replace(/!$/, '') }));
+  const pillButtons = [...(host?.querySelectorAll('[data-p3="token-pill"]') ?? [])].filter((p) => p.closest('.sg-ground') && p.closest('.psec')?.querySelector('.psec-t')?.textContent !== 'Focus ring' && !p.textContent.startsWith('gradient.')).map((p) => ({ tag: p.tagName, label: p.getAttribute('aria-label') ?? '', text: p.textContent.replace(/!$/, '') }));
   return { sections, paint, badges, chipsWithBadge, tcRows, idents, pillButtons };
 }, hostSel);
+/** #5585: the identity lines that do not say what the committed emission does for their role, each named: the primitive its alias
+ *  lands on, the hex, the opacity, and the hex a button named for what it copies. `modeOf` is the mode a line shows. */
+const offIdentities = (idents, emission, modeOf) => idents.flatMap((i) => {
+  const m = modeOf(i), want = emission?.primitive(i.role, m);
+  if (!want) return [`${i.role} in ${m}: the emission resolves no palette step for it`];
+  if (i.hex.toLowerCase() !== want.hex) return [`${i.role} in ${m}: prints ${i.hex}, the emission has ${want.hex}`];
+  if (i.prim !== want.step) return [`${i.role} in ${m}: its primitive reads "${i.prim}", the emission aliases ${want.step}`];
+  if (i.op !== want.op) return [`${i.role} in ${m}: its opacity reads ${i.op}, the emission has ${want.op}`];
+  if (i.tag !== 'BUTTON' || i.label !== `Copy ${i.hex}`) return [`${i.role}: its hex is a ${i.tag} named "${i.label}"`];
+  return [];
+});
+/** #5585: the token pills that are not a button copying a FULL, emitted token path ending in what the pill shows. A state's pill shows a
+ *  short label (`fill.rest`), which names no token, so its path is looked up in the emission, never read as the label. */
+const offPills = (pills, emission) => pills.flatMap((p) => {
+  const path = /^Copy (color\.\S+)$/.exec(p.label)?.[1];
+  if (p.tag !== 'BUTTON' || !path) return [`${p.text}: ${p.tag} named "${p.label}"`];
+  if (!emission?.primitive(path.slice('color.'.length), emission.modes[0])) return [`${p.text}: copies ${path}, which the emission does not hold`];
+  return path.includes(p.text) ? [] : [`${p.text}: copies ${path}, another token`];
+});
+/** #5585: click copy controls for real and read the clipboard back: each `[name, selector, text on the control, what must be copied]`, the last
+ *  two typed by the caller. The Copied state is read as drawn and as announced, in a status region that stood empty before the first click.
+ *  Then the first control again with the async clipboard refused (the plugin's iframe), and with every route refused. */
+const COPY_BLOCKED = 'Copy is blocked here. The value is selected: copy it from the keyboard.';
+const checkCopy = async (page, where, cases) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+  const status = () => page.evaluate(() => { const n = document.querySelector('#sg-copy-status'); return n && n.getAttribute('aria-live') === 'polite' ? n.textContent : null; });
+  const before = await status();
+  ok(before === '', `#5585 ${where}: the copy status region is in the page, polite and empty, before the first copy — read ${JSON.stringify(before)}`);
+  const press = async (sel, text) => {
+    await page.evaluate(() => navigator.clipboard.__proto__.writeText.call(navigator.clipboard, 'nothing copied'));
+    await page.evaluate(() => { document.querySelector('#sg-copy-status').textContent = ''; });
+    const btn = page.locator(sel).filter({ hasText: text }).first();
+    await hooks.click(btn);
+    await page.waitForFunction(() => document.querySelector('#sg-copy-status').textContent !== '', null, { timeout: 1200 }).catch(() => {});
+    const drawn = await btn.evaluate((n) => ({ shown: n.dataset.copied === 'true' ? getComputedStyle(n, '::after').content : null, focused: document.activeElement === n, picked: String(getSelection()) }));
+    return { ...drawn, said: await status(), clip: await page.evaluate(() => navigator.clipboard.readText()) };
+  };
+  for (const [name, sel, text, want] of cases) {
+    const got = await press(sel, text);
+    ok(got.clip === want && got.shown === '"Copied"' && got.said === 'Copied', `#5585 ${where}: clicking ${name} puts ${want} on the clipboard, shows Copied and announces it — ${JSON.stringify(got)}`);
+  }
+  const [name, sel, text, want] = cases[0];
+  await page.evaluate(() => Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: async () => { throw new Error('refused'); } }));
+  const fell = await press(sel, text);
+  ok(fell.clip === want && fell.said === 'Copied' && fell.focused, `#5585 ${where}: with the async clipboard refused, ${name} still copies ${want} and keeps focus — ${JSON.stringify(fell)}`);
+  await page.evaluate(() => { document.execCommand = () => false; });
+  const blocked = await press(sel, text);
+  ok(blocked.clip === 'nothing copied' && blocked.shown === null && blocked.said === COPY_BLOCKED && blocked.picked === want, `#5585 ${where}: with every route refused, ${name} selects ${want} and says so — ${JSON.stringify(blocked)}`);
+  await page.evaluate(() => { delete navigator.clipboard.writeText; delete document.execCommand; getSelection()?.removeAllRanges(); });
+};
 /** THE TYPE SAMPLE'S ORACLE (#1942), from the brand's COMMITTED emission, never the renderer: the face each
  *  `core.font.family.<type>` resolves to in a mode (the mode's own value where the leaf carries one, its alias
  *  followed to the `core.font.typeface.*` it names), and the `type.*` styles the brand emits with their sizes. */
@@ -2265,25 +2331,47 @@ for (const brand of BRANDS) {
     // #5585 (owner, 2026-12-21): under each swatch, the primitive and its hex, as the previewed mode draws it. The oracle is the
     // committed emission, never this renderer: each identity's hex is the emission's hex for its role in ITS column's mode (the
     // Text color grid's second column is the opposite mode), a real button named "Copy <hex>", and every token pill is a
-    // button named "Copy <path>". The primitive is held to its shape, a palette step `<ramp>.<step>`.
-    const offIdent = [];
-    for (const i of got.idents) {
-      const m = i.col === 1 ? opp : mode;
-      const want = emission?.role(i.role, m)?.hex;
-      if (!want) continue;
-      if (i.hex.toLowerCase() !== want) offIdent.push(`${i.role} in ${m}: prints ${i.hex}, the emission has ${want}`);
-      else if (i.tag !== 'BUTTON' || i.label !== `Copy ${i.hex}`) offIdent.push(`${i.role}: hex is a ${i.tag} named "${i.label}"`);
-      else if (!/^([a-z][a-z0-9-]*\.\d{3}|white|black)$/.test(i.prim)) offIdent.push(`${i.role}: primitive is "${i.prim}"`);
-    }
+    // button named "Copy <path>". The primitive is the palette step the emission's own alias lands on.
+    const offIdent = offIdentities(got.idents, emission, (i) => (i.col === 1 ? opp : mode));
     ok(got.idents.length >= 30 && offIdent.length === 0, `${where}: every swatch's identity line prints the primitive and the emitted hex of the previewed mode, as a copy button (${got.idents.length} lines)${offIdent.length ? ` — ${offIdent.slice(0, 3).join(' | ')}` : ''}`);
     // Hand-typed, from the owner's own screenshot of the Inverse tier (2026-12-21): Prism3 in Light, `color.inverse.foreground.primary`
     // is neutral.900, #171718, at 16.72:1. Not read from the emission or the renderer.
     if (brand === 'Prism3' && mode === 'light') {
       const lit = got.idents.find((i) => i.role === 'inverse.foreground.primary');
       ok(lit?.prim === 'neutral.900' && lit?.hex === '#171718' && lit?.ratio === true, `${where}: the Inverse tier's first swatch reads neutral.900 \u00b7 #171718 with its ratio on the same line \u2014 drew ${JSON.stringify(lit)}`);
+      // A brand can name a color at length: 55 characters and its step, put in every line in place of its own name, stay in the card.
+      const past = await page.evaluate((sel) => {
+        const prims = [...document.querySelectorAll(`${sel} .sg-cw [data-p3="color-primitive"]`)], was = prims.map((n) => n.textContent);
+        prims.forEach((n) => { n.textContent = `${'a-very-long-brand-color-name-that-someone-typed-in-full'}.500`; });
+        const over = prims.map((n) => Math.round(n.getBoundingClientRect().right - n.closest('.sg-cw').getBoundingClientRect().right));
+        prims.forEach((n, i) => { n.textContent = was[i]; });
+        return { lines: prims.length, over: Math.max(...over) };
+      }, SG_FILLS);
+      ok(past.lines >= 30 && past.over <= 1, `#5585 ${where}: a 55-character color name stays inside its card (${past.lines} lines, ${past.over}px past at most)`);
+      const line = `${SG_FILLS} [data-p3="color-identity"][data-role="inverse.foreground.primary"] [data-p3="color-hex"]`;
+      await checkCopy(page, where, [['the hex', line, '', '#171718'], ['the token pill', `${SG_FILLS} [data-p3="token-pill"]`, 'color.inverse.foreground.primary', 'color.inverse.foreground.primary']]);
     }
-    const offPill = got.pillButtons.filter((p) => p.tag !== 'BUTTON' || p.label !== `Copy ${p.text}`).map((p) => `${p.text}: ${p.tag} "${p.label}"`);
-    ok(got.pillButtons.length >= 30 && offPill.length === 0, `${where}: every semantic token path is a button named "Copy <path>" (${got.pillButtons.length})${offPill.length ? ` — ${offPill.slice(0, 3).join(' | ')}` : ''}`);
+    // #5585 (owner, 2026-12-22): from a 1280 window up, a three-column card keeps the ratio on the hex's own line. The hex holds its 10px,
+    // and only the text around it drops to 8px, only at 1280, where 9px would wrap. Five-column cards and phones may wrap.
+    const wasSize = page.viewportSize();
+    for (const [w, tier] of [[1280, '8px'], [1440, '9px']]) {
+      await page.setViewportSize({ width: w, height: wasSize.height });
+      const fit = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} .sg-g3 [data-p3="color-identity"]`)].filter((l) => l.querySelector('[data-p3="ratio-badge"]')).map((l) => {
+        const [hex, prim, ratio] = ['color-hex', 'color-primitive', 'ratio-badge'].map((h) => l.querySelector(`[data-p3="${h}"]`));
+        const mid = (n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
+        return { role: l.dataset.role, one: [prim, ratio].every((n) => Math.abs(mid(n) - mid(hex)) < 6), sizes: [hex, prim, ratio].map((n) => getComputedStyle(n).fontSize).join(' ') };
+      }), SG_FILLS);
+      const wrapped = fit.filter((f) => !f.one).map((f) => f.role), sizes = [...new Set(fit.map((f) => f.sizes))];
+      ok(fit.length >= 25 && wrapped.length === 0, `#5585 ${where}: at ${w}, every three-column card keeps its primitive, hex and ratio on one line (${fit.length} lines)${wrapped.length ? ` — ${wrapped.length} wrap: ${wrapped.slice(0, 3).join(', ')}` : ''}`);
+      ok(JSON.stringify(sizes) === JSON.stringify([`10px ${tier} ${tier}`]), `#5585 ${where}: at ${w}, those lines draw the hex at 10px and the primitive and ratio at ${tier} — ${JSON.stringify(sizes)}`);
+    }
+    await page.setViewportSize(wasSize);
+    const offPill = offPills(got.pillButtons, emission);
+    ok(got.pillButtons.length >= 30 && offPill.length === 0, `${where}: every token pill is a button that copies its full, emitted token path (${got.pillButtons.length})${offPill.length ? ` — ${offPill.slice(0, 3).join(' | ')}` : ''}`);
+    // #5585: Background, the grounds the owner tunes, carries the line too, with no ratio (#1971). The six planes, by name.
+    const bg = got.idents.filter((i) => i.section === 'Background').map((i) => `${i.role}${i.ratio ? ' with a ratio' : ''}`);
+    const PLANES = ['', 'inverse.'].flatMap((p) => ['primary', 'secondary', 'tertiary'].map((t) => `${p}background.${t}`));
+    ok(JSON.stringify(bg) === JSON.stringify(PLANES), `${where}: each of the six Background swatches carries its identity line, without a ratio — drew ${JSON.stringify(bg)}`);
     // Q46: every text token graded in a column's mode carries exactly one badge in that column, its own, and the
     // token column carries none. Which roles are graded is the emission's (an \`against\` other than itself).
     const graded = (role, m) => { const r = emission?.role(role, m); return !!(r && r.against && r.against !== 'self'); };
@@ -2466,8 +2554,11 @@ for (const brand of BRANDS) {
     // least; the accent sets and the Disabled rows only add to it.
     const stateCols = await page.evaluate((sel) => [...document.querySelectorAll(`${sel} [data-p3="style-guide-state"]`)].map((c) => c.querySelectorAll('[data-p3="color-identity"]').length), SG_INTERACTIVE);
     ok(stateCols.length >= 54 && stateCols.every((n) => n === 1), `${where}: each of the ${stateCols.length} state examples has exactly one identity line (at least 54: 3 columns x 6 rows x 3 states)${stateCols.every((n) => n === 1) ? '' : ` — line counts ${[...new Set(stateCols)].join(', ')}`}`);
-    const offIdI = got.idents.filter((i) => { const w = emission?.role(i.role, mode)?.hex; return w && (i.hex.toLowerCase() !== w || i.tag !== 'BUTTON' || i.label !== `Copy ${i.hex}`); }).map((i) => `${i.role}: ${i.hex}`);
-    ok(got.idents.length >= 54 && offIdI.length === 0, `${where}: every example's hex is the emitted hex of ${mode}, a button named "Copy <hex>" (${got.idents.length} lines)${offIdI.length ? ` — ${offIdI.slice(0, 3).join(' | ')}` : ''}`);
+    const offIdI = offIdentities(got.idents, emission, () => mode);
+    ok(got.idents.length >= 54 && offIdI.length === 0, `${where}: every example's identity line prints the primitive and hex the emission has in ${mode}, as a copy button (${got.idents.length} lines)${offIdI.length ? ` — ${offIdI.slice(0, 3).join(' | ')}` : ''}`);
+    const offPillI = offPills(got.pillButtons, emission);
+    ok(got.pillButtons.length >= 54 && offPillI.length === 0, `${where}: every token pill is a button that copies its full, emitted token path, whatever short label it shows (${got.pillButtons.length})${offPillI.length ? ` — ${offPillI.slice(0, 3).join(' | ')}` : ''}`);
+    if (brand === 'Prism3' && mode === 'light') await checkCopy(page, where, [['a state\'s short pill', `${SG_INTERACTIVE} [data-p3="token-pill"]`, 'fill.rest', 'color.interactive.primary.fill.rest']]);
     // The Text row, per column and state, against the emitted ink.
     const text = await page.evaluate(READ_TEXT_ROWS, SG_INTERACTIVE);
     const offText = [];
@@ -2525,6 +2616,10 @@ for (const brand of BRANDS) {
       ok(!!sx && sx.root && sx.ground === page0, `${cw}: section ${name} is a specimen root on the emission's background.primary ${page0}${!sx ? ' — not drawn' : !sx.root ? ' — not a specimen root' : sx.ground !== page0 ? ` — on ${sx.ground}` : ''}`);
     }
     checkSharedMarkers(cw, con, EXPECT_CONTRAST_MARKER);
+    // #5585: the owner put Contrast's tiles in a later change, so its sections keep the chips they had: a pill that is no button
+    // and says what it resolves to on hover, and the ratio badge at its own 10.5px, with no identity line.
+    const conChips = await page.evaluate((sel) => { const h = document.querySelector(sel); const pills = [...h.querySelectorAll('[data-p3="token-pill"]')]; return { pills: pills.length, changed: pills.filter((p) => p.tagName !== 'SPAN' || !/ · #[0-9a-f]{6}/i.test(p.dataset.sgtip ?? '')).length, sizes: [...new Set([...h.querySelectorAll('[data-p3="ratio-badge"]')].map((b) => getComputedStyle(b).fontSize))] }; }, SG_CONTRAST);
+    ok(con.idents.length === 0 && conChips.pills >= 60 && conChips.changed === 0 && JSON.stringify(conChips.sizes) === '["10.5px"]', `${cw}: its sections keep their own chips, with no identity line — ${con.idents.length} lines, ${JSON.stringify(conChips)}`);
     const offCon = [];
     for (const n of con.paint) {
       const want = emission?.role(n.role, mode)?.hex;
