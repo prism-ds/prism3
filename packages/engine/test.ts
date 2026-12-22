@@ -71,12 +71,15 @@ import { verifyReadback, verifyFloatReadback, verifyTypographyReadback, Readback
 import { tailOf } from './figma-names';
 import { serializeBrandInput, deserializeBrandInput, PERSIST_VERSION, UnrecognizedPersistedInputError } from './persist-input';
 import { rtlNote, withMirrors } from './rtl-mirror';
+import { glyphInkBox } from './icon-map';
+import { standaloneComponentNames } from './anatomy-figma';
+import { mirrorPath, mirrorPlan, rtlAnatomySets, type RtlNodePlan, type RtlPlan } from './rtl-plan';
 import { RTL_MIRRORED_GLYPHS, ICON_SOURCES, ICON_ALIASES, resolveIconName } from './icon-set';
 import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
 import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
 import { renderMarkdown } from './emit-component-docs';
-import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
+import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, EDGE_ADDS_NO_SIZE, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
 // One of the two imports this suite makes ACROSS the engine/plugin boundary, and the parity gate (#487 step 5)
@@ -8426,12 +8429,10 @@ arm: {
   // surface-emphasis fill keys ONLY (#2983): it is the ground that label brings with it, and no other key binds it.
   const BADGE_COLOR_FAMILIES = ['color.foreground.', 'color.text.', 'color.border.', 'color.inverse.foreground.', 'color.inverse.text.'];
   const isSurfaceFill = (k: string, r: string) => /^[a-z]+\.status\.contained\.surface\.fill$/.test(k) && r === 'color.background.primary';
-  // The inline style's dot (#3199, owner Q5 A) is a graphic, so it binds the tone's ICON role, and only that key does.
-  const isInlineDot = (k: string, r: string) => /^[a-z]+\.status\.inline\.subtle\.indicator$/.test(k) && r.startsWith('color.icon.');
-  const offFamily = colorRefs.filter(([k, r]) => !BADGE_COLOR_FAMILIES.some((f) => r.startsWith(f)) && !isSurfaceFill(k, r) && !isInlineDot(k, r));
+  const offFamily = colorRefs.filter(([k, r]) => !BADGE_COLOR_FAMILIES.some((f) => r.startsWith(f)) && !isSurfaceFill(k, r));
   // 60 since #3199: the 50 contained refs, and the inline label and dot in each of the 5 tones.
   ok(interactive.length === 0 && offFamily.length === 0 && colorRefs.length === 60,
-    `badge binds no interactive role: all ${colorRefs.length} of 60 color refs are foreground.*, text.* or border.*, or their inverse twins, or the surface emphasis's page fill, or the inline dot's icon role${offFamily.length ? ` — ${offFamily.map(([k, r]) => `${k} → ${r}`).join('; ')}` : ''}`);
+    `badge binds no interactive role: all ${colorRefs.length} of 60 color refs are foreground.*, text.* or border.*, or their inverse twins, or the surface emphasis's page fill${offFamily.length ? ` — ${offFamily.map(([k, r]) => `${k} → ${r}`).join('; ')}` : ''}`);
 
   // THE PAINT TABLE (owner decisions, 2026-09-28), member by member. SUBTLE status: the tone's tint under the
   // tone's text ink, edged in the tone's border role; neutral is the second surface under the primary text,
@@ -8462,15 +8463,15 @@ arm: {
     .filter((slot) => bound(at(m, slot)) !== want[slot]).map((slot) => `${at(m, slot)} → ${bound(at(m, slot)) ?? 'unbound'} (want ${want[slot] ?? 'unbound'})`));
   ok(Object.keys(PAINT).length === 25 && wrongPaint.length === 0,
     `badge: each of the 25 paint members paints its own fill, ink and edge, and a bold member binds no edge${wrongPaint.length ? ` — ${wrongPaint.join('; ')}` : ''}`);
-  // THE INLINE PAINT TABLE (#3199, owner decisions Q3 A and Q5 A), written from the issue: the label is `text.primary`
-  // in every tone, and the dot is the tone's icon role, neutral `icon.secondary`. No fill and no edge: an inline member
+  // THE INLINE PAINT TABLE (#3199 Q3 A, and #5564 D6), written from the owner's calls: the label is `text.primary`
+  // in every tone, and the dot is the `dot` type's role for the tone, neutral `inverse.foreground.tertiary`. No fill and no edge: an inline member
   // that resolved a fill or border key would paint a container the style does not have.
   const INLINE_PAINT: Record<string, { label: string; indicator: string }> = {
-    neutral: { label: 'text.primary', indicator: 'icon.secondary' },
-    info: { label: 'text.primary', indicator: 'icon.info' },
-    success: { label: 'text.primary', indicator: 'icon.success' },
-    warning: { label: 'text.primary', indicator: 'icon.warning' },
-    danger: { label: 'text.primary', indicator: 'icon.danger' },
+    neutral: { label: 'text.primary', indicator: 'inverse.foreground.tertiary' },
+    info: { label: 'text.primary', indicator: 'foreground.info' },
+    success: { label: 'text.primary', indicator: 'foreground.success' },
+    warning: { label: 'text.primary', indicator: 'foreground.warning' },
+    danger: { label: 'text.primary', indicator: 'foreground.danger' },
   };
   const inlineKey = (t: string, slot: string) => `${t}.status.inline.subtle.${slot}`;
   const wrongInline = TONES.flatMap((t) => [
@@ -8478,7 +8479,21 @@ arm: {
     ...['fill', 'border'].filter((slot) => bound(inlineKey(t, slot)) !== undefined).map((slot) => `${inlineKey(t, slot)} → ${bound(inlineKey(t, slot))} (want unbound)`),
   ]);
   ok(Object.keys(INLINE_PAINT).length === 5 && wrongInline.length === 0,
-    `badge inline paint (#3199): each of the 5 tones inks its label text.primary and its dot the tone's icon role (neutral icon.secondary), and binds no fill or edge${wrongInline.length ? ` — ${wrongInline.join('; ')}` : ''}`);
+    `badge inline paint (#3199): each of the 5 tones inks its label text.primary and its dot the dot type's role (neutral inverse.foreground.tertiary), and binds no fill or edge${wrongInline.length ? ` — ${wrongInline.join('; ')}` : ''}`);
+  // ONE TONE, ONE DOT COLOR (#5564 D6): the inline status dot and the `dot` type resolve to the same role. The expected
+  // role is a literal here, not read from either binding (docs/34), so the two moving together still fails.
+  const DOT_ROLE: Record<string, string> = {
+    neutral: 'inverse.foreground.tertiary',
+    info: 'foreground.info',
+    success: 'foreground.success',
+    warning: 'foreground.warning',
+    danger: 'foreground.danger',
+  };
+  for (const [t, want] of Object.entries(DOT_ROLE)) {
+    const status = bound(inlineKey(t, 'indicator')), dot = bound(`${t}.dot.contained.bold.fill`);
+    ok(status === want && dot === want,
+      `badge dots agree (#5564, ${t}): the inline status dot and the dot type both bind ${want} (status ${status ?? 'unbound'}, dot ${dot ?? 'unbound'})`);
+  }
   const surfacePart: any = badgeDef.anatomy!.parts['surface'];
   const slots = Object.values(badgeDef.anatomy!.parts).flatMap((p: any) => p.paintSlots ?? []);
   // The inline dot paints through `indicator` (#3199), its own slot, so it never shares the root's `fill`.
@@ -8766,11 +8781,28 @@ arm: {
     ok(dot.measured === INLINE_CELLS && dot.low.length === 0,
       `badge inline dot contrast (${t}): ${dotInk} clears 3:1 against background.primary, background.secondary, foreground.primary and foreground.raised in all ${dot.measured} of ${INLINE_CELLS} brand × mode × tier cells, as design intent (not required by 1.4.11)${dot.low.length ? ` — ${dot.low.slice(0, 6).join('; ')}` : ''}`);
   }
+  // BOTH DOTS ON THE PAGE (#5564 D6): the inline status dot and the dot type, each measured on what it binds, at 3:1
+  // against background.primary.
+  for (const t of TONES) {
+    const low: string[] = [];
+    let measured = 0;
+    for (const [which, ink] of [['status dot', bound(inlineKey(t, 'indicator'))], ['dot type', bound(`${t}.dot.contained.bold.fill`)]] as const) {
+      for (const [brand, th] of themes) for (const m of resolveAllModes(th)) {
+        const x = m.roles[ink ?? ''], y = m.roles['background.primary'];
+        if (!x?.hex || !y?.hex) { low.push(`${which} ${brand}/${m.mode}: missing`); continue; }
+        const r = contrast(hexToRgb(x.hex), hexToRgb(y.hex));
+        measured++;
+        if (r < 3) low.push(`${which} ${brand}/${m.mode} ${r.toFixed(2)}`);
+      }
+    }
+    ok(measured === CELLS * 2 && low.length === 0,
+      `badge dots on the page (#5564, ${t}): the status dot and the dot type each clear 3:1 against background.primary in all ${measured} of ${CELLS * 2} dot × brand × mode cells${low.length ? ` — ${low.slice(0, 6).join('; ')}` : ''}`);
+  }
   console.log(`  · badge inline (#3199): lowest label ${lowest.label.toFixed(2)}:1, lowest dot ${lowest.dot.toFixed(2)}:1 across ${INLINE_CELLS} brand × mode × tier cells`);
 
   // PROJECTION: every inline member, read off the projected plan against the issue's literal geometry. No padding, no
   // corner, no fill, no edge on the root; the gap per size; a dot cell one LINE BOX tall (fixed) leading the label and
-  // centering an 8px round dot in the tone's icon role; the label in the size's rung and text.primary. A key that
+  // centering an 8px round dot in the dot type's role; the label in the size's rung and text.primary. A key that
   // fell through to the contained member's (its padding, its corner, its subtle tint) fails here by member name.
   // The rungs are owner decision Q93 B on #3475, replacing #3199's body roles: the contained label's rung at each size,
   // at the default weight (`label.sm` at medium, `caption.md` at small), and the cell is that rung's line box.
@@ -8802,7 +8834,7 @@ arm: {
     return JSON.stringify(got) === JSON.stringify(exp) ? [] : [`${name}: ${Object.keys(exp).filter((k) => (got as any)[k] !== (exp as any)[k]).map((k) => `${k} ${(got as any)[k]} (want ${(exp as any)[k]})`).join(', ')}`];
   });
   ok(inlinePlans.length === 10 && wrongInlinePlan.length === 0,
-    `badge inline members (#3199, #3475): all 10 lead with a fixed dot cell one line box tall centering an 8px space/100 dot in the tone's icon role, set the label in the size's contained rung at the default weight and text.primary, and have no padding, corner, fill or edge (got ${inlinePlans.length}${wrongInlinePlan.length ? ` — ${wrongInlinePlan.slice(0, 3).join(' | ')}` : ''})`);
+    `badge inline members (#3199, #3475): all 10 lead with a fixed dot cell one line box tall centering an 8px space/100 dot in the dot type's role, set the label in the size's contained rung at the default weight and text.primary, and have no padding, corner, fill or edge (got ${inlinePlans.length}${wrongInlinePlan.length ? ` — ${wrongInlinePlan.slice(0, 3).join(' | ')}` : ''})`);
   // The line box behind the cell is the label's own: 14px for label.sm at medium in every example brand, and for
   // caption.md at small 15px, 14px on the reference brand, whose caption.md is the 10px step rather than 11px (measured
   // at #3475; caption's cozy leading makes the small line the taller of the two). A cell bound to another rung, or a
@@ -10936,7 +10968,7 @@ arm: {
 // caps display), and the floor/ceiling levers behave.
 const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography: ty });
 // #5224 (owner decision 2026-12-10, option 1, A): A WEIGHT A KNOWN FACE LACKS. `face-weights.ts` holds the one list
-// (Instrument Serif [400], DM Sans [400, 500, 700], Helvetica [400, 700]). An EXPLICIT pick the face lacks is refused by
+// (Instrument Serif [400], Roboto [100, 300, 400, 500, 700, 900], Helvetica [400, 700]). An EXPLICIT pick the face lacks is refused by
 // name; a DERIVED one (the default set, or a lock) moves to the nearest weight the face has, a tie to the heavier, by
 // re-pointing to the weight role carrying that number, or by writing the number when no role carries it; per mode the
 // same way. Every expectation below is a literal, typed here, never read from the code under test (docs/34).
@@ -10984,14 +11016,23 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
     && (snap instanceof Error ? null : buildFigmaTextStyles(snap).styles.find((s) => s.name === 'display/md/strong')?.properties.fontWeight.value) === 400,
     `#5224 snap: display's default 'strong' on Instrument Serif aliases 'default', notes it once, and Figma's style reads Regular at 400 (got ${JSON.stringify(fw(snap, ['display', 'md', 'strong']))}, ${JSON.stringify(notesOf(snap))}, cut ${JSON.stringify(cutOf(snap, 'Default', 'font/style/display/strong'))})`);
 
-  // THE TIE: label's locked `emphasis` at 600 on DM Sans (400, 500, 700): 500 and 700 are both 100 away; heavier wins.
-  const tie = tryBrand('w5224-tie', { families: { label: 'DM Sans' }, weightRoles: { emphasis: 600 } });
+  // THE TIE: label's locked `emphasis` at 600 on Roboto (no 600): 500 and 700 are both 100 away; heavier wins.
+  const tie = tryBrand('w5224-tie', { families: { label: 'Roboto' }, weightRoles: { emphasis: 600 } });
   ok(fw(tie, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.strong}'
-    && JSON.stringify(notesOf(tie)) === JSON.stringify(["typography: DM Sans has no 600 weight, so label 'emphasis' uses 700, the nearest weight it has ('strong' is 700)."]),
-    `#5224 tie: 600 on DM Sans goes to 700, the heavier of 500 and 700 (got ${JSON.stringify(fw(tie, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(tie))})`);
+    && JSON.stringify(notesOf(tie)) === JSON.stringify(["typography: Roboto has no 600 weight, so label 'emphasis' uses 700, the nearest weight it has ('strong' is 700)."]),
+    `#5224 tie: 600 on Roboto goes to 700, the heavier of 500 and 700 (got ${JSON.stringify(fw(tie, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(tie))})`);
   ok(nearestWeight([400, 500, 700], 600) === 700 && nearestWeight([700, 500], 600) === 700 && nearestWeight([400], 900) === 400
     && JSON.stringify(nearestCut([{ weight: 400, italic: false }, { weight: 600, italic: false }], 500, false)) === JSON.stringify({ weight: 600, italic: false }),
     `#5224 tie: nearestWeight and nearestCut take the heavier of two equally near weights`);
+
+  // #5514: DM Sans ships 100 to 900, each upright and italic (Google Fonts' family metadata; its 1000 is past the CSS
+  // ladder). So label keeps its 600, and a heading pick at 800 is neither refused nor moved.
+  // Mutation: put DM Sans back to [400, 500, 700] → this arm fails.
+  const dm = tryBrand('w5514-dm', { families: { display: 'DM Sans', label: 'DM Sans' }, weights: { display: ['strong'] }, weightRoles: { emphasis: 600, strong: 800, max: 900 } });
+  const dmCuts = (knownCutsOf('DM Sans') ?? []).map((c) => `${c.weight}${c.italic ? 'i' : ''}`);
+  ok(fw(dm, ['display', 'md', 'strong']) === '{prism.core.font.weight-role.strong}' && fw(dm, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.emphasis}' && notesOf(dm).length === 0
+    && JSON.stringify(dmCuts) === JSON.stringify(['100', '100i', '200', '200i', '300', '300i', '400', '400i', '500', '500i', '600', '600i', '700', '700i', '800', '800i', '900', '900i']),
+    `#5514 DM Sans weights: 800 on display and 600 on label are kept, and its cuts are 100 to 900, upright and italic (got ${JSON.stringify([fw(dm, ['display', 'md', 'strong']), fw(dm, ['label', 'md', 'emphasis']), notesOf(dm), dmCuts])})`);
 
   // #5346: a face marked as shipping no italic (`NO_ITALIC`) reports its weights upright only, so an italic asked of
   // it draws the nearest upright cut. Clash Display is marked; Inter, unmarked, keeps an italic at every weight.
@@ -15762,7 +15803,7 @@ arm: {
     ['divider separator (decorative=false)', divider, 'separator.rule.border', 'color.border.tertiary'],
     // #3382: the default strength, bold, keeps the decorative rung the divider always painted.
     ['divider decorative default', divider, 'bold.border', 'color.border.secondary'],
-    ['tab hover bar', tab, 'unselected.fill.hover', 'color.border.secondary'],
+    ['tab hover bar', tab, 'unselected.border.hover', 'color.border.secondary'],
   ];
   const wrongBind = BIND_2569.filter(([, def, k, want]) => tokOf(def, k) !== want).map(([what, def, k, want]) => `${what}: ${k} → ${tokOf(def, k) ?? 'unbound'} (want ${want})`);
   ok(wrongBind.length === 0,
@@ -19428,6 +19469,13 @@ arm: {
   const refsOnly = await runEval(tree, 'prism', async () => pairsJson, { tasks: [{ name: 'card', brief: 'x' }] });
   ok(refsOnly.complianceAggregate === undefined, 'eval-run: no theme → refs-only, no compliance scoring (back-compat)');
 
+  // #5275: a pair written as CSS custom properties reads against the tree, per task and in the aggregate.
+  const cssJson = '{"card": {"refs": [], "pairs": [{"fg":"var(--prism-color-text-primary)","bg":"var(--prism-color-background-primary)","kind":"text"}]}}';
+  const cssRun = await runEval(tree, 'prism', async () => cssJson, { theme, tasks: [{ name: 'card', brief: 'x' }] });
+  const read = (c?: { checked: number; unresolved: string[] }) => !!c && c.checked > 0 && c.unresolved.length === 0;
+  ok(read(cssRun.complianceByTask?.card), 'eval-run #5275: a CSS-spelled pair is resolved in the per-task compliance');
+  ok(read(cssRun.complianceAggregate), 'eval-run #5275: a CSS-spelled pair is resolved in the aggregate compliance');
+
   // guidance arm (the .ai.json metadata differential): the prompt carries when_to_use/avoid_when so the
   // agent can skip contrast checks the raw names can't convey (decorative border / disabled label).
   const guided = buildPrompt(SAMPLE_TASKS, ['color.border.primary'], true, 'border.primary — decorative hairline; avoid_when: NOT a 3:1 target');
@@ -20989,6 +21037,55 @@ arm: {
       ok(floors(2.5) === '96/112/144', `#1667 min width: ref-legacy at 2.5 is 96/112/144 — Ref Legacy's 142 rounded to the grid (got ${floors(2.5)})`);
     }
 
+    // (1b) #1758 — ONE LINE HUGS TO THE OLD HEIGHT. The four text buttons hug above a bound `minHeight` instead of fixing
+    // their height, so a one-line button keeps its height only while everything it stacks fits under the floor: block padding
+    // x 2, the border (in layout since #4599), and the taller of the label's line box and an icon. FLOOR_PX is the height
+    // ladder typed here, not read off `componentSizes`; the padding, icon and text style are the plan's, and the line box is
+    // the brand's emitted `type.label.{rung}.line-box`. Every brand x density x border weight x member. The mode runs the
+    // brand's own density: a mode set denser than its brand keeps the brand's padding (docs/28 §5.4.3) and is not covered.
+    // MUTATION: `size.small.padding-y` to space.150 in `BUTTON_SPACING` fails every def's row at small, by name.
+    {
+      const FLOOR_PX: Record<string, Record<string, number>> = {
+        compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 },
+      };
+      const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
+      const ICON_PX: Record<string, number> = { 'icon/size/xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 };
+      const BORDER_PX = { hairline: 1, thick: 2 } as const;
+      const spacePx = new Map(spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px]));
+      const lineBoxes = BL_BRANDS.map(([bid, t]) => {
+        const tr = buildTree(t).tree as any;
+        const label = tr[Object.keys(tr)[0]!].type.label;
+        return [bid, (style: string | undefined): number => parseFloat(String(label[style?.split('/')[1] ?? '']?.['line-box']?.$value))] as const;
+      });
+      for (const def of [...FAMILY, componentDefs.find((d) => d.id === 'toggle-button')!]) {
+        const bad: string[] = [];
+        let checked = 0;
+        for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const borderWeight of ['hairline', 'thick'] as const) {
+          const set = figmaAnatomySet(applyButtonLayout(applySpacingDensity(def, density), { ...DEFAULT_BUTTON_LAYOUT, borderWeight }, sizeRefPx(componentSizes(density))), { swapTarget: 'placeholder' });
+          for (const p of set) {
+            const r = p.root, size = p.size!, at = `${density} ${borderWeight} ${planComponentName(p)}`;
+            if (r.bound.height !== undefined || r.bound.minHeight !== `size/${RUNG[size]}/height` || r.counterAxisSizingMode !== 'AUTO') {
+              bad.push(`${at}: height ${r.bound.height}, minHeight ${r.bound.minHeight}, ${r.counterAxisSizingMode}`);
+              continue;
+            }
+            // A selected toggle draws its 2px outline out of layout and holds padding + the rest border as a literal (#4599).
+            const block = r.paddingPx?.paddingTop !== undefined ? r.paddingPx.paddingTop + r.paddingPx.paddingBottom!
+              : spacePx.get(r.bound.paddingTop!)! + spacePx.get(r.bound.paddingBottom!)! + (r.strokeInLayout ? 2 * BORDER_PX[borderWeight] : 0);
+            const flow = r.children.filter((c) => c.type === 'TEXT' || c.bound.height !== undefined);
+            const label = flow.find((c) => c.type === 'TEXT');
+            const icons = flow.filter((c) => c.type !== 'TEXT').map((c) => ICON_PX[c.bound.height!] ?? NaN);
+            for (const [bid, lineBox] of lineBoxes) {
+              const hug = block + Math.max(label ? lineBox(label.textStyle) : NaN, ...icons);
+              checked++;
+              if (!(hug <= FLOOR_PX[density]![size]!)) bad.push(`${bid} ${at}: one line needs ${hug}px, the floor is ${FLOOR_PX[density]![size]}px`);
+            }
+          }
+        }
+        ok(checked > 0 && bad.length === 0,
+          `#1758 one-line button height: ${def.id} hugs above a bound minHeight, and one line fits under it at every size, brand and density (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+      }
+    }
+
     // (2) "Attached to label" IS TODAY'S PLAN plus the floor: every member of every family, with the root's
     // `minWidth` set aside, is byte-identical to the unmaterialized def's — hug root, hugging label.
     {
@@ -22325,7 +22422,7 @@ arm: {
         tabMembers.find((m) => m.coord.selection === selection && (m.size ?? m.coord.size) === size && m.coord.state === state);
 
       // (1) THE BAR — geometry and color per selection and state (Q178.1 A, Q178.2 B). One 2px box, `indicator`,
-      // at every member; its fill is the selected primary bar, the unselected neutral hover bar, or nothing.
+      // at every member; its stroke (#5564 T1) is the selected primary bar, the unselected neutral hover bar, or nothing.
       const BAR: Record<string, Record<string, string | undefined>> = {
         // #3346 (owner Q1 revised A): the selected bar is the selection mark, `interactive.primary.indicator`.
         selected: { rest: 'color/interactive/primary/indicator/rest', hover: 'color/interactive/primary/indicator/hover', pressed: 'color/interactive/primary/indicator/pressed', 'focus-visible': 'color/interactive/primary/indicator/rest', disabled: 'color/disabled/border' },
@@ -22339,9 +22436,9 @@ arm: {
       for (const selection of ['unselected', 'selected']) for (const size of SIZES) for (const state of STATES5) {
         const m = memberOf(selection, size, state);
         const bar = m && findIn(m.root, 'indicator');
-        const fill = bar?.paints?.fills;
-        if (!bar || bar.bound?.height !== 'border-width/thick' || fill !== BAR[selection][state])
-          barOff.push(`${selection}/${size}/${state}: ${bar ? `height ${String(bar.bound?.height)}, fill ${String(fill)}` : 'no indicator'} (want border-width/thick, ${String(BAR[selection][state])})`);
+        const stroke = bar?.paints?.strokes;
+        if (!bar || bar.bound?.height !== 'border-width/thick' || stroke !== BAR[selection][state])
+          barOff.push(`${selection}/${size}/${state}: ${bar ? `height ${String(bar.bound?.height)}, stroke ${String(stroke)}` : 'no indicator'} (want border-width/thick, ${String(BAR[selection][state])})`);
         const ink = m && findIn(m.root, 'label')?.paints?.fills;
         if (ink !== LABEL[selection][state]) labelOff.push(`${selection}/${size}/${state}: ${String(ink)} (want ${LABEL[selection][state]})`);
       }
@@ -22369,8 +22466,8 @@ arm: {
       // cells are literals. Four brands × four modes, stated, so a missing export fails here.
       const BAR_BRANDS = ['aurora', 'ref-legacy', 'prism3', 'ref-standard'];
       const BAR_MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
-      const hoverBar = findIn(memberOf('unselected', 'medium', 'hover')!.root, 'indicator')?.paints?.fills;
-      const selectedBar = findIn(memberOf('selected', 'medium', 'rest')!.root, 'indicator')?.paints?.fills;
+      const hoverBar = findIn(memberOf('unselected', 'medium', 'hover')!.root, 'indicator')?.paints?.strokes;
+      const selectedBar = findIn(memberOf('selected', 'medium', 'rest')!.root, 'indicator')?.paints?.strokes;
       const toRgb = (c: { r: number; g: number; b: number }): RGB => ({ r: c.r * 255, g: c.g * 255, b: c.b * 255 });
       const cells: { cell: string; ratio: number; selected: number }[] = [];
       const barMissing: string[] = [];
@@ -22449,7 +22546,7 @@ arm: {
           if (n?.visibleProp !== undefined || n?.visible === false) bad.push(`${t} visibleProp ${String(n?.visibleProp)}, visible ${String(n?.visible)}`);
         });
         const base = findIn(m.root, 'baseline');
-        if (base?.paints?.fills !== 'color/border/primary' || base?.bound?.height !== 'border-width/hairline') bad.push(`baseline ${JSON.stringify(base?.paints)} ${JSON.stringify(base?.bound)}`);
+        if (base?.paints?.strokes !== 'color/border/primary' || base?.bound?.height !== 'border-width/hairline') bad.push(`baseline ${JSON.stringify(base?.paints)} ${JSON.stringify(base?.bound)}`);
         return bad.length ? [`${planComponentName(m)}: ${bad.join('; ')}`] : [];
       });
       // 6 since #2518 (owner decision Q222 A): size 3 × alignment 2 (start, center).
@@ -26968,7 +27065,7 @@ arm: {
 
     // Layout survives the projection as Figma's own vocabulary.
     ok(plain.root.layoutMode === 'HORIZONTAL' && plain.root.counterAxisAlignItems === 'CENTER', 'anatomy: the row projects to horizontal auto-layout, centred on the cross axis');
-    ok(plain.root.primaryAxisSizingMode === 'AUTO' && plain.root.counterAxisSizingMode === 'FIXED', 'anatomy: sizing {x: hug, y: fixed} projects to AUTO/FIXED');
+    ok(plain.root.primaryAxisSizingMode === 'AUTO' && plain.root.counterAxisSizingMode === 'AUTO', 'anatomy: sizing {x: hug, y: hug} projects to AUTO/AUTO');
 
     // Every size projects, and the geometry MOVES with the size — a projection that resolved every
     // size to the same variables would pass every check above while being useless.
@@ -27787,6 +27884,24 @@ arm: {
       ok(Object.keys(STROKE_OUTSIDE_LAYOUT).length > 0 && off.length === 0,
         `#4599 STROKE_OUTSIDE_LAYOUT: every entry is still a bordered part with no auto layout (${Object.keys(STROKE_OUTSIDE_LAYOUT).join(', ')})${off.length ? ` — off: ${off.join('; ')}` : ''}`);
     }
+    // `EDGE_ADDS_NO_SIZE` is the opposite list (#5637): bordered parts WITH auto layout whose edge is an inset outline in
+    // code. Its keys are typed here, so a part joins it by a decision and not by an edit to one file; each must still be
+    // laid out by its def and draw its edge on some member and not on another.
+    {
+      const off = Object.keys(EDGE_ADDS_NO_SIZE).flatMap((key) => {
+        const [id, part] = key.split('/') as [string, string];
+        const d = componentDefs.find((x) => x.id === id);
+        const pd = d?.anatomy?.parts[part];
+        if (!d || !pd) return [`${key}: no such part`];
+        if (!('layout' in pd && pd.layout)) return [`${key}: the def gives it no layout`];
+        const walk = (n: AnatomyPlan['root']): AnatomyPlan['root'][] => [n, ...n.children.flatMap(walk)];
+        const nodes = figmaAnatomySet(d).flatMap((m) => walk(m.root).filter((n) => n.name === part));
+        const edged = nodes.filter((n) => !!n.paints?.strokes).length;
+        return edged > 0 && edged < nodes.length ? [] : [`${key}: ${edged} of ${nodes.length} members draw the edge`];
+      });
+      ok(Object.keys(EDGE_ADDS_NO_SIZE).join() === 'badge/surface' && off.length === 0,
+        `#5637 EDGE_ADDS_NO_SIZE: it lists badge/surface alone, an auto-layout part that draws its edge on some members (${Object.keys(EDGE_ADDS_NO_SIZE).join(', ')})${off.length ? ` — off: ${off.join('; ')}` : ''}`);
+    }
 
     // A def whose anatomy is structurally broken must FAIL, not warn. Four shapes, each a real
     // authoring mistake rather than a synthetic one.
@@ -27939,6 +28054,10 @@ arm: {
         const step = /^space\/([0-9]+)$/.exec(name)?.[1];
         if (step !== undefined) return (Number(step) / 100) * 8;
         if (name === 'focus/ring/width') return 2;
+        // THE CONTROL HEIGHTS AT THEIR REAL PX (#1758), the comfortable ladder: Button hugs above one, and against a hashed
+        // floor below its padding the stub would report a button growing with its border, which no host shows at one line.
+        const sizeRung = /^size\/(sm|md|lg)\/height$/.exec(name)?.[1];
+        if (sizeRung !== undefined) return { sm: 36, md: 44, lg: 56 }[sizeRung]!;
         return 8 + ([...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 7) * 4;
       };
       // PER NAME, not one value for every variable (#801). The ring's coordinate is now the sum of TWO
@@ -28120,9 +28239,9 @@ arm: {
             const litY = (k: string): number => (typeof node[k] === 'number' ? node[k] as number : 0);
             const pad = (bv.paddingTop?.value ?? litY('paddingTop')) + (bv.paddingBottom?.value ?? litY('paddingBottom'));
             const flow = ((node.children as Record<string, unknown>[]) ?? []).filter((c) => c.layoutPositioning !== 'ABSOLUTE');
-            // Max, not sum: the row is HORIZONTAL, so the cross axis hugs the tallest child. A literal
+            // Max, not sum: the row is HORIZONTAL, so the cross axis hugs the tallest child. A bound or literal
             // `minHeight` (the reserved-lines floor) holds the node at least that tall, as the host does.
-            return Math.max(typeof node.minHeight === 'number' ? node.minHeight : 0, pad + flow.reduce((a, c) => Math.max(a, (c.height as number) || 0), 0) + sideW('strokeTopWeight') + sideW('strokeBottomWeight'));
+            return Math.max(bv.minHeight?.value ?? 0, typeof node.minHeight === 'number' ? node.minHeight : 0, pad + flow.reduce((a, c) => Math.max(a, (c.height as number) || 0), 0) + sideW('strokeTopWeight') + sideW('strokeBottomWeight'));
           },
           // Modeled as a plain settable field, so a payload that never writes it leaves `''` — which is
           // the empty-label set #510 shipped, and the state the read-back has to be able to report.
@@ -31414,12 +31533,12 @@ arm: {
         const [, w1, h1, w2, h2] = /measures (\d+)x(\d+) but .* measures (\d+)x(\d+)/.exec(m)!;
         return [+w1 - +w2, +h1 - +h2];
       });
-      // 2 on the HUG axis, 0 on the FIXED one — which is the #503 finding itself, not just its magnitude.
-      // The button's height is bound, so it absorbs the same 2px in silence; had both axes hugged, the
+      // 2 on the HUG axis, 0 on the FLOORED one — which is the #503 finding itself, not just its magnitude.
+      // The button's height floor (#1758) absorbs the same 2px in silence; had neither axis a floor, the
       // defect would have been symmetric and far easier to spot. Asserting the asymmetry is what keeps
       // this from passing on a stub that grew everything uniformly.
       ok(deltas.length > 0 && deltas.every(([dw, dh]) => dw === 2 && dh === 0),
-        `set properties: the drift is exactly 2px on the HUGGING axis and ZERO on the bound one — the fixed height absorbs the stroke silently, which is why #503's defect was width-only (${JSON.stringify(deltas)})`);
+        `set properties: the drift is exactly 2px on the HUGGING axis and ZERO on the floored one — the minimum height absorbs the stroke silently, which is why #503's defect was width-only (${JSON.stringify(deltas)})`);
 
       // A swap target that does not resolve. `''` and a component key are both REFUSED by Figma, so this
       // is not a property with a blank default — it is a property that cannot be created.
@@ -32051,9 +32170,9 @@ arm: {
         const first = setOf(placePage);
         const box = (n: Record<string, unknown> | undefined) => `${String(n?.width)}x${String(n?.height)}`;
         // 496 since #4599, measured on that branch: the stub resolves `space/*` at its real px (a heavier state's literal
-        // reserve must agree with the bound paddings), and each button lays its border out, as CSS does. The kept-set
-        // fixtures below stay at a literal 504: they are inputs, not measurements.
-        ok(at(first) === '0,0' && box(first) === '496x348',
+        // reserve must agree with the bound paddings), and each button lays its border out, as CSS does. 648 high since #1758: the stub's control heights are the
+        // real 36/44/56, floors the buttons hug above. The kept-set fixtures below stay at a literal 504x348: they are inputs, not measurements.
+        ok(at(first) === '0,0' && box(first) === '496x648',
           `#1809 the first set on an empty page stays at 0,0; its box is pinned as the input to the arms below (${at(first)}, ${box(first)})`);
         // (f) A SECOND DEF ON THE SAME PAGE lands 160 right of the first (#2723's visible gap; neither set has labels here) (496 + 160 = 656), top-aligned. Chunk 2
         // onward append into it and do not move it.
@@ -32103,13 +32222,13 @@ arm: {
         ok(at(setOf(introPage)) === '760,40',
           `#1809 on a page with content and no set, the set lands right of it, top-aligned, at 760,40 (got ${at(setOf(introPage))})`);
 
-        // (i') A NODE WHOLLY BELOW THE ROW DOES NOT PUSH THE SET. A note at x 600..1000, y 400..500, under the
-        // `button` set's 348-high row. Expected: 496 + 160 = 656,0, not the note's 1000 + 160, in both executors.
+        // (i') A NODE WHOLLY BELOW THE ROW DOES NOT PUSH THE SET. A note at x 600..1000, y 700..800, under the
+        // `button` set's 648-high row. Expected: 496 + 160 = 656,0, not the note's 1000 + 160, in both executors.
         const belowPage: StubPage = { children: [] };
         const belowPlug: StubPage = { children: [] };
         for (const pg of [belowPage, belowPlug]) {
           if (pg === belowPage) await paste(btn, pg); else await plug(btn, pg);
-          pg.children.push({ type: 'FRAME', name: 'below', x: 600, y: 400, width: 400, height: 100 });
+          pg.children.push({ type: 'FRAME', name: 'below', x: 600, y: 700, width: 400, height: 100 });
           if (pg === belowPage) await paste(destructive, pg); else await plug(destructive, pg);
         }
         ok(at(setOf(belowPage, 'button-destructive')) === '656,0' && at(setOf(belowPlug, 'button-destructive')) === '656,0',
@@ -32160,27 +32279,27 @@ arm: {
           `#2610 parity: the plugin pushes the set to the same slot (plugin ${at(setOf(pushPlug))}, paste ${at(setOf(pushPage))})`);
 
         // (l) #1856 (owner, 2026-11-20, option 2) — A LATER CHUNK THAT GROWS THE SET OVER A NEIGHBOR REPORTS IT BY NAME, AND
-        // MOVES NOTHING. Chunk 1 places the set by its own height: 9 members, the three `filled` rows, 132 high (pinned
+        // MOVES NOTHING. Chunk 1 places the set by its own height: 9 members, the three `filled` rows, 232 high (pinned
         // below as the input this arm rests on). An `intro` frame at x -560..-160, y 0..40 anchors the row at y 0 and puts
-        // the set 160 right of it, at 0,0. Every other node sits below chunk 1's 132 rows, so chunk 1 does not count it,
-        // against the finished set's 0..496 x 0..348:
+        // the set 160 right of it, at 0,0. Every other node sits below chunk 1's 232 rows, so chunk 1 does not count it,
+        // against the finished set's 0..496 x 0..648:
         //   `caption`    x 100..300, y 250..290 — well inside, so a later chunk grows the set over it: REPORTED;
         //   `one-px-in`  x 495..600, y 300..320 — overlaps the right edge by 1px: REPORTED;
-        //   `edge-right` x 496..600, y 200..240 — touches the right edge only: NOT reported;
-        //   `edge-below` x 100..200, y 348..400 — touches the bottom edge only: NOT reported.
-        // The plugin places once, at the finished height, so it counts every node whose top is above 348 and pushes the
+        //   `edge-right` x 496..600, y 240..280 — touches the right edge only: NOT reported;
+        //   `edge-below` x 100..200, y 648..700 — touches the bottom edge only: NOT reported.
+        // The plugin places once, at the finished height, so it counts every node whose top is above 648 and pushes the
         // set past the rightmost of them: 600 + 160 = 760,0.
         // The miss wording is the owner's (decision B on #5063, 2026-12-07), typed here in full: the set, the node and its
         // position, and the set's finished box.
         const WANT = [
-          "button -> OVERLAPS 'caption' at 100,250 (button now spans 0,0–496x348; nothing was moved: move one of them clear)",
-          "button -> OVERLAPS 'one-px-in' at 495,300 (button now spans 0,0–496x348; nothing was moved: move one of them clear)",
+          "button -> OVERLAPS 'caption' at 100,250 (button now spans 0,0–496x648; nothing was moved: move one of them clear)",
+          "button -> OVERLAPS 'one-px-in' at 495,300 (button now spans 0,0–496x648; nothing was moved: move one of them clear)",
         ];
         const band = () => [
           { type: 'FRAME', name: 'intro', x: -560, y: 0, width: 400, height: 40 },
           { type: 'FRAME', name: 'caption', x: 100, y: 250, width: 200, height: 40 },
-          { type: 'FRAME', name: 'edge-right', x: 496, y: 200, width: 104, height: 40 },
-          { type: 'FRAME', name: 'edge-below', x: 100, y: 348, width: 100, height: 52 },
+          { type: 'FRAME', name: 'edge-right', x: 496, y: 240, width: 104, height: 40 },
+          { type: 'FRAME', name: 'edge-below', x: 100, y: 648, width: 100, height: 52 },
           { type: 'FRAME', name: 'one-px-in', x: 495, y: 300, width: 105, height: 20 },
         ];
         // THE PARTITION IS PINNED, not the default budget's (#2884): the arithmetic above rests on chunk 1 holding 9 members,
@@ -32196,8 +32315,8 @@ arm: {
         };
         const oneChunkPage: StubPage = { children: band() };
         await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: oneChunkPage });
-        ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '472x132',
-          `#1856 fixture: chunk 1 alone places the set at 0,0, 472x132 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
+        ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '472x232',
+          `#1856 fixture: chunk 1 alone places the set at 0,0, 472x232 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
         const overPage: StubPage = { children: band() };
         const overRuns = await paste1856(overPage);
         const overOf = (r: PayloadResult) => r.misses.filter((m) => m.includes(' -> OVERLAPS '));
@@ -32206,8 +32325,8 @@ arm: {
         ok(overRuns.every((r) => !overOf(r).some((m) => m.includes("'edge-right'") || m.includes("'edge-below'"))),
           `#1856 a node that only touches the grown set's right or bottom edge is not an overlap; one 1px inside is (per chunk ${JSON.stringify(overRuns.map(overOf))})`);
         const caption = overPage.children.find((n) => n.name === 'caption');
-        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '496x348' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => m.startsWith("button -> OVERLAPS 'caption' at 100,250 (") || m.startsWith("button -> OVERLAPS 'one-px-in' at 495,300 ("))),
-          `#1856 ...and nothing moves: the set stays at 0,0 at its finished 496x348, the caption at 100,250, and no other node is named in any chunk (an earlier chunk's box is smaller, so only the node and its position are compared there) (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
+        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '496x648' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => m.startsWith("button -> OVERLAPS 'caption' at 100,250 (") || m.startsWith("button -> OVERLAPS 'one-px-in' at 495,300 ("))),
+          `#1856 ...and nothing moves: the set stays at 0,0 at its finished 496x648, the caption at 100,250, and no other node is named in any chunk (an earlier chunk's box is smaller, so only the node and its position are compared there) (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
         // CHUNK 1 DOES NOT CHECK, even when it could report: re-run against the finished set, which now covers the caption,
         // chunk 1 appends (skipping every member by name) rather than placing, and still names nothing.
         const rerun1 = await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: overPage });
@@ -34173,7 +34292,7 @@ arm: {
       // has its place decided by where the sibling sits. `absolute`/`overlay` are not flow children, which
       // is the carve-out that lets `focusRing` sit inside the track alongside the thumb — asserted by the
       // clean-validation line at the end of this block rather than assumed. A synthetic box sibling gives
-      // the thumb a flow neighbour under the track (the glyphs are the thumb's own children, not siblings).
+      // the thumb a flow neighbour under the track.
       ibBroke('a positioned part sharing its parent\'s flow with a sibling fails', /has 2 flow children/,
         { ...switchControl, anatomy: { ...switchControl.anatomy!, parts: { ...switchControl.anatomy!.parts,
           track: { ...switchControl.anatomy!.parts.track, children: ['thumb', 'sibling', 'focusRing'] },
@@ -34211,7 +34330,7 @@ arm: {
       ibBroke('a box binding `width` while hugging its main axis fails', /binds 'width' but its main-axis sizing is 'hug'/,
         swPart('track', { layout: { ...switchControl.anatomy!.parts.track.layout!, sizing: { x: 'hug', y: 'fixed' } } }));
       ok(validateComponentDef(switchControl, refLegacyTree, refLegacyT.root).errors.length === 0,
-        `nesting gate: and the mechanism VALIDATES as authored — a thumb positioned per selection inside a fixed-width track that also holds an absolute focus ring (and carries the state glyph) is clean, which is the whole of what #990 added and #1354 extended (got [${validateComponentDef(switchControl, refLegacyTree, refLegacyT.root).errors.join('; ')}])`);
+        `nesting gate: and the mechanism VALIDATES as authored — a thumb positioned per selection inside a fixed-width track that also holds an absolute focus ring is clean, which is the whole of what #990 added (got [${validateComponentDef(switchControl, refLegacyTree, refLegacyT.root).errors.join('; ')}])`);
 
       // The STROKE-WIDTH kind rule (#1266; the missing arm was filed as #1275 and this is it). Same shape
       // as `width` above, for a sharper reason: only the `box` branch of the projector reads `strokeWidth`,
@@ -37118,7 +37237,7 @@ arm: {
   // resting on typography alone would read as a duplicate pair. Geometry is what separates them.
   const geom = button.variants.size.map((sz) => {
     const { bound } = figmaAnatomyPlan(button, sz, { leading: true, trailing: true, swapTarget: 'placeholder', intent: 'primary', appearance: 'filled', state: 'rest' }).root;
-    return `${bound.height}|${bound.itemSpacing}`;
+    return `${bound.minHeight}|${bound.itemSpacing}`;
   });
   ok(new Set(geom).size === 3, `#536 item 6: every size is geometrically distinct (${geom.join(' ')}) — live heights 36/44/56, gaps 8/8/12`);
 }
@@ -38218,8 +38337,8 @@ arm: {
   // assignments and the census cannot see it either.
   const gatedDefs = componentDefs.filter((d) =>
     d.anatomy && d.figmaProperties && Object.values(d.anatomy.parts).some((p) => p.presentWhen));
-  // #1354: `switch-control` gates its two state glyphs (check/X) on `selection` via `presentWhen`, joining
-  // the set (the old `switch` used `positionWhen`, not `presentWhen` — that arm is below).
+  // `switch-control` LEFT with #5564: its two gated state glyphs are gone, and the thumb moves by `positionWhen`,
+  // not `presentWhen` (that arm is below).
   // #1348: the radio ROW dropped its `presentWhen` part — the selection-gated dot moved to `radio-control`
   // with the painted disc — so `radio` LEAVES this set and `radio-control` joins it, the same swap #1330
   // made for checkbox → checkbox-control.
@@ -38232,7 +38351,7 @@ arm: {
   // `checkbox-group` and `radio-group` since #2751: each gates its nested message on `status=error`.
   // `pagination-item` joins (#2665, Q381, Q404 A): its number and its ellipsis icon are gated on `type`, its underline on
   // `selection` and `style`.
-  const GATED_EXPECTED = ['skeleton', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-group', 'radio-control', 'radio-group', 'switch-control', 'select', 'badge', 'tag', '_accordion-indicator', 'accordion', 'list-item', 'link', 'nav-item', 'button-group', 'dialog', 'password-field', 'progress', 'search-field', 'card-number-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', 'code-input-cell', 'pagination-item', 'pagination', 'slider', 'divider', 'counter', 'avatar', 'step-item', 'menu-item', 'tooltip', 'image'];
+  const GATED_EXPECTED = ['skeleton', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-group', 'radio-control', 'radio-group', 'select', 'badge', 'tag', '_accordion-indicator', 'accordion', 'list-item', 'link', 'nav-item', 'button-group', 'dialog', 'password-field', 'progress', 'search-field', 'card-number-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', 'code-input-cell', 'pagination-item', 'pagination', 'slider', 'divider', 'counter', 'avatar', 'step-item', 'menu-item', 'tooltip', 'image'];
   ok(GATED_EXPECTED.every((n) => gatedDefs.some((d) => d.id === n)) && gatedDefs.length === GATED_EXPECTED.length,
     `#910 the presentWhen projection rule below covers exactly [${GATED_EXPECTED.join(', ')}] — a def gaining a variant-gated part must be represented here, and a def losing one is a stale claim (found: ${gatedDefs.map((d) => d.id).join(', ') || 'none'})`);
   for (const def of gatedDefs) {
@@ -40517,12 +40636,26 @@ arm: {
     '#2715 radio-group chain: radio-row nests radio-control, which nests focus-ring — group → row → control → ring, checkbox-group\'s four-deep chain');
 }
 
+/** THE SWITCH CONTROL AS IT WAS BEFORE #5564, with a check at on and an X at off in the thumb behind one boolean. A
+ *  fixture, typed here: no shipped def has this shape since, and the validator rules #1354 and #1743 added for it (the
+ *  shaped indicator disc, one boolean over disjoint gated parts) are still pinned over it. */
+const switchWithThumbGlyphs = (sc: ComponentDef): ComponentDef => {
+  const glyph = (name: string, at: string) => ({ kind: 'vector', mirror: 'never', glyph: name, size: 'size.{size}.dot', optional: true, presentWhen: { selection: [at] }, note: 'A thumb glyph.' });
+  return { ...sc,
+    tokens: { ...sc.tokens, 'off.icon': 'color.foreground.secondary', 'on.icon': 'color.interactive.primary.fill.selected', 'disabled.icon.on-fill': 'color.disabled.fill' },
+    anatomy: { ...sc.anatomy!, parts: { ...sc.anatomy!.parts,
+      thumb: { ...sc.anatomy!.parts.thumb, children: ['onGlyph', 'offGlyph'] },
+      onGlyph: glyph('check', 'on'), offGlyph: glyph('close', 'off') } },
+    figmaProperties: { ...sc.figmaProperties!, booleans: { showStateLabel: { part: ['onGlyph', 'offGlyph'], default: true, figmaName: 'state icon' } } },
+  } as unknown as ComponentDef;
+};
+
 // ---- #1354: THE SWITCH DECOMPOSITION — four invariants, each pinned independently of the producer ----
 //
-// The switch split into `switch-control` (the painted track/thumb/glyph, carrying selection+size+state) +
-// the `switch` Row (size-only, nest-exposed), the #1226/#1330 mechanism a third time. This block pins the
-// four things #1354 is: the nest-exposed wiring, the 24→2 member collapse, the X/checkmark thumb
-// affordance, and the Prism 2 track styling. Each expectation is derived INDEPENDENTLY of the projector —
+// The switch split into `switch-control` (the painted track/thumb, carrying selection+size+state) +
+// the `switch` Row (size-only, nest-exposed), the #1226/#1330 mechanism a third time. This block pins four
+// things: the nest-exposed wiring, the 24→2 member collapse, the thumb that draws no glyph (#5564), and the
+// track styling. Each expectation is derived INDEPENDENTLY of the projector —
 // a straight multiply of declared cardinalities, the OTHER token the value must equal, a node walk for
 // presence, the bound-variable wire — so reverting the subject fails the NAMED assertion rather than
 // agreeing with it. Selection-control alignment, contrast and the roundtrip/host-truth checks cover the
@@ -40530,17 +40663,14 @@ arm: {
 {
   const sc = componentDefs.find((d) => d.id === 'switch-control')!;
   type PNode = { name?: string; children?: PNode[] };
-  const names = (n: PNode): string[] => [n.name ?? '', ...((n.children ?? []) as PNode[]).flatMap(names)];
-  const planNames = (selection: string): string[] =>
-    names(figmaAnatomyPlan(sc, 'medium', { selection, status: 'default', state: 'rest' }).root as unknown as PNode);
 
   // (1) THE NEST-EXPOSED SPLIT. The Row nests switch-control as nest-exposed, exposing the control's
   // consumer axes and following size. A revert to nest-fixed, or dropping an exposed axis, fails here.
   const ctrl = switchRow.anatomy!.parts.control;
   const rel = ctrl?.nesting as { kind?: string; expose?: readonly string[]; follow?: readonly string[] } | undefined;
   ok(ctrl?.kind === 'nest' && ctrl.nests === 'switch-control' && rel?.kind === 'nest-exposed'
-    && ['selection', 'state', 'showStateLabel'].every((a) => rel!.expose?.includes(a)) && !!rel.follow?.includes('size'),
-    `#1354 the switch ROW nests switch-control nest-exposed, exposing selection+state+showStateLabel and following size (kind=${ctrl?.kind}, nests=${ctrl?.nests}, rel=${rel?.kind}, expose=[${rel?.expose?.join(', ')}], follow=[${rel?.follow?.join(', ')}])`);
+    && JSON.stringify(rel.expose) === JSON.stringify(['selection', 'state']) && !!rel.follow?.includes('size'),
+    `#1354 the switch ROW nests switch-control nest-exposed, exposing exactly selection+state and following size (kind=${ctrl?.kind}, nests=${ctrl?.nests}, rel=${rel?.kind}, expose=[${rel?.expose?.join(', ')}], follow=[${rel?.follow?.join(', ')}])`);
 
   // (2) THE MEMBER COLLAPSE, a multiply INDEPENDENT of the enumeration. The Row is size-only; the atom
   // carries selection×size×state. 24 → 2.
@@ -40553,19 +40683,24 @@ arm: {
   ok(ctlN === ctlProduct && ctlProduct === 40,
     `#1354 switch-control carries the 40 — selection×size×status×state multiplies to ${ctlProduct}, enumerated ${ctlN}`);
 
-  // (3) THE X/CHECKMARK AFFORDANCE is present (read off the PROJECTED PLAN) and bound to the inverse-of-
-  // thumb ink. The glyph's ink is the SAME selection's TRACK fill — derived from the track token, NOT read
-  // off the glyph's own binding — which is what makes a dark check read on the light on-thumb and a light X
-  // on the dark off-thumb. Deleting a glyph, or miswiring its ink, fails here.
-  ok(planNames('on').includes('onGlyph') && !planNames('on').includes('offGlyph'),
-    `#1354 the ON member draws the check in the thumb and not the X (plan nodes: ${planNames('on').join(',')})`);
-  ok(planNames('off').includes('offGlyph') && !planNames('off').includes('onGlyph'),
-    `#1354 the OFF member draws the X in the thumb and not the check (plan nodes: ${planNames('off').join(',')})`);
-  ok(sc.anatomy!.parts.onGlyph?.glyph === 'check' && sc.anatomy!.parts.offGlyph?.glyph === 'close',
-    `#1354 the affordance glyphs are a check (on) and a close/X (off) — Prism 2's checkLine/closeLine (on=${sc.anatomy!.parts.onGlyph?.glyph}, off=${sc.anatomy!.parts.offGlyph?.glyph})`);
-  ok(sc.tokens['on.icon'] === sc.tokens['on.fill'] && sc.tokens['off.icon'] === sc.tokens['off.fill']
-    && sc.tokens['on.icon'] !== sc.tokens['on.indicator'],
-    `#1354 each glyph's ink is its own selection's TRACK fill (the inverse of the thumb) — on.icon=${sc.tokens['on.icon']} vs on.fill=${sc.tokens['on.fill']}; off.icon=${sc.tokens['off.icon']} vs off.fill=${sc.tokens['off.fill']}; and distinct from the thumb it sits on (on.indicator=${sc.tokens['on.indicator']})`);
+  // (3) NO GLYPH IN THE THUMB (owner, 2026-12-21, #5564), read off every projected member, not the def's text: the
+  // thumb draws nothing inside it, no node instances an icon, and the only nodes are the ones typed here. MUTATION:
+  // `withThumbGlyphs` below, the def as it was, fails the same reading, so a glyph that came back would fail here.
+  type GNode = PNode & { nestTarget?: string; type?: string };
+  const glyphed = (d: ComponentDef): string[] => figmaAnatomySet(d).flatMap((p) => {
+    const nodes: GNode[] = [];
+    const walk = (n: GNode): void => { nodes.push(n); ((n.children ?? []) as GNode[]).forEach(walk); };
+    walk(p.root as unknown as GNode);
+    const thumb = nodes.find((n) => n.name === 'thumb');
+    const bad = !thumb || (thumb.children ?? []).length > 0 || nodes.some((n) => (n.nestTarget ?? '').startsWith('icon/') || !['track', 'thumb', 'focusRing'].includes(n.name ?? ''));
+    return bad ? [planComponentName(p)] : [];
+  });
+  ok(ctlN === 40 && glyphed(sc).length === 0,
+    `#5564 no switch-control member draws a glyph: the thumb is empty and the parts are track, thumb and focusRing on all ${ctlN} (off: ${glyphed(sc).slice(0, 3).join('; ') || 'none'})`);
+  const iconKeys = Object.keys(sc.tokens).filter((k) => k.split('.').includes('icon'));
+  ok(iconKeys.length === 0, `#5564 switch-control binds no icon paint (${iconKeys.join(', ') || 'none'})`);
+  const withThumbGlyphs = switchWithThumbGlyphs(sc);
+  ok(glyphed(withThumbGlyphs).length === 40, `#5564 MUTATION: with the two glyph parts put back, the no-glyph reading fails on all 40 members (${glyphed(withThumbGlyphs).length})`);
 
   // (4) THE TRACK STYLING, read off the PROJECTED PLAN's bound variables: a 1px inside border
   // (`border-width/hairline`; Prism 2 drew 2px, and the owner moved it to 1px on 2026-12-18, #5472) and a full pill
@@ -40574,33 +40709,22 @@ arm: {
   ok(trackVars.includes('border-width/hairline') && !trackVars.includes('border-width/thick') && trackVars.includes('radius/round'),
     `#1354/#5472 the track binds a 1px inside border and full pill (${trackVars.filter((v) => v.startsWith('border-width') || v.startsWith('radius')).join(', ') || 'neither present'})`);
 
-  // MUTATION-BY-NAME (docs/34): with the glyph parts removed from the atom, the projection carries NO thumb
-  // glyph at either coordinate — so arm (3)'s presence arms gate the real parts rather than restating the
-  // def. The subject is the def (mutated inline), the oracle is the projection.
-  const noGlyphs = { ...sc, anatomy: { ...sc.anatomy!, parts: Object.fromEntries(
-    Object.entries(sc.anatomy!.parts)
-      .filter(([n]) => n !== 'onGlyph' && n !== 'offGlyph')
-      .map(([n, p]) => [n, n === 'thumb' ? { ...p, children: [] } : p])) } } as typeof sc;
-  const mutNames = names(figmaAnatomyPlan(noGlyphs, 'medium', { selection: 'on', status: 'default', state: 'rest' }).root as unknown as PNode);
-  ok(!mutNames.includes('onGlyph') && !mutNames.includes('offGlyph'),
-    `#1354 MUTATION: with the glyph parts removed the projection carries no thumb glyph — the presence arms above gate the real parts, not the def text (mutant plan nodes: ${mutNames.join(',')})`);
-
   // THE #864/#910 INDICATOR-RULE WIDENING, PINNED (docs/34). This PR LOOSENED a safety refusal —
   // `anatomyErrors` refused an `indicator` box that parents a glyph (#864's fill-behind-a-glyph square),
-  // now exempting a box that binds `size` AND `radius` (a deliberately-shaped filled disc — the switch
-  // thumb). A loosened refusal MUST be pinned by a by-name mutation, or the exemption could silently grow
+  // now exempting a box that binds `size` AND `radius` (a deliberately-shaped filled disc). The switch
+  // thumb was its one user until #5564, so the subject is that def with its glyphs put back. A loosened refusal MUST be pinned by a by-name mutation, or the exemption could silently grow
   // to "always on". The rule's message is the oracle (`INDICATOR_REFUSAL`), and each arm drives
   // `validateComponentDef` over a patched thumb and checks whether THAT named refusal is among the errors
   // — not the failure count (docs/34 §corollary 4).
   const INDICATOR_REFUSAL = /declares paintSlots 'indicator' and has .* child/;
   const patchThumb = (patch: Record<string, unknown>): ComponentDef =>
-    ({ ...sc, anatomy: { ...sc.anatomy!, parts: { ...sc.anatomy!.parts,
-      thumb: { ...sc.anatomy!.parts.thumb, ...patch } } } } as ComponentDef);
-  // (a) POSITIVE — the authored thumb (an indicator disc binding size AND radius, parenting the state
+    ({ ...withThumbGlyphs, anatomy: { ...withThumbGlyphs.anatomy!, parts: { ...withThumbGlyphs.anatomy!.parts,
+      thumb: { ...withThumbGlyphs.anatomy!.parts.thumb, ...patch } } } } as ComponentDef);
+  // (a) POSITIVE — the thumb with its glyphs (an indicator disc binding size AND radius, parenting the state
   // glyph) draws NO indicator refusal. Reverting the widening (`!isShapedDisc` → always refuse) fails THIS
   // arm by name, which is what makes it the pin on the loosening rather than on some unrelated shape.
-  ok(!validateComponentDef(sc).errors.some((e) => INDICATOR_REFUSAL.test(e)),
-    `#1354 the authored thumb — an indicator disc binding size+radius, parenting the check/X — is NOT refused; the #864/#910 widening permits exactly this (errors: ${validateComponentDef(sc).errors.filter((e) => INDICATOR_REFUSAL.test(e)).join('; ') || 'none match'})`);
+  ok(!validateComponentDef(withThumbGlyphs).errors.some((e) => INDICATOR_REFUSAL.test(e)),
+    `#1354 a thumb with glyphs — an indicator disc binding size+radius, parenting the check/X — is NOT refused; the #864/#910 widening permits exactly this (errors: ${validateComponentDef(withThumbGlyphs).errors.filter((e) => INDICATOR_REFUSAL.test(e)).join('; ') || 'none match'})`);
   // (b) NON-EXEMPT still refuses — the ORIGINAL #864 case (an indicator box parenting a glyph while
   // binding NEITHER size nor radius, the SVG-wrapper shape whose fill is an incidental square) stays
   // refused BY NAME. A wrapper frame binds neither, so #864 is intact.
@@ -40882,10 +41006,9 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
 // roles (docs/34). The paint moves for Segmented control, Progress, Avatar, Skeleton and Banner, the switch inset, the
 // field padding and the slider ends are held in those components' own arms, updated in place.
 {
-  // Switch: the off track leaves the page ladder for the surface step `foreground.secondary`, and the off thumb's glyph,
-  // defined as the track's color, follows it.
-  ok(switchControl.tokens['off.fill'] === 'color.foreground.secondary' && switchControl.tokens['off.icon'] === 'color.foreground.secondary',
-    `#5185 switch: the off track and the off-thumb glyph bind color.foreground.secondary (off.fill ${switchControl.tokens['off.fill']}, off.icon ${switchControl.tokens['off.icon']})`);
+  // Switch: the off track leaves the page ladder for the surface step `foreground.secondary`.
+  ok(switchControl.tokens['off.fill'] === 'color.foreground.secondary',
+    `#5185 switch: the off track binds color.foreground.secondary (off.fill ${switchControl.tokens['off.fill']})`);
 
   // THE SHARED SELECTED FILL (owner, 2026-12-08; re-scoped here from slice A on 2026-12-09): a fixed ~10% engine
   // default for every brand, `TINT_NOMINAL.selected` 10, that does NOT follow the brand's `outlineWash` (the wash
@@ -40940,13 +41063,13 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     `#5185 tag: after the label sits only the check (a selected select tag) or the × slot (a dismissible tag) on all ${tagSet.length} members${trailOff.length ? ` — OFF: ${trailOff.slice(0, 3).join(' | ')}` : ''}`);
 }
 
-// ---- #1354 (owner, 2026-09-28): THE LIGHT OFF TRACK + THE `state icon` BOOLEAN ------------------------
+// ---- #1354 (owner, 2026-09-28): THE LIGHT OFF TRACK ------------------------
 //
 // The owner saw the Ref Legacy master theme's switch draw its off and on tracks as the same near-black: the off
 // track borrowed the neutral BUTTON fill, which `neutralEmphasis: 'strong'` darkens (#2D2C2C), beside a
 // brand-neutral on track (#34383D). Decided: the off track reads a light surface step the lever does not
-// move, keeps its dark hairline, and its thumb turns dark; and the thumb glyph becomes ONE Figma BOOLEAN,
-// `state icon`, default on, over both glyph parts. Every expectation below is a LITERAL (hexes and ratios
+// move, keeps its dark hairline, and its thumb turns dark. (The thumb glyph it also put behind a `state icon` boolean is gone
+// since #5564, which arms (5) and (6) hold.) Every expectation below is a LITERAL (hexes and ratios
 // measured once and written down) or a relation computed from RESOLVED hexes — never read back off the def
 // the check is about, so a rebind fails by name rather than agreeing with itself (docs/34).
 arm: {
@@ -40986,20 +41109,17 @@ arm: {
     if (!subtle || !strong) continue;
     const button = (t: Theme) => resolveAllModes(t).find((m) => m.mode === 'light')!.roles['interactive.neutral.fill.rest'].hex;
     ok(button(subtle) !== button(strong), `#1354 ${id}: the neutralEmphasis lever moves the neutral button fill (${button(subtle)} → ${button(strong)}) — the probe is live`);
-    for (const key of ['off.fill', 'off.border', 'off.indicator', 'off.icon'])
+    for (const key of ['off.fill', 'off.border', 'off.indicator'])
       ok(hexAt(subtle, 'light', key) === hexAt(strong, 'light', key),
         `#1354 ${id}: '${key}' does not move with neutralEmphasis (subtle ${hexAt(subtle, 'light', key)} vs strong ${hexAt(strong, 'light', key)})`);
   }
 
-  // (3) THE OFF THUMB IS DARK AND ITS GLYPH INK IS LIGHT, in the Ref Legacy master theme — the brand where the old
-  // thumb ink (`neutral.on-fill`) turned WHITE. Literals: thumb #0e0d0d on track #dcdbdb at 14.05:1, and the
-  // X in the track's own light ink. Leaving the thumb on `neutral.on-fill` paints it #ffffff and fails here.
-  const mThumb = hexAt(master, 'light', 'off.indicator'), mGlyph = hexAt(master, 'light', 'off.icon');
+  // (3) THE OFF THUMB IS DARK, in the Ref Legacy master theme — the brand where the old
+  // thumb ink (`neutral.on-fill`) turned WHITE. Literals: thumb #0e0d0d on track #dcdbdb at 14.05:1. Leaving the thumb on `neutral.on-fill` paints it #ffffff and fails here.
+  const mThumb = hexAt(master, 'light', 'off.indicator');
   ok(mThumb === '#0e0d0d' && luminance(hexToRgb(mThumb)) < luminance(hexToRgb(mOff)),
     `#1354 Ref Legacy master light: the off thumb is the dark #0e0d0d, darker than its track (thumb=${mThumb}, track=${mOff})`);
   ok(ratio(mThumb, mOff) === 15.99, `#1354 Ref Legacy master light: off thumb vs off track is 15.99:1 (got ${ratio(mThumb, mOff)}:1)`);
-  ok(mGlyph === '#e9e9e9' && luminance(hexToRgb(mGlyph)) > luminance(hexToRgb(mThumb)) && ratio(mGlyph, mThumb) === 15.99,
-    `#1354 Ref Legacy master light: the off glyph (the X) is the light #e9e9e9 on the dark thumb, 15.99:1 (glyph=${mGlyph}, thumb=${mThumb})`);
   ok(hexAt(prism3, 'light', 'off.indicator') === '#0d0d0e' && ratio(hexAt(prism3, 'light', 'off.indicator'), pOff) === 16,
     `#1354 prism3 light: off thumb #0d0d0e on the off track at 16:1 (got ${hexAt(prism3, 'light', 'off.indicator')}, ${ratio(hexAt(prism3, 'light', 'off.indicator'), pOff)}:1)`);
 
@@ -41019,13 +41139,11 @@ arm: {
       const need = (label: string, r: number) => { if (r < 3) misses.push(`${id} ${m.mode} ${label} ${r.toFixed(2)}:1`); };
       need('off border vs page', ratio(h('off.border'), page));
       need('off thumb vs off track', ratio(h('off.indicator'), h('off.fill')));
-      need('off glyph vs off thumb', ratio(h('off.icon'), h('off.indicator')));
       need('on track vs page', ratio(h('on.fill'), page));
       need('on thumb vs on track', ratio(h('on.indicator'), h('on.fill')));
-      need('on glyph vs on thumb', ratio(h('on.icon'), h('on.indicator')));
     }
   ok(rows >= 40 && misses.length === 0,
-    `#1354 / #1763 switch contrast: off border, off thumb, off glyph, on track, on thumb and on glyph clear 3:1 in all ${rows} brand×mode rows, dark included — misses: ${misses.join('; ') || 'none'}`);
+    `#1354 / #1763 switch contrast: off border, off thumb, on track and on thumb clear 3:1 in all ${rows} brand×mode rows, dark included — misses: ${misses.join('; ') || 'none'}`);
 
   // (4c) #5472 (owner, 2026-12-18): THE OFF STROKE AND THUMB RESPOND. Every expected binding is a literal typed here from
   // the decision; ACTUAL is the def and the resolved roles (docs/34). MUTATION: bind the stroke back to
@@ -41223,27 +41341,27 @@ arm: {
   ok(tierCells === Object.keys(TIER).length * 3 * 3 && tierWrong.length === 0,
     `#1773 the radio's checked dot, the checkbox's checked box and the switch's on track clear 3:1 on background.primary, .secondary and .tertiary in every mode, at the pinned literals (${tierCells} cells) — wrong: ${tierWrong.slice(0, 6).join('; ') || 'none'}${tierWrong.length > 6 ? ` (+${tierWrong.length - 6})` : ''}`);
 
-  // (4b) THE DISABLED GLYPH IS VISIBLE (#1764, owner-directed 2026-09-28). Disabled is contrast-exempt, so
-  // the bar is visibility, not legibility: the glyph ink must sit > 1.5:1 from the disabled thumb in every
-  // brand×mode row. Literals for the Ref Legacy master theme (#c1c1c0 on #6a6868, 3.07:1) and prism3 light
-  // (#c0c1c2 on #67696b, 3.06:1). Rebinding `disabled.icon.on-fill` to the thumb's `disabled.on-fill`
-  // puts the glyph at 1.00:1 and fails every arm here by name.
-  const disThumb = (t: Theme, mode: string) => hexAt(t, mode, 'disabled.indicator.on-fill');
-  const disGlyph = (t: Theme, mode: string) => hexAt(t, mode, 'disabled.icon.on-fill');
-  ok(disGlyph(master, 'light') === '#c1c1c0' && disThumb(master, 'light') === '#6a6868' && ratio(disGlyph(master, 'light'), disThumb(master, 'light')) === 3.07,
-    `#1764 Ref Legacy master light: the disabled glyph #c1c1c0 reads on the disabled thumb #6a6868 at 3.07:1 (glyph=${disGlyph(master, 'light')}, thumb=${disThumb(master, 'light')}, ${ratio(disGlyph(master, 'light'), disThumb(master, 'light'))}:1)`);
-  ok(disGlyph(prism3, 'light') === '#c0c1c2' && disThumb(prism3, 'light') === '#67696b' && ratio(disGlyph(prism3, 'light'), disThumb(prism3, 'light')) === 3.06,
-    `#1764 prism3 light: the disabled glyph #c0c1c2 reads on the disabled thumb #67696b at 3.06:1 (glyph=${disGlyph(prism3, 'light')}, thumb=${disThumb(prism3, 'light')}, ${ratio(disGlyph(prism3, 'light'), disThumb(prism3, 'light'))}:1)`);
+  // (4b) A DISABLED SWITCH SHOWS ITS STATE BY THUMB POSITION AND STROKE (owner, 2026-12-21, #5564). With no glyph those
+  // are the only cues left, so both are held, read off the projected members: at `disabled` the thumb sits at the start
+  // at off and the end at on, off draws a stroke and on draws none, and the thumb stays visible on the track (> 1.5:1;
+  // disabled is contrast-exempt, so the bar is visibility). MUTATION: drop the thumb's `positionWhen`, or bind a stroke
+  // at on, and this fails by name.
+  const disCue = figmaAnatomySet(sc).filter((p) => p.coord.state === 'disabled' && p.coord.status === 'default').map((p) => {
+    const r = p.root as unknown as { primaryAxisAlignItems?: string; paints?: { strokes?: string } };
+    return `${p.coord.selection}/${/size=(\w+)/.exec(planComponentName(p))?.[1]} ${r.primaryAxisAlignItems} ${r.paints?.strokes ?? 'no stroke'}`;
+  }).sort();
+  ok(JSON.stringify(disCue) === JSON.stringify(['off/medium MIN color/disabled/border', 'off/small MIN color/disabled/border', 'on/medium MAX no stroke', 'on/small MAX no stroke']),
+    `#5564 a disabled switch still tells off from on, by thumb position and stroke (${disCue.join('; ')})`);
   const disMisses: string[] = [];
   let disRows = 0;
   for (const { id, theme } of [...corpus(), { id: 'prism3', theme: prism3 }, { id: 'Ref Legacy master', theme: master }])
     for (const m of resolveAllModes(theme)) {
       disRows++;
-      const r = ratio(m.roles[role('disabled.icon.on-fill')]?.hex ?? '#808080', m.roles[role('disabled.indicator.on-fill')]?.hex ?? '#808080');
+      const r = ratio(m.roles[role('disabled.indicator.on-fill')]?.hex ?? '#808080', m.roles[role('disabled.fill')]?.hex ?? '#808080');
       if (!(r > 1.5)) disMisses.push(`${id} ${m.mode} ${r.toFixed(2)}:1`);
     }
   ok(disRows >= 40 && disMisses.length === 0,
-    `#1764 the disabled glyph sits > 1.5:1 from the disabled thumb in all ${disRows} brand×mode rows — misses: ${disMisses.join('; ') || 'none'}`);
+    `#5564 the disabled thumb sits > 1.5:1 from the disabled track in all ${disRows} brand×mode rows — misses: ${disMisses.join('; ') || 'none'}`);
 
   // (4c) #1626 / #1763 — EVERY `on-fill` MEASURED AGAINST EVERY FILL STATE IT SITS ON. The mode contract
   // gates `interactive.<c>.on-fill` (and its `inverse.` twin) against `fill.rest` only, so the four engaged
@@ -41365,40 +41483,32 @@ arm: {
     }
   }
 
-  // (5) THE FIGMA PLAN: one BOOLEAN `state icon`, default true, on the 24-member set; both glyph nodes
-  // carry it. Removing the boolean (or narrowing it to one glyph) fails here by name.
+  // (5) THE FIGMA PLAN DECLARES NO COMPONENT PROPERTY (#5564). The set held one, the BOOLEAN `state icon`.
   const set = figmaAnatomySet(sc);
   const props = planSetProperties(set);
-  ok(set.length === 40, `#1354 switch-control still projects 40 members (24 before #2751's status axis) — the state icon boolean does not multiply the set (got ${set.length})`);
-  ok(JSON.stringify(props) === JSON.stringify([{ name: 'state icon', type: 'BOOLEAN', default: true }]),
-    `#1354 switch-control's set declares exactly one property, the BOOLEAN 'state icon' defaulting to true (got ${JSON.stringify(props)})`);
+  ok(set.length === 40, `#1354 switch-control still projects 40 members (24 before #2751's status axis) (got ${set.length})`);
+  ok(props.length === 0, `#5564 switch-control's set declares no component property, so \`state icon\` is gone (got ${JSON.stringify(props)})`);
   type GNode = { name: string; visibleProp?: string; visible?: boolean; children: GNode[] };
   const glyphNodes = (n: GNode): GNode[] => [...(n.name === 'onGlyph' || n.name === 'offGlyph' ? [n] : []), ...n.children.flatMap(glyphNodes)];
-  const glyphs = set.flatMap((p) => glyphNodes(p.root as unknown as GNode));
-  const byName = (nm: string) => glyphs.filter((g) => g.name === nm);
-  ok(byName('onGlyph').length === 20 && byName('offGlyph').length === 20
-    && glyphs.every((g) => g.visibleProp === 'state icon' && (g.visible ?? true) === true),
-    `#1354 both glyph nodes (20 checks, 20 X's — one per member) carry visibleProp 'state icon', built visible (on=${byName('onGlyph').length}, off=${byName('offGlyph').length}, props=[${[...new Set(glyphs.map((g) => `${g.visibleProp}/${g.visible ?? true}`))].join(', ')}])`);
 
-  // (6) THE CODE DEFAULT matches the Figma default: `showStateLabel` is `true` on the atom AND on the Row
-  // that exposes it. A literal `true` — the owner's decision, not the boolean's `default` read back.
-  const codeDefault = (d: ComponentDef) => d.props?.find((p) => p.name === 'showStateLabel')?.default;
-  ok(codeDefault(sc) === true && codeDefault(switchRow) === true,
-    `#1354 showStateLabel defaults to true in code on switch-control and switch-row (atom=${codeDefault(sc)}, row=${codeDefault(switchRow)})`);
+  // (6) THE CODE PROP IS GONE from the atom and from the Row that exposed it (#5564). The name is a literal.
+  const withProp = [sc, switchRow].filter((d) => (d.props ?? []).some((p) => p.name === 'showStateLabel')).map((d) => d.id);
+  ok(withProp.length === 0, `#5564 neither switch-control nor switch-row declares \`showStateLabel\` (declared on: ${withProp.join(', ') || 'none'})`);
 
   // (7) THE LOOSENED REFUSAL, PINNED (docs/34). `figmaPropertyErrors` used to refuse ANY boolean on a
   // `presentWhen`-gated part. #1765 admitted a boolean over parts that PARTITION one axis; the #1743 merge
   // reconciled that with Tag's one-part variant gate into one rule: VARIANT gates only, DISJOINT across the
   // targeted parts (no member builds two nodes for the boolean), and at least one member building a node.
-  // Coverage is no longer required. The oracle is each refusal's own message; each arm drives the check over
+  // Coverage is no longer required. The subject is the switch as it was before #5564. The oracle is each refusal's own message; each arm drives the check over
   // a patched def, and the admitted arms are measured on the projection, not on the validator alone.
   const PRESENCE_REFUSAL = /also declares? presentWhen|both build at|no member the set keeps builds/;
   const OVERLAP_REFUSAL = /booleans\.showStateLabel → parts '.*' both build at .* the presence gates of the parts it targets must be disjoint/;
+  const old = switchWithThumbGlyphs(sc);
   const withBool = (part: string | readonly string[], parts?: Record<string, unknown>): ComponentDef =>
-    ({ ...sc, anatomy: { ...sc.anatomy!, parts: { ...sc.anatomy!.parts, ...(parts ?? {}) } },
-      figmaProperties: { ...sc.figmaProperties!, booleans: { showStateLabel: { part, default: true, figmaName: 'state icon' } } } } as ComponentDef);
-  ok(!figmaPropertyErrors(sc).some((e) => PRESENCE_REFUSAL.test(e)),
-    `#1354 the authored state icon boolean over the check and the X is NOT refused (errors: ${figmaPropertyErrors(sc).filter((e) => PRESENCE_REFUSAL.test(e)).join('; ') || 'none'})`);
+    ({ ...old, anatomy: { ...old.anatomy!, parts: { ...old.anatomy!.parts, ...(parts ?? {}) } },
+      figmaProperties: { ...old.figmaProperties!, booleans: { showStateLabel: { part, default: true, figmaName: 'state icon' } } } } as ComponentDef);
+  ok(!figmaPropertyErrors(old).some((e) => PRESENCE_REFUSAL.test(e)),
+    `#1354 one boolean over the check and the X is NOT refused (errors: ${figmaPropertyErrors(old).filter((e) => PRESENCE_REFUSAL.test(e)).join('; ') || 'none'})`);
   // An UNCOVERED value is now admitted: a boolean over the check alone leaves `selection=off` with no node, and
   // that member simply has nothing to toggle. Projected: the check at the 12 `on` members, nothing at the 12 `off`.
   const onlyOn = withBool('onGlyph');
@@ -41409,11 +41519,11 @@ arm: {
     && onlyOnGlyphs.filter((m) => m.sel === 'off').every((m) => m.g.length === 0)
     && onlyOnGlyphs.filter((m) => m.sel === 'on').length === 20 && onlyOnGlyphs.filter((m) => m.sel === 'off').length === 20,
     `#1743 a boolean over ONE presentWhen-gated glyph is admitted — the uncovered selection=off members carry no node and nothing to toggle (errors: ${figmaPropertyErrors(onlyOn).filter((e) => PRESENCE_REFUSAL.test(e)).join('; ') || 'none'})`);
-  ok(figmaPropertyErrors(withBool(['onGlyph', 'offGlyph'], { offGlyph: { ...sc.anatomy!.parts.offGlyph, presentWhen: { selection: ['on'] } } })).some((e) => OVERLAP_REFUSAL.test(e)),
+  ok(figmaPropertyErrors(withBool(['onGlyph', 'offGlyph'], { offGlyph: { ...old.anatomy!.parts.offGlyph, presentWhen: { selection: ['on'] } } })).some((e) => OVERLAP_REFUSAL.test(e)),
     '#1354 MUTATION: two gated glyphs both gated to `selection=on` are refused BY NAME — they overlap there, and the boolean would drive two nodes at one member');
-  ok(figmaPropertyErrors(withBool(['onGlyph', 'offGlyph'], { offGlyph: { ...sc.anatomy!.parts.offGlyph, presentWhen: undefined } })).some((e) => OVERLAP_REFUSAL.test(e)),
+  ok(figmaPropertyErrors(withBool(['onGlyph', 'offGlyph'], { offGlyph: { ...old.anatomy!.parts.offGlyph, presentWhen: undefined } })).some((e) => OVERLAP_REFUSAL.test(e)),
     '#1354 MUTATION: a gated glyph mixed with an ungated one is refused BY NAME — the ungated one builds at every member, so the two overlap at selection=on');
-  ok(figmaPropertyErrors(withBool(['onGlyph', 'offGlyph'], { offGlyph: { ...sc.anatomy!.parts.offGlyph, presentWhen: { selection: ['on', 'off'] } } })).some((e) => OVERLAP_REFUSAL.test(e)),
+  ok(figmaPropertyErrors(withBool(['onGlyph', 'offGlyph'], { offGlyph: { ...old.anatomy!.parts.offGlyph, presentWhen: { selection: ['on', 'off'] } } })).some((e) => OVERLAP_REFUSAL.test(e)),
     '#1354 MUTATION: two gated glyphs that BOTH exist at `selection=on` are refused BY NAME — the gates must be disjoint, so every member builds at most one node');
   // THE `when` REFUSAL. A `when`-gated part under a boolean is refused outright: `present()` returns early
   // for a boolean part with no `presentWhen`, so without this refusal an absolute focus ring (or an
@@ -44523,7 +44633,7 @@ arm: {
           if (sib.root.bound[side] === ZERO) bad.push(`${name}: its default sibling's ${side} is ${ZERO} too`);
         }
         if (p.root.primaryAxisAlignItems !== sib.root.primaryAxisAlignItems) bad.push(`${name}: distributes ${p.root.primaryAxisAlignItems} (sibling ${sib.root.primaryAxisAlignItems})`);
-        if (p.root.bound.height !== sib.root.bound.height || !p.root.bound.height) bad.push(`${name}: height ${p.root.bound.height} vs ${sib.root.bound.height}`);
+        if (p.root.bound.minHeight !== sib.root.bound.minHeight || !p.root.bound.minHeight) bad.push(`${name}: height ${p.root.bound.minHeight} vs ${sib.root.bound.minHeight}`);
         if (p.root.minWidth !== undefined || !(Number(sib.root.minWidth) > 0)) bad.push(`${name}: minWidth ${p.root.minWidth} (sibling ${sib.root.minWidth})`);
       }
       ok(at.length === 48 && bad.length === 0,
@@ -47179,9 +47289,9 @@ arm: {
   const treeOf = (t: any) => t[Object.keys(t).find((k) => !k.startsWith('$'))!];
   const td = componentDefs.find((d) => d.id === 'toast')!;
   const button = componentDefs.find((d) => d.id === 'button')!;
-  // The action's height is the small Button's own bound height, read off Button's plan (the nest's variant), not typed.
+  // The action's height is the small Button's own bound height floor, read off Button's plan (the nest's variant), not typed.
   const actionPlan = figmaAnatomySet(button, { swapTarget: 'placeholder' }).find((p) => p.size === 'small' && (p.coord as Record<string, string>).appearance === 'text');
-  const actionHeightVar = (actionPlan?.root as PN | undefined)?.bound?.height;
+  const actionHeightVar = (actionPlan?.root as PN | undefined)?.bound?.minHeight;
   const EXPECT: Record<string, number> = { compact: 36, comfortable: 44, spacious: 56 };
   const worlds: { brand: string; density: 'compact' | 'comfortable' | 'spacious'; root: any }[] = [];
   const corpus = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
@@ -47360,7 +47470,7 @@ arm: {
   const OWN_PARTS: Record<string, Claim[]> = {
     image: ['hold'],
     'field-label': ['row'], 'field-message': ['row', 'hold'], 'text-field': ['row', 'flip', 'hold'], textarea: ['row'],
-    'checkbox-group': ['row'], 'radio-group': ['row'], 'switch-control': ['row', 'hold'], select: ['row', 'flip', 'hold'],
+    'checkbox-group': ['row'], 'radio-group': ['row'], 'switch-control': ['row'], select: ['row', 'flip', 'hold'],
     badge: ['row'], 'tag-group': ['row'], list: ['row'], menu: ['row'],
   };
   const ownOff = Object.entries(OWN_PARTS).flatMap(([id, claims]) => {
@@ -47395,7 +47505,7 @@ arm: {
   // can lose the fixed glyph's `never` unseen (Select's chevron flipped to `mirrors` with the suite clean). Each fixed
   // glyph this PR reads as `never` is pinned on its own part, as #4113 pins Image's marker. Typed here, never derived.
   const FIXED_GLYPHS: Record<string, string[]> = {
-    select: ['chevronGlyph'], 'field-message': ['errorGlyph', 'warningGlyph', 'successGlyph'], 'switch-control': ['onGlyph', 'offGlyph'],
+    select: ['chevronGlyph'], 'field-message': ['errorGlyph', 'warningGlyph', 'successGlyph'],
   };
   const fixedOff = Object.entries(FIXED_GLYPHS).flatMap(([id, names]) => names
     .filter((n) => rtlById.get(id)?.anatomy?.parts[n]?.mirror !== 'never').map((n) => `${id}.${n}`));
@@ -47435,6 +47545,227 @@ arm: {
     : !['packages/engine', 'apps/plugin'].some((d) => existsSync(join(HERE, '..', '..', d, g))));
   ok(citedGates.length >= 50 && strayGates.length === 0,
     `#3986: every gate rtl-mirror.ts and component-schema.ts cite exists (${citedGates.length} cited, floor 50)${strayGates.length ? ` — no such file: ${strayGates.map(([f, g]) => `${f} → ${g}`).join(', ')}` : ''}`);
+}
+
+// ------------------------------------------------------------------- #5510: the right-to-left plan
+// `rtl-plan.ts` mirrors a component's Figma plan by its parts' `mirror` fields. EXPECTED is typed here by hand (three
+// members' trees, the glyph names, the drawings, the parts that state nothing); ACTUAL is the projected and mirrored plan.
+{
+  type N = RtlNodePlan;
+  const defOf = (id: string): ComponentDef => componentDefs.find((d) => d.id === id)!;
+  const memberOf = (plans: readonly RtlPlan[], ...parts: string[]): RtlPlan => {
+    const hit = plans.filter((p) => parts.every((x) => planComponentName(p as AnatomyPlan).split(', ').includes(x)));
+    if (hit.length !== 1) throw new Error(`#5510: ${hit.length} members at ${parts.join(', ')}`);
+    return hit[0];
+  };
+  const rtlSet = (d: ComponentDef): RtlPlan[] => rtlAnatomySets([d]).get(d.id)!;
+  // What a designer would see move, one line a node: layout and alignment, left|right padding, placement, what it holds.
+  const drawn = (n: N, depth = 0): string[] => [
+    `${'  '.repeat(depth)}${n.name}`
+      + (n.layoutMode ? ` ${n.layoutMode === 'HORIZONTAL' ? 'row' : 'column'} ${n.primaryAxisAlignItems}/${n.counterAxisAlignItems}` : '')
+      + (n.bound.paddingLeft ? ` pad ${n.bound.paddingLeft}|${n.bound.paddingRight}` : '')
+      + (n.nestTarget ? ` -> ${n.nestTarget}` : '') + (n.characters ? ` "${n.characters}"` : ''),
+    ...n.children.flatMap((c) => drawn(c, depth + 1))];
+  const expectTree = (what: string, plan: RtlPlan, want: string[]) => {
+    const got = drawn(plan.root);
+    const at = want.findIndex((l, i) => l !== got[i]);
+    ok(got.length === want.length && at < 0, `#5510 ${what} mirrors as written by hand${at >= 0 || got.length !== want.length ? ` — line ${at < 0 ? want.length : at}: want "${want[at]}", got "${got[at < 0 ? want.length : at]}"` : ''}`);
+  };
+
+  // ---- three components, by hand
+  const btn = rtlSet(button);
+  const BTN = ['appearance=filled', 'surface=default', 'inset=default', 'size=medium'];
+  expectTree('Button with a leading icon', memberOf(btn, ...BTN, 'state=rest', 'leading icon=true', 'trailing icon=false'), [
+    'container row CENTER/CENTER pad space/200|space/150',
+    '  label "Button"',
+    '  leadingVisual',
+  ]);
+  expectTree('Button, disabled, with a trailing icon', memberOf(btn, ...BTN, 'state=disabled', 'leading icon=false', 'trailing icon=true'), [
+    'container row CENTER/CENTER pad space/150|space/200',
+    '  trailingVisual',
+    '  label "Button"',
+  ]);
+  expectTree('Text field', memberOf(rtlSet(textField), 'status=default', 'size=medium', 'state=rest'), [
+    'container column MIN/MIN',
+    '  label -> field-label',
+    '  control row SPACE_BETWEEN/CENTER pad space/200|space/200',
+    '    trailingVisual',
+    '    content row MAX/CENTER',
+    '      entry row MIN/CENTER',
+    '        placeholder "Placeholder"',
+    '      leadingVisual',
+    '  message -> field-message',
+  ]);
+  expectTree('Dialog', memberOf(rtlSet(defOf('dialog')), 'placement=center', 'footer=inline', 'title=title'), [
+    'panel column MIN/MIN pad space/0|space/0',
+    '  header row MAX/MIN pad space/300|space/300',
+    '    close -> flush-icon-button-neutral',
+    '    titleBox column MIN/MIN',
+    '      title "Dialog title"',
+    '  headerDivider -> divider',
+    '  body column MIN/MIN pad space/300|space/300',
+    '    placeholder "Dialog content. Replace this with the text or components the dialog holds."',
+    '  footerDivider -> divider',
+    '  footer column MIN/MIN pad space/300|space/300',
+    '    actionsInline -> button-group',
+  ]);
+
+  // ---- what is placed out of the flow
+  const edged = applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, () => 20);
+  const pinAt = [...BTN, 'state=rest', 'leading icon=true', 'trailing icon=false'];
+  const pinned = memberOf(rtlSet(edged), ...pinAt).root, unpinned = memberOf(figmaAnatomySet(edged), ...pinAt).root;
+  const pinOf = (n: N) => n.children.find((c) => c.name === 'leadingVisual')?.pin;
+  ok(pinOf(unpinned)?.edge === 'MIN' && pinOf(pinned)?.edge === 'MAX' && pinOf(pinned)?.inset === pinOf(unpinned)?.inset
+    && unpinned.paddingPx?.paddingLeft !== undefined && pinned.paddingPx?.paddingRight === unpinned.paddingPx.paddingLeft && pinned.paddingPx?.paddingLeft === unpinned.paddingPx.paddingRight,
+    `#5510 a leading icon pinned to the left edge pins to the right one, with the padding that reserves its room (${JSON.stringify(pinned.paddingPx)})`);
+  const presence = memberOf(rtlSet(defOf('avatar')), 'shape=circular', 'type=initials', 'size=medium').root.children;
+  ok(presence.map((c) => `${c.name}:${c.cornerEdge ?? '-'}`).join() === 'mask:-,presenceRing:MIN',
+    `#5510 Avatar's presence dot moves to the bottom left corner and stays above the photo (${presence.map((c) => `${c.name}:${c.cornerEdge ?? '-'}`).join()})`);
+  const focusField = memberOf(figmaAnatomySet(textarea), 'status=default', 'footer=none', 'size=medium', 'state=focus-visible');
+  const control = mirrorPlan(textarea, focusField).root.children.find((c) => c.name === 'body')!.children[0];
+  ok(control.children.map((c) => `${c.name}:${c.nextEdge ?? c.cornerEdge ?? '-'}`).join() === 'caret:MAX,placeholder:-,gripGlyph:MIN',
+    `#5510 Textarea's caret moves to the right edge of its text (${control.children.map((c) => `${c.name}:${c.nextEdge ?? c.cornerEdge ?? '-'}`).join()})`);
+  // A caret starts at the sibling AFTER it, so it travels with that sibling; a ring keeps its place in the list.
+  const box = (name: string, extra: Partial<N> = {}): N => ({ name, type: 'FRAME', bound: {}, children: [], ...extra });
+  const rowOf = (...children: N[]): string => {
+    const row = box('control', { layoutMode: 'HORIZONTAL', primaryAxisAlignItems: 'MIN', children });
+    return mirrorPlan(textarea, { ...focusField, root: row }).root.children.map((c) => c.name).join();
+  };
+  ok(rowOf(box('caret', { atNextStart: true }), box('a'), box('b'), box('ring', { absoluteInset: 'x' })) === 'b,caret,a,ring',
+    '#5510 a row reverses its flow only: the caret stays before its sibling and the focus ring stays last');
+  const lone = memberOf(rtlSet(defOf('progress')), 'shape=linear', 'type=indeterminate', 'status=active', 'size=medium').root.children[0];
+  ok(lone.name === 'header' && lone.children.length === 1 && lone.primaryAxisAlignItems === 'MAX',
+    `#5510 Progress's header holds its lone label at the right, where SPACE_BETWEEN would leave it at the left (${lone.primaryAxisAlignItems})`);
+
+  const listBox = rtlSet(defOf('list'))[0].root;
+  ok(drawn(listBox)[0] === 'container column MIN/MAX', `#5510 List's column aligns its items to the right (${drawn(listBox)[0]})`);
+  // Nav item's current-page mark in a vertical nav is its left edge.
+  const nav = figmaAnatomySet(defOf('nav-item')).find((p) => p.root.bound.strokeLeftWeight === 'border-width/thick')!;
+  const navSides = (p: RtlPlan): string => `${p.root.bound.strokeLeftWeight}|${p.root.bound.strokeRightWeight}`;
+  ok(navSides(nav) === 'border-width/thick|border-width/none' && navSides(mirrorPlan(defOf('nav-item'), nav)) === 'border-width/none|border-width/thick',
+    `#5510 Nav item's edge mark moves to the right (${navSides(mirrorPlan(defOf('nav-item'), nav))})`);
+
+  // No def reverses a box with uneven corners yet, so Slider's bar is told to here: its rounded end moves to the right.
+  const barred = withMirrors(defOf('slider'), { bar: 'reverses' });
+  const barOf = (n: N): N | undefined => (n.name === 'bar' ? n : n.children.map(barOf).find((x) => x !== undefined));
+  const corners = (n: N): string => ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].map((k) => n.bound[k]).join();
+  const roundLeft = figmaAnatomySet(barred).find((p) => corners(barOf(p.root)!) === 'radius/round,radius/none,radius/round,radius/none')!;
+  ok(!!roundLeft && corners(barOf(mirrorPlan(barred, roundLeft).root)!) === 'radius/none,radius/round,radius/none,radius/round',
+    `#5510 a box rounded at the left is rounded at the right (${roundLeft ? corners(barOf(mirrorPlan(barred, roundLeft).root)!) : 'no such member'})`);
+
+  // ---- glyphs
+  const DIRECTIONAL = ['arrow-down-left', 'arrow-down-right', 'arrow-left', 'arrow-right', 'arrow-up-left', 'arrow-up-right',
+    'chevron-double-left', 'chevron-double-right', 'chevron-left', 'chevron-right', 'external-link'];
+  const svgOf = (n: N): string | undefined => n.glyphSvg ?? n.children.map(svgOf).find((x) => x !== undefined);
+  const iconLtr = figmaAnatomySet(icon), iconRtl = rtlSet(icon);
+  const flipped = iconRtl.filter((p, i) => svgOf(p.root) !== svgOf(iconLtr[i].root)).map((p) => p.coord.name).sort();
+  ok(JSON.stringify(flipped) === JSON.stringify(DIRECTIONAL) && iconRtl.map((p) => p.coord.name).join() === iconLtr.map((p) => p.coord.name).join(),
+    `#5510 the directional glyphs, and only those, are redrawn under their own names (${flipped.length} of ${iconRtl.length}: ${flipped.join(', ')})`);
+  // The set draws these pairs as each other's mirror image, so its own right-pointing drawing is the oracle for the left one.
+  const numbers = (d: string): number[] => (d.match(/-?[\d.]+/g) ?? []).map(Number).sort((a, b) => a - b);
+  const drawnAs = (name: string): number[] => numbers(/ d="([^"]*)"/.exec(svgOf(iconRtl.find((p) => p.coord.name === name)!.root)!)![1]);
+  const pairOff = [['chevron-left', 'chevron-right'], ['chevron-double-left', 'chevron-double-right'], ['arrow-left', 'arrow-right']]
+    .flatMap(([l, r]) => [[l, r], [r, l]]).filter(([a, b]) => {
+      const got = drawnAs(a), want = numbers(ICON_PATHS[b as keyof typeof ICON_PATHS]);
+      return got.length !== want.length || got.some((x, i) => Math.abs(x - want[i]) > 0.001);
+    }).map(([a, b]) => `${a} is not ${b}`);
+  ok(pairOff.length === 0, `#5510 a mirrored left glyph is the set's own right one, and the reverse${pairOff.length ? ` — ${pairOff.join('; ')}` : ''}`);
+  // Arcs, relative commands and packed flags, by hand; the box of what it draws is measured by `glyphInkBox`, not by the mirror.
+  ok(mirrorPath('m1.5.5h2a1 2 30 01.5.5L5-3z', 24) === 'm22.5 .5h-2a1 2 -30 0 0-0.5 .5L19-3z' && mirrorPath('M10 6V8H5', 24) === 'M14 6V8H19',
+    `#5510 a path mirrors command by command (${mirrorPath('m1.5.5h2a1 2 30 01.5.5L5-3z', 24)})`);
+  const arcOf = (p: RtlPlan) => { const b = glyphInkBox(/ d="([^"]*)"/.exec(svgOf(p.root.children.flatMap((c) => c.children).flatMap((c) => [c, ...c.children]).find((c) => c.name === 'arcGlyph')!)!)![1]); if (typeof b === 'string') throw new Error(b); return b; };
+  const RING = ['shape=circular', 'type=determinate', 'status=active', 'size=medium'];
+  const arcL = arcOf(memberOf(figmaAnatomySet(defOf('progress')), ...RING)), arcR = arcOf(memberOf(rtlSet(defOf('progress')), ...RING));
+  ok(arcL.maxX > 23.9 && arcL.minX > 10 && arcR.minX < 0.1 && arcR.maxX < 14 && Math.abs(arcL.minY - arcR.minY) < 0.01 && Math.abs(arcL.maxY - arcR.maxY) < 0.01,
+    `#5510 Progress's half ring fills the left half, not the right (${arcL.minX.toFixed(1)}..${arcL.maxX.toFixed(1)} -> ${arcR.minX.toFixed(1)}..${arcR.maxX.toFixed(1)})`);
+  const refused = ['L1 2', 'M1', 'M1 2 X3', 'M1 2Z3'].filter((d) => { try { mirrorPath(d, 24); return false; } catch { return true; } });
+  ok(refused.length === 4, `#5510 a path the mirror cannot read is refused, never drawn in part (${refused.length} of 4)`);
+
+  // ---- every def: nothing lost, nothing invented, and back again
+  const corpus = [...componentDefs, edged];
+  const walk = (n: N, path = ''): [string, N][] => [[`${path}/${n.name}`, n], ...n.children.flatMap((c) => walk(c, `${path}/${n.name}`))];
+  const sorted = (r: Record<string, unknown> | undefined): string => JSON.stringify(Object.entries(r ?? {}).map(([k, v]) => `${k.replace(/Left|Right/, 'Side')}=${v}`).sort());
+  // A node without what mirroring may change; padding, corners and strokes keep their values, whichever side they are on.
+  const kept = ([path, n]: [string, N]): string => {
+    const { children: _c, primaryAxisAlignItems: _p, counterAxisAlignItems: _a, cornerEdge: _e, nextEdge: _n, loneSpaceBetween: _l, bound, paddingPx, glyphSvg, pin, ...rest } = n;
+    return JSON.stringify([path, rest, sorted(bound), sorted(paddingPx), glyphSvg?.replace(/ d="[^"]*"/g, ''), pin?.inset]);
+  };
+  const notBack: string[] = [], lost: string[] = [], strayed: string[] = [], unturned: string[] = [];
+  const flowOf = (n: N): string[] => n.children.filter((c) => !c.pin && !c.absoluteInset && !c.absoluteCenter && !c.cornerInset && !c.footPin && !c.atNextStart).map((c) => c.name);
+  let members = 0, turned = 0;
+  for (const d of corpus) for (const ltr of figmaAnatomySet(d)) {
+    members++;
+    const where = `${d.id} ${planComponentName(ltr)}`, rtl = mirrorPlan(d, ltr);
+    if (JSON.stringify(mirrorPlan(d, rtl)) !== JSON.stringify(ltr)) notBack.push(where);
+    const a = walk(ltr.root), b = walk(rtl.root);
+    if (JSON.stringify(a.map(kept).sort()) !== JSON.stringify(b.map(kept).sort()) || JSON.stringify({ ...ltr, root: 0 }) !== JSON.stringify({ ...rtl, root: 0 })) lost.push(where);
+    const was = new Map(a);
+    for (const [path, n] of b) {
+      const o = was.get(path)!, says = d.anatomy?.parts[n.name]?.mirror;
+      if (says === 'reverses') { if (n.layoutMode === 'HORIZONTAL' && flowOf(o).length > 1) { turned++; if (flowOf(n).join() !== flowOf(o).reverse().join()) unturned.push(`${where} ${n.name}`); } }
+      else if (JSON.stringify([n.bound, n.paddingPx, n.primaryAxisAlignItems, n.counterAxisAlignItems, flowOf(n)]) !== JSON.stringify([o.bound, o.paddingPx, o.primaryAxisAlignItems, o.counterAxisAlignItems, flowOf(o)])
+        || (says === undefined && n.glyphSvg !== o.glyphSvg)) strayed.push(`${where} ${n.name}`);
+    }
+  }
+  const few = (xs: string[]): string => (xs.length ? ` — ${xs.length}: ${xs.slice(0, 3).join(' | ')}` : '');
+  ok(notBack.length === 0 && members >= 5000, `#5510 mirroring twice gives every member back (${members})${few(notBack)}`);
+  ok(lost.length === 0, `#5510 no part, binding, text, paint or property is lost or added by mirroring${few(lost)}`);
+  ok(unturned.length === 0 && turned >= 1000, `#5510 every row that says reverses is reversed (${turned})${few(unturned)}`);
+  ok(strayed.length === 0, `#5510 a part that does not say reverses keeps its order, alignment and sides${few(strayed)}`);
+
+  // ---- the cut-down set holds everything it nests
+  const statesOf5510 = (plans: readonly RtlPlan[]): string => [...new Set(plans.map((p) => p.coord.state ?? 'none'))].sort().join();
+  const alone = componentDefs.map((d) => [d.id, statesOf5510(rtlSet(d))] as const).filter(([, s]) => !['disabled,rest', 'rest', 'none'].includes(s));
+  const rtlSets = rtlAnatomySets(componentDefs);
+  // Built together, the one state a nested instance needs past those two: Slider's inputs are Text fields holding a value.
+  const extra = [...rtlSets].map(([id, plans]) => [id, statesOf5510(plans)] as const).filter(([, s]) => !['disabled,rest', 'rest', 'none'].includes(s)).map(([id, s]) => `${id}:${s}`);
+  const sizes = [btn.length, rtlSet(textField).length, rtlSet(defOf('dialog')).length].join();
+  ok(alone.length === 0 && sizes === '192,24,64', `#5510 a right-to-left set carries default and disabled only (Button, Text field, Dialog: ${sizes})${alone.length ? ` — ${alone.join(' | ')}` : ''}`);
+  ok(extra.join() === 'text-field:disabled,filled,rest', `#5510 built together, only Text field keeps a third state, the filled one Slider nests (${extra.join(' | ') || 'none'})`);
+  const standalone = new Set(componentDefs.flatMap(standaloneComponentNames));
+  const namesOf = new Map([...rtlSets].map(([id, plans]) => [id, plans.map((p) => planComponentName(p as AnatomyPlan))]));
+  const resolves = (target: string, variant: Record<string, string> | undefined): boolean =>
+    standalone.has(target) || nestVariantMatch(variant ?? {}, namesOf.get(target) ?? []) !== null;
+  const unresolved = new Set<string>();
+  let nested = 0;
+  for (const [id, plans] of rtlSets) for (const p of plans) for (const [, n] of walk(p.root)) {
+    const need = (t: string | undefined, v?: Record<string, string>) => { if (t === undefined) return; nested++; if (!resolves(t, v)) unresolved.add(`${id}.${n.name} -> ${t} ${JSON.stringify(v ?? {})}`); };
+    need(n.nestTarget, n.nestVariant); need(n.nestPrefer, n.nestVariant); need(n.swapTarget);
+    for (const i of n.nestItemPrefer ?? []) need(i.prefer, i.variant);
+    for (const o of n.nestOverrides ?? []) if (o.type === 'INSTANCE_SWAP') need(o.value);
+  }
+  ok(unresolved.size === 0 && nested >= 1000, `#5510 every nested instance resolves inside the right-to-left sets, by its left-to-right name (${nested})${few([...unresolved])}`);
+
+  // ---- where the contract says nothing and the member comes out wrong
+  // Each of these parts holds something that sits at a start or an end, and its def states no `mirror` for it, so the
+  // mirrored member leaves it as drawn. Typed here, so a new one fails, and so does one that has since been stated.
+  const RTL_UNSTATED = [
+    'accordion.titleRow', 'banner.bodyRow', 'banner.content', 'breadcrumbs.container', 'card-number-field.control',
+    'checkbox-row.content', 'checkbox-row.textStack', 'code-input.container', 'counter.container', 'list-item.markerBox',
+    'nav-item.labelBox', 'pagination.items', 'pagination.simpleRow', 'password-field.content', 'progress.container',
+    'progress.ringRow', 'radio-row.content', 'radio-row.textStack', 'search-field.control', 'slider.bar', 'slider.header',
+    'slider.inputs', 'slider.milestones', 'switch-row.textStack', 'tag.content', 'tag.labelCheck',
+    // The owner decided `mirrors` (Q4005.1 A); the field is not filled yet, so the grip moves corner and keeps its drawing.
+    'textarea.gripGlyph',
+    'toast.content', 'toast.controls', 'tooltip.container',
+  ];
+  const unstated = new Set<string>();
+  for (const d of componentDefs) for (const p of rtlSets.get(d.id) ?? []) for (const [, n] of walk(p.root)) {
+    const says = d.anatomy?.parts[n.name]?.mirror;
+    const flow = n.children.filter((c) => flowOf(n).includes(c.name));
+    // A left stroke as wide as its box fills it (Step item's vertical line), so it has no side.
+    const uneven = [n.bound, n.paddingPx ?? {}].some((r: Record<string, unknown>) => Object.keys(r).some((k) => k.includes('Left') && r[k] !== r[k.replace('Left', 'Right')] && !(k === 'strokeLeftWeight' && r[k] === r.width)));
+    const row = n.layoutMode === 'HORIZONTAL' && (flow.length > 1
+      || (flow.length === 1 && n.primaryAxisAlignItems !== 'CENTER' && n.primaryAxisSizingMode === 'FIXED' && !flow[0].layoutGrow));
+    const column = n.layoutMode === 'VERTICAL' && n.counterAxisAlignItems !== 'CENTER' && flow.some((c) => c.layoutAlign !== 'STRETCH')
+      && (n.counterAxisSizingMode === 'FIXED' || flow.length > 1);
+    // An icon whose drawing mirrors, held by a part that does not say so, or the reverse.
+    const glyph = n.nestTarget?.startsWith('icon/') && (DIRECTIONAL.includes(n.nestTarget.slice(5)) !== (says === 'mirrors') || !!n.cornerInset);
+    if (glyph || (says === undefined && (uneven || row || column))) unstated.add(`${d.id}.${n.name}`);
+  }
+  const found = [...unstated].sort();
+  const fresh = found.filter((x) => !RTL_UNSTATED.includes(x)), stale = RTL_UNSTATED.filter((x) => !unstated.has(x));
+  ok(fresh.length === 0 && stale.length === 0, `#5510 the parts that hold a start or an end and state no mirror are the ones listed (${found.length})${fresh.length ? ` — not listed: ${fresh.join(', ')}` : ''}${stale.length ? ` — listed and now stated: ${stale.join(', ')}` : ''}`);
 }
 
 // ------------------------------------------------------------------- #2661: the Button group
@@ -48060,7 +48391,7 @@ arm: {
         const m = c.nestVariant ? nestVariantMatch(c.nestVariant, btnNames) : null;
         const main = m ? (btnPlans[btnNames.indexOf(m)].root as MN) : undefined;
         if (!main) return NaN;
-        if ((c as MN).layoutAlign !== 'STRETCH') return main.bound?.height ? varPx(main.bound.height) : NaN;
+        if ((c as MN).layoutAlign !== 'STRETCH') return main.bound?.minHeight ? varPx(main.bound.minHeight) : NaN;
         const pad = (k: 'paddingTop' | 'paddingBottom'): number => { const v = (c as MN).bound?.[k] ?? main.bound?.[k]; return v ? varPx(v) : 0; };
         const flow = main.children.filter(inFlow).map((k) => (k.type === 'TEXT' ? (k.textStyle ? lineBox(k.textStyle) : NaN) : (k as MN).bound?.height ? varPx((k as MN).bound!.height) : NaN));
         return pad('paddingTop') + pad('paddingBottom') + Math.max(...flow);
@@ -48651,8 +48982,8 @@ arm: {
   const row = (where: Record<string, string>) => btn.redlines.find((r) => Object.entries(where).every(([a, v]) => r.where[a] === v));
   const pad = (where: Record<string, string>, side: string) => JSON.stringify((row(where)?.parts.find((p) => p.part === 'container')?.values as Record<string, unknown> | undefined)?.[side]);
   const bare = { size: 'medium', leading: 'false', trailing: 'false', inset: 'default' };
-  ok(pad(bare, 'paddingLeft') === '{"token":"space.200"}' && pad(bare, 'paddingTop') === '{"token":"space.100"}' && pad(bare, 'height') === '{"token":"size.md.height"}',
-    `#2830 spec: Button medium pads space.200 inline and space.100 block at size.md.height (${pad(bare, 'paddingLeft')}, ${pad(bare, 'paddingTop')}, ${pad(bare, 'height')})`);
+  ok(pad(bare, 'paddingLeft') === '{"token":"space.200"}' && pad(bare, 'paddingTop') === '{"token":"space.100"}' && pad(bare, 'minHeight') === '{"token":"size.md.height"}',
+    `#2830 spec: Button medium pads space.200 inline and space.100 block above a size.md.height floor (${pad(bare, 'paddingLeft')}, ${pad(bare, 'paddingTop')}, ${pad(bare, 'minHeight')})`);
   ok(pad({ ...bare, leading: 'true' }, 'paddingLeft') === '{"token":"space.150"}' && pad({ ...bare, leading: 'true' }, 'paddingRight') === '{"token":"space.200"}',
     `#2830 spec: Button medium pads space.150 on the icon side (${pad({ ...bare, leading: 'true' }, 'paddingLeft')})`);
   const floors = ['small', 'medium', 'large'].map((size) => (row({ ...bare, size })?.parts[0].values.minWidth as { px?: number; source?: string } | undefined));
@@ -48788,8 +49119,8 @@ arm: {
   ok(linkInks.size === 14 && linkCells.length === 16 * 14 && linkMiss.length === 0 && linkLow.length === 0,
     `#2715 link contrast: the 14 link inks (interactive: 4 states × 2 surfaces; neutral: 3 inks × 2 surfaces, #4981) each clear 4.5:1 on their ground in all 16 brand × mode cells (${linkCells.length} measured, neutral lowest ${neutralLo.toFixed(2)}, ${linkLow.length} under — ${linkLow.slice(0, 3).join('; ') || 'none'}${linkMiss.length ? `; missing ${linkMiss.slice(0, 2).join(', ')}` : ''})`);
 
-  // TABS (#2416, owner decisions Q177, Q178, Q226). (4) The list paints one thing, the baseline: a fill of the
-  // decorative hairline border (color/border/primary), no stroke. The container, the row of tabs and every other
+  // TABS (#2416, owner decisions Q177, Q178, Q226). (4) The list paints one thing, the baseline: a stroke of the
+  // decorative hairline border (color/border/primary), no fill (#5564 T1). The container, the row of tabs and every other
   // Tabs-owned node paint nothing; the tabs nested in it paint themselves.
   const tabs = componentDefs.find((d) => d.id === 'tabs')!;
   const tabsMembers = figmaAnatomySet(tabs, {});
@@ -48797,14 +49128,38 @@ arm: {
   for (const m of tabsMembers) {
     const painted: string[] = [];
     walk(m.root as PN, (n) => { if (!n.nestTarget && Object.keys(n.paints ?? {}).length) painted.push(`${n.name} ${JSON.stringify(n.paints)}`); });
-    if (JSON.stringify(painted) !== JSON.stringify(['baseline {"fills":"color/border/primary"}'])) tabsOff.push(`${planComponentName(m)}: ${painted.join(', ') || 'nothing'}`);
+    if (JSON.stringify(painted) !== JSON.stringify(['baseline {"strokes":"color/border/primary"}'])) tabsOff.push(`${planComponentName(m)}: ${painted.join(', ') || 'nothing'}`);
   }
   ok(tabsMembers.length === 6 && tabsOff.length === 0,
-    `#2715 tabs paint: on all 6 members the only node Tabs paints is the baseline, filled color/border/primary with no stroke (${tabsMembers.length} members, ${tabsOff.length} off — ${tabsOff[0] ?? 'none'})`);
+    `#2715 tabs paint: on all 6 members the only node Tabs paints is the baseline, stroked color/border/primary with no fill (${tabsMembers.length} members, ${tabsOff.length} off — ${tabsOff[0] ?? 'none'})`);
+  // (4b) #5564 T1 — THE LINES ARE BOTTOM STROKES THAT FILL THEIR BOX. On every member of both sets the line's bottom
+  // weight is the width its box's height binds, and the other three sides are 0, so the stroke covers the box the fill
+  // covered. The bar's paint per coordinate is the owner's table on #5564, typed here. Mutation: put the bar back on
+  // `paintSlots: ['fill']` with `fill` keys, or bind its top side to the bar's width → `#5564 tab lines`.
+  const lineOff: string[] = [];
+  const line = (name: string, n: PN | undefined, w: string, stroke: string | undefined): void => {
+    const got = JSON.stringify([n?.bound?.height, n?.bound?.strokeTopWeight, n?.bound?.strokeRightWeight, n?.bound?.strokeBottomWeight, n?.bound?.strokeLeftWeight, n?.paints ?? {}]);
+    const none = 'border-width/none';
+    const want = JSON.stringify([w, none, none, w, none, stroke ? { strokes: stroke } : {}]);
+    if (got !== want) lineOff.push(`${name}: ${got} (want ${want})`);
+  };
+  for (const m of tabsMembers) line(planComponentName(m), findIn(m.root as PN, 'baseline'), 'border-width/hairline', 'color/border/primary');
+  const tabMembers = figmaAnatomySet(componentDefs.find((d) => d.id === 'tab-item')!, {});
+  const SEL = (st: string) => `color/interactive/primary/indicator/${st}`;
+  const BARS: Record<string, string | undefined> = {
+    'selected rest': SEL('rest'), 'selected hover': SEL('hover'), 'selected pressed': SEL('pressed'), 'selected focus-visible': SEL('rest'), 'selected disabled': 'color/disabled/border',
+    'unselected hover': 'color/border/secondary', 'unselected pressed': 'color/border/secondary',
+  };
+  for (const m of tabMembers) {
+    const c = m.coord as Record<string, string>;
+    line(planComponentName(m), findIn(m.root as PN, 'indicator'), 'border-width/thick', BARS[`${c.selection} ${c.state}`]);
+  }
+  ok(tabsMembers.length === 6 && tabMembers.length === 30 && lineOff.length === 0,
+    `#5564 tab lines: the baseline (6 members) and the bar (30) are each a bottom stroke as thick as their box, none on the other sides, no fill, in the owner's roles (${lineOff.length} off — ${lineOff.slice(0, 2).join('; ') || 'none'})`);
   // (5) MEASURED: the baseline is the faint line and the selected bar reads above it. Against the page, the selected
   // bar (color/interactive/primary/indicator/rest, Q226 A, #3346) measures higher contrast than the baseline in every cell, so
   // the underline is never lost in the line it sits on. The baseline's variable is read off the plan, the bar's typed.
-  const baseVar = findIn(tabsMembers[0].root as PN, 'baseline')?.paints?.fills;
+  const baseVar = findIn(tabsMembers[0].root as PN, 'baseline')?.paints?.strokes;
   const BAR = 'color/interactive/primary/indicator/rest';
   const tabsCells: { cell: string; base: number; bar: number }[] = [];
   const tabsMiss: string[] = [];
@@ -49245,7 +49600,7 @@ arm: {
   // (4) THE FIVE MARKS BIND THE INDICATOR (Q1 revised A, E1 A), each key a literal. MUTATION: put any of them back on
   // `interactive.*.border.*` and this arm fails by name.
   const MARKS: [string, string, string][] = [
-    ...STATES3.map((st, i) => ['tab-item', ['selected.fill', 'selected.fill.hover', 'selected.fill.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
+    ...STATES3.map((st, i) => ['tab-item', ['selected.border', 'selected.border.hover', 'selected.border.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['radio-control', ['checked.border', 'checked.border.hover', 'checked.border.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['tag', ['selected.border', 'selected.border.hover', 'selected.border.pressed'][i], `color.interactive.primary.indicator.${st}`] as [string, string, string]),
     ...STATES3.map((st, i) => ['switch-control', ['off.indicator', 'off.indicator.hover', 'off.indicator.pressed'][i], `color.interactive.neutral.indicator.${st}`] as [string, string, string]),
@@ -51107,7 +51462,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const WANT: [string, string][] = [
     ['_accordion-indicator', 'icon/add'], ['_accordion-indicator', 'icon/subtract'],
     ['checkbox-control', 'icon/checkmark'], ['checkbox-control', 'icon/subtract'],
-    ['list-item', 'icon/checkmark'], ['search-field', 'icon/close'], ['switch-control', 'icon/checkmark'], ['tag', 'icon/checkmark'],
+    ['list-item', 'icon/checkmark'], ['search-field', 'icon/close'], ['tag', 'icon/checkmark'],
     ['counter', 'icon/add'], ['counter', 'icon/subtract'],
   ];
   for (const [id, target] of WANT) ok(got.get(target)?.has(id) === true, `#3076 ${id} instances ${target} under the map`);
@@ -51431,7 +51786,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     'status-danger': ['field-message', 'step-item'],
     'status-info-solid': ['banner'], 'status-success-solid': ['banner'], 'status-warning-solid': ['banner'], 'status-danger-solid': ['banner'],
     clear: ['search-field'],
-    close: ['banner', 'dialog', 'popover', 'switch-control', 'tag', 'toast'],
+    close: ['banner', 'dialog', 'popover', 'tag', 'toast'],
     minus: ['_accordion-indicator', 'checkbox-control', 'counter'],
     'more-horizontal': ['breadcrumb-item', 'pagination-item'],
     edit: [],
@@ -51452,7 +51807,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   }
   ok(!Object.keys(slotsDoc.slots ?? {}).some((k) => k.startsWith('icon.') || k.startsWith('provider-logo.') || k.startsWith('progress.')),
     '#5123 step 4: icon-slots.json lists no slot for the icon set itself, a provider logo or a component-owned glyph');
-  // Every slot, with its kind, typed (#5173 review S1): 31 drawn, 7 nested, 28 slots, 66 in all. A sample would let one
+  // Every slot, with its kind, typed (#5173 review S1): 29 drawn, 7 nested, 28 slots, 64 in all. A sample would let one
   // slot go missing; a count alone would pass a swap of one key for another, so the whole set is compared by key.
   const DRAWN = ['_accordion-indicator.chevronDownGlyph', '_accordion-indicator.chevronUpGlyph', '_accordion-indicator.minusGlyph', '_accordion-indicator.plusGlyph',
     '_breadcrumb-separator.chevronGlyph', '_breadcrumb-separator.slashGlyph', 'avatar.organizationGlyph', 'avatar.personGlyph',
@@ -51460,7 +51815,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     'checkbox-control.checkGlyph', 'checkbox-control.dashGlyph', 'field-message.errorGlyph', 'field-message.successGlyph', 'field-message.warningGlyph',
     'menu-item.checkGlyph', 'menu-item.chevronGlyph', 'nav-item.collapsedGlyph', 'nav-item.expandedGlyph',
     'pagination-item.gapGlyph', 'pagination-item.nextGlyph', 'pagination-item.previousGlyph', 'select.chevronGlyph',
-    'step-item.checkGlyph', 'step-item.errorGlyph', 'switch-control.offGlyph', 'switch-control.onGlyph',
+    'step-item.checkGlyph', 'step-item.errorGlyph',
     'tag.checkGlyph', 'tag.closeGlyph', 'textarea.gripGlyph', 'toast.successGlyph'];
   const NESTED = ['banner.close', 'breadcrumb-item.overflow', 'counter.decrement', 'counter.increment', 'dialog.close', 'popover.close', 'toast.close'];
   const HOLDS = ['button-destructive.leadingVisual', 'button-destructive.trailingVisual', 'button-neutral.leadingVisual', 'button-neutral.trailingVisual',
@@ -51474,8 +51829,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const gotSlots: Record<string, { kind?: string }> = slotsDoc.slots ?? {};
   const slotsMissing = Object.keys(ALL_SLOTS).filter((k) => !(k in gotSlots)), slotsExtra = Object.keys(gotSlots).filter((k) => !(k in ALL_SLOTS));
   const slotsKind = Object.keys(ALL_SLOTS).filter((k) => k in gotSlots && gotSlots[k]!.kind !== ALL_SLOTS[k]).map((k) => `${k}: ${gotSlots[k]!.kind}, not ${ALL_SLOTS[k]}`);
-  ok(Object.keys(ALL_SLOTS).length === 66 && Object.keys(gotSlots).length === 66 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
-    `#5123 step 4: icon-slots.json lists exactly the 66 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
+  ok(Object.keys(ALL_SLOTS).length === 64 && Object.keys(gotSlots).length === 64 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
+    `#5123 step 4: icon-slots.json lists exactly the 64 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
 
   // THE COVERAGE REPORT. A brand that draws close and status-info, and maps plus to its own add.
   const ART = 'M4 4h16v16H4z', ART2 = 'M6 6h12v12H6z';

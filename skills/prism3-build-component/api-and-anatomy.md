@@ -335,7 +335,7 @@ unprefixed even where its `ai.whenToUse` says "Only as a child of …". The slot
 
 **Figma property names are lowercase (owner decision Q345).** Every name a designer reads in the
 properties panel is lowercase: each `figmaName` (or the key, when there is none), and each variant axis
-under its display name. So `check icon`, `state icon`, `marker`, `label`, never `Check icon`.
+under its display name. So `check icon`, `card mark`, `marker`, `label`, never `Check icon`.
 Renaming a property a placed instance already uses is a rename for that instance, so it rides
 `COMPONENT_RENAMES` in `packages/engine/component-renames.ts` and an update carries the instance across in place.
 
@@ -420,15 +420,15 @@ container's geometry?
   `packages/engine/components/text-field.ts`.
 - **A boolean over variant-gated parts.** A boolean's part may also carry a `presentWhen` gate on variant
   axes: the gate decides which members build the node, and the boolean toggles it there. `part` takes a list
-  when one toggle governs nodes that never coexist — `switch-control`'s `state icon` is `{ part: ['onGlyph',
-  'offGlyph'], default: true, figmaName: 'state icon' }`, the check at `selection=on` and the X at
-  `selection=off`. One part is enough when the node belongs to some members only — Tag's `check icon` is
+  when one toggle governs nodes that never coexist — `tooltip`'s `arrow` is `{ part: ['topGlyph',
+  'bottomGlyph', 'startGlyph', 'endGlyph'], default: true, figmaName: 'arrow' }`, one arrow per `placement`
+  value. One part is enough when the node belongs to some members only — Tag's `check icon` is
   present only on a selected select tag. `figmaPropertyErrors` refuses three shapes: a `when`-gated part or a
   `presentWhen` on `state` (a boolean composes with a variant gate only); two targeted parts that both build
   at one member, including an ungated part beside a gated one (the gates must be disjoint, so the boolean
   drives one node per member); and gates that no member of the set builds (`excludeCoordinates` removed every
   such member). The gates need not cover an axis: a member with no node has nothing to toggle. See
-  `packages/engine/components/switch-control.ts` and `packages/engine/components/tag.ts`.
+  `packages/engine/components/tooltip.ts` and `packages/engine/components/tag.ts`.
 - **Variant axis (Button only).** Presence is a true/false variant axis (`figmaProperties.slotAxes`, with
   `booleans` stated-empty) only when it drives edge-hugging asymmetric padding. On Button the #326 slot-aware
   inset sets the container's `paddingLeft = leading ? inlineVisual : inlineLabel` per side, and a boolean's

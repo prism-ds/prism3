@@ -155,7 +155,6 @@
         "list-item",
         "menu-item",
         "step-item",
-        "switch-control",
         "tag"
       ]
     },
@@ -276,7 +275,6 @@
         "banner",
         "dialog",
         "popover",
-        "switch-control",
         "tag",
         "toast"
       ]
@@ -1397,30 +1395,6 @@
       },
       "kind": "drawn",
       "glyph": "status-danger"
-    },
-    "switch-control.offGlyph": {
-      "component": "switch-control",
-      "part": "offGlyph",
-      "mirror": "never",
-      "when": {
-        "selection": [
-          "off"
-        ]
-      },
-      "kind": "drawn",
-      "glyph": "close"
-    },
-    "switch-control.onGlyph": {
-      "component": "switch-control",
-      "part": "onGlyph",
-      "mirror": "never",
-      "when": {
-        "selection": [
-          "on"
-        ]
-      },
-      "kind": "drawn",
-      "glyph": "check"
     },
     "tab-item.leadingVisual": {
       "component": "tab-item",

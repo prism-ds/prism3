@@ -474,14 +474,16 @@ const makeButton = (id: string, name: string, summary: string, description: stri
         // padding, so the label centers in the space beside them and the button still grows with it. What
         // is authored here is the default, "Attached to label", unchanged. The per-size `minWidth` floor is
         // written there too, from the brand's heights, which is why this def authors none.
-        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'fixed' } },
+        // HUGS ITS HEIGHT ABOVE A FLOOR (#1758, owner decision A1): a wrapped or enlarged label grows the button instead of
+        // spilling out of it. One line still measures the floor, held by name in `test.ts` ("#1758 one-line button height").
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
         padding: {
           block: 'size.{size}.padding-y',
           inlineLabel: 'size.{size}.padding-x',
           inlineVisual: 'size.{size}.padding-x-visual',
         },
         gap: 'size.{size}.gap',
-        height: 'size.{size}.height',
+        minHeight: 'size.{size}.height',
         radius: 'radius',
         // The EDGE's thickness (#1278) — see `border-width` in `tokens` for the figure and why it is
         // 1 and not 2. Names the def's own key rather than the token, exactly as `radius` above and as

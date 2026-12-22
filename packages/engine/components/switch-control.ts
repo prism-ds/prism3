@@ -1,10 +1,9 @@
 /**
  * Switch.Control — the ATOMIC track-and-thumb (#1354, the #1226/#1330 mechanism a third time). The
- * painted pill, its traveling thumb, the state glyph in that thumb, and the focus ring — extracted
- * from `switch` so the labeled Row NESTS it rather than redraws it, exactly as `checkbox` nests
- * `checkbox-control`. A fix to the track (its border weight, its fill grammar) or the thumb (its
- * travel, its glyph) now propagates to the Row by single-sourcing rather than by a copy kept in step
- * by hand.
+ * painted pill, its traveling thumb and the focus ring — extracted from `switch` so the labeled Row
+ * NESTS it rather than redraws it, exactly as `checkbox` nests `checkbox-control`. A fix to the track
+ * (its border weight, its fill grammar) or the thumb (its travel) now propagates to the Row by
+ * single-sourcing rather than by a copy kept in step by hand.
  *
  * KB brief: `components/switch.md` — the control and atomic primitive of the brief's decomposition.
  *
@@ -37,40 +36,25 @@
  * thumb moves between selection values, an unsolved positioning wall that splitting would inherit
  * without addressing." #990 solved the wall; this def is the split that header deferred.
  *
- * ── THE X / CHECKMARK IN THE THUMB (#1354, the Prism 2 affordance) ─────────────────────────────────
+ * ── HOW OFF AND ON ARE TOLD APART, WITH NO GLYPH IN THE THUMB (owner, 2026-12-21, #5564) ─────────
  *
- * Prism 2's toggle ships a glyph INSIDE the handle — `checkLine` when on, `closeLine` (an X) when off
- * (`reference/Prism2/component-specs/toggle-switch.json`). That is the state affordance #1354 asks for:
- * a cue beyond track color and thumb position (WCAG 1.4.1 is already met by POSITION, so this is
- * legibility, not the color-independence answer). Two `vector` parts gated on `selection` carry it —
- * `onGlyph` a `check` at `selection=on`, `offGlyph` a `close` at `selection=off` — children of the
- * thumb, so they travel with it for free.
+ * The thumb is a plain disc in every state. Three cues separate off from on, and none is a glyph:
  *
- * **`state icon` — ONE Figma BOOLEAN over both glyphs, default ON (owner, 2026-09-28).** The glyph is a
- * component property of the set, not a code-only gate: `figmaProperties.booleans` maps `showStateLabel`
- * to BOTH glyph parts under the panel name `state icon`. It is #1331's NODE-VISIBILITY mechanism — the
- * glyph node is built and its `visible` rides the property — so the set does NOT grow (40 members). A
- * boolean VARIANT axis stays rejected: it would add a name to the closed `VARIANT_AXES` vocabulary for one
- * def and DOUBLE the set to 48. One property drives TWO parts because the check and the X never coexist:
- * each is `presentWhen`-gated on `selection`, and between them they cover both values, so every member
- * builds exactly one glyph node for the toggle. That is the one narrowing of #1331's "a boolean part
- * carries no presentWhen" refusal (`figmaPropertyErrors`), pinned by mutation in `test.ts`. The code prop
- * `showStateLabel` defaults to `true` to match. Before this, the two surfaces disagreed: the Figma set drew
- * the glyph at every member with no way to hide it, while the prop defaulted it OFF in code.
+ *   thumb position   start at off, end at on. It alone meets WCAG 1.4.1 (Use of Color).
+ *   track color      off `foreground.secondary`, on `interactive.primary.fill.selected`, 3.22:1 or more apart.
+ *   stroke           off draws the 1px stroke, on draws none (the error edge draws on both).
  *
- * ── THE THUMB IS AN `indicator` BOX THAT CARRIES A GLYPH (#1354 widened #910's #864 rule) ───────────
+ * AT `disabled` the track is one color at both values, and so is the thumb, so only thumb position and the stroke
+ * (off has it, on has none) tell the two apart. The owner accepted that on #5564. For assistive technology the state
+ * is the host input's native `checked`, announced "on" or "off"; nothing drawn here carries it.
  *
- * The track owns `fill` (+`border`), so the thumb — the second painted surface — takes `indicator`,
- * the slot radio's dot took for the same reason (#933: two boxes cannot claim one slot). #910's rule
- * then refused an `indicator` box with a glyph child, because #864 measured a fill landing as a SQUARE
- * behind a glyph on an SVG wrapper frame. A Prism 2 thumb is the case that rule did not anticipate: a
- * deliberately-shaped filled DISC (bound `size` + round `radius`) that legitimately carries a mark, the
- * round fill BEHIND the glyph being the intended visual rather than an incidental square. The rule is
- * widened to permit exactly that — an `indicator` box binding both `size` and `radius` may parent a
- * glyph — and is the principled-exemption direction the house rule requires (a false positive is fixed
- * by narrowing the refusal's scope with a stated reason, never by dodging it with a wrapper node that
- * reproduces the very fill-behind-glyph #864 exists to prevent). `checkbox-control`'s filled `control`
- * box already parents its `mark` vector the same way — it simply uses `fill`, which was never refused.
+ * HISTORY. From #1354 the thumb carried a check at on and an X at off (Prism 2's handle), behind the `showStateLabel`
+ * prop and the `state icon` Figma boolean, shown by default from 2026-09-28. The owner removed them: each glyph painted
+ * the track's color, a role that is not an icon's, and thumb position already carried the state. An update drops the
+ * property (`COMPONENT_RENAMES`) and the two layers, and keeps the set, its members and every other override.
+ *
+ * The thumb still takes the `indicator` slot, as radio's dot does (#933: the track owns `fill`, and two boxes cannot
+ * claim one slot).
  *
  * ── THE PAINT GRAMMAR, FILLS AND GEOMETRY ARE `switch`'s, VERBATIM ──────────────────────────────────
  *
@@ -117,7 +101,7 @@
  * thumb is `interactive.neutral.indicator.rest` / `.hover` / `.pressed`. No halos. No new token, so no name moves.
  *
  * CONTRAST IS HELD AT REST. Hover and pressed are momentary, so the 3:1 floor applies to the rest pairs (off stroke
- * against the page and `background.secondary`, with 2.78–2.92:1 on `background.tertiary` accepted by the owner on #5549; off thumb on the track, off glyph on the thumb, and the on pairs). The thumb
+ * against the page and `background.secondary`, with 2.78–2.92:1 on `background.tertiary` accepted by the owner on #5549; off thumb on the track, and the on pairs). The thumb
  * contrast figures in this header are measured at rest. The on thumb on the pressed on track dips below 3:1 in the dark
  * modes (2.28–2.44:1, #5473); that is by design under the same rule, and #5473 is not fixed here.
  *
@@ -126,22 +110,10 @@
  * 1px on the 16, 24, 32 and 40px tracks (inset 2) and 2px on the 48px track (inset 3). The 16 and 24px tracks were inset 1
  * and touched the stroke until the owner chose inset 2 for them (#5471, option B): their thumbs are 12 and 20px.
  *
- * THE DISABLED GLYPH (#1764). At `disabled` the thumb is `disabled.on-fill` and the glyph is
- * `disabled.fill` — the disabled TRACK's own role, so it repeats the rest-state "glyph = track" inversion
- * in the muted disabled inks. (It bound `disabled.border` until #2750, which had the track's value until
- * the disabled levers began setting the border's contrast.) Glyph vs thumb measures 3.04–5.49:1 across the
- * token-contract corpus, prism3 and the Ref Legacy master theme (Ref Legacy master light 3.07:1, prism3 light 3.06:1).
- * Disabled is contrast-exempt (1.4.3); the number is recorded so the glyph is shown to be visible, not
- * promised to be legible. `disabled.text` was measured and rejected: 1.21–1.79:1 against the thumb.
- *
- * The two glyph inks. Each glyph sits ON the thumb, so its ink is the INVERSE of the thumb's: the off
- * thumb is the dark `neutral.border.rest`, so `off.icon` is the light `foreground.secondary` (the
- * off-track color — the off-thumb pairing read the other way, 12.36–21:1); the on thumb is
- * `primary.on-fill`, so `on.icon` is `primary.fill.selected` (the on-track color — the on-thumb pairing
- * read the other way, 4.56–19.36:1 in every mode; prism3 light 7.82:1, dark 4.58:1). Before #1763 the dark
- * modes measured 2.32–2.62:1 here: `fill.selected` walked a lighter step than the `fill.rest` the ink is
- * gated against. Since 2026-09-29 (owner) `fill.selected` takes the rest step, so the on track is the brand's
- * rest fill and the pair clears in every mode. The cost, measured: in `dark` the on track sits closer to the
+ * THE ON THUMB. It is `primary.on-fill` on the on track, 4.56–19.36:1 in every mode (prism3 light 7.82:1, dark 4.58:1).
+ * Before #1763 the dark modes measured 2.32–2.62:1 here: `fill.selected` walked a lighter step than the `fill.rest`
+ * the ink is gated against. Since 2026-09-29 (owner) `fill.selected` takes the rest step, so the on track is the
+ * brand's rest fill and the pair clears in every mode. The cost, measured: in `dark` the on track sits closer to the
  * dark off track: 3.22–14.01:1 across modes (minimal dark 3.22:1), after #1773 gated every page fill against
  * `background.tertiary` too — it read 2.71:1 in prism3 dark and ref-standard dark before that. Thumb position still
  * carries the state.
@@ -157,17 +129,14 @@ export const switchControl: ComponentDef = {
   category: 'form',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['switch-control'],
-  summary: 'Switch track, thumb, state glyph and focus ring. Nested by a switch row; no label.',
+  summary: 'Switch track, thumb and focus ring. Nested by a switch row; no label.',
   description:
-    'The atomic switch control — the painted pill track, its traveling thumb, the X/checkmark state glyph in that thumb, and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies, the off-track border that is load-bearing for WCAG 1.4.11, and the 1px control border.',
+    'The atomic switch control — the painted pill track, its traveling thumb and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies (off and on differ by thumb position, track color and stroke; in the error status, by thumb position and track color; when disabled, by thumb position and stroke), the off-track border that is load-bearing for WCAG 1.4.11, and the 1px control border.',
 
   // The atom's surface, not the field's. No `label`, no `description`, no form wiring — those are the
-  // Row's. `showStateLabel` lives here because it gates a part of this atom (the thumb glyph); the Row
-  // exposes it to the consumer like every other control-level control. In Figma it is the `state icon`
-  // boolean (`figmaProperties.booleans`), default on to match the code default.
+  // Row's.
   props: [
     { name: 'checked', type: 'boolean', required: false, description: 'The on/off appearance. Driven by the host row — a bare Switch.Control is styled by the coordinate, not wired to state here. The flip is immediate by the Row\'s contract; this atom only renders the two positions.' },
-    { name: 'showStateLabel', type: 'boolean', required: false, default: true, description: 'The X/checkmark-in-the-thumb affordance — a check when on, an X when off, a cue beyond track color and thumb position. On by default; turn it off where the thumb position and track color are enough. Never the sole state signal — thumb position carries the state. Not hardcoded "On"/"Off" text, which is rejected outright.' },
     { name: 'size', type: "enum: 'small' | 'medium'", values: ['small', 'medium'], default: 'medium', required: false, description: 'Two rungs, not three: switches rarely warrant a large. Scales the track\'s height and length and the thumb\'s diameter. All read control.size.*, which moves a rung with brand density; icon.size.* would measure the wrong thing. The host row passes its own size through by follow.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'The disabled skin — a contrast-exempt fill/border/thumb treatment. Set on the host, followed here.' },
     // THE FIELDS' VALIDATION API (owner Q354, #2751), projected as the `status` axis, its first two values only.
@@ -223,10 +192,6 @@ export const switchControl: ComponentDef = {
     'off.indicator': 'color.interactive.neutral.indicator.rest',
     'off.indicator.hover': 'color.interactive.neutral.indicator.hover',
     'off.indicator.pressed': 'color.interactive.neutral.indicator.pressed',
-    // The OFF glyph (the X) — the INVERSE of the off thumb's dark ink, so a light X on the dark thumb.
-    // `foreground.secondary` is the off-track color; the off thumb clears it at 12.36–21:1, so the X clears
-    // the thumb at the same ratio (the off-thumb pairing read the other way round).
-    'off.icon': 'color.foreground.secondary',
 
     // ── THE ON TRACK — the brief's "stark track-color contrast". `fill.selected` resolves to the rest step
     // (#1763), the step `on-fill` is contract-checked against, so the thumb clears 4.5:1 in every mode.
@@ -239,10 +204,6 @@ export const switchControl: ComponentDef = {
     // The ON thumb — `primary.on-fill` on the on track, 4.56–19.36:1 in every mode (#1763: 2.32–2.62:1 in
     // dark before `fill.selected` took the rest step).
     'on.indicator': 'color.interactive.primary.on-fill',
-    // The ON glyph (the check) — the INVERSE of the on thumb's light ink, so a dark check on the light
-    // thumb. `primary.fill.selected` is the on-track color, so the check clears the thumb at exactly the
-    // on-thumb ratio (the same pairing read the other way round).
-    'on.icon': 'color.interactive.primary.fill.selected',
 
     // ── THE ERROR EDGE (owner Q354, #2751) — `status=error`, the look the old `error` state had: the danger
     // border on the track, off and on. Bound per selection and per non-disabled state, so it holds while
@@ -262,14 +223,11 @@ export const switchControl: ComponentDef = {
     'ring-offset': 'focus.ring.offset',
 
     // ── DISABLED SKIN (contrast-exempt, 1.4.3). The thumb sits ON the track's fill, so it takes the
-    // `on-fill` disabled ink. The GLYPH sits on the thumb, so it takes a DIFFERENT muted ink (#1764): it
-    // used to bind `disabled.on-fill` too and drew in its own thumb's color. `disabled.fill` is the
-    // disabled track's role, so the glyph repeats the rest-state inversion — 3.04–5.49:1 against the thumb.
-    // (It was `disabled.border` until #2750 moved that role off the track's value.)
+    // `on-fill` disabled ink. The track and the thumb are one color each at off and on, so a disabled switch shows its
+    // state by thumb position and the stroke (off has one, on has none), accepted by the owner on #5564.
     'disabled.fill': 'color.disabled.fill',
     'disabled.border': 'color.disabled.border',
     'disabled.indicator.on-fill': 'color.disabled.on-fill',
-    'disabled.icon.on-fill': 'color.disabled.fill',
 
     // ── GEOMETRY. `radius.round` gives the pill (and the round thumb), resolving to `dimension.128` —
     // the same token radio uses for its circle: a pill and a circle are both "round as the shape allows".
@@ -304,8 +262,7 @@ export const switchControl: ComponentDef = {
   //
   // The atom is the pill and its contents, rooted at `track`. The thumb is ONE part whose POSITION
   // varies (`positionWhen`), not two parts that take turns — a code projection reads one element that
-  // translates. The thumb carries the state glyph (a check at on, an X at off) as children, which travel
-  // with it. The focus ring is an absolute sibling nesting the shared `focus-ring`, on the TRACK (a ring
+  // translates. The thumb is a plain disc with no children (#5564). The focus ring is an absolute sibling nesting the shared `focus-ring`, on the TRACK (a ring
   // traveling with the thumb would read as two indicators).
   anatomy: {
     root: 'track',
@@ -337,9 +294,8 @@ export const switchControl: ComponentDef = {
       },
       // THE THUMB. A filled `box` claiming `indicator` (radio's dot took the slot first; #933's rule is
       // that two boxes cannot divide one slot, and the track owns `fill`). It travels (`positionWhen`),
-      // and it carries the state glyph — the #864 indicator rule is widened for exactly this shape (a
-      // `size`+`radius` disc that legitimately parents a mark), see the header. `size` (both axes from
-      // one variable) plus round `radius` is a circle at any rung; FIXED on both axes.
+      // and it draws no glyph (#5564, the header). `size` (both axes from one variable) plus round `radius`
+      // is a circle at any rung; FIXED on both axes.
       thumb: {
         kind: 'box',
         role: 'presentation',
@@ -350,41 +306,10 @@ export const switchControl: ComponentDef = {
         // THE TRAVEL (#990). Two values, two positions, one part. Projected onto the TRACK's main-axis
         // distribution, the only main-axis placement Figma's auto layout offers.
         positionWhen: { selection: { off: 'start', on: 'end' } },
-        children: ['onGlyph', 'offGlyph'],
         // Maintainer detail, out of the reader caption (#3610): The thumb — ONE part whose position varies, not two
         // that take turns. Its fill is selection-keyed (no single ink bounds both tracks). It clears the track's ends
-        // at both extremes (#997: the track's uniform `inset` padding). It carries the state glyph, which travels
-        // with it. Its slide is motion and has no expression here; what this schema carries is the two endpoints.
-        note: 'The thumb, which moves from one end of the track to the other and carries the state icon.',
-      },
-      // THE ON GLYPH — a check, present only at `selection=on`. Sized from the thumb\'s own `dot` key (the
-      // check artboard carries its own ~71% optical inset, so a second ladder would inset it twice — the
-      // rule `checkbox-control`\'s `mark` follows). Its ink is `on.icon` (a dark check on the light on
-      // thumb), `disabled.icon.on-fill` when disabled. `optional` because the `state icon` boolean hides it.
-      onGlyph: {
-        kind: 'vector', mirror: 'never',
-        glyph: 'check',
-        size: 'size.{size}.dot',
-        optional: true,
-        presentWhen: { selection: ['on'] },
-        // Maintainer detail, out of the reader caption (#3610): The on affordance (a check). Built at `selection=on`;
-        // its visibility is the `state icon` boolean (code: `showStateLabel`), default on. Never the sole state
-        // signal — thumb position already carries it.
-        note: 'The check on the thumb when the switch is on, shown by default; the thumb\'s position already shows the state.',
-      },
-      // THE OFF GLYPH — an X (`close`), present only at `selection=off`. Same geometry as the check; only
-      // the outline differs. Its ink is `off.icon` (a light X on the dark off thumb). Rides the same
-      // `state icon` boolean as the check — one toggle, two parts that never coexist.
-      offGlyph: {
-        kind: 'vector', mirror: 'never',
-        glyph: 'close',
-        size: 'size.{size}.dot',
-        optional: true,
-        presentWhen: { selection: ['off'] },
-        // Maintainer detail, out of the reader caption (#3610): The off affordance (an X). Built at `selection=off`;
-        // its visibility is the same `state icon` boolean as the check (code: `showStateLabel`), default on. The
-        // glyph is `close`, the set's X.
-        note: 'The X on the thumb when the switch is off, shown by default; the thumb\'s position already shows the state.',
+        // at both extremes (#997: the track's uniform `inset` padding). Its slide is motion and has no expression here; what this schema carries is the two endpoints.
+        note: 'The thumb, which moves from one end of the track to the other; its position shows the state.',
       },
       // Radio's / switch's ring, on the TRACK. The two insets SUM in the executor, siting the ring at
       // -(2+2) = -4 so the visible gap is a full 2px (#801). FIXED at `surface=default` (#1134): this def
@@ -407,7 +332,7 @@ export const switchControl: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — logical properties reverse the track\'s row, so the thumb\'s `on` position is the inline end (the left) and its travel reverses with it. The check and close glyphs do not mirror. Figma members are drawn left to right.',
+          'RTL — logical properties reverse the track\'s row, so the thumb\'s `on` position is the inline end (the left) and its travel reverses with it. Figma members are drawn left to right.',
       },
       // MUST LEAD with the term — `figmaPropertyErrors` matches an admission by its first word (#563).
       {
@@ -420,19 +345,13 @@ export const switchControl: ComponentDef = {
         class: 'not-projected',
         disposition: 'refused',
         description:
-          'pending — a THUMB SWAP (a spinner replaces the thumb) and an `aria-busy` lock, not a skin. `button` spells exactly this as an `overlay` part (#848), so the mechanism exists and the part is unauthored here — a second concern in a PR whose subject is the split and the affordance.',
+          'pending — a THUMB SWAP (a spinner replaces the thumb) and an `aria-busy` lock, not a skin. `button` spells exactly this as an `overlay` part (#848), so the mechanism exists and the part is unauthored here — a second concern in the PR that split the control.',
       },
       {
         class: 'motion',
         disposition: 'refused',
         description:
           'THE THUMB\'S TRAVEL AS MOTION. `positionWhen` states WHERE the thumb is at each coordinate; the slide between them is the animation the component is most recognized by, and a Figma member is static. The code contract is the `motion` block (KB switch brief §8).',
-      },
-      {
-        class: 'motion',
-        disposition: 'refused',
-        description:
-          'THE GLYPH\'S OWN MICRO-MOTION — the check/X draw and the cross-fade onto the thumb on an async toggle. A Figma variant carries no motion, so the glyphs are static outlines at every coordinate; the `motion` block states the thumb\'s own slide, not the glyph draw.',
       },
       {
         class: 'hit-target',
@@ -444,31 +363,26 @@ export const switchControl: ComponentDef = {
   },
 
   figmaProperties: {
-    // BOTH axes; `selection` is NOT optional — the thumb's `positionWhen` and the two glyphs' `presentWhen`
-    // are keyed on it, so an unprojected `selection` would build every member with the thumb at the
-    // track's declared `justify` and no glyph. `status` is orthogonal to the states (owner Q354, #2751):
+    // BOTH axes; `selection` is NOT optional — the thumb's `positionWhen` is keyed on it, so an
+    // unprojected `selection` would build every member with the thumb at the track's declared `justify`. `status` is orthogonal to the states (owner Q354, #2751):
     // 2 selections × 2 sizes × 2 statuses × 5 states = 40 members. The set used to carry `state=error` (24
     // members); `COMPONENT_RENAMES` moves each of those onto `status=error, state=rest` in place.
     variantAxes: ['selection', 'size', 'status'],
     stateAxis: { name: 'state', values: ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'] },
-    // No `texts` (no text part), no `swaps` (the thumb is geometry this def owns), no `slotAxes` (the
-    // glyphs are gated by a coordinate, which is what `presentWhen` draws). ONE boolean (owner, 2026-09-28):
-    // `state icon` shows or hides the thumb glyph — the check at `on` and the X at `off` ride the one
-    // property, each carrying `visibleProp` on its own node, so the set stays at 40 (#1331's mechanism, not
-    // a variant axis). Default ON, matching `showStateLabel`'s code default.
-    booleans: { showStateLabel: { part: ['onGlyph', 'offGlyph'], default: true, figmaName: 'state icon' } },
+    // No `texts` (no text part), no `swaps` (the thumb is geometry this def owns), no `slotAxes`, and no `booleans`:
+    // the `state icon` boolean went with the glyphs (owner, 2026-12-21, #5564; `COMPONENT_RENAMES` drops it).
   },
 
   accessibility: {
     role: 'The visual control only — the accessible switch role, name and checked state (announced "on"/"off", never "checked") belong to the host input the Row wires. A standalone use must supply role and name itself.',
     wcag: [
-      '1.4.1 Use of Color (thumb position distinguishes on from off; the glyph is a legibility aid, never the color-independence answer)',
+      '1.4.1 Use of Color (thumb position distinguishes on from off, in every state, disabled included)',
       '1.4.11 Non-text Contrast (the off-track border, load-bearing, held at rest) / 2.4.13 Focus Appearance (the nested ring, offset, ≥3:1, as intent)',
       '4.1.2 Name, Role, Value (carried by the host; this atom is presentational when nested)',
     ],
     keyboard: 'None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host\'s :focus-visible state.',
     focus: 'The nested focus ring surrounds the track on :focus-visible, never the thumb (the thumb moves, so a ring traveling with it reads as two indicators). Offset, keyboard traversal only.',
-    aria: 'When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. The role is switch, announced "on"/"off"; putting aria-pressed on it corrupts the announcement (that is a toggle button). The glyph is decorative (aria-hidden) — the role+state already carries on/off. The danger border at status=error is never the only signal: the host row sets aria-invalid and its message names the error.',
+    aria: 'When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. The role is switch, announced "on"/"off"; putting aria-pressed on it corrupts the announcement (that is a toggle button). The native checked state on the host input is what tells assistive technology on from off; nothing drawn in the control carries it. The danger border at status=error is never the only signal: the host row sets aria-invalid and its message names the error.',
   },
 
   content: {
@@ -479,24 +393,24 @@ export const switchControl: ComponentDef = {
   docs: {
     usage: 'Do not place this on its own. It is the track-and-thumb Switch.Row nests, so a fix to its border weight or its fill grammar reaches the row without being copied. Build it before the row that nests it (the nest resolves by name against the live file). A standalone use is only for a control with an external label and its own aria wiring.',
     do: [
-      'Let thumb position carry the state; treat the glyph as a legibility aid, not the color-independence answer',
+      'Let thumb position carry the state; track color and the stroke support it, and a disabled switch keeps only thumb position and the stroke',
       'Supply an external `aria-label` only when using the control genuinely alone',
     ],
     implementation: [
       'Nest this from Switch.Row rather than redrawing the track per host',
-      'Let the host row pass selection, state and showStateLabel through, and follow its size, so the nested control tracks the row',
+      'Let the host row pass selection and state through, and follow its size, so the nested control tracks the row',
     ],
     dont: [
       'Place a bare track as the clickable element — the labeled row is the hit target, and a compact small track (16px) is under the SC 2.5.8 minimum on its own',
       'Double-label a nested control — the host row already provides the accessible name',
       'Put the focus ring on the thumb — it moves, so the indicator would travel with it',
-      'Hardcode "On"/"Off" text beside the control — the glyph affordance and the role announcement carry it',
+      'Hardcode "On"/"Off" text beside the control — thumb position and the role announcement carry it',
     ],
     contentGuidelines: 'The atom has no copy of its own; all label, description and error text belongs to the row that composes it.',
   },
 
   ai: {
-    primaryPurpose: 'Render the atomic switch control — the painted pill, its traveling thumb, the X/checkmark state glyph and the focus ring — for a host row to nest.',
+    primaryPurpose: 'Render the atomic switch control — the painted pill, its traveling thumb and the focus ring — for a host row to nest.',
     whenToUse: 'Inside Switch.Row, the common case. On its own only with an external label and its own ARIA wiring.',
     avoidWhen: 'You want the labeled case (that is Switch.Row), a staged binary submitted with a form (Checkbox.Row / Checkbox.Control), or a mutually-exclusive one-of-many (Radio.Control). Never place a bare track as the clickable element — the hit target is the labeled row.',
     commonPartners: ['switch-row', 'focus-ring'],
@@ -519,30 +433,24 @@ export const switchControl: ComponentDef = {
   motion: motionOf(['switch/toggle'], { enter: 'The thumb travel is the receipt that the immediate change registered. Translate the thumb (`transform`), never animate width or layout, and do not spring it.', reduceMotion: 'On an async toggle the thumb snaps to the new position and a spinner cross-fades onto it; if the change fails, the thumb slides back.' }),
 
   notes: {
-    // #2411 (owner Q167 call 3): how a consumer-facing fact is projected into the design file — maintainer-only.
-    projection: [
-      'The Figma set carries `showStateLabel` as the `state icon` boolean, default on, so both surfaces start from the same default. (Moved from props.showStateLabel.description, #2411.)',
-    ],
     contested: [
       'THE ATOM IS A SEPARATE COMPONENT rather than kept inline in the row, and the #1354 precondition made it earn that: the split was built ONLY after confirming the switch Row nests it (the composition check), which it does — the switch was already a row containing a control subtree, the shape checkbox had before #1226. The rejected alternative (keep the track inline and let the family diverge) is exactly the per-def duplication #1011 found had shipped the identical fill/border pairing across three defs.',
-      'THE THUMB IS AN `indicator` BOX THAT PARENTS A GLYPH, which #910\'s #864 rule refused until this def widened it. The widening is scoped to a `size`+`radius` disc (a deliberately-shaped filled mark), not a blanket permission — the #864 case was an SVG wrapper frame with no radius, where the fill was an incidental square. The rejected alternative was a transparent wrapper box inside the thumb to make the glyph an indirect child: it passes the literal check while reproducing the exact fill-behind-glyph #864 exists to prevent, which is a gate dodge the house discipline forbids (a false positive is narrowed with a reason, not worked around).',
-      'THE STATE GLYPH IS ONE FIGMA BOOLEAN (`state icon`, default on) OVER TWO SELECTION-GATED PARTS, not a variant axis (owner, 2026-09-28). A `showStateLabel` boolean VARIANT axis would add a name to the closed `VARIANT_AXES` family vocabulary for one def AND double the member count (24 → 48). The node-visibility boolean does neither: the check and the X are each built at their own `selection` value and each carries the property, so a designer turns the glyph off once, in the panel, and the set stays at 24. The cost is a narrowing of #1331\'s refusal — a boolean may now target parts that are `presentWhen`-gated, but only when they share one axis and cover all its values, so every member still has a node to toggle.',
+      'THE THUMB CARRIES NO GLYPH (owner, 2026-12-21, #5564, option A), replacing the 2026-09-28 decision to show a check at on and an X at off by default. Off and on are told apart by thumb position, track color and the stroke, and at disabled by thumb position and the stroke alone, which the owner accepted. The rejected alternatives: hide the glyphs by default and keep the switch for them (their colors still needed an answer), a knockout (a drawing capability the projector does not have), new icon roles at the same values (new token names), or existing icon roles (the check changes color in 21 or 34 of 44 brand and mode cells, and the disabled glyph all but disappears).',
       'THE OFF TRACK IS A LIGHT SURFACE STEP (`foreground.secondary` since #5185; `background.tertiary` before) WITH A DARK THUMB, not the neutral button fill (owner, 2026-09-28). The neutral button fill is the one the `neutralEmphasis` lever darkens, and under `strong` emphasis on a brand-neutral action palette it made the off and on tracks both near-black (Ref Legacy master theme: #2D2C2C off, #34383D on). A surface step no interactive lever moves keeps off light in every brand; the dark thumb in the border\'s ink is Material 3\'s unselected shape and Prism 2\'s. The cost: the off FILL does not step on hover or pressed (no darker surface step exists, and the overlay wash replaces a fill rather than layering on it); the stroke and the thumb carry hover and pressed since 2026-12-18 (#5472).',
       'THE OFF FILL HOLDS ITS REST VALUE; THE STROKE AND THUMB RESPOND (owner, 2026-12-18, #5472, replacing the 2026-09-28 "off hover and pressed show no visible change" for the switch). The tier has no surface step darker than the off track, and the interactive overlay wash REPLACES a box\'s fill (one `fills` array) rather than layering on it, so a 10% wash over the page would read lighter than `tertiary`. The stroke steps `field.border.rest` to `field.border.hover` (pressed holds hover: the field border has no pressed role) and the thumb steps `neutral.indicator.rest` / `.hover` / `.pressed`. Hover and pressed are momentary and exempt from 3:1; the floor is held at rest. The rejected alternative was a new darker surface role, a token mint and a CONTRACT MINOR; the owner chose no new token.',
-      'THE DISABLED GLYPH TAKES `disabled.fill`, not the thumb\'s `disabled.on-fill` (#1764, owner-directed 2026-09-28; `disabled.border` until #2750). Both keys bound `disabled.on-fill` before, so the glyph drew in its own thumb\'s color and could not be seen — and the glyph now defaults on. `disabled.fill` is the disabled track, so the glyph repeats the rest-state inversion, 3.04–5.49:1 against the thumb. `disabled.text` was measured and rejected at 1.21–1.79:1.',
     ],
     unverified: [
-      'THE GLYPH IN THE THUMB IS UNVERIFIED ON A REAL HOST for legibility at its smallest size. The thumb is `control.size.*.thumb`, the track less the inset on each side (#5185; 0.75 × the track before, #1425), its own tier field rather than radio\'s `dot`. In every corpus brand the thumb is 20px at `small` and 28px at `medium` (since #5471), so its ~71%-inset glyph is ~14px and ~20px. The smallest case is compact density `small`, a 16px track with a 12px thumb and a ~8.5px glyph. The affordance is most useful at `medium`, and the row, not the atom, is what reaches SC 2.5.8.',
-      'THE THUMB IS SELECTION-KEYED — the off thumb is the dark `interactive.neutral.indicator.rest`, the on thumb the light `primary.on-fill`; no single ink bounds both tracks. This def adopts Prism 2\'s TREATMENT — light filled off track, bordered off state, darker handle, glyph in thumb — through semantic tokens rather than its literal values.',
+      'A DISABLED SWITCH WITH NO GLYPH IS UNVERIFIED BY EYE at its smallest size. Compact density `small` is a 16px track with a 12px thumb, where the thumb\'s 16px travel and the 1px stroke are all that separate off from on. The contrast figures are computed; nothing has been rendered on a real host.',
+      'THE THUMB IS SELECTION-KEYED — the off thumb is the dark `interactive.neutral.indicator.rest`, the on thumb the light `primary.on-fill`; no single ink bounds both tracks. This def adopts Prism 2\'s TREATMENT — light filled off track, bordered off state, darker handle — through semantic tokens rather than its literal values.',
       'READ-ONLY AND PENDING BIND NOTHING here and are not even states of the atom — they are the Row\'s (a lock affordance; a spinner swap). Recorded so nobody reads their absence as an oversight.',
       'THE INHERITED FOCUS-RING BINDING is now two layers deep (#1280/#1290), the same as `checkbox-control`: the ring is nested inside the track and the track inside the row, so an inherited dimension binding would have to be cleared twice. The symptom to look for: a nested ring sitting at the md control height instead of hugging the track.',
     ],
     // KB switch brief §13, the items this atom carries: the on/off affordance and the role that announces it.
     evolution: [
       '2026-11 (#3346): the off thumb follows `interactive.neutral.indicator.rest`, the selection mark, which matches the label\'s color, so a brand\'s outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`, and a quieter outline edge measured 2.78–2.92:1 against the off track.',
-      'THE ON/OFF AFFORDANCE SIMPLIFIED across the field (KB switch brief §13): Material dropped its in-thumb icon emphasis, and thumb position plus track color now carry the state, with hardcoded On/Off text rejected. This atom keeps the glyph ON by default (the `state icon` boolean; `showStateLabel` in code), matching Prism 2, and treats it as a legibility aid — never the state signal.',
+      'THE ON/OFF AFFORDANCE SIMPLIFIED across the field (KB switch brief §13): Material dropped its in-thumb icon emphasis, and thumb position plus track color now carry the state, with hardcoded On/Off text rejected. This atom followed on 2026-12-21 (#5564): it drew a check and an X from #1354, on by default from 2026-09-28, and draws neither now.',
       '`role="switch"` MATURED from a newer role backed by checkbox fallbacks into the standard that distinguishes a switch from a checkbox in assistive tech (KB switch brief §13). The atom is presentational; the host row carries the role.',
-      '2026-12-08 (#5185, owner): the off track and the off-thumb glyph bind color.foreground.secondary, a surface step, off the page ladder. It resolves to the value background.tertiary held in every example brand, so no example moves; in the Ref Legacy master theme it is one step lighter (off thumb on off track 15.99:1, was 14.05:1). The inset is the owner\'s 1px small and 2px medium, so the thumb grows to 22 and 28px.',
+      '2026-12-08 (#5185, owner): the off track binds color.foreground.secondary, a surface step, off the page ladder. It resolves to the value background.tertiary held in every example brand, so no example moves; in the Ref Legacy master theme it is one step lighter (off thumb on off track 15.99:1, was 14.05:1). The inset is the owner\'s 1px small and 2px medium, so the thumb grows to 22 and 28px.',
       '2026-12-18 (#5472, owner): the off stroke is 1px `field.border.rest` / `field.border.hover` (pressed holds hover), not the 2px `interactive.neutral.border.*` rim; the off thumb binds `interactive.neutral.indicator.rest` / `.hover` / `.pressed`, so it responds. The off fill still holds its rest value. Hover and pressed are momentary and exempt from 3:1; the floor is held at rest. The pressed on-thumb dip in the dark modes (#5473) is by design. No new token.',
     ],
   },

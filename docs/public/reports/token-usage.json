@@ -820,6 +820,28 @@
               }
             }
           }
+        },
+        "tab-item": {
+          "keys": [
+            "indicator-none"
+          ],
+          "parts": {
+            "indicator": {
+              "members": 30,
+              "where": {}
+            }
+          }
+        },
+        "tabs": {
+          "keys": [
+            "baseline-none"
+          ],
+          "parts": {
+            "baseline": {
+              "members": 6,
+              "where": {}
+            }
+          }
         }
       }
     },
@@ -1789,7 +1811,7 @@
         },
         "tabs": {
           "keys": [
-            "fill"
+            "border"
           ],
           "parts": {
             "baseline": {
@@ -1974,8 +1996,8 @@
         },
         "tab-item": {
           "keys": [
-            "unselected.fill.hover",
-            "unselected.fill.pressed"
+            "unselected.border.hover",
+            "unselected.border.pressed"
           ],
           "parts": {
             "indicator": {
@@ -2895,7 +2917,7 @@
         },
         "tab-item": {
           "keys": [
-            "disabled.fill"
+            "disabled.border"
           ],
           "parts": {
             "indicator": {
@@ -3273,32 +3295,9 @@
         },
         "switch-control": {
           "keys": [
-            "disabled.fill",
-            "disabled.icon.on-fill"
+            "disabled.fill"
           ],
           "parts": {
-            "offGlyph": {
-              "members": 4,
-              "where": {
-                "selection": [
-                  "off"
-                ],
-                "state": [
-                  "disabled"
-                ]
-              }
-            },
-            "onGlyph": {
-              "members": 4,
-              "where": {
-                "selection": [
-                  "on"
-                ],
-                "state": [
-                  "disabled"
-                ]
-              }
-            },
             "track": {
               "members": 8,
               "where": {
@@ -5309,9 +5308,27 @@
           "keys": [
             "danger.count.contained.bold.fill",
             "danger.dot.contained.bold.fill",
-            "danger.status.contained.bold.fill"
+            "danger.status.contained.bold.fill",
+            "danger.status.inline.subtle.indicator"
           ],
           "parts": {
+            "statusDot": {
+              "members": 2,
+              "where": {
+                "emphasis": [
+                  "subtle"
+                ],
+                "style": [
+                  "inline"
+                ],
+                "tone": [
+                  "danger"
+                ],
+                "type": [
+                  "status"
+                ]
+              }
+            },
             "surface": {
               "members": 4,
               "where": {
@@ -5381,9 +5398,27 @@
           "keys": [
             "info.count.contained.bold.fill",
             "info.dot.contained.bold.fill",
-            "info.status.contained.bold.fill"
+            "info.status.contained.bold.fill",
+            "info.status.inline.subtle.indicator"
           ],
           "parts": {
+            "statusDot": {
+              "members": 2,
+              "where": {
+                "emphasis": [
+                  "subtle"
+                ],
+                "style": [
+                  "inline"
+                ],
+                "tone": [
+                  "info"
+                ],
+                "type": [
+                  "status"
+                ]
+              }
+            },
             "surface": {
               "members": 4,
               "where": {
@@ -5586,24 +5621,9 @@
         },
         "switch-control": {
           "keys": [
-            "off.fill",
-            "off.icon"
+            "off.fill"
           ],
           "parts": {
-            "offGlyph": {
-              "members": 16,
-              "where": {
-                "selection": [
-                  "off"
-                ],
-                "state": [
-                  "focus-visible",
-                  "hover",
-                  "pressed",
-                  "rest"
-                ]
-              }
-            },
             "track": {
               "members": 16,
               "where": {
@@ -5629,9 +5649,27 @@
           "keys": [
             "success.count.contained.bold.fill",
             "success.dot.contained.bold.fill",
-            "success.status.contained.bold.fill"
+            "success.status.contained.bold.fill",
+            "success.status.inline.subtle.indicator"
           ],
           "parts": {
+            "statusDot": {
+              "members": 2,
+              "where": {
+                "emphasis": [
+                  "subtle"
+                ],
+                "style": [
+                  "inline"
+                ],
+                "tone": [
+                  "success"
+                ],
+                "type": [
+                  "status"
+                ]
+              }
+            },
             "surface": {
               "members": 4,
               "where": {
@@ -5760,9 +5798,27 @@
           "keys": [
             "warning.count.contained.bold.fill",
             "warning.dot.contained.bold.fill",
-            "warning.status.contained.bold.fill"
+            "warning.status.contained.bold.fill",
+            "warning.status.inline.subtle.indicator"
           ],
           "parts": {
+            "statusDot": {
+              "members": 2,
+              "where": {
+                "emphasis": [
+                  "subtle"
+                ],
+                "style": [
+                  "inline"
+                ],
+                "tone": [
+                  "warning"
+                ],
+                "type": [
+                  "status"
+                ]
+              }
+            },
             "surface": {
               "members": 4,
               "where": {
@@ -5889,30 +5945,6 @@
     "color.icon.danger": {
       "type": "color",
       "components": {
-        "badge": {
-          "keys": [
-            "danger.status.inline.subtle.indicator"
-          ],
-          "parts": {
-            "statusDot": {
-              "members": 2,
-              "where": {
-                "emphasis": [
-                  "subtle"
-                ],
-                "style": [
-                  "inline"
-                ],
-                "tone": [
-                  "danger"
-                ],
-                "type": [
-                  "status"
-                ]
-              }
-            }
-          }
-        },
         "banner": {
           "keys": [
             "danger.icon"
@@ -6025,30 +6057,6 @@
     "color.icon.info": {
       "type": "color",
       "components": {
-        "badge": {
-          "keys": [
-            "info.status.inline.subtle.indicator"
-          ],
-          "parts": {
-            "statusDot": {
-              "members": 2,
-              "where": {
-                "emphasis": [
-                  "subtle"
-                ],
-                "style": [
-                  "inline"
-                ],
-                "tone": [
-                  "info"
-                ],
-                "type": [
-                  "status"
-                ]
-              }
-            }
-          }
-        },
         "banner": {
           "keys": [
             "info.icon"
@@ -6502,30 +6510,6 @@
             }
           }
         },
-        "badge": {
-          "keys": [
-            "neutral.status.inline.subtle.indicator"
-          ],
-          "parts": {
-            "statusDot": {
-              "members": 2,
-              "where": {
-                "emphasis": [
-                  "subtle"
-                ],
-                "style": [
-                  "inline"
-                ],
-                "tone": [
-                  "neutral"
-                ],
-                "type": [
-                  "status"
-                ]
-              }
-            }
-          }
-        },
         "field-message": {
           "keys": [
             "default.icon"
@@ -6563,30 +6547,6 @@
     "color.icon.success": {
       "type": "color",
       "components": {
-        "badge": {
-          "keys": [
-            "success.status.inline.subtle.indicator"
-          ],
-          "parts": {
-            "statusDot": {
-              "members": 2,
-              "where": {
-                "emphasis": [
-                  "subtle"
-                ],
-                "style": [
-                  "inline"
-                ],
-                "tone": [
-                  "success"
-                ],
-                "type": [
-                  "status"
-                ]
-              }
-            }
-          }
-        },
         "banner": {
           "keys": [
             "success.icon"
@@ -6718,30 +6678,6 @@
     "color.icon.warning": {
       "type": "color",
       "components": {
-        "badge": {
-          "keys": [
-            "warning.status.inline.subtle.indicator"
-          ],
-          "parts": {
-            "statusDot": {
-              "members": 2,
-              "where": {
-                "emphasis": [
-                  "subtle"
-                ],
-                "style": [
-                  "inline"
-                ],
-                "tone": [
-                  "warning"
-                ],
-                "type": [
-                  "status"
-                ]
-              }
-            }
-          }
-        },
         "banner": {
           "keys": [
             "warning.icon"
@@ -11629,24 +11565,9 @@
         },
         "switch-control": {
           "keys": [
-            "on.fill",
-            "on.icon"
+            "on.fill"
           ],
           "parts": {
-            "onGlyph": {
-              "members": 16,
-              "where": {
-                "selection": [
-                  "on"
-                ],
-                "state": [
-                  "focus-visible",
-                  "hover",
-                  "pressed",
-                  "rest"
-                ]
-              }
-            },
             "track": {
               "members": 8,
               "where": {
@@ -12091,7 +12012,7 @@
         },
         "tab-item": {
           "keys": [
-            "selected.fill.hover"
+            "selected.border.hover"
           ],
           "parts": {
             "indicator": {
@@ -12233,7 +12154,7 @@
         },
         "tab-item": {
           "keys": [
-            "selected.fill.pressed"
+            "selected.border.pressed"
           ],
           "parts": {
             "indicator": {
@@ -12380,7 +12301,7 @@
         },
         "tab-item": {
           "keys": [
-            "selected.fill"
+            "selected.border"
           ],
           "parts": {
             "indicator": {
@@ -14073,9 +13994,27 @@
           "keys": [
             "neutral.count.contained.bold.fill",
             "neutral.dot.contained.bold.fill",
-            "neutral.status.contained.bold.fill"
+            "neutral.status.contained.bold.fill",
+            "neutral.status.inline.subtle.indicator"
           ],
           "parts": {
+            "statusDot": {
+              "members": 2,
+              "where": {
+                "emphasis": [
+                  "subtle"
+                ],
+                "style": [
+                  "inline"
+                ],
+                "tone": [
+                  "neutral"
+                ],
+                "type": [
+                  "status"
+                ]
+              }
+            },
             "surface": {
               "members": 4,
               "where": {
@@ -19717,28 +19656,6 @@
             "size.medium.dot"
           ],
           "parts": {
-            "offGlyph": {
-              "members": 10,
-              "where": {
-                "selection": [
-                  "off"
-                ],
-                "size": [
-                  "medium"
-                ]
-              }
-            },
-            "onGlyph": {
-              "members": 10,
-              "where": {
-                "selection": [
-                  "on"
-                ],
-                "size": [
-                  "medium"
-                ]
-              }
-            },
             "thumb": {
               "members": 20,
               "where": {
@@ -20176,28 +20093,6 @@
             "size.small.dot"
           ],
           "parts": {
-            "offGlyph": {
-              "members": 10,
-              "where": {
-                "selection": [
-                  "off"
-                ],
-                "size": [
-                  "small"
-                ]
-              }
-            },
-            "onGlyph": {
-              "members": 10,
-              "where": {
-                "selection": [
-                  "on"
-                ],
-                "size": [
-                  "small"
-                ]
-              }
-            },
             "thumb": {
               "members": 20,
               "where": {
@@ -34733,11 +34628,6 @@
         "color.foreground.success-subtle",
         "color.foreground.warning",
         "color.foreground.warning-subtle",
-        "color.icon.danger",
-        "color.icon.info",
-        "color.icon.secondary",
-        "color.icon.success",
-        "color.icon.warning",
         "color.inverse.foreground.tertiary",
         "color.inverse.text.primary",
         "color.text.danger",
@@ -37682,6 +37572,7 @@
         ]
       },
       "tokens": [
+        "border-width.none",
         "border-width.thick",
         "color.border.secondary",
         "color.disabled.border",
@@ -37741,6 +37632,7 @@
       },
       "tokens": [
         "border-width.hairline",
+        "border-width.none",
         "color.border.primary",
         "space.0"
       ],

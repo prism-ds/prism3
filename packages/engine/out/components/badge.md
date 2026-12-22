@@ -21,7 +21,7 @@ Shown on the default member: type `status`, style `contained`, size `medium`, em
 
 1. **Surface** — The badge body, sized by what it holds: a small-radius label around a status text, a circle around one digit that grows into a pill, or the round dot itself. A subtle status label is the tone's tint with a 1px edge in the tone's border color, drawn inside the edge so it adds no size. A bold badge is the solid tone fill with no edge. Neither paints an interactive color. In the inline style it paints nothing and has no padding: a dot and the label on one text line, as tall as the line.
 2. **Dot cell** — A cell one line of the label tall, at the start of an inline status. It centers the dot on the first line, so the dot stays there when the label wraps.
-3. **Status dot** — The 8px status dot, in the tone's icon color. It repeats what the label says and is hidden from assistive technology.
+3. **Status dot** — The 8px status dot, in the same color as the tone's dot badge. It repeats what the label says and is hidden from assistive technology.
 4. **Label** — The status text in the tone's text role. It carries the meaning, so the tone is never the only signal. In the inline style it is the same size as a contained label, at the regular weight, in the primary text color, and the dot carries the tone.
 5. **Count** — The number, in the ink paired with the bold tone fill. Capped as the maximum followed by a plus sign, as in "99+".
 6. **Dot** — The dot's fixed square, about 8px. It paints nothing itself: the badge around it has no padding for this type, so the pill's round fill is the dot.
@@ -302,35 +302,35 @@ Keyed by `type`, `style`, `emphasis`, `tone`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `surface/dotCell/statusDot` | `color.icon.secondary` | — | — | — |
+| `surface/dotCell/statusDot` | `color.inverse.foreground.tertiary` | — | — | — |
 | `surface/label` | — | — | `color.text.primary` | — |
 
 **type=status, style=inline, emphasis=subtle, tone=info**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `surface/dotCell/statusDot` | `color.icon.info` | — | — | — |
+| `surface/dotCell/statusDot` | `color.foreground.info` | — | — | — |
 | `surface/label` | — | — | `color.text.primary` | — |
 
 **type=status, style=inline, emphasis=subtle, tone=success**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `surface/dotCell/statusDot` | `color.icon.success` | — | — | — |
+| `surface/dotCell/statusDot` | `color.foreground.success` | — | — | — |
 | `surface/label` | — | — | `color.text.primary` | — |
 
 **type=status, style=inline, emphasis=subtle, tone=warning**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `surface/dotCell/statusDot` | `color.icon.warning` | — | — | — |
+| `surface/dotCell/statusDot` | `color.foreground.warning` | — | — | — |
 | `surface/label` | — | — | `color.text.primary` | — |
 
 **type=status, style=inline, emphasis=subtle, tone=danger**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `surface/dotCell/statusDot` | `color.icon.danger` | — | — | — |
+| `surface/dotCell/statusDot` | `color.foreground.danger` | — | — | — |
 | `surface/label` | — | — | `color.text.primary` | — |
 
 **type=count, style=contained, emphasis=bold, tone=neutral**

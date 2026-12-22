@@ -105,10 +105,10 @@
  * in every example brand). So a wrapping label keeps the dot on its first line, the construction the checkbox
  * row's `controlCell` uses (#1201). The gap is `space.100` at medium and `space.075` at small.
  *
- * THE PAINT (Q3 A, Q5 A, Q7 A). The label is `text.primary` in every tone, and the dot carries the tone. The dot is `icon.<tone>` (neutral `icon.secondary`), the graphic role for a graphic, never a
- * text role (#1471). The label carries the meaning, so WCAG 1.4.11 does not require 3:1 for the dot; it holds 3:1
+ * THE PAINT (Q3 A, Q5 A, Q7 A). The label is `text.primary` in every tone, and the dot carries the tone. The dot binds the same role as the `dot` type's fill in that tone, `foreground.<tone>` (neutral
+ * `inverse.foreground.tertiary`), so the two dots match (#5564 D6, replacing #3199's icon roles), never a text role (#1471). The label carries the meaning, so WCAG 1.4.11 does not require 3:1 for the dot; it holds 3:1
  * against `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised` in every mode
- * anyway, as gated design intent (`test.ts`, lowest 3.16:1). The label holds 4.5:1 against the same four (14.05:1).
+ * anyway, as gated design intent (`test.ts`, lowest 3.20:1). The label holds 4.5:1 against the same four (14.05:1).
  *
  * ── THE PAINT ─────────────────────────────────────────────────────────────────────────────────────────
  *
@@ -352,17 +352,17 @@ export const badge: ComponentDef = {
     'danger.dot.contained.bold.fill': 'color.foreground.danger',
 
     // ── STATUS, INLINE (#3199): no fill and no edge. The label is `text.primary` in every tone (Q3 A); the dot is the
-    // tone's icon role, neutral `icon.secondary` (Q5 A), painted through the `indicator` slot.
+    // `dot` type's role in that tone, neutral `inverse.foreground.tertiary` (#5564 D6), painted through the `indicator` slot.
     'neutral.status.inline.subtle.label': 'color.text.primary',
-    'neutral.status.inline.subtle.indicator': 'color.icon.secondary',
+    'neutral.status.inline.subtle.indicator': 'color.inverse.foreground.tertiary',
     'info.status.inline.subtle.label': 'color.text.primary',
-    'info.status.inline.subtle.indicator': 'color.icon.info',
+    'info.status.inline.subtle.indicator': 'color.foreground.info',
     'success.status.inline.subtle.label': 'color.text.primary',
-    'success.status.inline.subtle.indicator': 'color.icon.success',
+    'success.status.inline.subtle.indicator': 'color.foreground.success',
     'warning.status.inline.subtle.label': 'color.text.primary',
-    'warning.status.inline.subtle.indicator': 'color.icon.warning',
+    'warning.status.inline.subtle.indicator': 'color.foreground.warning',
     'danger.status.inline.subtle.label': 'color.text.primary',
-    'danger.status.inline.subtle.indicator': 'color.icon.danger',
+    'danger.status.inline.subtle.indicator': 'color.foreground.danger',
   },
 
   anatomy: {
@@ -393,7 +393,7 @@ export const badge: ComponentDef = {
         children: ['statusDot'],
         note: 'A cell one line of the label tall, at the start of an inline status. It centers the dot on the first line, so the dot stays there when the label wraps.',
       },
-      // THE INLINE DOT (#3199): 8px, round, in the tone's icon role. Decorative: aria-hidden in code, with no role or name.
+      // THE INLINE DOT (#3199): 8px, round, in the `dot` type's role for the tone. Decorative: aria-hidden in code, with no role or name.
       statusDot: {
         kind: 'box',
         role: 'presentation',
@@ -402,7 +402,7 @@ export const badge: ComponentDef = {
         paintSlots: ['indicator'],
         layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fixed', y: 'fixed' } },
         presentWhen: { style: ['inline'] },
-        note: 'The 8px status dot, in the tone\'s icon color. It repeats what the label says and is hidden from assistive technology.',
+        note: 'The 8px status dot, in the same color as the tone\'s dot badge. It repeats what the label says and is hidden from assistive technology.',
       },
       label: {
         kind: 'text',
@@ -588,6 +588,7 @@ export const badge: ComponentDef = {
       'A third emphasis, `surface` (owner decision on #2983, 2026-10-24): the page surface with the tone\'s text and no edge, for a label on a photo or any busy ground. It replaces a separate `surface: default | media` axis drafted first, which the owner turned down: the style is an emphasis level, and its name must not say "media".',
       'An inline style, `style: contained | inline` (owner decisions on #3199, 2026-10-31, Q-ST1 A and Q1–Q8 A): a status dot and plain body text on a text line, with no fill, padding, radius or edge, as tall as the line. The label is `text.primary`; the dot is `icon.<tone>` (neutral `icon.secondary`) at `space.100`, centered in a cell one line box tall. Spectrum ships the same look as a separate Status light; Carbon treats it as a status-indicator pattern apart from Tag; Polaris, GOV.UK and Atlassian have no inline form. The owner kept it inside Badge so a status choice is never a fork between two components. The 40 contained members gained `style=contained` in place.',
       'The inline label\'s text size (owner decision Q93 B on #3475, 2026-11-07): the inline style takes the contained label\'s rung at each size, at the regular weight, `type.label.sm` (12px) at medium and `type.caption.md` (11px) at small, in place of #3199\'s body roles (16px and 14px). The inline style is a standalone status label like the others, only quieter, not text set in running copy. Its dot cell follows the new line box.',
+      'The inline dot takes the `dot` type\'s roles (owner decision D6 on #5564, 2026-12-21): `foreground.<tone>`, neutral `inverse.foreground.tertiary`, in place of #3199\'s `icon.<tone>` and `icon.secondary`, so one tone\'s two dots are one color. The neutral dot is darker than it was, which the owner approved.',
     ],
   },
 };

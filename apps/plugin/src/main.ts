@@ -37,7 +37,7 @@ import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_D
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, supersededBrandModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
+import { computePrunePlan, supersededBrandModesItem, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
 import { isRefusal, rootOf, verifyReadback } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
@@ -505,7 +505,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
-    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, styleRenames } = guarded.result;
+    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
@@ -646,6 +646,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       brandLayerItem(bl), ...brandLayerChangeNotes(bl),
       // #5356 (owner decision A): the old per-collection brand modes, kept and offered to Clean up.
       supersededBrandModesItem(ob),
+      // #5642 (owner decision Q4 A): and every other leftover `core` mode, kept and named. Copy DRAFT.
+      leftoverCoreModesItem(names.core ?? 'core', lm),
       // #2857 phase 3: the animation styles, and what they don't carry yet (#4608 review, finding 3). DRAFT copy.
       animationStylesNote(as),
       // Q-MF4 A (#2857): the styles it left alone, a designer's edit kept or a stranger's same-named style. Copy
@@ -2979,10 +2981,10 @@ const panelsAdd = async (sink: ActionSink): Promise<void> => {
 };
 /** #4994 PR B: Docs › Style guides' selection and its add (`shell/style-guides.ts`), from the catalog the page lists
  *  (`readStyleGuideCatalog`) with the page's own record rules: `savedOf` keeps the selection by table key (`null` for
- *  every table) with the collection in view, the title box and the options as saved; a selection change keeps the queue
+ *  every table) with the collection in view and the options as saved; a selection change keeps the queue
  *  as the file holds it, and the add replaces it with the tables in view (`addedWith`, #4762 finding 2 a). A table key
  *  the catalog does not list is refused, so nothing is saved. */
-const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | null; titles?: string; add?: boolean }, sink: ActionSink): Promise<void> => {
+const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | null; add?: boolean }, sink: ActionSink): Promise<void> => {
   try {
     const cat = await readStyleGuideCatalog();
     const was = docSettingsNow();
@@ -2991,7 +2993,7 @@ const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | n
     if (unknown.length) throw new Error(`no style-guide table ${unknown.join(', ')} in this file — it lists ${cat.tables.map((t) => t.key).join(', ') || 'none'}`);
     const sel = a.tables === undefined ? selectionOf(cat, rec) : selectionOf(cat, a.tables === null ? null : { ...(rec ?? readSaved({})!), tables: a.tables });
     const view = a.view === undefined ? rec?.view ?? null : a.view;
-    const own = savedOf(cat, sel, view, a.titles ?? rec?.titles ?? '', rec?.opt ?? readSaved({})!.opt);
+    const own = savedOf(cat, sel, view, rec?.opt ?? readSaved({})!.opt);
     const queued = rec?.added ?? [];
     const added = a.add ? addedWith(cat, sel, view) : queued;
     saveDocs({ ...was, styleGuide: { ...own, added } }, a.add ? (queued.length === added.length && added.every((k) => queued.includes(k)) ? 'again' : 'new') : undefined, sink);

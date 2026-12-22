@@ -10,7 +10,7 @@
 
 ## Overview
 
-A control for a binary on/off setting that takes effect immediately — no save, no submit; the flip is both the input and the execution command. The labeled row: it nests a Switch.Control (the track, thumb and state glyph) and carries the setting label, with the whole row as the hit target and the control at the trailing edge. Independent by definition: there is no Switch.Group (checkbox has an optional group, radio a mandatory one, switch none). A settings list of switches is a list of rows, not a selection group. Not a staged binary submitted with a form (Checkbox.Row — if a Save or Submit button commits these same controls, it is a Checkbox.Row; a Save button that commits other fields does not make these switches staged), not an action or view-mode toggle (a toggle button with aria-pressed, not built yet), not a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl).
+A control for a binary on/off setting that takes effect immediately — no save, no submit; the flip is both the input and the execution command. The labeled row: it nests a Switch.Control (the track and thumb) and carries the setting label, with the whole row as the hit target and the control at the trailing edge. Independent by definition: there is no Switch.Group (checkbox has an optional group, radio a mandatory one, switch none). A settings list of switches is a list of rows, not a selection group. Not a staged binary submitted with a form (Checkbox.Row — if a Save or Submit button commits these same controls, it is a Checkbox.Row; a Save button that commits other fields does not make these switches staged), not an action or view-mode toggle (a toggle button with aria-pressed, not built yet), not a one-of-two exclusive labeled choice (Radio.Group, or SegmentedControl).
 
 - **Purpose:** Set a binary on/off value that takes effect immediately, with no save step, via a labeled row that nests the track-and-thumb control.
 - **Use when:** A single independent setting that applies the moment it is flipped — a notification preference, dark mode, a feature flag — usually in a settings row or list with the label leading.
@@ -49,7 +49,7 @@ Use for a binary on/off setting that applies immediately — notifications, dark
 - Put the label first and the switch at the row's trailing edge; flip to control-leading only when a switch sits inline among other form controls
 - Name the setting, not the state, and keep the label the same on and off
 - Support read-only for settings a user may review but not change: focusable, in the tab order, at full contrast
-- Let thumb position carry the state, and add the thumb glyph (showStateLabel) where legibility demands a cue beyond color
+- Let thumb position carry the state, with track color and the stroke in support
 
 ### Don't
 
@@ -57,7 +57,7 @@ Use for a binary on/off setting that applies immediately — notifications, dark
 - Use a switch whose toggle reveals a sub-form that must be filled before the data is valid — that is progressive disclosure, not an immediate mutation, and it is the most common real misuse
 - Put `aria-pressed` on a switch — it corrupts the announcement; `aria-pressed` is a toggle button
 - Reach for a Switch.Group — there is none, deliberately: a settings list is a list of rows
-- Hardcode "On"/"Off" text beside the label — use the thumb glyph affordance instead
+- Hardcode "On"/"Off" text beside the label — thumb position and the role announcement already carry it
 - Add a third or indeterminate state — role="switch" coerces aria-checked="mixed" to false
 - Put the focus ring on the thumb — it moves, so the indicator would travel with it
 - Use a switch for a consequential or destructive change — its immediacy is wrong for a costly or hard-to-reverse effect; pair it with a confirmation, or use a Checkbox.Row with an explicit Save
@@ -69,12 +69,12 @@ Use for a binary on/off setting that applies immediately — notifications, dark
 - **Focus:** `:focus-visible` ring on the track, never the thumb — the thumb moves, and a ring that travels with it reads as two indicators. Offset, at least 3:1, keyboard traversal only. A read-only switch stays in the tab order and stays focusable; a disabled one is removed from it.
 - **Screen readers:** switch (native `<input type="checkbox" role="switch">`), announced "on"/"off", not "checked" — the role plus the native checked state
 
-  Three roles are often confused: checkbox is role="checkbox" (announced "checked"), switch is role="switch" (announced "on"/"off"), and a toggle button is role="button" + aria-pressed (announced "pressed"). Putting aria-pressed on a switch is a recurring and severe error that corrupts the announcement. Prefer the styled native input — \<input type="checkbox" role="switch"> keeps focus, activation and the accessibility tree for free. Announce the immediate effect: the native checked state flips on toggle; for an async effect set aria-busy during flight and announce the outcome politely (4.1.3); on a failed change, set status=error and announce the message, since the danger border alone says nothing. If the toggle changes the page layout (it reveals or removes content), announce that change through an aria-live region. The thumb glyph is decorative (aria-hidden) — the role and state already carry on/off. Two implementation traps: some platform accessibility layers map aria-pressed buttons and role="switch" to the same toggle-button role — author to the ARIA spec regardless; and shadow-DOM label detachment, where wrapping a web-component switch in a native \<label> does not associate the name with the input inside the shadow root, so set aria-label or aria-labelledby explicitly.
+  Three roles are often confused: checkbox is role="checkbox" (announced "checked"), switch is role="switch" (announced "on"/"off"), and a toggle button is role="button" + aria-pressed (announced "pressed"). Putting aria-pressed on a switch is a recurring and severe error that corrupts the announcement. Prefer the styled native input — \<input type="checkbox" role="switch"> keeps focus, activation and the accessibility tree for free. Announce the immediate effect: the native checked state flips on toggle; for an async effect set aria-busy during flight and announce the outcome politely (4.1.3); on a failed change, set status=error and announce the message, since the danger border alone says nothing. If the toggle changes the page layout (it reveals or removes content), announce that change through an aria-live region. The control draws no state icon, so the native checked state is the only thing that tells assistive technology on from off: keep it in step with what is shown. Two implementation traps: some platform accessibility layers map aria-pressed buttons and role="switch" to the same toggle-button role — author to the ARIA spec regardless; and shadow-DOM label detachment, where wrapping a web-component switch in a native \<label> does not associate the name with the input inside the shadow root, so set aria-label or aria-labelledby explicitly.
 
 ### WCAG
 
 - 4.1.2 Name, Role, Value (the switch role and the native checked state doing the work)
-- 1.4.1 Use of Color (thumb position distinguishes on from off, never track color alone; the thumb glyph is a legibility aid on top of that)
+- 1.4.1 Use of Color (thumb position distinguishes on from off, never track color alone; at disabled, thumb position and the off stroke are the only cues)
 - 1.4.11 Non-text Contrast (the off-state track must be distinguishable from the background) / 2.4.13 Focus Appearance (as intent)
 - 2.5.8 Target Size (Minimum) (as intent: the whole row is the target, as in Checkbox.Row. The row's minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density)
 - 4.1.3 Status Messages (the async outcome or error of an immediate change)
@@ -90,7 +90,7 @@ Use for a binary on/off setting that applies immediately — notifications, dark
 
 The label names the setting and never changes. The description says what turning it on will do. Async failures say what did not happen and that it reverted.
 
-- **Labels:** Names the setting, not the state and not the action — "Airplane mode", "Location services"; not "Airplane mode is on" and not "Turn on airplane mode". A stable noun or adjective phrase that does not change on toggle: a label flipping between Enable and Disable is disorienting and is a common bug. Positive framing is mandatory — the on state is the affirmative, so off never means a double negative. Sentence case, no terminal punctuation. Long labels wrap; the fixed-width track does not shrink. And reject hardcoded adjacent "On"/"Off" text, which is the label rule this control has and its siblings do not: it competes with the track state, produces duplicative screen-reader output, and does not localize. The track plus the `role="switch"` announcement already carries it; where legibility genuinely demands more, use the thumb glyph affordance (`showStateLabel`) rather than words.
+- **Labels:** Names the setting, not the state and not the action — "Airplane mode", "Location services"; not "Airplane mode is on" and not "Turn on airplane mode". A stable noun or adjective phrase that does not change on toggle: a label flipping between Enable and Disable is disorienting and is a common bug. Positive framing is mandatory — the on state is the affirmative, so off never means a double negative. Sentence case, no terminal punctuation. Long labels wrap; the fixed-width track does not shrink. And reject hardcoded adjacent "On"/"Off" text, which is the label rule this control has and its siblings do not: it competes with the track state, produces duplicative screen-reader output, and does not localize. The track plus the `role="switch"` announcement already carries it.
 - **Errors:** An outcome failure, not a validation failure: say what did not happen and that it reverted — "Couldn't turn on notifications. Try again." Near the control, as a status message rather than a field error. Never "Invalid input"; there was no input to invalidate.
 
 ## Related components
@@ -119,7 +119,6 @@ The label names the setting and never changes. The description says what turning
 | `disabled` | boolean | `false` | no | Native disabled: removed from the tab order, not submitted, contrast-exempt. Disables the whole row: the nested switch takes its disabled skin and the label dims. Reserve for a setting that does not apply in the current state. |
 | `isPending` | boolean | `false` | no | A first-class state here, because an immediate change can still wait on the network. Locks input, swaps the thumb for a spinner and announces aria-busy. The practice ships optimistic-by-default — flip instantly, revert and message on failure — with this as the alternative for high-latency or critical toggles where an inconsistent intermediate is genuinely harmful. |
 | `readOnly` | boolean | `false` | no | Supported, which is not obvious for a toggle. Enterprise dashboards need users to review permission sets and system config they lack authority to change, and disabling those drops them from the tab order while swapping to static text hides the setting from screen readers. So: aria-readonly="true", focusable and in the tab order, at full WCAG contrast (unlike disabled), and visually distinct from disabled. |
-| `showStateLabel` | boolean | `true` | no | The on/off affordance — a checkmark in the thumb when on, an X when off. On by default; turn it off where thumb position plus track color are enough. Never the sole state signal. Exposed from the nested Switch.Control, which carries the glyph. This is not hardcoded "On"/"Off" text adjacent to the label, which is rejected outright: it competes with the track, duplicates the screen-reader output, and does not localize. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The outcome status. error draws the danger border on the track when a change did not take and the thumb reverted; pair it with a status message that says so. default is neutral. |
 | `size` | enum: 'small' \| 'medium' | `medium` | no | Two rungs, not three: switches rarely warrant a large. Scales the row: the label-to-control gap, the row's minimum height, the label's type, and — passed through to the nested control by follow — the track's height and length and the thumb's diameter. |
 
@@ -193,7 +192,7 @@ Keyed by `status`.
 
 ### Nesting and properties
 
-- `row/controlCell/control` nests `switch-control` at `selection=off, state=rest, status=default`; follows `size`, `status`; exposes `selection`, `state`, `showStateLabel`
+- `row/controlCell/control` nests `switch-control` at `selection=off, state=rest, status=default`; follows `size`, `status`; exposes `selection`, `state`
 
 | Property | Type | Default |
 | --- | --- | --- |

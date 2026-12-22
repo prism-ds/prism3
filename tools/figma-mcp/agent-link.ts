@@ -13,7 +13,7 @@
  * `--brand` fills `args.input` for `apply-theme` / `prune` from an example id (`aurora`, `harbor`,
  * `ref-legacy-redesign`, `ref-standard`) or a `.design.md` path, the same resolution `plan.ts` uses.
  *
- * Commands: status · apply-theme {input} · build-components {def?} · file-setup · style-guide {collections?, types?, tables?} ·
+ * Commands: status · apply-theme {input} · build-components {def?} · file-setup · style-guide {collections?, types?, tables? (keys)} ·
  * prune {input, confirm, previewHash?} · readback. The runbook, and the one precondition that matters (the owner has switched the agent link on in
  * the plugin, in this file), is `tools/figma-mcp/README.md` §5.
  */
