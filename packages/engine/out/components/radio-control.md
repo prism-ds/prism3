@@ -83,7 +83,7 @@ The atom has no copy of its own; all label, description and error text belongs t
 
 - **Built from:** `focus-ring`
 - **Instead, consider:** `checkbox-control`, `switch-control`
-- **Often used with:** `radio-row`, `radio-group`
+- **Often used with:** `radio-row`, `radio-group`, `choice-tile`
 - **Replaces:**
   - the painted circle and dot inlined in a radio row
   - a filled-disc radio that signals selection by the ring filling in

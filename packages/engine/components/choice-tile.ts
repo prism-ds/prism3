@@ -8,23 +8,24 @@
  * Owner decisions, 2026-12-22 (comments 7962069043, 7963968731 and 7969424863 on #3102): every recommendation on the
  * drawn page, with the icon and the description in the first version.
  *   · Q823 A: selected is the tint plus a 2px outline, Tag's selection look (`selected-in-place`).
- *   · Q3102.3 A: single or multiple is set on the group. The tile's `selectionMode` axis only receives it.
+ *   · Q3102.3 A: single or multiple is set on the group alone. The tile's `indicator` axis is what it draws for each,
+ *     a radio or a checkbox, and the group picks it.
  *   · Q3102.4 A: `selection` is spelled as the radio and checkbox spell it.
  *   · Q3102.6 B: a visible Radio.Control or Checkbox.Control in each tile.
  *   · Q3102.10 A: `radius.md`, and the rows' label type.
  *
- * MEMBERS: 2 selections × 2 modes × 3 sizes × 2 statuses × 5 states = 120. The icon and the description are
+ * MEMBERS: 2 selections × 2 indicators × 3 sizes × 2 statuses × 5 states = 120. The icon and the description are
  * switches, so neither multiplies the set.
  */
 import { ComponentDef, PartDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
 
 /** The nested control. It follows the tile, except at focus: the ring is the tile's, so the control stays at rest. */
-const control = (nests: 'radio-control' | 'checkbox-control', mode: 'single' | 'multiple', note: string): PartDef => ({
+const control = (nests: 'radio-control' | 'checkbox-control', indicator: 'radio' | 'checkbox', note: string): PartDef => ({
   kind: 'nest',
   nests,
   size: 'size.{size}.control',
-  presentWhen: { selectionMode: [mode] },
+  presentWhen: { indicator: [indicator] },
   nesting: {
     kind: 'nest-fixed',
     variant: { selection: 'unchecked', size: 'medium', status: 'default', state: 'rest' },
@@ -61,11 +62,11 @@ export const choiceTile: ComponentDef = {
 
   variants: {
     selection: ['unchecked', 'checked'],
-    selectionMode: ['single', 'multiple'],
+    indicator: ['radio', 'checkbox'],
     size: ['medium', 'small', 'large'],
     status: ['default', 'error'],
   },
-  axisKinds: { selection: 'runtime', selectionMode: 'authoring', size: 'authoring', status: 'runtime' },
+  axisKinds: { selection: 'runtime', indicator: 'authoring', size: 'authoring', status: 'runtime' },
 
   // The controls' grammar: the status-led key wins, then the selection's own state, then its rest key.
   paintKeys: ['{status}.{selection}.{slot}.{state}', '{selection}.{slot}.{state}', '{selection}.{slot}'],
@@ -138,8 +139,8 @@ export const choiceTile: ComponentDef = {
     'unchecked.indicator.hover': 'color.interactive.neutral.text.hover',
     'unchecked.indicator.pressed': 'color.interactive.neutral.text.pressed',
 
-    // CHECKED: the system selection look. The tint holds at every state (at least 4.5:1 under the muted ink), and the
-    // outline steps.
+    // CHECKED: the system selection look. The tint holds at every state and the outline steps. The description takes the
+    // label's ink here too: on the tint the muted ink reads 3.86:1 on one corpus brand, though the page's brand clears it.
     'checked.border': 'color.interactive.primary.indicator.rest',
     'checked.border.hover': 'color.interactive.primary.indicator.hover',
     'checked.border.pressed': 'color.interactive.primary.indicator.pressed',
@@ -150,7 +151,9 @@ export const choiceTile: ComponentDef = {
     'checked.icon': 'color.interactive.neutral.icon.rest',
     'checked.icon.hover': 'color.interactive.neutral.icon.hover',
     'checked.icon.pressed': 'color.interactive.neutral.icon.pressed',
-    'checked.indicator': 'color.text.secondary',
+    'checked.indicator': 'color.interactive.neutral.text.rest',
+    'checked.indicator.hover': 'color.interactive.neutral.text.hover',
+    'checked.indicator.pressed': 'color.interactive.neutral.text.pressed',
 
     // ERROR: the danger border at both selections and every state but disabled (owner Q354).
     'error.unchecked.border.rest': 'color.border.danger',
@@ -202,10 +205,10 @@ export const choiceTile: ComponentDef = {
         children: ['radioControl', 'checkboxControl'],
         note: 'Holds the control on the first line of the text.',
       },
-      radioControl: control('radio-control', 'single', 'The radio, shown when the group takes one choice.'),
-      checkboxControl: control('checkbox-control', 'multiple', 'The checkbox, shown when the group takes several choices.'),
+      radioControl: control('radio-control', 'radio', 'The radio, shown when the group takes one choice.'),
+      checkboxControl: control('checkbox-control', 'checkbox', 'The checkbox, shown when the group takes several choices.'),
       textStack: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
         gap: 'icon-gap',
@@ -241,7 +244,7 @@ export const choiceTile: ComponentDef = {
         paintSlot: 'indicator',
         optional: true,
         wrap: true,
-        note: 'The optional helper text, in the muted text color, and in the label\'s color on hover and press so it stays readable on the wash. Hidden by default.',
+        note: 'The optional helper text, in the muted text color at rest, and in the label\'s color on hover, on press and when checked, so it stays readable on the fill. Hidden by default.',
       },
       focusRing: {
         kind: 'absolute',
@@ -260,14 +263,13 @@ export const choiceTile: ComponentDef = {
       { class: 'live-geometry', disposition: 'unsupported', description: 'Height — the control-height rung is a min-block-size, never a height: a wrapped label, 200% text or the reader\'s own spacing grows the tile. Tiles on one line stretch to the tallest, which the grid does in code and a designer sets by hand in Figma.' },
       { class: 'visual-treatment', disposition: 'unsupported', description: 'The selected tint — `interactive.primary.subtle-fill.selected` over the page. A brand whose outline interaction is none has no tint, and the 2px outline and the control carry the state. Keep the 1px border at every selection and draw the second pixel inside it as an inset box-shadow, so nothing moves. In forced-colors mode the shadow drops out, and the filled control carries the state.' },
       { class: 'hit-target', disposition: 'unsupported', description: 'The small tile — 36px tall on comfortable density. Use medium where touch matters.' },
-      { class: 'right-to-left', disposition: 'unsupported', description: 'RTL — logical properties put the control at the reading start and align the text to it. Neither control glyph mirrors. Figma members are drawn left to right.' },
+      { class: 'right-to-left', disposition: 'unsupported', description: 'RTL — the tile mirrors through logical properties, which put the control at the reading start and align the text to it. Neither control glyph mirrors. Figma members are drawn left to right.' },
       { class: 'localization', disposition: 'lowered', description: 'text expansion — labels and descriptions wrap and the tile grows, in code and in Figma. Translations run 30–50% longer, so check four columns first.' },
     ],
   },
 
   figmaProperties: {
-    variantAxes: ['selection', 'selectionMode', 'size', 'status'],
-    variantAxisNames: { selectionMode: 'selection mode' },
+    variantAxes: ['selection', 'indicator', 'size', 'status'],
     stateAxis: { name: 'state', values: ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'] },
     gridAxis: 'state',
     texts: {
@@ -336,7 +338,7 @@ export const choiceTile: ComponentDef = {
 
   composition: {
     composesWith: ['radio-control', 'checkbox-control', 'focus-ring'],
-    alternativeTo: ['radio-row', 'checkbox-row', 'tag'],
+    alternativeTo: [],
     replacesPatterns: ['a clickable <div> styled as a selected card with no radio or checkbox behind it'],
     supersededBy: [],
     planned: ['card'],
@@ -361,7 +363,7 @@ export const choiceTile: ComponentDef = {
       'THE SET IS UNVERIFIED ON A REAL HOST. Look for a nested control that does not change with the tile at checked, hover or disabled, and for two focus rings on one tile.',
     ],
     evolution: [
-      'The description takes the label\'s ink at hover and press. The page measured the muted ink at 4.44:1 on the hover wash; pressed, and dark, were lower still.',
+      'The description takes the label\'s ink on every fill. The page measured the muted ink at 4.44:1 on the hover wash; pressed, and dark, were lower still, and the selected tint reads 3.86:1 on one corpus brand.',
     ],
   },
 };

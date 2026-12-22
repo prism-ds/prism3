@@ -449,13 +449,13 @@
   },
   "choice-tile": {
     "axes": {
+      "indicator": [
+        "checkbox",
+        "radio"
+      ],
       "selection": [
         "checked",
         "unchecked"
-      ],
-      "selection mode": [
-        "multiple",
-        "single"
       ],
       "size": [
         "large",

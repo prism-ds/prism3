@@ -1348,9 +1348,18 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
       + 'the code default is 4:3.',
   },
   {
+    axis: 'indicator',
+    values: ['radio', 'checkbox'],
+    defs: ['choice-tile'],
+    relation: 'disjoint',
+    reason:
+      'Which control a choice tile draws (#3102, owner Q3102.6 B). The accordion\'s set names a pair of glyphs; this names '
+      + 'the nested control. The group sets it from its `selectionMode`. `radio` LEADS because `single` is that prop\'s default.',
+  },
+  {
     axis: 'selectionMode',
     values: ['single', 'multiple'],
-    defs: ['choice-tile', 'choice-tile-group'],
+    defs: ['choice-tile-group'],
     relation: 'sole',
     reason:
       'How many of a set can be chosen (#3102, owner Q3102.2 A). `single` draws radios and `multiple` checkboxes. It '

@@ -86,7 +86,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Often used with:** `text-field`, `password-field`, `search-field`, `card-number-field`, `textarea`, `select`, `checkbox-group`, `radio-group`, `segmented-control`, `counter`, `code-input`, `slider`, `field-message`
+- **Often used with:** `text-field`, `password-field`, `search-field`, `card-number-field`, `textarea`, `select`, `checkbox-group`, `radio-group`, `choice-tile-group`, `segmented-control`, `counter`, `code-input`, `slider`, `field-message`
 - **Replaces:**
   - an `aria-label` standing in for a visible label
 

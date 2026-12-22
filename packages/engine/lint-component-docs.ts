@@ -171,7 +171,7 @@ const firstListOf = (def: ComponentDef, id: string): RelatedKey | undefined => R
 const UNDRIVEN_AXES: readonly string[] = ['text-field.style', 'textarea.style', 'select.style', 'password-field.style', 'search-field.style',
   'card-number-field.style', 'code-input-cell.style', 'image.status', 'page-nav.orientation', 'menu-group.type',
   // #3102: the group owns both, and the tile derives them (Q3102.3 A).
-  'choice-tile.selection', 'choice-tile.selectionMode'];
+  'choice-tile.selection', 'choice-tile.indicator'];
 
 /** THE SECTION MAP — written here, never read from the projector. Each value's own section, and for a
  *  table its own row and column. `none` is a field the page deliberately leaves out. */

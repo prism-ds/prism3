@@ -90,7 +90,7 @@ Write to the length given; past it, the last column says what the component does
 ## Related components
 
 - **Instead, consider:** `toast`, `banner`, `tooltip`
-- **Often used with:** `text-field`, `textarea`, `select`, `checkbox-row`, `counter`, `field-label`, `icon`, `checkbox-group`, `radio-group`, `password-field`, `progress`, `search-field`, `card-number-field`, `slider`, `code-input`
+- **Often used with:** `text-field`, `textarea`, `select`, `checkbox-row`, `counter`, `field-label`, `icon`, `checkbox-group`, `radio-group`, `choice-tile-group`, `password-field`, `progress`, `search-field`, `card-number-field`, `slider`, `code-input`
 
 ## Building it in code
 

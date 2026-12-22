@@ -4360,7 +4360,7 @@ export type State = (typeof STATES)[number];
  * ── `selectionMode` AND `columns`: THE THIRTY-EIGHTH AND THIRTY-NINTH NAMES, FOR CHOICE TILE (#3102, owner decisions
  *    Q3102.2 A and Q3102.7 A, 2026-12-22) ──
  *
- * `selectionMode` (`single | multiple`) is HOW MANY OF A SET CAN BE CHOSEN. The owner named it, and picked it over
+ * `selectionMode` (`single | multiple`) is HOW MANY OF A SET CAN BE CHOSEN, on the group. The owner named it, and picked it over
  * `selection`, which is whether one thing is checked. `type` is a content format, and `kind` a sort of item; neither
  * says how many. An AUTHORING axis.
  *

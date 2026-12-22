@@ -1983,10 +1983,10 @@
             ]
           },
           {
-            "name": "selection mode",
+            "name": "indicator",
             "values": [
-              "single",
-              "multiple"
+              "radio",
+              "checkbox"
             ]
           },
           {

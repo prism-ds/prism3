@@ -1464,9 +1464,9 @@
           "unchecked",
           "checked"
         ],
-        "selectionMode": [
-          "single",
-          "multiple"
+        "indicator": [
+          "radio",
+          "checkbox"
         ],
         "size": [
           "medium",
@@ -7239,6 +7239,15 @@
           "_accordion-indicator",
           "accordion"
         ]
+      },
+      {
+        "values": [
+          "checkbox",
+          "radio"
+        ],
+        "components": [
+          "choice-tile"
+        ]
       }
     ],
     "inset": [
@@ -7512,7 +7521,6 @@
           "single"
         ],
         "components": [
-          "choice-tile",
           "choice-tile-group"
         ]
       }
@@ -12538,6 +12546,16 @@
     },
     {
       "kind": "axis values",
+      "subject": "axis indicator",
+      "components": [
+        "_accordion-indicator",
+        "accordion",
+        "choice-tile"
+      ],
+      "detail": "the indicator axis takes 2 value sets — [chevron, plus-minus] in _accordion-indicator, accordion; [checkbox, radio] in choice-tile"
+    },
+    {
+      "kind": "axis values",
       "subject": "axis inset",
       "components": [
         "button",
@@ -13413,7 +13431,7 @@
       "components": [
         "choice-tile"
       ],
-      "detail": "choice-tile has the variant axes selection, selectionMode and status and no props of those names"
+      "detail": "choice-tile has the variant axes selection, indicator and status and no props of those names"
     },
     {
       "kind": "axis without prop",

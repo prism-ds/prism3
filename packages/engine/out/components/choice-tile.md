@@ -17,7 +17,7 @@ One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is
 
 ## Anatomy
 
-Shown on the default member: selection `unchecked`, selectionMode `single`, size `medium`, status `default`.
+Shown on the default member: selection `unchecked`, indicator `radio`, size `medium`, status `default`.
 
 1. **Container** — The box, and the whole hit target. A 1px outline when unchecked; a light tint and a 2px outline when checked, drawn inside so nothing moves.
 2. **Content** — The control and the text, side by side and top-aligned.
@@ -28,7 +28,7 @@ Shown on the default member: selection `unchecked`, selectionMode `single`, size
 7. **Visual** (optional) — An optional, decorative icon above the label. Hidden by default.
 8. **Texts** — The label and the description under it.
 9. **Label** — The option's name, at the same weight checked or not. A long label wraps and the tile grows.
-10. **Description** (optional) — The optional helper text, in the muted text color, and in the label's color on hover and press so it stays readable on the wash. Hidden by default.
+10. **Description** (optional) — The optional helper text, in the muted text color at rest, and in the label's color on hover, on press and when checked, so it stays readable on the fill. Hidden by default.
 11. **Focus ring** — The shared focus ring, around the whole tile while its control has keyboard focus.
 
 ## Styles
@@ -36,7 +36,7 @@ Shown on the default member: selection `unchecked`, selectionMode `single`, size
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `selection` | `unchecked`, `checked` | at runtime | — |
-| `selectionMode` | `single`, `multiple` | once, when authored | — |
+| `indicator` | `radio`, `checkbox` | once, when authored | — |
 | `size` | `medium`, `small`, `large` | once, when authored | Scales the padding, the control, the icon and the type. Set by the group. |
 | `status` | `default`, `error` | at runtime | Set by `validation`. Set by the group, never by one tile alone: the group passes its validation status to every tile, and error draws the danger border on each. |
 
@@ -103,7 +103,6 @@ Write to the length given; past it, the last column says what the component does
 ## Related components
 
 - **Built from:** `radio-control`, `checkbox-control`, `focus-ring`
-- **Instead, consider:** `radio-row`, `checkbox-row`, `tag`
 - **Often used with:** `choice-tile-group`, `icon`
 - **Replaces:**
   - a clickable \<div> styled as a selected card with no radio or checkbox behind it
@@ -138,14 +137,14 @@ Generated from the plan that builds the design-file component: 120 members. Valu
 | `container` | frame | every member |
 | `container/content` | frame | every member |
 | `container/content/controlCell` | frame | every member |
-| `container/content/controlCell/radioControl` | instance | selectionMode=single |
+| `container/content/controlCell/radioControl` | instance | indicator=radio |
 | `container/content/textStack` | frame | every member |
 | `container/content/textStack/visual` | swap | every member |
 | `container/content/textStack/texts` | frame | every member |
 | `container/content/textStack/texts/label` | text | every member |
 | `container/content/textStack/texts/description` | text | every member |
 | `container/focusRing` | instance | state=focus-visible |
-| `container/content/controlCell/checkboxControl` | instance | selectionMode=multiple |
+| `container/content/controlCell/checkboxControl` | instance | indicator=checkbox |
 
 Code-only states, with no design-file member: `read-only`.
 
@@ -248,9 +247,9 @@ Keyed by `size`.
 
 ### Color
 
-Keyed by `selection`, `selectionMode`, `status`, `state`.
+Keyed by `selection`, `indicator`, `status`, `state`.
 
-**selection=unchecked, selectionMode=single, status=default, state=rest**
+**selection=unchecked, indicator=radio, status=default, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -259,7 +258,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
 
-**selection=unchecked, selectionMode=single, status=default, state=hover**
+**selection=unchecked, indicator=radio, status=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -268,7 +267,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.hover` | — |
 
-**selection=unchecked, selectionMode=single, status=default, state=pressed**
+**selection=unchecked, indicator=radio, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -277,7 +276,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.pressed` | — |
 
-**selection=unchecked, selectionMode=single, status=default, state=focus-visible**
+**selection=unchecked, indicator=radio, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -286,7 +285,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
 
-**selection=unchecked, selectionMode=single, status=default, state=disabled**
+**selection=unchecked, indicator=radio, status=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -295,7 +294,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.disabled.text` | — |
 | `container/content/textStack/texts/description` | — | — | `color.disabled.text` | — |
 
-**selection=unchecked, selectionMode=single, status=error, state=rest**
+**selection=unchecked, indicator=radio, status=error, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -304,7 +303,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
 
-**selection=unchecked, selectionMode=single, status=error, state=hover**
+**selection=unchecked, indicator=radio, status=error, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -313,7 +312,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.hover` | — |
 
-**selection=unchecked, selectionMode=single, status=error, state=pressed**
+**selection=unchecked, indicator=radio, status=error, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -322,7 +321,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.pressed` | — |
 
-**selection=unchecked, selectionMode=single, status=error, state=focus-visible**
+**selection=unchecked, indicator=radio, status=error, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -331,7 +330,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
 
-**selection=unchecked, selectionMode=single, status=error, state=disabled**
+**selection=unchecked, indicator=radio, status=error, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -340,7 +339,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.disabled.text` | — |
 | `container/content/textStack/texts/description` | — | — | `color.disabled.text` | — |
 
-**selection=unchecked, selectionMode=multiple, status=default, state=rest**
+**selection=unchecked, indicator=checkbox, status=default, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -349,7 +348,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
 
-**selection=unchecked, selectionMode=multiple, status=default, state=hover**
+**selection=unchecked, indicator=checkbox, status=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -358,7 +357,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.hover` | — |
 
-**selection=unchecked, selectionMode=multiple, status=default, state=pressed**
+**selection=unchecked, indicator=checkbox, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -367,7 +366,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.pressed` | — |
 
-**selection=unchecked, selectionMode=multiple, status=default, state=focus-visible**
+**selection=unchecked, indicator=checkbox, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -376,7 +375,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
 
-**selection=unchecked, selectionMode=multiple, status=default, state=disabled**
+**selection=unchecked, indicator=checkbox, status=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -385,7 +384,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.disabled.text` | — |
 | `container/content/textStack/texts/description` | — | — | `color.disabled.text` | — |
 
-**selection=unchecked, selectionMode=multiple, status=error, state=rest**
+**selection=unchecked, indicator=checkbox, status=error, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -394,7 +393,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
 
-**selection=unchecked, selectionMode=multiple, status=error, state=hover**
+**selection=unchecked, indicator=checkbox, status=error, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -403,7 +402,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.hover` | — |
 
-**selection=unchecked, selectionMode=multiple, status=error, state=pressed**
+**selection=unchecked, indicator=checkbox, status=error, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -412,7 +411,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.pressed` | — |
 
-**selection=unchecked, selectionMode=multiple, status=error, state=focus-visible**
+**selection=unchecked, indicator=checkbox, status=error, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -421,7 +420,7 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
 
-**selection=unchecked, selectionMode=multiple, status=error, state=disabled**
+**selection=unchecked, indicator=checkbox, status=error, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -430,43 +429,43 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.disabled.text` | — |
 | `container/content/textStack/texts/description` | — | — | `color.disabled.text` | — |
 
-**selection=checked, selectionMode=single, status=default, state=rest**
+**selection=checked, indicator=radio, status=default, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.rest` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.rest` | — |
 
-**selection=checked, selectionMode=single, status=default, state=hover**
+**selection=checked, indicator=radio, status=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.hover` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.hover` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.hover` | — |
 
-**selection=checked, selectionMode=single, status=default, state=pressed**
+**selection=checked, indicator=radio, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.pressed` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.pressed` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.pressed` | — |
 
-**selection=checked, selectionMode=single, status=default, state=focus-visible**
+**selection=checked, indicator=radio, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.rest` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.rest` | — |
 
-**selection=checked, selectionMode=single, status=default, state=disabled**
+**selection=checked, indicator=radio, status=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -475,43 +474,43 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.disabled.text` | — |
 | `container/content/textStack/texts/description` | — | — | `color.disabled.text` | — |
 
-**selection=checked, selectionMode=single, status=error, state=rest**
+**selection=checked, indicator=radio, status=error, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.border.danger` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.rest` | — |
 
-**selection=checked, selectionMode=single, status=error, state=hover**
+**selection=checked, indicator=radio, status=error, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.border.danger` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.hover` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.hover` | — |
 
-**selection=checked, selectionMode=single, status=error, state=pressed**
+**selection=checked, indicator=radio, status=error, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.border.danger` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.pressed` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.pressed` | — |
 
-**selection=checked, selectionMode=single, status=error, state=focus-visible**
+**selection=checked, indicator=radio, status=error, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.border.danger` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.rest` | — |
 
-**selection=checked, selectionMode=single, status=error, state=disabled**
+**selection=checked, indicator=radio, status=error, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -520,43 +519,43 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.disabled.text` | — |
 | `container/content/textStack/texts/description` | — | — | `color.disabled.text` | — |
 
-**selection=checked, selectionMode=multiple, status=default, state=rest**
+**selection=checked, indicator=checkbox, status=default, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.rest` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.rest` | — |
 
-**selection=checked, selectionMode=multiple, status=default, state=hover**
+**selection=checked, indicator=checkbox, status=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.hover` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.hover` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.hover` | — |
 
-**selection=checked, selectionMode=multiple, status=default, state=pressed**
+**selection=checked, indicator=checkbox, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.pressed` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.pressed` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.pressed` | — |
 
-**selection=checked, selectionMode=multiple, status=default, state=focus-visible**
+**selection=checked, indicator=checkbox, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.interactive.primary.indicator.rest` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.rest` | — |
 
-**selection=checked, selectionMode=multiple, status=default, state=disabled**
+**selection=checked, indicator=checkbox, status=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
@@ -565,43 +564,43 @@ Keyed by `selection`, `selectionMode`, `status`, `state`.
 | `container/content/textStack/texts/label` | — | — | `color.disabled.text` | — |
 | `container/content/textStack/texts/description` | — | — | `color.disabled.text` | — |
 
-**selection=checked, selectionMode=multiple, status=error, state=rest**
+**selection=checked, indicator=checkbox, status=error, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.border.danger` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.rest` | — |
 
-**selection=checked, selectionMode=multiple, status=error, state=hover**
+**selection=checked, indicator=checkbox, status=error, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.border.danger` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.hover` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.hover` | — |
 
-**selection=checked, selectionMode=multiple, status=error, state=pressed**
+**selection=checked, indicator=checkbox, status=error, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.border.danger` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.pressed` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.pressed` | — |
 
-**selection=checked, selectionMode=multiple, status=error, state=focus-visible**
+**selection=checked, indicator=checkbox, status=error, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.interactive.primary.subtle-fill.selected` | `color.border.danger` | — | — |
 | `container/content/textStack/visual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/content/textStack/texts/label` | — | — | `color.interactive.neutral.text.rest` | — |
-| `container/content/textStack/texts/description` | — | — | `color.text.secondary` | — |
+| `container/content/textStack/texts/description` | — | — | `color.interactive.neutral.text.rest` | — |
 
-**selection=checked, selectionMode=multiple, status=error, state=disabled**
+**selection=checked, indicator=checkbox, status=error, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |

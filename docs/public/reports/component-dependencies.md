@@ -177,10 +177,10 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | choice-tile | radioControl | nest | radio-control | nest-fixed | selection=unchecked, size=medium, status=default, state=rest | selection, size, status | — |
 | choice-tile-group | label | nest | field-label | nest-exposed | size=medium, emphasis=primary, weight=bold, state=rest | size | emphasis, weight |
 | choice-tile-group | message | nest | field-message | nest-fixed | status=error | status | — |
-| choice-tile-group | tile1 | nest | choice-tile | nest-fixed | selection=unchecked, selection mode=single, size=medium, status=default, state=rest | size, status | — |
-| choice-tile-group | tile2 | nest | choice-tile | nest-fixed | selection=unchecked, selection mode=single, size=medium, status=default, state=rest | size, status | — |
-| choice-tile-group | tile3 | nest | choice-tile | nest-fixed | selection=unchecked, selection mode=single, size=medium, status=default, state=rest | size, status | — |
-| choice-tile-group | tile4 | nest | choice-tile | nest-fixed | selection=unchecked, selection mode=single, size=medium, status=default, state=rest | size, status | — |
+| choice-tile-group | tile1 | nest | choice-tile | nest-fixed | selection=unchecked, indicator=radio, size=medium, status=default, state=rest | size, status | — |
+| choice-tile-group | tile2 | nest | choice-tile | nest-fixed | selection=unchecked, indicator=radio, size=medium, status=default, state=rest | size, status | — |
+| choice-tile-group | tile3 | nest | choice-tile | nest-fixed | selection=unchecked, indicator=radio, size=medium, status=default, state=rest | size, status | — |
+| choice-tile-group | tile4 | nest | choice-tile | nest-fixed | selection=unchecked, indicator=radio, size=medium, status=default, state=rest | size, status | — |
 | code-input | cell1 | nest | code-input-cell | nest-fixed | size=medium, status=default, state=rest | size, status | — |
 | code-input | cell2 | nest | code-input-cell | nest-fixed | size=medium, status=default, state=rest | size, status | — |
 | code-input | cell3 | nest | code-input-cell | nest-fixed | size=medium, status=default, state=rest | size, status | — |

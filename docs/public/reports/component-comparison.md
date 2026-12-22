@@ -10,7 +10,7 @@ Peers come from three groupings, each derived from the definitions:
 
 Generated from the component definitions and the emission by `packages/engine/emit-analysis-reports.ts`; `regen.ts --check` fails when this page is stale. The same data for agents: [component-comparison.json](component-comparison.json). All reports: [index](index.md).
 
-## Findings (151)
+## Findings (152)
 
 ### axis values
 
@@ -18,6 +18,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **axis emphasis** — the emphasis axis takes 3 value sets — [bold, subtle] in divider; [bold, subtle, surface] in badge; [primary, secondary] in field-label
 - **axis expansion** — the expansion axis takes 2 value sets — [collapsed, expanded] in _accordion-indicator, accordion; [collapsed, expanded, none] in nav-item
 - **axis footer** — the footer axis takes 2 value sets — [both, count, message, none] in textarea; [fill, inline, none, stacked] in dialog
+- **axis indicator** — the indicator axis takes 2 value sets — [chevron, plus-minus] in _accordion-indicator, accordion; [checkbox, radio] in choice-tile
 - **axis inset** — the inset axis takes 2 value sets — [default, flush] in button, button-destructive, button-neutral; [inset, middle-inset, none] in divider
 - **axis intent** — the intent axis takes 2 value sets — [default, destructive] in menu-item; [neutral, success] in toast
 - **axis orientation** — the orientation axis takes 2 value sets — [horizontal, vertical] in divider, nav-item, step-item, steps; [horizontal] in page-nav
@@ -44,7 +45,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **checkbox-control** — checkbox-control has the variant axes selection and status and no props of those names
 - **checkbox-group** — checkbox-group has the variant axis status and no prop of that name
 - **checkbox-row** — checkbox-row has the variant axis status and no prop of that name
-- **choice-tile** — choice-tile has the variant axes selection, selectionMode and status and no props of those names
+- **choice-tile** — choice-tile has the variant axes selection, indicator and status and no props of those names
 - **choice-tile-group** — choice-tile-group has the variant axis status and no prop of that name
 - **code-input** — code-input has the variant axis status and no prop of that name
 - **code-input-cell** — code-input-cell has the variant axes style and status and no props of those names
@@ -326,6 +327,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | header | both, label, none, value | slider |
 | iconPosition | leading, trailing | accordion |
 | indicator | chevron, plus-minus | _accordion-indicator, accordion |
+|  | checkbox, radio | choice-tile |
 | inset | default, flush | button, button-destructive, button-neutral |
 |  | inset, middle-inset, none | divider |
 | intensity | medium, strong, subtle | veil |
@@ -349,7 +351,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 |  | checked, unchecked | choice-tile, radio-control |
 |  | checked, indeterminate, unchecked | checkbox-control |
 |  | off, on | switch-control |
-| selectionMode | multiple, single | choice-tile, choice-tile-group |
+| selectionMode | multiple, single | choice-tile-group |
 | separator | chevron, slash | breadcrumb-item, breadcrumbs |
 | shape | circular, square | avatar, icon-button, icon-button-destructive, icon-button-neutral |
 |  | flush, round | flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral |

@@ -2697,7 +2697,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — logical properties put the control at the reading start and align the text to it. Neither control glyph mirrors. Figma members are drawn left to right."
+          "description": "RTL — the tile mirrors through logical properties, which put the control at the reading start and align the text to it. Neither control glyph mirrors. Figma members are drawn left to right."
         },
         {
           "class": "localization",
@@ -2715,7 +2715,7 @@
           "THE SET IS UNVERIFIED ON A REAL HOST. Look for a nested control that does not change with the tile at checked, hover or disabled, and for two focus rings on one tile."
         ],
         "evolution": [
-          "The description takes the label's ink at hover and press. The page measured the muted ink at 4.44:1 on the hover wash; pressed, and dark, were lower still."
+          "The description takes the label's ink on every fill. The page measured the muted ink at 4.44:1 on the hover wash; pressed, and dark, were lower still, and the selected tint reads 3.86:1 on one corpus brand."
         ],
         "projection": [
           "The slot cannot stretch tiles on one line to the same height: no measured host shape vouches for a nested instance filling a hugging row (`lint-fill-under-hug`), so a tile hugs its own text in Figma."
@@ -2729,7 +2729,7 @@
         },
         {
           "section": "styles",
-          "field": "variants.selectionMode",
+          "field": "variants.indicator",
           "reason": "empty"
         },
         {
@@ -2745,6 +2745,11 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.alternativeTo",
           "reason": "empty"
         },
         {
@@ -2804,7 +2809,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — the grid fills from the reading start, so the first tile is at the right edge. Figma members are drawn left to right."
+          "description": "RTL — the group mirrors through logical properties: the grid fills from the reading start, so the first tile is at the right edge. Figma members are drawn left to right."
         },
         {
           "class": "localization",

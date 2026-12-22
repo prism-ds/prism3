@@ -1,7 +1,7 @@
 /**
  * Choice tile group — a question above a grid of choice tiles, for picking one or several (#3102).
  *
- * No KB brief: see `choice-tile.ts`. The contract is Radio.Group's at `selectionMode: single` and Checkbox.Group's at
+ * No KB brief: see `choice-tile.ts`. Category `form`, as the two groups it follows are. The contract is Radio.Group's at `selectionMode: single` and Checkbox.Group's at
  * `multiple`: names, properties, keyboard and semantics are theirs (`radio-group.ts`, `checkbox-group.ts`).
  *
  * Owner decisions, 2026-12-22 (#3102): Q3102.1 A the names; Q3102.2 A `selectionMode`; Q3102.3 A it is set here only;
@@ -23,10 +23,9 @@ const tile = (note: string, columns?: string[]): PartDef => ({
   nests: 'choice-tile',
   nesting: {
     kind: 'nest-fixed',
-    // A nested member is matched by its Figma names, and the mode's is two words, so the mode is mapped, not followed.
-    variant: { selection: 'unchecked', 'selection mode': 'single', size: 'medium', status: 'default', state: 'rest' },
+    variant: { selection: 'unchecked', indicator: 'radio', size: 'medium', status: 'default', state: 'rest' },
     follow: ['size', 'status'],
-    variantWhen: { selectionMode: { single: { 'selection mode': 'single' }, multiple: { 'selection mode': 'multiple' } } },
+    variantWhen: { selectionMode: { single: { indicator: 'radio' }, multiple: { indicator: 'checkbox' } } },
   },
   ...(columns ? { presentWhen: { columns } } : {}),
   grow: true,
@@ -146,7 +145,7 @@ export const choiceTileGroup: ComponentDef = {
       { class: 'not-projected', disposition: 'lowered', description: 'validationMessage — the text is the consumer\'s. Figma shows FieldMessage\'s placeholder at error, which a designer overrides.' },
       { class: 'composition', disposition: 'refused', description: 'The disabled group — every tile and the label dim from the group\'s context. Figma has no disabled group; set the tiles\' own state.' },
       { class: 'composition', disposition: 'refused', description: 'The wiring — the host generates ids, ties the FieldLabel to the group with aria-labelledby, and adds the message to aria-describedby.' },
-      { class: 'right-to-left', disposition: 'unsupported', description: 'RTL — the grid fills from the reading start, so the first tile is at the right edge. Figma members are drawn left to right.' },
+      { class: 'right-to-left', disposition: 'unsupported', description: 'RTL — the group mirrors through logical properties: the grid fills from the reading start, so the first tile is at the right edge. Figma members are drawn left to right.' },
       { class: 'localization', disposition: 'lowered', description: 'text expansion — labels wrap inside equal columns, so a longer language needs fewer columns, not smaller type.' },
     ],
   },
@@ -192,7 +191,7 @@ export const choiceTileGroup: ComponentDef = {
     ],
     implementation: [
       'Let the group own the value, the name, required and validation; a tile never manages its own',
-      'Lay the tiles out as a grid of equal columns, `repeat(columns, minmax(0, 1fr))`, that stretches each line to its tallest tile',
+      'Lay the tiles out as a grid of equal columns that stretches each line to its tallest tile',
       'On a small screen use one column when any tile has a description, and two when none does',
       'Move the arrow keys in reading order, not by row and column',
     ],
@@ -216,7 +215,7 @@ export const choiceTileGroup: ComponentDef = {
 
   composition: {
     composesWith: ['choice-tile', 'field-label', 'field-message'],
-    alternativeTo: ['radio-group', 'checkbox-group', 'segmented-control', 'select', 'tag-group'],
+    alternativeTo: ['radio-group', 'checkbox-group'],
     replacesPatterns: [
       'a grid of clickable <div> cards with a selected class and no group semantics',
       'cards that each repeat the same radio name with no shared label',

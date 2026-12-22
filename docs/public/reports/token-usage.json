@@ -10985,17 +10985,15 @@
         },
         "choice-tile": {
           "keys": [
+            "checked.indicator.hover",
             "checked.label.hover",
             "unchecked.indicator.hover",
             "unchecked.label.hover"
           ],
           "parts": {
             "description": {
-              "members": 12,
+              "members": 24,
               "where": {
-                "selection": [
-                  "unchecked"
-                ],
                 "state": [
                   "hover"
                 ]
@@ -11284,17 +11282,15 @@
         },
         "choice-tile": {
           "keys": [
+            "checked.indicator.pressed",
             "checked.label.pressed",
             "unchecked.indicator.pressed",
             "unchecked.label.pressed"
           ],
           "parts": {
             "description": {
-              "members": 12,
+              "members": 24,
               "where": {
-                "selection": [
-                  "unchecked"
-                ],
                 "state": [
                   "pressed"
                 ]
@@ -11596,10 +11592,23 @@
         },
         "choice-tile": {
           "keys": [
+            "checked.indicator",
             "checked.label",
             "unchecked.label"
           ],
           "parts": {
+            "description": {
+              "members": 24,
+              "where": {
+                "selection": [
+                  "checked"
+                ],
+                "state": [
+                  "focus-visible",
+                  "rest"
+                ]
+              }
+            },
             "label": {
               "members": 48,
               "where": {
@@ -18914,17 +18923,17 @@
         },
         "choice-tile": {
           "keys": [
-            "checked.indicator",
             "unchecked.indicator"
           ],
           "parts": {
             "description": {
-              "members": 72,
+              "members": 24,
               "where": {
+                "selection": [
+                  "unchecked"
+                ],
                 "state": [
                   "focus-visible",
-                  "hover",
-                  "pressed",
                   "rest"
                 ]
               }
@@ -19803,8 +19812,8 @@
             "checkboxControl": {
               "members": 20,
               "where": {
-                "selectionMode": [
-                  "multiple"
+                "indicator": [
+                  "checkbox"
                 ],
                 "size": [
                   "large"
@@ -19814,8 +19823,8 @@
             "radioControl": {
               "members": 20,
               "where": {
-                "selectionMode": [
-                  "single"
+                "indicator": [
+                  "radio"
                 ],
                 "size": [
                   "large"
@@ -20179,8 +20188,8 @@
             "checkboxControl": {
               "members": 20,
               "where": {
-                "selectionMode": [
-                  "multiple"
+                "indicator": [
+                  "checkbox"
                 ],
                 "size": [
                   "medium"
@@ -20190,8 +20199,8 @@
             "radioControl": {
               "members": 20,
               "where": {
-                "selectionMode": [
-                  "single"
+                "indicator": [
+                  "radio"
                 ],
                 "size": [
                   "medium"
@@ -20645,8 +20654,8 @@
             "checkboxControl": {
               "members": 20,
               "where": {
-                "selectionMode": [
-                  "multiple"
+                "indicator": [
+                  "checkbox"
                 ],
                 "size": [
                   "small"
@@ -20656,8 +20665,8 @@
             "radioControl": {
               "members": 20,
               "where": {
-                "selectionMode": [
-                  "single"
+                "indicator": [
+                  "radio"
                 ],
                 "size": [
                   "small"
@@ -37047,13 +37056,13 @@
     "choice-tile": {
       "members": 120,
       "axes": {
+        "indicator": [
+          "checkbox",
+          "radio"
+        ],
         "selection": [
           "checked",
           "unchecked"
-        ],
-        "selectionMode": [
-          "multiple",
-          "single"
         ],
         "size": [
           "large",

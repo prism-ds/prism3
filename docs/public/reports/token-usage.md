@@ -1200,7 +1200,7 @@ Type: color. Bound by 10 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.label.hover`, `text.label.hover` | label | appearance: outline, text · state: hover · surface: default (36 of 576) |
-| choice-tile | `checked.label.hover`, `unchecked.indicator.hover`, `unchecked.label.hover` | description | selection: unchecked · state: hover (12 of 120) |
+| choice-tile | `checked.indicator.hover`, `checked.label.hover`, `unchecked.indicator.hover`, `unchecked.label.hover` | description | state: hover (24 of 120) |
 |  |  | label | state: hover (24 of 120) |
 | link | `neutral.label.hover` | label | state: hover · surface: default · tone: neutral (16 of 256) |
 | menu-item | `default.label.hover` | label | intent: default · state: hover (2 of 15) |
@@ -1224,7 +1224,7 @@ Type: color. Bound by 10 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-neutral | `outline.label.pressed`, `text.label.pressed` | label | appearance: outline, text · state: pressed · surface: default (36 of 576) |
-| choice-tile | `checked.label.pressed`, `unchecked.indicator.pressed`, `unchecked.label.pressed` | description | selection: unchecked · state: pressed (12 of 120) |
+| choice-tile | `checked.indicator.pressed`, `checked.label.pressed`, `unchecked.indicator.pressed`, `unchecked.label.pressed` | description | state: pressed (24 of 120) |
 |  |  | label | state: pressed (24 of 120) |
 | link | `neutral.label.pressed` | label | state: pressed · surface: default · tone: neutral (16 of 256) |
 | menu-item | `default.label.pressed` | label | intent: default · state: pressed (2 of 15) |
@@ -1249,7 +1249,8 @@ Type: color. Bound by 11 component(s).
 |---|---|---|---|
 | accordion | `label` | label | every member (48 of 48) |
 | button-neutral | `outline.label`, `text.label` | label | appearance: outline, text · state: focus-visible, pending, rest · surface: default (108 of 576) |
-| choice-tile | `checked.label`, `unchecked.label` | label | state: focus-visible, rest (48 of 120) |
+| choice-tile | `checked.indicator`, `checked.label`, `unchecked.label` | description | selection: checked · state: focus-visible, rest (24 of 120) |
+|  |  | label | state: focus-visible, rest (48 of 120) |
 | link | `neutral.label` | label | state: focus-visible, rest · surface: default · tone: neutral (32 of 256) |
 | menu-item | `default.label` | label | intent: default · state: focus-visible, rest (4 of 15) |
 | nav-item | `label` | label | state: focus-visible, rest (24 of 48) |
@@ -2286,7 +2287,7 @@ Type: color. Bound by 19 component(s).
 |---|---|---|---|
 | card-number-field | `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
 | checkbox-row | `indicator` | description | every member (6 of 6) |
-| choice-tile | `checked.indicator`, `unchecked.indicator` | description | state: focus-visible, hover, pressed, rest (72 of 120) |
+| choice-tile | `unchecked.indicator` | description | selection: unchecked · state: focus-visible, rest (24 of 120) |
 | dialog | `indicator` | description | title: both, description (32 of 64) |
 | divider | `label` | label | inset: none · labeled: true (4 of 14) |
 | field-label | `secondary.indicator`, `secondary.label` | indicator | emphasis: secondary · state: rest (6 of 24) |
@@ -2440,8 +2441,8 @@ Type: dimension. Bound by 5 component(s).
 |  |  | control | size: large (30 of 90) |
 |  |  | dashGlyph | selection: indeterminate · size: large (10 of 90) |
 | checkbox-row | `size.large.control` | control | size: large (2 of 6) |
-| choice-tile | `size.large.control` | checkboxControl | selectionMode: multiple · size: large (20 of 120) |
-|  |  | radioControl | selectionMode: single · size: large (20 of 120) |
+| choice-tile | `size.large.control` | checkboxControl | indicator: checkbox · size: large (20 of 120) |
+|  |  | radioControl | indicator: radio · size: large (20 of 120) |
 | radio-control | `size.large.control` | control | size: large (20 of 60) |
 | radio-row | `size.large.control` | control | size: large (2 of 6) |
 
@@ -2506,8 +2507,8 @@ Type: dimension. Bound by 5 component(s).
 |  |  | control | size: medium (30 of 90) |
 |  |  | dashGlyph | selection: indeterminate · size: medium (10 of 90) |
 | checkbox-row | `size.medium.control` | control | size: medium (2 of 6) |
-| choice-tile | `size.medium.control` | checkboxControl | selectionMode: multiple · size: medium (20 of 120) |
-|  |  | radioControl | selectionMode: single · size: medium (20 of 120) |
+| choice-tile | `size.medium.control` | checkboxControl | indicator: checkbox · size: medium (20 of 120) |
+|  |  | radioControl | indicator: radio · size: medium (20 of 120) |
 | radio-control | `size.medium.control` | control | size: medium (20 of 60) |
 | radio-row | `size.medium.control` | control | size: medium (2 of 6) |
 
@@ -2598,8 +2599,8 @@ Type: dimension. Bound by 5 component(s).
 |  |  | control | size: small (30 of 90) |
 |  |  | dashGlyph | selection: indeterminate · size: small (10 of 90) |
 | checkbox-row | `size.small.control` | control | size: small (2 of 6) |
-| choice-tile | `size.small.control` | checkboxControl | selectionMode: multiple · size: small (20 of 120) |
-|  |  | radioControl | selectionMode: single · size: small (20 of 120) |
+| choice-tile | `size.small.control` | checkboxControl | indicator: checkbox · size: small (20 of 120) |
+|  |  | radioControl | indicator: radio · size: small (20 of 120) |
 | radio-control | `size.small.control` | control | size: small (20 of 60) |
 | radio-row | `size.small.control` | control | size: small (2 of 6) |
 

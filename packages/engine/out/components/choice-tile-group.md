@@ -100,7 +100,7 @@ Write to the length given; past it, the last column says what the component does
 ## Related components
 
 - **Built from:** `choice-tile`, `field-label`, `field-message`
-- **Instead, consider:** `radio-group`, `checkbox-group`, `segmented-control`, `select`, `tag-group`
+- **Instead, consider:** `radio-group`, `checkbox-group`
 - **Often used with:** `icon`
 - **Replaces:**
   - a grid of clickable \<div> cards with a selected class and no group semantics
@@ -109,7 +109,7 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Let the group own the value, the name, required and validation; a tile never manages its own
-- Lay the tiles out as a grid of equal columns, `repeat(columns, minmax(0, 1fr))`, that stretches each line to its tallest tile
+- Lay the tiles out as a grid of equal columns that stretches each line to its tallest tile
 - On a small screen use one column when any tile has a description, and two when none does
 - Move the arrow keys in reading order, not by row and column
 
@@ -187,11 +187,11 @@ Keyed by `columns`, `selectionMode`, `status`.
 
 - `container/label` nests `field-label` at `size=medium, emphasis=primary, weight=bold, state=rest`; follows `size`; exposes `emphasis`, `weight`
 - `container/items` is a slot, preferring `choice-tile`
-- `container/items/line/tile1` nests `choice-tile` at `selection=unchecked, selection mode=single, size=medium, status=default, state=rest`; `selectionMode=single` takes `selection mode=single`, `selectionMode=multiple` takes `selection mode=multiple`; follows `size`, `status`
-- `container/items/line/tile2` nests `choice-tile` at `selection=unchecked, selection mode=single, size=medium, status=default, state=rest`; `selectionMode=single` takes `selection mode=single`, `selectionMode=multiple` takes `selection mode=multiple`; follows `size`, `status`
-- `container/items/line/tile3` nests `choice-tile` at `selection=unchecked, selection mode=single, size=medium, status=default, state=rest`; `selectionMode=single` takes `selection mode=single`, `selectionMode=multiple` takes `selection mode=multiple`; follows `size`, `status`
+- `container/items/line/tile1` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
+- `container/items/line/tile2` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
+- `container/items/line/tile3` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
 - `container/message` nests `field-message` at `status=error`; follows `status`
-- `container/items/line/tile4` nests `choice-tile` at `selection=unchecked, selection mode=single, size=medium, status=default, state=rest`; `selectionMode=single` takes `selection mode=single`, `selectionMode=multiple` takes `selection mode=multiple`; follows `size`, `status`
+- `container/items/line/tile4` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
 
 | Property | Type | Default |
 | --- | --- | --- |

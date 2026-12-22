@@ -86,7 +86,7 @@ The atom has no copy of its own; all label, description and error text belongs t
 
 - **Built from:** `focus-ring`
 - **Instead, consider:** `radio-control`, `switch-control`
-- **Often used with:** `checkbox-row`, `checkbox-group`
+- **Often used with:** `checkbox-row`, `checkbox-group`, `choice-tile`
 - **Replaces:**
   - the painted control inlined in a checkbox row
 
