@@ -49109,7 +49109,7 @@ arm: {
   expectTree('Checkbox group', memberOf(rtlSet(defOf('checkbox-group')), 'size=medium', 'status=default'), [
     'container column MIN/MAX pad space/0|space/0',
     '  label -> field-label',
-    '  items column MIN/MIN',
+    '  items column MIN/MAX',
     '    row1 -> checkbox-row',
     '    row2 -> checkbox-row',
     '    row3 -> checkbox-row',
@@ -49117,7 +49117,7 @@ arm: {
   expectTree('Radio group at error', memberOf(rtlSet(defOf('radio-group')), 'size=medium', 'status=error'), [
     'container column MIN/MAX pad space/0|space/0',
     '  label -> field-label',
-    '  items column MIN/MIN',
+    '  items column MIN/MAX',
     '    row1 -> radio-row',
     '    row2 -> radio-row',
     '    row3 -> radio-row',
@@ -49247,7 +49247,8 @@ arm: {
   // ---- #5510 PR 5: THE SETS A BRAND GETS, `rtlSets`, from its `rtlComponents` setting. EXPECTED is typed: the build plan's
   // table (Q2 A, 197 variants), what each set nests, and the refusals. ACTUAL is built from the brand's own definitions.
   // Mutations, each failing by name: a nested name left as it was (`nameOf` returns `id`) → `#5510(i)`; `filled` out of
-  // `RTL_STATES`, or Textarea's `cut` dropped → `#5510(h)`; `textAlignHorizontal` not set → `#5510(k)`; the incomplete check removed → `#5510(m)`.
+  // `RTL_STATES`, or Textarea's `cut` dropped → `#5510(h)`; `textAlignHorizontal` not set → `#5510(k)`; the incomplete check removed → `#5510(m)`;
+  // any of `unstatedParts`' edge, stretched-row or slot clauses dropped → `#5510(m)`; `mirror` off a group's `items` → that group's tree and `#5510(m)`.
   {
     const ALL = ['text-field', 'select', 'textarea', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group'];
     const SWAP = { swapTarget: 'icon/placeholder' };
@@ -49359,6 +49360,11 @@ arm: {
       ['incomplete mirror data', () => rtlSets(['checkbox-row'], defsWithout('checkbox-row', 'content')), "'checkbox-row' can't be built right to left yet; its content doesn't say how to mirror"],
       ['incomplete data in what it nests', () => rtlSets(['checkbox-group'], defsWithout('checkbox-row', 'textStack')), "'checkbox-row' can't be built right to left yet; its textStack"],
       ['a grip that says nothing', () => rtlSets(['textarea'], defsWithout('textarea', 'gripGlyph')), "'textarea' can't be built right to left yet; its gripGlyph"],
+      // Nothing in these moves at the size they are drawn at. A wider parent, or an added row, shows it.
+      ['a box with a child at a corner', () => rtlSets(['textarea'], defsWithout('textarea', 'control')), "'textarea' can't be built right to left yet; its control"],
+      ['a row a group stretches', () => rtlSets(['checkbox-row'], defsWithout('checkbox-row', 'row')), "'checkbox-row' can't be built right to left yet; its row"],
+      ['a radio row a group stretches', () => rtlSets(['radio-row'], defsWithout('radio-row', 'row')), "'radio-row' can't be built right to left yet; its row"],
+      ['a slot a designer adds to', () => rtlSets(['checkbox-group'], defsWithout('checkbox-group', 'items')), "'checkbox-group' can't be built right to left yet; its items"],
     ];
     const slipped = REFUSED.map(([what, f, want]) => [what, says(f), want] as const).filter(([, got, want]) => !got.includes(want)).map(([what, got]) => `${what}: ${got.slice(0, 120)}`);
     ok(!slipped.length, `#5510(m) each wrong rtlComponents setting is refused by name (${REFUSED.length})${few(slipped)}`);
@@ -49381,12 +49387,12 @@ arm: {
   // Each of these parts holds something that sits at a start or an end, and its def states no `mirror` for it, so the
   // mirrored member leaves it as drawn. Typed here, so a new one fails, and so does one that has since been stated.
   const RTL_UNSTATED = [
-    'accordion.titleRow', 'banner.bodyRow', 'banner.content', 'breadcrumbs.container', 'card-number-field.control',
-    'code-input.container', 'counter.container', 'list-item.markerBox',
-    'nav-item.labelBox', 'pagination.items', 'pagination.simpleRow', 'password-field.content', 'progress.container',
-    'progress.ringRow', 'search-field.control', 'slider.bar', 'slider.header',
-    'slider.inputs', 'slider.milestones', 'switch-row.textStack', 'tag.content', 'tag.labelCheck',
-    'toast.content', 'toast.controls', 'tooltip.container',
+    'accordion.content', 'accordion.titleRow', 'banner.body content', 'banner.bodyRow', 'banner.content', 'breadcrumbs.container',
+    'card-number-field.control', 'code-input.container', 'counter.container', 'dialog.body', 'list-item.markerBox',
+    'list.items', 'menu-group.items', 'menu.items', 'nav-item.labelBox', 'page-nav.container', 'pagination.items',
+    'pagination.simpleRow', 'password-field.content', 'popover.body', 'progress.container', 'progress.ringRow',
+    'search-field.control', 'slider.bar', 'slider.header', 'slider.inputs', 'slider.milestones', 'steps.container',
+    'switch-row.textStack', 'tag.content', 'tag.labelCheck', 'toast.content', 'toast.controls', 'tooltip.container',
   ];
   const unstated = new Set<string>();
   for (const d of componentDefs) {

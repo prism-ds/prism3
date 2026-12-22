@@ -169,13 +169,13 @@ const ICON = `${ICON_DEF_ID}/`;
 const iconOf = (n: RtlNodePlan): string | undefined => (n.nestTarget?.startsWith(ICON) ? n.nestTarget.slice(ICON.length) : undefined);
 
 /**
- * The parts of `def` that hold something at a start or an end and state no `mirror`, over `plans` (its left-to-right
- * members): a mirrored member would leave each as drawn, and so be wrong.
+ * The parts of `def` that hold something at a start or an end, or will once resized or added to, and state no
+ * `mirror`, over `plans` (its left-to-right members): a mirrored member would leave each as drawn, and so be wrong.
  */
 export const unstatedParts = (def: ComponentDef, plans: readonly RtlPlan[]): string[] => {
   const out = new Set<string>();
-  const walk = (n: RtlNodePlan): void => {
-    n.children.forEach(walk);
+  const walk = (n: RtlNodePlan, root: RtlNodePlan): void => {
+    n.children.forEach((c) => walk(c, root));
     if (def.anatomy?.parts[n.name]?.mirror !== undefined) return;
     const flow = n.children.filter((c) => !outOfFlow(c) && !c.atNextStart);
     // A left stroke as wide as its box fills it (Step item's vertical line), so it has no side.
@@ -186,9 +186,14 @@ export const unstatedParts = (def: ComponentDef, plans: readonly RtlPlan[]): str
     const column = n.layoutMode === 'VERTICAL' && n.counterAxisAlignItems !== 'CENTER' && flow.some((c) => c.layoutAlign !== 'STRETCH')
       && (n.counterAxisSizingMode === 'FIXED' || flow.length > 1);
     const icon = iconOf(n);
-    if (uneven || row || column || (icon !== undefined && (RTL_MIRRORED_GLYPHS.has(icon) || n.cornerInset))) out.add(n.name);
+    // What packs nothing today but will: a child placed at an edge, a root row a wider parent stretches around its one
+    // child, and a slot a designer adds to.
+    const edge = n.children.some((c) => c.pin?.edge === 'MIN' || c.pin?.edge === 'MAX' || c.cornerInset || c.atNextStart);
+    const stretched = n === root && n.layoutMode === 'HORIZONTAL' && flow.length === 1 && n.primaryAxisAlignItems !== 'CENTER' && !flow[0]!.layoutGrow;
+    const slot = n.type === 'CONTENT_SLOT' && (n.layoutMode === 'VERTICAL' ? n.counterAxisAlignItems : n.primaryAxisAlignItems) !== 'CENTER';
+    if (uneven || row || column || edge || stretched || slot || (icon !== undefined && (RTL_MIRRORED_GLYPHS.has(icon) || n.cornerInset))) out.add(n.name);
   };
-  plans.forEach((p) => walk(p.root));
+  plans.forEach((p) => walk(p.root, p.root));
   return [...out];
 };
 
