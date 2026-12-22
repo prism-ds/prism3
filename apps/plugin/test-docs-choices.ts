@@ -278,6 +278,20 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   ok(names(usagePanels()) === 'badge,tag' && usagePanels().tag === edited, `usage: and drawn, with the edited panel still there (${names(usagePanels())})`);
 }
 
+/* -- 5b. a panel that has not heard the last change saves something else (#5799 review, the same fault here) -- */
+{
+  // Another panel opened while nothing was kept, or while panels were added, and then changes the cover: its save names no
+  // choice. The file's stay. (mutations: `saveDocSettings` taking a stale "added" over None → `stale save: usage panels`;
+  // `keepChoices` keeping nothing → `stale save: specs`)
+  await agent('docs-select', { output: 'usage-panels', choice: 'none' });
+  const was = record();
+  const r = await send({ type: 'doc-settings-save', settings: { panels: true, cover: false, styleGuide: null } }, ['doc-settings']);
+  ok(record()?.panelsAdded === false && r?.settings?.panels === false && eq(record()?.usage, was.usage), `stale save: usage panels set to None stay so (${JSON.stringify(record())})`);
+  ok(eq(record()?.specs, { choice: 'all', list: ['badge'] }) && record()?.cover === false, `stale save: specs keep the file's choice, and the save's own change is kept (${JSON.stringify(record()?.specs)})`);
+  const add = (await agent('panels-add')).verdict;
+  ok(add?.settings?.panels === true && add.settings.usage?.choice === 'all', `stale save: an add brings usage panels back (${JSON.stringify(add?.settings?.usage)})`);
+}
+
 /* -- 6. a file set up by an older version -- */
 {
   const key = 'prism3:prism3:docSettings', old = JSON.stringify({ panels: true, cover: true, styleGuide: null, panelsAdded: true });
@@ -290,6 +304,8 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   ok(told?.specs?.choice === 'chosen' && [...told.specs.list].sort().join(',') === kept && kept.includes('badge'), `older file: reads as Chosen, with the specs it holds (${JSON.stringify(told?.specs)}; drawn ${kept})`);
   ok(told?.panels === true && f?.unpaneled?.length > 0 && f?.specs === undefined, `older file: its usage panels are still for every component, and it gains no spec (${JSON.stringify({ specs: f?.specs, unpaneled: f?.unpaneled })})`);
   ok(sharedData.get(key) === old, 'older file: opening it writes nothing');
+  const other = (await agent('panels-add')).verdict;
+  ok(record()?.specs === undefined && eq(other?.settings?.specs, told?.specs), `older file: a save of something else decides nothing about its specs, and Docs still shows them (${JSON.stringify(record()?.specs)}, ${JSON.stringify(other?.settings?.specs)})`);
   await drawDue();
   ok(record()?.specs?.choice === 'chosen' && record().specs.list.includes('badge') && record().panelsAdded === true && names(specs()) === kept, `older file: settled by its next run, with nothing drawn or lost (${JSON.stringify(record()?.specs)})`);
   (specs().badge as { remove?: () => void }).remove?.();

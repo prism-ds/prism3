@@ -131,7 +131,8 @@ export const saveDocSettings = (root: DataRoot, next: unknown, hasPanels = false
     writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, panels: true }));
     return { ...s, panels: hasPanels };
   }
-  return writeDocSettings(root, { ...s, panels: s.panels || stored === true });
+  // #5411: panels set to None come back only by a save that names them, never by another panel's stale "added".
+  return writeDocSettings(root, { ...s, panels: stored === true || (s.panels && s.usage?.choice !== 'none') });
 };
 
 /** The cover's outcome when the switch is off: nothing drawn, and the reason. DRAFT wording (#2909 Q2909.10 A). */

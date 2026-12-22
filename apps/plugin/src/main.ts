@@ -1640,6 +1640,8 @@ const docSettingsNow = () => {
   const s = readDocSettings(figma.root, legacyHasPanels ?? false);
   return s.specs || !legacySpecs ? s : { ...s, specs: legacySpecs };
 };
+/** The record as a save of something else sends it: without the choices, so the file keeps its own, undecided included. */
+const docsBase = () => { const { specs: _s, usage: _u, ...rest } = docSettingsNow(); return rest; };
 /** #5410: for a Docs record from before the choice, the specs the last read found: they stand as the Chosen list, so the
  *  file keeps what it had. Null until a read has looked. */
 let legacySpecs: OutputChoice | null = null;
@@ -1679,11 +1681,10 @@ const settleSpecs = (): void => {
 const panelsAddedNow = async (): Promise<OutputChoice> => {
   if (readStoredPanels(figma.root) !== 'legacy') return usageOf(docSettingsNow());
   try { legacyHasPanels = livePanels(await panelRootYielding()).length > 0; } catch { legacyHasPanels = false; }
-  const s = docSettingsNow();
   // #4809 review must-fix 1: and Docs is told, so it never holds a stale "not added" for a file whose record now says added
   // (its next save could not lower it, `saveDocSettings`, but it would show the add meanwhile).
-  try { postToUi({ type: 'doc-settings', settings: writeDocSettings(figma.root, s) }); } catch { /* decided again by the next run */ }
-  return usageOf(s);
+  try { writeDocSettings(figma.root, docsBase()); postToUi({ type: 'doc-settings', settings: docSettingsNow() }); } catch { /* decided again by the next run */ }
+  return usageOf(docSettingsNow());
 };
 /** #3137 Q3137.3 A: the sets Update file offers a usage panel for, sent only while usage panels are added (#4809). While
  *  they are not, `addablePanels`: how many present sets that lead a family have no panel, the count Docs' add names. */
@@ -3067,7 +3068,9 @@ const saveDocs = (settings: unknown, add: AddKind | undefined, sink: ActionSink)
     return;
   }
   try {
-    sink.post({ type: 'doc-settings', settings: saveDocSettings(figma.root, settings, legacyHasPanels ?? false) });
+    saveDocSettings(figma.root, settings, legacyHasPanels ?? false);
+    // Read back, so choices the save left undecided still show as the file's own specs decide them (#5410).
+    sink.post({ type: 'doc-settings', settings: docSettingsNow() });
     // #4864: a Docs add, kept, is confirmed by the add notice; View updates opens Update file. One at a time.
     if (add === 'new' || add === 'again') addNoticeOf(add);
   } catch (e) { sink.post({ type: 'doc-settings', ok: false, settings: docSettingsNow(), error: `Couldn't save the Docs settings in this file (${(e as Error)?.message ?? String(e)}). Check you can edit this file, then try again.` }); }
@@ -3076,7 +3079,7 @@ const saveDocs = (settings: unknown, add: AddKind | undefined, sink: ActionSink)
  *  the add notice's kind as Docs works it out (`again` when they already were). */
 const panelsAdd = async (sink: ActionSink): Promise<void> => {
   const was = docSettingsNow();
-  saveDocs({ ...was, panels: true, usage: was.panels ? usageOf(was) : { choice: 'all', list: usageOf(was).list } }, was.panels ? 'again' : 'new', sink);
+  saveDocs({ ...docsBase(), panels: true, usage: was.panels ? usageOf(was) : { choice: 'all', list: usageOf(was).list } }, was.panels ? 'again' : 'new', sink);
 };
 /** #5410, #5416: Docs' choice of components for an output, for an agent, by the rules the page uses (`withPicked`). A component
  *  is named by any id of its family; one that is not a component Prism3 draws panels for is refused by name, nothing saved. */
@@ -3092,7 +3095,7 @@ const docsSelect = async (a: AgentArgs['docs-select'], sink: ActionSink): Promis
   if (a.add?.length) next = withPicked(next, a.add.map(leadOfFamily), true, leads);
   if (a.remove?.length) next = withPicked(next, a.remove.map(leadOfFamily), false, leads);
   const adds = leads.some((id) => keeps(next, id) && !keeps(had, id));
-  saveDocs({ ...was, [key]: next }, adds ? 'new' : a.add?.length ? 'again' : undefined, sink);
+  saveDocs({ ...docsBase(), [key]: next }, adds ? 'new' : a.add?.length ? 'again' : undefined, sink);
 };
 /** #4994 PR B: Docs › Style guides' selection and its add (`shell/style-guides.ts`), from the catalog the page lists
  *  (`readStyleGuideCatalog`) with the page's own record rules: `savedOf` keeps the selection by table key (`null` for
@@ -3111,7 +3114,7 @@ const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | n
     const own = savedOf(cat, sel, view, rec?.opt ?? readSaved({})!.opt);
     const queued = rec?.added ?? [];
     const added = a.add ? addedWith(cat, sel, view) : queued;
-    saveDocs({ ...was, styleGuide: { ...own, added } }, a.add ? (queued.length === added.length && added.every((k) => queued.includes(k)) ? 'again' : 'new') : undefined, sink);
+    saveDocs({ ...docsBase(), styleGuide: { ...own, added } }, a.add ? (queued.length === added.length && added.every((k) => queued.includes(k)) ? 'again' : 'new') : undefined, sink);
   } catch (e) {
     sink.post({ type: 'doc-settings', ok: false, settings: docSettingsNow(), error: (e as Error)?.message ?? String(e) });
   }

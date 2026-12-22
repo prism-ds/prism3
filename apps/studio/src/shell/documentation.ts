@@ -181,11 +181,13 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     return { panels: d?.panels ?? false, cover: d?.cover ?? true, styleGuide: d?.styleGuide ?? null, ...(d?.specs ? { specs: d.specs } : {}), ...(d?.usage ? { usage: d.usage } : {}) };
   };
 
-  /** The whole record, with one field changed. */
+  /** The whole record, with one field changed. The choices are sent only when they are what changed: this panel's may be out
+   *  of date, and a save of anything else must leave the file's as they are. */
   const saveWith = (patch: Partial<DocRecord>, add?: AddKind): void => {
     const record = { ...known(), ...patch };
     pending = { record, unanswered: (pending?.unanswered ?? 0) + 1 };
-    lend.save(record, add);
+    const { panels, cover, styleGuide } = record;
+    lend.save({ panels, cover, styleGuide, ...(patch.specs ? { specs: patch.specs } : {}), ...(patch.usage ? { usage: patch.usage } : {}) }, add);
   };
 
   /** A switch card: its title and switch on one row, its description, and the line for off. */

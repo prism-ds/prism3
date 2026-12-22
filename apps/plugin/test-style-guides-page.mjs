@@ -714,7 +714,7 @@ console.log('\ntwo saves before the host answers (#2995)');
   await hooks.click(page.locator('[data-p3="docs-cover-switch"]'));
   await posted(page, 'doc-settings-save', 2);
   const st = await read(page);
-  ok(canon(lastSave(st)) === canon({ panels: true, cover: false, styleGuide: SAVED, usage: { choice: 'all', list: [] } }),
+  ok(canon(lastSave(st)) === canon({ panels: true, cover: false, styleGuide: SAVED }),
     `#2995: the second save keeps the first change, panels added and cover off (${JSON.stringify(lastSave(st))})`);
   // The first answer lands: the cover switch the designer just turned off stays off.
   await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: SAVED } });
@@ -748,8 +748,9 @@ console.log('\nNone, All or Chosen, for specs and usage panels (#5410, #5411, #5
       picks: shown(picks) ? [...picks.children].map((b) => `${b.textContent}${b.getAttribute('aria-checked') === 'true' ? '*' : ''}`) : null,
       off: at('docs-specs-draw')?.getAttribute('aria-disabled') ?? null, where: shown(at('docs-specs-where')) ? at('docs-specs-where').textContent : null };
   });
+  let file = record;
   // The host answers each save with the record it kept, as `main.ts` does, and the card then draws from it.
-  const saves = async (n) => { await posted(page, 'doc-settings-save', n); const kept = lastSave(await read(page)); await post(page, { type: 'doc-settings', settings: kept }); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); return kept; };
+  const saves = async (n) => { await posted(page, 'doc-settings-save', n); const kept = lastSave(await read(page)); file = { ...file, ...kept }; await post(page, { type: 'doc-settings', settings: file }); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); return kept; };
   await hooks.click(page.locator('[data-p3="docs-tab-specs"]'));
   await post(page, { type: 'spec-page', defs: ['badge', 'avatar'], leads: ['badge', 'divider', 'avatar'] });
   await until(page, 'the components to choose drawn', () => document.querySelectorAll('[data-p3="docs-specs-pick"]').length === 3);
@@ -781,7 +782,7 @@ console.log('\nNone, All or Chosen, for specs and usage panels (#5410, #5411, #5
   ok(JSON.stringify(c.choice) === '["None","All components*","Chosen components"]' && c.picks === null, `#5410 usage: a file with panels added, from before the choice, reads as All components (${JSON.stringify(c.choice)})`);
   await hooks.click(page.locator('[data-p3="docs-panels-choice-none"]'));
   s1 = await saves(5);
-  ok(s1?.panels === false && canon(s1?.usage) === canon({ choice: 'none', list: [] }) && canon(s1?.specs) === canon({ choice: 'chosen', list: ['badge', 'divider'] }), `#5410 usage none: None takes usage panels off, and leaves the specs' choice (${JSON.stringify(s1)})`);
+  ok(s1?.panels === false && canon(s1?.usage) === canon({ choice: 'none', list: [] }) && !('specs' in s1), `#5410 usage none: None takes usage panels off, and says nothing of the specs, so a panel out of date can't undo them (${JSON.stringify(s1)})`);
   await hooks.click(page.locator('[data-p3="docs-panels-choice-chosen"]'));
   await hooks.click(page.locator('[data-p3="docs-panels-pick"][data-id="avatar"]'));
   s1 = await saves(7);
