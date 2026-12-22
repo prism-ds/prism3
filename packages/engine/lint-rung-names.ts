@@ -969,7 +969,10 @@ for (const def of componentDefs) {
       const pinned = (PINNED_LADDER_DEFS[def.id]?.families ?? []).includes(family);
       const ringUp = RING_OFFSET_UP_TWO_DEFS[def.id] === family;
       const boxUp = BOX_OFFSET_UP_ONE_DEFS[def.id] === family;
-      failures.push(boxUp
+      const fieldIcon = FIELD_ICON_DEFS[def.id] === family;
+      failures.push(fieldIcon
+        ? `${def.id}: size defaults to '${dflt}', whose icon family '${family}' reaches tier rung(s) ${wrong.map((r) => `'${r}'`).join(', ')} — the owner's field icons (#4017) are 16/18/20px, so the default resolves to '${want}' (18px). A revert to '${OFFSET_DEFAULT_RUNG}' or any other rung breaks it.`
+        : boxUp
         ? `${def.id}: size defaults to '${dflt}', whose OWNER-SANCTIONED box family '${family}' reaches tier rung(s) ${wrong.map((r) => `'${r}'`).join(', ')} — OD-A3 A (#4110) sets the medium avatar at 32px, '${want}', exactly one rung above '${DEFAULT_RUNG}'. A revert to '${DEFAULT_RUNG}' or any other rung breaks it.`
         : pinned
         ? `${def.id}: size defaults to '${dflt}', whose OWNER-PINNED family '${family}' reaches tier rung(s) ${wrong.map((r) => `'${r}'`).join(', ')} — ${PINNED_LADDER_DEFS[def.id].why}, so it resolves to '${want}'. A revert to '${DEFAULT_RUNG}' or any other rung breaks the pinned ladder.`
