@@ -1049,7 +1049,7 @@ const CONTRAST_LEVERS_CONTROLS = ['[data-p3="surface-floor-pick"]', '[data-p3="s
  *  the way on to Color). */
 const BRAND_LEVERS_CONTROLS = ['[data-p3="brand-name"]', '[data-p3="brand-namespace"]', '[data-p3="lever-info"]', '[data-p3="personality-word"]',
   '[data-p3="mode-on-dark"]', '[data-p3="mode-on-hc-light"]', '[data-p3="mode-on-hc-dark"]', '[data-p3="mode-on-wireframe"]',
-  '[data-p3="custom-mode-add"]', '[data-p3="brand-continue"]'];
+  '[data-p3="custom-mode-add"]', '[data-p3="language-arabic"]', '[data-p3="brand-continue"]'];
 /** Type in the two panes (S6.2): the controls its levers must render, by hook (Faces: the library's Add face, the
  *  face for each text type, Show advanced; the way on to Shape). The lent legacy region is `INSPECT_LEGACY`'s. */
 const TYPE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="face-add-input"]', '[data-p3="face-add"]', '[data-p3="family-select"]',
@@ -5721,7 +5721,9 @@ if (runs('16')) console.log(`\nBrand — the levers, the namespace, the modes (S
  *  decision (IA-1: Brand holds identity, personality and modes), never read from `pages.ts`. None is a
  *  manifest lever, so the hook rule is `leverHook`'s, applied here by hand. */
 const BRAND_LEVERS = [['name', '[data-p3="lever-name"]'], ['root', '[data-p3="lever-root"]'], ['personality', '[data-p3="lever-personality"]'],
-  ['modes', '[data-p3="lever-modes"]'], ['customModes', '[data-p3="lever-custom-modes"]']];
+  ['modes', '[data-p3="lever-modes"]'], ['customModes', '[data-p3="lever-custom-modes"]'],
+  // #5510: Languages, below Modes (owner decision 2026-12-22). Its font lever draws only while Arabic is on.
+  ['typography.scripts', '[data-p3="lever-typography-scripts"]']];
 /** The engine's personality words, in its order (`TRAITS`, `packages/engine/vocabulary.ts`), typed here. */
 const PERSONALITY = ['energetic', 'calm', 'premium', 'restrained', 'bold', 'generous', 'dense', 'soft', 'sharp'];
 /** What one word fills, by manifest key: `soft` sets radiusScale and shadow.softness to "soft" (vocabulary.ts). */
@@ -5962,6 +5964,83 @@ for (const host of ['web', 'figma']) {
   ok(errors.length === 0, `Brand: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `S3 Brand: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);
+  } finally {
+    await ctx.close();
+  }
+}
+
+// #5510 (PR 11a): Languages. Type's line lands on it; Arabic on draws the font; the font list, the warning, and off.
+// The strings are the approved wireframe's, typed here. Mutations, each failing here by name: `setLandOnLanguages(true)`
+// dropped from Type's link → `opens Brand at Languages`; `setArabicFont` writing `{ font }` alone → `keeps what design.md
+// sets`; the confirm skipped → `asks first`.
+for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 380, 700], ['figma', 'light', 380, 700], ['figma', 'dark', 1280, 900]]) {
+  const where = `#5510 ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h });
+  try {
+    if (host === 'figma') await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'font-list', families: ['Inter', 'Noto Kufi Arabic', 'Noto Sans Arabic'], styles: [18, 9, 9] } }, '*'));
+    const q = (r) => page.locator(`[data-p3="${r}"]`);
+    const text = (r) => page.evaluate((x) => { const n = document.querySelector(`[data-p3="${x}"]`); return n && n.getClientRects().length ? n.textContent : null; }, r);
+    const focus = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.textContent ?? null);
+    await goPlace(page, 'type');
+    ok(await page.evaluate(() => document.querySelector('[data-p3="type-arabic"] .p3-readout')?.textContent) === 'Off', `${where}: Type says Arabic is Off`);
+    await hooks.click(q('type-arabic-link'));
+    const landed = await page.waitForFunction(() => {
+      const t = document.activeElement, p = document.querySelector('[data-p3="levers-pane"]')?.getBoundingClientRect(), r = t?.getBoundingClientRect();
+      return t?.textContent === 'Languages' && r.top >= p.top && r.bottom <= p.bottom;
+    }, null, { timeout: 5000 }).then(() => true, () => false);
+    ok(landed, `${where}: Type's link opens Brand at Languages, focused and in view`);
+    ok(await q('language-font').count() === 0, `${where}: no font is asked for while Arabic is off`);
+    await hooks.click(q('language-arabic'));
+    await hooks.need(page, '[data-p3="language-font"]');
+    ok(await q('language-font').inputValue() === 'Noto Sans Arabic' && await focus() === 'language-arabic', `${where}: Arabic on starts from Noto Sans Arabic, and focus stays on the check`);
+    if (host === 'figma') {
+      ok(await text('language-font-missing') === null, `${where}: a font this Figma has draws no warning`);
+      await hooks.fill(q('language-font'), 'kufi');
+      await hooks.click(q('language-font-option').first());
+      ok(await q('language-font').inputValue() === 'Noto Kufi Arabic' && await text('language-font-list') === null, `${where}: the list filters as you type, and a pick fills the field and closes it`);
+    }
+    await hooks.fill(q('language-font'), 'Absent Arabic');
+    await page.keyboard.press('Tab');
+    const says = host === 'figma' ? 'Not in this Figma: Absent Arabic. Arabic text can’t show until it’s installed.' : 'Not installed on this device: Absent Arabic. The brand still saves it.';
+    await page.waitForFunction((t) => document.querySelector('[data-p3="language-font-missing"]')?.textContent === t, says, { timeout: 5000 }).catch(() => {});
+    ok(await text('language-font-missing') === says, `${where}: a font that isn't here warns (${await text('language-font-missing')})`);
+    const over = await page.evaluate(() => { const n = document.querySelector('[data-p3="lever-typography-scripts"]').closest('.p3-lsec'); return n.scrollWidth - n.clientWidth; });
+    ok(over <= 0, `${where}: Languages fits its card (${over}px over)`);
+    if (host === 'web') ok(JSON.stringify((await persisted(page))?.typography?.scripts) === '{"arabic":{"font":"Absent Arabic"}}', `${where}: the brand keeps the font and nothing else`);
+    await goPlace(page, 'type');
+    ok(/Used by Arabic/.test(await q('face-library').textContent()), `${where}: the typeface library says the font is Used by Arabic`);
+    await goPlace(page, 'brand');
+    await hooks.click(q('language-arabic'));
+    await page.waitForFunction(() => !document.querySelector('[data-p3="language-font"]'), null, { timeout: 5000 }).catch(() => {});
+    ok(await q('language-font').count() === 0 && await q('language-off-confirm').count() === 0, `${where}: with only a font set, Arabic turns off at once`);
+    if (host === 'web') {
+      ok((await persisted(page))?.typography?.scripts === undefined, `${where}: and nothing of it is kept`);
+      // A brand whose design.md sets its own Arabic values.
+      const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8')
+        .replace(/^typography:$/m, 'typography:\n  scripts: { arabic: { font: Noto Sans Arabic, sizes: { body: { md: 18 } }, lineHeights: { body: 1.55 } } }');
+      await hooks.click(q('rail-start'));
+      await hooks.need(page, '[data-p3="start-paste"]');
+      await hooks.fill(q('start-paste'), src);
+      await hooks.click(q('start-import'));
+      await page.waitForTimeout(150);
+      if (await q('start-guard-discard').count()) await hooks.click(q('start-guard-discard'));
+      await goPlace(page, 'brand');
+      ok(await text('language-sizes') === 'Set in design.md: 1 size, 1 line height. The rest come from Prism3.', `${where}: what design.md sets is counted (${await text('language-sizes')})`);
+      await hooks.fill(q('language-font'), 'Absent Arabic');
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(100);
+      ok(JSON.stringify((await persisted(page))?.typography?.scripts?.arabic) === '{"font":"Absent Arabic","sizes":{"body":{"md":18}},"lineHeights":{"body":1.55}}', `${where}: changing the font keeps what design.md sets`);
+      await hooks.click(q('language-arabic'));
+      ok(await q('language-off-confirm').count() === 1 && await focus() === 'language-off-confirm-go', `${where}: turning Arabic off asks first when design.md's settings go too`);
+      await hooks.click(q('language-off-confirm-cancel'));
+      ok(await q('language-font').count() === 1 && await focus() === 'language-arabic', `${where}: Cancel keeps it, and focus returns to the check`);
+      await hooks.click(q('language-arabic'));
+      await hooks.click(q('language-off-confirm-go'));
+      ok(await q('language-font').count() === 0 && (await persisted(page))?.typography?.scripts === undefined, `${where}: the confirm turns it off, settings and all`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);
   } finally {
     await ctx.close();
   }
@@ -9953,7 +10032,7 @@ for (const host of ['web', 'figma']) {
         const pane = document.querySelector('[data-p3="levers-pane"]');
         // The info buttons and Scale's Show advanced only disclose; they edit nothing, so they stay live (checked below).
         // RX1 A (#1984): the way to Layout only navigates, so it stays live with the info buttons and Show advanced.
-        const ctls = [...pane.querySelectorAll('[data-p3="lever-section"] :is(button, select, input)')].filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="type-fluid-layout"]'));
+        const ctls = [...pane.querySelectorAll('[data-p3="lever-section"] :is(button, select, input)')].filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="type-fluid-layout"], [data-p3="type-arabic-link"]'));
         return { n: ctls.length, enabled: ctls.filter((n) => !n.matches(':disabled')).map((n) => n.getAttribute('data-p3') ?? n.tagName), hooks: [...new Set(ctls.map((n) => n.getAttribute('data-p3')))],
           line: document.querySelector('[data-p3="levers-derived-note"]')?.textContent ?? null };
       });
@@ -9977,7 +10056,7 @@ for (const host of ['web', 'figma']) {
     await hooks.click(page.locator(ADV), { timeout: 5000 }).catch(() => {});
     const fold1 = await page.evaluate(() => {
       const zones = [...document.querySelectorAll('[data-p3="type-card-advanced"], [data-p3="type-scale-advanced"]')];
-      const ctls = zones.flatMap((z) => [...z.querySelectorAll('button, select, input')]).filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="type-fluid-layout"]'));
+      const ctls = zones.flatMap((z) => [...z.querySelectorAll('button, select, input')]).filter((n) => !n.matches('[data-p3="lever-info"], [data-p3="type-fluid-layout"], [data-p3="type-arabic-link"]'));
       return { on: document.querySelector('[data-p3="type-advanced"]')?.getAttribute('aria-checked'), zones: zones.length, n: ctls.length, enabled: ctls.filter((n) => !n.matches(':disabled') && n.getAttribute('aria-disabled') !== 'true').map((n) => n.getAttribute('data-p3') ?? n.tagName) };
     });
     ok(fold0.disabled === false && fold0.on === 'false' && fold0.rows === 0 && fold1.on === 'true' && fold1.zones >= 8 && fold1.n >= 40 && fold1.enabled.length === 0,
@@ -17904,7 +17983,7 @@ const RO_EXCEPTIONS = [
   // #3079 (Q3079.2 A): Type's two folds became its one Show advanced settings switch, a disclosure too.
   'type-advanced',   // #4812: Shape & depth's two folds went
   'fills-jump-link', 'interactive-jump-link', 'type-jump-link',   // #5185: Type's jump links
-  'shape-see-components', 'components-density-link', 'type-fluid-layout',
+  'shape-see-components', 'components-density-link', 'type-fluid-layout', 'type-arabic-link',
   // #2909 Q2909.3 A: Control shape's read-only line on Shape only opens its home.
   'shape-control-shape-link',
   // #3093: the panel over the scrim's read-only row on Surfaces & fills only opens Dialog surface's home.

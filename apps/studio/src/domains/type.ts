@@ -64,9 +64,13 @@ import {
 } from '../state/type-input';
 import { faceLacks, knownWeightsOf, nearestWeight, REQUIRED_WEIGHT_ROLES, HEADING_SIZE_FLOOR, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_LADDER, LETTER_SPACING_LADDER, CAPTION_SIZE_FLOOR, UNDERLINE_BOUNDS, type FacePin, type PerModeSizeGroup } from '@prism3/engine';
 import { faceStatus, missingCutsNote, WEIGHT_NAME, type HostFonts } from '../ui/fonts';
+import { fontCombo } from '../ui/font-combo';
+import { homeLine } from '../ui/home-line';
+import { arabic, languagesUsing, setLandOnLanguages } from '../state/languages-input';
+import { LANGUAGES_COPY } from './languages';
 import { valuePicker, type ValuePickerOpts } from '../ui/value-picker';
 import { emToPercentLabel } from '../em-percent';
-import { DOMAINS, type PageData, type Section } from '../shell/pages';
+import { DOMAINS, pageOfTab, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook, marked } from '../shell/dom';
 import { chipChoice, choice, jumpLabel, leverBlock, leverOf, promoteLever, refuseOption, selectField, stateLine, subLine, switchButton, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, wordsOf } from '../ui/lever-kit';
@@ -106,6 +110,8 @@ export const TYPE_COPY = {
   allLightOnly: 'Apply to all sets the Light font families. Preview Light to use it.',
   usedBy: (types: readonly string[]): string => `Used by ${types.join(', ')}`,
   unused: 'Not used',
+  arabicOff: 'Off',
+  arabicLink: 'Set it in Brand › Languages',
   next: 'Continue to Shape & depth',   // #4812: the tab's name, approved on #4829 (2026-12-03)
 } as const;
 /** The S6.3 controls' copy, in the owner's plain words (Q70: step, line height, letter spacing, weight, text type,
@@ -316,7 +322,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const used = (name: string): string[] => {
       const base = TYPE_GROUP_ORDER.filter((g) => ty.families.find((x) => x.group === g)?.stack[0] === name);
       const inModes = Object.entries(ty.familiesByMode ?? {}).flatMap(([, fams]) => fams.filter((x) => x.stack[0] === name).map((x) => x.group));
-      return [...new Set([...base, ...inModes])];
+      return [...new Set([...base, ...inModes, ...languagesUsing(ty, name)])];
     };
     for (const tf of ty.typefaces) {
       const row = hook(h('div', 'p3-facerow'), 'face-row');
@@ -359,79 +365,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const field = textField('p3-face-add', 'face-add-input', { label: TYPE_COPY.addLabel });
     const input = field.el;
     input.placeholder = TYPE_COPY.addPlaceholder;
-    const combo = h('div', 'p3-combo');
-    combo.append(input);
-    const f = fonts();
-    let comboKey: ((e: KeyboardEvent) => boolean) | null = null;
-    if (f.hostFonts.length) {
-      const list = hook(h('div', 'p3-combo-list'), 'face-font-list');
-      list.id = 'p3-face-font-list';
-      list.setAttribute('role', 'listbox');
-      list.setAttribute('aria-label', 'Font families this Figma can load');
-      list.hidden = true;
-      input.setAttribute('role', 'combobox');
-      input.setAttribute('aria-controls', list.id);
-      input.setAttribute('aria-autocomplete', 'list');
-      input.setAttribute('aria-expanded', 'false');
-      let shown: string[] = [];
-      let active = -1;
-      const optId = (i: number): string => `p3-face-font-o${i}`;
-      const setActive = (i: number): void => {
-        const rows = [...list.children] as HTMLElement[];
-        if (active >= 0 && rows[active]) rows[active].setAttribute('aria-selected', 'false');
-        active = i;
-        if (i < 0) { input.removeAttribute('aria-activedescendant'); return; }
-        const row = rows[i];
-        if (!row) return;
-        row.setAttribute('aria-selected', 'true');
-        input.setAttribute('aria-activedescendant', optId(i));
-        row.scrollIntoView({ block: 'nearest' });
-      };
-      const close = (): void => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); setActive(-1); };
-      const open = (): void => {
-        if (!shown.length) { close(); return; }
-        list.hidden = false;
-        input.setAttribute('aria-expanded', 'true');
-      };
-      const paint = (q: string): void => {
-        const needle = q.trim().toLowerCase();
-        const pre: string[] = [], mid: string[] = [];
-        for (const name of f.hostFonts) {
-          if (!needle) { pre.push(name); continue; }
-          const at = name.toLowerCase().indexOf(needle);
-          if (at === 0) pre.push(name); else if (at > 0) mid.push(name);
-        }
-        shown = pre.concat(mid);
-        list.replaceChildren(...shown.map((name, i) => {
-          // textContent, never innerHTML: these names are the host's.
-          const o = hook(h('div', 'p3-combo-opt', name), 'face-font-option');
-          o.id = optId(i);
-          o.setAttribute('role', 'option');
-          o.setAttribute('aria-selected', 'false');
-          // mousedown, not click: the field's blur closes the list before a click lands.
-          o.onmousedown = (e) => { e.preventDefault(); input.value = name; close(); input.focus(); };
-          return o;
-        }));
-        active = -1;
-      };
-      input.addEventListener('input', () => { paint(input.value); open(); });
-      input.addEventListener('focus', () => { paint(input.value); open(); });
-      input.addEventListener('blur', () => close());
-      comboKey = (e) => {
-        const isOpen = !list.hidden;
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          if (!isOpen) { paint(input.value); open(); if (shown.length) setActive(0); return true; }
-          if (!shown.length) return true;
-          setActive(e.key === 'ArrowDown' ? (active + 1) % shown.length : (active <= 0 ? shown.length - 1 : active - 1));
-          return true;
-        }
-        if (e.key === 'Escape') { if (!isOpen) return false; close(); return true; }
-        if (e.key === 'Enter' && isOpen && active >= 0 && shown[active]) { input.value = shown[active]; close(); return true; }
-        if (e.key === 'Tab' && isOpen) { close(); return false; }
-        return false;
-      };
-      combo.append(list);
-    }
+    const combo = fontCombo(input, fonts().hostFonts, { id: 'p3-face-font', list: 'face-font-list', option: 'face-font-option' });
     const go = hook(h('button', 'p3-btn p3-btn-page'), 'face-add');
     go.type = 'button';
     go.append(glyph('plus'), h('span', 'p3-btn-label', TYPE_COPY.add));
@@ -444,11 +378,11 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     };
     go.onclick = submit;
     input.addEventListener('keydown', (e) => {
-      if (comboKey && comboKey(e)) { e.preventDefault(); return; }
+      if (combo.key(e)) { e.preventDefault(); return; }
       if (e.key === 'Enter') { e.preventDefault(); submit(); }
     });
     const line = h('div', 'p3-faceadd-row');
-    line.append(combo, go);
+    line.append(combo.el, go);
     wrap.append(line);
     if (addError) wrap.append(hook(stateLine(addError, 'warn'), 'face-add-error'));
     return wrap;
@@ -516,6 +450,13 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       rows.append(fld);
       out.push({ el: fld, said: `${FACE_NAME[g]} font.family.${g} ${g}`.toLowerCase(), key: `family:${g}` });
     }
+    // #5510 (owner decision L5 A): Arabic's font is set in Brand › Languages. The line shows while it is off too.
+    const ar = homeLine({
+      role: 'type-arabic', label: LANGUAGES_COPY.arabic, value: arabic()?.font ?? TYPE_COPY.arabicOff, link: TYPE_COPY.arabicLink,
+      go: () => { setLandOnLanguages(true); setPage(pageOfTab('brand')); },
+    });
+    rows.append(ar);
+    out.push({ el: ar, said: `${LANGUAGES_COPY.arabic} ${TYPE_COPY.arabicLink}`.toLowerCase(), key: 'type-arabic' });
     b.ctl.append(rows);
     // Which faces this mode binds that are not available where the text styles are written.
     const f = fonts();
@@ -1617,7 +1558,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const fam = root.querySelector<HTMLElement>('[data-p3="lever-typography-families"]');
     // #3093: the block shows for its own words too (Font families), not only for a text type's row that matches.
     const famSaid = items.find((it) => it.key === 'typography.families')?.block?.said ?? '';
-    if (fam) fam.hidden = !!q && !famSaid.includes(q) && !fam.querySelector('[data-p3="family-row"]:not([hidden])');
+    if (fam) fam.hidden = !!q && !famSaid.includes(q) && !fam.querySelector(':is([data-p3="family-row"], [data-p3="type-arabic"]):not([hidden])');
     // A card hides on its frame, so a section shows while any lever in it sits outside a hidden node.
     for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) s.hidden = false;
     for (const s of root.querySelectorAll<HTMLElement>('.p3-lsec')) s.hidden = !!q && ![...s.querySelectorAll<HTMLElement>('.p3-lever')].some((n) => !n.closest('[hidden]'));
