@@ -47,8 +47,16 @@
  * now and the run's clock written down the rail, and Stop (the run's own, as in the foot) at its foot. Its own polite line
  * names each row as it starts, never the row already said in the drawer; only one of the two lines exists at a time.
  * Focus goes to Expand as the drawer collapses, and to the head's sidebar control as Expand opens it again. The run's end takes the rail
- * away (the receipt is S4), and focus in it goes to the Updates button. Hide updates, Escape and the button still close
- * the drawer outright, as before; the button opens it from the rail. The minimized strip (#2949, `agent-link-ui.ts`)
+ * away (the receipt is S4), and focus in it goes to the Updates button. The button opens the drawer from the rail.
+ *
+ * ANY RUN, WHENEVER THE DRAWER IS CLOSED (#5823, owner decision, 2026-12-22). It replaces S3's and #5198 slice 1's rule that
+ * only the sidebar control brings the rail, and S5's (B8) that an agent's run moves the button alone. A run that starts
+ * with the drawer closed brings the rail by itself once it has gone `RAIL_WAIT_MS`, so a short one never flashes it, and
+ * focus stays where it is; closing the drawer during a run, however it is closed, leaves the rail at once. A run is Update
+ * file's, an agent's write (`agent`) or a person's other write (`own`): the rail shows each the same way, a ring by its
+ * count, or its track alone where it sends none, and Stop where it has a safe place to stop. The full drawer never opens
+ * by itself. The read after open (#5190) is not a run: it still takes the rail only from the sidebar control.
+ * The minimized strip (#2949, `agent-link-ui.ts`)
  * shows the same status as the button, plus the row running now (`watchUpdateRun`).
  *
  * WHAT IS COUNTED (Q2909.8 A, #3081 Q810 A): the button's count is the badge's live recount (`badgeParts`), which never
@@ -149,6 +157,8 @@ export type UpdateFileLend = {
     readonly ended?: RunEnd | null;
     /** #4992 S5 (boards B8–B10): the agent's write out now, or null (and on the web). */
     readonly agent?: AgentRunView | null;
+    /** #5823: a person's write out now that is not Update file's run, or null. */
+    readonly own?: AgentRunView | null;
   };
   /** #2956 (owner decisions 2026-11-17): turn the set's updates off (`off`) or back on (`updates-off`); `theme` is Theme's
    *  tick, which picks the brand the read that follows measures against. */
@@ -200,7 +210,9 @@ export const watchUpdateRun = (fn: (line: string | null) => void): (() => void) 
  *  operation in words, how far it has got when its operation counts its work, and, when it has a safe place to stop
  *  (B9), what it stops after: an update after the set it is on, a style guide after the table it is drawing. */
 export type AgentRunView = { readonly id: string; readonly title: string; readonly progress: { readonly done: number; readonly total: number } | null;
-  readonly stopsAfter: 'set' | 'table' | null };
+  readonly stopsAfter: 'set' | 'table' | null;
+  /** #5823: the set it is on, by name, when it says; how long it has run; and a person's own write, never an agent's. */
+  readonly item: string | null; readonly clock: string; readonly own?: true };
 
 /** #4992 S4: the last run as it ended: its reading (History's), and how each set the build queue added went. */
 export type RunEnd = { readonly reading: UpdateReading; readonly built: (id: string) => 'ok' | 'warn' | 'bad' | null };
@@ -237,6 +249,9 @@ const KIND_MARK = { ok: 'check', warn: 'warn', bad: 'error' } as const;
 
 /** #4992 S2: the run's clock ticks once a second, as the status strip's does. */
 const TICK_MS = 1000;
+/** #5823: how long a run goes with the drawer closed before the rail shows by itself, so a run too short to read never
+ *  flashes it. */
+const RAIL_WAIT_MS = 1000;
 
 /** Mount the button and the drawer. The bar places `button`; the frame places `layer`, whose drawer is fixed to the
  *  window's right edge and takes its width from the frame while open (`chrome.css`). */
@@ -368,8 +383,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #4992 S2: while a run goes and the drawer is open, the head's clock ticks once a second, in place. */
   let clock: ReturnType<typeof setInterval> | null = null;
   cleanups.push(() => { if (clock !== null) clearInterval(clock); });
-  /** #4992 S3: the run sits in the right rail (Collapse), until Expand, the button, or the run's end. */
+  /** #4992 S3: the run sits in the right rail, until Expand, the button, or the run's end. #5823: so does any write out
+   *  (`jobOf`) while the drawer is closed. */
   let railed = false;
+  /** #5823: the write out at the last repaint, and the wait before its rail shows by itself. */
+  let jobWas: string | null = null;
+  let railWait: ReturnType<typeof setTimeout> | null = null;
+  const jobOf = (r: ReturnType<UpdateFileLend['read']>): string | null => (r.run ? 'run' : r.agent?.id ?? r.own?.id ?? null);
+  const endWait = (): void => { if (railWait !== null) { clearTimeout(railWait); railWait = null; } };
+  cleanups.push(endWait);
   /** #4992 S3: the rail's own polite line, kept beside the rail through its repaints, and the row it last named. */
   const railLive = hook(h('p', 'p3-sr'), 'update-rail-live');
   railLive.setAttribute('role', 'status');
@@ -443,7 +465,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const close = (): void => {
     if (!open) return;
     open = false;
-    railed = false;
+    // #5823: closed during a run, the drawer leaves the rail, which does not say again the row the drawer said.
+    railed = jobOf(lend.read()) !== null;
+    if (railed) railSaid = said;
     // #4992 S4: a receipt seen goes with the close; the next opening shows the Queue.
     if (receipt?.seen) receipt = null;
     paint();
@@ -451,9 +475,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   };
   /** #4992 S3: the run folds into the rail and focus moves to its Expand. #5198 slice 1 (owner, 2026-12-09): the head's
    *  sidebar control does this while a run goes; the foot's Collapse is gone. The row the drawer has already said is not
-   *  said again by the rail. */
+   *  said again by the rail. #5823: an agent's run, and a person's other write, fold the same way. */
   const collapse = (): void => {
-    if (!open || !(lend.read().run || openRead())) return;
+    if (!open || !(jobOf(lend.read()) || openRead())) return;
     open = false;
     railed = true;
     railSaid = said;
@@ -861,6 +885,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #4992 S5 (boards B8, B9): an agent's run that writes the file, as a tagged row at the head of the Queue: its operation,
    *  History's Agent tag, "Running", its bar (filled where its operation counts its work), and Stop where it has a safe
    *  place to stop; else a line saying it runs to its end. It never opens the drawer by itself (B8). */
+  const stopName = (a: AgentRunView): string => (a.own ? `${UPDATE_COPY.agentStop} ${a.title}` : UPDATE_COPY.agentStopName(a.title));
+  const stopSolo = (id: string): void => {
+    if (agentStopping === id) return;
+    agentStopping = id;
+    lend.stopAgent!(id);
+    paint();
+  };
   const agentGroup = (a: AgentRunView): HTMLElement => {
     const { grp, list } = group('update-agent-group', UPDATE_COPY.agentGroup);
     const stopping = agentStopping === a.id;
@@ -874,7 +905,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const state = hook(h('span', 'p3-sg-tag', UPDATE_COPY.rowState.running), 'update-agent-state');
     const text = h('div', 'p3-upd-qtext');
     const top = h('span', 'p3-check-text p3-upd-checktext');
-    top.append(h('span', 'p3-upd-setname', a.title), tag, state);
+    top.append(h('span', 'p3-upd-setname', a.title), ...(a.own ? [] : [tag]), state);
     const bar = hook(h('progress', 'p3-op-prog p3-upd-rowbar'), 'update-agent-bar') as HTMLProgressElement;
     if (a.progress && a.progress.total > 0) { bar.max = a.progress.total; bar.value = Math.min(a.progress.done, a.progress.total); }
     bar.setAttribute('aria-label', a.title);
@@ -884,13 +915,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     el.append(mark, text);
     if (a.stopsAfter && lend.stopAgent) {
       // Stopping, it is unavailable but keeps focus, as the run's own Stop does (`aria-disabled`, not `disabled`).
-      const stop = btn('p3-btn p3-btn-page p3-upd-agentstop', 'update-agent-stop', 'agent-stop', UPDATE_COPY.agentStop, () => {
-        if (agentStopping === a.id) return;
-        agentStopping = a.id;
-        lend.stopAgent!(a.id);
-        paint();
-      });
-      stop.setAttribute('aria-label', UPDATE_COPY.agentStopName(a.title));
+      const stop = btn('p3-btn p3-btn-page p3-upd-agentstop', 'update-agent-stop', 'agent-stop', UPDATE_COPY.agentStop, () => stopSolo(a.id));
+      stop.setAttribute('aria-label', stopName(a));
       if (stopping) stop.setAttribute('aria-disabled', 'true');
       el.append(stop);
     }
@@ -902,7 +928,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const updateBody = (): { body: HTMLElement[]; foot: HTMLElement[] } => {
     const r = lend.read();
     const out = queueBody();
-    const a = !r.run && r.agent ? agentGroup(r.agent) : null;
+    const at = r.agent ?? r.own;
+    const a = !r.run && at ? agentGroup(at) : null;
     const link = !r.run && !receipt && out.body.some((b) => b.dataset.p3 === 'update-empty') ? linkEl() : null;
     return { body: [...(link ? [link] : []), ...(a ? [a] : []), ...out.body], foot: out.foot };
   };
@@ -1935,7 +1962,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       else if (open && !r.run) readAfresh();
     }
     agentWas = ag?.id ?? null;
-    if (agentStopping !== null && agentStopping !== agentWas) agentStopping = null;
+    if (agentStopping !== null && agentStopping !== (agentWas ?? r.own?.id)) agentStopping = null;
     // #4992 S2: the run ended: the rows it checked out go, and an open drawer reads the file afresh (the run's end asked).
     // #4992 S3: the rail goes with them; focus in it goes to the Updates button.
     let railFocus = false;
@@ -1958,8 +1985,17 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     runWas = !!r.run;
     // #5190: the read after open ended: a rail holding it goes, as a run's end takes its rail; focus in it goes to the button.
     const rv = r.run ? null : openRead();
-    if (readWas && !rv && railed && !r.run) { railed = false; railFocus = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement); }
+    if (readWas && !rv && railed && jobOf(r) === null) { railed = false; railFocus = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement); }
     readWas = !!rv;
+    // #5823: a write starts or ends. Its end takes the rail; a start with the drawer closed waits, then brings it.
+    const job = jobOf(r);
+    if (job !== jobWas) {
+      endWait();
+      if (jobWas !== null && railed) { railed = false; railFocus = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement); }
+      if (job !== null && !open && !railed) railWait = setTimeout(() => { railWait = null; if (!open && jobWas === job) { railed = true; paint(); } }, RAIL_WAIT_MS);
+      jobWas = job;
+    }
+    const solo = r.run ? null : ag ?? r.own ?? null;
     if (r.run) { runTheme = r.run.steps.includes('theme'); lastSteps = r.run.steps; lastStopping = r.run.stopping; receipt = null; }
     // The run's own answer passes; the Queue's read is the next. Consumed here, on every repaint whichever tab is shown, so
     // both answers landing while Clean up is open still leave the Queue on the second. It takes the first answer as the
@@ -2006,7 +2042,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #5190: the read after open too, in the words and count the drawer's head gives it.
     const stripLine = rows ? UPDATE_COPY.stripRun(rows.done, rows.total, rows.running?.name ?? null) : rv && !ag ? (rv.n ? `${rv.what} · ${rv.n}` : rv.what) : null;
     if (stripLine !== runLine) { runLine = stripLine; runSink?.(stripLine); }
-    if ((open || railed) && r.run) { if (clock === null) clock = setInterval(tick, TICK_MS); }
+    if (((open || railed) && r.run) || (railed && solo)) { if (clock === null) clock = setInterval(tick, TICK_MS); }
     else if (clock !== null) { clearInterval(clock); clock = null; }
     // Busy, it still opens the drawer (the step running, and Stop), so it is not announced as unavailable.
     button.removeAttribute('aria-disabled');
@@ -2015,6 +2051,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       setBehind(false);
       waited = false; pendingLines = new Set(); said = null; live.textContent = '';
       if (railed && r.run && rows) { paintRail(r, rows); park(); return; }
+      if (railed && solo) { paintRail(r, null, null, solo); park(); return; }
       if (railed && rv) { paintRail(r, null, rv); park(); return; }
       railSaid = null; railLive.textContent = '';
       layer.replaceChildren();
@@ -2077,7 +2114,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     x.append(glyph('sidebar'));
     // #5198 slice 1 (owner, 2026-12-09): while a run goes it minimizes the run to the rail; else it closes the drawer.
     // #5190: the read after open, too, minimizes to the rail, as a run does.
-    x.onclick = () => { if (lend.read().run || openRead()) collapse(); else close(); };
+    x.onclick = () => { if (jobOf(lend.read()) || openRead()) collapse(); else close(); };
     head.append(title, x);
     // The body first, so each tab's count is the one this repaint draws.
     const { body, foot } = tab === 'queue' ? updateBody() : tab === 'clean' ? cleanBody() : historyBody();
@@ -2163,7 +2200,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const tick = (): void => {
     const n = lend.read().runNow();
     const rl = layer.querySelector<HTMLElement>('[data-p3="update-rail-now"]');
-    if (rl && n) rl.textContent = UPDATE_COPY.railNow(rl.dataset.what ?? '', n.clock);
+    const at = n?.clock ?? (rl ? lend.read().agent ?? lend.read().own : null)?.clock;
+    if (rl && at) rl.textContent = UPDATE_COPY.railNow(rl.dataset.what ?? '', at);
     if (!open) return;
     const el = layer.querySelector('[data-p3="update-run-clock"]');
     if (el && n) el.textContent = n.clock;
@@ -2176,10 +2214,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #5190: the read after open in the rail (`rd`, with no run): the ring filled by the pages read, its count in it, and
    *  "Reading this file…" down the rail; no clock, and no Stop, since the read is not stopped. While the read gives no
    *  page count (before its first page, and through the hand-edit pass) the ring is a track alone. */
-  const paintRail = (r: ReturnType<UpdateFileLend['read']>, rr: RunRows | null, rd: Extract<StripView, { kind: 'reading' }> | null = null): void => {
+  const paintRail = (r: ReturnType<UpdateFileLend['read']>, rr: RunRows | null, rd: Extract<StripView, { kind: 'reading' }> | null = null, solo: AgentRunView | null = null): void => {
     const run = r.run;
     const now = rr ? r.runNow() : null;
-    const ringOf = rr ? { done: rr.done, total: rr.total } : rd?.read && rd.read.done > 0 ? rd.read : null;
+    const ringOf = rr ? { done: rr.done, total: rr.total } : solo?.progress && solo.progress.total > 0 ? { done: Math.min(solo.progress.done, solo.progress.total), total: solo.progress.total } : rd?.read && rd.read.done > 0 ? rd.read : null;
     const active = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement) ? document.activeElement : null;
     const focused = active?.dataset.key ?? null;
     const rail = hook(h('section', 'p3-upd-rail'), 'update-rail');
@@ -2200,7 +2238,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // screen reader, named as the drawer's head names it ("4 of 7 done").
     const ring = hook(h('div', 'p3-upd-ring'), 'update-rail-ring');
     ring.setAttribute('role', 'img');
-    ring.setAttribute('aria-label', ringOf ? UPDATE_COPY.runDone(ringOf.done, ringOf.total) : rd?.what ?? '');
+    ring.setAttribute('aria-label', ringOf ? UPDATE_COPY.runDone(ringOf.done, ringOf.total) : solo?.title ?? rd?.what ?? '');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 36 36');
     svg.setAttribute('aria-hidden', 'true');
@@ -2215,17 +2253,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       svg.append(c);
     }
     ring.append(svg, hook(h('span', 'p3-upd-ringcount', ringOf ? UPDATE_COPY.railCount(ringOf.done, ringOf.total) : ''), 'update-rail-count'));
-    const what = rr ? rr.running?.name ?? now?.line ?? '' : rd?.what ?? '';
-    const line = hook(h('p', 'p3-upd-railnow', UPDATE_COPY.railNow(what, now?.clock ?? '')), 'update-rail-now');
+    const what = rr ? rr.running?.name ?? now?.line ?? '' : solo ? solo.item ?? solo.title : rd?.what ?? '';
+    const line = hook(h('p', 'p3-upd-railnow', UPDATE_COPY.railNow(what, now?.clock ?? solo?.clock ?? '')), 'update-rail-now');
     line.dataset.what = what;
     line.title = what;
     rail.append(ex, ring, line);
-    if (run) {
-      const label = r.stopLabel() ?? UPDATE_COPY.stop;
-      const stop = iconBtn('update-rail-stop', 'rail-stop', label, 'stop', () => { if (!lend.read().run?.stopping) lend.stop(); });
+    if (run || (solo?.stopsAfter && lend.stopAgent)) {
+      const stopping = run ? run.stopping : agentStopping === solo!.id;
+      const label = run ? r.stopLabel() ?? UPDATE_COPY.stop : stopping ? UPDATE_COPY.agentStopping(solo!.stopsAfter!) : stopName(solo!);
+      const stop = iconBtn('update-rail-stop', 'rail-stop', label, 'stop', () => { if (!run) stopSolo(solo!.id); else if (!lend.read().run?.stopping) lend.stop(); });
       stop.classList.add('p3-upd-railstop');
       // Stopping, it is unavailable but keeps focus, as the foot's Stop does.
-      if (run.stopping) stop.setAttribute('aria-disabled', 'true');
+      if (stopping) stop.setAttribute('aria-disabled', 'true');
       rail.append(stop);
     }
     // A row as it starts, said once, politely; never the row the drawer said before it collapsed.
@@ -2262,7 +2301,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   // #4762: and `host:docs`, where Docs' add action lands, so the count takes in the queued tables at once.
   for (const t of ['host', 'host:update', 'host:components', 'host:filesetup', 'host:styleguide', 'host:sgpage', 'host:run', 'host:docs'] as const) cleanups.push(subscribe(t, paint));
   // #4992 S5 (B8): an agent's run's own readings (a build's variants, a style guide's tables) fill its row's bar.
-  cleanups.push(subscribe('host:progress', () => { if (lend.read().agent) paint(); }));
+  cleanups.push(subscribe('host:progress', () => { const r = lend.read(); if (r.agent || r.own) paint(); }));
   // #4992 S4: History's state moves the button's dot and name.
   activity?.watch(paint);
   // #4992 S5 (B7): the link's status heads an empty Queue, so a change to it repaints.

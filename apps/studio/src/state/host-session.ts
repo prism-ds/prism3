@@ -250,7 +250,7 @@ export interface HostSession {
    *  to `agent-finished`, whatever operation it is: the Updates drawer shows it as a tagged row, offers Stop where it can
    *  stop (B9), and holds the person's queue behind it (B10). `null` when none is out. */
   readonly agentWrite: { readonly id: string; readonly cmd: string } | null;
-  readonly agentRun: { readonly id: string; readonly op: OpKey; readonly cmd: string; readonly settled: boolean; readonly progress: { phase: 'build' | 'wire' | 'retry' | 'table'; done: number; total: number } | null;
+  readonly agentRun: { readonly id: string; readonly op: OpKey; readonly cmd: string; readonly settled: boolean; readonly progress: { phase: 'build' | 'wire' | 'retry' | 'table' | 'update' | 'apply-theme'; done: number; total: number; item?: string } | null;
     /** The set a `build-components` run builds, when its start named one (#2087). */
     readonly def?: string } | null;
   /** The last write the main thread declined because a run of the same operation was already going
@@ -431,10 +431,13 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'agent-progress': {
       const r = s.agentRun;
       if (!r || r.id !== m.id || r.settled) return s;
-      // The reading must be the run's own kind: a build's phases on a build, a table count on a style guide.
-      const own = r.op === 'components' ? m.phase !== 'table' : r.op === 'styleguide' && m.phase === 'table';
+      // The reading must be the run's own kind: a build's phases on a build, a table count on a style guide. #5823: sets on
+      // an update, which draws its style-guide tables last, and Apply Theme's stages on it and on a color override.
+      const update = /^update-(file|components)\b/.test(r.cmd);
+      const own = m.phase === 'table' ? r.op === 'styleguide' || update : m.phase === 'update' ? update
+        : m.phase === 'apply-theme' ? r.op === 'apply' || r.op === 'override' : r.op === 'components' && !update;
       if (!own) return s;
-      return { ...s, agentRun: { ...r, progress: { phase: m.phase, done: m.done, total: m.total } } };
+      return { ...s, agentRun: { ...r, progress: { phase: m.phase, done: m.done, total: m.total, ...(m.item ? { item: m.item } : {}) } } };
     }
     case 'agent-finished': {
       const w = s.agentWrite && s.agentWrite.id === m.id ? { ...s, agentWrite: null } : s;
