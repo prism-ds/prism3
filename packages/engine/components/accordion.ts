@@ -363,6 +363,13 @@ export const accordion: ComponentDef = {
     labelPattern: 'Concise, parallel noun phrases, or questions in an FAQ. The title says what the panel holds. Sentence case, no trailing colon.',
   },
 
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). The title wraps. The panel hugs its content and nothing scrolls inside
+  // it, so it grows. "A short noun phrase" states no number, so no budget.
+  contentModel: {
+    title: { kind: 'text', overflow: 'wrap' },
+    children: { kind: 'region', part: 'content', overflow: 'grow' },
+  },
+
   docs: {
     usage: 'Use an Accordion to compress a set of independent sections into scannable headers, such as FAQs, settings groups, filter panels or product details, or on its own for one optional block of detail, such as a promo code field. Let several be open at once unless space is very tight.',
     do: [
