@@ -2344,7 +2344,8 @@ const startStep = (): void => {
 const keepGuides = (drawn: readonly string[]): void => {
   const d = host.docSettings, c = host.styleGuideCatalog;
   const rec = d && c && !c.error ? recordAfter(c.catalog, readSaved(d.styleGuide), drawn) : null;
-  if (d && rec) commit.saveDocSettings({ panels: d.panels, cover: null, styleGuide: rec });
+  // #5817: `guidesDrawn`: the file keeps its own style-guide settings, less these tables from its queue.
+  if (d && rec) commit.saveDocSettings({ panels: d.panels, cover: null, styleGuide: rec, guidesDrawn: drawn });
 };
 const STEP_OF_OP: Partial<Record<OpKey, StepKey>> = { filesetup: 'setup', apply: 'theme', components: 'sets', styleguide: 'guides', specs: 'specs' };
 const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void => {

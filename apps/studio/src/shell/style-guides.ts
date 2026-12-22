@@ -62,8 +62,9 @@ export type StyleGuidesLend = {
   readonly showResult: () => void;
   /** #2909 (Q2909.23 A): Documentation › Style guides. Present, the page holds settings only: no Draw, no run list, no
    *  cleanup offer (Clean up has it), no Close; its choices are kept in the file and Update file draws with them.
-   *  `saved` is the file's record as the host last said it, `undefined` until the host has answered. */
-  readonly settings?: { readonly saved: () => unknown; readonly save: (rec: unknown, add?: 'new' | 'again') => void };
+   *  `saved` is the file's record as the host last said it, `undefined` until the host has answered. `sent` is what a save
+   *  sends when it is not all of `rec`: the file keeps its own for the rest (#5817). */
+  readonly settings?: { readonly saved: () => unknown; readonly save: (rec: unknown, add?: 'new' | 'again', sent?: unknown) => void };
 };
 
 // ── the approved words (P12, H4–H10) ──────────────────────────────────────────────────────────────
@@ -186,7 +187,12 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     // #4762: a settings change keeps Update file's queue as the file holds it (`added`): only the add action writes it.
     if (settings && cat && S.restored) {
       const json = JSON.stringify(savedOf(cat, S.sel, S.view, S.opt));
-      if (json !== S.savedJson) { S.savedJson = json; settings.save(own(cat)); }
+      if (json !== S.savedJson) {
+        S.savedJson = json;
+        // #5817: an option or the selection says nothing of the choice, its list or the queue, which this panel may hold old.
+        const { tables, view, opt } = own(cat);
+        settings.save(own(cat), undefined, { tables, view, opt });
+      }
     }
     const line = r.state === 'pending' && (r.run || S.pending) ? runLine(r.progress ? Math.min(r.progress.done + 1, r.progress.total) : 1, r.run?.tables.length || S.pending) : '';
     if (live.textContent !== line) live.textContent = line;

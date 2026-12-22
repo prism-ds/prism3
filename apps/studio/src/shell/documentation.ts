@@ -184,14 +184,13 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     return { panels: d?.panels ?? false, cover: d?.cover ?? null, styleGuide: d?.styleGuide ?? null, ...(d?.specs ? { specs: d.specs } : {}), ...(d?.usage ? { usage: d.usage } : {}) };
   };
 
-  /** The whole record, with one field changed. The choices and the cover's answer are sent only when they are what changed (a
-   *  null cover leaves the file's): this panel's may be out of date, and a save of anything else must leave the file's as they
+  /** The whole record, with one field changed. The choices, the cover's answer and the style guides' settings (#5817) are sent
+   *  only when they are what changed (a null cover, or style guide, leaves the file's): this panel's may be out of date, and a save of anything else must leave the file's as they
    *  are, never turning an added cover off (#5799 review). */
-  const saveWith = (patch: Partial<DocRecord>, add?: AddKind): void => {
+  const saveWith = (patch: Partial<DocRecord>, add?: AddKind, sent: unknown = patch.styleGuide): void => {
     const record = { ...known(), ...patch };
     pending = { record, unanswered: (pending?.unanswered ?? 0) + 1 };
-    const { panels, styleGuide } = record;
-    lend.save({ panels, cover: patch.cover ?? null, styleGuide, ...(patch.specs ? { specs: patch.specs } : {}), ...(patch.usage ? { usage: patch.usage } : {}) }, add);
+    lend.save({ panels: record.panels, cover: patch.cover ?? null, styleGuide: sent ?? null, ...(patch.specs ? { specs: patch.specs } : {}), ...(patch.usage ? { usage: patch.usage } : {}) }, add);
   };
 
   /** A switch card: its title and switch on one row, its description, the line for off, and the add that turns it on:
@@ -299,7 +298,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     release();
     if (id === 'guides') {
       // #4762: `saved` reads this page's own unanswered save first, so a settings change right after the add keeps its queue.
-      mountStyleGuides(body, { ...lend.styleGuides, settings: { saved: () => { const d = lend.read(); return d ? (pending ? pending.record.styleGuide : d.styleGuide) : undefined; }, save: (rec, add) => saveWith({ styleGuide: rec }, add) } }, narrow, tabCleanups);
+      mountStyleGuides(body, { ...lend.styleGuides, settings: { saved: () => { const d = lend.read(); return d ? (pending ? pending.record.styleGuide : d.styleGuide) : undefined; }, save: (rec, add, sent) => saveWith({ styleGuide: rec }, add, sent) } }, narrow, tabCleanups);
       return;
     }
     if (id === 'panels') {
