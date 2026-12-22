@@ -124,7 +124,7 @@ it stands in for. Never use a stack component where Prism3's own exists on that 
    stock button or switch drawn smaller than the spec passes every name check and still fails the
    44px target floor (`size.md.min-height`).
 3. Remove the stock motion and use the recipe in `prism3-motion`.
-4. Note in the ledger what still differs from the spec, such as a switch thumb with no glyph.
+4. Note in the ledger what still differs from the spec, such as a dialog with no shadow.
 
 **In code, a piece Prism3 has no component for is still left out.** A stand-in always names the Prism3
 component it stands in for. A name that appears only in a `planned` list, or nowhere in the

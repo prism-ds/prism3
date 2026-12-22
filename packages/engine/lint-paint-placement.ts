@@ -80,7 +80,7 @@ const notes: string[] = [];
 /**
  * EXPECTED, authored here and nowhere else — which paint properties a part of each kind may carry.
  *
- * `box`  — exactly what it declares. `border` is the one EDGE slot and reaches `strokes`; every other
+ * `box`  — exactly what it declares. `border` (an edge) and `line` (a drawn line, #5564) reach `strokes`; every other
  *          word in `BOX_PAINT_SLOTS` is a ground competing for the single `fills` array. A box declaring
  *          nothing paints nothing, and two defs' boxes are deliberately in that position. A box declaring a
  *          `gradient` over a `fill` may carry `gradientFill` (#1318); nothing else may.
@@ -97,7 +97,7 @@ const allowed = (p: PartDef): Record<Prop, boolean> => {
   if (p.literal) return { fills: false, strokes: false, gradientFill: false, literal: p.kind === 'box' || p.kind === 'text' };
   if (p.kind === 'box') {
     const declared = p.paintSlots ?? [];
-    return { fills: declared.some((s) => s !== 'border'), strokes: declared.includes('border'), gradientFill: !!p.gradient && declared.includes('fill'), literal: false };
+    return { fills: declared.some((s) => s !== 'border' && s !== 'line'), strokes: declared.some((s) => s === 'border' || s === 'line'), gradientFill: !!p.gradient && declared.includes('fill'), literal: false };
   }
   if (p.kind === 'text') return { fills: true, strokes: false, gradientFill: false, literal: false };
   // A full-bleed tile's edge (#2343, Q720 A) is the one stroke a vector declares: on its own frame, never a fill.

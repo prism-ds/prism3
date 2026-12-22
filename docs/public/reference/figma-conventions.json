@@ -374,7 +374,7 @@
     ]
   },
   "components": {
-    "rule": "A component set is named for its def id, and each member for its variant values in Figma's `key=value, key=value` form. A def that builds single components names each `<id>/<value>`.",
+    "rule": "A component set is named for its def id, and each member for its variant values in Figma's `key=value, key=value` form. A def that builds single components names each `<id>/<value>`, or names its one component `<id>` when it has no variant.",
     "source": "packages/engine/anatomy-figma.ts#export const planComponentName",
     "privatePrefix": {
       "prefix": "_",
@@ -393,8 +393,8 @@
       {
         "id": "icon",
         "name": "Icon",
-        "figmaName": "icon",
-        "kind": "component set",
+        "figmaName": "icon/<value>",
+        "kind": "components",
         "page": "↳ Icons & assets",
         "section": "Foundations",
         "members": 63,
@@ -479,8 +479,8 @@
       {
         "id": "provider-logo",
         "name": "ProviderLogo",
-        "figmaName": "provider-logo",
-        "kind": "component set",
+        "figmaName": "provider-logo/<value>",
+        "kind": "components",
         "page": "↳ Icons & assets",
         "section": "Foundations",
         "members": 86,
@@ -2001,12 +2001,7 @@
             ]
           }
         ],
-        "properties": [
-          {
-            "name": "state icon",
-            "type": "BOOLEAN"
-          }
-        ],
+        "properties": [],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/switch-control.md"
       },
       {
@@ -2175,7 +2170,7 @@
         "id": "scrim",
         "name": "Scrim",
         "figmaName": "scrim",
-        "kind": "component set",
+        "kind": "components",
         "page": "↳ Scrim",
         "section": "Components",
         "members": 1,
@@ -2220,8 +2215,8 @@
       {
         "id": "spinner",
         "name": "Spinner",
-        "figmaName": "spinner",
-        "kind": "component set",
+        "figmaName": "spinner/<value>",
+        "kind": "components",
         "page": "↳ Spinner",
         "section": "Subcomponents",
         "members": 4,

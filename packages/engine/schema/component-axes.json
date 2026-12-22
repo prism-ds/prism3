@@ -1651,9 +1651,7 @@
       ]
     },
     "members": 40,
-    "properties": {
-      "state icon": "BOOLEAN"
-    }
+    "properties": {}
   },
   "switch-row": {
     "axes": {
