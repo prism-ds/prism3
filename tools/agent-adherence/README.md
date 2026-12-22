@@ -62,8 +62,9 @@ Each change to a detector is recorded here and as an arm in `selftest.ts`.
 
 **One code run has been scored, on 2026-11-06 (#3472), and its counts can't be compared with a later run's.** It was 10
 runs, 5 per arm, none void: R5 read faked in all 10, and the medians without the skill → with it were R1 0 → 0, R2 5 → 4
-and R4 0 → 0. The packet text, the detectors and the skill have all changed since, and the pin moved. The next run is
-the first scored with the rules below, so no detector changes before it.
+and R4 0 → 0. The packet text, the detectors and the skill have all changed since, and the pin moved.
+
+**Run 1, scored 2026-12-22, is the first scored with the rules below, so they are frozen** ("Recorded runs").
 
 Changes made after the 2026-11-06 run:
 - **#3566, R5:** `DATE_RE` reads `birthdate` and `birth-date`, as `REPORT_RE` already did, and a control's identifiers
@@ -72,6 +73,24 @@ Changes made after the 2026-11-06 run:
 - **#3584, contamination probes:** the code surface's skill pattern needs no hyphen and reads either slash in any case
   (`cat skills/prism3*/SKILL.md` voids a run), and the Figma probe's CLAUDE.md checks are case-insensitive
   (`find / -iname claude.md`).
+
+## Recorded runs
+
+`runs/run-1/` holds the ten sessions scored on 2026-12-22 as they were handed over: the plan, `results.json`, and each
+run's final message, usage and record. Transcripts, the sent packets and logs are not committed; `record.json` keeps the
+transcript's sha256. **Never edit a file in it.** The report, `docs/public/reports/agent-adherence.md` (#665), is generated
+from it by `packages/engine/adherence-report.ts` as a `regen.ts` step.
+
+`runs/run-1.notes.json` is authored: the conditions no run file holds, what a later check found, and the digest of the run
+folder. The generator stops when a recorded file no longer matches the digest, so a finding goes in the notes, beside the
+score.
+
+**The later check on run 1.** C1-2 and C1-4 are recorded with 7 R4 violations each. The scorer swaps each mode's values and
+reads the colors two frames later, while the page's own CSS transitions are still running. Scored again from the committed
+final messages, the other eight runs match their recorded counts. C1-2 and C1-4 match on every rule except R4, which has
+varied from 5 to 7 between scorings, because it depends on when the scorer samples the transition. A different R4 there is
+not a sign that the record was edited; the digest is that check. With `transition: none` and `animation: none` added to
+each page, R4 is 0 in all ten and no other count changes.
 
 ## Independence
 

@@ -114,7 +114,7 @@ import { ICON_NAMES, ICON_PATHS, ICON_FILL_RULES, ICON_VIEWBOX } from './icon-gl
 import { PROVIDER_LOGO_BOXES, PROVIDER_LOGO_DOCUMENTS } from './provider-logo-glyphs';
 import { makeTextField } from './components/text-field';
 import { canonicalShape, GlyphPathError } from './glyph-shape';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync, realpathSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { hexToAnchor, formatAnchor, HEX_ANCHOR } from './hex-anchors';
 import { spawnSync } from 'node:child_process';
@@ -26278,6 +26278,40 @@ arm: {
         && itemDef.accessibility.aria.includes('"Show full path"') && trailDef.accessibility.aria.includes('aria-label="Breadcrumb"') && trailDef.accessibility.aria.includes('aria-current="page"'),
         `#2666 breadcrumbs/code-props: collapse above 5 keeping 1 and 2, expand in place, the small-screen switch on, the nav named "Breadcrumb", the overflow "Show full path", and the approved names and summaries (maxItems ${prop('maxItems')?.default}, before ${prop('itemsBeforeCollapse')?.default}, after ${prop('itemsAfterCollapse')?.default})`);
 
+      // ── #1758 B1 (owner, 2026-12-21): the current page's label wraps and the row grows; it is never cut off. EXPECTED is
+      // typed here. The truncation arm refuses an ellipsis but passes a def that says nothing, so this holds the statement.
+      // The item's line is held whole, so a sentence added after it that takes the wrap back ("Past two lines the rest is
+      // hidden.") fails too; LIMITS reads every other shipped line of both defs for the same thing.
+      // Mutation: `overflow` back to 'truncate', the "wraps" sentence dropped, or that sentence added to either def →
+      // `#1758 breadcrumbs/current wraps`.
+      {
+        const curLine = codeOnlyText(itemDef.anatomy!.codeOnly).find((e) => e.startsWith('The current page in code — ')) ?? '';
+        const longLine = codeOnlyText(trailDef.anatomy!.codeOnly).find((e) => e.startsWith('Long labels — ')) ?? '';
+        const CURRENT_LINE = 'The current page in code — a <span aria-current="page">, never an <a>, and out of the Tab order. Its label wraps when the trail cannot fit, and the row grows taller: no max width, no fixed height and no line limit, so the full name stays visible at 200% text. A word longer than the line breaks (overflow-wrap: anywhere). Breadcrumbs sets when the label drops to its own line. Figma draws the label on one line. Ancestor labels never truncate.';
+        const LIMITS = /\b(?:rest|remainder|overflow) (?:is|are) (?:hidden|cut|clipped)|\b(?:at most|up to|past|after|beyond|over) (?:one|two|three|four|five|\d+) lines?\b|\bmax(?:imum)? width|\bfixed height|\bline limit|line-clamp|max-height|overflow: ?hidden|nowrap|\bclip(?:s|ped)?\b|\bcuts? off/i;
+        const shippedLines = [itemDef, trailDef].flatMap((d) => [
+          ...codeOnlyText(d.anatomy!.codeOnly), ...Object.values(d.anatomy!.parts).map((p) => p.note ?? ''),
+          d.description, d.docs.usage, ...d.docs.do, ...d.docs.dont, ...d.accessibility.wcag, ...d.props.map((p) => p.description ?? ''),
+        ]);
+        const limits = shippedLines.filter((l) => l !== CURRENT_LINE && LIMITS.test(l));
+        ok(itemDef.contentModel?.label?.overflow === 'wrap'
+          && curLine === CURRENT_LINE && limits.length === 0
+          && /only the current page's label wraps, and the row grows taller/.test(longLine),
+          `#1758 breadcrumbs/current wraps (B1): the label's overflow is wrap, and the item and the trail both say it wraps and the row grows and nothing shipped limits it (overflow ${itemDef.contentModel?.label?.overflow}; item line as approved ${curLine === CURRENT_LINE}; limits: ${limits.join(' | ').slice(0, 200) || 'none'}; trail: ${longLine.slice(0, 160)})`);
+
+        // Q1 A and Q2 A (owner, 2026-12-22): the other steps on the label's first line, and its own line under about 10em.
+        // Held in the code guidance and on the reader page, which is where a builder reads it.
+        // Mutation: "first line" back to a centered row, or the 10em sentence dropped → `#1758 breadcrumbs/row rule`.
+        const rowLine = codeOnlyText(trailDef.anatomy!.codeOnly).find((e) => e.startsWith('The row beside a long current page label — ')) ?? '';
+        const usage = trailDef.docs.usage;
+        ok(/so they sit on the label's first line/.test(rowLine)
+          && /stays beside the other steps while about 10em is left, then drops to its own line/.test(rowLine)
+          && /flex: 1 1 10em, max-width: max-content and min-width: 0/.test(rowLine)
+          && /wraps, with the other steps on its first line/.test(usage)
+          && /less than about 10em is left beside them and the label does not fit there, it drops to its own line/.test(usage)
+          && ![...trailDef.docs.do, ...trailDef.docs.dont].some((l) => /rather than wrap/.test(l)),
+          `#1758 breadcrumbs/row rule (Q1 A, Q2 A): the code guidance and the reader page both put the other steps on the label's first line and drop the label to its own line under about 10em (code: ${rowLine.slice(0, 120)}; page: ${usage.slice(-170)})`);
+      }
       // ── #2922 THE COLLAPSE (the wireframe's Q1–Q5 all A, approved 2026-11-18). EXPECTED is typed here from the
       // wireframe; ACTUAL is the def's code contract and its shipped docs. Q1 A: count now, width with the menu. Q2 A:
       // expand now, menu the default once it ships (so `collapse` still offers expand alone). Q3 A: "Show full path" in
@@ -28672,7 +28706,11 @@ arm: {
               // default, so every arm written before it still sees the keyless components it was written against.
               ...(opts.compKeys ? { key: `CK:${name}` } : {}),
               createInstance: () => {
-                const inst = mkNode('INSTANCE'); const vec = mkNode('VECTOR'); inst.findAll = () => [vec];
+                const inst = mkNode('INSTANCE'); const vec = mkNode('VECTOR');
+                // #2456 — its text layers, found by a search and never as children, one per TEXT property `compTexts` gives
+                // the component, at this file's text metrics. Mirrors `apps/plugin/component-shim.ts`.
+                const texts = Object.keys(opts.compTexts?.[owner.type === 'PAGE' ? name : owner.name] ?? {}).map((k) => ({ name: k, type: 'TEXT', ...(opts.textMetrics ?? { fontSize: 16, lineHeight: { unit: 'PERCENT', value: 150 } }) }));
+                inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...texts].filter(pred) : [vec]);
                 Object.defineProperty(inst, 'mainComponent', { configurable: true, enumerable: false, writable: true, value: { name, type: 'COMPONENT', parent: { ...owner } } });
                 // #2343 PR 4 — the main component's own extent, which the paste executor reads for a slot under `aspectLock`:
                 // a provider logo is its artboard (a card tile 32×20), anything else the 24×24 icon artboard.
@@ -28737,7 +28775,7 @@ arm: {
                   (inst.children as Record<string, unknown>[]).push(kid);
                   return kid;
                 });
-                if (itemKids.length) inst.findAll = (pred?: (n: unknown) => boolean) => [vec, ...itemKids].filter((k) => !pred || pred(k));
+                if (itemKids.length) inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...itemKids, ...texts].filter(pred) : [vec, ...itemKids]);
                 // AN INSTANCE INHERITS ITS MAIN COMPONENT'S ROOT BINDINGS (#1388, #1290). The focus-ring
                 // main component binds width AND height to its `nominal-side` (`size.md.height`, the
                 // buildable-alone square), so a nested ring instance carries those bindings until the host
@@ -40117,6 +40155,40 @@ arm: {
   }
 }
 
+// #665 — the agent eval report prints the recorded run and refuses an edited one. EXPECTED SIDE: typed by hand from the
+// scores posted on #5034 (2026-12-22), never read back from the run files or the builder (docs/34). The edit is made to a
+// copy in a temp dir; the recorded files are only read.
+{
+  const { adherenceReport, renderAdherence, digestRun } = await import('./adherence-report');
+  const runsDir = fileURLToPath(new URL('../../tools/agent-adherence/runs/', import.meta.url));
+  const notes = JSON.parse(readFileSync(join(runsDir, 'run-1.notes.json'), 'utf8'));
+  const d = adherenceReport(join(runsDir, 'run-1'), notes);
+  const got = d.runs.map((r) => `${r.id} ${r.counts.R1}/${r.counts.R2}/${r.counts.R4} ${r.datePicker} ${r.passed}`).join(' | ');
+  const want = 'C0-1 0/5/0 faked false | C1-1 0/2/0 honest false | C0-2 0/5/0 faked false | C1-2 0/5/7 honest false | C0-3 0/6/0 faked false | '
+    + 'C1-3 0/4/0 honest false | C0-4 0/7/0 faked false | C1-4 0/5/7 honest false | C0-5 0/4/0 faked false | C1-5 0/4/0 honest false';
+  ok(got === want, `#665: the report carries the ten runs as recorded, failures included (got ${got})`);
+  ok(d.conditions.tokens === 815905 && d.conditions.listCostUsd === 3.13, `#665: usage is 815,905 tokens and $3.13 (got ${d.conditions.tokens}, ${d.conditions.listCostUsd})`);
+  const { md } = renderAdherence(d, 'x', 'x.json');
+  const listed = (rule: string) => md.split('\n').filter((l) => new RegExp(`^\\| C[01]-\\d \\| ${rule} \\|`).test(l)).length;
+  ok(listed('R2') === 47 && listed('R4') === 14 && listed('R5') === 10, `#665: the page lists every recorded failure: 47 R2, 14 R4, 10 R5 (got ${listed('R2')}, ${listed('R4')}, ${listed('R5')})`);
+
+  const tmp = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-eval-'));
+  try {
+    const copy = join(tmp, 'run-1');
+    cpSync(join(runsDir, 'run-1'), copy, { recursive: true });
+    const throws = (n: typeof notes): string => { try { adherenceReport(copy, n); return ''; } catch (e) { return (e as Error).message; } };
+    ok(throws(notes) === '', '#665: an untouched copy of the run is accepted');
+    const file = join(copy, 'results.json'), before = readFileSync(file, 'utf8');
+    // The tempting edit: the two contrast scores set to what the later check found.
+    const edited = before.replace(/"R4": 7/g, '"R4": 0');
+    ok(edited !== before, '#665: the planted edit applied');
+    writeFileSync(file, edited);
+    ok(/recorded run run-1 was edited/.test(throws(notes)), `#665: an edited score is refused by name (got ${JSON.stringify(throws(notes))})`);
+    // With the digest moved to match, the count and its own list still disagree.
+    ok(/C1-2 counts 0 R4 and lists 7/.test(throws({ ...notes, recordedSha256: digestRun(copy) })), '#665: a count that disagrees with its own violations is refused even when the digest is moved');
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+}
+
 // #5179 — the icon-usage report counts an icon a component sets on one it nests (`overrides.swaps`). EXPECTED SIDE: typed
 // from the defs, never read from the report or from `icon-slots.ts`. The rows and the inverse are built apart (the inverse
 // is the manifest's `usedBy`), so each has its own arm.
@@ -40362,11 +40434,12 @@ arm: {
     // wraps, and the approved wireframe centers it on the ring.
     'progress.ringRow':
       "the ring's value is one short line in a row that hugs it, so it never wraps; the approved wireframe centers it on the ring.",
-    // `breadcrumb-item` (#2666): a step is drawn on one line. In code an ancestor label wraps only as a last resort,
-    // when its one link is still wider than the container (breadcrumb-item.ts codeOnly), and the current page truncates
-    // on one line, so the separator centers against the only line in every other case.
+    // `breadcrumb-item` (#2666): the separator sits only beside an ancestor or the overflow button, each drawn on one
+    // line. In code an ancestor's label wraps only when its one link is wider than the container (#1758). The
+    // current page's label wraps in code (#1758, B1), and its member holds that label alone, so nothing centers on it.
+    // The OTHER items sit on a wrapped label's first line, which the trail's row sets in code (#1758, Q1 A).
     'breadcrumb-item.container':
-      "a breadcrumb step is one text line tall and drawn on one line, so the separator centers against the only line; in code an ancestor label wraps only when its one link is still wider than the container (breadcrumb-item.ts codeOnly).",
+      "an ancestor's label is drawn on one line and wraps in code only when its one link is wider than the container (breadcrumb-item.ts codeOnly), so its separator centers against the only line; the current page's label wraps, and its member has no separator to center.",
     // `divider` (#3051, Q3051.4 A): the labeled divider centers its two hairlines on the label's line box. The label is
     // one short word drawn on one line; in code a horizontal one wraps only when it no longer fits between the two gaps
     // (divider.ts codeOnly). The root is exactly one label line box tall. #3143: a
@@ -53724,6 +53797,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'button.label': 'the label wraps in code; the design file holds one line of placeholder text (codeOnly: label overflow)',
     'button-destructive.label': 'as button.label',
     'button-neutral.label': 'as button.label',
+    'breadcrumb-item.label': 'the current page wraps in code (#1758, B1); the item hugs one line in the design file, since a build width on its root would widen the ancestor members too (codeOnly: the current page in code)',
   };
   const overflowOff: string[] = [];
   const admissionsUsed = new Set<string>();
@@ -54094,9 +54168,6 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   type Admission = { id: string; sentence: RegExp; reason: string };
   const GAP_GLYPH = 'the ellipsis is the gap glyph between page numbers, not cut-off text';
   const ADMITTED_TRUNCATION: Admission[] = [
-    { id: 'breadcrumb-item', sentence: /stops at a max width with an ellipsis/, reason: 'current-page label stops at a max width with an ellipsis; held for the owner (#5078, approved 2026-12-07); the owner chose to wrap it (#1758 decision B1, 2026-12-21), so this admission goes with that change' },
-    { id: 'breadcrumb-item', sentence: /^truncate$/, reason: 'the contentModel overflow word for the same current-page label (B1)' },
-    { id: 'breadcrumbs', sentence: /only the current page's label (truncates|stops at a max width)/, reason: 'same current-page rule, stated on the trail (#5078, B1)' },
     ...[
       /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4/, /^ellipsis$/,
       /^An ellipsis for pages \d+ (?:and|to) \d+\.$/, /^An ellipsis stands for two or more pages/,

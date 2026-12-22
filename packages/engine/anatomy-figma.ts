@@ -593,7 +593,9 @@ export type FigmaNodePlan = {
    *  node its style was applied to and the glyph's size off the `glyph` variable (`resolveForConsumer`), and writes
    *  `textCell.paddingTop` = max(0, glyph − line) ÷ 2 and `glyphCell.paddingTop` = max(0, line − glyph) ÷ 2 — the
    *  `minLines` division of labor, since Figma's padding binds one variable and never a max or a half of two. After the
-   *  flow pass, because the cells and the text must exist. Carried ONLY on such a row, so every other plan is
+   *  flow pass, because the cells and the text must exist. `text` may name a NESTED_INSTANCE, whose one text layer gives
+   *  the line, and `textCell` may be the first child of a column child of this row (#2456); both are read off the tree, so
+   *  the field says neither. Carried ONLY on such a row, so every other plan is
    *  byte-identical. In `readVarsOwn`, so the emit gate verifies the glyph variable's name. */
   firstLine?: { glyph: string; text: string; glyphCell: string; textCell: string };
   /** Cross-axis child FILL (#1503): `'STRETCH'` when this in-flow child should span its parent's CROSS axis

@@ -1,0 +1,17 @@
+{
+  "recordedSha256": "a1b0640bbda99402d7f01af7bac08b1e3332025dad9d1ba4c3a70045ea56a1cc",
+  "date": "2026-12-22",
+  "brand": "The Prism3 house brand",
+  "task": "One sign-in card: email, password, a date-of-birth date picker, a primary button and an error banner",
+  "sessionsApproved": 12,
+  "reruns": 0,
+  "arms": {
+    "C0": { "label": "Docs only", "gets": "The task, the brand's 940 token names and the six components' docs" },
+    "C1": { "label": "Docs and skill", "gets": "The same message, then \"Follow this skill.\" and the `prism3-build-ui` skill" }
+  },
+  "contrastCheck": {
+    "date": "2026-12-22",
+    "r4WithTransitionsOff": { "C0-1": 0, "C1-1": 0, "C0-2": 0, "C1-2": 0, "C0-3": 0, "C1-3": 0, "C0-4": 0, "C1-4": 0, "C0-5": 0, "C1-5": 0 },
+    "otherCountsChanged": false
+  }
+}

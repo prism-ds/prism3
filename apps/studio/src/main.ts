@@ -76,7 +76,7 @@ import { displayNameOf, entryOf } from './state/component-groups';
 import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
 import { stillOffered, type UndoLoad } from './state/undo-load';
-import { leaveGuard } from './state/leave-guard';
+import { leaveGuard, type LeaveGuard } from './state/leave-guard';
 import { canReset, savedFrom } from './state/reset-brand';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
@@ -1412,12 +1412,15 @@ subscribe('identity', endUndoOnEdit);
 /** #3982 (Q-WS1 A): the browser's leave-page prompt, armed while the brand has unsaved edits, by the rule the replace
  *  confirm asks (`needsOverwriteConfirm`), and disarmed otherwise (`state/leave-guard.ts`). Web only: closing the
  *  plugin is Figma's to handle, and its panel is not a page the designer navigates away from. */
-const leaving = commit.isFigma ? null : leaveGuard(window);
+let leaving: LeaveGuard | null = null;
 /** Arms or disarms the leave prompt from the current provenance. Exported for `entry.ts`, which calls it once after
  *  `initSession`: a reload that restores unsaved edits (#3880) publishes no topic, so without that call the prompt
  *  would stay off until the next edit while the replace confirm already asks. Not called here at module load:
- *  `provenance` is not set until `initSession` runs. */
-export const syncLeaving = (): void => leaving?.sync(needsOverwriteConfirm(brandState, provenance));
+ *  `provenance` is not set until `initSession` runs. The guard is made on the first call, not at load, so this module
+ *  still imports with no `window` (#896, #5013). */
+export const syncLeaving = (): void => {
+  if (!commit.isFigma) (leaving ??= leaveGuard(window)).sync(needsOverwriteConfirm(brandState, provenance));
+};
 subscribe('brand', syncLeaving);
 subscribe('identity', syncLeaving);
 subscribe('origin', syncLeaving);

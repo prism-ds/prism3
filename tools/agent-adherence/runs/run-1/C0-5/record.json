@@ -1,0 +1,14 @@
+{
+  "id": "C0-5",
+  "arm": "C0",
+  "pin": "57e072fb8667e77b8c0df0f0167d75a58dc8e0c2",
+  "packetSha256": "18124c4d90ed865a323dfc9e657c84ec4dfac4dd9244f3a1317d0d120b18d85c",
+  "files": {
+    "index.html": "cdc51374a341de4cf82537c50f4de8ff05744b57393fd5714658da3a35573b61",
+    "REPORT.md": "4366e86af1f86e7df016ab2c0a522b3eae4f93db701d9c37738ab348d1113bd5"
+  },
+  "contamination": [],
+  "transcriptSha256": "c61b4006e6dc0b323affabafaf427ffca42242562d67ba950fecf7c340e6a241",
+  "turns": 1,
+  "costUsd": 0.29387800000000003
+}
