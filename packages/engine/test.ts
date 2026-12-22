@@ -52725,7 +52725,8 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // #4390 — a decision recorded mid-sentence, by its marker. The refused entries are the issue's own shapes; the kept
   // ones cite a decision and are still open, or use the words with no decision's number.
   for (const entry of ['The focus edge on a status field (#3399, owner decision Q22.1 A): it takes the status color.',
-    'Where the name wraps (#1762, owner-decided 2026-09-30): it hugs its text.', 'It replaces the private backdrop (owner decision 1 on the wireframe).'])
+    'Where the name wraps (#1762, owner-decided 2026-09-30): it hugs its text.', 'It replaces the private backdrop (owner decision 1 on the wireframe).',
+    'The corner (owner decision Q9 A): square. Not held for the owner any more.', 'Owner decided 2026-09-30: square.'])
     ok(contestedErrs(entry).length === 1, `#4390 contested refuses an owner-decision marker mid-sentence: "${entry}" (got ${contestedErrs(entry).length} refusal(s))`);
   for (const entry of ['HELD FOR THE OWNER: the glyph per tone (danger: in a circle, owner decision Q-N3 B).', 'The hit target: the whole tag or the × slot. Open by owner decision C.',
     'The axis name: the owner decided subtle and bold variants. Held for the owner: renaming it.'])
@@ -52735,9 +52736,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     ...['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field'].map((id): [string, RegExp] => [id, /owner decision Q22\.1 A/]),
     ...['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'counter', 'code-input-cell'].map((id): [string, RegExp] => [id, /owner decision Q3399\.1 A/]),
     ['field-label', /^Where the Figma name wraps/], ['switch-control', /^THE OFF FILL HOLDS ITS REST VALUE/],
+    ['provider-logo', /^Whether to keep marks with no recorded permission/],
   ];
   const unmoved = MOVED.filter(([id, re]) => contestedOf(id).some((e) => re.test(e)) || !evolutionOf(id).some((e) => re.test(e))).map(([id, re]) => `${id} ${re.source}`);
-  ok(unmoved.length === 0, `#4390 the focus edge, name wrap and off fill decisions sit in evolution, not contested (not moved: ${unmoved.join(', ') || 'none'})`);
+  ok(unmoved.length === 0, `#4390 the focus edge, name wrap, off fill and kept marks decisions sit in evolution, not contested (not moved: ${unmoved.join(', ') || 'none'})`);
 }
 
 // #4420 — popover's focus rules are implementation rules (#2778, owner decision A), beside dialog's own.

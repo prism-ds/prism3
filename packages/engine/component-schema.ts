@@ -2626,11 +2626,13 @@ export const verdictOpening = (entry: string, verbs: readonly string[]): string 
 };
 
 /** #4390 — the owner-decision marker a `notes` entry carries anywhere in its text ("owner decision Q22.1 A", "owner
- *  decision 1 on the wireframe", "owner-decided 2026-09-30"), as written, or null. An entry that also says it is held
- *  for the owner is still open and may cite an earlier decision, so it carries no marker here. "Open by owner decision
- *  C" names no number and is prose. */
+ *  decision 1 on the wireframe", "owner decision on 2026-12-21", "owner's decision Q9", "owner decided"), as written,
+ *  or null. An entry with a sentence that OPENS "Held for the owner" is still open and may cite an earlier decision, so
+ *  it carries no marker here; the words inside a sentence ("Not held for the owner") exempt nothing. "Open by owner
+ *  decision C" names no number and is prose. */
 export const decisionMarker = (entry: string): string | null =>
-  /\bheld for the owner\b/i.test(entry) ? null : entry.match(/\bowner decisions? (?:Q[\w.-]*|\d+)|\bowner-decided\b/i)?.[0] ?? null;
+  /(?:^|[.!?] )held for the owner\b/i.test(entry) ? null
+    : entry.match(/\bowner(?:'s)? decisions?,? (?:on )?(?:Q[\w.-]*|\d+)|\bowner[- ]decided\b/i)?.[0] ?? null;
 
 /** Whether a def passes its `size` to the items in a native slot (#4552): a content slot beside a `size` axis, whose
  *  default children all nest a component that follows `size`. Read from the anatomy, because a host's code prop for
@@ -2691,7 +2693,7 @@ export const validateComponentDef = (
     const w = verdictOpening(e, DECIDED_VERBS);
     if (w) errors.push(`notes.contested[${i}] has a sentence opening '${w}' — contested holds only open or argued items; a settled decision moves to notes.evolution (#1700, #1716)`);
     const m = decisionMarker(e);
-    if (m) errors.push(`notes.contested[${i}] records a decision ('${m}') — contested holds only open or argued items; a decided one moves to notes.evolution (#4390)`);
+    if (m) errors.push(`notes.contested[${i}] records a decision ('${m}') — contested holds only open or argued items; a decided one moves to notes.evolution, and one still open has a sentence that starts 'Held for the owner' (#4390)`);
   });
   (def.notes?.unverified ?? []).forEach((e, i) => {
     const w = verdictOpening(e, RESOLVED_VERBS);
