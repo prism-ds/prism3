@@ -272,7 +272,7 @@ const specReadback = (spec: ComponentSpec, members: HostNode[], set: HostNode | 
     const walk = (n: HostNode, path: string): void => {
       nodes.set(path, n);
       if (String(n.type) === 'INSTANCE') return; // another component's insides
-      for (const c of (Array.isArray(n.children) ? n.children : []) as HostNode[]) if (!DRAWN.has(String(c.type))) walk(c, `${path}/${String(c.name)}`);
+      for (const c of (Array.isArray(n.children) ? n.children : []) as HostNode[]) if (!DRAWN.has(String(c.type))) walk(c, `${path}/${String(c.type) === 'SLOT' ? String(c.name).replace('↳ ', '') : String(c.name)}`);   // #5789: Figma names a slot's layer for its property, arrow and all
     };
     walk(m, root);
     return { name: String(m.name), coord: coordOfName(String(m.name)), nodes };

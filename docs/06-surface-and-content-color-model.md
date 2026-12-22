@@ -167,6 +167,8 @@ Owner decision, amending Q3049.4 on #3049, which made the card the default.
   has set one keeps it.
 - **What it moves.** `color.foreground.raised` in light and high contrast light. Dialog, Popover and Menu all fill
   their panel with it, so all three turn white. High contrast light was already white in every example brand.
+  The shadcn/ui and Tailwind themes' `popover` binds it too since #5812 (owner decision, 2026-12-22), so it follows
+  the same setting.
 - **What it leaves.** Dark and high contrast dark, where the panel holds the card surface whatever the setting says.
   Their values are decided on #5792.
 - **No border on dialogs** (owner, 2026-12-22, #3103). The panel separates from the page by its surface, its shadow
