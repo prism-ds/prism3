@@ -1156,6 +1156,10 @@ const PAYLOAD_SLOT_NAMES = `for(const p of PROPS){const b=byBareName.get(p.layer
 /** Does any SLOT property's name differ from its layer's (#5577)? Gates `PAYLOAD_SLOT_NAMES` into a payload. */
 const hasSlotNames = (props: readonly FigmaPropertyPlan[]): boolean => props.some((p) => p.type === 'SLOT' && p.layer !== undefined);
 const declarePropsFor = (props: readonly FigmaPropertyPlan[]): string => PAYLOAD_DECLARE_PROPS.replace('/*__SLOT_NAMES__*/', () => (hasSlotNames(props) ? PAYLOAD_SLOT_NAMES : ''));
+/** #5789 — the wiring, reading a part by its name or, on a slot the rename above gave the arrow, by its property's: Figma names a
+ *  slot's layer for its property. The plugin's twin is `layerPart` in `findOwnPart`. Only a set with such a slot carries it. */
+const wireRefsFor = (props: readonly FigmaPropertyPlan[]): string => (hasSlotNames(props)
+  ? PAYLOAD_WIRE_REFS.replace('findOne(x=>x.name===name&&', () => "findOne(x=>(x.name===name||x.type==='SLOT'&&x.name==='↳ '+name)&&") : PAYLOAD_WIRE_REFS);
 /** Does any SLOT property in a set declare constraints (#2646)? Gates `PAYLOAD_SLOT_SETTINGS` into a payload. */
 export const hasSlotConstraints = (props: readonly FigmaPropertyPlan[]): boolean =>
   props.some((p) => p.type === 'SLOT' && (p.slotSettings !== undefined || p.preferred !== undefined || p.preferredWhenBuilt !== undefined));
@@ -1424,7 +1428,7 @@ claimDefaults(set,null,'created');
 built.forEach((c,i)=>{const {row,col}=PLANS[i];c.x=at(colW,col);c.y=at(rowH,row);});
 set.resize(at(colW,colW.length)-GAP+PAD,at(rowH,rowH.length)-GAP+PAD);
 ${declarePropsFor(props)}
-${hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${PAYLOAD_WIRE_REFS}
+${hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${wireRefsFor(props)}
 // READ BACK the axes Figma actually derived. A name it cannot parse is dropped silently, so a set can
 // come back with fewer properties than the names claimed — present is not parsed.
 const defs=set.componentPropertyDefinitions||{};
@@ -1874,7 +1878,7 @@ ${payloadBuildFor((slice.length ? slice : specs).map((x) => x.root))}
 ${index === 0 ? PAYLOAD_PLACE_FIRST : PAYLOAD_PLACE_LATER}
 ${PAYLOAD_CHUNK_BODY.replace('__NOT_FOUND__', () => (index === 0 ? '' : PAYLOAD_NOT_FOUND)).replace('__COMBINE__', () => (index === 0 ? PAYLOAD_COMBINE : PAYLOAD_APPEND))}
 ${last ? declarePropsFor(props) : PAYLOAD_PROPS_IDLE}
-${last && hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${last && hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${last ? PAYLOAD_WIRE_REFS : ''}
+${last && hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${last && hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${last ? wireRefsFor(props) : ''}
 // RE-READ the definitions, because the read above happened BEFORE the properties existed.
 // The single-shot payload reads once, after declaring, and gets this for free; the chunked one
 // has to read early — the guarded read is how it learns whether the set is coherent enough to declare
