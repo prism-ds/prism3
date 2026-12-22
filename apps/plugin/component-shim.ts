@@ -592,6 +592,20 @@ export const makeShim = (opts: ShimOpts = {}) => {
     if (page) { const i = page.children.indexOf(c); if (i >= 0) page.children.splice(i, 1); }
     c.parent = null;
   };
+  /** #5047 — A NATIVE SLOT MOVED OUT OF ITS COMPONENT COMES BACK WITH A NEW ID. Called before `c` moves under `to`: when `c`
+   *  sits in a component and `to` does not, each SLOT at or under `c` becomes a plain frame with a new id and no property
+   *  reference. MEASURED live (2026-12-22): after an update that moved Banner's slot through a loose frame, the slot had a
+   *  new id in all 10 members. INFERRED, not measured: that the loose frame is the cause, and that the slot turns into a
+   *  plain frame on the way. A move that stays inside the component keeps the slot, which is inferred too. */
+  const slotsLeave = (c: Node, to: Node): void => {
+    const owned = (n: Node | null | undefined): boolean => { for (let u = n; u; u = u.parent as Node | null) if (u.type === 'COMPONENT') return true; return false; };
+    if (c.type === 'COMPONENT' || !owned(c.parent as Node | null) || owned(to)) return;
+    const demote = (n: Node): void => {
+      if (n.type === 'SLOT') { n.type = 'FRAME'; n.id = `${String(n.id)}:left`; n.componentPropertyReferences = null; }
+      for (const k of (n.children as Node[] | undefined) ?? []) demote(k);
+    };
+    demote(c);
+  };
   const page = opts.page;
   /** #971: THE HOST PARENTS A CREATED NODE TO THE CURRENT PAGE the moment it exists (`createFrame`, `createText`,
    *  `createNodeFromSvg`, `createInstance`), so a node a build made and never placed is on the designer's canvas. The
@@ -1317,10 +1331,11 @@ export const makeShim = (opts: ShimOpts = {}) => {
       },
       // A MOVE, as Figma's `appendChild` is for a node that already has a parent (#2595): it leaves its old parent and
       // keeps its id. A fresh node's only parent is the page, which it leaves as it does in Figma.
-      appendChild(c: Node) { detach(c); c.parent = node; (node.children as Node[]).push(c); },
+      appendChild(c: Node) { slotsLeave(c, node); detach(c); c.parent = node; (node.children as Node[]).push(c); },
       // #2265 PR 2 — REORDER WITHOUT REPLACING: Figma's `insertChild` moves a node that already has a parent, and
       // the node keeps its id. Modelled as a move for that reason, so an update that reorders keeps identity.
       insertChild(i: number, c: Node) {
+        slotsLeave(c, node);
         detach(c);
         c.parent = node;
         (node.children as Node[]).splice(Math.max(0, Math.min(i, (node.children as Node[]).length)), 0, c);

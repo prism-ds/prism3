@@ -6472,6 +6472,72 @@ section('image — a file\'s 7-member Image placeholder set is renamed Image in 
 }
 
 /* ── switch: the thumb glyphs and the state icon switch removed (#5564) ──────────────────────────────── */
+section('kept slots — an Update that moves a native slot, or a part holding one, never takes it out of its component (#5047)');
+// THE FILE: Banner as built, ten members, each with the native slot `body content`. Each case below re-parents that slot, or
+// the column it sits in, by hand-written plan edits, so the answers are known here and not read from a def.
+// EXPECTED, typed here: the slot keeps its layer id, its type and its SLOT property in all 10 members, sits where the plan
+// puts it, and the update lists nothing to check.
+// THE HOST (`slotsLeave` in the shim): a slot taken out of its component comes back a plain frame with a new id, as the live
+// check of 2026-12-22 read it after an update. That a move INSIDE the component keeps the slot is not measured live.
+// Mutations, each on a `wip:` commit: the new frame put into the member after its children (`adopt?.attach(node)` removed) →
+// `#5047 slot stays/into a new frame`, `/inside a part` and `/between frames`; the shim's `slotsLeave` calls removed →
+// `#5047 host/slot leaves`.
+{
+  const DEF = 'banner', SLOT = 'body content';
+  const clone = (n: PlanNode): PlanNode => JSON.parse(JSON.stringify(n)) as PlanNode;
+  const edit = (f: (root: PlanNode) => void): AnatomyPlan[] => plansOf(DEF).map((p) => { const q = { ...p, root: clone(p.root) }; f(q.root); return q; });
+  /** A new column named `name` in place of `names`, holding them in their order: a copy of the title's row, so its paint, padding and sizing are a real frame's. */
+  const wrapIn = (parent: PlanNode, name: string, names: string[]): void => {
+    const kids = parent.children!, held = kids.filter((c) => names.includes(c.name)), at = kids.indexOf(held[0]);
+    const frame = { ...clone(planChild(planChild(plansOf(DEF)[0].root, 'content'), 'titleBox')), name, children: held } as PlanNode;
+    delete (frame as Record<string, unknown>).visible;
+    delete (frame as Record<string, unknown>).propertyRefs;
+    parent.children = kids.filter((c) => !held.includes(c));
+    parent.children.splice(at, 0, frame);
+  };
+  const TEXTS = ['titleBox', 'bodyRow', SLOT];
+  const column = (name: string) => edit((r) => wrapIn(planChild(r, 'content'), name, TEXTS));
+  const pathTo = (n: Node, name: string, at = ''): string | undefined => {
+    for (const c of (n.type === 'INSTANCE' ? [] : (n.children as Node[] | undefined) ?? [])) {
+      const here = at ? `${at}/${c.name}` : String(c.name);
+      const hit = c.name === name ? here : pathTo(c, name, here);
+      if (hit) return hit;
+    }
+    return undefined;
+  };
+  const nodeAt = (n: Node, path: string): Node => path.split('/').reduce(childNamed, n);
+  const slotOf = (m: Node) => { const path = pathTo(m, SLOT) ?? 'missing', s = path === 'missing' ? undefined : nodeAt(m, path);
+    return { path, id: String(s?.id), type: String(s?.type), prop: String((s?.componentPropertyReferences as Record<string, string> | null | undefined)?.slotContentId) }; };
+
+  const cases: { name: string; from: AnatomyPlan[]; to: AnatomyPlan[]; at: string }[] = [
+    { name: 'into a new frame', from: plansOf(DEF), to: column('textColumn'), at: `content/textColumn/${SLOT}` },
+    { name: 'inside a part', from: plansOf(DEF), to: edit((r) => wrapIn(r, 'textColumn', ['content'])), at: `textColumn/content/${SLOT}` },
+    { name: 'between frames', from: column('oldColumn'), to: column('textColumn'), at: `content/textColumn/${SLOT}` },
+    { name: 'out of a removed frame', from: column('oldColumn'), to: plansOf(DEF), at: `content/${SLOT}` },
+    { name: 're-ordered', from: plansOf(DEF), to: edit((r) => { const c = planChild(r, 'content'); c.children = [planChild(c, SLOT), ...c.children!.filter((k) => k.name !== SLOT)]; }), at: `content/${SLOT}` },
+  ];
+  for (const c of cases) {
+    const w = await world(DEF, c.from, { extraVars: c.to.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]) });
+    const was = membersOf(w.set()).map(slotOf);
+    ok(was.length === 10 && was.every((s) => s.type === 'SLOT' && s.prop !== 'undefined') && (c.name === 're-ordered' || was.every((s) => s.path !== c.at)), `premise: #5047 slot stays/${c.name}: 10 members hold the slot, before the move (${was[0].path})`);
+    const { pre, res } = await confirm(w, [{ def: DEF, plans: c.to }]);
+    const now = membersOf(w.set()).map(slotOf);
+    const off = now.filter((s, i) => s.id !== was[i].id || s.type !== 'SLOT' || s.prop !== was[i].prop || s.path !== c.at);
+    ok(pre.sets[0].counts.update === 10 && now.length === 10 && off.length === 0 && applyVerdict(res).ok && !res.outcomes[0].content.length,
+      `#5047 slot stays/${c.name}: in all 10 members the slot keeps its layer id, type and property at ${c.at}, and nothing is listed to check (${off.length} off${off[0] ? `: ${JSON.stringify(off[0])}` : ''}; ${res.outcomes[0].content.length} listed)`);
+  }
+
+  // THE HOST ITSELF, so the arms above can fail: a slot moved to a loose frame changes, alone or inside a part; one moved
+  // within its component, or carried along with it, does not.
+  const w = await world(DEF);
+  const [m0, m1, m2, m3] = membersOf(w.set()), content = (m: Node) => childNamed(m, 'content');
+  const put = (to: Node, n: Node, at?: number) => (at === undefined ? (to.appendChild as (c: Node) => void)(n) : (to.insertChild as (i: number, c: Node) => void)(at, n));
+  const moved = (m: Node, f: (slot: Node) => void): string => { const s = childNamed(content(m), SLOT), id = s.id; f(s); return `${s.type}${s.id === id ? ', same id' : ', new id'}`; };
+  const loose = () => w.api.createFrame() as Node;
+  const got = [moved(m0, (s) => put(loose(), s)), moved(m1, (s) => put(loose(), s, 0)), moved(m2, () => put(loose(), content(m2))), moved(m3, (s) => { const f = loose(); put(content(m3), f); put(f, s); put(content(m3), s, 0); })];
+  ok(got.join(' | ') === 'FRAME, new id | FRAME, new id | FRAME, new id | SLOT, same id', `#5047 host/slot leaves: appended to a loose frame, inserted into one, or inside a part moved to one, a slot becomes a plain frame with a new id; moved within its component it stays (${got.join(' | ')})`);
+}
+
 section('switch glyphs — a file built before #5564 drops the check, the X and the `state icon` switch on Update, every other id and override kept');
 // THE FILE: switch-control as main built it before #5564 (a check at on, an X at off, both behind the `state icon`
 // boolean) and Switch.Row nesting it live. Reconstructed from today's def by putting the glyphs back; the row's plans

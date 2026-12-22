@@ -2160,7 +2160,7 @@ const writeComponentSet = async (
    *  `keep` holds the paths (`.` for the member, then child names joined by `/`) of the nodes a designer edited
    *  by hand (owner decision Q1): such a node keeps every field of its own, and only its children are visited.
    *  A build passes none of `ex`, `keep` or `path`, and runs exactly as it always has. */
-  const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void }): Promise<Wr | null> => {
+  const build = async (n: FigmaNodePlan, parts?: Map<string, Wr>, expose?: Wr[], ex?: Wr, keep?: ReadonlySet<string>, path = '.', edited?: ReadonlySet<string>, adopt?: { from: Wr[]; take: (k: Wr) => void; attach: (frame: Wr) => void }): Promise<Wr | null> => {
     let node: Wr;
     const kept = !!ex && !!keep?.has(path);
     if (kept && ex.id != null) keptIds.add(String(ex.id));
@@ -2767,6 +2767,10 @@ const writeComponentSet = async (
       return appliedStyle;
     };
     const appliedStyle = kept ? undefined : await own();
+    // INTO THE MEMBER BEFORE THE KEPT CHILDREN MOVE IN (#5047). A frame made by this update is loose until its parent
+    // takes it. Filled while loose, it held a kept native slot, or a part with one inside, outside any component, and live
+    // Figma gave that slot a new layer id. Placed first, every move below is from one parent to another inside the member.
+    adopt?.attach(node);
 
     // FLOW CHILDREN FIRST, absolute ones after — three passes, because an absolute child is positioned
     // against its parent's FINAL size and the parent hugs its flow content. One loop would read
@@ -2812,7 +2816,7 @@ const writeComponentSet = async (
       const fits = !!cand && fitsHost(c, cand);
       const offer = !cand && ex ? pool.filter((k) => !paired.has(k) && moves.get(String(k.name ?? '')) === c.name) : [];
       const kid = await build(c, parts, expose, fits ? cand : undefined, keep, at$(c.name), edited,
-        offer.length ? { from: offer, take: (k) => paired.add(k) } : undefined);
+        offer.length ? { from: offer, take: (k) => paired.add(k), attach: (f) => { node.insertChild?.(at, f); trail.loose.delete(f); } } : undefined);
       if (!kid) continue;   // a missing shared component — one precise miss, the rest still builds
       // Moved in: its in-place parent no longer removes it.
       if (adopt && cand && fits) adopt.take(cand);
