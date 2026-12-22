@@ -22,7 +22,7 @@
  * (`test-shell-imports.ts`).
  */
 import { normalizeDisabledStrategy } from '@prism3/engine';
-import { brandState, currentMode, getPath, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
+import { brandState, currentMode, getPath, inMode, searchQuery, setPage, setSearchHits, subscribe } from '../state/store';
 import {
   SURFACE_TOKENS, clearFloorReset, hasSubtleInks, floorAutoFollows, floorAutoLabel, floorAutoShortLabel, floorGroundSteps, floorGroups, floorResetNotice, rolesIn,
   setSurfaceFloor, stepHex, stepOfPath, stepsOf, surfaceSourceOf,
@@ -98,7 +98,7 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[])
     const { source: m, editable } = surfaceSourceOf(currentMode);
     const roles = rolesIn(m);
     const cur = brandState.surfaces?.[m];
-    const nPal = theme.roleToPalette.neutral;
+    const nPal = inMode('neutral', m);
     const flr = hook(h('div', 'p3-fillrows'), 'surface-floor-rows');
     flr.dataset.mode = m;
     const floorSteps = stepsOf(nPal);

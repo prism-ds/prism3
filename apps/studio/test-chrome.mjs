@@ -5183,6 +5183,24 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
   ok(errors.length === 0, `edits: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   await ctx.close();
 }
+// #4472: an added brand's status color takes no extra pin (the engine refuses one), so no Add a color is drawn under it.
+// Its grays and an ordinary color keep theirs. The colors and which take a pin are typed here. Mutation: the `takesPins`
+// guard dropped in `color-palettes.ts`.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks' });
+  const WANT = { 'two-neutral': 'yes', 'two-success': 'no', 'two-warning': 'no', 'two-danger': 'no', 'two-info': 'no', plain: 'yes' };
+  await page.evaluate((names) => window.__prism3TestEdit('brandColors', [...JSON.parse(localStorage.getItem('prism3:brandInput') ?? '{}').input?.brandColors ?? [],
+    ...names.map((name) => ({ name, oklch: { l: 0.5, c: 0.02, h: 60 }, ...(name === 'plain' ? {} : { ramp: name.slice(4) }) }))]), Object.keys(WANT));
+  await hooks.need(page, '[data-p3="brand-color-row"]');
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="brand-color-color"][aria-label="plain color"]'), null, { timeout: 5000 }).catch(() => {});
+  const drawn = await page.evaluate((names) => Object.fromEntries(names.map((name) => {
+    const r = document.querySelector(`[data-p3="brand-color-color"][aria-label="${name} color"]`)?.closest('[data-p3="brand-color-row"]');
+    return [name, !r ? 'no row' : r.nextElementSibling?.querySelector('[data-p3="pin-add"]') ? 'yes' : 'no'];
+  })), Object.keys(WANT));
+  ok(JSON.stringify(drawn) === JSON.stringify(WANT), `#4472 Add a color is under an added brand's grays and not its status colors (${JSON.stringify(drawn)})`);
+  ok(errors.length === 0, `#4472 added brand colors: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  await ctx.close();
+}
 } // 13
 
 // =============================================================================================
@@ -10331,6 +10349,7 @@ for (const host of ['web', 'figma']) {
       for (const [k, v, back, why, what] of [
         ['min', '1280', '375', 'The minimum viewport (1280px) must be smaller than the maximum viewport (1280px).', 'min equal to max'],
         ['max', '320', '1280', 'The minimum viewport (375px) must be smaller than the maximum viewport (320px).', 'max below min'],
+        ['min', '0', '375', 'The minimum viewport (0px) must be above 0px.', '#4538 a min of 0'],
       ]) {
         await hooks.fill(vp(k), v);
         await vp(k).evaluate((e) => e.blur());
@@ -14869,6 +14888,17 @@ for (const { w, h } of WIDTHS) {
             `${where}: #4472 a stored brand whose custom mode clashes with generated high contrast loads, and the strip names the rename (${JSON.stringify(mc)})`);
           await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
           await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
+          // #4538 (owner decision 2026-12-22): a file saved with a minimum viewport of 0 opens at 1, and the strip says so.
+          await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'legacy-viewport', overrides: undefined, typography: { responsive: { minViewport: 0 } } });
+          await page.waitForFunction(() => /minimum viewport/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+          const lv = await page.evaluate(() => {
+            const e = document.querySelector('[data-p3="error-bar"]');
+            return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '' };
+          });
+          ok(lv.shown && lv.line === "This file's saved brand was updated to load in this version: The minimum viewport moved from 0px to 1px, because it must be above 0px. Update file saves the change to the file." && lv.brand.includes('legacy-viewport'),
+            `${where}: #4538 a file's brand with a minimum viewport of 0 opens, and the strip says it is now 1 (${JSON.stringify(lv)})`);
+          await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
+          await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
         }
         // #5068: the web's saved brand (`prism3:brandInput`), stored before #5069 with only title ticked, loads on reload with
         // body and caption back, the strip says so once, and the migrated brand is saved back, so the next reload loads it
@@ -14898,6 +14928,26 @@ for (const { w, h } of WIDTHS) {
           await hooks.need(page, '[data-p3="frame"]');
           const w2 = await page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return { shown: !!e && !e.hidden, line: e?.textContent ?? '', blob: localStorage.getItem('prism3:brandInput') }; });
           ok(!w2.shown && w2.blob === saved, `${where}: #5068 the next reload shows no note and leaves the saved brand byte-identical (shown ${w2.shown}, bytes kept ${w2.blob === saved}, "${w2.line.slice(0, 60)}")`);
+          // #4538 (owner decision 2026-12-22): the same for a minimum viewport of 0, which Studio's own field saved: it opens at
+          // 1, the strip says so once, and the 1 is saved back.
+          const VP_NOTE = 'The saved brand was updated to load in this version: The minimum viewport moved from 0px to 1px, because it must be above 0px.';
+          await page.evaluate(() => {
+            const o = JSON.parse(localStorage.getItem('prism3:brandInput'));
+            o.input.typography = { ...(o.input.typography ?? {}), responsive: { ...(o.input.typography?.responsive ?? {}), minViewport: 0 } };
+            localStorage.setItem('prism3:brandInput', JSON.stringify(o));
+          });
+          const vpRead = async () => {
+            await page.reload({ waitUntil: 'networkidle' });
+            await hooks.need(page, '[data-p3="frame"]');
+            return page.evaluate(() => {
+              const e = document.querySelector('[data-p3="error-bar"]');
+              return { shown: !!e && !e.hidden, line: e?.querySelector('.p3-errstrip-text')?.textContent ?? '', refused: !!document.querySelector('[data-p3="refused-brand"]'),
+                min: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.typography?.responsive?.minViewport ?? null };
+            });
+          };
+          const vp1 = await vpRead(), vp2 = await vpRead();
+          ok(vp1.shown && vp1.line === VP_NOTE && !vp1.refused && vp1.min === 1, `${where}: #4538 a saved web brand with a minimum viewport of 0 opens, the strip says it is now 1, and 1 is saved (${JSON.stringify(vp1)})`);
+          ok(!vp2.shown && !vp2.refused && vp2.min === 1, `${where}: #4538 the next reload shows no viewport note (${JSON.stringify(vp2)})`);
           // #4472, Q-HC2 A: the same on the web, for a custom mode on a name Brand B's generated high contrast takes. Saved back at once.
           await page.evaluate((v) => {
             const o = JSON.parse(v);
@@ -14911,6 +14961,22 @@ for (const { w, h } of WIDTHS) {
             modes: JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.customModes?.map((c) => c.name) ?? null }));
           ok(wm.line === "The saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode."
             && !wm.refused && JSON.stringify(wm.modes) === '["brand-b-light","brand-b-hc-light-2"]', `${where}: #4472 a saved web brand whose custom mode clashes loads renamed, says so and is saved back (${JSON.stringify(wm)})`);
+          // #4538 with #4472: a saved brand that needs both opens with both, one strip names each, and the next reload is silent.
+          await page.evaluate((v) => {
+            const o = JSON.parse(v);
+            o.input = { ...o.input, modes: ['light', 'hc-light'], customModes: [{ name: 'brand-b-light', base: 'light', brand: 'brand-b' }, { name: 'brand-b-hc-light', base: 'light' }],
+              typography: { ...(o.input.typography ?? {}), responsive: { minViewport: 0 } } };
+            for (const k of ['overrides', 'modeLevers', 'modeAnchors', 'modePalettes', 'surfaces', 'outlineHoverFill']) delete o.input[k];
+            localStorage.setItem('prism3:brandInput', JSON.stringify(o));
+          }, blob0);
+          const bothRead = async () => {
+            const r = await vpRead();
+            return { ...r, blob: await page.evaluate(() => localStorage.getItem('prism3:brandInput')) };
+          };
+          const bo1 = await bothRead(), bo2 = await bothRead();
+          ok(bo1.line === "The saved brand was updated to load in this version: The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode. The minimum viewport moved from 0px to 1px, because it must be above 0px."
+            && !bo1.refused && bo1.min === 1 && JSON.parse(bo1.blob).input.customModes[1].name === 'brand-b-hc-light-2', `${where}: #4538+#4472 a saved web brand that needs both changes opens with both, says so and is saved back (${JSON.stringify({ ...bo1, blob: undefined })})`);
+          ok(!bo2.shown && !bo2.refused && bo2.blob === bo1.blob, `${where}: #4538+#4472 the next reload shows no note and leaves the saved brand byte-identical (shown ${bo2.shown})`);
           // A compliant brand, stored in a form the serializer would not write (two-space indented), so any write at boot
           // changes its bytes (review of #5087: the Studio's own bytes read back the same whether rewritten or not).
           const spaced = JSON.stringify(JSON.parse(blob0), null, 2);

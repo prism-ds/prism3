@@ -188,6 +188,12 @@ export type Dims = {
   controlsByMode?: Record<string, ControlSizeStep[]>;
 };
 
+/** What an added brand's own grays or status color stands in for (#4472), and so how its ramp is built from `oklch`:
+ *  `neutral` and the statuses from its hue and chroma alone, `pinned-neutral` pinned at its lightness too, as
+ *  `neutral.anchor` pins the file's. */
+export const STAND_IN_RAMPS = ['neutral', 'pinned-neutral', 'success', 'warning', 'danger', 'info'] as const;
+export type StandInRamp = (typeof STAND_IN_RAMPS)[number];
+
 /** A declared palette promoted to a full `interactive.<name>.*` column (docs/20 §3). `name` is
  *  the role suffix (`interactive.<name>.*`); `palette` is a defined palette; `anchorStep` is the
  *  fill step its rest colour anchors to (default 500 at generation time). */
@@ -671,8 +677,11 @@ export type BrandInput = {
   neutral: { hue: number; chroma: number; anchor?: OKLCH; auto?: boolean; pins?: OKLCH[] };
   /** Additional brand colours — secondary, tertiary, accents. Any number; each
    *  becomes its own ramp and can be pointed at by `actionPalette` (or used
-   *  decoratively). This is what makes the palette set open-ended. */
-  brandColors?: { name: string; oklch: OKLCH; pins?: OKLCH[] }[];
+   *  decoratively). This is what makes the palette set open-ended.
+   *  `ramp` marks a color that is an added brand's own grays or status color (#4472, docs/47 §2.4), and builds its ramp
+   *  the way the file's own is built, so it holds the same colors: `StandInRamp`. Omit it on any other color. A status
+   *  color takes no `pins`: its ramp is built from hue and chroma alone. */
+  brandColors?: { name: string; oklch: OKLCH; pins?: OKLCH[]; ramp?: StandInRamp }[];
   /** Which palette drives interactive/action colour. Defaults to 'primary', but
    *  brands whose hero colour is unsuitable for actions name another palette
    *  here (e.g. an accent, or even neutral). The engine FLAGS this decision in
@@ -725,7 +734,9 @@ export type BrandInput = {
    *  interactive column and every gradient stop on a swapped palette follows, re-anchored at the replacement's own
    *  shade and re-gated against the same contrast floors. Customizable modes other than `light` (light is the
    *  baseline: change the palette itself there). A source is `primary` or a `brandColors` name; a replacement is a
-   *  `brandColors` name, so its ramp ships in every mode and the swap only re-points aliases. Omit for none. */
+   *  `brandColors` name, so its ramp ships in every mode and the swap only re-points aliases. An added brand's mode
+   *  (`customModes[].brand`) may also swap `neutral` or a status, for a color whose `ramp` stands in for it (#4472).
+   *  Omit for none. */
   modePalettes?: Partial<Record<ModeName, Record<string, string>>>;
   /** Optional measured status overrides; omit to let the engine synthesise. */
   status?: Partial<Record<'success' | 'warning' | 'danger' | 'info', OKLCH & { chroma: number }>>;

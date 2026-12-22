@@ -39,7 +39,7 @@
  * what a designer does by hand, and `setProperties` on a fresh instance. Neither has been probed through the plugin
  * API on a real file yet; the first run on the master file is that probe, and a refusal there is a miss by name.
  */
-import type { ComponentRename } from '@prism3/engine'; import { failureDetail } from './host-detail';   // #4253
+import type { ComponentRename } from '@prism3/engine'; import { layerPart } from '@prism3/engine/components'; import { failureDetail } from './host-detail';   // #4253
 
 type SlotEntry = Extract<ComponentRename, { kind: 'slot' }>;
 type Val = string | boolean;
@@ -311,7 +311,7 @@ export const fillSlots = async (setName: string, entry: SlotEntry, live: LiveRow
     const l = live.get(c.id);
     const where = `${setName} instance "${c.name}"`;
     if (!l) { out.misses.push(`${where}: no longer in the file`); continue; }
-    const slot = find(l.inst, (x) => x.type === 'SLOT' && x.name === entry.slot);
+    const slot = find(l.inst, (x) => x.type === 'SLOT' && layerPart(x) === entry.slot);
     if (!slot && reachedOnly) { out.pending.push(c.id); continue; }
     if (!slot) { out.misses.push(`${where}: has no "${entry.slot}" slot after the update`); continue; }
     if (entry.within) {

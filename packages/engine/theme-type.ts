@@ -1070,7 +1070,7 @@ const buildComposites = (ladder: number[], t: TypographyInput, fluid: boolean, f
 // light build (buildTypography) and per-mode re-derivation (brandTheme's modeLevers.families): a
 // per-mode override merges its stacks over the base `families` and re-runs this, keeping the
 // `variable` flag from the base.
-export const deriveFamilies = (fam: TypographyInput['families'] = {}): FontFamilyBinding[] => {
+export const deriveFamilies = (fam: TypographyInput['families'] = {}, field = 'typography.families'): FontFamilyBinding[] => {
   // `variable` may be a single flag (applies to all) or per-category — the build reads it per binding
   // to decide weight emission (KB 23 §Variable fonts).
   const isVar = (group: TypeGroup): boolean =>
@@ -1091,6 +1091,15 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}): FontFamil
     // #4806 (owner decision 2026-12-02): code styles are OFF unless the brand names a code face. An
     // omitted `code` means the same as `code: null`; every other category takes its default face.
     if (group === 'code' && chosen === undefined) continue;
+    // #4543: a blank name was read as the default face, an empty list put `system-ui` first, and a blank in a list
+    // shipped in the stack, all with nothing said. `field` names the mode's own lever for a per-mode face. The message opens
+    // with the path and a colon and quotes nothing, which is how Studio's import finds the line. DRAFT wording.
+    if (chosen !== undefined) {
+      const names = Array.isArray(chosen) ? chosen : [chosen];
+      if (!names.length || names.some((n) => typeof n !== 'string' || !n.trim()))
+        throw new Error(`${field}.${group}: the font name is blank. Name a font, such as Inter, or leave ${group} out to ${
+          field !== 'typography.families' ? "use the brand's own font" : group === 'code' ? 'turn code styles off' : 'use the default'}.`);
+    }
     const d = TYPE_FAMILY_DEFAULT[group];
     const face = (Array.isArray(chosen) ? chosen[0] : chosen) ?? d.face;
     out.push({ group, stack: asStack(chosen, d.face, tailFor(face, d.fallback)), variable: isVar(group) });
@@ -1296,6 +1305,11 @@ export const buildTypography = (t: TypographyInput = {}): Typography => {
   const vpMin = t.responsive?.minViewport ?? 375, vpMax = t.responsive?.maxViewport ?? 1280;
   // The wording is the owner's, approved 2026-10-05 on #2068: one sentence for both the equal and the
   // inverted pair, with the two values as entered.
+  // #4538: no screen is 0px wide or less, so a minimum there is a typing mistake, and nothing said so. With a maximum of 0
+  // as well it pinned every clamp() at its largest size. A saved brand with one is raised when it opens (`min-viewport.ts`)
+  // by Studio and the plugin. DRAFT wording, in the approved sentence's shape. A maximum of 0 or below fails here or below, since the
+  // minimum is under it.
+  if (!(vpMin > 0)) throw new Error(`The minimum viewport (${vpMin}px) must be above 0px.`);
   if (vpMin >= vpMax)
     throw new Error(`The minimum viewport (${vpMin}px) must be smaller than the maximum viewport (${vpMax}px).`);
   return {
