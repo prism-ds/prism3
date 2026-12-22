@@ -2207,6 +2207,40 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     `#3399 focus edge as built: in all ${focusMembers} of 235 focus members of the 8 field sets, the frame's four side weights read back focus/ring/width (hairline at rest), drawn inside and out of the layout, in the status role, at the rest member's own corner radius, with no focusRing node${off.length ? ` — ${off.length} off: ${off.slice(0, 4).join(' | ')}` : ''}`);
 }
 
+// ── #5637: A BADGE IS ITS CODE SIZE, AND CARRIES NO TRANSPARENT STROKE ────────────────────────────────────────
+// Badge's edge is an inset outline in code, so it adds no size. Built by the real executor into the host shim and read
+// off the nodes, against numbers typed here: 50 members, the 5 dots 8x8, the 10 contained subtle labels alone drawing an
+// edge (INSIDE, out of layout), no stroke at opacity 0 on any node, and each subtle label the size of its bold twin.
+{
+  type N = Node & { children?: N[] };
+  const walkN = (n: N): N[] => [n, ...(n.children ?? []).flatMap(walkN)];
+  const plans = figmaAnatomySet(componentDefs.find((d) => d.id === 'badge')!, { swapTarget: SWAP_TARGET });
+  const page: Page = { children: [] };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
+  await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, {});
+  const members = (page.children[0]?.children ?? []) as N[];
+  const sizeOf = (m?: N): string => (m ? `${String(m.width)}x${String(m.height)}` : 'not built');
+  const strokesOf = (n: N) => (n.strokes ?? []) as { opacity?: number }[];
+  const has = (m: N, kv: string): boolean => String(m.name).split(', ').includes(kv);
+  const dots = members.filter((m) => has(m, 'type=dot'));
+  const dotOff = dots.filter((m) => sizeOf(m) !== '8x8').map((m) => `${String(m.name)} ${sizeOf(m)}`);
+  ok(dots.length === 5 && dotOff.length === 0,
+    `#5637 badge dot: each of the ${dots.length} of 5 built dots is 8x8, its code size${dotOff.length ? ` — off: ${dotOff.join(' | ')}` : ''}`);
+  const clear = members.filter((m) => walkN(m).some((n) => strokesOf(n).some((s) => s.opacity === 0))).map((m) => String(m.name));
+  ok(members.length === 50 && clear.length === 0,
+    `#5637 badge stroke: none of the ${members.length} of 50 built members carries a stroke at opacity 0${clear.length ? ` — ${clear.length} do: ${clear.slice(0, 3).join(' | ')}` : ''}`);
+  const edged = members.filter((m) => strokesOf(m).length > 0);
+  const edgeOff = edged.flatMap((m) => {
+    const twin = members.find((x) => x.name === String(m.name).replace('emphasis=subtle', 'emphasis=bold') && x !== m);
+    return [
+      ...(m.strokeAlign !== 'INSIDE' || m.strokesIncludedInLayout !== false ? [`${String(m.name)}: stroke ${String(m.strokeAlign)}, in layout ${String(m.strokesIncludedInLayout)}`] : []),
+      ...(sizeOf(m) !== sizeOf(twin) ? [`${String(m.name)}: ${sizeOf(m)}, its bold twin ${sizeOf(twin)}`] : []),
+    ];
+  });
+  ok(edged.length === 10 && edgeOff.length === 0,
+    `#5637 badge edge: the ${edged.length} of 10 subtle labels draw their edge inside and out of layout, each the size of its bold twin${edgeOff.length ? ` — off: ${edgeOff.slice(0, 3).join(' | ')}` : ''}`);
+}
+
 
 // ── #4599: THE BORDER IN LAYOUT, BUILT AND READ BACK — FOOTPRINT AND FOCUS ─────────────────────────────────────
 // Owner decisions Q1 A and Q2 A on #4674: a bordered auto-layout part lays its border out as CSS's `border-box` does.

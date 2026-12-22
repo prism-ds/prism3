@@ -877,8 +877,6 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | slider | false | — |
 |  | text-field | false | — |
 |  | textarea | false | — |
-| showStateLabel | switch-control | true | — |
-|  | switch-row | true | — |
 | showValue | progress | true | — |
 |  | slider | true | — |
 | size | _accordion-indicator | medium | small, medium, large |
