@@ -79,7 +79,7 @@ import type { FigmaCollectionFile } from './emit-figma';
 import { CORE_COLLECTION } from './emit-figma-color';
 import { ownedCoreGroup, rootOf } from './figma-names';
 import { renameMap } from './rename-map';
-import type { RenameMap } from './rename-map';
+import type { RenameMap, VarRename } from './rename-map';
 import { renameRuntimeSrc } from './rename-runtime';
 import { brandVarPlanFrom, buildWritePlan, floatPlanFor, fontVarPlanFrom, motionVarPlanFrom, stylesPlanFromFiles, textStylePlanFromFiles } from './write-plan';
 import type { WritePlan, FloatCollectionPlan, VarCollectionPlan, StylesPlan, TextStylePlan } from './write-plan';
@@ -394,8 +394,8 @@ export const variablePlans = (brand: string): { plan: WritePlan; floats: FloatCo
  *  collection — a lossless transport encoding, rebuilt into the planners' own shapes in the file. */
 const migrateJs = (map: RenameMap, slice: MigrateAxis[]): string => {
   const inSlice = new Set(slice.map((a) => a.collection));
-  const V: Record<string, [string, string, string][]> = {};
-  for (const r of map.variables) if (inSlice.has(r.collection)) (V[r.collection] ??= []).push([r.from, r.to, r.since]);
+  const V: Record<string, [string, string, string, VarRename['reused']?][]> = {};
+  for (const r of map.variables) if (inSlice.has(r.collection)) (V[r.collection] ??= []).push(r.reused ? [r.from, r.to, r.since, r.reused] : [r.from, r.to, r.since]);
   const AXES = slice.map((a) => {
     const root = rootOf(a.planned[0]);
     const tails = a.planned.map((n) => {
@@ -406,7 +406,7 @@ const migrateJs = (map: RenameMap, slice: MigrateAxis[]): string => {
   });
   return `${renameRuntimeSrc()}
 const V=${JSON.stringify(V)};
-const MAP={collections:${JSON.stringify(map.collections)},variables:Object.entries(V).flatMap(([c,rows])=>rows.map(([from,to,since])=>({collection:c,from:from,to:to,since:since})))};
+const MAP={collections:${JSON.stringify(map.collections)},variables:Object.entries(V).flatMap(([c,rows])=>rows.map(([from,to,since,reused])=>({collection:c,from:from,to:to,since:since,reused:reused})))};
 const AXES=${JSON.stringify(AXES)};
 const mig=openMigration(MAP,RULES);
 renameCollections(mig,await figma.variables.getLocalVariableCollectionsAsync());
@@ -416,7 +416,7 @@ for(const [cname,owns,root,tails] of AXES){
   const col=cols.find(c=>c.name===cname);
   const planned=tails.map(t=>root+'/'+t);
   const byName=new Map(col?all.filter(v=>v.variableCollectionId===col.id&&(owns===null||sliceGroupOf(cname,v.name,root,mig.rules,coreGroupOf)===owns)).map(v=>[v.name,v]):[]);
-  renameVariables(mig,cname,byName,planned,rootOf(planned[0]));
+  renameVariables(mig,cname,byName,planned,rootOf(planned[0]),all);
 }
 return {axes:AXES.map(a=>a[0]+(a[1]?'/'+a[1]:'')),migrated:mig.outcomes.filter(o=>o.status==='migrated').map(o=>o.from+' -> '+o.to),refused:mig.outcomes.filter(o=>isRefusal(o.status)).map(o=>o.from+' -> '+o.to+': '+o.status),refusals:mig.refusals};
 `;

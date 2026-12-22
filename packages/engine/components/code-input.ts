@@ -127,7 +127,7 @@ export const codeInputCell: ComponentDef = {
     'size.x-large.type': 'type.title.2xl.strong',
     // The caret is as tall as the character's size: the icon rungs are the dimension steps at 16, 20, 24 and 40.
     'size.medium.caret-height': 'icon.size.sm',
-    'size.small.caret-height': 'icon.size.xs',
+    'size.small.caret-height': 'icon.size.2xs',
     'size.large.caret-height': 'icon.size.md',
     'size.x-large.caret-height': 'icon.size.xl',
 

@@ -53,10 +53,10 @@ export const AGENT_PROTOCOL_VERSION = 1;
 
 /** Every command this plugin answers, in the order the runbook documents them. Stable ids: renaming one
  *  is a breaking change for every agent that sends it, so it is a version bump, not an edit. */
-export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'rename-layers', 'set-layout', 'annotate', 'set-text'] as const;
+export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'] as const;
 /** #3147 Phase 2a: the commands that only read nodes (`agent-reads.ts`). They post no verdict: like `status`, their value
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
-export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context'] as const;
+export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage'] as const;
 /** #5316 (#3147 Phase 2b): the commands that write listed nodes through the shared write guard (`agent-write-guard.ts`).
  *  Like the reads they post the agent no verdict (Q3147.14 A's proposal, §3): the facts are their `data`. Unlike the reads
  *  they write, so `context` lists them as writes; and since #5329 the panel's Activity row gets a verdict of their run.
@@ -177,6 +177,8 @@ export type AgentArgs = {
   annotate: { version: string; add?: Array<{ id: string; label: string }>; update?: Array<{ id: string; index: number; label: string }>; remove?: Array<{ id: string; index: number }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
   /** #5317. Sets the text of the listed text layers, outside instances only: text inside an instance goes through set-properties. The layer's font is loaded first and its style is kept. A layer that mixes text styles is refused, because new text would take only the first. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-text | in-instance | mixed | font-unavailable | bad-value, rule?, at?, prop?, detail? }], already, partial, notRun }. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does. */
   'set-text': { version: string; edits: Array<{ id: string; characters: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
+  /** #5556. Writes nothing. How many instances of each size of each component set this file holds, so a brand can see which sizes are unused before its `componentSizes` turns one off. `defs` keeps only those component ids. Per component { def, name, id, page, canTurnOff, follows?, nestedBy?, incomplete?, noSize?, sizes: [{ size, incomplete?, variants, placed, inPrism3, inInstances, uncounted?, where?: [{ place, instances }], morePlaces? }] }. `placed` are a person's choice: on a page, in a component Prism3 did not build (a duplicate of one included), in a slot, or a nested layer changed from what its component holds. `inPrism3` are in components Prism3 built and the panels it drew, a person's edit inside such a component included. `inInstances` are layers that show what their instance's own component holds. When the three can't be told apart, it is `placed`. A size marked `incomplete` is not known to be unused, whatever its counts: the component's own `incomplete` says why, `noSize` counts the variants whose names give no size, and `uncounted` the variants whose instances could not all be read. `missing` are components not found under their names, so not counted. Files that use this library are not counted. Result data: { components, missing, unreadable, otherFiles }. */
+  'size-usage': { defs?: string[] };
   /** #2530, dev builds only: the body of an async function to run in the main thread (`dev-commands.ts`). */
   'run-code': RunCodeArgs;
   /** #2853: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload. */
@@ -770,6 +772,9 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
     case 'set-text':
       if (!layerArgs(args, ['edits'])) return fail('bad-args', 'set-text takes args { version, edits, confirm?, previewHash?, protect?, budgetMs? }');
       return layerWrite(parseTexts(args.edits));
+    case 'size-usage':
+      if (args.defs !== undefined && !nonEmptyStrings(args.defs)) return fail('bad-args', 'size-usage takes args.defs: a non-empty array of component ids, such as button');
+      return { ok: true, command: { ...base, cmd: 'size-usage', args: args.defs === undefined ? {} : { defs: args.defs as string[] } } };
     case 'status':
     case 'context':
     case 'file-setup':
