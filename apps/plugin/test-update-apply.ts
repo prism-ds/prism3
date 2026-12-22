@@ -6326,6 +6326,74 @@ for (const NAME of ['state icon', 'State icon']) {
   ok(cleared === 'switch-control 40/40 []; switch-row 4/4 []', `sw5564/overwrite (${NAME}): Overwrite clears that edit, and all 44 members read current (${cleared})`);
 }
 
+/* ── sign-in button: a fixed height becomes a minimum (#1758) ────────────────────────────────────────── */
+section('sign-in height — a file built with the fixed height hugs above the minimum after Update, every id, key and placed instance kept (#1758)');
+// THE FILE: the set as main built it before this change: `height` bound and fixed, Google's small block padding at
+// `space.075`. Reconstructed from today's def by putting those facts back. A designer placed one Google small button at
+// half opacity. EXPECTED, typed here: the heights 36, 44 and 56, before and after; a label twice as tall as its button
+// overflows the old member and grows the new one.
+// Mutation: the def's container back to a fixed `height` → `sign-in height/written`, `sign-in height/grows`.
+{
+  const id = 'sign-in-button';
+  const now = componentDefs.find((x) => x.id === id)!;
+  const { minHeight: _m, ...container } = now.anatomy!.parts.container;
+  const old = {
+    ...now,
+    tokens: { ...now.tokens, 'size.small.google.padding-y': 'space.075' },
+    anatomy: { ...now.anatomy!, parts: { ...now.anatomy!.parts, container: { ...container, height: 'size.{size}.height', layout: { ...container.layout!, sizing: { x: 'hug', y: 'fixed' } } } } },
+  } as ComponentDef;
+  const HEIGHT: Record<string, number> = { small: 36, medium: 44, large: 56 };
+  const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
+  const plans = plansOf(id);
+  // The provider logo is a stand-in with no size here, so its aspect lock is the build's one miss (as in `tint` below).
+  const allowMisses: string[] = [];
+  const w = await world(id, figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), {
+    allowMisses, extraVars: plans.flatMap((q) => planBoundVars(q.root)),
+    varPx: { 'size/sm/height': 36, 'size/md/height': 44, 'size/lg/height': 56, 'icon/size/xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 },
+  });
+  const boundOf = (m: Node, k: string) => (m.boundVariables as Record<string, { id: string } | undefined>)[k]?.id;
+  const sizeOf = (m: Node): string => /size=(\w+)/.exec(String(m.name))![1];
+  const offHeight = (): string[] => membersOf(w.set()).filter((m) => m.height !== HEIGHT[sizeOf(m)]).map((m) => `${String(m.name)}: ${String(m.height)}`);
+  // A label twice as tall as the button's floor, on the host's own node, then put back.
+  const withTallLabel = (m: Node): number => {
+    const label = childNamed(m, 'label'), was = label.minHeight;
+    label.minHeight = 2 * HEIGHT[sizeOf(m)];
+    const h = m.height as number;
+    label.minHeight = was as number;
+    return h;
+  };
+  const NAME = 'provider=google, style=light, size=small, state=rest';
+  const memberAt = (): Node => membersOf(w.set()).find((m) => m.name === NAME)!;
+  ok(allowMisses.every((x) => x.startsWith('mark.aspectLock -> ')) && membersOf(w.set()).length === 96 && !!memberAt()
+    && membersOf(w.set()).every((m) => !!boundOf(m, 'height') && !boundOf(m, 'minHeight')) && offHeight().length === 0 && withTallLabel(memberAt()) === 36,
+    `sign-in height/premise: 96 members with a fixed height at 36, 44 and 56, and a tall label overflows one (${membersOf(w.set()).length}; ${offHeight()[0] ?? 'heights right'}; ${withTallLabel(memberAt())})`);
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const placed = comps.find((c) => c.name === NAME)!.createInstance();
+  (placed as unknown as { opacity: number }).opacity = 0.5;
+  const mainId = String((placed.mainComponent as Node).id);
+  const before = identityOf(w.set());
+  const { pre, res } = await confirm(w, [{ def: id, plans }]);
+  const p = pre.sets[0];
+  ok(p.counts.update === 96 && p.counts.add === 0 && p.counts.drop === 0 && !p.blockers.length && !p.replacements.length,
+    `sign-in height/dry run: all 96 members update in place, none added, dropped, replaced or refused (${JSON.stringify(p.counts)}, ${p.replacements.length} replacements, ${p.blockers.join('; ') || 'no blockers'})`);
+  const after = identityOf(w.set());
+  const lost = [...before.members].filter(([name, b]) => {
+    const n = after.members.get(name);
+    return n?.key !== b.key || n?.id !== b.id || JSON.stringify([...n.kids]) !== JSON.stringify([...b.kids]);
+  }).map(([n]) => n);
+  ok(res.outcomes[0].updated.length === 96 && JSON.stringify(after.set) === JSON.stringify(before.set) && after.members.size === 96 && lost.length === 0,
+    `sign-in height/ids kept: the set, all 96 members and every layer in them keep their keys and ids (${lost.slice(0, 2).join('; ') || 'none lost'})`);
+  const floors = Object.fromEntries(await Promise.all(Object.keys(RUNG).map(async (z) => [z, await varIdOf(w, `size/${RUNG[z]}/height`)] as const)));
+  const wrong = membersOf(w.set()).filter((m) => boundOf(m, 'height') || boundOf(m, 'minHeight') !== floors[sizeOf(m)] || m.counterAxisSizingMode !== 'AUTO').map((m) => String(m.name));
+  ok(wrong.length === 0 && boundOf(memberAt(), 'paddingTop') === await varIdOf(w, 'space/050'),
+    `sign-in height/written: every member unbinds its height, binds the same variable as its minimum and hugs, and Google's small block padding is space/050 (${wrong.slice(0, 2).join('; ') || 'all written'})`);
+  ok(offHeight().length === 0, `sign-in height/same height: every member still stands at 36, 44 or 56 (${offHeight().slice(0, 2).join('; ') || 'all right'})`);
+  // 72 of label, 4 above and below, and the two 1px edges.
+  ok(withTallLabel(memberAt()) === 82, `sign-in height/grows: a 72px label now makes the small Google button 82px tall (${withTallLabel(memberAt())})`);
+  ok(String((placed.mainComponent as Node).id) === mainId && mainId === String(memberAt().id) && (placed as unknown as { opacity: number }).opacity === 0.5,
+    `sign-in height/placed: the placed button is still on its member, with its own opacity (${String((placed as unknown as { opacity: number }).opacity)})`);
+}
+
 /* ── inline glyph → icon instance (#2380) ────────────────────────────────────────────────────────────── */
 section('icons — a set built with inline glyphs updates to icon instances, as a named difference (#2380)');
 {
