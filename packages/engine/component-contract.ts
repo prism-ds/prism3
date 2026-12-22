@@ -69,8 +69,8 @@
  * classifier below is shared by both modes, which is what lets `--accept` and `--check` agree.
  *
  * STATED LIMIT: both sides of the number comparison are in the tree, so writing an old number back into BOTH
- * `version.ts` and the baseline after an `--accept` passes this gate. `lint-contract-version.ts` closes that hole for
- * the token contract by reading the merge base; the component twin is filed as a follow-up, not built here.
+ * `version.ts` and the baseline after an `--accept` passes this gate. `lint-contract-version.ts` closes that hole by
+ * reading the merge base, for the token contract and for both numbers here (#3978).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

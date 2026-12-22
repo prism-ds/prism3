@@ -28,7 +28,7 @@
  * every entry path passes through.
  */
 import { ICON_NAMES } from './icon-glyphs';
-import { ICON_NAME_SHAPE, iconSuccessor } from './icon-set';
+import { ICON_NAME_SHAPE, REMOVED_ICON_NAMES, iconSuccessor } from './icon-set';
 import { componentGlyph } from './component-glyphs';
 import { ICON_FALLBACKS } from './icon-slots';
 import type { ComponentDef, PartDef } from './component-schema';
@@ -183,6 +183,74 @@ const removedIconNameErrors = (icons: BrandIcons): string[] => {
 /** A name the brand wrote is one of `o`'s own keys, never an inherited `Object.prototype` name such as `constructor`,
  *  which `in` would also find (#4727). `hasOwnProperty`, not `Object.hasOwn`: the plugin UI compiles against ES2020. */
 const own = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
+
+/** What `migrateIconNames` changed. `renamed`: each old name the block used, with its successor. `dropped`: each old
+ *  name whose own setting was left out, the successor, and the name whose setting stands there instead. */
+export type IconNameMigration = {
+  icons: BrandIcons | undefined;
+  renamed: { from: string; to: string }[];
+  dropped: { from: string; to: string; kept: string }[];
+};
+
+/**
+ * A SAVED BLOCK WITH EACH REMOVED ICON NAME MOVED TO ITS SUCCESSOR (#5729, owner decision A on #5669, 2026-12-22): a
+ * `map` key, a `map` value and a `glyphs` key, all from `REMOVED_ICON_NAMES`. FOR A STORED BRAND AT LOAD ONLY. Nothing in
+ * the engine calls it: `iconMapErrors` and `applyIconMap` still refuse an old name, so new input is refused as before.
+ *
+ *   · What the block sets for the new name stands, as a `map` entry or as art, and the old name's setting is dropped.
+ *   · Two old names with one successor and no setting for it: the first in the table stands. The table lists the names
+ *     that kept their drawing before the retired ones, so `eye` is `show` ahead of `eye-filled`.
+ *   · An icon mapped to the brand's own art under its old name (`map: { show: eye }` with `eye` drawn) becomes that art
+ *     under the new name, since the entry would otherwise map the icon to itself.
+ *   · A value that now names a mapped icon follows that entry, which is the direct mapping `iconMapErrors` asks for.
+ *
+ * The identity, the same object, for a block that uses no old name. Anything else a block gets wrong is left as it is, so
+ * the engine still refuses it. The input is never changed.
+ */
+export const migrateIconNames = (icons: BrandIcons | undefined): IconNameMigration => {
+  const isRec = (v: unknown): boolean => typeof v === 'object' && v !== null && !Array.isArray(v);
+  const none: IconNameMigration = { icons, renamed: [], dropped: [] };
+  if (!isRec(icons) || !icons || (icons.map !== undefined && !isRec(icons.map)) || (icons.glyphs !== undefined && !isRec(icons.glyphs))) return none;
+  const map0 = icons.map ?? {}, art0 = icons.glyphs ?? {};
+  const now = (n: string): string => (typeof n === 'string' ? iconSuccessor(n) : undefined) ?? n;
+  const uses = new Set([...Object.keys(map0), ...Object.values(map0), ...Object.keys(art0)]);
+  const renamed = Object.entries(REMOVED_ICON_NAMES).filter(([from]) => uses.has(from)).map(([from, to]) => ({ from, to }));
+  if (!renamed.length) return none;
+
+  const map: Record<string, string> = {}, glyphs: Record<string, BrandGlyph> = {};
+  // What the block sets for current names, first, so nothing an old name sets can replace it.
+  for (const [name, art] of Object.entries(art0)) if (!iconSuccessor(name)) glyphs[name] = art;
+  for (const [name, to] of Object.entries(map0)) {
+    if (iconSuccessor(name)) continue;
+    if (to !== name && now(to) === name) { const art = art0[to]; if (own(art0, to) && art) glyphs[name] = art; }
+    else map[name] = now(to);
+  }
+  // Then what each old name sets, in the table's order.
+  const dropped: IconNameMigration['dropped'] = [];
+  const setBy = new Map<string, string>();
+  for (const { from, to } of renamed) {
+    const target = own(map0, from) ? map0[from] : undefined;
+    const itself = target !== undefined && now(target) === to;
+    const mapsTo = itself || target === undefined ? undefined : now(target);
+    const art = mapsTo !== undefined ? undefined : itself && own(art0, target) ? art0[target] : own(art0, from) ? art0[from] : undefined;
+    if (mapsTo === undefined && art === undefined) continue;
+    if (!own(map, to) && !own(glyphs, to)) {
+      if (mapsTo !== undefined) map[to] = mapsTo; else if (art) glyphs[to] = art;
+      setBy.set(to, from);
+    } else if (mapsTo !== undefined ? map[to] !== mapsTo : JSON.stringify(glyphs[to]) !== JSON.stringify(art)) {
+      dropped.push({ from, to, kept: setBy.get(to) ?? to });
+    }
+  }
+  for (const name of Object.keys(map)) {
+    const seen = new Set([name]);
+    let to = map[name];
+    while (to !== undefined && own(map, to) && !seen.has(to)) { seen.add(to); to = map[to]; }
+    if (to !== undefined && to !== name) map[name] = to;
+  }
+  const { map: _map, glyphs: _glyphs, ...rest } = icons;
+  const out: BrandIcons = { ...rest, ...(Object.keys(map).length ? { map } : {}), ...(Object.keys(glyphs).length ? { glyphs } : {}) };
+  return { icons: Object.keys(out).length ? out : undefined, renamed, dropped };
+};
 
 /** Every rule an `icons` block breaks, each naming the entry. Empty for a valid block or none. */
 export const iconMapErrors = (raw: BrandIcons | undefined): string[] => {

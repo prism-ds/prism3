@@ -2292,6 +2292,16 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     const local = (await run('context', {})).r.result?.data as { prism3?: { source?: string; brand?: unknown } };
     ok(local?.prism3?.source === 'local' && canon(local.prism3.brand) === canon({ id: 'example', name: 'Example', modes: ['light', 'dark'] }),
       `context/brand: a stored brand reads as local, with its id, name and modes (${canon(local?.prism3)})`);
+    // #5729: a brand saved with an icon name #5131 removed reaches the panel as stored, so the panel can say what it moved,
+    // and opening writes nothing. Mutation: `restoreToUi` reading `restoreInput` → this arm.
+    const oldIcons = { id: 'example', name: 'Example', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, icons: { map: { home: 'eye' } } } as BrandInput;
+    const oldBlob = serializeBrandInput(oldIcons);
+    store.set(key, oldBlob);
+    posted.length = 0;
+    await toUi({ type: 'ui-ready' });
+    const sent = posted.filter((m) => m.type === 'restore-input');
+    ok(sent.length === 1 && canon(sent[0].input) === canon(oldIcons) && store.get(key) === oldBlob,
+      `#5729 open: the panel is sent the stored icon names, and the file's brand is not rewritten (${canon(sent[0]?.input?.icons)}, kept ${store.get(key) === oldBlob})`);
     store.set(key, '{"v":999}');
     const bad = (await run('context', {})).r.result?.data as { prism3?: { source?: string; brand?: unknown } };
     ok(bad?.prism3?.source === 'unreadable' && bad.prism3.brand === null, `context/brand: a stored brand this build cannot read says unreadable, not none (${canon(bad?.prism3)})`);
@@ -2305,7 +2315,7 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
   // The ledger is a typed literal in the record's own shape (`{ v: 1, sets }`), not built with `recordSets`.
   // (mutations: `lastBuilt` keeps the oldest, or never replaces the first → `context/ledger/lastBuilt`; the two reasons swapped → `context/ledger/due`)
   {
-    const key = k('', 'prism3:asBuilt');
+    const key = k('prism3', 'prism3:asBuilt');
     const had = store.get(key);
     store.set(key, JSON.stringify({ v: 1, sets: {
       badge: { def: 'not-a-def-hash', rev: EXECUTOR_REVISION, engine: '0.9.0' },
@@ -2467,6 +2477,19 @@ section('set-override — color overrides: a preview that writes nothing, refusa
     `set-override/refuses-carried-icon: an icon carried from its text is locked (${fsReason(3)}: "${fsLine(3)}")`);
   ok(fs.ok === false && fsr.length === 4 && verdictOf(fs)?.headline === "Not saved — 4 changes can't be made as sent.",
     `set-override/refuses-set-elsewhere: four refusals, no other, one headline (${JSON.stringify(fsr.map((x) => x.reason))}, "${verdictOf(fs)?.headline}")`);
+  putBrand(stored);
+
+  // #4472 phase 3: an added brand's high contrast is generated from its light and dark, so an override there is refused by
+  // name, pointing at that brand's own modes, while its light takes one. Mutation: every custom mode customizable again →
+  // `set-override/refuses-brand-hc`.
+  putBrand((exampleBrands as Record<string, unknown>).prism3 as unknown as BrandInput);
+  const hcb = await run({ changes: ['brand-b-hc-light', 'brand-b-hc-dark', 'hc-dark', 'brand-b-light'].map((mode) => ({ mode, role: 'text.primary', palette: 'neutral', step: '900' })), confirm: false });
+  const hcr = (dataOf(hcb).refusals ?? []) as any[];
+  ok(hcb.ok === false && JSON.stringify(hcr.map((x) => [x.reason, x.line])) === JSON.stringify([
+    ['not-customizable', 'Brand-b-hc-light is generated, not edited — override Brand-b-light or Brand-b-dark instead.'],
+    ['not-customizable', 'Brand-b-hc-dark is generated, not edited — override Brand-b-light or Brand-b-dark instead.'],
+    ['not-customizable', 'High contrast dark is generated, not edited — override Light or Dark instead.'],
+  ]), `#4472 set-override/refuses-brand-hc: a brand's generated high contrast is refused by name, its light is not (${JSON.stringify(hcr.map((x) => x.line))})`);
   putBrand(stored);
 
   // The refusal headline counts the changes in a mode whose miss no one change owns (a dependent or a twin), all of

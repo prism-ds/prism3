@@ -199,8 +199,10 @@ export const planSpecDef = (authored: ComponentDef, def: ComponentDef = authored
     const k = groupAxes.map((ax) => `${ax} ${r.where[ax] ?? ''}`).join(', ');
     groups.set(k, [...groups.get(k) ?? [], r]);
   }
+  // The transparent border (#5637) is not listed: it draws nothing, and the panel reads as it did when that stroke was an
+  // unbound black at 0%. Whether a designer should see it named here is an open question on #5637.
   const bindingsOf = (r: (typeof spec.colors)[number]): SpecBinding[] => r.parts.flatMap((p) => (['fill', 'stroke', 'ink', 'icon'] as const)
-    .filter((role) => p[role]).map((role): SpecBinding => ({ part: nameOf(p.part), role, variable: figmaVarName(p[role]!) }))
+    .filter((role) => p[role] && figmaVarName(p[role]!) !== 'color/border/transparent').map((role): SpecBinding => ({ part: nameOf(p.part), role, variable: figmaVarName(p[role]!) }))
     // A gradient names a variable per stop: a row each, so every name stays whole on its own line.
     .concat((p.gradient ?? []).map((t, i): SpecBinding => ({ part: nameOf(p.part), role: `gradient stop ${i + 1}`, variable: figmaVarName(t) }))));
   const bare: string[] = [];

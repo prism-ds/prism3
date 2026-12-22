@@ -18,14 +18,17 @@
  *   - #4538 (owner decision 2026-12-22): a minimum viewport of 0 or below moves to 1. Studio's own field saved a 0, and an
  *     imported design.md could bring a negative one. Type scales as it did: a 0 and a 1 give the same sizes to the half
  *     pixel. Under a maximum of 1 or below, which the field also took, 1 is no minimum, so it moves to half the maximum.
+ *   - #5729 (owner decision A, 2026-12-22): an `icons` block that uses an icon name #5131 removed takes the name that
+ *     replaced it (`migrateIconNames`, in the engine beside the table it reads). What the brand set for the new name stands.
  * Anything else the engine refuses is left exactly as stored, so it is still refused, by the engine's own words.
  *
  * Pure, no DOM: `test-legacy-input.ts` runs it in Node against the real engine.
  */
-import { brandTheme, TYPE_LINK_REQUIRED, type BrandInput } from '@prism3/engine';
+import { brandTheme, migrateIconNames, TYPE_LINK_REQUIRED, type BrandInput } from '@prism3/engine';
 import { raiseMinViewport } from './min-viewport';
 
-export type Migrated = { readonly input: unknown; readonly notes: readonly string[] };
+/** `icons`: an icon name moved (#5729). The web leaves such a brand unsaved until the next edit (`entry.ts`). */
+export type Migrated = { readonly input: unknown; readonly notes: readonly string[]; readonly icons?: true };
 
 type Loose = Record<string, unknown>;
 const isObj = (v: unknown): v is Loose => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -45,12 +48,28 @@ const OFF_RAMP = /^(modeAnchors\.([^.\s:]+)\.([^.\s:]+)|actionAnchorStep|destruc
 /** #5068's note, approved by the owner on 2026-12-07 (#5087). It follows the #4040 sentence the owner approved. */
 export const LINKS_NOTE = 'Body and caption link styles now cover every size, because inline links use them.';
 
+/** #5729's notes, DRAFT wording for the owner: one line for every name that moved, then one for each setting left out. */
+const iconNotes = ({ renamed, dropped }: ReturnType<typeof migrateIconNames>): string[] => !renamed.length ? [] : [
+  `Icons use their new names: ${renamed.map(({ from, to }) => `'${from}' is now '${to}'`).join(', ')}.`,
+  ...dropped.map(({ from, to, kept }) => kept === to
+    ? `'${to}' keeps its own setting, so the one saved for '${from}' is gone.`
+    : `'${to}' takes the setting saved for '${kept}', so the one saved for '${from}' is gone.`),
+];
+
 /** The stored brand `raw` in the shape the engine takes now, and one line per change (none for a current brand).
  *  #4206's anchor and empty-list notes and #4538's are still DRAFT; #5068's links note is approved. */
 export const migrateStoredInput = (raw: unknown): Migrated => {
   if (!isObj(raw)) return { input: raw, notes: [] };
   const b = structuredClone(raw) as Loose;
   const notes: string[] = [];
+
+  // #5729: before the anchor loop below, which reads the engine's refusals: an old icon name is refused ahead of them.
+  const ic = migrateIconNames(b.icons as BrandInput['icons']);
+  const moved = iconNotes(ic);
+  if (moved.length) {
+    if (ic.icons) b.icons = ic.icons; else delete b.icons;
+    notes.push(...moved);
+  }
 
   const t = b.typography;
   if (isObj(t) && Array.isArray(t.links) && t.links.length === 0) {
@@ -103,14 +122,18 @@ export const migrateStoredInput = (raw: unknown): Migrated => {
     notes.push(`${label} moved from ${String(from)} to ${step}, the nearest step on its ramp.`);
   }
 
-  return { input: notes.length ? b : raw, notes };
+  return { input: notes.length ? b : raw, notes, ...(moved.length ? { icons: true as const } : {}) };
 };
 
 /** The strip's line for a migrated restore (#4206). Approved by the owner on 2026-12-07 (#5087). */
 export const migratedLine = (notes: readonly string[]): string =>
   `This file's saved brand was updated to load in this version: ${notes.join(' ')} Update file saves the change to the file.`;
 
+/** #5729: added to the web's line when the migrated brand is not saved back at boot. DRAFT wording for the owner. */
+const WEB_UNSAVED = ' Your next edit saves the change in this browser.';
+
 /** #5068: the web's line for a brand migrated from the browser's storage. The web saves the migrated brand back at once
- *  (`entry.ts`), so it names no save step, and the next reload loads it with no note. Approved by the owner on 2026-12-07 (#5087). */
-export const migratedWebLine = (notes: readonly string[]): string =>
-  `The saved brand was updated to load in this version: ${notes.join(' ')}`;
+ *  (`entry.ts`), so it names no save step, and the next reload loads it with no note. Approved by the owner on 2026-12-07 (#5087).
+ *  `saved` false (#5729, an icon name moved): nothing was written, so the line says what saves it. */
+export const migratedWebLine = (notes: readonly string[], saved = true): string =>
+  `The saved brand was updated to load in this version: ${notes.join(' ')}${saved ? '' : WEB_UNSAVED}`;

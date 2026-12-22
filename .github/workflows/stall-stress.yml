@@ -21,16 +21,9 @@ name: stall-stress
 #
 # SIX LANES, FOR NOW. Raised from 3 to 6 on 2026-12-07 on the owner's word (#4465): about 400 runner minutes a night in
 # place of 200. Back to 3 after a fingerprinted hit names the cause, or after 2026-12-14, whichever is first.
-# The arm split (below) rides on the six: how three lanes would split is the owner's to decide again then.
 #
-# TWO ARMS (owner, option A, 2026-12-12; #4465). Lanes 1, 3 and 5 run `control`, the browser as ci.yml starts it; lanes
-# 2, 4 and 6 run `no-nbc`, the same browser with Chromium's NonBlockingCommit feature disabled. Four fingerprinted hits
-# read the stalled main thread in a frame callback's `Element.scrollTo`, waiting on a commit that never completes, and
-# without non-blocking commit the main thread never enters that wait from a script. The arm is in each job's name, at
-# the top of its log, in its summary, and in the `tally` job's one row per arm. `STALL_STRESS_ARM` is the only channel;
-# test-chrome.mjs refuses it without `CHROME_SECTIONS`, reads its browser's command line back, and its section 20 holds
-# that no other workflow sets it. Still six lanes: the `tally` job is a few seconds with no browser. DELETE the split
-# with this file.
+# ONE BROWSER. Every lane runs the browser as ci.yml starts it (owner, 2026-12-22, #4465 decision 1A), and the `tally` job
+# counts all six together, in a few seconds with no browser.
 #
 # READING A HIT. The run goes red, its summary has one row per stall (section, time, each renderer's main-thread state,
 # the busiest thread, host load), and the `stall-report-<lane>` artifact holds the repetition's full log. The
@@ -59,20 +52,14 @@ concurrency:
 
 jobs:
   stress:
-    name: stress ${{ matrix.lane }} (${{ matrix.arm }})
+    name: stress ${{ matrix.lane }}
     runs-on: ubuntu-latest
     timeout-minutes: 110
     strategy:
       fail-fast: false
-      # The lanes are declared here and nowhere else: `tally` reads these lines (one `{ lane, arm }` per line) for the lanes to expect.
+      # The lanes are declared here and nowhere else: `tally` reads this line for the lanes to expect.
       matrix:
-        include:
-          - { lane: 1, arm: control }
-          - { lane: 2, arm: no-nbc }
-          - { lane: 3, arm: control }
-          - { lane: 4, arm: no-nbc }
-          - { lane: 5, arm: control }
-          - { lane: 6, arm: no-nbc }
+        lane: [1, 2, 3, 4, 5, 6]
     steps:
       # From here to the Chromium install, the same steps as ci.yml's `chrome` job, in the same order.
       - uses: actions/checkout@v7
@@ -120,24 +107,23 @@ jobs:
         env:
           STALL_MINUTES: ${{ inputs.minutes || '60' }}
           STALL_SECTIONS: ${{ inputs.sections || '' }}
-          STALL_STRESS_ARM: ${{ matrix.arm }}
         run: node .github/scripts/stall-stress.mjs run
 
       - name: Upload the stall report
         if: ${{ always() && hashFiles('apps/studio/chrome-record/stall-stress/hits/**') != '' }}
         uses: actions/upload-artifact@v7
         with:
-          name: stall-report-${{ matrix.lane }}-${{ matrix.arm }}
+          name: stall-report-${{ matrix.lane }}
           path: apps/studio/chrome-record/stall-stress/hits/
           retention-days: 30
 
-      # For the `tally` job: this lane's repetitions and outcomes, by arm. `always()`, so a lane that failed or was cancelled
+      # For the `tally` job: this lane's repetitions and outcomes. `always()`, so a lane that failed or was cancelled
       # after its record was first written still uploads it; the tally names any lane that uploaded nothing.
       - name: Upload the lane's runs
         if: ${{ always() && hashFiles('apps/studio/chrome-record/stall-stress/runs.json') != '' }}
         uses: actions/upload-artifact@v7
         with:
-          name: runs-${{ matrix.lane }}-${{ matrix.arm }}
+          name: runs-${{ matrix.lane }}
           path: apps/studio/chrome-record/stall-stress/runs.json
           retention-days: 30
 
@@ -146,7 +132,7 @@ jobs:
         if: ${{ always() }}
         run: node .github/scripts/stall-stress.mjs summary
 
-  # Hits per arm, over all six lanes, in one table. No browser and no install: the script reads only node's own modules.
+  # Hits over all six lanes, in one table. No browser and no install: the script reads only node's own modules.
   # It reads the matrix above for the lanes to expect (the one place they are declared) and fails by name when a lane
   # uploaded nothing or ran no repetition, so it runs however the lanes ended, cancelled or failed ones included.
   tally:
@@ -166,5 +152,5 @@ jobs:
         with:
           pattern: runs-*
           path: stall-runs
-      - name: Hits per arm (#4465)
+      - name: Hits over all lanes (#4465)
         run: node .github/scripts/stall-stress.mjs tally stall-runs

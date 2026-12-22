@@ -47,6 +47,10 @@ const NO_ITALIC_LC = new Set([...NO_ITALIC].map((k) => k.toLowerCase()));
 export const knownWeightsOf = (fontName: string | undefined): readonly number[] | null =>
   (fontName ? KNOWN_WEIGHTS_LC[fontName.trim().toLowerCase()] ?? null : null);
 
+const KNOWN_NAME_LC: Record<string, string> = Object.fromEntries(Object.keys(KNOWN_WEIGHTS).map((k) => [k.toLowerCase(), k]));
+/** A known family's own spelling, the one Figma loads (`dm sans` → `DM Sans`), or null when the family is unknown (#5642). */
+export const knownNameOf = (fontName: string): string | null => KNOWN_NAME_LC[fontName.trim().replace(/\s+/g, ' ').toLowerCase()] ?? null;
+
 /** The weight nearest `weight` among `weights`. A TIE GOES TO THE HEAVIER weight (owner decision on #5224): a style
  *  asking for 500 on a face with 400 and 600 draws 600. `weights` must be non-empty. */
 export const nearestWeight = (weights: readonly number[], weight: number): number =>

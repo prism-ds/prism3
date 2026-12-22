@@ -955,6 +955,23 @@ section('columns — the Radio page, one set settles: the version names it by it
     `columns/one-set settle name: the re-space saves ONE version titled with the moved set's display name (${JSON.stringify(settled)}; ${JSON.stringify(api._versions)}; ${res.version})`);
 }
 
+section('columns — the Radio page, the version refused: no set settles, and the next check lists the moves (#2845)');
+{
+  // THE RE-SPACE IS THE RUN'S FIRST WRITE (Q7): every set is current, so the named version is saved just before the first
+  // move. The host refuses it, so nothing moves, and the next check lists the two moves for a later run.
+  // Mutation: `settle`'s `catch { return false; }` → `return true` moves them with no version → `/refused`.
+  const { api, sets, host, targets, furnish } = await radioPage();
+  (host as unknown as { saveVersionHistoryAsync: () => Promise<unknown> }).saveVersionHistoryAsync = async () => { throw new Error('in saveVersionHistoryAsync: refused'); };
+  const xs = () => JSON.stringify(sets.map((s) => Number(s.x)));
+  const xsWas = xs();
+  const res = await applyUpdate(host as never, api as never, targets, previewHashOf(await previewUpdate(host, targets)), { furnish });
+  const next = await previewUpdate(host, targets);
+  ok(!res.version && !res.outcomes.some((o) => o.setMoved) && xs() === xsWas,
+    `#2845 columns/refused: with the named version refused, no set moves (${JSON.stringify(res.outcomes.filter((o) => o.setMoved).map((o) => o.set))}; ${xsWas} → ${xs()}; version ${res.version ?? 'none'})`);
+  ok(JSON.stringify(next.sets.filter((p) => p.setMove).map((p) => p.set)) === JSON.stringify(['radio-row', 'radio-group']),
+    `#2845 columns/refused next check: the moves are listed for a later run (${JSON.stringify(next.sets.filter((p) => p.setMove).map((p) => p.set))})`);
+}
+
 section('columns — the Radio page, an update that stops: no set settles after the stop');
 {
   // A STOP HOLDS THE PAGE STILL (as `respaceLive` does): the stale member's stamp write is refused once, so the run

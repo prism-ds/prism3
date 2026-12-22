@@ -87,6 +87,8 @@
              a block whose end marker also closes a block above it, so an end searched from the top of the file, not
              from the start marker, fails its fingerprint (#4584). (#3456, a citation one
  *             line past a file's end, retired with line numbers: a marker names lines the file has.)
+ *   LLMS      `docs/public/llms.txt` links every page the docs index links and every reference file, and each of its own
+ *             links under docs/public is a file (#4537).
  *   COUNT     Every "<n> component sets" in a guide equals `componentDefs.length`, read from the engine here. The
  *             number is computed, not typed (#4517, owner decision 2026-12-09, option B): `emit-guide-counts.ts`, a
  *             `regen.ts` step, writes it into each guide `GUIDE_ARTIFACTS` names. A typed number had to be raised by
@@ -923,6 +925,21 @@ for (const doc of READER_DOCS) {
     for (const a of retired) if (a.re.test(prose)) fail('AREA', `#4138: ${doc}:${k + 1}: "${a.word}" names the ${a.id} area, which the rail draws as "${a.name}". Write "${a.name}".`);
   });
 }
+
+// LLMS (#4537) — `docs/public/llms.txt` is the index an agent reads first, so it links everything the docs offer: every
+// page `docs/public/index.html` links, and every data file under `docs/public/reference/`. ORACLES: the page's own hrefs
+// and git's file list. SUBJECT: llms.txt's links. A guide's `.html` address is its `.md` file, and a folder is its index.
+const llmsText = readFileSync(join(ROOT, 'docs/public/llms.txt'), 'utf8');
+const llmsLinks = new Set([...llmsText.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]));
+const indexPages = [...new Set([...readFileSync(join(ROOT, 'docs/public/index.html'), 'utf8').matchAll(/href="([^"#]+)(?:#[^"]*)?"/g)].map((m) => m[1]))]
+  .filter((h) => !/^[a-z]+:/i.test(h) && !/\.css$/.test(h) && h !== './' && h !== 'llms.txt')
+  .map((h) => (h.endsWith('/') ? `${h}index.html` : h.replace(/^(guides\/.+)\.html$/, '$1.md')));
+const referenceFiles = [...tracked].filter((f) => f.startsWith('docs/public/reference/')).map((f) => f.slice('docs/public/'.length));
+if (indexPages.length < 10 || referenceFiles.length < 2) fail('LLMS', `read ${indexPages.length} page link(s) from docs/public/index.html and ${referenceFiles.length} reference file(s), expected 10 and 2 or more, so this arm checked almost nothing`);
+for (const p of indexPages) if (!llmsLinks.has(p)) fail('LLMS', `docs/public/index.html links ${p}, and docs/public/llms.txt does not. An agent starts there and never finds the page: add it.`);
+for (const p of referenceFiles) if (!llmsLinks.has(p)) fail('LLMS', `docs/public/${p} ships, and docs/public/llms.txt does not link it: add it.`);
+for (const l of llmsLinks) if (!/^[a-z]+:/i.test(l) && !tracked.has(`docs/public/${l}`)) fail('LLMS', `docs/public/llms.txt links ${l}, which is not a file under docs/public.`);
+
 if (!areaMentions) fail('AREA', 'no guide names a rail area as the rail draws it, so the guides were not read for this arm');
 
 // GROUPS (#4194 A row 2) — every group the Update file dialog (since #4992 S1, the Updates drawer's Queue) draws is named in its guide. The label check above
@@ -1075,4 +1092,4 @@ if (fails.length) {
   console.error(`❌ ${TAG}: ${fails.length} failure${fails.length === 1 ? '' : 's'}\n${fails.map((f) => `  ✗ ${f}`).join('\n')}`);
   process.exit(1);
 }
-console.log(`✅ ${TAG}: ${guideFiles.length} guides; ${labels} bold labels, each a string in the app source (${SOURCE_TREES.map((t) => `${t} ${perTree.get(t)}`).join(', ')} literals); ${stats.cites} citations resolve, ${stats.cites - stats.unanchored} of them still holding what their claim quotes (${stats.unanchored} quote nothing and are held by their fingerprint; ${stats.fingerprinted} fingerprints match; ${stats.ordered} bold lists in the order their cited lines hold them; ${FIXTURES.filter((f) => f.want).length} planted gaps named and ${FIXTURES.filter((f) => !f.want).length} clean fixtures passing); ${counts.length} component-set counts equal componentDefs (${defs}), each written by regen, ${COUNT_FIXTURES.length} COUNT fixtures; ${commands.length} agent-link commands, each a row in the agent-link guide; ${groupKeys.length} Update file groups, each named in its guide, ${orderedGroups} of them in the dialog's order; ${areas.length} rail areas, named as the rail draws them in ${areaMentions} guide line(s) and no retired name (${retired.map((a) => `"${a.word}"`).join(', ')}) in a guide, an app string or the ${READER_DOCS.length} reader docs (READMEs and llms.txt, #4138); ${tabPlaces.length} Theme tabs and sub-pages, each a row in the lever table, and ${tabLists} marked tab lists in the studio README, each as the tab row draws it (#4848, #4831).`);
+console.log(`✅ ${TAG}: ${guideFiles.length} guides; ${labels} bold labels, each a string in the app source (${SOURCE_TREES.map((t) => `${t} ${perTree.get(t)}`).join(', ')} literals); ${stats.cites} citations resolve, ${stats.cites - stats.unanchored} of them still holding what their claim quotes (${stats.unanchored} quote nothing and are held by their fingerprint; ${stats.fingerprinted} fingerprints match; ${stats.ordered} bold lists in the order their cited lines hold them; ${FIXTURES.filter((f) => f.want).length} planted gaps named and ${FIXTURES.filter((f) => !f.want).length} clean fixtures passing); ${counts.length} component-set counts equal componentDefs (${defs}), each written by regen, ${COUNT_FIXTURES.length} COUNT fixtures; ${commands.length} agent-link commands, each a row in the agent-link guide; ${groupKeys.length} Update file groups, each named in its guide, ${orderedGroups} of them in the dialog's order; ${areas.length} rail areas, named as the rail draws them in ${areaMentions} guide line(s) and no retired name (${retired.map((a) => `"${a.word}"`).join(', ')}) in a guide, an app string or the ${READER_DOCS.length} reader docs (READMEs and llms.txt, #4138); ${indexPages.length} docs pages and ${referenceFiles.length} reference files, each linked from llms.txt (#4537); ${tabPlaces.length} Theme tabs and sub-pages, each a row in the lever table, and ${tabLists} marked tab lists in the studio README, each as the tab row draws it (#4848, #4831).`);

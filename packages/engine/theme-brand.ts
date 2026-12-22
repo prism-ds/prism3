@@ -10,17 +10,18 @@ import type { ModeName } from './modes';
 import { resolveVocabulary } from './vocabulary';
 import { resolveHexAnchors } from './hex-anchors';
 import { iconMapErrors } from './icon-map';
+import { componentSizesErrors } from './component-sizes';
 import { type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
 import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
 import { faceLacks, knownWeightsOf, nearestWeight } from './face-weights';
-import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
+import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
 import { buildShadow, darkShadowSeed, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
 import { buildLayout, gridGapNotes } from './theme-layout';
 import { buildGradient } from './theme-gradient';
-import { brandModeSlug } from './brand-mode';
+import { brandHighContrastModes, brandModeSlug } from './brand-mode';
 
 /** A value the caller has established is present (an in-range index, a key just written); a named throw, not a
  *  silent `undefined` (#1182, `noUncheckedIndexedAccess`). */
@@ -52,7 +53,8 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const hexed = resolveHexAnchors(brandInput);
   notes.push(...hexed.notes);
   const resolved = resolveVocabulary(hexed.input);
-  const input = resolved.input as BrandInput;
+  // #5642: one font spelled two ways, by case or spacing, is one name past this line.
+  const input = oneSpellingPerFont(resolved.input as BrandInput);
   notes.push(...resolved.notes);
   // #3875: the id names every file the CLI writes (`<id>.tokens.json` and the rest, `emit-dtcg.ts`), so a separator in
   // it wrote outside --out ('../escaped') or failed mid-write ('a/b'), and an empty id wrote hidden dotfiles. Refused
@@ -140,6 +142,13 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   }
   // The full mode list: built-ins first, customs appended (canonical order). A fresh array so the
   // shared ALL_MODES constant is never mutated when `input.modes` was omitted.
+  // Then each added brand's generated high-contrast modes (#4472 phase 3). They join the resolve list only: every
+  // per-mode input below is still checked against `modesAll` and `CUSTOMIZABLE_MODES`, so none can name one.
+  const generated = brandHighContrastModes(customModes, modes);
+  for (const g of generated) {
+    if (customNames.includes(g.name))
+      throw new Error(`customModes: the file already has a custom mode named '${g.name}', the name ${g.brand}'s generated ${g.base} mode takes. Rename that custom mode.`);
+  }
   const modesAll: ModeName[] = customNames.length ? [...modes, ...customNames] : modes;
   if (customModes.length) notes.push(`custom modes: ${customModes.map((cm) => `${cm.name} (started from ${cm.base})`).join(', ')} — each keeps the copy of that mode's settings taken when it was made, and later changes to that mode do not reach it.`);
   // Per-mode colour overrides (Phase A1) — customizable modes only. A mode this brand doesn't
@@ -326,6 +335,10 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (value !== undefined && !(options as readonly unknown[]).includes(value))
       throw new Error(`${path}: ${JSON.stringify(value)} is invalid — must be one of ${options.join('/')}`);
   }
+  // The Sizes setting (#5556): every rule, by name (`component-sizes.ts`). Checked against its own tables, so the brand
+  // build refuses a bad list without reading the component catalog.
+  const sizeErrors = componentSizesErrors(input.componentSizes);
+  if (sizeErrors.length) throw new Error(sizeErrors.join('\n'));
   // The brand icon map (#3076): every rule, by name (`icon-map.ts`). The first broken one stops the build.
   const iconErrors = iconMapErrors(input.icons);
   if (iconErrors.length) throw new Error(iconErrors.join('; '));
@@ -618,7 +631,9 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // ramp via the SAME radiusScale(value, baseMd, 128) buildDims uses (same baseMd). Only a mode whose
   // re-derived ramp DIFFERS from the global baseline gets an entry (no-diff suppression — mirrors the
   // tempo lever below); an override that equals the global scale stays byte-identical.
-  const modeLevers = input.modeLevers ?? {};
+  // A generated high-contrast mode holds its brand's non-color settings (#4472): they are the brand's, not an appearance's.
+  const modeLevers = { ...(input.modeLevers ?? {}) };
+  for (const g of generated) if (modeLevers[g.from]) modeLevers[g.name] = modeLevers[g.from];
   const radiusByMode: Record<string, RadiusStep[]> = {};
   const baseRadiusJson = JSON.stringify(radiusScale(rScale, baseMd, 128, 999));   // == dims.radius, the baseline every mode inherits
   for (const [m, lev] of Object.entries(modeLevers)) {
@@ -656,7 +671,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // AN ADDED BRAND'S DURATIONS SNAP to the file's own steps (#4472, owner Q-BL3 A, docs/47 §4.3): a brand's mode
   // re-derives its ramp at its tempo, then each value takes the nearest step the file already has, so adding a brand
   // adds no `motion.duration-ms` primitive. A custom mode no added brand owns keeps its exact ramp, as before.
-  const brandModes = new Set(customModes.filter((c) => c.brand !== undefined).map((c) => c.name));
+  const brandModes = new Set([...customModes.filter((c) => c.brand !== undefined), ...generated].map((c) => c.name));
   const steps = fileDurationSteps(motion);
   const snap = (rec: Record<string, number>): Record<string, number> => Object.fromEntries(Object.entries(rec).map(([k, v]) => [k, snapToStep(v, steps)]));
   for (const [m, lev] of Object.entries(modeLevers)) {
@@ -684,6 +699,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // tinted colorRgb (a tint override changes the shadow colour). Only overriding modes get an entry.
   const shadowAppearance: Record<string, 'light' | 'dark'> = { light: 'light', dark: 'dark' };
   for (const cm of customModes) shadowAppearance[cm.name] = cm.base === 'dark' ? 'dark' : 'light';   // custom mode's appearance = its base (validated to light/dark)
+  for (const g of generated) shadowAppearance[g.name] = g.base === 'hc-dark' ? 'dark' : 'light';
   const shadowByMode: NonNullable<ShadowAxis['shadowByMode']> = {};
   const baseShadowJson = JSON.stringify(shadow);   // global ramp (pre-shadowByMode); a light mode with no entry inherits its light layers via shadow/*
   for (const [mo, lev] of Object.entries(modeLevers)) {
@@ -706,8 +722,8 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // `dark` gets `modes.dark` from the tree unconditionally; a dark-based custom mode has no such default,
   // so absent this it would fall back to the light `$value` (a light shadow under a dark surface). Seed an
   // entry from the GLOBAL dark layers for any dark-based custom mode not already carrying an override.
-  for (const cm of customModes) {
-    if (cm.base !== 'dark' || shadowByMode[cm.name]) continue;
+  for (const cm of [...customModes, ...generated]) {
+    if (shadowAppearance[cm.name] !== 'dark' || shadowByMode[cm.name]) continue;
     const layers: Record<string, ShadowLayer[]> = { inset: shadow.inset.dark };
     for (const s of shadow.steps) layers[s.name] = s.dark;
     shadowByMode[cm.name] = { appearance: 'dark', colorRgb: shadow.colorRgb, softness: shadow.softness, tint: shadow.tint, layers };
@@ -1233,6 +1249,12 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (JSON.stringify(moved) !== JSON.stringify(gradient.gradients)) gradientsByMode[m] = moved;
     notes.push(`modePalettes: in ${m}, ${Object.entries(swaps).map(([f, t]) => `${f} → ${t}`).join(', ')} — every role, link, interactive column and gradient stop on a swapped palette uses its replacement there, anchored at the replacement's own shade and held to the same contrast floors.`);
   }
+  // A brand's generated high-contrast modes draw from its own palettes (#4472), and are gated at high contrast's bars.
+  for (const g of generated) {
+    const swap = modePalettes[g.from], stops = gradientsByMode[g.from];
+    if (swap) modePalettes[g.name] = swap;
+    if (stops) gradientsByMode[g.name] = stops;
+  }
   if (Object.keys(gradientsByMode).length) gradient.gradientsByMode = gradientsByMode;
 
   // The inverse surface context has no lever since #895.
@@ -1249,8 +1271,8 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   notes.push(`subtle inks: ${statusSubtleInks ? 'on — the muted status and brand text and icon colors are emitted, at 3:1 on the page.' : 'off (default) — no muted status or brand text and icon colors are emitted.'}`);
 
   return {
-    id: input.id, root, namespace: `${root}.${CORE_TIER}.palette`, colorFormat: 'hex', modes: modesAll, palettes, roleToPalette, notes,
-    ...(customModes.length ? { customModes } : {}),
+    id: input.id, root, namespace: `${root}.${CORE_TIER}.palette`, colorFormat: 'hex', modes: generated.length ? [...modesAll, ...generated.map((g) => g.name)] : modesAll, palettes, roleToPalette, notes,
+    ...(customModes.length ? { customModes: [...customModes, ...generated.map(({ from: _, ...g }) => g)] } : {}),
     ...(input.icons && (Object.keys(input.icons.map ?? {}).length || Object.keys(input.icons.glyphs ?? {}).length) ? { icons: input.icons } : {}),
     ...(Object.keys(radiusByMode).length || Object.keys(familiesByMode).length || Object.keys(weightRolesByMode).length || Object.keys(lineHeightRepointByMode).length || Object.keys(letterSpacingRepointByMode).length || Object.keys(motionByMode).length || Object.keys(easingRolesByMode).length || Object.keys(shadowByMode).length || Object.keys(sizesByMode).length ? { modeLevers } : {}),
     roleAnchorStep: { brand: anchorStep, neutral: 500, success: 500, warning: 500, danger: 500, info: 500, action: actionAnchorStep },

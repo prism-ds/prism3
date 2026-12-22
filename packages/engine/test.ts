@@ -25,9 +25,10 @@ import { groundsOf } from './grounds';
 import { INVERSE_GAPS, INVERSE_GAP_PATHS } from './inverse-coverage';
 import { isInverseRole } from './inverse-roles';
 import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './design-md';
+import { componentSizesErrors, resolveComponentSizes, applySizePlan, narrowSizes, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED } from './component-sizes';
 import { readFailure, writeFailure } from './fs-errors';
 import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
-import { applyIconMap, iconCoverage, mappedIcon } from './icon-map';
+import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIcons } from './icon-map';
 import { componentDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
 import { iconArtDuplicates } from './icon-art';
@@ -38,7 +39,8 @@ import { leverManifest, leverGroups, buildLeverManifest, identityFields } from '
 import { previewSpec, previewTokenRefs, buildPreviewSpec } from './preview';
 import { resolvePreview, previewSpecFor } from './resolve-preview';
 import { exampleBrands, exampleBrandsJson, EXAMPLE_DESCRIPTIONS, EXAMPLE_IDS } from './emit-brandinput';
-import { exportComponentDefs } from './component-defs-export';
+import { brandMaterializer, exportComponentDefs, toSpecsComponents } from './component-defs-export';
+import { getComponent } from './mcp-components';
 import { buildIdentity } from './build-identity';
 import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, darkHasOwnType, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
 import type { FigmaCollectionFile } from './emit-figma';
@@ -131,6 +133,12 @@ const owedBack = (x: any): any => {
   return missing.length ? { ...x, surfaces: { ...(x.surfaces ?? {}), ...Object.fromEntries(missing.map((n: string) => [n, {}])) } } : x;
 };
 const HERE = dirname(fileURLToPath(import.meta.url));
+/** A shipped skill as an agent can read it: its entry, then every `.md` file beside it (#4442, #5164), so an arm still
+ *  finds a rule that moved between a skill's files. */
+const wholeSkill = (name: string): string => {
+  const dir = resolve(HERE, '../../skills', name);
+  return ['SKILL.md', ...readdirSync(dir).filter((f) => f.endsWith('.md') && f !== 'SKILL.md').sort()].map((f) => readFileSync(resolve(dir, f), 'utf8')).join('\n');
+};
 
 /** The `icon/<glyph>` components a plan nests (#2380) — FIXTURE SETUP for the stub file, so a paste that is
  *  expected to run clean has the icon components a real file would have had built first. Never an expected
@@ -146,6 +154,14 @@ import { renderUncommitted } from './regen'; import * as regenModule from './reg
 import { localeFreeCompare } from './locale-free-order';
 import { buildComponentContract, classifyContract, classifySchema, formatFor, readComponentContract, schemaShape } from './component-contract';
 import type { ContractEntry, ContractProp } from './component-contract';
+
+/** #5637: a stroke a person can see. A bordered part with no edge at a coordinate binds the transparent border, typed here and
+ *  never imported from the projector (docs/34), so an arm that says "no edge" reads it as none. Which members bind it is the
+ *  #5637 block's own claim, and `test-roundtrip.ts` holds it on every built member. */
+function shownStroke(v: string | undefined): string | undefined { return v === 'color/border/transparent' ? undefined : v; }
+/** #5637: the same, over a list of paint variables. */
+function shownPaints(vs: string[]): string[] { return vs.filter((v) => v !== 'color/border/transparent'); }
+
 
 // ---- #1268 EVERY ASSERTION SITE RAN — a section going quiet is a failure, not a smaller pass ----------
 //
@@ -1100,8 +1116,10 @@ const refLegacyFixName = (n: string): string => refLegacyVar(CORE_GROUPS.has(n.s
   // non-primary icon at the non-text bar (3:1, 4.5:1 in HC).
   const MODE_OF: Record<string, { family: 'light' | 'dark'; hc: boolean }> = {
     light: { family: 'light', hc: false }, dark: { family: 'dark', hc: false }, 'hc-light': { family: 'light', hc: true }, 'hc-dark': { family: 'dark', hc: true },
-    // prism3's Brand B (#1729), a brand since #4472 (Q-BL5 A): its light mode takes light's bars, its dark mode dark's.
+    // prism3's Brand B (#1729), a brand since #4472 (Q-BL5 A): its light mode takes light's bars, its dark mode dark's,
+    // and its generated high contrast the high-contrast bars.
     'brand-b-light': { family: 'light', hc: false }, 'brand-b-dark': { family: 'dark', hc: false },
+    'brand-b-hc-light': { family: 'light', hc: true }, 'brand-b-hc-dark': { family: 'dark', hc: true },
   };
   const barOf = (fam: 'text' | 'icon', ink: string, hc: boolean, icon31: boolean): number =>
     (fam === 'icon' && icon31) || ink === 'tertiary' ? (hc ? 4.5 : 3) : (hc ? 7 : 4.5);
@@ -1337,6 +1355,7 @@ for (const hx of ['#000000', '#333333', '#7f7f7f', '#808080', '#ffffff']) {
     'apps/plugin/src/spec-panel.ts': [/const num = .*Math\.round\(v \* 100\) \/ 100/],         // a measured px dimension
     'apps/studio/src/domains/shape.ts': [/out\.push\(Math\.round\(v \* 100\) \/ 100\)/],      // a lever's step values
     'apps/plugin/src/style-guide.ts': [/const a = Math\.round\(alphaOf\(c\) \* 100\) \/ 100/],   // a swatch's alpha, printed
+    'apps/plugin/src/update-apply.ts': [/aspectRatio: \[.*Math\.round\(Number\(said\(to\)\) \* 100\) \/ 100/],   // an image's aspect ratio, printed (#5685)
     // TokenPress is a guest (CLAUDE.md): its px conversion, two places, not a ratio.
     'apps/tokenpress/src/plugin/exporter.ts': [/const pxValue = Math\.round\(value \* 100\) \/ 100/],
     'apps/tokenpress/src/plugin/converters/dimension-converter.ts': [/const pxValue = Math\.round\(value \* 100\) \/ 100/],
@@ -2882,7 +2901,7 @@ it03: {
         const refStr = String(raw?.$extensions?.prism3?.modes?.[mode]?.$value ?? raw?.$value ?? '');
         // HC binds an EXTREME (pure black / white), not a ramp step, so the brand-ramp claim applies to
         // the standard modes only — HC has its own arm below holding it to a stricter bar.
-        const isHc = mode.startsWith('hc-');
+        const isHc = /(^|-)hc-/.test(mode);   // an added brand's too (`brand-b-hc-light`, #4472)
         if (!isHc && new RegExp(`palette\\.${neutralPal}\\.`).test(refStr))
           notBrand.push(`${id}/${mode}: ${refStr}`);
         // THE BOUNDARY, which is what makes this a pin on the RULE rather than on the floor. "Most vivid
@@ -3092,7 +3111,7 @@ it03: {
             famEvals++;
             const rr = contrast(rgb255(inkHex), rgb255(fillHex));
             if (rr < FLOOR) famRestFail.push(`${id}/${mode}/${fam}: ${rr.toFixed(2)}:1`);
-            if (mode.startsWith('hc-')) continue; // HC binds the max-extreme (black/white), not a family ramp — the #1244 hc arm holds it
+            if (/(^|-)hc-/.test(mode)) continue; // HC binds the max-extreme (black/white), not a family ramp — the #1244 hc arm holds it
             const onNeutral = new RegExp(`palette\\.${neutralPal}\\.`).test(inkRef) || /palette\.(white|black)$/.test(inkRef);
             if (fam === 'primary' && onNeutral) primNotBrand.push(`${id}/${mode}: ${inkRef}`);
             if (fam === 'destructive' && !new RegExp(`palette\\.${dangerPal}\\.`).test(inkRef)) destrNotDanger.push(`${id}/${mode}: ${inkRef}`);
@@ -3126,7 +3145,7 @@ it03: {
         const built = buildTree(th).tree as any;
         const tree = built[Object.keys(built)[0]];
         for (const mode of MODES) {
-          if (mode.startsWith('hc-')) continue; // HC binds a max-extreme ink via brandOnFill's hc branch — its own #1244 arm holds it
+          if (/(^|-)hc-/.test(mode)) continue; // HC binds a max-extreme ink via brandOnFill's hc branch — its own #1244 arm holds it
           const inkRef = aliasAt(tree, 'color.inverse.interactive.primary.on-fill', mode);
           const inkHex = hexAt(tree, 'color.inverse.interactive.primary.on-fill', mode);
           if (!inkRef || !inkHex) continue;
@@ -4771,8 +4790,9 @@ it03: {
       'search-field': { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
       // #2343 PR 4: the Card number field too.
       'card-number-field': { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
-      // #2343 PR 5: SignInButton's Apple and Facebook spacing is Button's, per provider; Google's is Google's and fixed.
-      'sign-in-button': { keys: ['apple.padding-x', 'apple.padding-x-visual', 'apple.padding-y', 'apple.gap', 'facebook.padding-x', 'facebook.padding-x-visual', 'facebook.padding-y', 'facebook.gap', 'google.padding-x', 'google.padding-x-visual', 'google.gap'], sizes: ['small', 'medium', 'large'] },
+      // #2343 PR 5: SignInButton's Apple and Facebook spacing is Button's, per provider; Google's sides and gap are Google's and
+      // fixed, and its block padding follows density (#1758, Q2 A).
+      'sign-in-button': { keys: ['apple.padding-x', 'apple.padding-x-visual', 'apple.padding-y', 'apple.gap', 'facebook.padding-x', 'facebook.padding-x-visual', 'facebook.padding-y', 'facebook.gap', 'google.padding-x', 'google.padding-x-visual', 'google.padding-y', 'google.gap'], sizes: ['small', 'medium', 'large'] },
       textarea: { keys: ['pad-x', 'pad-y'], sizes: ['small', 'medium', 'large'] },
       select: { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
       // #2894 (owner Q539, Q?4 A): the rows' block padding follows density too.
@@ -4815,11 +4835,12 @@ it03: {
       'text-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       'password-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       'search-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
-      // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 / 8 at every density.
+      // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 and an 8 gap at
+      // every density, and its block padding (third of its four) steps 4 · 8 · 8 from comfortable.
       'sign-in-button': {
-        compact: 'small 12/8/4/6/12/8/4/6/12/12/8 · medium 12/8/6/6/12/8/6/6/12/12/8 · large 20/12/6/8/20/12/6/8/12/12/8',
-        comfortable: 'small 16/12/6/8/16/12/6/8/12/12/8 · medium 16/12/8/8/16/12/8/8/12/12/8 · large 24/16/8/12/24/16/8/12/12/12/8',
-        spacious: 'small 20/16/8/12/20/16/8/12/12/12/8 · medium 20/16/12/12/20/16/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/8',
+        compact: 'small 12/8/4/6/12/8/4/6/12/12/2/8 · medium 12/8/6/6/12/8/6/6/12/12/6/8 · large 20/12/6/8/20/12/6/8/12/12/6/8',
+        comfortable: 'small 16/12/6/8/16/12/6/8/12/12/4/8 · medium 16/12/8/8/16/12/8/8/12/12/8/8 · large 24/16/8/12/24/16/8/12/12/12/8/8',
+        spacious: 'small 20/16/8/12/20/16/8/12/12/12/6/8 · medium 20/16/12/12/20/16/12/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/12/8',
       },
       'card-number-field': { compact: 'small 12/4/6 · medium 12/6/6 · large 12/6/6', comfortable: 'small 16/6/8 · medium 16/8/8 · large 16/8/8', spacious: 'small 20/8/12 · medium 20/12/12 · large 20/12/12' },
       textarea: { compact: 'small 12/4 · medium 12/6 · large 20/6', comfortable: 'small 16/6 · medium 16/8 · large 24/8', spacious: 'small 20/8 · medium 20/12 · large 32/12' },
@@ -5904,6 +5925,21 @@ arm: {
     textStyles: ['x'],
   });
   ok(!danglingTypo.ok && !danglingTypo.checks.weightAliasesResolve, 'verifyTypographyReadback: a dangling weight-role alias fails (negative)');
+  // #5642: a family aliases its typeface. Read back whole it passes; with the typeface gone it fails, naming the family.
+  const FAM = { name: 'zzclient/core/font/family/body', scopes: ['FONT_FAMILY'], hidden: true, valuesByMode: { Default: { alias: 'zzclient/core/font/typeface/inter' } } };
+  const TF = { name: 'zzclient/core/font/typeface/inter', scopes: [], hidden: true, valuesByMode: { Default: 'Inter' } };
+  const famTypo = (rows: (typeof FAM | typeof TF)[]) => verifyTypographyReadback({ collections: [], palette: [], color: [], font: { 'core/font': rows as never }, textStyles: ['x'] });
+  ok(famTypo([TF, FAM]).ok && !famTypo([FAM]).ok && JSON.stringify(famTypo([FAM]).details.danglingAliases) === '["zzclient/core/font/family/body @Default -> zzclient/core/font/typeface/inter"]',
+    `#5642 read-back: a family resolves to its typeface, and a missing typeface is named (${JSON.stringify(famTypo([FAM]).details.danglingAliases)})`);
+  // The same in a two-brand file, where the family aliases its twin and the twin aliases each brand's typeface. Only
+  // brand-b's typeface is missing, so the family's own alias still resolves. Mutation: the twins' aliases unread → this.
+  const LORA = { name: 'zzclient/core/font/typeface/lora', scopes: [], hidden: true, valuesByMode: { Default: 'Lora' } };
+  const FAM2 = { ...FAM, valuesByMode: { Default: { alias: 'zzclient/brand/core/font/family/body' } } };
+  const TWIN = { name: 'zzclient/brand/core/font/family/body', scopes: [], hidden: true, valuesByMode: { zzclient: { alias: 'zzclient/core/font/typeface/inter' }, 'brand-b': { alias: 'zzclient/core/font/typeface/lora' } } };
+  const twoBrand = (rows: unknown[]) => verifyTypographyReadback({ collections: [], palette: [], color: [], font: { 'core/font': rows as never }, brand: [TWIN], textStyles: ['x'] });
+  const lost = twoBrand([TF, FAM2]);
+  ok(twoBrand([TF, LORA, FAM2]).ok && !lost.ok && JSON.stringify(lost.details.danglingAliases) === '["zzclient/brand/core/font/family/body @brand-b -> zzclient/core/font/typeface/lora"]',
+    `#5642 read-back: in a two-brand file, one brand's missing typeface is named (${JSON.stringify(lost.details.danglingAliases)})`);
 }
 
 // INVERSE + neutralEmphasis + accentPalette (docs/20 §9/§10/§3, increment 4).
@@ -7033,11 +7069,12 @@ arm: {
   const bbDark = modes.find((r) => r.mode === 'brand-b-dark');
   const dark = modes.find((r) => r.mode === 'dark')!;
   const light = modes.find((r) => r.mode === 'light')!;
-  ok(JSON.stringify(theme.modes) === '["light","dark","hc-light","hc-dark","brand-b-light","brand-b-dark"]',
-    `#1729 prism3 declares brand-b's light and dark after the four built-in modes (${JSON.stringify(theme.modes)})`);
+  ok(JSON.stringify(theme.modes) === '["light","dark","hc-light","hc-dark","brand-b-light","brand-b-dark","brand-b-hc-light","brand-b-hc-dark"]',
+    `#1729 prism3 has brand-b's light and dark after the four built-in modes, then its generated high contrast (#4472) (${JSON.stringify(theme.modes)})`);
   ok(!!bb && !!bbDark, '#1729 resolveAllModes resolves prism3\'s brand-b-light and brand-b-dark modes');
-  ok(JSON.stringify(theme.customModes) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"}]',
-    `#4472 prism3's Brand B is a brand: each mode carries the record brand-b, one per appearance (${JSON.stringify(theme.customModes)})`);
+  ok(JSON.stringify(theme.customModes) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"},'
+    + '{"name":"brand-b-hc-light","base":"hc-light","brand":"brand-b","surfaces":"brand-b-light"},{"name":"brand-b-hc-dark","base":"hc-dark","brand":"brand-b","surfaces":"brand-b-dark"}]',
+    `#4472 prism3's Brand B is a brand: each mode carries the record brand-b, one per appearance, high contrast included (${JSON.stringify(theme.customModes)})`);
 
   // (a) EVERY contrast contract passes in brand-b — each gated role, each second tier, each second pair — and no
   // override warning is raised. The same three counts `buildTree` exits on, filtered to the one mode.
@@ -7086,8 +7123,8 @@ arm: {
     `#1729 the glow gradient in brand-b-light runs Brand B's accent to its primary (${stopsIn('glow', 'brand-b-light')})`);
   ok(stopsIn('brand') === '["{pds3.core.palette.primary.600}","{pds3.core.palette.accent.500}"]',
     `#1729 light's brand gradient keeps Prism3's stops (${stopsIn('brand')})`);
-  ok(JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {})) === '["brand-b-light","brand-b-dark"]',
-    `#1729 only Brand B's two modes carry a gradient mode entry (${JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {}))})`);
+  ok(JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {})) === '["brand-b-light","brand-b-dark","brand-b-hc-light","brand-b-hc-dark"]',
+    `#1729 only Brand B's four modes carry a gradient mode entry (${JSON.stringify(Object.keys(tree.gradient.brand.$extensions.prism3.modes ?? {}))})`);
 
   // (e) The display face: display and title on Instrument Serif in brand-b (#5384; Clash Display before), with the mode's own description; body
   // and the other categories stay Prism3's.
@@ -7101,7 +7138,7 @@ arm: {
     '#1729 body and eyebrow keep Prism3\'s faces in brand-b-light');
 
   // (f) Radius, density and motion stay Prism3's: brand-b carries no per-mode value for any of them.
-  for (const m of ['brand-b-light', 'brand-b-dark'])
+  for (const m of ['brand-b-light', 'brand-b-dark', 'brand-b-hc-light', 'brand-b-hc-dark'])
     ok(!theme.dims.radiusByMode?.[m] && !theme.dims.sizesByMode?.[m] && !theme.motion.motionByMode?.[m] && !theme.motion.easingRolesByMode?.[m],
       `#1729 radius, density and motion stay Prism3's in ${m}`);
 
@@ -7150,7 +7187,7 @@ arm: {
   // The brand layer's mode is the brand's slug, the default brand's included (owner 2026-12-09, docs/47 §2.16).
   ok(brandLayerModeName({ slug: 'prism3', isDefault: true }) === 'prism3' && brandLayerModeName({ slug: 'harbor', isDefault: false }) === 'harbor',
     `#4472 each brand's mode in the brand layer is named after the brand, the default brand's too (${brandLayerModeName({ slug: 'prism3', isDefault: true })})`);
-  ok(JSON.stringify(hb.notAdded) === '["hc-light","hc-dark"]', `#4472 the high-contrast modes carry no second brand yet (${JSON.stringify(hb.notAdded)})`);
+  ok(JSON.stringify(hb.notAdded) === '["hc-light","hc-dark"]', `#4472 the import adds no custom mode for high contrast, which the engine generates (${JSON.stringify(hb.notAdded)})`);
   ok(JSON.stringify(addBrandAsModes({ ...harbor, modes: ['light'] }, aurora).modes.map((m) => m.name)) === '["aurora-light"]',
     '#4472 a file with light only gains the second brand in light only');
   ok(JSON.stringify(prism3) === JSON.stringify(ex['prism3']), '#4472 addBrandAsModes leaves the file\'s brand as it was');
@@ -7544,7 +7581,7 @@ arm: {
   }
 
   // (h) THE SHARED SCALES (owner 2026-11-29, docs/47 §2.14): adding a brand adds no dimension, radius, spacing, motion or
-  // other non-color variable. A new name is allowed only for a color palette (`<brand>-<palette>`) or a font weight. Read
+  // other non-color variable. A new name is allowed only for a color palette (`<brand>-<palette>`), a font weight or a font family's typeface (#5642). Read
   // from the Figma emission of the file with the brand added, against the file's own, over all six example pairs. Motion
   // durations are held to it too since owner Q-BL3 A (2026-12-11): a brand's durations snap to the file's steps.
   // Since phase 5 a `brand` twin is allowed when it feeds a variable the file already had, and nothing else in `brand` is.
@@ -7564,15 +7601,15 @@ arm: {
       // already had, its name with `brand/` (and a color's appearance) taken out.
       const bare = new Set([...before].map((n) => n.slice(n.indexOf(':') + 1)));
       const feedsExisting = (n: string): boolean => {
-        const m = /^brand:([^/]+)\/brand\/(?:(?:light|dark)\/(?=color\/))?(.+)$/.exec(n);
-        const sh = /^brand:[^/]+\/brand\/(light|dark)\/shadow\/(.+)\/(color|blur)$/.exec(n);
-        if (sh) return before.has(`style:${sh[1] === 'light' ? 'shadow' : 'shadow-dark'}/${sh[2]}`);
+        const m = /^brand:([^/]+)\/brand\/(?:(?:hc-)?(?:light|dark)\/(?=color\/))?(.+)$/.exec(n);
+        const sh = /^brand:[^/]+\/brand\/(light|dark|hc-dark)\/shadow\/(.+)\/(color|blur)$/.exec(n);
+        if (sh) return before.has(`style:${sh[1] === 'light' ? 'shadow' : `shadow-${sh[1]}`}/${sh[2]}`);
         return !!m && bare.has(`${m[1]}/${m[2]}`);
       };
       const outside = added.filter((n) => !new RegExp(`^core:[^/]+/core/palette/${slug}-[a-z0-9-]+/[0-9]+$`).test(n)
-        && !/^core:[^/]+\/core\/font\/weight\/[0-9]+$/.test(n) && !feedsExisting(n));
+        && !/^core:[^/]+\/core\/font\/(weight\/[0-9]+|typeface\/[a-z0-9-]+)$/.test(n) && !feedsExisting(n));
       ok(added.length > 0 && outside.length === 0,
-        `#4472 ${hostId} + ${incId} adds no variable outside the shared scales, motion durations included, but its own palettes and font weights (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
+        `#4472 ${hostId} + ${incId} adds no variable outside the shared scales, motion durations included, but its own palettes, font weights and typefaces (${added.length} added; outside: ${JSON.stringify(outside.slice(0, 4))})`);
     }
   }
 
@@ -7657,8 +7694,8 @@ arm: {
 // second brand gains one `brand` collection, and today's collections alias into it. Every expected value here is
 // written in this block or read from a side the brand layer never touches: names typed here, the committed one-brand
 // emissions under `out/figma/<id>/`, and the per-collection builders' own output from before the layer regroups it
-// (docs/34). Nine arms. (a) The modes, named after each brand. (b) Appearance-first paths. (c) `color`: light and dark
-// alias their twins, through to each brand's own colors; high contrast untouched. (d) Families: each brand's in `brand`,
+// (docs/34). Nine arms. (a) The modes, named after each brand. (b) Appearance-first paths. (c) `color`: light, dark and
+// high contrast alias their twins, through to each brand's own colors. (d) Families: each brand's in `brand`,
 // every family a text style binds aliasing it, no new `core` family. (e) Hidden, unscoped, no code syntax. (f) A file
 // with one brand emits exactly what is committed, with no brand layer. (g) Durations already snapped: no new motion
 // variable, every motion twin on a step the file has. (h) Today's collections keep their names and their variables.
@@ -7704,18 +7741,18 @@ arm: {
   const phNames = brandFiles(ph)[0]!.variables.map((v) => v.name), paNames = brandFiles(pa)[0]!.variables.map((v) => v.name);
   // A shadow twin (#5278) feeds an effect style, which has an appearance per set (`shadow/*`, `shadow-dark/*`), so it
   // carries its appearance too: `brand/<appearance>/shadow/<step>/<layer>/{color,blur}`.
-  const misplaced = [...phNames, ...paNames].filter((n) => !/^pds3\/brand\/((light|dark)\/(color|shadow)\/|(?!light\/|dark\/)(?!color\/|shadow\/))/.test(n));
+  const misplaced = [...phNames, ...paNames].filter((n) => !/^pds3\/brand\/((light|dark|hc-light|hc-dark)\/(color|shadow)\/|(?!(hc-)?(light|dark)\/)(?!color\/|shadow\/))/.test(n));
   ok(phNames.includes('pds3/brand/light/color/text/primary') && phNames.includes('pds3/brand/dark/color/text/primary') && paNames.includes('pds3/brand/radius/md')
     && byName(pa.get('radius.json')).get('pds3/radius/md')?.alias?.name === 'pds3/brand/radius/md' && !misplaced.length,
     `#4472 brand paths put the appearance first, then the path the variable feeds (misplaced: ${JSON.stringify(misplaced.slice(0, 3))})`);
 
-  // (c) `color` keeps its appearances, and the non-brand custom mode. Light and dark alias their twins; the chain lands on
-  // the file's own colors in its mode and on the per-collection builder's added-brand colors in harbor's. High contrast
-  // is byte-for-byte the one-brand file's.
+  // (c) `color` keeps its appearances, and the non-brand custom mode. Every appearance, high contrast included
+  // (phase 3), aliases its twins; the chain lands on the file's own colors in its mode and on the per-collection builder's
+  // added-brand colors in harbor's.
   const colorModes = [...ph.values()].filter((f) => f.$collection === 'color').map((f) => f.$mode);
   const pre = buildFigmaColor(brandTheme(phIn)).color;
   const chainOff: string[] = [];
-  for (const app of ['light', 'dark'] as const) {
+  for (const app of ['light', 'dark', 'hc-light', 'hc-dark'] as const) {
     // prism3 is a two-brand file since Q-BL5 A, so its own colors are its committed `prism3` twins (`brand.prism3.json`).
     const own = byName(committed('prism3', `color.${app}.json`)), ownTwin = byName(committed('prism3', 'brand.prism3.json'));
     const added = byName(pre.find((f) => f.$mode === `harbor-${app}`));
@@ -7728,9 +7765,8 @@ arm: {
       else if (hBrand.get(twin)?.alias?.name !== added.get(v.name)?.alias?.name) chainOff.push(`harbor ${app} ${twin}`);
     }
   }
-  const hcSame = ['hc-light', 'hc-dark'].every((m) => JSON.stringify(ph.get(`color.${m}.json`)) === JSON.stringify(committed('prism3', `color.${m}.json`)));
-  ok(JSON.stringify(colorModes) === '["light","dark","hc-light","hc-dark"]' && !chainOff.length && hcSame,
-    `#4472 color keeps its appearances; light and dark alias brand/{light,dark}, each brand's chain landing on its own colors; high contrast untouched (${JSON.stringify({ colorModes, chainOff: chainOff.slice(0, 3), hcSame })})`);
+  ok(JSON.stringify(colorModes) === '["light","dark","hc-light","hc-dark"]' && !chainOff.length,
+    `#4472 color keeps its appearances; each aliases brand/<appearance>, high contrast included, each brand's chain landing on its own colors (${JSON.stringify({ colorModes, chainOff: chainOff.slice(0, 3) })})`);
 
   // (d) Each brand's family lives in `brand` (Q-BL2 A): every core family aliases its twin, which holds the family each brand
   // has on its own, and every family a text style binds is one of them, so a component's label follows the brand switch
@@ -7799,24 +7835,24 @@ arm: {
     `#4472 an added brand's durations land on the file's own steps: no new motion variable, one motion mode (${JSON.stringify({ motionTwins, motionOff: motionOff.slice(0, 3) })})`);
 
   // (h) Today's collections keep their names and their variables; no internal brand mode is a Figma mode or in any name.
-  // An added brand's palettes and font weights are the new primitives §2.14 allows; arm (h) of phase 2 holds those.
-  const allowed = /\/core\/palette\/|\/core\/font\/weight\/[0-9]+$/;
+  // An added brand's palettes, font weights and typefaces are the new primitives §2.14 allows; arm (h) of phase 2 holds those.
+  const allowed = /\/core\/palette\/|\/core\/font\/(weight\/[0-9]+|typeface\/[a-z0-9-]+)$/;
   const shape = (m: Map<string, F>): string[] => [...new Set([...m.values()].filter((f) => f.$collection !== 'brand' && Array.isArray(f.variables))
     .map((f) => `${f.$collection}: ${f.variables.map((v) => v.name).filter((n) => !allowed.test(n)).join(',')}`))].sort();
   const oneShape = shape(filesOf(prism3));
   const leaked = [...ph.values(), ...pa.values()].filter((f) => Array.isArray(f.variables))
-    .flatMap((f) => [f.$mode, ...f.variables.map((v) => v.name)]).filter((s) => /(harbor|aurora|brand-b)-(light|dark)/.test(s));
+    .flatMap((f) => [f.$mode, ...f.variables.map((v) => v.name)]).filter((s) => /(harbor|aurora|brand-b)-(hc-)?(light|dark)/.test(s));
   ok(JSON.stringify(shape(ph)) === JSON.stringify(oneShape) && JSON.stringify(shape(pa)) === JSON.stringify(oneShape) && !leaked.length,
     `#4472 today's collections keep their names and variables, and no internal brand mode reaches a mode or a name (${JSON.stringify(leaked.slice(0, 3))})`);
 
   // (i) SHADOWS THROUGH THE BRAND LAYER (#5278, docs/47 §3 step 5). Effect styles have no modes, so each layer of every style
-  // in `shadow/*` (light) and `shadow-dark/*` (dark) binds its color and blur to twins at
+  // in `shadow/*` (light), `shadow-dark/*` (dark) and `shadow-hc-dark/*` (HC dark, phase 3) binds its color and blur to twins at
   // `brand/<appearance>/shadow/<step>/<layer>/{color,blur}`, and no style is named after an internal brand mode (the
   // review nit on #5280: arm (h) reads only variable files). Each brand's twins hold its shadow compiled on its own, read
   // off the committed one-brand emissions (`out/figma/<id>/shadow-styles.json`), which the layer never touches: prism3's
   // literals, aurora's own (a different tint, so every color differs from prism3's), and harbor's blur with the file's
   // color, because the import keeps the file's tint and names it (§2.6). Every shadow twin is hidden with no scopes
-  // (§2.18). The sets of modes no brand owns (`shadow-hc-dark/*`) and the glass style stay the file's. Mutations: a
+  // (§2.18). The glass style stays the file's. Mutations: a
   // brand's color left in a per-mode set, a blur not bound, a shadow twin visible or scoped → this arm, by name.
   {
     type E = { type: string; color: unknown; radius: number; boundVariables?: { color?: { name: string }; radius?: { name: string } } };
@@ -7830,13 +7866,13 @@ arm: {
     for (const [label, m, id, inc] of [['harbor', ph, 'harbor', harbor], ['aurora', pa, 'aurora', aurora]] as const) {
       const styles = stylesOf(m), mine = own(id), fileTint = keepsTint(inc);
       const tw = (mode: string): Map<string, V> => byName(m.get(`brand.${mode}.json`));
-      const leak = styles.map((x) => x.name).filter((n) => /(harbor|aurora|brand-b)-(light|dark)/.test(n));
+      const leak = styles.map((x) => x.name).filter((n) => /(harbor|aurora|brand-b)-(hc-)?(light|dark)/.test(n));
       if (leak.length) off.push(`${label}: ${leak.slice(0, 2).join(', ')}`);
-      if (JSON.stringify(styles.filter((x) => !/^shadow(-dark)?\//.test(x.name))) !== JSON.stringify([...prism3Own.values()].filter((x) => !/^shadow(-dark)?\//.test(x.name)))) off.push(`${label}: a set no brand owns moved`);
+      if (JSON.stringify(styles.filter((x) => !/^shadow(-dark|-hc-dark)?\//.test(x.name))) !== JSON.stringify([...prism3Own.values()].filter((x) => !/^shadow(-dark|-hc-dark)?\//.test(x.name)))) off.push(`${label}: a set no brand owns moved`);
       for (const st of styles) {
-        const mm = st.name.match(/^(shadow|shadow-dark)\/(.+)$/);
+        const mm = st.name.match(/^(shadow|shadow-dark|shadow-hc-dark)\/(.+)$/);
         if (!mm) continue;
-        const app = mm[1] === 'shadow' ? 'light' : 'dark';
+        const app = mm[1] === 'shadow' ? 'light' : mm[1] === 'shadow-dark' ? 'dark' : 'hc-dark';
         st.effects.forEach((e, i) => {
           layers++;
           const at = `pds3/brand/${app}/shadow/${mm[2]}/${i + 1}`;
@@ -7857,8 +7893,101 @@ arm: {
         });
       }
     }
-    ok(layers === 52 && differs === 26 && keepsTint(harbor) && !keepsTint(aurora) && !off.length,
+    ok(layers === 78 && differs === 39 && keepsTint(harbor) && !keepsTint(aurora) && !off.length,
       `#5278 each shadow layer binds its color and blur to brand twins holding each brand's own shadow, hidden and unscoped, with no style named after an internal mode (${JSON.stringify({ layers, differs, off: off.slice(0, 4) })})`);
+  }
+
+  // (j) HIGH CONTRAST PER BRAND (#4472 phase 3, docs/47 §2.17). The engine generates each added brand's `hc-light` and
+  // `hc-dark` from its own light and dark. Expected values are colors typed here, bars measured from the emitted hexes,
+  // and ONE-BRAND files holding the same settings as their own light and dark, which the generated modes never reach.
+  // Mutations, each failing the arm it names: APPEARANCES back to light and dark → (c); the palettes not copied → j1;
+  // `d.surfaces` not read in `modeConfigs` → j3; the light fallback in `brandHighContrastModes` dropped → j4; HC dark's
+  // shadow set pointed at dark's twins → (i) and j5; `modeLevers` not copied → j6; the name check dropped → j7.
+  {
+    const threw = (f: () => unknown): string => { try { f(); return ''; } catch (e) { return (e as Error).message; } };
+    const rolesIn = (input: BrandInput, mode: string) => resolveAllModes(brandTheme(input)).find((m) => m.mode === mode);
+    const threeIn = addBrandAsModes(phIn, aurora).input, haIn = addBrandAsModes(harbor, aurora).input;
+    // j1. The button fill, as each brand's own high contrast has it (the plan's table, #4472).
+    const FILL: Array<[string, string, string]> = [['hc-light', 'hc-dark', 'prism3'], ['brand-b-hc-light', 'brand-b-hc-dark', 'brand-b'], ['harbor-hc-light', 'harbor-hc-dark', 'harbor']];
+    const WANT: Record<string, string> = { prism3: '#003d97 #84b0f7', 'brand-b': '#47379b #a3a2da', harbor: '#004b4b #8eadac' };
+    const fills = Object.fromEntries(FILL.map(([l, d, b]) => [b, [l, d].map((m) => rolesIn(threeIn, m)?.roles['interactive.primary.fill.rest']?.hex).join(' ')]));
+    ok(JSON.stringify(fills) === JSON.stringify(WANT), `#4472 j1 each brand's button is its own color in HC light and HC dark (${JSON.stringify(fills)})`);
+    // j2. Every role with a floor passes in every added brand's high contrast, its second grounds included.
+    for (const [label, input, brands] of [['prism3 + harbor + aurora', threeIn, ['brand-b', 'harbor', 'aurora']], ['harbor + aurora', haIn, ['aurora']]] as const)
+      for (const b of brands) for (const app of ['hc-light', 'hc-dark'] as const) {
+        const m = rolesIn(input, `${b}-${app}`);
+        const gated = Object.entries(m?.roles ?? {}).filter(([, r]) => r.min > 0 && r.against !== 'self');
+        const below = [
+          ...gated.filter(([, r]) => r.ratio < r.min).map(([k, r]) => `${k} ${r.ratio}<${r.min}`),
+          ...(m?.tierChecks ?? []).filter((c) => c.ratio < c.min).map((c) => `${c.role} on ${c.against}`),
+          ...gated.filter(([, r]) => r.alsoAgainst && contrast(hexToRgb(r.hex), hexToRgb(m!.roles[r.alsoAgainst.against]!.hex)) < r.alsoAgainst.min).map(([k]) => `${k} second pair`),
+        ];
+        // The bar is high contrast's, typed here: body text at 7:1, primary text at 15:1, measured on the page.
+        const on = (ink: string): number => contrast(hexToRgb(m!.roles[ink]!.hex), hexToRgb(m!.roles['background.primary']!.hex));
+        ok(!!m && gated.length > 200 && !below.length && !(m.warnings ?? []).length && on('text.primary') >= 15 && on('text.secondary') >= 7,
+          `#4472 j2 ${label}: every role with a contrast floor passes in ${b}-${app} (${gated.length - below.length} of ${gated.length}; ${JSON.stringify(below.slice(0, 3))})`);
+      }
+    // j3. Measured against the brand's own page: a brand on its own light and dark pages gets the high contrast a one-brand
+    // file on those pages gets, and not the file's.
+    const one = { id: 'one', root: 'one', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 } } as unknown as BrandInput;
+    const PAGE = { light: { base: 300 }, dark: { base: 700 } };
+    const paged = { ...one, customModes: [{ name: 'two-light', base: 'light', brand: 'two' }, { name: 'two-dark', base: 'dark', brand: 'two' }], surfaces: { 'two-light': PAGE.light, 'two-dark': PAGE.dark } } as unknown as BrandInput;
+    const flat = (input: BrandInput, m: string): string => JSON.stringify(rolesIn(input, m)?.roles);
+    for (const app of ['hc-light', 'hc-dark']) {
+      const alone = flat({ ...one, surfaces: PAGE } as unknown as BrandInput, app);
+      ok(flat(paged, `two-${app}`) === alone && alone !== flat(one, app) && flat(paged, app) === flat(one, app),
+        `#4472 j3 a brand's ${app} is measured against its own page, as a one-brand file on that page is, and the file's ${app} doesn't move`);
+    }
+    // j4. A brand with no dark gets HC dark from its light: the same colors as with a dark that sets nothing of its own.
+    const lightOnly = { ...prism3, modes: ['light', 'hc-light', 'hc-dark'] } as BrandInput;
+    const noDark = addBrandAsModes(lightOnly, harbor).input;
+    const hd = rolesIn(noDark, 'harbor-hc-dark');
+    ok(!noDark.customModes?.some((c) => c.name === 'harbor-dark') && hd?.roles['interactive.primary.fill.rest']?.hex === '#8eadac'
+      && JSON.stringify(brandTheme(noDark).modePalettes?.['harbor-hc-dark']?.swaps) === JSON.stringify(noDark.modePalettes?.['harbor-light' as never]),
+      `#4472 j4 a brand with no dark gets HC dark from its light (${hd?.roles['interactive.primary.fill.rest']?.hex})`);
+    // j5. HC dark has shadows of its own: a file whose dark is softened keeps HC dark's, and only dark's twins move.
+    const soft = filesOf({ ...phIn, modeLevers: { ...phIn.modeLevers, dark: { shadow: { softness: 2 } } } } as BrandInput);
+    const blurs = (m: Map<string, F>, app: string): string => JSON.stringify(brandFiles(m)[0]!.variables.filter((v) => v.name.startsWith(`pds3/brand/${app}/shadow/`) && v.name.endsWith('/blur')).map((v) => v.value));
+    ok(blurs(soft, 'hc-dark') === blurs(ph, 'hc-dark') && blurs(soft, 'dark') !== blurs(ph, 'dark') && blurs(ph, 'hc-dark').length > 20,
+      `#4472 j5 HC dark's shadows are its own twins: softening the file's dark moves dark's and leaves HC dark's`);
+    // j6. The brand's type, corners, motion and shadow hold in its high contrast: each non-color value is its light's.
+    const nonColor = (input: BrandInput, m: string): string => {
+      const out: string[] = [];
+      const walk = (n: any, path: string): void => {
+        if (!n || typeof n !== 'object') return;
+        if ('$value' in n) { const v = n.$extensions?.prism3?.modes?.[m]; if (n.$type !== 'color' && n.$type !== 'shadow' && v !== undefined) out.push(`${path}=${JSON.stringify(v)}`); return; }
+        for (const k of Object.keys(n)) if (!k.startsWith('$')) walk(n[k], `${path}.${k}`);
+      };
+      walk(buildTree(brandTheme(input)).tree, '');
+      return out.join('\n');
+    };
+    const auroraLight = nonColor(paIn, 'aurora-light');
+    ok(auroraLight.split('\n').length > 20 && ['aurora-hc-light', 'aurora-hc-dark'].every((m) => nonColor(paIn, m) === auroraLight),
+      `#4472 j6 a brand's type, corners and motion are the same in its high contrast as in its light (${auroraLight.split('\n').length} values)`);
+    // j7. Generated, never stored: the input holds light and dark only, no per-mode input may name one, and a name already
+    // taken is refused in both places a brand arrives.
+    ok(JSON.stringify(threeIn.customModes?.map((c) => c.name)) === '["brand-b-light","brand-b-dark","harbor-light","harbor-dark","aurora-light","aurora-dark"]',
+      `#4472 j7 the file stores each brand's light and dark only (${JSON.stringify(threeIn.customModes?.map((c) => c.name))})`);
+    const G = 'harbor-hc-light';
+    const refused = { overrides: { [G]: { 'text.link.default': { palette: 'primary', step: '700' } } }, modeAnchors: { [G]: { primary: 700 } }, modeLevers: { [G]: { radius: 0 } }, modePalettes: { [G]: { primary: 'accent' } }, surfaces: { [G]: { base: 100 } } };
+    const let_ = Object.entries(refused).filter(([k, v]) => !threw(() => brandTheme({ ...phIn, [k]: { ...(phIn as any)[k], ...v } } as BrandInput)).includes(G)).map(([k]) => k);
+    ok(!let_.length, `#4472 j7 no per-mode setting may name a generated high-contrast mode (accepted: ${JSON.stringify(let_)})`);
+    const clash = { ...prism3, customModes: [...prism3.customModes!, { name: G, base: 'light' }] } as BrandInput;
+    ok(threw(() => addBrandAsModes(clash, harbor)).includes(`the file already has a mode named '${G}'`),
+      `#4472 j7 adding a brand is refused by name when a mode already holds a name it generates`);
+    // A file saved before high contrast was generated can hold the name already: it has one such mode, so the refusal
+    // says what else takes the name and what to do, never "duplicate". Two custom modes of one name still read that way.
+    const heldBy = (name: string): string => threw(() => brandTheme({ ...phIn, customModes: [...phIn.customModes!, { name, base: 'light' }] } as BrandInput));
+    const saved = [heldBy('harbor-hc-light'), heldBy('brand-b-hc-dark')];
+    ok(saved[0] === "customModes: the file already has a custom mode named 'harbor-hc-light', the name harbor's generated hc-light mode takes. Rename that custom mode."
+      && saved[1] === "customModes: the file already has a custom mode named 'brand-b-hc-dark', the name brand-b's generated hc-dark mode takes. Rename that custom mode."
+      && heldBy('harbor-light').includes("duplicate custom mode name 'harbor-light'"),
+      `#4472 j7 a saved file whose custom mode holds a generated high-contrast name is told which brand takes it, and to rename it (${JSON.stringify(saved)})`);
+    // j8. High contrast off for the file is off for every brand.
+    const off = brandTheme({ ...phIn, modes: ['light', 'dark'] } as BrandInput);
+    ok(JSON.stringify(off.modes) === '["light","dark","brand-b-light","brand-b-dark","harbor-light","harbor-dark"]'
+      && !brandFiles(filesOf({ ...phIn, modes: ['light', 'dark'] } as BrandInput))[0]!.variables.some((v) => /\/hc-/.test(v.name)),
+      `#4472 j8 with high contrast off, no brand has one (${JSON.stringify(off.modes)})`);
   }
 }
 
@@ -8240,6 +8369,9 @@ arm: {
   const wrDark = pmTree.core.font['weight-role'].strong.$extensions.prism3.modes?.dark;
   ok(!!wrDark && wrDark.$value === `{${root}.core.font.weight.500}` && wrDark.weight === 500,
     `D-typo(b): dark weight override → weight-role.strong modes.dark aliases font.weight.500 (got ${wrDark?.$value})`);
+  // #5680: and its own description. Typed here from the two weights this brand sets: light's strong 700, dark's 500.
+  // BY-NAME MUTATION: drop `description` from the weight-role mode entry in `tree.ts`.
+  ok(String((wrDark as any)?.description).startsWith("weight role 'strong' → 500"), `#5680 D-typo(b): the weight-role mode override describes the mode's own weight (got ${JSON.stringify((wrDark as any)?.description)})`);
   // #5530: the mode entry carries its provenance, as the base leaf and the family overrides do. Typed here: the path.
   ok(wrDark?.aliasOf === `${root}.core.font.weight.500`,
     `#5530 D-typo(b): the weight-role mode override records aliasOf font.weight.500, so the overlay has provenance to copy (got ${wrDark?.aliasOf})`);
@@ -8692,9 +8824,9 @@ arm: {
     ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
     ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
   ]);
-  // 5 brands x 4 modes, plus prism3's Brand B's light and dark (#1729, #4472), a literal: a brand or a mode silently
+  // 5 brands x 4 modes, plus prism3's Brand B's four modes, its generated high contrast included (#1729, #4472), a literal: a brand or a mode silently
   // dropping out of the measurement fails the count.
-  const CELLS = 22;
+  const CELLS = 24;
   const measure = (a: string, b: string, floor: number): { measured: number; low: string[] } => {
     const low: string[] = [];
     let measured = 0;
@@ -8781,7 +8913,7 @@ arm: {
   // the page's INVERSE: near-black on the light and hc-light pages, near-white on dark and hc-dark (owner decision
   // Q2983.6 A, 2026-10-24, keeps it). Held per mode from literal luminance bands, so a fill that stopped inverting, or a near-black
   // that drifted grey, fails by cell; the ink on it is held at 4.5:1 by the contrast loop above.
-  const NEAR: Record<string, 'black' | 'white'> = { light: 'black', 'hc-light': 'black', dark: 'white', 'hc-dark': 'white', 'brand-b-light': 'black', 'brand-b-dark': 'white' };   // prism3's Brand B (#1729), a brand since #4472
+  const NEAR: Record<string, 'black' | 'white'> = { light: 'black', 'hc-light': 'black', dark: 'white', 'hc-dark': 'white', 'brand-b-light': 'black', 'brand-b-dark': 'white', 'brand-b-hc-light': 'black', 'brand-b-hc-dark': 'white' };   // prism3's Brand B (#1729), a brand since #4472
   const offNeutral: string[] = [];
   let neutralCells = 0;
   for (const [brand, th] of themes) for (const m of resolveAllModes(th)) {
@@ -9105,7 +9237,7 @@ arm: {
       ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
       ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
     ]);
-    const CELLS = 22;   // 5 brands × 4 modes, plus prism3's Brand B's light and dark (#1729, #4472)
+    const CELLS = 24;   // 5 brands × 4 modes, plus prism3's Brand B's four modes, its generated high contrast included (#1729, #4472)
     const measure = (a: string, b: string, floor: number): { measured: number; low: string[]; min: number } => {
       const low: string[] = [];
       let measured = 0, min = Infinity;
@@ -9173,7 +9305,7 @@ arm: {
     ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
   ]);
   // The non-text bar per mode, as a literal: 3:1, and 4.5:1 in the two high-contrast modes.
-  const NON_TEXT: Record<string, number> = { light: 3, dark: 3, 'hc-light': 4.5, 'hc-dark': 4.5, 'brand-b-light': 3, 'brand-b-dark': 3 };   // prism3's Brand B (#1729), a brand since #4472
+  const NON_TEXT: Record<string, number> = { light: 3, dark: 3, 'hc-light': 4.5, 'hc-dark': 4.5, 'brand-b-light': 3, 'brand-b-dark': 3, 'brand-b-hc-light': 4.5, 'brand-b-hc-dark': 4.5 };   // prism3's Brand B (#1729), a brand since #4472
   const wrong: string[] = [];
   let cells = 0;
   for (const [brand, th] of themes) for (const m of resolveAllModes(th)) {
@@ -9184,8 +9316,8 @@ arm: {
     if (fill?.against !== 'background.primary' || fill?.min !== bar) wrong.push(`${brand}/${m.mode} inverse.foreground.tertiary ${fill?.against}@${fill?.min}`);
     if (JSON.stringify(fill?.alsoAgainst) !== JSON.stringify({ against: 'inverse.text.primary', min: 4.5 })) wrong.push(`${brand}/${m.mode} inverse.foreground.tertiary second pair ${JSON.stringify(fill?.alsoAgainst)}`);
   }
-  ok(cells === 22 && wrong.length === 0,
-    `#1745 the three neutral pairs are contracted in all ${cells} of 22 brand × mode cells: border.tertiary and inverse.foreground.tertiary against background.primary at 3:1 (4.5:1 in HC), and inverse.text.primary on inverse.foreground.tertiary at 4.5:1${wrong.length ? ` — ${wrong.slice(0, 6).join('; ')}` : ''}`);
+  ok(cells === 24 && wrong.length === 0,
+    `#1745 the three neutral pairs are contracted in all ${cells} of 24 brand × mode cells: border.tertiary and inverse.foreground.tertiary against background.primary at 3:1 (4.5:1 in HC), and inverse.text.primary on inverse.foreground.tertiary at 4.5:1${wrong.length ? ` — ${wrong.slice(0, 6).join('; ')}` : ''}`);
 
   const ratioOf = (m: any, a: string, b: string): number => contrast(hexToRgb(m.roles[a].hex), hexToRgb(m.roles[b].hex));
   const lightOf = (bi: BrandInput) => resolveAllModes(brandTheme(bi)).find((m) => m.mode === 'light')!;
@@ -9881,7 +10013,7 @@ arm: {
       ['prism3', on('prism3', exampleBrands()['prism3'])], ['ref-standard', on('ref-standard', refStandardInput)],
     ]);
   };
-  const TAG_CELLS = 22;   // 5 brands × 4 modes, plus prism3's Brand B's light and dark (#1729, #4472)
+  const TAG_CELLS = 24;   // 5 brands × 4 modes, plus prism3's Brand B's four modes, its generated high contrast included (#1729, #4472)
   const ref = (key: string) => tagDef.tokens[key]?.replace(/^color\./, '') ?? `(unbound ${key})`;
   const colorOf = (roles: any, name: string, under: RGB): RGB | undefined => {
     const r = roles[name];
@@ -12258,7 +12390,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     // Represented, not counted: each brand's body and caption both carry it.
     for (const g of ['body', 'caption']) if (!groups.has(g)) bad.push(`${b}: no type.${g} entry to carry the guidance`);
   }
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-build-ui');
   for (const want of ['**Strikethrough is a modifier, not a style.**', '<del><span class="visually-hidden">Original price: </span>', '<ins><span class="visually-hidden">Sale price: </span>'])
     if (!skill.includes(want)) bad.push(`prism3-build-ui: no "${want}"`);
   ok(bad.length === 0,
@@ -12510,6 +12642,78 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   let variantThrew = false;
   try { tBrand('lib-ok', { families: { body: 'Inter' }, typefaceLibrary: ['Fraunces', 'Fira Code'] }); } catch { variantThrew = true; }
   ok(!variantThrew, 'two DISTINCT faces in the library are accepted');
+
+  // #5642: two different names on one slug are refused wherever they meet, not only inside the library, and the message
+  // names both. The names are literals. Mutations: the binding check dropped → the first three; the library's → the fourth.
+  const clash = (typography: unknown, more: object = {}): string => {
+    try { brandTheme({ id: 'slug-clash', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography, ...more } as unknown as BrandInput); return 'accepted'; } catch (e) { return (e as Error).message; }
+  };
+  const names = (msg: string, a: string, b: string): boolean => msg.includes(`'${a}'`) && msg.includes(`'${b}'`);
+  const spelled = clash({ families: { display: 'DM Sans', body: 'DM-Sans' } });
+  ok(names(spelled, 'DM Sans', 'DM-Sans'), `#5642: two font names that share a slug are refused, both named (${spelled})`);
+  const kana = clash({ families: { display: 'ヒラギノ角ゴ', body: '游ゴシック' } });
+  ok(names(kana, 'ヒラギノ角ゴ', '游ゴシック'), `#5642: two fonts named only in a non-Latin script are refused, not merged (${kana})`);
+  const byMode = clash({ families: { display: 'Inter', body: 'Inter' } }, { customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { display: 'INTER.' } } } });
+  ok(names(byMode, 'Inter', 'INTER.'), `#5642: a mode's font that shares a slug with the brand's is refused (${byMode})`);
+  const libBound = clash({ families: { body: 'DM Sans' }, typefaceLibrary: ['DM-Sans'] });
+  ok(names(libBound, 'DM Sans', 'DM-Sans'), `#5642: a library font that shares a slug with a bound one is refused (${libBound})`);
+  // One such font builds, and so does one beside a Latin-named font.
+  const oneArabic = clash({ families: { display: 'الجزيرة', body: 'Noto Sans Arabic' } });
+  ok(oneArabic === 'accepted', `#5642: one font named only in Arabic script builds beside a Latin-named one (${oneArabic})`);
+
+  // Review S3 on #5679: names that differ only in case or spacing are ONE font, so the brand builds, with one spelling in
+  // every family, mode and typeface. Expected names are literals. `faces` reads the emitted Figma rows, so a value that
+  // parts from its typeface fails too. Mutation: `oneSpellingPerFont` returning its input → every row but the control.
+  const faces = (typography: unknown, more: object = {}): string => {
+    try {
+      const layered = figmaLayered(brandTheme({ id: 'one-font', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography, ...more } as unknown as BrandInput));
+      const rows = [...layered.font, ...layered.brand].flatMap((f) => f.variables).filter((v) => /\/font\/(typeface|family)\//.test(v.name));
+      const held = new Map(rows.filter((v) => v.name.includes('/typeface/')).map((v) => [v.name, v.value]));
+      const apart = rows.filter((v) => v.alias && held.has(v.alias.name) && held.get(v.alias.name) !== v.value).map((v) => v.name);
+      return [...new Set(rows.map((v) => String(v.value)))].sort().join(', ') + (apart.length ? ` APART ${apart.join()}` : '');
+    } catch (e) { return `refused: ${(e as Error).message}`; }
+  };
+  const promo = { customModes: [{ name: 'promo', base: 'light' }] };
+  const every = (name: string) => ({ display: name, title: name, label: name, eyebrow: name, body: name, caption: name });
+  const ONE_FONT: [string, string, unknown, object?][] = [
+    ['display DM Sans, body dm sans', 'DM Sans', { families: { ...every('DM Sans'), body: 'dm sans' } }],
+    ['the known spelling wins wherever it sits', 'DM Sans', { families: { ...every('DM Sans'), display: 'dm sans' } }],
+    ['two spaces', 'DM Sans', { families: { ...every('DM Sans'), display: 'DM  Sans' } }],
+    ['dark', 'DM Sans', { families: every('DM Sans') }, { modeLevers: { dark: { families: { display: 'dm sans' } } } }],
+    ['a custom mode', 'DM Sans', { families: every('DM Sans') }, { ...promo, modeLevers: { promo: { families: { display: 'dm sans' } } } }],
+    ['body inter, the rest left out', 'Inter', { families: { body: 'inter' } }],
+    ['display INTER, the rest left out', 'Inter', { families: { display: 'INTER' } }],
+    ['the library', 'DM Sans', { families: every('DM Sans'), typefaceLibrary: ['dm sans'] }],
+    ['a font stack', 'DM Sans', { families: { ...every('DM Sans'), body: ['dm sans', 'Arial'] } }],
+    ['an unknown font, lower case first', 'Zz Grotesk', { families: { ...every('Zz Grotesk'), display: 'zz grotesk' } }],
+    // Review S4: a word that starts with a digit has no lower case, so it counts as capitalized. Mutation: the test back to
+    // `w[0] !== w[0].toLowerCase()` → these two.
+    ['a number in the name, Exo 2, lower case first', 'Exo 2', { families: { ...every('Exo 2'), display: 'exo 2' } }],
+    ['a number in the name, Baloo 2, lower case first', 'Baloo 2', { families: { ...every('Baloo 2'), display: 'baloo 2' } }],
+    ['a non-Latin name, by spacing', 'ヒラギノ 角ゴ', { families: { ...every('ヒラギノ 角ゴ'), body: 'ヒラギノ角ゴ' } }],
+    ['a face pin in the other spelling', 'Zz Grotesk', { families: { ...every('Zz Grotesk'), display: 'zz grotesk' }, faces: { display: { strong: { family: 'zz grotesk', style: 'Condensed Bold' } } } }],
+    ['control: one spelling stays as written', 'dm sans', { families: every('dm sans') }],
+    ['control: DMSans and DM Sans stay two typefaces', 'DM Sans, DMSans', { families: { ...every('DM Sans'), body: 'DMSans' } }],
+  ];
+  for (const [label, want, typography, more] of ONE_FONT) {
+    const got = faces(typography, more);
+    ok(got === want, `#5642 one font, one spelling, ${label}: ${want} (${got})`);
+  }
+  // An added brand's record, through the path the plugin adds one by.
+  const added = ((): string => {
+    try {
+      const file = readExampleBrand('./examples/prism3.design.md');
+      const r = addBrandAsModes(file, { ...file, id: 'probe', customModes: undefined, modePalettes: undefined, modeLevers: undefined, surfaces: undefined, overrides: undefined, modeAnchors: undefined, typography: { ...file.typography, families: { ...file.typography?.families, display: 'dm sans', body: 'dm sans' } } } as unknown as BrandInput);
+      return brandTheme(r.input).typography.typefaces.map((t) => t.name).sort().join(', ');
+    } catch (e) { return `refused: ${(e as Error).message}`; }
+  })();
+  ok(added === 'DM Sans, Instrument Serif, Inter, JetBrains Mono', `#5642 one font, one spelling, an added brand: the file's DM Sans (${added})`);
+  // A third name that differs in more than case or spacing is still refused, and the caller's own brand is not respelled.
+  const mixed = clash({ families: { display: 'DM Sans', title: 'dm sans', body: 'dm-sans' } });
+  ok(names(mixed, 'DM Sans', 'dm-sans'), `#5642: beside one font spelled two ways, a different name on its slug is refused (${mixed})`);
+  const own = { families: { body: 'inter' } };
+  faces(own);
+  ok(own.families.body === 'inter', `#5642: the caller's brand keeps its own spelling (${own.families.body})`);
 }
 
 // ---- code is optional (#269, re-keyed by #415), and OFF unless named (#4806) ----
@@ -13285,6 +13489,7 @@ arm: {
   // the BARE arm like any other.
 
   const pathBad: string[] = [], pairBad: string[] = [], primBad: string[] = [];
+  const floorBad: string[] = [], floorNotes = { today: 0, never: 0 };
   let pairsChecked = 0, cwChecked = 0, clausesChecked = 0, tracking = 0, pathsChecked = 0, entriesChecked = 0, skillNamesChecked = 0, capsChecked = 0, limitsChecked = 0;
   const RELS = ['sits_on', 'carries', 'tracks'];
   // Real acronyms the guidance may use. A new all-caps word fails until it is either lower-cased or added
@@ -13294,7 +13499,7 @@ arm: {
   // The exact names the consume skill hands an agent, read from the SHIPPED skill — the oracle for "every
   // name the skill tells you to use has an entry". Backticked, dotted, lower-case, at most one wildcard
   // segment; file names (`.json`) and the private primitives it names only as the wrong choice are out.
-  const consumeSkill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const consumeSkill = wholeSkill('prism3-build-ui');
   // A name the skill cites as the WRONG choice ("not `focus.ring.size`") is a counter-example, not a name to use.
   const consumeNames = [...new Set([...consumeSkill.matchAll(/`([a-z][a-z0-9-]*(?:\.(?:[a-z0-9-]+|\*))+)`/g)]
     .filter((m) => !/\bnot\s*$/.test(consumeSkill.slice(Math.max(0, m.index! - 6), m.index)))
@@ -13377,7 +13582,7 @@ arm: {
       // AI/A-14: on an inverse role, a named role that HAS an inverse twin must be named as the twin.
       // The decoration's opening sentence names the page twin on purpose, so it is set aside.
       if (tier === 'color' && k.startsWith('inverse.')) {
-        const body = t.replace(/^Do not use on the page ground; that is `[^`]+`\. /, '');
+        const body = t.replace(/^Do not use on the page; that is `[^`]+`\. /, '');
         for (const m of body.matchAll(/`([^`]+)`/g)) if (!m[1].startsWith('inverse.') && !m[1].includes('*') && isRole(m[1]) && isRole(`inverse.${m[1]}`)) pathBad.push(`${b} ${k}.${f}: page role \`${m[1]}\` on an inverse entry (twin exists)`);
       }
     }
@@ -13442,6 +13647,20 @@ arm: {
             if (!failingModes(k, s, +m[1]).length) pairBad.push(`${b} ${k}.${f}: says below ${m[1]}:1 on \`${s}\`, but it clears in every mode`);
             if (m[3]) { const x = failingModes(m[3], s, +m[1]); if (x.length) pairBad.push(`${b} ${k}.${f}: redirects to \`${m[3]}\` on \`${s}\`, which is below ${m[1]}:1 in ${x.join(', ')}`); }
           }
+        }
+        // #4204 A3 / D5: the floor note's two halves, measured on the tree. "Clears today on" is a surface the ink really
+        // clears; "No contrast promise on" is one it misses in some mode, so the two never contradict the list above; and
+        // the role it sends text to clears that same floor there.
+        const own = minOf(e.contrast_with?.[0]?.min ?? '0');
+        for (const m of t.matchAll(/Clears today on ((?:`[^`]+`(?:, | and )?)+)/g)) for (const s of names(m[1])) {
+          floorNotes.today++; const x = failingModes(k, s, own);
+          if (x.length) floorBad.push(`${b} ${k}: says it clears today on \`${s}\`, but it is below ${own}:1 in ${x.join(', ')}`);
+        }
+        for (const m of t.matchAll(/No contrast promise on ((?:`[^`]+`(?:, | and )?)+) — [^.]+\.(?: (?:Text|An icon) there needs `([^`]+)`)?/g)) for (const s of names(m[1])) {
+          floorNotes.never++;
+          if (!failingModes(k, s, own).length) floorBad.push(`${b} ${k}: says no contrast promise on \`${s}\`, but it clears ${own}:1 there in every mode`);
+          const x = m[2] ? failingModes(m[2], s, own) : [];
+          if (x.length) floorBad.push(`${b} ${k}: sends the reader to \`${m[2]}\` on \`${s}\`, which is below ${own}:1 in ${x.join(', ')}`);
         }
       }
     }
@@ -13632,6 +13851,94 @@ arm: {
 }
   ok(pairBad.length === 0, 'sidecar pairings: every sits_on / carries / contrast_with pair and surface claim clears its stated floor in every mode' + (pairBad.length ? ` — ${pairBad.length}: ${pairBad.slice(0, 5).join(' | ')}` : ''));
   ok(primBad.length === 0, 'sidecar fields: every entry carries its required fields, and every sub-body-text ink its usage_limit' + (primBad.length ? ` — ${primBad.length}: ${primBad.slice(0, 5).join(' | ')}` : ''));
+  ok(floorBad.length === 0 && floorNotes.today > 50 && floorNotes.never > 50,
+    `#4204 floor notes: every "Clears today on" and "No contrast promise on" surface measures as stated in the tree, and the role named instead clears it (${floorNotes.today} + ${floorNotes.never} surfaces)${floorBad.length ? ` — ${floorBad.length}: ${floorBad.slice(0, 5).join(' | ')}` : ''}`);
+}
+// #4204 — THE SIDECAR'S GUIDANCE, ROW BY ROW. Read from the COMMITTED `out/<brand>.ai.json`. Each expected value comes
+// from somewhere the generator does not read: a word list written here, the component defs' own bindings, and the
+// presets the motion patterns resolve to.
+//   MUTATIONS: put "status chips" back in `ai-metadata.ts`'s foreground sentence → `#4204 one word per thing`; make the
+//   `dot` sentence say "a checkbox or radio" → `#4204 control parts`; move the dialog hint from `moderate` to `slow` →
+//   `#4204 duration hints`; give `border.success` the example "an invalid field" → `#4204 border examples`.
+//   Put "A third surface step." back on `foreground.tertiary` → `#4204 tier siblings`; give `icon.secondary` "the icon
+//   before a list item" → `#4204 tier examples`.
+{
+  const BRANDS = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
+  // The retired words and the one that replaced each. "ground" is the word for a surface, never part of `background`.
+  const RETIRED: [RegExp, string][] = [
+    [/\bcanvas\b/i, 'page'], [/\bgrounds?\b/i, 'page, surface or inverse band'], [/\bchips?\b/i, 'Tag or Badge (no Chip exists)'],
+    [/placeholder \/ hint/i, 'placeholder text'], [/\bunavailable\b/i, 'disabled or inactive'], [/`surfaces\./, 'a role (a client repo has no brand setting to move)'],
+  ];
+  // The sentences that only repeated a tier's name. Each is unique, so the sibling check below can't see one come back.
+  const RETIRED_TIERS = [/\b(primary|secondary|tertiary) (text|icon)\./i, /\bthe page \/ base\b/i, /\ba third (page-level )?surface step\b/i, /\bfilled \w+ elements\b/i, /\blow-emphasis \w+ surfaces\b/i];
+  // Each tier's example and the binding that makes it true: the def, and the slot that must hold the role.
+  const TIER_EXAMPLES: [string, string, string, string][] = [
+    ['icon.primary', 'such as the icon before a list item', 'list-item', 'icon'],
+    ['icon.secondary', 'such as the icon beside helper text', 'field-message', 'default.icon'],
+    ['icon.tertiary', 'such as the icon in an empty image frame', 'image', 'icon'],
+  ];
+  const CONTROL_NOUNS = ['checkbox', 'radio', 'switch', 'slider'];
+  // Which controls bind each part, read off every string in the defs that IS a `control.size.*` path.
+  const boundBy = new Map<string, Set<string>>();
+  for (const d of componentDefs) {
+    const noun = CONTROL_NOUNS.find((n) => d.id.replace(/^_/, '').split('-')[0] === n);
+    const visit = (v: unknown): void => {
+      if (typeof v === 'string') { const m = /^control\.size\.(?:sm|md|lg)\.([a-z-]+)$/.exec(v); if (m && noun) boundBy.set(m[1], (boundBy.get(m[1]) ?? new Set()).add(noun)); }
+      else if (v && typeof v === 'object') Object.values(v).forEach(visit);
+    };
+    visit(d);
+  }
+  const words: string[] = [], parts: string[] = [], durations: string[] = [], borders: string[] = [], same: string[] = [], examples: string[] = [];
+  let read = 0, partsRead = 0;
+  for (const b of BRANDS) {
+    const ai = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8'));
+    for (const tier of ['color', 'typography', 'layout', 'motion']) for (const [k, e] of Object.entries<any>(ai[tier])) for (const f of ['meaning', 'when_to_use', 'avoid_when']) {
+      if (typeof e[f] !== 'string') continue;
+      read++;
+      for (const [re, say] of RETIRED) if (re.test(e[f])) words.push(`${b} ${k}.${f}: "${re.exec(e[f])![0]}" — say ${say}`);
+    }
+    for (const [re, say] of RETIRED) if (re.test(ai.note)) words.push(`${b} note: "${re.exec(ai.note)![0]}" — say ${say}`);
+    for (const [k, e] of Object.entries<any>(ai.layout)) {
+      const m = /^control\.size\.[a-z]+\.([a-z-]+)$/.exec(k); if (!m) continue;
+      partsRead++;
+      const said = CONTROL_NOUNS.filter((n) => new RegExp(`\\b${n}\\b`).test(e.when_to_use)), want = CONTROL_NOUNS.filter((n) => boundBy.get(m[1])?.has(n));
+      if (said.join() !== want.join()) parts.push(`${b} ${k}: names ${said.join(', ') || 'no control'}, bound by ${want.join(', ') || 'none'}`);
+    }
+    // The step a dialog's entrance runs on, through the pattern and its preset, is the step whose hint says so.
+    const presetOf = (pattern: string, element: string) => ai.motion_patterns[pattern].tracks.find((t: any) => t.element === element).preset.replace('motion.preset.', '');
+    const stepOf = (pattern: string, element: string) => ai.motion_presets[presetOf(pattern, element)].resolves_to.duration;
+    const hints = Object.entries<any>(ai.motion).filter(([k]) => /^motion\.duration\.[a-z]+$/.test(k)).map(([k, e]) => [k, e.when_to_use.split(' Under reduced motion')[0]] as const);
+    if (new Set(hints.map(([, h]) => h)).size !== hints.length || hints.length < 9) durations.push(`${b}: ${hints.length} steps share ${new Set(hints.map(([, h]) => h)).size} hints`);
+    for (const [word, pattern, element] of [['dialog', 'dialog/enter', 'panel'], ['hover', 'hover', 'control'], ['press', 'pressed', 'control'], ['switch thumb', 'switch/toggle', 'thumb'], ['tooltip', 'tooltip/show', 'tooltip']]) {
+      const at = hints.filter(([, h]) => new RegExp(`\\b${word}\\b`, 'i').test(h)).map(([k]) => k);
+      if (at.join() !== stepOf(pattern, element)) durations.push(`${b}: "${word}" is the hint of ${at.join(', ') || 'no step'}, but ${pattern} runs on ${stepOf(pattern, element)}`);
+    }
+    // An invalid field is the error border's example and no other's.
+    for (const i of ['brand', 'success', 'warning', 'danger', 'info']) for (const p of ['', 'inverse.']) {
+      const e = ai.color[`${p}border.${i}`]; if (!e) { if (!p) borders.push(`${b} border.${i}: missing`); continue; }
+      if (/\b(invalid|error)\b/.test(e.when_to_use) !== (i === 'danger')) borders.push(`${b} ${p}border.${i}: "${e.when_to_use}"`);
+    }
+    for (const [k, e] of Object.entries<any>(ai.color)) for (const re of RETIRED_TIERS) if (re.test(e.when_to_use ?? '')) same.push(`${b} ${k}: "${re.exec(e.when_to_use)![0]}" is a retired tier sentence`);
+    // A tier's example names a part that binds it. `text.tertiary` has no example, because no component binds it.
+    for (const [role, phrase, id, slot] of TIER_EXAMPLES) {
+      const bound = (componentDefs.find((d) => d.id === id)?.tokens as Record<string, unknown> | undefined)?.[slot];
+      if (!ai.color[role]?.when_to_use.includes(phrase)) examples.push(`${b} ${role}: does not say "${phrase}"`);
+      if (bound !== `color.${role}`) examples.push(`${b} ${role}: says "${phrase}", but ${id}'s ${slot} binds ${bound}`);
+    }
+    if (/\bsuch as\b/.test(ai.color['text.tertiary']?.when_to_use ?? 'such as')) examples.push(`${b} text.tertiary: names an example, and no component binds it`);
+    // Siblings that differ only by tier or emphasis never share the sentence before their measured surfaces.
+    for (const fam of [['text.primary', 'text.secondary', 'text.tertiary'], ['icon.primary', 'icon.secondary', 'icon.tertiary'], ['background.primary', 'background.secondary', 'background.tertiary'], ['foreground.primary', 'foreground.secondary', 'foreground.tertiary'], ['foreground.brand', 'foreground.brand-subtle']]) {
+      const lead = fam.map((r) => String(ai.color[r]?.when_to_use ?? '').split(/ Clears | Below /)[0]);
+      if (new Set(lead).size !== fam.length || lead.some((l) => l.split(' ').length < 4)) same.push(`${b} ${fam.join(' / ')}: ${lead.map((l) => `"${l}"`).join(' · ')}`);
+    }
+  }
+  const say = (xs: string[]) => (xs.length ? ` — ${xs.length}: ${xs.slice(0, 5).join(' | ')}` : '');
+  ok(words.length === 0 && read > 4_000, `#4204 one word per thing: no meaning, when_to_use, avoid_when or note in out/<brand>.ai.json uses a retired word (${read} fields)${say(words)}`);
+  ok(parts.length === 0 && partsRead === BRANDS.length * 27 && ['dot', 'track', 'thumb', 'height'].every((p) => boundBy.has(p)), `#4204 control parts: each control.size part names the controls that bind it, and no other (${partsRead} entries)${say(parts)}`);
+  ok(durations.length === 0, `#4204 duration hints: each motion.duration step has its own hint, and names a dialog, hover, press, switch or tooltip only where that motion runs${say(durations)}`);
+  ok(borders.length === 0, `#4204 border examples: only the error border's example is an invalid field${say(borders)}`);
+  ok(same.length === 0, `#4204 tier siblings: each tier of text, icon, background, foreground and brand fill says what it is for${say(same)}`);
+  ok(examples.length === 0, `#4204 tier examples: the example of each text and icon tier is a part that binds it${say(examples)}`);
 }
 // #1623 sign-off — the sidecar is validated against a published JSON Schema (`schema/ai-metadata.schema.json`),
 // the machine-readability practice the owner asked for: every field an agent reads is declared, typed and
@@ -13704,7 +14011,7 @@ arm: {
     track: ['fill'],
     text: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
     icon: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
-    border: ['brand', 'danger', 'focus', 'info', 'primary', 'secondary', 'success', 'tertiary', 'warning'],
+    border: ['brand', 'danger', 'focus', 'info', 'primary', 'secondary', 'success', 'tertiary', 'transparent', 'warning'],
   };
   const INTERACTIVE_COLORS = ['destructive', 'neutral', 'primary'];
   // slot → its states ('' is a slot with none)
@@ -13804,10 +14111,16 @@ arm: {
     try {
       const file = join(dir2678, 'unknown-keys.design.md');
       writeFileSync(file, brief2678);
-      const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), file, '--out', join(dir2678, 'out')], { cwd: HERE, encoding: 'utf8' });
+      const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), file, '--out', join(dir2678, 'out'), '--fidelity'], { cwd: HERE, encoding: 'utf8' });
       const so = r.stdout ?? '';
       ok(r.status === 0 && so.includes("⚠ x-prism3: ignored unknown setting 'controlShape'") && so.includes("⚠ x-prism3: ignored unknown setting 'linkPalette'") && !so.includes("unknown setting 'root'"),
         `#2678 cli: the CLI names each skipped x-prism3 key in its notes and still compiles (exit ${r.status}; stdout ${JSON.stringify(so.slice(0, 400))}; stderr ${JSON.stringify((r.stderr ?? '').slice(0, 300))})`);
+      // #4089: the report a reader opens later says it too, beside the levers applied. Mutation: `xWarnings` not handed
+      // to `buildFidelityReport` → this arm.
+      const reportAt = join(dir2678, 'out', 'unknown-keys-fidelity-report.md');
+      const report = existsSync(reportAt) ? readFileSync(reportAt, 'utf8') : '';
+      ok(report.includes("- ⚠ x-prism3: ignored unknown setting 'controlShape'\n- ⚠ x-prism3: ignored unknown setting 'linkPalette'\n") && !report.includes("unknown setting 'root'"),
+        `#4089 fidelity report: it names each skipped x-prism3 key under the levers applied (${JSON.stringify(report.split('\n').filter((l) => /x-prism3/.test(l)).slice(0, 4))})`);
     } finally {
       rmSync(dir2678, { recursive: true, force: true });
     }
@@ -13924,7 +14237,7 @@ arm: {
   // the required field on `Lever` alone would not stop it). STRUCTURAL_LEVERS is the owner-approved
   // structural set, restated here on purpose: it is the oracle, the manifest the subject, so marking a new
   // lever structural, or quietly downgrading one to `value`, is a second edit a reviewer sees.
-  const STRUCTURAL_LEVERS = ['fieldStyle', 'searchFieldStyle', 'tagStyle', 'buttonIcons'];
+  const STRUCTURAL_LEVERS = ['fieldStyle', 'searchFieldStyle', 'tagStyle', 'buttonIcons', 'componentSizes'];
   const noKind = leverManifest.filter((l) => !['value', 'structural'].includes((l as { kind?: unknown }).kind as string)).map((l) => l.key);
   ok(noKind.length === 0, 'lever manifest: every lever declares kind value or structural (#2959)' + (noKind.length ? ` — MISSING: ${noKind.join(', ')}` : ''));
   const structural = leverManifest.filter((l) => l.kind === 'structural').map((l) => l.key);
@@ -15129,8 +15442,8 @@ arm: {
   // (#3219, owner Q3212.4 A), so its light text and icon secondary are pinned at the page fit, #767576 (4.6:1 on
   // white; main's floor fit was #696869). Its inverse ink stays on the band's floor and does not move.
   const BEFORE: Record<string, Record<string, string>> = {
-    // Brand B (#1729, a brand since #4472) swaps only brand colors, so its neutral inks are light's and dark's.
-    prism3: { light: '#67696b #67696b #808284', dark: '#808284 #808284 #67696b', 'hc-light': '#424346 #424346 #999a9c', 'hc-dark': '#a6a7a9 #a6a7a9 #4e5052', 'brand-b-light': '#67696b #67696b #808284', 'brand-b-dark': '#808284 #808284 #67696b' },
+    // Brand B (#1729, a brand since #4472) swaps only brand colors, so its neutral inks are prism3's in each appearance.
+    prism3: { light: '#67696b #67696b #808284', dark: '#808284 #808284 #67696b', 'hc-light': '#424346 #424346 #999a9c', 'hc-dark': '#a6a7a9 #a6a7a9 #4e5052', 'brand-b-light': '#67696b #67696b #808284', 'brand-b-dark': '#808284 #808284 #67696b', 'brand-b-hc-light': '#424346 #424346 #999a9c', 'brand-b-hc-dark': '#a6a7a9 #a6a7a9 #4e5052' },
     aurora: { light: '#68686d #818286 #818286', dark: '#818286 #68686d #68686d', 'hc-light': '#434347 #68686d #9a9a9e', 'hc-dark': '#a7a7aa #818286 #4f4f54' },
     harbor: { light: '#5e5b58 #5e5b58 #83817e', dark: '#83817e #83817e #6b6865', 'hc-light': '#454341 #454341 #9c9a98', 'hc-dark': '#a8a6a5 #a8a6a5 #514f4c' },
     'ref-standard': { light: '#67696a #67696a #808283', dark: '#808283 #808283 #67696a', 'hc-light': '#424345 #424345 #999a9c', 'hc-dark': '#a6a7a8 #a6a7a8 #4e5051' },
@@ -15212,7 +15525,7 @@ arm: {
     for (const pm of page) {
       const fm = floor.find((m) => m.mode === pm.mode)!;
       const P = pm.roles as R, F = fm.roles as R;
-      if (pm.mode.startsWith('hc')) { if (JSON.stringify(P) !== JSON.stringify(F)) offC.push(`${id} ${pm.mode}`); continue; }
+      if (/(^|-)hc-/.test(pm.mode)) { if (JSON.stringify(P) !== JSON.stringify(F)) offC.push(`${id} ${pm.mode}`); continue; }
       for (const [keys, ground] of [[IN_PAGE, 'background.primary'], [IN_INV, 'inverse.background.primary']] as [string[], string][]) {
         const g = hexToRgb(P[ground].hex);
         for (const k of keys) {
@@ -15791,7 +16104,7 @@ arm: {
 //   4. `border.tertiary` is the FIRST step that clears: one notch toward the page misses the bar somewhere.
 //   (Distinct rungs are (10g-ii)'s, just above.)
 {
-  const NON_TEXT_2569: Record<string, number> = { light: 3, dark: 3, 'hc-light': 4.5, 'hc-dark': 4.5, wireframe: 3, 'brand-b-light': 3, 'brand-b-dark': 3 };   // prism3's Brand B (#1729), a brand since #4472
+  const NON_TEXT_2569: Record<string, number> = { light: 3, dark: 3, 'hc-light': 4.5, 'hc-dark': 4.5, wireframe: 3, 'brand-b-light': 3, 'brand-b-dark': 3, 'brand-b-hc-light': 4.5, 'brand-b-hc-dark': 4.5 };   // prism3's Brand B (#1729), a brand since #4472
   const GROUNDS_2569 = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary'];
   const rows2569: { id: string; theme: any }[] = [
     ...corpus(),
@@ -16631,6 +16944,8 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
       // a family Ref Legacy fully defines, so the whole value of pinning it is that a spurious sibling fails.
       'color/border/tertiary',
       'color/inverse/border/tertiary',
+      // #5637 — the transparent border: an exact name for the same reason.
+      'color/border/transparent',
       'color/inverse/border/focus',
       'color/inverse/foreground/brand-subtle',
       'color/inverse/foreground/danger-subtle',
@@ -16806,8 +17121,9 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
   // floor + a per-slot value check). `docs/34`: a fixture predating a feature does not get to silence it.
   const isCutVar = (n: string) => /(?:^|\/)font\/style\/[^/]+\/[^/]+$/.test(n);
   const missingF = [...fontByName.keys()].filter((n) => !emitByName.has(n));
-  const extraF = [...emitByName.keys()].filter((n) => !fontByName.has(n) && !isCutVar(n));
-  ok(missingF.length === 0 && extraF.length === 0, `figma font: variable names match fixture (${fontFix.variables.length}) modulo the #1485 cut vars` + (missingF.length ? ` — MISSING ${missingF.slice(0, 3).join(',')}` : '') + (extraF.length ? ` — EXTRA ${extraF.slice(0, 3).join(',')}` : ''));
+  // #5642: the typeface variable postdates the fixture too. Named here, so any other new row still fails.
+  const extraF = [...emitByName.keys()].filter((n) => !fontByName.has(n) && !isCutVar(n) && n !== 'refds/core/font/typeface/inter');
+  ok(missingF.length === 0 && extraF.length === 0, `figma font: variable names match fixture (${fontFix.variables.length}) modulo the #1485 cut vars and the #5642 typeface` + (missingF.length ? ` — MISSING ${missingF.slice(0, 3).join(',')}` : '') + (extraF.length ? ` — EXTRA ${extraF.slice(0, 3).join(',')}` : ''));
   // The cut variables ARE emitted (representation floor) — STRING, unscoped (#2602: every `core` row is;
   // the Text Style binds the cut through the API, which scopes do not limit), alias-free, one per
   // distinct (category, weight-role, italic) slot. A mutation that stops emitting them fails HERE.
@@ -16837,7 +17153,9 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
     const wantFS = /\/font\/family\//.test(name) ? '["FONT_FAMILY"]' : /\/font\/weight-role\//.test(name) ? '["FONT_WEIGHT"]' : '[]';
     if (JSON.stringify(ov.scopes) !== wantFS) badFS.push(`${name}=${JSON.stringify(ov.scopes)} (want ${wantFS})`);
     if (fv.value !== ov.value) badFV.push(name);
-    if ((fv.alias ? refLegacyFixName(fv.alias.name) : null) !== (ov.alias?.name ?? null)) badFA.push(name);
+    // #5642: a family aliases its typeface, which the fixture predates. Ref Legacy binds one font, Inter: a literal here.
+    const wantFA = name.startsWith(refLegacyVar('core/font/family/')) ? 'refds/core/font/typeface/inter' : fv.alias ? refLegacyFixName(fv.alias.name) : null;
+    if (wantFA !== (ov.alias?.name ?? null)) badFA.push(name);
     // The fixture's line is `stack: A, B, C`; the Figma register names face A, then B, C… in order, as many
     // as fit (#1623 sign-off). So the emitted fallbacks must be a PREFIX of the fixture's, face first.
     if (name.startsWith(refLegacyVar('core/font/family/'))) {
@@ -16850,7 +17168,7 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
   ok(badFT.length === 0, 'figma font: resolvedType matches fixture' + (badFT.length ? ` — ${badFT.slice(0, 3).join(',')}` : ''));
   ok(badFS.length === 0, 'figma font: fixture size and numeric weight rows are emitted unscoped, family rows FONT_FAMILY, weight-role rows FONT_WEIGHT (#2602, Q334 A)' + (badFS.length ? ` — ${badFS.slice(0, 3).join(',')}` : ''));
   ok(badFV.length === 0, 'figma font: values match fixture' + (badFV.length ? ` — ${badFV.slice(0, 3).join(',')}` : ''));
-  ok(badFA.length === 0, 'figma font: weight-role aliases target the same numeric weight as fixture' + (badFA.length ? ` — ${badFA.slice(0, 3).join(',')}` : ''));
+  ok(badFA.length === 0, 'figma font: weight-role aliases target the same numeric weight as fixture, and each family its typeface (#5642)' + (badFA.length ? ` — ${badFA.slice(0, 3).join(',')}` : ''));
   ok(badFD.length === 0, 'figma font: family descriptions name the fixture face, then its fallback stack in order (fix #4 preserved)' + (badFD.length ? ` — ${badFD.slice(0, 3).join(',')}` : ''));
 
   // (b) font-fluid.{mobile,desktop} — byte-reproduce (10 vars per mode).
@@ -17229,7 +17547,7 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
   // holds pure black under a white glass and pure white under a black glass), and the WCAG 2 math is written out here
   // rather than imported from `./color`. A 32px blur cannot lower the floor: a uniform worst-case ground blurs to itself.
   {
-    const GLASS_STEP: Record<string, string> = { light: 'white-alpha.70', dark: 'black-alpha.70', 'hc-light': 'white-alpha.90', 'hc-dark': 'black-alpha.90', 'brand-b-light': 'white-alpha.70', 'brand-b-dark': 'black-alpha.70' };
+    const GLASS_STEP: Record<string, string> = { light: 'white-alpha.70', dark: 'black-alpha.70', 'hc-light': 'white-alpha.90', 'hc-dark': 'black-alpha.90', 'brand-b-light': 'white-alpha.70', 'brand-b-dark': 'black-alpha.70', 'brand-b-hc-light': 'white-alpha.90', 'brand-b-hc-dark': 'black-alpha.90' };
     const lin = (c: number) => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
     const lum = ([r, g, b]: number[]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
     const wcag = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
@@ -17248,8 +17566,8 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
       const leafOf = (ref: string): any => { let v: any = ref; for (let i = 0; i < 8 && /^\{.+\}$/.test(String(v)); i++) v = String(v).slice(1, -1).split('.').reduce((n: any, k) => n?.[k], tr)?.$value; return v; };
       const surf = tr[root].color?.glass?.surface, text = tr[root].color?.text?.primary, page = tr[root].color?.background?.primary;
       const seen = ['light', ...Object.keys(surf?.$extensions?.prism3?.modes ?? {})];
-      // prism3 adds Brand B's light and dark (#1729, a brand since #4472); every other brand ships the four built-in modes.
-      const wantModes = brand === 'prism3' ? 'light, dark, hc-light, hc-dark, brand-b-light, brand-b-dark' : 'light, dark, hc-light, hc-dark';
+      // prism3 adds Brand B's four (#1729, a brand since #4472); every other brand ships the four built-in modes.
+      const wantModes = brand === 'prism3' ? 'light, dark, hc-light, hc-dark, brand-b-light, brand-b-dark, brand-b-hc-light, brand-b-hc-dark' : 'light, dark, hc-light, hc-dark';
       ok(seen.join(', ') === wantModes && seen.every((m) => m in GLASS_STEP), `glass ${brand}: the modes read are exactly ${wantModes} (got ${seen.join(', ')})`);
       const steps: string[] = [], polarity: string[] = [], floor: string[] = [];
       for (const m of seen) {
@@ -19849,7 +20167,7 @@ arm: {
 // every emitted tree, so a stale one tells a consumer a scope no Figma row has: it named FONT_SIZE and
 // FONT_WEIGHT after #2602 and #2616 had unscoped those rows. Two independent writers are compared, the DTCG tree
 // (`tree.ts`) and the Figma emission (`emit-figma-font.ts`, `core` collection, Default mode), by path, in ref-legacy and
-// every committed brief. A leaf with no Figma row (a `typeface` primitive) is not compared. The family, size and
+// every committed brief. A leaf with no Figma row is not compared. The typeface (a row since #5642), family, size and
 // numeric weight groups must each be REPRESENTED per brand, so an empty match passes over nothing by name.
 {
   const briefs = readdirSync(resolve(HERE, './examples')).filter((f) => f.endsWith('.design.md')).sort();
@@ -19858,7 +20176,7 @@ arm: {
     const std = parseStandardDesignMd(text);
     return brandTheme(isStandardDesignMd(std) ? standardToBrandInput(std).input : parseDesignMd(text).input);
   })])];
-  const GROUPS_2736 = ['family', 'size', 'weight']; // literal
+  const GROUPS_2736 = ['typeface', 'family', 'size', 'weight']; // literal
   const bad: string[] = [], unrepresented: string[] = [];
   let brandsSwept = 0, compared = 0;
   for (const [id, th] of loadedRows(brands)) {
@@ -19886,8 +20204,8 @@ arm: {
     if (missing.length) unrepresented.push(`${id} [${missing.join(', ')}]`);
   }
   ok(brandsSwept >= 5 && compared > 0 && unrepresented.length === 0,
-    `#2736 sweep floor: ${brandsSwept} brand(s) (≥5), ${compared} DTCG font leaves compared to their Figma rows, family/size/weight each represented per brand` + (unrepresented.length ? ` — MISSING: ${unrepresented.slice(0, 4).join('; ')}` : ''));
-  ok(bad.length === 0, `#2736 every DTCG \`core.font\` leaf's figma.scope names the scope its emitted Figma row carries, absent where the row carries none (size and numeric weight), in every brand (${compared} leaves)` + (bad.length ? ` — ${bad.length} wrong: ${bad.slice(0, 3).join('; ')}` : ''));
+    `#2736 sweep floor: ${brandsSwept} brand(s) (≥5), ${compared} DTCG font leaves compared to their Figma rows, typeface/family/size/weight each represented per brand` + (unrepresented.length ? ` — MISSING: ${unrepresented.slice(0, 4).join('; ')}` : ''));
+  ok(bad.length === 0, `#2736 every DTCG \`core.font\` leaf's figma.scope names the scope its emitted Figma row carries, absent where the row carries none (typeface, size and numeric weight), in every brand (${compared} leaves)` + (bad.length ? ` — ${bad.length} wrong: ${bad.slice(0, 3).join('; ')}` : ''));
 }
 
 // ----------------------------------------- component-definition schema (docs/14 §2, DRAFT v0)
@@ -21100,6 +21418,51 @@ arm: {
       ok(floors(2.5) === '96/112/144', `#1667 min width: ref-legacy at 2.5 is 96/112/144 — Ref Legacy's 142 rounded to the grid (got ${floors(2.5)})`);
     }
 
+    // (1a) #641 — `anatomy.derived` SAYS WHAT THE ENGINE DOES. The prose is read as a claim: the setting and the grid it
+    // names before the dash are worked here, by counting up as `floorOracle` does, and held to the floor each def's
+    // EXPORTED spec carries when a brand's input sets that same setting. A def whose sentence names a setting that does not
+    // exist, the wrong setting or the wrong rounding fails by name; so does an engine that stops doing what it says.
+    {
+      const aurora = brief('aurora.design.md');
+      const MULTIPLIERS = [1, 1.75, 2.25, 2.5, 4];
+      for (const def of componentDefs.filter(isButtonFamily)) {
+        const said = def.anatomy!.derived!['min-width'];
+        const m = /^height × ([A-Za-z.]+), rounded up to a multiple of (\d+)px — /.exec(said);
+        ok(!!m && leverManifest.some((l) => l.key === m[1]), `#641 derived min-width: ${def.id} names a brand setting and a rounding (${said.split(' — ')[0]})`);
+        if (!m) continue;
+        const grid = Number(m[2]);
+        for (const x of MULTIPLIERS) {
+          const input = { ...aurora, [m[1]]: x } as BrandInput;
+          const heights = brandTheme(input).dims.sizes;
+          const built = brandMaterializer(input)(def).anatomy!.parts[def.anatomy!.root].minWidth as Record<string, number>;
+          const bad = def.variants.size.filter((size) => {
+            const h = heights.find((z) => z.name === stepOf(def, size))!.height;
+            let want = 0;
+            while (want + 1e-9 < h * x) want += grid;
+            return built[size] !== want;
+          });
+          ok(!bad.length, `#641 derived min-width: ${def.id} at ${m[1]} ${x} builds the floor its prose states${bad.length ? ` — not at ${bad.map((s) => `${s} (built ${built[s]})`).join(', ')}` : ''}`);
+        }
+      }
+      // EVERY NAME IN `derived` PROSE IS REAL: a camelCase word is a brand setting, a dotted one a token in the emitted tree.
+      const settings = new Set(leverManifest.map((l) => l.key));
+      const guaranteed = tokenPaths(refLegacyTree, refLegacyT.root);
+      const strangers = (prose: string): string[] => {
+        const dotted = prose.match(/\b[a-z][\w-]*(?:\.[\w-]+)+/g) ?? [];
+        const camel = prose.replace(/\b[a-z][\w-]*(?:\.[\w-]+)+/g, ' ').match(/\b[a-z]+[A-Z]\w*/g) ?? [];
+        return [...camel.filter((w) => !settings.has(w)), ...dotted.filter((w) => !guaranteed.has(w))];
+      };
+      ok(strangers('height × minWidthMultiplier').join() === 'minWidthMultiplier' && strangers('repoints to radius.capsul').join() === 'radius.capsul' && !strangers('height × buttonMinWidthMultiplier under radius.capsule').length,
+        '#641 derived names (self-check): an invented setting and an invented token are both caught, and real ones pass');
+      const named = componentDefs.flatMap((d) => Object.entries(d.anatomy?.derived ?? {}).map(([k, v]) => [d.id, k, strangers(v)] as const));
+      ok(named.length >= 10, `#641 derived names: the scan reads the defs' derivations (${named.length})`);
+      for (const [id, k, bad] of named) ok(!bad.length, `#641 derived names: ${id}'s '${k}' names only settings and tokens the engine has${bad.length ? ` — not ${bad.join(', ')}` : ''}`);
+      // THE KEYS ARE A CLOSED SET, refused by the validator: a misspelled `min-width` would leave the button family in silence.
+      const errsFor = (derived: Record<string, string>) => validateComponentDef({ ...button, anatomy: { ...button.anatomy!, derived } }, refLegacyTree, refLegacyT.root).errors;
+      ok(errsFor({ 'min-wdith': 'height × 2' }).some((x) => /anatomy\.derived names 'min-wdith'/.test(x)), '#641 derived keys: a misspelled key is refused by name');
+      ok(errsFor({ 'min-width': ' ' }).some((x) => /anatomy\.derived\['min-width'\] is blank/.test(x)), '#641 derived keys: a blank derivation is refused by name');
+    }
+
     // (1b) #1758 — ONE LINE HUGS TO THE OLD HEIGHT. The four text buttons hug above a bound `minHeight` instead of fixing
     // their height, so a one-line button keeps its height only while everything it stacks fits under the floor: block padding
     // x 2, the border (in layout since #4599), and the taller of the label's line box and an icon. FLOOR_PX is the height
@@ -21146,6 +21509,45 @@ arm: {
         }
         ok(checked > 0 && bad.length === 0,
           `#1758 one-line button height: ${def.id} hugs above a bound minHeight, and one line fits under it at every size, brand and density (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+      }
+      // SIGNINBUTTON, the same rule on its own terms (#1758, Q2 A): its edge is the hairline whatever the brand's button border,
+      // and Google's label is a literal 20px line where Apple's and Facebook's read the brand's. Over every brand's committed
+      // tokens, so the brand's own files are the source. The second arm doubles the label, which is both a second line and
+      // 200% text: the frame hugs it, so nothing overflows, and it stands taller than the floor except where the doubled
+      // label still fits, typed here.
+      // MUTATIONS: Google's `padding-y` off `densitySpacing` → the first arm, at compact small and medium; `sizing.y` back to
+      // fixed with a bound `height` → both.
+      {
+        const sb = componentDefs.find((d) => d.id === 'sign-in-button')!;
+        const LINE = 20, EDGE = 1;
+        const STILL_FITS = ['spacious large apple', 'spacious large facebook', 'spacious large google'];
+        const files = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
+        const bad: string[] = [], still = new Set<string>(), short: string[] = [];
+        let checked = 0;
+        for (const f of files) {
+          const tr = JSON.parse(readFileSync(resolve(HERE, `out/${f}.tokens.json`), 'utf8'));
+          const label = tr[Object.keys(tr).find((k) => !k.startsWith('$'))!].type.label;
+          for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const p of figmaAnatomySet(applySpacingDensity(sb, density), {})) {
+            const r = p.root, size = p.size!, provider = String(p.coord.provider), at = `${f} ${density} ${planComponentName(p)}`, floor = FLOOR_PX[density]![size]!;
+            if (r.bound.height !== undefined || r.bound.minHeight !== `size/${RUNG[size]}/height` || r.counterAxisSizingMode !== 'AUTO') {
+              bad.push(`${at}: height ${r.bound.height}, minHeight ${r.bound.minHeight}, ${r.counterAxisSizingMode}`);
+              short.push(`${at}: does not hug`);
+              continue;
+            }
+            const text = r.children.find((c) => c.type === 'TEXT')!, mark = r.children.find((c) => c.nestTarget?.startsWith('provider-logo/'))!;
+            const line = provider === 'google' ? LINE : parseFloat(String(label[text.textStyle!.split('/')[1]!]['line-box'].$value));
+            const need = (labelPx: number): number => spacePx.get(r.bound.paddingTop!)! + spacePx.get(r.bound.paddingBottom!)! + 2 * EDGE + Math.max(labelPx, ICON_PX[mark.bound.height!] ?? NaN);
+            checked++;
+            if (!(need(line) <= floor)) bad.push(`${at}: one line needs ${need(line)}px, the floor is ${floor}px`);
+            const doubled = need(2 * line);
+            if (Number.isNaN(doubled)) short.push(`${at}: not measurable`);
+            else if (doubled <= floor) still.add(`${density} ${size} ${provider}`);
+          }
+        }
+        ok(checked === 96 * 3 * files.length && bad.length === 0,
+          `#1758 one-line sign-in button height: every provider hugs above the same bound minHeight, and one line fits under it at every size and density in every committed brand (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+        ok(checked > 0 && short.length === 0 && JSON.stringify([...still].sort()) === JSON.stringify(STILL_FITS),
+          `#1758 sign-in button growth: a second line or 200% text makes the button taller at every size and density, except where it still fits under the floor (fits: ${[...still].sort().join(', ') || 'none'}; ${short.slice(0, 3).join('; ') || 'all hug'})`);
       }
     }
 
@@ -22707,12 +23109,12 @@ arm: {
         `#5196 slider rail: the track binds color.track.fill, the control track, never a border token (got ${String(sliderDef.tokens['fill'])})`);
       // ...and the control track holds its contract in every brand and mode, measured from the EMITTED DTCG (docs/34): the
       // floor is the owner's number typed here, never the role's own `min` or `ratio`, and the cell count is the corpus's
-      // 22, typed, so a brand or mode that drops out cannot pass by absence. Four pairs per cell: the track against each
+      // 24, typed, so a brand or mode that drops out cannot pass by absence. Four pairs per cell: the track against each
       // page surface step, and the rest ink that rides it (the slider's bar and thumb) against the track. Hover and pressed
       // thumbs are momentary and carry no floor on the track (owner Q3 A), so they are not measured here.
       // MUTATION: pick the track one step lighter in one mode and this arm fails naming the brand, mode and pair.
       {
-        const RAIL_FLOOR = 3, RAIL_CELLS = 22;
+        const RAIL_FLOOR = 3, RAIL_CELLS = 24;
         const railMiss: string[] = [];
         let railCells = 0;
         const rgbIn = (v: string): RGB => {
@@ -22821,7 +23223,7 @@ arm: {
         const discOk = disc?.paints?.fills === INK[s] && disc?.paints?.strokes === undefined && disc?.bound?.width === THUMB[z] && disc?.bound?.topLeftRadius === 'radius/round';
         const outerOk = outer?.paints?.fills === (s === 'pressed' ? WASH : undefined) && outer?.bound?.paddingTop === 'space/050' && outer?.bound?.paddingLeft === 'space/050';
         // #5185 (owner, 2026-12-09): the inner band strokes at hover only; pressed is the wash alone.
-        const innerOk = inner?.paints?.strokes === (s === 'hover' ? HALO : undefined) && inner?.paints?.fills === undefined && inner?.bound?.strokeWeight === 'border-width/heavy' && inner?.bound?.paddingTop === 'space/050';
+        const innerOk = inner?.paints?.strokes === (s === 'hover' ? HALO : 'color/border/transparent') && inner?.paints?.fills === undefined && inner?.bound?.strokeWeight === 'border-width/heavy' && inner?.bound?.paddingTop === 'space/050';
         const ringNode = findIn(r, 'focusRing');
         const ringOk = s === 'focus-visible' ? ringNode?.nestTarget === 'focus-ring' : !ringNode;
         return frameOk && discOk && outerOk && innerOk && ringOk ? [] : [`${z}/${s}: frame ${String(r.bound?.width)} ${String(r.paints?.fills)}, disc ${String(disc?.paints?.fills)} ${String(disc?.bound?.width)}, outer halo ${String(outer?.paints?.fills)} ${String(outer?.bound?.paddingTop)}, inner halo ${String(inner?.paints?.strokes)} ${String(inner?.bound?.strokeWeight)}, focus ring ${String(ringNode?.nestTarget)}`];
@@ -22869,7 +23271,7 @@ arm: {
         ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
         ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
       ]);
-      const SLIDER_CELLS = 22;   // 5 brands × 4 modes, plus prism3's Brand B's light and dark (#1729, #4472)
+      const SLIDER_CELLS = 24;   // 5 brands × 4 modes, plus prism3's Brand B's four modes, its generated high contrast included (#1729, #4472)
       const role = (v: unknown): string => String(v ?? '(unbound)').replace(/^color\//, '').replace(/\//g, '.');
       // The ring the thumb nests at focus-visible, at the coordinate it nests (surface=default), as that member strokes it.
       const ringNest = findIn(tOf('medium', 'focus-visible')!.root, 'focusRing');
@@ -22923,7 +23325,7 @@ arm: {
       {
         // [hover composite, pressed composite, ΔE00 hover↔page, ΔE00 pressed↔page, ΔE00 pressed↔hover]
         const HALO_LIT: Record<string, [string, string, number, number, number]> = {
-          'prism3/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'prism3/dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48], 'prism3/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'prism3/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06], 'prism3/brand-b-light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'prism3/brand-b-dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48],
+          'prism3/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'prism3/dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48], 'prism3/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'prism3/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06], 'prism3/brand-b-light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'prism3/brand-b-dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48], 'prism3/brand-b-hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'prism3/brand-b-hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
           'ref-legacy/light': ['#e7e7e7',  '#cecfcf',  5.01,  10.52,  5.53], 'ref-legacy/dark': ['#232426',  '#3b3c3d',  6.67,  14.1,  7.48], 'ref-legacy/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'ref-legacy/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
           'aurora/light': ['#e7e7e7',  '#cfcfcf',  5,  10.51,  5.52], 'aurora/dark': ['#242425',  '#3c3c3d',  6.68,  14.12,  7.48], 'aurora/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'aurora/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
           'harbor/light': ['#d3d3d2',  '#bdbdbc',  4.95,  10.39,  5.46], 'harbor/dark': ['#252423',  '#3d3c3b',  6.69,  14.12,  7.48], 'harbor/hc-light': ['#e6e6e6',  '#cccccc',  5.29,  11.14,  5.87], 'harbor/hc-dark': ['#1a1a1a',  '#333333',  5.37,  13.39,  8.06],
@@ -22981,7 +23383,7 @@ arm: {
         for (const method of METHODS) for (const m of figmaAnatomySet(applyOutlineInteraction(thumbDef, method), {})) {
           if (m.coord.state !== 'focus-visible' && m.coord.state !== 'disabled') continue;
           const outer = findIn(m.root, 'pressHalo'), inner = findIn(m.root, 'hoverHalo');
-          if (outer?.paints?.fills !== undefined || outer?.paints?.strokes !== undefined || inner?.paints?.fills !== undefined || inner?.paints?.strokes !== undefined)
+          if (outer?.paints?.fills !== undefined || outer?.paints?.strokes !== undefined || inner?.paints?.fills !== undefined || shownStroke(inner?.paints?.strokes) !== undefined)
             focusOff.push(`${method}/${sizeOf(m)}/${m.coord.state}: ${outer?.paints?.fills ?? inner?.paints?.strokes ?? inner?.paints?.fills}`);
           if (m.coord.state === 'focus-visible' && findIn(m.root, 'focusRing')?.nestTarget !== 'focus-ring') focusOff.push(`${method}/${sizeOf(m)}: no focus ring`);
         }
@@ -23999,7 +24401,8 @@ arm: {
     type N = AnatomyPlan['root'];
     const nodes = (n: N): N[] => [n, ...(n.children ?? []).flatMap(nodes)];
     const logoOf = (p: AnatomyPlan): N | undefined => nodes(p.root).find((n) => n.nestTarget?.startsWith('provider-logo/'));
-    const themed = plans.flatMap((p) => nodes(p.root).filter((n) => n.paints?.fills || n.paints?.strokes || n.descendantFills || n.gradientFill).map((n) => `${planComponentName(p)}.${n.name}`));
+    // #5637: the transparent border is no theme paint: it holds the edge's 1px where a style draws none.
+    const themed = plans.flatMap((p) => nodes(p.root).filter((n) => n.paints?.fills || shownStroke(n.paints?.strokes) || n.descendantFills || n.gradientFill).map((n) => `${planComponentName(p)}.${n.name}`));
     const offPaint = plans.flatMap((p) => {
       const want = p.coord.style === 'any' ? {} : STYLE_PAINT[`${p.coord.provider}.${p.coord.style}`];
       if (!want) return [`${planComponentName(p)}: no typed paint for this style`];
@@ -24145,7 +24548,7 @@ arm: {
       const r = RULES[keyOf(p)], lit = p.root.literalPaints, l = label(p);
       const why = !r ? 'no rule' : lit?.fills?.[0] !== r.fill ? `fill ${lit?.fills?.[0]}` : (lit?.strokes ?? null) !== (r.edge ?? null) ? `edge ${lit?.strokes}`
         : l?.literalPaints?.fills?.[0] !== r.ink || l?.literalPaints?.fills?.length !== 1 ? `ink ${JSON.stringify(l?.literalPaints)}`
-        : nodes(p.root).some((n) => n.paints?.fills || n.paints?.strokes || n.gradientFill || n.descendantFills) ? 'a bound paint' : '';
+        : nodes(p.root).some((n) => n.paints?.fills || shownStroke(n.paints?.strokes) || n.gradientFill || n.descendantFills) ? 'a bound paint' : '';
       return why ? [`${planComponentName(p)}: ${why}`] : [];
     });
     const offColor = checkColor(plans);
@@ -24178,7 +24581,7 @@ arm: {
     ok(narrow.length === 0, `#2343 PR 5 provider rules WIDTH: every member's width floor is at least 140 (${narrow.slice(0, 3).join(', ') || 'clean'})`);
     // PARITY: every provider in a stack is the same height at a size (Apple's and Google's parity rules, Q-S3 A).
     const heights = new Map<string, Set<string>>();
-    for (const p of plans) heights.set(String(p.size), (heights.get(String(p.size)) ?? new Set()).add(String(p.root.bound?.height)));
+    for (const p of plans) heights.set(String(p.size), (heights.get(String(p.size)) ?? new Set()).add(String(p.root.bound?.minHeight)));
     ok([...heights.values()].every((h) => h.size === 1) && heights.size === 3, `#2343 PR 5 provider rules PARITY: one height per size across every provider (${[...heights].map(([s, h]) => `${s}: ${[...h].join('|')}`).join('; ')})`);
     // MARK: the provider's own glyph for the style, nested whole, height bound, width from its proportion, its own paint
     // or, on a dark fill, the typed tint in its place (Q846 A).
@@ -24359,7 +24762,7 @@ arm: {
         if (r < 4.5) low.push(`${b}/${m.mode} ${ink} on ${ground} ${r.toFixed(2)}`);
       }
     }
-    const AV_CELLS = 22;   // 5 brands × 4 modes, plus prism3's Brand B's light and dark (#1729, #4472)
+    const AV_CELLS = 24;   // 5 brands × 4 modes, plus prism3's Brand B's four modes, its generated high contrast included (#1729, #4472)
     ok(pairs.length === 1 && cells === AV_CELLS && low.length === 0, `#4110 avatar: the initials' ink clears 4.5:1 on the backdrop the def binds (${pairs.join(', ').replace(/\|/g, ' on ')}) in all ${cells} of ${AV_CELLS} brand × mode cells${low.length ? ` — ${low.join('; ')}` : ''}`);
     // Owner decision (2026-11-20): presence maps online = success, away = warning, busy = danger, offline = neutral.
     // EXPECTED is the decision, typed here; ACTUAL is read from the shipped spec, `out/components/avatar.md`: the
@@ -24581,7 +24984,7 @@ arm: {
       const inverseBad = allPlans.filter((p) => p.coord.surface === 'inverse' && p.coord.shape === 'flush').flatMap((p) => {
         const glyph = p.root.children.find((c) => c.name === 'icon');
         const want = ink[String(p.coord.state)].replace('color/', 'color/inverse/');
-        return glyph?.descendantFills === want && planPaintVars({ ...p.root, children: [] }).length === 0 ? [] : [`${planComponentName(p)} (${glyph?.descendantFills}, want ${want})`];
+        return glyph?.descendantFills === want && shownPaints(planPaintVars({ ...p.root, children: [] })).length === 0 ? [] : [`${planComponentName(p)} (${glyph?.descendantFills}, want ${want})`];
       });
       ok(inverseBad.length === 0 && allPlans.filter((p) => p.coord.surface === 'inverse' && p.coord.shape === 'flush').length === 15,
         `#2457 ${id}'s flush glyph on the inverse ground walks the family's color.inverse ink at every state and its box paints nothing (Q386)${inverseBad.length ? ` — ${inverseBad.slice(0, 3).join('; ')}` : ''}`);
@@ -24616,7 +25019,7 @@ arm: {
           wrongSide.push(`${name} (glyph ${glyph?.bound?.width}×${glyph?.bound?.height}, want ${glyphWant})`);
         if (glyph?.descendantFills !== ink[state]) wrongInk.push(`${name} (${glyph?.descendantFills}, want ${ink[state]})`);
         // The box's OWN paint, children excluded.
-        const own = planPaintVars({ ...root, children: [] });
+        const own = shownPaints(planPaintVars({ ...root, children: [] }));
         if (!round) {
           // FLUSH: the box and the glyph are one rung, and the box paints nothing at any state (color-only hover).
           if (root.bound?.width !== glyphWant || root.bound?.height !== glyphWant) wrongSide.push(`${name} (box ${root.bound?.width}×${root.bound?.height}, want ${glyphWant})`);
@@ -24750,7 +25153,7 @@ arm: {
         : control?.bound?.[side] === INSET[ap][sz];
       if (control?.bound?.height !== HEIGHT[sz] || !insetOk('paddingLeft') || !insetOk('paddingRight') || entry?.minWidth !== 32)
         offRow.push(`${name}: height ${control?.bound?.height}, insets ${control?.bound?.paddingLeft ?? control?.paddingPx?.paddingLeft}/${control?.bound?.paddingRight ?? control?.paddingPx?.paddingRight}, value ${entry?.minWidth} wide`);
-      const own = control ? planPaintVars({ ...control, children: [] }) : [];
+      const own = control ? shownPaints(planPaintVars({ ...control, children: [] })) : [];
       // Q-CC10 A (#3554): a disabled outline keeps a box, Text field's disabled fill and edge, literals.
       const wantPaint = ap === 'ghost' ? [] : st === 'disabled' ? ['color/disabled/fill', 'color/disabled/border'] : ['color/field/fill', st === 'focus-visible' ? 'color/border/focus' : 'color/field/border/rest'];
       // The edge weight (#3399): the hairline, and the focus width while the value has focus. Literals.
@@ -26438,9 +26841,9 @@ arm: {
       // a check, and an errored step's bare behind the status-danger glyph in the danger icon role.
       const WANT: Record<string, { fill?: string; stroke?: string; number?: string; glyph?: [string, string] }> = {
         upcoming: { stroke: 'color/border/tertiary', number: 'color/text/secondary' },
-        current: { fill: 'color/foreground/brand', number: 'color/text/on-brand' },
-        complete: { fill: 'color/foreground/brand', glyph: ['icon/check', 'color/icon/on-brand'] },
-        error: { glyph: ['icon/status-danger', 'color/icon/danger'] },
+        current: { fill: 'color/foreground/brand', stroke: 'color/border/transparent', number: 'color/text/on-brand' },
+        complete: { fill: 'color/foreground/brand', stroke: 'color/border/transparent', glyph: ['icon/check', 'color/icon/on-brand'] },
+        error: { stroke: 'color/border/transparent', glyph: ['icon/status-danger', 'color/icon/danger'] },
       };
       const markOff = itemPlans.filter((p) => {
         const m = find(p.root, 'marker'), w = WANT[p.status];
@@ -27616,7 +28019,7 @@ arm: {
     // ---- the COLOR layer (#487 step 3, second half) ---------------------------------------------
     // Paint is opt-in by coordinate: every caller before this asked for structure and must still get
     // exactly structure, with no paints anywhere. That is the regression these two guard.
-    ok(planPaintVars(lead.root).length === 0, 'anatomy: a plan with no intent/appearance carries NO paints — structure-only stays structure-only');
+    ok(planPaintVars(lead.root).join() === 'color/border/transparent', 'anatomy: a plan with no intent/appearance carries no paint but the transparent border that holds its edge\'s width (#5637) — structure-only stays structure-only');
     ok(Object.keys(lead.coord).length === 0, 'anatomy: a structure-only plan\'s coord is empty — a gate can tell "legitimately unpainted" from "dropped the paints"');
 
     // A typo'd coordinate must THROW. Resolving no paint keys at all would otherwise emit a
@@ -27655,7 +28058,7 @@ arm: {
 
     const filledRest = parts(skin('filled'));
     ok(filledRest.box.fills === figmaVarName(button.tokens['filled.fill']), `anatomy/paint: the target box takes the rest fill (${filledRest.box.fills})`);
-    ok(!filledRest.box.strokes, 'anatomy/paint: `filled` keys no border, so the box carries no stroke — an unfilled slot, not a dropped binding');
+    ok(filledRest.box.strokes === 'color/border/transparent', 'anatomy/paint: `filled` keys no border, so the box binds the transparent one (#5637) — an unfilled slot, not a dropped binding');
     ok(filledRest.ink.fills === figmaVarName(button.tokens['filled.label']), 'anatomy/paint: the text part takes label ink');
     // The ink lands on the VECTORs inside the instance, not on the instance's own fills — an instance
     // fill paints a square behind the glyph. Its own field for exactly that reason.
@@ -27687,7 +28090,7 @@ arm: {
     ok(parts(skin('outline', 'hover')).box.strokes !== outlineRest.box.strokes, 'anatomy/paint: …and that stroke is genuinely different from rest, so the hover is visible on the edge as well as the wash');
     ok(!!parts(skin('outline', 'hover')).box.fills && !!parts(skin('outline', 'hover')).box.strokes, 'anatomy/paint: the overlay does not displace the border — a hovered outline carries both a wash and a stroke');
     const textRest = parts(skin('text'));
-    ok(!textRest.box.fills && !textRest.box.strokes, 'anatomy/paint: `text` keys neither fill nor border — a ghost button is genuinely unpainted at rest');
+    ok(!textRest.box.fills && textRest.box.strokes === 'color/border/transparent', 'anatomy/paint: `text` keys neither fill nor border — a ghost button draws nothing at rest but the transparent border (#5637)');
     // #2324 (owner Q110): by default ("Text button hover: Text & icon only") a text button keys no wash on hover or
     // pressed either; its label and icon carry the state. "Fill" is held in the #2324 block, through the materializer.
     ok(!parts(skin('text', 'hover')).box.fills && !parts(skin('text', 'pressed')).box.fills,
@@ -27704,11 +28107,11 @@ arm: {
     // applying them blind gave `text` a gray box and a border it never had — a disabled ghost button
     // rendering as a filled one. A disabled STRUCTURAL paint applies only where the appearance has
     // that structure at rest; ink is unconditional, because every appearance has ink.
-    ok(!disFilled.box.strokes, 'anatomy/paint: `filled` disabled grows no border — it had none at rest (bug 2 of 3 from the grid dump)');
+    ok(disFilled.box.strokes === 'color/border/transparent', 'anatomy/paint: `filled` disabled grows no visible border — it had none at rest (bug 2 of 3 from the grid dump)');
     ok(parts(skin('outline', 'disabled')).box.strokes === figmaVarName(button.tokens['disabled.border']) && !parts(skin('outline', 'disabled')).box.fills,
       'anatomy/paint: `outline` disabled takes the disabled BORDER and still no fill — structure follows the appearance, not the state');
     const disText = parts(skin('text', 'disabled'));
-    ok(!disText.box.fills && !disText.box.strokes, 'anatomy/paint: `text` disabled stays unpainted — no gray box on a ghost button (bug 3 of 3)');
+    ok(!disText.box.fills && disText.box.strokes === 'color/border/transparent', 'anatomy/paint: `text` disabled draws nothing — no gray box on a ghost button (bug 3 of 3)');
     ok(disText.ink.fills === figmaVarName(button.tokens['disabled.label']) && disText.icon === figmaVarName(button.tokens['disabled.icon']),
       'anatomy/paint: disabled INK is unconditional — every appearance has ink even when it has no structure');
 
@@ -27729,7 +28132,7 @@ arm: {
     // Paints resolve against the SAME variable namespace as `bound`, so they must ride
     // `planBoundVars` — anything else silently exempts every paint from the emit cross-check above.
     ok(planBoundVars(skin('filled').root).includes(filledRest.box.fills!), 'anatomy/paint: paints ride planBoundVars — they share the variable namespace, so the emit gate sees them');
-    ok(planPaintVars(skin('filled').root).length === 3 && planPaintVars(lead.root).length === 0, 'anatomy/paint: planPaintVars isolates just the paints (box + ink + icon on a filled variant)');
+    ok(planPaintVars(skin('filled').root).length === 4 && planPaintVars(lead.root).length === 1, 'anatomy/paint: planPaintVars isolates just the paints (box + transparent border + ink + icon on a filled variant)');
     // And the whole grid cross-checked against what the engine EMITS. Every COMPONENT × appearance ×
     // state, not a sample: the ragged keys mean a coordinate can resolve a variable no emitter writes,
     // and #1223 means each of the three components must clear this independently (their families differ).
@@ -27943,8 +28346,8 @@ arm: {
     // on the hug axis only (the bound height absorbs the same 2px in silence).
     ok(/strokesIncludedInLayout=!!n\.strokeInLayout/.test(setJs) && /set\('strokesIncludedInLayout',!!m\.strokeInLayout\)/.test(setJs),
       'anatomy/set: the border is in layout where the plan says, at both payload sites — the paint branch and claimDefaults');
-    ok(/m\.clearStroke\?\[\{type:'SOLID',color:\{r:0,g:0,b:0\},opacity:0\}\]:\[\]/.test(setJs),
-      'anatomy/set: an unpainted member of a bordered part draws a transparent stroke — otherwise swapping `appearance` moves the footprint, which is the one thing a variant axis must not do');
+    ok(setJs.includes('"strokes":"color/border/transparent"') && setJs.includes('if(p.opacity<1)node.strokes=[p];'),
+      'anatomy/set: an unpainted member of a bordered part binds the transparent border (#5637), assigned twice so the host keeps its opacity (#2774) — without it, swapping `appearance` moves the footprint, which is the one thing a variant axis must not do');
     // THE TWO #4599 TABLES, EACH AGAINST WHAT IT CLAIMS TO RECORD (docs/34). `STROKE_WEIGHT_PX` is the projector's copy
     // of the stroke-weight rungs, used for the literal reserve; read here off the EMITTED tree (`buildTree`, two
     // brands, since the rungs are not a brand lever), so a moved `border-width.*` or `focus.ring.width` rung fails by
@@ -29445,8 +29848,8 @@ arm: {
         const font = text?.fontName as { family?: string } | undefined;
         const litMisses = run.misses.filter((m) => /\.(fills|strokes|font|literalFont|characters|literalTint) ->|THREW/.test(m) && !/^mark\.(?!literalTint)/.test(m));
         const why = fills.length !== c.fills.length || !c.fills.every((h, i) => same(fills[i], h)) ? `fills ${JSON.stringify(fills)}`
-          // No edge is no VISIBLE edge: a bordered member with none draws the transparent stroke (#4599, Q1 A).
-          : (c.edge ? !same(strokes[0], c.edge) : !(strokes.length === 0 || (strokes.length === 1 && strokes[0]?.opacity === 0))) ? `strokes ${JSON.stringify(strokes)}`
+          // No edge is no VISIBLE edge: a bordered member with none binds the transparent border (#5637).
+          : (c.edge ? !same(strokes[0], c.edge) : !(strokes.length === 0 || (strokes.length === 1 && (strokes[0] as { boundVariables?: { color?: { id?: string } } })?.boundVariables?.color?.id === 'V:color/border/transparent'))) ? `strokes ${JSON.stringify(strokes)}`
           : !same(((text?.fills ?? []) as typeof fills)[0], c.ink) ? `ink ${JSON.stringify(text?.fills)}`
           : text?.characters !== c.word ? `wording ${String(text?.characters)}`
           : c.font && !(font?.family === c.font && text?.fontSize === 14) ? `font ${JSON.stringify(font)}`
@@ -29472,10 +29875,10 @@ arm: {
         const text = all.find((n) => n.type === 'TEXT');
         const fn = text?.fontName as { family?: string; style?: string } | undefined, lh = text?.lineHeight as { unit?: string; value?: number } | undefined;
         const landed = fn?.family === FALLBACK.family && fn.style === FALLBACK.style && text?.fontSize === FALLBACK.size && lh?.unit === 'PIXELS' && lh.value === FALLBACK.lineHeight;
-        const refused = run.misses.filter((m) => m.startsWith('label.font -> Google Sans Medium ('));
-        const other = run.misses.filter((m) => /\.(fills|strokes|font|literalFont|characters) ->|THREW/.test(m) && !/^mark/.test(m) && !m.startsWith('label.font -> Google Sans Medium ('));
+        const refused = run.misses.filter((m) => m.startsWith('label.font -> Google Sans Medium REFUSED (Error: '));
+        const other = run.misses.filter((m) => /\.(fills|strokes|font|literalFont|characters) ->|THREW/.test(m) && !/^mark/.test(m) && !m.startsWith('label.font -> Google Sans Medium REFUSED (Error: '));
         ok(landed && refused.length === 1 && other.length === 0 && text?.characters === 'Continue with Google' && all.length > 1,
-          `#2343 PR 5 paste executor font fallback: with Google Sans refused, the label lands in Roboto Medium 14/20, the refused face is reported as 'label.font -> Google Sans Medium (…)', and the member still builds (${JSON.stringify(fn)} ${String(text?.fontSize)}/${JSON.stringify(lh)}; reported ${refused.length}; other ${other[0] ?? 'none'})`);
+          `#2343 PR 5 paste executor font fallback: with Google Sans refused, the label lands in Roboto Medium 14/20, the refused face is reported as 'label.font -> Google Sans Medium REFUSED (…)', and the member still builds (${JSON.stringify(fn)} ${String(text?.fontSize)}/${JSON.stringify(lh)}; reported ${refused.length}; other ${other[0] ?? 'none'})`);
       }
       // THE REFUSAL'S REASON, WHATEVER THE HOST REJECTS WITH (the owner's Update file run, 2026-11-12, where every refused
       // load read `(undefined)`): a host that rejects with a plain string has that string reported, typed here, byte for
@@ -29484,10 +29887,10 @@ arm: {
       {
         const plan = figmaAnatomyPlan(sb, 'medium', { provider: 'google', style: 'light', state: 'rest' } as never);
         const run = await runPayload(planToPluginJs(plan), { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: [], page: { children: [] }, unavailableFonts: ['Google Sans Medium'], fontRefusal: 'string' });
-        const refused = run.misses.filter((m) => m.startsWith('label.font -> Google Sans Medium ('));
-        const want = 'label.font -> Google Sans Medium (Cannot load font "Google Sans Medium": it is not available.)';
+        const refused = run.misses.filter((m) => m.startsWith('label.font -> Google Sans Medium REFUSED (Error: '));
+        const want = 'label.font -> Google Sans Medium REFUSED (Error: Cannot load font "Google Sans Medium": it is not available.)';
         ok(refused.length === 1 && refused[0] === want,
-          `paste executor font reason: a host that rejects the load with a string has it reported (${JSON.stringify(refused)})`);
+          `#4417 paste executor font reason: a host that rejects the load with a string has it reported (${JSON.stringify(refused)})`);
       }
       // THE STYLE-FONT REFUSAL'S REASON (#3731 review S1): the text-style load is the path every style-bound label takes,
       // so a file missing the brand's typeface hits it. Code input's digit carries a text style, whose font the stub names
@@ -29498,9 +29901,9 @@ arm: {
         const plan = figmaAnatomyPlan(cellDef, 'medium', { state: 'filled' } as never);
         const run = await runPayload(planToPluginJs(plan), { vars: [...planBoundVars(plan.root), ...planPaintVars(plan.root)], styles: planTextStyles(plan.root), comps: [], page: { children: [] }, unavailableFonts: ['Inter Semi Bold'], fontRefusal: 'string' });
         const refused = run.misses.filter((m) => m.includes('.font -> '));
-        const want = 'digit.font -> Inter Semi Bold (Cannot load font "Inter Semi Bold": it is not available.)';
+        const want = 'digit.font -> Inter Semi Bold REFUSED (Error: Cannot load font "Inter Semi Bold": it is not available.)';
         ok(refused.length === 1 && refused[0] === want,
-          `paste executor style font reason: a host that rejects a text style's font with a string has it reported (${JSON.stringify(refused)})`);
+          `#4417 paste executor style font reason: a host that rejects a text style's font with a string has it reported (${JSON.stringify(refused)})`);
       }
       // THE LITERAL READ-BACK SPEAKS: a host that drops the container's literal fill is reported by value. Mutation: the
       // payload's `__litHeld` read-back guard → `false` fails this arm by name.
@@ -30028,10 +30431,10 @@ arm: {
           const edges = [b.strokeTopWeight, b.strokeRightWeight, b.strokeBottomWeight, b.strokeLeftWeight].join(',');
           const none = 'border-width/none';
           if (c.selection === 'selected' && c.orientation === 'horizontal') {
-            if (bar?.paints?.fills !== ind || edges !== [none, none, none, none].join(',') || root.paints?.strokes || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${bar?.paints?.fills}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
+            if (bar?.paints?.fills !== ind || edges !== [none, none, none, none].join(',') || root.paints?.strokes !== 'color/border/transparent' || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${bar?.paints?.fills}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
           } else if (c.selection === 'selected') {
             if (bar || edges !== [none, none, none, 'border-width/thick'].join(',') || root.paints?.strokes !== ind || root.paints?.fills !== 'color/interactive/primary/subtle-fill/selected') off.push(`${planComponentName(m)}: bar ${!!bar}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
-          } else if (bar || edges !== [none, none, none, none].join(',') || root.paints?.strokes || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${!!bar}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
+          } else if (bar || edges !== [none, none, none, none].join(',') || root.paints?.strokes !== 'color/border/transparent' || root.paints?.fills) off.push(`${planComponentName(m)}: bar ${!!bar}, edges ${edges}, box ${JSON.stringify(root.paints)}`);
         }
         ok(off.length === 0,
           `#4981 nav-item orientation: horizontal current = the indicator bar at the foot; vertical current = a 2px start edge in the indicator role over the selection tint; no other member draws a mark (${off.length} off — ${off.slice(0, 3).join('; ') || 'none'})`);
@@ -30075,7 +30478,7 @@ arm: {
         const solid = (c: { r: number; g: number; b: number }): RGB => ({ r: c.r * 255, g: c.g * 255, b: c.b * 255 });
         const inks = new Set<string>(), marks = new Set<string>();
         for (const m of members) {
-          const root = m.root as NN, ink = find(root, 'label')?.paints?.fills, bar = find(root, 'bar')?.paints?.fills, edge = root.paints?.strokes;
+          const root = m.root as NN, ink = find(root, 'label')?.paints?.fills, bar = find(root, 'bar')?.paints?.fills, edge = shownStroke(root.paints?.strokes);
           if (ink) inks.add(ink); if (bar) marks.add(bar); if (edge) marks.add(edge);
         }
         const low: string[] = [];
@@ -30139,7 +30542,7 @@ arm: {
     // Owner decision on #5007 (2026-12-22, A): keep the colors, hold SC 1.4.11's 3:1 for both on all 7 page and foreground
     // surfaces, and have the accessibility text name them. At the old 30% tint the line fell to 2.59:1 on the deeper
     // surfaces, and only `background.primary` was measured.
-    //   EXPECTED = literals typed here from the decision: the 7 surfaces, the 3:1 floor, the 22 brand-modes, and which of
+    //   EXPECTED = literals typed here from the decision: the 7 surfaces, the 3:1 floor, the 24 brand-modes, and which of
     //     the four lines sits on the tint. None is read off a def or a role's own `against` / `min` (docs/34 shape 1).
     //   ACTUAL   = the line and tint each projected member paints, in the colors the engine resolves live, so a tint or
     //     ink change fails before anything is regenerated (`regen --check` holds the committed files to the same engine).
@@ -30153,7 +30556,7 @@ arm: {
       const BUILT_IN = ['light', 'dark', 'hc-light', 'hc-dark'];
       const BRAND_MODES: Record<string, string[]> = {
         aurora: BUILT_IN, harbor: BUILT_IN, 'ref-legacy': BUILT_IN, 'ref-standard': BUILT_IN,
-        prism3: [...BUILT_IN, 'brand-b-light', 'brand-b-dark'],
+        prism3: [...BUILT_IN, 'brand-b-light', 'brand-b-dark', 'brand-b-hc-light', 'brand-b-hc-dark'],
       };
       type LN = { name: string; children: LN[]; paints?: Record<string, string> };
       const navDef = componentDefs.find((d) => d.id === 'nav-item')!, tagLineDef = componentDefs.find((d) => d.id === 'tag')!;
@@ -30174,7 +30577,7 @@ arm: {
         return theme ? resolveAllModes(theme).map((m) => ({ id, mode: m.mode as string, roles: m.roles, fmt: theme.colorFormat })) : [];
       });
       const absent = Object.entries(BRAND_MODES).flatMap(([id, modes]) => modes.filter((mode) => !cells.some((c) => c.id === id && c.mode === mode)).map((mode) => `${id}/${mode}`));
-      ok(absent.length === 0 && cells.length >= 22, `#5007 line contrast coverage: every committed brand and mode is measured, the added brand's two modes included (${cells.length} brand-modes; missing ${absent.join(', ') || 'none'})`);
+      ok(absent.length === 0 && cells.length >= 24, `#5007 line contrast coverage: every committed brand and mode is measured, the added brand's four modes included (${cells.length} brand-modes; missing ${absent.join(', ') || 'none'})`);
 
       const roleOf = (paint: string): string => paint.replace(/^color\//, '').replace(/\//g, '.');
       // The alpha that ships: 1/255 steps in the hex dialect, two decimals in rgb. Rounded here, not by `emittedAlpha`.
@@ -31082,7 +31485,7 @@ arm: {
         const partOf = (n: Record<string, unknown>): Record<string, unknown> | undefined => (atRoot ? n : deepFind(n, part));
         const unstroked = set.filter((p) => {
           const box = (p.root as unknown as Record<string, unknown>) && partOf(p.root as unknown as Record<string, unknown>);
-          return box && !((box.paints as { strokes?: string } | undefined)?.strokes);
+          return box && !shownStroke((box.paints as { strokes?: string } | undefined)?.strokes);
         });
         // The unstroked-executor-default path is reachable for every control that fills on select — asserted
         // so the border-width execution below is not vacuously over the already-gated stroked path. #1348's
@@ -31092,7 +31495,7 @@ arm: {
         // #1348 fact the token-side block pins — a filled-disc revert would restore an unstroked coordinate.
         if (expectUnstroked)
           ok(unstroked.length > 0,
-            `anatomy/${def.id} #1228 reachable: the def projects at least one coordinate that binds a thickness and paints NO border — the only path into the executor default this gates (${unstroked.length} of ${set.length})`);
+            `anatomy/${def.id} #1228 reachable: the def projects at least one coordinate that binds a thickness and paints no VISIBLE border, the transparent one (#5637) (${unstroked.length} of ${set.length})`);
         else
           ok(unstroked.length === 0,
             `anatomy/${def.id} #1348: the outlined ring binds a thickness and paints a border at EVERY coordinate — no stroke-less path, the Prism 2 constant-border visual (${unstroked.length} unstroked of ${set.length})`);
@@ -31768,16 +32171,10 @@ arm: {
         `set properties: the axis read-back is unaffected — it filters type === 'VARIANT', because non-variant keys come back suffixed (${JSON.stringify(setRun.axes)})`);
 
       // MUTATION-TESTED, one per new read-back. Each of these passes if the check is dead.
-      // The payload's transparent stroke (#4599, Q1 A), BOTH of its writes: the paint pass's (before the children are
-      // placed) and `claimDefaults`' (last, as the claim). Removing only one leaves the other holding the footprint, and
-      // the detector under test would then be correctly silent — #1393's lesson about the two flag writes, again.
-      // Typed here as literals, not read off the projector's constants. Global, so `replace` takes both: the filled
-      // members draw no stroke, their weight leaves the layout and the outline members outgrow them.
-      const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const CLEAR_STROKE_WRITE = new RegExp([
-        "m.clearStroke?[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}]:",
-        "if(n.clearStroke){node.strokes=[{type:'SOLID',color:{r:0,g:0,b:0},opacity:0}];node.strokeAlign='INSIDE';node.strokesIncludedInLayout=!!n.strokeInLayout;}",
-      ].map(esc).join('|'), 'g');
+      // The transparent border the filled and text members bind (#5637), dropped from every plan the payload carries: they
+      // draw no stroke, their weight leaves the layout and the outline members outgrow them. Typed here as a literal, not
+      // read off the projector's constant.
+      const CLEAR_STROKE_WRITE = /,?"strokes":"color\/border\/transparent"/g;
       // Returns the matching misses, so a caller that needs to assert something ABOUT the report — the
       // footprint delta below — can, rather than only that a report exists.
       const mutate = async (label: string, from: string | RegExp, to: string, want: RegExp) => {
@@ -32600,8 +32997,8 @@ arm: {
           { type: 'FRAME', name: 'one-px-in', x: 495, y: 300, width: 105, height: 20 },
         ];
         // THE PARTITION IS PINNED, not the default budget's (#2884): the arithmetic above rests on chunk 1 holding 9 members,
-        // and the #2884 trim packs 16 into a default chunk. 32,750 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
-        const B1856 = 32_750;
+        // and the #2884 trim packs 16 into a default chunk. 32,906 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
+        const B1856 = 32_906; // 32,750 until #4417 added 156 B to every chunk
         const chunks1856 = planSetChunks(btn, B1856);
         ok(chunks1856.map((c) => c.variants.length).join() === '9,9,9,8,1',
           `#1856 fixture: at ${B1856} B the button set is cut 9, 9, 9, 8, 1 (${chunks1856.map((c) => c.variants.length).join(', ')})`);
@@ -34235,7 +34632,11 @@ arm: {
       // 11 AS OF #2884 — a shell-byte move, the trim (owner decision A): no chunk but the last carries the property and
       // reference passes, and no chunk carries the build branches its own members never reach (icon-button has no
       // glyph or centered part). Re-pinned per the same standing instruction; every chunk stays under budget.
-      ok(ibChunks.length === 11, `anatomy/icon-button: the set packs into 11 chunks (${ibChunks.length})`);
+      //
+      // 12 AS OF #5637 — a plan-byte move: the filled and ghost members name the transparent border as a bound paint
+      // (`"strokes":"color/border/transparent"`) where they carried the shorter `clearStroke` flag. Re-pinned per the same
+      // standing instruction; every chunk stays under budget.
+      ok(ibChunks.length === 12, `anatomy/icon-button: the set packs into 12 chunks (${ibChunks.length})`);
       ok(ibChunks.every((c) => c.bytes <= SET_CHUNK_BYTES),
         `anatomy/icon-button: no chunk exceeds the byte budget (${ibChunks.map((c) => c.bytes).join(', ')} vs ${SET_CHUNK_BYTES})`);
       // And the chunks partition the set — no member dropped, none written twice. A packer that lost a
@@ -34675,7 +35076,8 @@ arm: {
     // `radius/*` and `icon/size/*` were unreachable. These assertions close the loop: every
     // variable the anatomy plan binds must appear in the payload that would be pasted.
     const dimsCreate = passJs('ref-legacy', 'dims-create');
-    const wanted = [...new Set(button.variants.size.flatMap((s) => planBoundVars(figmaAnatomyPlan(button, s, { leading: true, trailing: true }).root)))];
+    // Its one color, the transparent border (#5637), is the color passes' to create, so the paints are left out.
+    const wanted = [...new Set(button.variants.size.flatMap((s) => { const r = figmaAnatomyPlan(button, s, { leading: true, trailing: true }).root; const paints = new Set(planPaintVars(r)); return planBoundVars(r).filter((v) => !paints.has(v)); }))];
     // TWO SPACES, ONE COMPARISON (#1097). `wanted` is root-relative — a plan binds `size/md/height` and
     // knows no brand — while the payload creates the name Figma will hold, `refds/core/dimension/0` and
     // `refds/size/md/height`. `refLegacyFixName` is the fixture's own hand-written translation (root on, `core/` for
@@ -35415,6 +35817,64 @@ arm: {
   ok(passOrder().includes('motion-vars'), 'materialise: motion-vars is in the paste order');
 }
 
+// ── #5642 (owner decision Q2 A, 2026-12-21) — A FONT FAMILY IS A TOKEN IN FIGMA'S ONE `core` SET ─────────────────────
+// One hidden, unscoped `core/font/typeface/<name>` per font the brand's token files name, every family aliasing its own,
+// and every brand's twin aliasing that brand's. Names and fonts are typed from the example briefs (docs/34 shape 1); the
+// name set is also compared with the token tree's, the other writer. Then the CLI paste's font passes RUN against the
+// shared file model, over a file as the engine before this wrote it, and the families must keep their ids.
+// Mutations: a family's alias back to null → `#5642(a) … each family aliases`; one typeface skipped → `#5642(a) … one
+// hidden typeface`; a typeface given a FONT_FAMILY scope → the same; the twins' alias dropped → `#5642(b)`.
+{
+  const LITERAL: Array<[string, Theme, string, Record<string, string>, Record<string, string>]> = [
+    ['harbor', brandTheme(readExampleBrand('./examples/harbor.design.md')), 'hds', { inter: 'Inter' }, {}],
+    ['aurora', brandTheme(readExampleBrand('./examples/aurora.design.md')), 'ads', { 'clash-display': 'Clash Display', inter: 'Inter', 'jetbrains-mono': 'JetBrains Mono' }, { display: 'clash-display', title: 'clash-display', eyebrow: 'clash-display', body: 'inter', caption: 'inter', label: 'inter', code: 'jetbrains-mono' }],
+    ['prism3', brandTheme(readExampleBrand('./examples/prism3.design.md')), 'pds3', { 'dm-sans': 'DM Sans', inter: 'Inter', 'jetbrains-mono': 'JetBrains Mono', 'instrument-serif': 'Instrument Serif' }, {}],
+  ];
+  const sorted = (o: Record<string, unknown>): string => JSON.stringify(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
+  for (const [id, theme, root, faces, families] of LITERAL) {
+    const rows = figmaLayered(theme).font[0].variables;
+    const tf = rows.filter((v) => v.name.startsWith(`${root}/core/font/typeface/`));
+    const got = Object.fromEntries(tf.map((v) => [v.name.split('/').pop()!, v.value]));
+    const inTree = Object.keys((buildTree(theme).tree as any)[root].core.font.typeface).sort().join();
+    ok(sorted(got) === sorted(faces) && Object.keys(got).sort().join() === inTree && tf.every((v) => v.resolvedType === 'STRING' && v.hiddenFromPublishing === true && JSON.stringify(v.scopes) === '[]' && !v.alias),
+      `#5642(a) ${id}: one hidden typeface variable per font, unscoped, the names the token files have (${JSON.stringify(got)}, tree ${inTree})`);
+    if (Object.keys(families).length) {
+      const at = Object.fromEntries(rows.filter((v) => v.name.startsWith(`${root}/core/font/family/`)).map((v) => [v.name.split('/').pop()!, v.alias?.name]));
+      ok(sorted(at) === sorted(Object.fromEntries(Object.entries(families).map(([k, slug]) => [k, `${root}/core/font/typeface/${slug}`]))),
+        `#5642(a) ${id}: each family aliases its typeface (${JSON.stringify(at)})`);
+    }
+  }
+  // (b) THE BRAND LAYER: a family aliases its twin, and the twin aliases each brand's typeface.
+  const layered = figmaLayered(LITERAL[2][1]);
+  const twinAlias = (mode: string, role: string): string | undefined => layered.brand.find((f) => f.$mode === mode)?.variables.find((v) => v.name === `pds3/brand/core/font/family/${role}`)?.alias?.name;
+  ok(layered.font[0].variables.find((v) => v.name === 'pds3/core/font/family/display')?.alias?.name === 'pds3/brand/core/font/family/display'
+    && twinAlias('prism3', 'display') === 'pds3/core/font/typeface/dm-sans' && twinAlias('brand-b', 'display') === 'pds3/core/font/typeface/instrument-serif' && twinAlias('brand-b', 'body') === 'pds3/core/font/typeface/inter',
+    `#5642(b) in a two-brand file the twin aliases each brand's typeface (${JSON.stringify([twinAlias('prism3', 'display'), twinAlias('brand-b', 'display'), twinAlias('brand-b', 'body')])})`);
+  // (c) A PLAIN CUSTOM MODE (Q1, unchanged) re-points the alias in its own mode, and its font is a typeface too.
+  const promo = buildFigmaFont(brandTheme({ id: 'tf', primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, typography: { families: { display: 'Inter', body: 'Inter' }, typefaceLibrary: ['Roboto Slab'] }, customModes: [{ name: 'promo', base: 'light' }], modeLevers: { promo: { families: { display: 'Georgia' } } } } as unknown as BrandInput));
+  const inMode = (mode: string, name: string) => promo.find((f) => f.$mode === mode)?.variables.find((v) => v.name === `prism/core/font/${name}`);
+  ok(inMode('Default', 'family/display')?.alias?.name === 'prism/core/font/typeface/inter' && inMode('promo', 'family/display')?.alias?.name === 'prism/core/font/typeface/georgia'
+    && inMode('promo', 'typeface/georgia')?.value === 'Georgia' && inMode('Default', 'typeface/georgia')?.value === 'Georgia' && inMode('Default', 'typeface/roboto-slab')?.value === 'Roboto Slab',
+    `#5642(c) a custom mode's own family aliases its typeface there, and a library font no family uses is a typeface too (${JSON.stringify([inMode('Default', 'family/display')?.alias?.name, inMode('promo', 'family/display')?.alias?.name, inMode('Default', 'typeface/roboto-slab')?.value])})`);
+  // (d) THE CLI PASTE, run over a file whose families hold their font as text, as the engine before #5642 wrote them.
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (...a: string[]) => (f: unknown) => Promise<{ misses: string[] }>;
+  const shim = new FileShim();
+  const core = shim.createVariableCollection('core');
+  const roles: Record<string, string> = { display: 'clash-display', title: 'clash-display', eyebrow: 'clash-display', body: 'inter', caption: 'inter', label: 'inter', code: 'jetbrains-mono' };
+  const ids = Object.fromEntries(Object.keys(roles).map((r) => { const v = shim.createVariable(`ads/core/font/family/${r}`, core, 'STRING'); v.setValueForMode(core.modes[0].modeId, 'Old'); return [r, v.id]; }));
+  let misses: string[] = ['did not run'];
+  try { misses = (await new AsyncFunction('figma', passJs('aurora', 'font-vars'))(shim)).misses; } catch (e) { misses = [(e as Error).message]; }
+  const vars = shim.vars as unknown as { id: string; name: string; valuesByMode: Record<string, any> }[];
+  const wrong = Object.entries(roles).filter(([r, slug]) => {
+    const held = vars.filter((v) => v.name === `ads/core/font/family/${r}`);
+    const target = vars.find((v) => v.name === `ads/core/font/typeface/${slug}`);
+    return held.length !== 1 || held[0].id !== ids[r] || !target || Object.values(held[0].valuesByMode)[0]?.id !== target.id;
+  }).map(([r]) => r);
+  const heldFaces = Object.fromEntries(vars.filter((v) => v.name.startsWith('ads/core/font/typeface/')).map((v) => [v.name.split('/').pop()!, Object.values(v.valuesByMode)[0]]));
+  ok(misses.length === 0 && !wrong.length && sorted(heldFaces) === sorted(LITERAL[1][3]),
+    `#5642(d) CLI paste: the families keep their ids and alias the typefaces it creates (wrong ${JSON.stringify(wrong)}, misses ${JSON.stringify(misses.slice(0, 2))}, ${JSON.stringify(heldFaces)})`);
+}
+
 // The motion paste pass EXECUTED against the shared file model (#2412 review finding 1). A 0.235.0 file holds
 // `motion` as FLOAT ms. Before this check existed the pass wrote 0.2 into the FLOAT `duration-ms/200` (read as
 // 0.2ms) and then threw on the first TIMING alias, 37 variables in. Seeded with that one FLOAT, the pass must name
@@ -36034,11 +36494,11 @@ arm: {
   // NOTHING here and `fontTargets.size === 5` would be the only thing that noticed.
   // #4741: the alias list is followed by the row's code syntax field (0, 1 or a string), then the row closes.
   for (const m of fontVars.matchAll(/,\["([a-z0-9/\-.]*core\/font\/weight\/\d+)"\],(?:0|1|"[^"]*")\]/g)) fontTargets.add(m[1]);
-  // 58 = 49 pre-#1485 (6 family + 22 size + 5 weight + 5 weight-role + 11 type-sets fluid) + 9 STRING
+  // 59 = 1 typeface (#5642) + 58, and 58 = 49 pre-#1485 (6 family + 22 size + 5 weight + 5 weight-role + 11 type-sets fluid) + 9 STRING
   // cut variables (#1485), one per distinct Ref Legacy (category, weight-role, italic) slot, (label, default) among them,
   // which every brand ships since Q226 A (2026-10-10). 6 families and 9 cuts, not 7 and 10: the reference brand names no
   // code face, so it ships no `font/family/code` and no (code, default) cut (#4806).
-  ok(fontCreated.size === 58, `materialise: font-vars creates all 58 typography variables incl. the 9 #1485 cut vars (${fontCreated.size})`);
+  ok(fontCreated.size === 59 && fontCreated.has('refds/core/font/typeface/inter'), `materialise: font-vars creates all 59 typography variables incl. the 9 #1485 cut vars and the #5642 typeface (${fontCreated.size})`);
   ok(fontTargets.size === 5 && [...fontTargets].every((x) => fontCreated.has(x)),
     `materialise: every weight-role alias target is created by the same pass (${fontTargets.size} roles)`);
 
@@ -37560,7 +38020,9 @@ arm: {
   const worst = { id: '', bytes: 0 };
   const malformed: string[] = [];
   for (const def of componentDefs) {
-    const plans = figmaAnatomySet(def, { swapTarget: 'placeholder' });
+    // The swap target the plugin and the paste hand every set (`SWAP_TARGET`, `apps/plugin/src/build-deps.ts`), typed: a
+    // bare name measured a last chunk 770 B smaller than the one that ships (#5143).
+    const plans = figmaAnatomySet(def, { swapTarget: 'icon/placeholder' });
     const singles = planSetChunks(plans, 1);
     // One variant per chunk, every variant once. If the probe stops isolating variants, the number below
     // is the size of a bigger chunk and means nothing, so that is its own failure.
@@ -37590,10 +38052,12 @@ arm: {
   // LAST raised to 32,716 by #5388 (owner decision B, 2026-12-15): every chunk now ships `PIN_AT` and the cohort key's
   // `pinned=` segment, 96 B (19 + 77). Main measured slider's last chunk at 32,620 B, inside the old slack; this PR's 96 B
   // took it past.
-  const PIN = { first: 27_838, middle: 29_119, last: 32_716 } as const; // measured 2026-12-07, LAST 2026-12-15, typed by hand
+  // All three re-measured 2026-12-22, with the swap target that ships (#5143): LAST read 33,608 B there against 32,838 B
+  // with the bare name. Every chunk also gained 156 B (#4417): `__cls`, and `REFUSED (<class>: …)` on a refused font.
+  const PIN = { first: 27_985, middle: 29_393, last: 33_764 } as const; // typed by hand
   const worst = { first: { id: '', bytes: 0 }, middle: { id: '', bytes: 0 }, last: { id: '', bytes: 0 } };
   for (const def of componentDefs) {
-    for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'placeholder' }), 1)) {
+    for (const c of planSetChunks(figmaAnatomySet(def, { swapTarget: 'icon/placeholder' }), 1)) {   // what ships (#5143)
       const at = c.index === c.total - 1 ? 'last' : c.index === 0 ? 'first' : 'middle';
       if (c.js.length > worst[at].bytes) worst[at] = { id: def.id, bytes: c.js.length };
     }
@@ -40459,10 +40923,10 @@ arm: {
     // vertical labeled divider is a column that hugs the word across, so its two lines center under and over it.
     'divider.container':
       "a labeled divider's label is one short word, drawn on one line; across a row the root is one label line box tall, so the two lines center against the only line, and down a column it hugs the word, so the lines center above and below it; the plain rule stretches across and is not moved by it.",
-    // `sign-in-button` (#2343 PR 5): the button is one fixed height and its wording is one short line that never wraps
+    // `sign-in-button` (#2343 PR 5): the button hugs above a minimum height (#1758) and its wording is one short line
     // (the provider's own words), so the glyph centers against the only line, as Button's icon does.
     'sign-in-button.container':
-      "a sign-in button is one fixed height and its label is the provider's one-line wording, which never wraps, so the glyph centers against the only line, as on Button.",
+      "a sign-in button's label is the provider's one-line wording, drawn on one line, so the glyph centers against the only line, as on Button.",
     // `avatar` (#4110): the mask holds one or two initials, which never wrap, or a glyph, never both, in a fixed square.
     'avatar.mask':
       "an avatar's initials are one or two letters on one line, never wrapped, in a fixed square, so a centered glyph or line is the only case.",
@@ -41687,6 +42151,7 @@ arm: {
     'prism3 light': [4.56, 3.75, 3.29], 'prism3 dark': [4.26, 3.93, 3.5], 'prism3 hc-light': [9.93, 9.93, 9.93], 'prism3 hc-dark': [9.53, 9.53, 9.53],
     'prism3 brand-b-light': [6.42, 5.29, 4.64],   // Brand B (#1729): Brand B's own primary, brand-b-primary.550, on light's page tiers
     'prism3 brand-b-dark': [4.25, 3.91, 3.48],   // Brand B's dark (#4472): Brand B's own primary on dark's page tiers
+    'prism3 brand-b-hc-light': [9.18, 9.18, 9.18], 'prism3 brand-b-hc-dark': [8.74, 8.74, 8.74],   // its generated high contrast, on the flat HC pages
     'Ref Legacy master light': [19.36, 15.95, 14.01],
   };
   const tierWrong: string[] = [];
@@ -41717,7 +42182,7 @@ arm: {
   // at on, and this fails by name.
   const disCue = figmaAnatomySet(sc).filter((p) => p.coord.state === 'disabled' && p.coord.status === 'default').map((p) => {
     const r = p.root as unknown as { primaryAxisAlignItems?: string; paints?: { strokes?: string } };
-    return `${p.coord.selection}/${/size=(\w+)/.exec(planComponentName(p))?.[1]} ${r.primaryAxisAlignItems} ${r.paints?.strokes ?? 'no stroke'}`;
+    return `${p.coord.selection}/${/size=(\w+)/.exec(planComponentName(p))?.[1]} ${r.primaryAxisAlignItems} ${shownStroke(r.paints?.strokes) ?? 'no stroke'}`;
   }).sort();
   ok(JSON.stringify(disCue) === JSON.stringify(['off/medium MIN color/disabled/border', 'off/small MIN color/disabled/border', 'on/medium MAX no stroke', 'on/small MAX no stroke']),
     `#5564 a disabled switch still tells off from on, by thumb position and stroke (${disCue.join('; ')})`);
@@ -42393,7 +42858,7 @@ arm: {
       if (typeof e?.usage_limit?.large_text?.bold_min_px === 'number') bold.add(e.usage_limit.large_text.bold_min_px);
   ok(bold.size === 1, `#3595 every sidecar states one bold large-text threshold (${[...bold].join(', ') || 'none found'})`);
   const want = [...bold][0];
-  for (const rel of ['../../skills/prism3-build-ui/SKILL.md', '../../apps/studio/src/styles.css']) {
+  for (const rel of ['../../skills/prism3-build-ui/finish.md', '../../apps/studio/src/styles.css']) {
     const said = [...readFileSync(resolve(HERE, rel), 'utf8').matchAll(/(\d+(?:\.\d+)?)px bold/g)].map((m) => Number(m[1]));
     ok(said.length > 0 && said.every((n) => n === want),
       `#3595 ${rel.replace('../../', '')} states the sidecar's bold large-text threshold, ${want}px (it says ${said.map((n) => `${n}px`).join(', ') || 'nothing'})`);
@@ -45145,7 +45610,7 @@ arm: {
     `#2443 lint-hit-target: FLUSH_SIZES is exactly ['medium', 'large'], the 44×44 flush scope (owner Q170 B) (got: ${constOf('FLUSH_SIZES') ?? 'not found'})`);
   ok(constOf('FLUSH_SMALL_SIZES') === "['small']",
     `#2443 lint-hit-target: FLUSH_SMALL_SIZES is exactly ['small'], the 24×24 flush scope (owner Q174 B) (got: ${constOf('FLUSH_SMALL_SIZES') ?? 'not found'})`);
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-build-ui');
   const para = skill.split(/\n\s*\n/).find((b) => /inset=flush/.test(b) && /44×44/.test(b));
   ok(!!para && missing(para).length === 0,
     `#2408 prism3-build-ui: the skill tells the agent a medium or large flush text button keeps a 44×44 hit area in code and a small one 24×24, with the ::before technique (missing: ${para ? missing(para).join(', ') || 'none' : 'no paragraph names inset=flush and 44×44'})`);
@@ -45263,7 +45728,7 @@ arm: {
 // date control, or the skill teaches to the R5 detector (docs/34). The date words are typed here, not imported from
 // tools/agent-adherence/score-code.ts, so a change to the detector can't quietly widen or narrow this check.
 {
-  const skill = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-build-ui');
   const head = skill.indexOf("## Say what you can't build"), next = skill.indexOf('\n## ', head + 1);
   const firstLayer = skill.indexOf('## The four layers');
   ok(head >= 0 && firstLayer > head,
@@ -45639,10 +46104,10 @@ arm: {
     for (const [b, th] of skThemes) for (const m of resolveAllModes(th)) {
       const page = m.roles['background.primary'].hex;
       const r = contrast(hexToRgb(m.roles['foreground.tertiary'].hex), hexToRgb(page));
-      if (/^hc-/.test(m.mode)) { hc++; if (r.toFixed(2) !== '1.00') low.push(`${b}/${m.mode} fill ${r.toFixed(2)}`); }
+      if (/(^|-)hc-/.test(m.mode)) { hc++; if (r.toFixed(2) !== '1.00') low.push(`${b}/${m.mode} fill ${r.toFixed(2)}`); }
       else { std++; if (r < 1.1) low.push(`${b}/${m.mode} fill ${r.toFixed(2)}`); }
     }
-    ok(hc === 8 && std >= 8 && low.length === 0,
+    ok(hc === 10 && std >= 8 && low.length === 0,
       `#5185 Q-R1 A skeleton: in light and dark the fill separates from the page (${std} cells); in every high-contrast mode it is the page color, 1.00:1, so the shapes draw nothing (${hc} cells)${low.length ? ` — OFF: ${low.join('; ')}` : ''}`);
   }
   // The line row is one body line box tall (brief: bind to the type line height); OD-S5 A: the bar is inset by space.050
@@ -47099,7 +47564,7 @@ arm: {
       type: text?.textStyle, reserve: reserve?.textStyle, ring: !!ring, chars: text?.characters, ref: text?.propertyRef?.prop,
       icon: gap && [gap.type, gap.nestTarget, gap.bound?.width, gap.bound?.height], texts: texts.join(','),
       under: ((u) => u && [u.textStyle, u.propertyRef?.prop])(findIn(m.root, 'underlineLabel')) };
-    const exp = { h: `size/${RUNG[size]}/height`, fixedH: undefined, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', fill: want?.fill, stroke: want?.stroke,
+    const exp = { h: `size/${RUNG[size]}/height`, fixedH: undefined, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', fill: want?.fill, stroke: want?.stroke ?? 'color/border/transparent',
       sw: 'border-width/hairline', bar: want?.bar && [want.bar, 'border-width/thick'], balance: want?.bar && 'border-width/thick', ink: want?.ink,
       type: page ? `label/${RUNG[size]}/${c.selection === 'selected' ? 'emphasis' : 'default'}` : undefined, reserve: page ? `label/${RUNG[size]}/emphasis` : undefined, ring: c.state === 'focus-visible',
       chars: page ? '1' : undefined, ref: page ? 'label' : undefined,
@@ -47137,7 +47602,7 @@ arm: {
       chev: chev && [chev.type, chev.nestTarget, chev.bound?.width, chev.bound?.height, chev.descendantFills],
       word: word && [word.characters, word.propertyRef?.prop, word.textStyle, word.paints?.fills] };
     const exp = { h: `size/${RUNG[size]}/height`, fixedH: undefined, minW: `size/${RUNG[size]}/height`, r: 'radius/md', px: 'space/100', gap: 'space/050',
-      fill: wash, stroke: undefined, kids: prev ? (labeled ? ['previousGlyph', 'previousText'] : ['previousGlyph']) : (labeled ? ['nextText', 'nextGlyph'] : ['nextGlyph']), ring: c.state === 'focus-visible',
+      fill: wash, stroke: 'color/border/transparent', kids: prev ? (labeled ? ['previousGlyph', 'previousText'] : ['previousGlyph']) : (labeled ? ['nextText', 'nextGlyph'] : ['nextGlyph']), ring: c.state === 'focus-visible',
       chev: ['NESTED_INSTANCE', `icon/chevron-${prev ? 'left' : 'right'}`, `icon/size/${GLYPH[size]}`, `icon/size/${GLYPH[size]}`, icon],
       word: labeled ? [prev ? 'Previous' : 'Next', prev ? '↳ previous label' : '↳ next label', `label/${RUNG[size]}/default`, ink] : undefined };
     if (JSON.stringify(got) !== JSON.stringify(exp)) stepOff.push(`${planComponentName(m)}: ${JSON.stringify(got)} (want ${JSON.stringify(exp)})`);
@@ -47238,7 +47703,7 @@ arm: {
       ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
       ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input))],
     ]);
-    const CELLS = 22;   // 5 brands × 4 modes, plus prism3's Brand B's light and dark (#1729, #4472)
+    const CELLS = 24;   // 5 brands × 4 modes, plus prism3's Brand B's four modes, its generated high contrast included (#1729, #4472)
     const role = (v: string | undefined) => (v ?? '(unbound)').replace(/^color\//, '').replace(/\//g, '.');
     const at = (sel: string, st: string, type = 'page', style = 'border') => items.find((m) => (m.coord as Record<string, string>).type === type && (m.coord as Record<string, string>).selection === sel && (m.coord as Record<string, string>).style === style && m.size === 'medium' && (m.coord as Record<string, string>).state === st)!;
     const sel = at('selected', 'rest'), under = at('selected', 'rest', 'page', 'underline');
@@ -48467,7 +48932,7 @@ arm: {
         // it only on a panel as light as the page. The reference brand's own value, `white`, is one; the sweep's
         // card values are not, and carry no promise for that ink alone. They are still measured and counted.
         // `field.placeholder` is that same ink (#3220, owner Q3212.5 A), so it carries the same exemption.
-        const pageFitted = (ink === 'text.secondary' || ink === 'field.placeholder') && th.secondaryTextGround === 'page' && !M.mode.startsWith('hc') && contrast(hexToRgb(raised.hex), hexToRgb(page.hex)) > 1 + 1e-9;
+        const pageFitted = (ink === 'text.secondary' || ink === 'field.placeholder') && th.secondaryTextGround === 'page' && !/(^|-)hc-/.test(M.mode) && contrast(hexToRgb(raised.hex), hexToRgb(page.hex)) > 1 + 1e-9;
         const r = contrast(hexToRgb(i.hex), hexToRgb(raised.hex));
         inkCells++;
         if (!pageFitted) low[ink] = Math.min(low[ink] ?? Infinity, r);
@@ -49856,12 +50321,10 @@ arm: {
 // #4178, #4179, #4182, #4183: the build skills state what the engine does. Each arm reads its oracle from the engine,
 // the CLI or a gate's source, never from the skill it checks.
 {
-  const ui = readFileSync(resolve(HERE, '../../skills/prism3-build-ui/SKILL.md'), 'utf8');
+  const ui = wholeSkill('prism3-build-ui');
   // The whole build-component skill: its entry and every pack beside it (#4442), so a section that moves between
   // packs is still read. §7 sits in `verification.md`, the "Before you finish" list in the entry.
-  const bcDir = resolve(HERE, '../../skills/prism3-build-component');
-  const bc = ['SKILL.md', ...readdirSync(bcDir).filter((f) => f.endsWith('.md') && f !== 'SKILL.md').sort()]
-    .map((f) => readFileSync(resolve(bcDir, f), 'utf8')).join('\n');
+  const bc = wholeSkill('prism3-build-component');
   // #4178: the on-fill ink is promised on the rest fill only, so the self-check must not call hover and pressed failures.
   // Every `[inverse.]interactive.<intent>.on-fill` in the sidecar, not primary alone (review S1): each sits on its rest
   // fill only. Then the intents whose hover or pressed label actually fails under it, scored by the engine over every
@@ -49942,7 +50405,7 @@ arm: {
     ['prism3 (accent column)', { ...(exampleBrands()['prism3'] as BrandInput), interactivePalettes: [{ name: 'accent', palette: 'accent', anchorStep: 500 }] } as BrandInput],
   ];
   const resolved = (input: BrandInput, v?: 'bold' | 'subtle') => resolveAllModes(brandTheme(v ? { ...withoutKey(input), interactiveBorder: v } as BrandInput : withoutKey(input)));
-  const isHc = (mode: string) => mode.startsWith('hc-');
+  const isHc = (mode: string) => /(^|-)hc-/.test(mode);
   const r = (h: string) => hexToRgb(h);
 
   // (1) THE DEFAULT IS BOLD (E4 A): an input with no `interactiveBorder` resolves byte-identically to 'bold', every role
@@ -50202,7 +50665,7 @@ arm: {
     if (!ground || c.against !== R[`${p}field.border.rest`]?.against) { caretLow.push(`${at} rated on ${c.against}`); continue; }
     const r = contrast(hexToRgb(c.hex), hexToRgb(ground.hex));
     caretMin = Math.min(caretMin, r);
-    if (r < (m.mode.startsWith('hc') ? 15 : 7)) caretLow.push(`${at} ${r.toFixed(2)}`);
+    if (r < (/(^|-)hc-/.test(m.mode) ? 15 : 7)) caretLow.push(`${at} ${r.toFixed(2)}`);
   }
   ok(caretCells >= 80 && caretOff.length === 0,
     `#5564 no visual change: field.caret resolves to text.primary's own step in every brand and mode, page and inverse (${caretBrands.length} brands, ${caretCells} cells${caretOff.length ? `; OFF ${caretOff.length}: ${caretOff.slice(0, 4).join('; ')}` : ''})`);
@@ -51755,6 +52218,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     const help = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), '--help'], { cwd: HERE, encoding: 'utf8' }).stdout ?? '';
     ok(help.includes('<id>.base.tokens.json') && help.includes('<id>.<mode>.overlay.tokens.json'),
       `#4153 --help names the base and per-mode overlay files beside <id>.tokens.json (got ${JSON.stringify(help.split('\n').find((l) => l.includes('--out')))})`);
+    // #4425: every file the run wrote is named by --help, so a new one can't be left out. The directory is the oracle; a
+    // mode's overlay is named once, as `<id>.<mode>.overlay.tokens.json`. BY-NAME MUTATION: drop a file from the help line.
+    const unhelped = onDisk.map((n) => n.replace(/^harbor\./, '<id>.').replace(/^<id>\..+\.overlay\.tokens\.json$/, '<id>.<mode>.overlay.tokens.json')).filter((n) => !help.includes(n));
+    ok(onDisk.length >= 6 && unhelped.length === 0, `#4425 --help names every file the CLI writes (missing: ${unhelped.join(', ') || 'none'})`);
     // #3510 follow-up (owner decision 2026-11-20 on #3998): --help also names the CSS-only source the run writes, and
     // the run really writes it, so the help line and the directory agree.
     ok(/<id>\.css-only\.json/.test(help) && onDisk.includes('harbor.css-only.json'),
@@ -52299,6 +52766,54 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     ok(!(ICON_NAMES as readonly string[]).includes(from) && !(from in ICON_PATHS) && msg.includes(`icons.map.${from}: `) && msg.includes(`use '${to}'`),
       `#5131 '${from}' draws nothing and a brand map that uses it is refused, naming '${to}' (got ${JSON.stringify(msg)})`);
   }
+  // #5729 — A SAVED BLOCK'S OLD NAMES MOVE TO THEIR SUCCESSORS (`migrateIconNames`, called on a stored brand at load only).
+  // Every name from the typed table above, in each of the three places a block names an icon. EXPECTED blocks are typed.
+  // Mutations that fail here by name: the value rewrite dropped (`now(to)` → `to`) → `… as a map value`; the old names read
+  // before the current ones → `#5729 conflict …`; the table walked backwards → `#5729 two old names …`.
+  {
+    const A = { path: 'M4 4h16v16H4z' }, B = { path: 'M6 6h12v12H6z' };
+    const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+    const takes = (icons: unknown): string => { try { brandTheme({ ...exampleBrands()['aurora'], icons } as unknown as BrandInput); return ''; } catch (e) { return (e as Error).message; } };
+    for (const [from, to] of Object.entries(REMOVED)) {
+      const said = [{ from, to }];
+      const cases: [string, BrandIcons, BrandIcons][] = [
+        ['a map key', { map: { [from]: 'mine' }, glyphs: { mine: A } }, { map: { [to]: 'mine' }, glyphs: { mine: A } }],
+        ['a map value', { map: { home: from } }, { map: { home: to } }],
+        ['a glyphs key', { glyphs: { [from]: A } }, { glyphs: { [to]: A } }],
+      ];
+      for (const [where, stored, want] of cases) {
+        const bytes = JSON.stringify(stored), m = migrateIconNames(stored);
+        ok(takes(stored).includes(`'${from}'`) && same(m.icons, want) && same(m.renamed, said) && m.dropped.length === 0 && takes(m.icons) === '' && JSON.stringify(stored) === bytes,
+          `#5729 '${from}' as ${where} is refused as new input, and a saved one becomes '${to}' and builds (got ${JSON.stringify(m)}, ${JSON.stringify(takes(m.icons))})`);
+      }
+    }
+    const current: BrandIcons = { map: { show: 'mine' }, glyphs: { mine: A } };
+    ok(migrateIconNames(current).icons === current && migrateIconNames(undefined).icons === undefined, '#5729 a block with no old name, or no block, comes back as given');
+    const wrong = { map: { eye: 'mine', nonsense: 'plus' }, glyphs: { mine: A } };
+    ok(takes(migrateIconNames(wrong).icons).includes("'nonsense' is not a Prism3 icon"), '#5729 an entry wrong for another reason is still refused after the move');
+    // The new name's own setting stands, in either form, and the old one is named as dropped.
+    const kept = [{ from: 'eye', to: 'show', kept: 'show' }];
+    const both: [string, BrandIcons, BrandIcons][] = [
+      ['map beside map', { map: { eye: 'a', show: 'b' }, glyphs: { a: A, b: B } }, { map: { show: 'b' }, glyphs: { a: A, b: B } }],
+      ['art beside art', { glyphs: { eye: A, show: B } }, { glyphs: { show: B } }],
+      ['old map beside new art', { map: { eye: 'a' }, glyphs: { a: A, show: B } }, { glyphs: { a: A, show: B } }],
+      ['old art beside new map', { map: { show: 'b' }, glyphs: { eye: A, b: B } }, { map: { show: 'b' }, glyphs: { b: B } }],
+    ];
+    for (const [what, stored, want] of both) {
+      const m = migrateIconNames(stored);
+      ok(same(m.icons, want) && same(m.dropped, kept) && takes(m.icons) === '', `#5729 conflict, ${what}: what was set for 'show' stands and eye's is named as dropped (got ${JSON.stringify(m)})`);
+    }
+    ok(migrateIconNames({ map: { eye: 'a', show: 'a' }, glyphs: { a: A } }).dropped.length === 0, '#5729 an old and a new name set to the same thing drop nothing');
+    const two = migrateIconNames({ map: { 'eye-filled': 'b', eye: 'a' }, glyphs: { a: A, b: B } });
+    ok(two.icons?.map?.show === 'a' && same(two.dropped, [{ from: 'eye-filled', to: 'show', kept: 'eye' }]) && takes(two.icons) === '',
+      `#5729 two old names with one successor: eye, which show replaced, stands over the retired eye-filled, whatever the stored order (got ${JSON.stringify(two)})`);
+    // The brand's own art under an old name, and a value that would then name a mapped icon.
+    const ownArt = migrateIconNames({ map: { show: 'eye', search: 'eye' }, glyphs: { eye: A } });
+    ok(same(ownArt.icons, { map: { search: 'show' }, glyphs: { show: A } }) && ownArt.dropped.length === 0 && takes(ownArt.icons) === '',
+      `#5729 an icon mapped to its own art under the old name keeps that art under the new one (got ${JSON.stringify(ownArt)})`);
+    const chain = migrateIconNames({ map: { search: 'eye-filled', eye: 'a' }, glyphs: { a: A } });
+    ok(same(chain.icons?.map, { search: 'a', show: 'a' }) && takes(chain.icons) === '', `#5729 a value that now names a mapped icon follows it (got ${JSON.stringify(chain)})`);
+  }
   ok(iconSuccessor('status-warning') === undefined && iconSuccessor('constructor') === undefined, '#5131 a current name, or no icon name at all, has no successor');
   // A DEF THAT USES A REMOVED NAME FAILS ITS PROJECTION, naming the successor, in each of the three fields that name one.
   const toast = componentDefs.find((d) => d.id === 'toast')!;
@@ -52540,18 +53055,24 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const inRange = esbuilds.filter(([, v]) => { const [maj, min] = (v.version ?? '0.0.0').split('.').map(Number); return maj === 0 && min! < 25; });
   ok(!inRange.length, `#4011 no installed esbuild is in GHSA-67mh-4wv8-2f99's range (<= 0.24.2), now that ${file} has no row for it (got ${inRange.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
   ok(!lines.some((l) => l.startsWith('| GHSA-67mh-4wv8-2f99 ')), `#4011 ${file} no longer carries the esbuild row, since no installed esbuild is in its range`);
-  // The five retired glob and minimatch rows. The ranges are the rows' own: every glob 13.x and 14.x before 14.0.6
-  // (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g), and every minimatch 10.x and 11.x before 11.0.8
-  // (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). EXPECTED is typed here; ACTUAL is every copy the lockfile installs.
+  // The retired glob and minimatch rows, and semver, which never had one (#5646). EXPECTED is each advisory's range as
+  // typed here: glob 9.0.0 up to 14.0.6 (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g), minimatch
+  // 7.0.0 up to 11.0.8 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4), semver 6.0.0 up to 6.3.2 (GHSA-rfgr-cjwv-66j6).
+  // ACTUAL is every copy each tracked lockfile installs: `npm audit` at the root never reads TokenPress's own.
   // BY-NAME MUTATION: set node_modules/glob's version to 13.0.6 in package-lock.json → the glob arm.
-  for (const [pkg, major, patched] of [['glob', 13, [14, 0, 6]], ['minimatch', 10, [11, 0, 8]]] as const) {
-    const copies = Object.entries(lock.packages).filter(([k]) => k.endsWith(`node_modules/${pkg}`) && !k.endsWith(`@bundled-es-modules/${pkg}`));
-    ok(copies.length > 0, `#5209 package-lock.json installs ${pkg} somewhere (the scan found none, so it checked nothing)`);
+  const sdLock = 'apps/tokenpress/tests/sd/package-lock.json';
+  const sd = JSON.parse(readFileSync(resolve(HERE, '..', '..', sdLock), 'utf8')) as typeof lock;
+  for (const [name, { packages }, pkg, major, patched] of [
+    ['package-lock.json', lock, 'glob', 9, [14, 0, 6]], ['package-lock.json', lock, 'minimatch', 7, [11, 0, 8]], ['package-lock.json', lock, 'semver', 6, [6, 3, 2]],
+    [sdLock, sd, 'glob', 9, [14, 0, 6]], [sdLock, sd, 'minimatch', 7, [11, 0, 8]],
+  ] as const) {
+    const copies = Object.entries(packages).filter(([k]) => k.endsWith(`node_modules/${pkg}`) && !k.endsWith(`@bundled-es-modules/${pkg}`));
+    ok(copies.length > 0, `#5209 ${name} installs ${pkg} somewhere (the scan found none, so it checked nothing)`);
     const vulnerable = copies.filter(([, v]) => {
       const [a, b, c] = (v.version ?? '0.0.0').split('.').map(Number) as [number, number, number];
       return a >= major && (a - patched[0] || b - patched[1] || c - patched[2]) < 0;
     });
-    ok(!vulnerable.length, `#5209 no installed ${pkg} is in the range of an advisory whose row ${file} retired: ${major}.0.0 up to ${patched.join('.')} (got ${vulnerable.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
+    ok(!vulnerable.length, `#5209 ${name} installs no ${pkg} in a fixed advisory's range: ${major}.0.0 up to ${patched.join('.')} (got ${vulnerable.map(([k, v]) => `${k}@${v.version}`).join(', ') || 'none'})`);
   }
 }
 
@@ -53684,7 +54205,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     const overlays = modes.flatMap((m) => Object.keys(m.roles).filter((k) => /^(?:inverse\.)?interactive\.[^.]+\.overlay\./.test(k)).map((k) => `${m.mode} ${k}`));
     const light = modes.find((m) => m.mode === 'light');
     const alphaOf = (k: string) => light?.roles[k]?.alpha;
-    ok(th.outlineInteraction === 'solid-tint' && overlays.length === 0 && modes.length === 6
+    ok(th.outlineInteraction === 'solid-tint' && overlays.length === 0 && modes.length === 8
       && alphaOf('interactive.primary.subtle-fill.hover') === 0.1 && alphaOf('interactive.primary.subtle-fill.pressed') === 0.2,
       `#5185 slice E: prism3's outline wash is solid-tint at 10% hover / 20% pressed, with no overlay in any of its ${modes.length} modes (outlineInteraction ${th.outlineInteraction}, hover ${alphaOf('interactive.primary.subtle-fill.hover')}, pressed ${alphaOf('interactive.primary.subtle-fill.pressed')}${overlays.length ? `, overlay: ${overlays.slice(0, 3).join(', ')}` : ''})`);
     // (4) The one override held for the owner: border.primary on neutral 050 in light and Brand B (derived: 100).
@@ -53711,7 +54232,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // The bar a moved ring must clear on its own ground, typed by mode kind rather than read off the role's `min` (review
   // S3: `min` is the subject's own number, the non-text floor, so a moved HC ring falling from 7:1 to ~5:1 passed it).
   // The decision's focus floor at the ring's anchor bar: 4.5:1 in a standard mode, 7:1 in high contrast.
-  const MOVED_BAR = (mode: string) => (/^hc-/.test(mode) ? 7 : 4.5);
+  const MOVED_BAR = (mode: string) => (/(^|-)hc-/.test(mode) ? 7 : 4.5);
   const hueOf = (h: string) => { const o = rgbToOklch(hexToRgb(h)); return { c: o.c, h: o.h }; };
   const gap = (a: number, b: number) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
   const close = (a: string, b: string) => { const x = hueOf(a), y = hueOf(b); return x.c >= FLOOR && y.c >= FLOOR && gap(x.h, y.h) <= GAP; };
@@ -53758,9 +54279,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     }
   }
   // Two rings in every mode of every brand, so a brief that fails to load, or a mode that drops out, fails the count:
-  // 110 = two rings × (the corpus's 11 brands at 4 modes, the two briefs it does not carry at 6 and 1, the synthetic at 4).
-  // #5208 added the 11th corpus member, `minimal-solid-tint`; #4472 gave prism3's Brand B a dark mode (5 → 6).
-  const expected = 110;
+  // 114 = two rings × (the corpus's 11 brands at 4 modes, the two briefs it does not carry at 8 and 1, the synthetic at 4).
+  // #5208 added the 11th corpus member, `minimal-solid-tint`; #4472 gave prism3's Brand B a dark mode (5 → 6), then its
+  // high contrast (6 → 8).
+  const expected = 114;
   ok(committed === 13 && cells === expected && overIds.length === OVER_COMMITTED && off.length === 0,
     `#4604 decision A (1): over the threshold (${overIds.length} committed brands, ${OVER_COMMITTED} expected, plus a synthetic red primary) the focus ring sits more than ${GAP} deg of hue from destructive and clears the typed bar (4.5:1, 7:1 in HC), and every ring clears its floor (${cells} of ${expected} rings over ${committed} committed brands${off.length ? ` — ${off.slice(0, 4).join('; ')}` : ''})`);
   ok(kept.length === 0, `#4604 decision A (2): every brand under the threshold keeps its ring on the action palette${kept.length ? ` — moved: ${kept.slice(0, 4).join('; ')}` : ''}`);
@@ -54008,6 +54530,17 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'button-destructive.label': 'as button.label',
     'button-neutral.label': 'as button.label',
     'breadcrumb-item.label': 'the current page wraps in code (#1758, B1); the item hugs one line in the design file, since a build width on its root would widen the ancestor members too (codeOnly: the current page in code)',
+    'checkbox-row.label': 'the label wraps at its container\'s width in code; the row hugs it on one line in the design file (#4473; codeOnly: text expansion)',
+    'checkbox-row.description': 'as checkbox-row.label: the description sits in the same text column',
+    'radio-row.label': 'as checkbox-row.label',
+    'radio-row.description': 'as checkbox-row.description',
+    'switch-row.label': 'as checkbox-row.label',
+    'switch-row.description': 'as checkbox-row.description',
+    'toggle-button.label': 'as button.label (codeOnly: label overflow)',
+    'badge.label': 'an inline label wraps in code and the dot stays on its first line; the design file holds one line of placeholder text',
+    'tag.label': 'the label wraps and the tag grows taller in code; the design file holds one line of placeholder text (codeOnly: text expansion)',
+    'divider.label': 'the lines shorten first, then the label wraps in code; the design file hugs the one word (codeOnly: text expansion)',
+    'link.label': 'the link wraps across lines in code; the design file shows one line (codeOnly: text expansion)',
   };
   const overflowOff: string[] = [];
   const admissionsUsed = new Set<string>();
@@ -54093,14 +54626,11 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
   // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
   const NOT_YET_MODELED = [
-    'toggle-button', 'checkbox-row', 'checkbox-group', 'radio-row', 'radio-group',
-    'switch-row', 'badge', 'tag', 'tag-group', 'divider', 'accordion', 'list-item', 'list', 'segmented-control-segment',
-    'segmented-control', 'link', 'button-group', 'toast', 'counter', 'pagination-item', 'pagination', 'progress',
-    'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'popover', 'step-item',
-    'steps', 'menu-item', 'menu-group', 'menu', 'tooltip',
+    'pagination-item', 'pagination', 'progress', 'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'popover',
+    'step-item', 'steps', 'menu-item', 'tooltip',
   ];
   /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 34;
+  const NOT_YET_MODELED_CEILING = 13;
   /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
    *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
   const MARKER_TEXTS: Record<string, string> = {
@@ -54142,6 +54672,49 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
   ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
     `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
+
+  // ---- #5072 batch 2, the stacked rows and the lists that hold them. The words are typed here from the defs' prose, not
+  // read from the models: every text wraps (#1758), a label that can hold a link is richText, only the menu scrolls.
+  // Mutation: any one of these nine entries changed -> its own `def.prop` is named.
+  const BATCH2: Record<string, Record<string, unknown>> = {
+    'checkbox-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'radio-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'switch-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'list-item': { children: { kind: 'richText', budget: { unit: 'sentences', target: 1 }, overflow: 'wrap' }, value: { kind: 'number' } },
+    'menu-group': { heading: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'wrap' }, items: { kind: 'items' } },
+    'checkbox-group': { items: { kind: 'items' } },
+    'radio-group': { items: { kind: 'items' } },
+    list: { items: { kind: 'items' } },
+    menu: { items: { kind: 'items', overflow: 'scroll' } },
+  };
+  const batch2Off = Object.entries(BATCH2).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(batch2Off.length === 0, `#5072 the stacked rows and their lists state what their props hold (${Object.keys(BATCH2).length} defs; off: ${batch2Off.join('; ') || 'none'})`);
+
+  // ---- #5072 batch 3. As batch 2, the words are typed here from the defs' prose, not read from the models. The segment keeps
+  // one line as Tab's label does; a control that runs out of room becomes a select, so its items state no overflow.
+  // Mutation: any one of these entries changed -> its own `def.prop` is named.
+  const BATCH3: Record<string, Record<string, unknown>> = {
+    'toggle-button': { label: { kind: 'text', overflow: 'wrap' } },
+    badge: { label: { kind: 'text', overflow: 'wrap' }, value: { kind: 'number' } },
+    tag: { label: { kind: 'text', budget: { unit: 'words', target: 1, max: 3 }, overflow: 'wrap' } },
+    'tag-group': { items: { kind: 'items', overflow: 'wrap' } },
+    divider: { label: { kind: 'text', budget: { unit: 'words', target: 1, max: 2 }, overflow: 'wrap' } },
+    accordion: { title: { kind: 'text', overflow: 'wrap' }, children: { kind: 'region', part: 'content', overflow: 'grow' } },
+    'segmented-control-segment': { label: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'grow' } },
+    'segmented-control': { items: { kind: 'items' } },
+    link: { label: { kind: 'text', overflow: 'wrap' }, href: { kind: 'url' } },
+    'button-group': { items: { kind: 'items', overflow: 'wrap' } },
+    toast: { message: { kind: 'text', overflow: 'wrap' } },
+    counter: { value: { kind: 'number' } },
+  };
+  const batch3Off = Object.entries(BATCH3).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(batch3Off.length === 0, `#5072 batch 3, the selection, link and status defs state what their props hold (${Object.keys(BATCH3).length} defs; off: ${batch3Off.join('; ') || 'none'})`);
 
   // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
   // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.
@@ -54368,87 +54941,253 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!/meets WCAG 2\.4\.13/.test(figmaSrc), '#4531 figma-description.ts does not say the focus ring "meets WCAG 2.4.13" (AAA, stated as intent)');
 }
 
-// #1758 No truncation unless the full text is available. "Wrap by default" is a Prism3 rule, stricter than WCAG; WCAG
-// itself accepts cut-off text if the full text is available on focus or activation, or on a linked page, with an
-// indication that more exists (1.4.4 Understanding). Every sentence in a def's strings that says `truncat` or `ellipsis`
-// either carries a clause that states the negation or the reveal, or sits in a `docs.dont` line, or is admitted below
-// BY SENTENCE. The admitted list is typed here, not derived from the defs (docs/34): a derived list would admit whatever
-// it was asked to check. A bare keyword is not a clause: "truncates without a tooltip" has `without` and still fails.
+// #1758 No component cuts off its own text. The content model's `truncate` and `clamp` are forbidden in a shipped def
+// (owner decision D3, 2026-12-21, comment 7919854520), and no def string or emitted page tells code to cut text off.
+// "Wrap by default" is a Prism3 rule, stricter than WCAG. A def that needs one is a question for the owner, not a line
+// added to a list here: the overflow words take no admission, and a claimed reveal ("the full text is reachable on
+// focus") does not clear a sentence. Three routes, one matcher:
+//   1. the content model     `overflow` in every def (route 3 reads the emitted copy)
+//   2. def prose             every string in a def, sentence by sentence
+//   3. the emitted files     the committed pages, `.ai.json` files and maintainer record, read from disk, so wording an
+//                            EMITTER adds (the overflow glosses, a section's lead-in) is held too, not only a def's own
+// A sentence passes when every cut-off word in it is negated right before the word ("rather than truncating"), when it
+// is a `dont` line, or when it is admitted below BY SENTENCE with its reason. An admission excuses only the phrase it
+// matches: the rest of the sentence is judged like any other. The forbidden words, the admissions and
+// the file floors are typed here, not derived from the defs (docs/34): a derived list would admit what it was asked to
+// check. An admission with no hit left fails, so none outlives its reason.
+// LIMIT: it reads words. Wording outside CUT ("fades out at the edge") passes, and so does a component that clips on
+// screen while its prose says it wraps; only a rendered check can see that (#3408).
+// Mutations: any def's `overflow` to 'truncate' or 'clamp' → route 1; "It clamps after two lines." in a def note →
+// route 2; a cut-off gloss in emit-component-docs.ts, then regen → route 3; delete an admitted sentence → stale.
 {
   type Admission = { id: string; sentence: RegExp; reason: string };
+  const admit = (ids: string, reason: string, ...sentences: RegExp[]): Admission[] => ids.split(' ').flatMap((id) => sentences.map((sentence) => ({ id, sentence, reason })));
   const GAP_GLYPH = 'the ellipsis is the gap glyph between page numbers, not cut-off text';
-  const ADMITTED_TRUNCATION: Admission[] = [
-    ...[
-      /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4/, /^ellipsis$/,
+  const NATIVE_INPUT = 'a native single-line input: the value scrolls with the caret, so nothing is lost (`scroll`, owner decision 2026-12-21)';
+  const NUMERIC = 'a number held in a range, not text';
+  const RESERVE = 'a hidden bold copy that reserves width; the visible label is a separate, whole text';
+  const NAMES_THE_FAULT = 'names cut-off text as the fault the component avoids';
+  const HISTORY = 'history: it records the treatment that was replaced';
+  const VISUALLY_HIDDEN = 'the visually-hidden technique: the text is for assistive technology, whole, and not shown on purpose';
+  const ADMITTED: Admission[] = [
+    ...admit('pagination', GAP_GLYPH,
+      /with an ellipsis for each gap/, /showing page 5 of 10 by default: 1, an ellipsis, 4, 5 \(current\), 6, an ellipsis, 10\.$/, /^ellipsis$/,
       /^An ellipsis for pages \d+ (?:and|to) \d+\.$/, /^An ellipsis stands for two or more pages/,
-      /returning the item list \(page, ellipsis, previous/, /aria-hidden="true" on each ellipsis/,
-    ].map((sentence) => ({ id: 'pagination', sentence, reason: GAP_GLYPH })),
-    ...[
+      /returning the item list \(page, ellipsis, previous/, /aria-hidden="true" on each ellipsis/),
+    ...admit('pagination-item', GAP_GLYPH,
       /^Absent on an ellipsis\.$/, /^enum: 'page' \| 'ellipsis'/, /^ellipsis$/, /^ellipsis: the three-dot icon/,
       /^The ellipsis in code — an <li/, /the ellipsis is a decorative icon/, /^The ellipsis is skipped\.$/,
       /on the ellipsis icon and on the chevrons/, /the ellipsis shows the three-dot icon/,
       /Show one page number, the ellipsis, or previous/, /an ellipsis read aloud as/,
       /^The ellipsis gets its own text part/, /the ellipsis becomes the decorative more-horizontal icon/,
-    ].map((sentence) => ({ id: 'pagination-item', sentence, reason: GAP_GLYPH })),
-    { id: 'textarea', sentence: /\bnative (hard )?maxlength\b/, reason: 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text' },
-    { id: 'spinner', sentence: /low-frequency text ellipsis/, reason: 'a text ellipsis as a low-frequency loading indicator, not cut-off text' },
-    { id: 'menu-item', sentence: /^Add an ellipsis only when the action opens/, reason: 'a trailing "…" on a label that opens a follow-up step, not cut-off text' },
+      /marks the current one, places the ellipses, and sets previous/, /^Let Pagination set the current page and the ellipses$/),
+    ...admit('tabs', 'the panels of the tabs that are not selected, not text', /^selecting a tab shows its panel in place and hides the rest, without changing the page/),
+    ...admit('nav-item', 'a length limit for whoever writes the label: a longer one is rewritten, not cut off', /^A vertical item wraps to two lines at most, then the label is rewritten\.$/, /^vertical labels wrap to two lines at most\.$/),
+    ...admit('textarea', 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text', /^Never the native hard maxlength, which silently truncates pasted overflow with no signal/, /the native maxlength attribute, which is one line of code and silently truncates pasted overflow/),
+    ...admit('spinner', 'a text ellipsis as a low-frequency loading indicator, not cut-off text', /low-frequency text ellipsis/),
+    ...admit('menu-item', 'a trailing "…" on a label that opens a follow-up step, not cut-off text', /^Add an ellipsis only when the action opens/),
+    ...admit('text-field password-field search-field card-number-field', NATIVE_INPUT, /^a long one clips at the value row's edge\.$/),
+    ...admit('text-field', NATIVE_INPUT, /and a long value clips at `content`'s edge instead of widening the field/, /^A long value or placeholder CLIPS at `content`'s edge in Figma \(`clipsContent`, #1758\)/),
+    ...admit('code-input', 'names the native maxlength that cuts pasted input, as the rejected option; not displayed text', /^The input carries no native `maxlength`: a browser cuts pasted text/),
+    ...admit('tab-item segmented-control-segment nav-item', RESERVE, /^A zero-height frame that clips the bold copy of the label: it takes the bold width/, /^overflow: hidden \}\) in a column with the label/),
+    ...admit('pagination-item', RESERVE, /^A zero-height frame that clips a copy of the number in the emphasis weight/, /^A zero-height frame that clips a copy of the number, so the underline/),
+    ...admit('field-label', VISUALLY_HIDDEN, /label that exists in the DOM and is clipped from view/),
+    ...admit('search-field', VISUALLY_HIDDEN, /`hideLabel` keeps the <label> in the DOM and clips it from view \(the visually-hidden technique: a 1px clipped box/),
+    ...admit('dialog', VISUALLY_HIDDEN, /^With `hideTitle` the `<h2>` stays in the DOM, visually hidden \(a 1px clipped box/),
+    ...admit('dialog', 'the page behind an open dialog stops scrolling; no text is cut', /^scroll lock — the page behind does not scroll while the dialog is open \(`html:has\(dialog\[open\]\) \{ overflow: hidden \}`/),
+    ...admit('badge', 'the host of an overlaid badge, which the wrapper keeps from clipping the badge', /so a host with overflow hidden does not clip it/),
+    ...admit('button button-destructive button-neutral', NAMES_THE_FAULT, /wraps to a second line rather than truncating, since an ellipsis hides the action/),
+    ...admit('tag', NAMES_THE_FAULT, /^Truncation would need the full text reachable by keyboard, touch and screen reader/),
+    ...admit('radio-group', NAMES_THE_FAULT, /horizontal option rows are fragile under expansion \(German up to about 300%\), prone to clipping/),
+    ...admit('textarea', NAMES_THE_FAULT, /must survive 200% zoom and 320px without colliding or clipping/),
+    ...admit('tag', HISTORY, /the earlier guidance, an ellipsis paired with a title or tooltip, left the full text unreachable/),
+    ...admit('breadcrumb-item', HISTORY, /^It was cut off at 240px, with no way to read the rest/),
+    ...admit('wallet-button', NUMERIC, /^height ÷ 2 under Pill, clamped for Google Pay/, /radius option \(clamped for Google Pay, below\)/, /radius\.capsule, clamped to half the height/),
+    ...admit('checkbox-control', NUMERIC, /the per-rung clamped corner/),
+    ...admit('checkbox-row', NUMERIC, /recomputes the clamp from the brand's own `radius\.sm`/),
+    ...admit('field-label', NUMERIC, /the next sibling in the row right after the clamped box/),
+    ...admit('toast', NUMERIC, /never less than 5000ms \(a shorter value is clamped\)/),
+    ...admit('progress', NUMERIC, /^Out-of-range values are clamped/, /\(value − min\) \/ \(max − min\), clamped/),
+    ...admit('banner', NUMERIC, /^Clamped to the host, so in a host narrower than 320/, /^in code clamped to the host\.$/),
   ];
-  const TRUNC = /truncat|ellipsis/i;
-  const WORD = String.raw`(?:truncat\w*|ellips\w*)`;
-  // A clause is a phrase, not a keyword: a negation immediately before the truncation word ("rather than truncating",
-  // "never truncates", "no ellipsis"), with only the listed words between, or the full text named as reachable or
-  // available in the same sentence. A negation elsewhere in the sentence is no clause.
-  const CLAUSE = new RegExp(
-    String.raw`\b(?:never|not|no|nor|rather than|instead of)\s+(?:(?:silently|ever|wraps? or|an?|ending in an?)\s+)?${WORD}` +
-    String.raw`|\bfull text\b[^.;:]*\b(?:reachable|available)\b|\b(?:reachable|available)\b[^.;:]*\bfull text\b`, 'i');
-  const hitsOf = (id: string, v: unknown, inDont: boolean, out: { id: string; sentence: string }[], clear: { n: number }): void => {
-    if (typeof v === 'string') {
-      for (const sentence of v.split(/(?<=[.;!?])\s+/)) {
-        if (!TRUNC.test(sentence)) continue;
-        if (inDont || CLAUSE.test(sentence)) clear.n++;
-        else out.push({ id, sentence });
-      }
-    } else if (Array.isArray(v)) v.forEach((x) => hitsOf(id, x, inDont, out, clear));
-    else if (v && typeof v === 'object') for (const [k, c] of Object.entries(v as Record<string, unknown>)) hitsOf(id, c, inDont || k === 'dont', out, clear);
+  /** Sentences only an emitted file holds: generated tables and token descriptions, keyed by def id or file name. */
+  const ADMITTED_EMITTED: Admission[] = [
+    ...admit('pagination-item', GAP_GLYPH, /^`page`, `ellipsis`, `previous`, `next`$/, /^type=ellipsis(?:, selection=unselected, style=border, labeled=false, state=rest)?$/),
+    ...admit('pagination', GAP_GLYPH, /nests `pagination-item` at `type=ellipsis, /),
+    ...admit('icon-slots.json', 'a search keyword for the more icons, and the gap glyph of a pagination cell', /^ellipsis$/),
+    ...admit('brand.ai.json', NUMERIC, /^Clamped to the box rather than taken from the radius ramp/),
+  ];
+
+  const NOUN = String.raw`(?:text|label|title|value|name|message|number|word|copy|character|placeholder|description|caption)s?`;
+  const COUNT = String.raw`(?:\d+|one|two|three|four|five|a (?:set|fixed) number of)`;
+  // The first three take a leading \w*, so a camelCase name (`textTruncation`, `lineClamp`) counts; "unclamped" does not. The
+  // line limits and "the rest is hidden" are also in the Breadcrumb arm's LIMITS. Its max width and fixed height are not here:
+  // other defs size a box with them without cutting text.
+  const CUT_WORD = '(?:' + [
+    String.raw`\w*truncat\w*`, String.raw`\w*ellips[ie][sz]\w*`, String.raw`(?!unclamp)\w*clamp\w*`,
+    String.raw`cut(?:s|ting)?[- ](?:off|short)`, String.raw`cut(?:s|ting)? (?:\w+ )?${NOUN}`,
+    'text-?overflow', String.raw`(?:white-space: ?)?nowrap`, String.raw`overflow(?:-?[xy])?(?:-|:? ?['"]?)hidden`, 'max-?lines?', 'line limit',
+    String.raw`(?:after|past|beyond|over|at most|no more than|up to|only|limited to|max(?:imum)?(?: of)?) (?:the first )?${COUNT} lines?`, `${COUNT} lines? at most`,
+    'hid(?:e|es|den|ing) the rest', '(?:rest|remainder|overflow) (?:is|are) (?:hidden|cut|clipped)', `(?:extra|excess|overflowing|remaining) ${NOUN} (?:is|are) (?:hidden|cut|clipped)`,
+  ].join('|') + ')';
+  const CUT = new RegExp(String.raw`\b${CUT_WORD}`, 'i');
+  // `clip` is also what a frame does to a picture, so it counts only in a sentence that names a text.
+  const CLIP = /\bclip\w*/i; const NAMES_TEXT = new RegExp(String.raw`\b${NOUN}\b`, 'i');
+  // Removed before the test, so ONE negation clears its own word and no other in the sentence.
+  const NEGATED = new RegExp(
+    String.raw`\b(?:never|not|no|nor|nothing is|rather than|instead of)\s+(?:(?:silently|ever|wraps? or|be|being|an?|ending in an?)\s+)*` +
+    '`?' + String.raw`(?:${CUT_WORD}|clip\w*)(?:-truncat\w*)?(?: (?:with|in) an? ellipsis)?`, 'gi');
+  const EXCEPTED = /\b(?:unless|until|except)\b/i;
+  // "Never truncated when it fits" says it truncates when it does not. Only after `never`, `not`, `no` and `nor`, in the same
+  // clause: "wraps rather than truncating when the trail cannot fit" is true.
+  const CONDITIONAL = new RegExp(
+    String.raw`\b(?:never|not|no|nor)\s+(?:\w+\s+){0,4}?` + '`?' + String.raw`(?:${CUT_WORD}|clip\w*)(?:[^,;:()—]*?\b(?:when|if|while|where|as long as|provided)|[^;:()—]*?\bonly (?:on|at|in|for|when|if|above|below|under|over))\b`, 'i');
+  type Verdict = 'silent' | 'clear' | 'cut';
+  /** `whole` is the sentence a part was taken from: a `clip` left in the part still counts when the whole names a text. */
+  const judge = (sentence: string, whole = sentence): Verdict => {
+    const cuts = (s: string) => CUT.test(s) || (CLIP.test(s) && NAMES_TEXT.test(whole));
+    if (!cuts(sentence)) return 'silent';
+    if (CONDITIONAL.test(sentence)) return 'cut';
+    const rest = sentence.replace(NEGATED, ' ');
+    return cuts(rest) || (rest !== sentence && EXCEPTED.test(rest)) ? 'cut' : 'clear';
   };
-  const used = new Set<Admission>();
-  const scanId = (id: string, def: unknown, admissions: Admission[] = []): { hits: string[]; clear: number } => {
-    const raw: { id: string; sentence: string }[] = []; const clear = { n: 0 };
-    hitsOf(id, def, false, raw, clear);
-    const hits: string[] = [];
-    for (const h of raw) {
-      const adm = admissions.find((a) => a.id === h.id && a.sentence.test(h.sentence));
-      if (adm) used.add(adm); else hits.push(`${h.id}: "${h.sentence.slice(0, 70)}"`);
+
+  type Tally = { hits: string[]; clear: number; read: number; used: Set<Admission> };
+  const tally = (): Tally => ({ hits: [], clear: 0, read: 0, used: new Set() });
+  const readString = (id: string, v: string, inDont: boolean, admissions: readonly Admission[], t: Tally): void => {
+    for (const sentence of v.split(/(?<=[.;!?])\s+/)) {
+      t.read++;
+      const verdict = judge(sentence);
+      if (verdict === 'silent') continue;
+      if (inDont || verdict === 'clear') { t.clear++; continue; }
+      const adm = admissions.filter((a) => a.id === id && a.sentence.test(sentence));
+      adm.forEach((a) => t.used.add(a));
+      // An admission excuses the words it matches, and what is left of the sentence is judged like any other.
+      const left = adm.reduce((s, a) => s.replace(a.sentence, ' '), sentence);
+      if (judge(left, sentence) === 'cut') t.hits.push(`${id}: "${sentence.slice(0, 90)}"`);
     }
-    return { hits, clear: clear.n };
   };
-  const planted = (note: string, admissions: Admission[] = []) => scanId('x', { note }, admissions).hits.length;
-  ok(planted('The label truncates with an ellipsis.') === 1, '#1758 planted: "truncates with an ellipsis" is refused');
-  ok(planted('The label truncates without a tooltip.') === 1, '#1758 planted: "truncates without a tooltip" is refused (a bare `without` is no clause)');
-  ok(planted('The label truncates, and a title attribute shows the rest.') === 1, '#1758 planted: a title is no reveal');
-  ok(planted('The label scrolls and truncates.') === 1 && planted('The label is reachable and truncates.') === 1, '#1758 planted: a bare `scrolls` or `reachable` is no clause');
-  ok(planted('The label truncates and is not reachable.') === 1, '#1758 planted: a negation after the truncation word is no clause');
-  ok(planted('When there is no room it truncates with an ellipsis.') === 1, '#1758 planted: a negation of something else before the truncation word is no clause');
-  ok(['pagination', 'pagination-item'].every((id) => scanId(id, { note: 'The page label is cut off with an ellipsis.' }, ADMITTED_TRUNCATION).hits.length === 1),
-    '#1758 planted: the gap-glyph admissions refuse a cut-off page label');
-  ok(planted('The label wraps rather than truncating.') === 0, '#1758 planted: "wraps rather than truncating" is accepted');
-  ok(planted('The label never truncates.') === 0 && planted('The value scrolls with no ellipsis.') === 0, '#1758 planted: "never truncates" and "no ellipsis" are accepted');
-  ok(planted('The label truncates, and the full text is reachable on focus.') === 0, '#1758 planted: a named reveal of the full text is accepted');
-  ok(scanId('x', { docs: { dont: ['Truncate a label with an ellipsis'] } }).hits.length === 0, '#1758 planted: a docs.dont prohibition is accepted');
-  const planAdm: Admission[] = [{ id: 'x', sentence: /low-frequency/, reason: 'planted' }];
-  ok(planted('A low-frequency ellipsis shows loading.', planAdm) === 0 && planted('A low-frequency ellipsis shows loading. The label truncates with an ellipsis.', planAdm) === 1,
-    '#1758 planted: an admission covers its own sentence, not the rest of the def');
-  const unadmitted: string[] = []; let clearSeen = 0;
-  for (const d of componentDefs) {
-    const { hits, clear } = scanId(d.id, d, ADMITTED_TRUNCATION);
-    clearSeen += clear;
-    unadmitted.push(...hits);
+  const readValue = (id: string, v: unknown, inDont: boolean, admissions: readonly Admission[], t: Tally): void => {
+    if (typeof v === 'string') readString(id, v, inDont, admissions, t);
+    else if (Array.isArray(v)) v.forEach((x) => readValue(id, x, inDont, admissions, t));
+    else if (v && typeof v === 'object') for (const [k, c] of Object.entries(v as Record<string, unknown>)) readValue(id, c, inDont || k === 'dont', admissions, t);
+  };
+  /** A page, line by line: a table row by its cells, a bullet or a numbered part without its marker, its bold lead read on its own. */
+  const readPage = (id: string, page: string, admissions: readonly Admission[], t: Tally): void => {
+    let inDont = false;
+    for (const line of page.split('\n')) {
+      const heading = /^#{1,6} (.*)$/.exec(line);
+      if (heading) inDont = heading[1] === "Don't";
+      const cells = line.startsWith('|') ? line.split(/(?<!\\)\|/) : [line];
+      for (const c of cells) {
+        const unmarked = c.trim().replace(/^(?:- |\d+\. |> )/, '').replace(/\\([<|])/g, '$1');
+        const lead = /^\*\*([^*]+)\*\*(?: \(optional\))?(?: —)?\s*/.exec(unmarked);
+        for (const part of lead ? [lead[1], unmarked.slice(lead[0].length)] : [unmarked]) if (part) readString(id, part, inDont, admissions, t);
+      }
+    }
+  };
+
+  // The matcher, on planted sentences.
+  const planted = (note: string, admissions: Admission[] = []): number => { const t = tally(); readValue('x', { note }, false, admissions, t); return t.hits.length; };
+  const refused: [string, string][] = [
+    ['The label truncates with an ellipsis.', 'truncates with an ellipsis'],
+    ['The label truncates without a tooltip.', 'a bare `without` is no clause'],
+    ['The label truncates, and a title attribute shows the rest.', 'a title is no reveal'],
+    ['The label scrolls and truncates.', 'a bare `scrolls` is no clause'],
+    ['The label truncates and is not reachable.', 'a negation after the word is no clause'],
+    ['When there is no room it truncates with an ellipsis.', 'a negation of something else is no clause'],
+    ['The label truncates, and the full text is reachable on focus.', 'a claimed reveal does not clear it (D3)'],
+    ['The title never truncates, it is clamped to two lines.', 'one negation clears one word, not the sentence'],
+    ['The label is not truncated unless it is long.', 'a negation with an exception is no negation'],
+    ['The title is cut off at 240px.', 'cut off'],
+    ['The description stops after two lines.', 'a line count'],
+    ['Set -webkit-line-clamp: 2 on the title.', 'line-clamp'],
+    ['Set text-overflow on the label.', 'text-overflow'],
+    ['The label takes white-space: nowrap.', 'nowrap'],
+    ['Give the title overflow: hidden.', 'overflow hidden'],
+    ['A long title clips at the edge.', 'a text that clips'],
+    ['Long names are ellipsized.', 'ellipsized'],
+    ['The card hides the rest of the title.', 'hides the rest'],
+    ['Set textTruncation to ENDING.', 'textTruncation'], ['Set isTruncated on the label.', 'isTruncated'], ['Set lineClamp to 2.', 'lineClamp'],
+    ['Set WebkitLineClamp to 2.', 'WebkitLineClamp'], ['Set textOverflow on the label.', 'textOverflow'],
+    ['Show one line and hide the rest.', 'hide the rest'], ['Past two lines the rest is hidden.', 'past two lines'], ['The rest is hidden.', 'the rest is hidden'],
+    ['Hide the rest of a long label.', 'hide the rest of a long label'], ['Extra text is hidden.', 'extra text is hidden'],
+    ['The title is limited to two lines.', 'limited to two lines'], ['Max 2 lines.', 'max 2 lines'], ['The title takes two lines at most.', 'two lines at most'],
+    ['Put overflow-hidden on the label.', 'overflow-hidden'], ['Give the label overflow-x: hidden.', 'overflow-x: hidden'],
+    ['The label is never truncated when it fits.', 'a negation with `when`'], ['The label is not truncated if short.', 'a negation with `if`'],
+    ['The label is not truncated at wide sizes, only on phones.', 'a negation with `only on`'],
+  ];
+  const missed = refused.filter(([s]) => planted(s) !== 1).map(([, why]) => why);
+  ok(missed.length === 0, `#1758 planted: every cut-off wording is refused (${refused.length} planted; not refused: ${missed.join('; ') || 'none'})`);
+  const accepted = ['The label wraps rather than truncating.', 'The label never truncates.', 'The value scrolls with no ellipsis.', 'It wraps instead of being cut off.',
+    'Nothing is clipped, and the label grows.', 'The picture is clipped to a circle.', 'The label takes no line limit.', 'It wraps onto two lines.',
+    'A long value scrolls with the caret.', 'The image crops to fill its frame.', 'The label must not be cut off.', 'The media region clips to its corners. The title wraps.',
+    'The floor is unclamped.', 'The label wraps rather than truncating when the trail cannot fit.', 'The value is not clipped at its top or bottom.'];
+  const overRefused = accepted.filter((s) => planted(s) !== 0);
+  ok(overRefused.length === 0, `#1758 planted: negated and unrelated wording is accepted (${accepted.length} planted; refused: ${overRefused.join('; ') || 'none'})`);
+  {
+    const inDef = tally(); readValue('x', { docs: { dont: ['Truncate a label with an ellipsis'] } }, false, [], inDef);
+    const inPage = tally(); readPage('x', "### Do\n\n- Truncate a label\n\n### Don't\n\n- Truncate a title\n\n### WCAG\n\n- Clamp the label\n", [], inPage);
+    ok(inDef.hits.length === 0 && inPage.hits.length === 2 && inPage.clear === 1, `#1758 planted: a don't line is a prohibition in a def and on a page, and only there (page hits: ${inPage.hits.join('; ')})`);
+    const cell = tally(); readPage('x', '| `label` | `text` | 3 words | `truncate`: stays on one line and ends in an ellipsis |\n', [], cell);
+    ok(cell.hits.length === 1, '#1758 planted: the emitted `truncate` table cell is refused');
+    const adm = admit('x', 'planted', /low-frequency ellipsis/);
+    ok(planted('A low-frequency ellipsis shows loading.', adm) === 0 && planted('A low-frequency ellipsis shows loading. The label truncates with an ellipsis.', adm) === 1,
+      '#1758 planted: an admission covers its own sentence, not the rest of the def');
+    // Under its real id, a sentence the list admits passes, and the same sentence with a cut-off added to it does not.
+    const tails: [string, string, string][] = [
+      ['progress', 'Out-of-range values are clamped', ', and the label is truncated with an ellipsis.'],
+      ['toast', 'It stays for never less than 5000ms (a shorter value is clamped)', ', and the message is cut off after two lines.'],
+      ['pagination', 'An ellipsis stands for two or more pages', ', and a long label is truncated.'],
+      ['textarea', 'Never the native hard maxlength, which silently truncates pasted overflow with no signal', ', and the label is truncated.'],
+      ['banner', 'Clamped to the host, so in a host narrower than 320', ' the title is truncated.'],
+      ['tag', 'Truncation would need the full text reachable by keyboard, touch and screen reader', ', so the label is cut off.'],
+    ];
+    const count = (id: string, s: string): number => { const t = tally(); readString(id, s, false, ADMITTED, t); return t.hits.length; };
+    const tailOff = tails.filter(([id, own, tail]) => count(id, `${own}.`) !== 0 || count(id, own + tail) !== 1).map(([id]) => id);
+    ok(tailOff.length === 0, `#1758 planted: an admission excuses its own phrase, not the rest of its sentence (${tails.length} planted; wrong: ${tailOff.join(', ') || 'none'})`);
+    const leads = ['- **Truncate long labels.** Then stop.', '1. **Label, cut off after one line** \u2014 text'].filter((l) => { const t = tally(); readPage('x', l, [], t); return t.hits.length !== 1; });
+    ok(leads.length === 0, `#1758 planted: the bold lead of a page line is read (not refused: ${leads.join('; ') || 'none'})`);
+    const glyph = ['pagination', 'pagination-item'].filter((id) => { const t = tally(); readString(id, 'The page label is cut off with an ellipsis.', false, ADMITTED, t); return t.hits.length !== 1; });
+    ok(glyph.length === 0, '#1758 planted: the gap-glyph admissions refuse a cut-off page label');
   }
-  ok(unadmitted.length === 0, `#1758 no def says truncat/ellipsis without a clause naming the negation or the reveal (${unadmitted.length}: ${unadmitted.slice(0, 3).join('; ')})`);
-  const staleAdmissions = ADMITTED_TRUNCATION.filter((a) => !used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
-  ok(staleAdmissions.length === 0, `#1758 every admitted sentence still has a hit, so no admission outlives its reason (${staleAdmissions.join(', ')})`);
-  ok(clearSeen >= 50, `#1758 the truncation scan read real sentences (${clearSeen} with a clause)`);
+
+  // Route 1: the content model. No admission list on purpose (D3).
+  const FORBIDDEN_OVERFLOW = ['truncate', 'clamp'];
+  type Model = Record<string, { overflow?: string }> | undefined;
+  const cutsIn = (id: string, m: Model): string[] => Object.entries(m ?? {}).filter(([, f]) => FORBIDDEN_OVERFLOW.includes(f.overflow ?? '')).map(([prop, f]) => `${id}.${prop}: '${f.overflow}'`);
+  const stated = (m: Model): number => Object.values(m ?? {}).filter((f) => f.overflow !== undefined).length;
+  const defModels = componentDefs.map((d) => [d.id, d.contentModel as Model] as const);
+  const modelCuts = defModels.flatMap(([id, m]) => cutsIn(id, m)); const modelStated = defModels.reduce((n, [, m]) => n + stated(m), 0);
+  ok(modelCuts.length === 0 && modelStated >= 20,
+    `#1758 content model: no def's overflow is 'truncate' or 'clamp' (${modelStated} overflows read; forbidden: ${modelCuts.join(', ') || 'none'}). A def that needs one is a question on #1758`);
+
+  // Route 2: def prose.
+  const defs = tally();
+  for (const d of componentDefs) readValue(d.id, d, false, ADMITTED, defs);
+  ok(defs.hits.length === 0, `#1758 def prose: no def tells code to cut its text off (${defs.hits.length}: ${defs.hits.slice(0, 5).join('; ')})`);
+  ok(defs.clear >= 50, `#1758 def prose: the scan read real sentences (${defs.clear} negated or in a don't line)`);
+  const stale = ADMITTED.filter((a) => !defs.used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
+  ok(stale.length === 0, `#1758 def prose: every admitted sentence still has a hit, so no admission outlives its reason (stale: ${stale.join(', ') || 'none'})`);
+
+  // Route 3: the emitted files, from disk.
+  const emitted = tally(); const both = [...ADMITTED, ...ADMITTED_EMITTED];
+  const readJson = (p: string): Record<string, unknown> => JSON.parse(readFileSync(resolve(HERE, p), 'utf8'));
+  const pages = readdirSync(resolve(HERE, 'out/components')).filter((f) => f.endsWith('.md'));
+  for (const f of pages) readPage(f.slice(0, -'.md'.length), readFileSync(resolve(HERE, 'out/components', f), 'utf8'), both, emitted);
+  const catalog = readJson('out/components/components.ai.json');
+  const byDef: [string, Record<string, unknown>][] = [['out/components/components.ai.json', catalog], ['schema/component-maintainer.json', readJson('schema/component-maintainer.json')]];
+  for (const [file, { components, ...head }] of byDef) {
+    readValue(file.split('/').pop()!, head, false, both, emitted);
+    for (const [id, c] of Object.entries(components as Record<string, unknown>)) readValue(id, c, false, both, emitted);
+  }
+  const brandAi = readdirSync(resolve(HERE, 'out')).filter((f) => f.endsWith('.ai.json'));
+  for (const f of brandAi) readValue('brand.ai.json', readJson(`out/${f}`), false, both, emitted);
+  readValue('icon-slots.json', readJson('out/components/icon-slots.json'), false, both, emitted);
+  ok(emitted.hits.length === 0, `#1758 emitted files: no page, .ai.json or maintainer record tells code to cut text off (${emitted.hits.length}: ${emitted.hits.slice(0, 5).join('; ')})`);
+  ok(pages.length >= 70 && brandAi.length >= 5 && emitted.clear >= 80, `#1758 emitted files: the scan read real files (${pages.length} pages, ${brandAi.length} brand .ai.json, ${emitted.clear} negated sentences)`);
+  const staleEmitted = ADMITTED_EMITTED.filter((a) => !emitted.used.has(a)).map((a) => `${a.id}: ${a.sentence}`);
+  ok(staleEmitted.length === 0, `#1758 emitted files: every admitted sentence still has a hit (stale: ${staleEmitted.join(', ') || 'none'})`);
 }
 
 // #4530 / #4533 / #4534 / #4535 (prose accuracy, owner-approved DRAFT wording). Every expectation below is typed here, not read
@@ -54462,6 +55201,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     { id: 'progress', why: '#4530 progress marks a meter as not built yet', has: ['That is a meter, which is not built yet', '(a meter, not built yet)'] },
     { id: 'list-item', why: '#4530 list-item names Select for a choice, not an unbuilt listbox', has: ['a choice the user makes (Select)'], lacks: ['a listbox'] },
     { id: 'textarea', why: '#4530 textarea describes the composer generically', has: ['its own specialization, a message composer'], lacks: ['MessageComposer', 'ChatInput'] },
+    { id: 'checkbox-row', why: '#4530 checkbox-row names the built ToggleButton', has: ['in a dense toolbar (ToggleButton)'], lacks: ['a toggle button with'] },
+    { id: 'switch-row', why: '#4530 switch-row names the built ToggleButton', has: ['view-mode toggle (ToggleButton)', 'rather than holding a setting (ToggleButton)'], lacks: ['a toggle button with'] },
+    { id: 'list', why: '#4530 list names Select, Menu and NavItem, and marks a table as not built yet', has: ['use Select', '(Select), a command (Menu), a navigation link (NavItem)', '(a table, not built yet)'], lacks: ['a listbox', 'a command menu'] },
     { id: '_slider-thumb', why: '#4533 Slider.Thumb says it is left out of the published library', has: ['left out of the published library, so it cannot be placed from the library'] },
     { id: '_accordion-indicator', why: '#4533 Accordion.Indicator says it is left out of the published library', has: ['left out of the published library, so it cannot be placed from the library'] },
     { id: '_breadcrumb-separator', why: '#4533 BreadcrumbSeparator says it is left out of the published library', has: ['left out of the published library, so it cannot be placed from the library'] },
@@ -54479,6 +55221,22 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ok(t !== 'null' && miss.length === 0 && stale.length === 0,
       `${c.why} (missing: ${miss.join(' | ') || 'none'}; stale: ${stale.join(' | ') || 'none'})`);
   }
+}
+
+// #4018: a def with a `placeholder` prop and an `empty` state states its empty-state guidance in `content.emptyPattern`.
+// The fields it must reach are typed here, so a renamed prop or state cannot empty the scan (docs/34). Mutation: delete
+// Select's emptyPattern -> the arm names select.
+{
+  const FIELDS4018 = ['text-field', 'textarea', 'password-field', 'search-field', 'card-number-field', 'select'];
+  const holds = componentDefs.filter((d) => d.props.some((p) => p.name === 'placeholder') && (d.states as readonly string[]).includes('empty'));
+  const unreached = FIELDS4018.filter((id) => !holds.some((d) => d.id === id));
+  const silent = holds.filter((d) => !d.content?.emptyPattern?.trim()).map((d) => d.id);
+  ok(unreached.length === 0 && silent.length === 0,
+    `#4018 every def with a placeholder and an empty state states content.emptyPattern (${holds.length} read; without one: ${silent.join(', ') || 'none'}; not reached: ${unreached.join(', ') || 'none'})`);
+  // Select has no clear action, so its guidance promises none.
+  const sel = componentDefs.find((d) => d.id === 'select')!.content?.emptyPattern ?? '';
+  ok(/optional placeholder/.test(sel) && /never an instruction/.test(sel) && !/clear|back to empty/i.test(sel),
+    `#4018 Select's empty pattern states the placeholder rule and promises no way to clear a choice (got: "${sel}")`);
 }
 
 // #5624 (owner-approved DRAFT wording): a Save or Submit button stages a switch only when it commits THESE SAME controls, not when
@@ -54510,6 +55268,219 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!OLD.some((x) => rowDef.includes(x)), '#5624 checkbox-row and switch-control do not restate the "anywhere in the flow" rule');
 }
 
+// ── #5609: a token description that cites WCAG 2.4.13 states it as intent (AAA, never gated), as a def's line does ──
+// Read from the committed files, so a reader of any of them sees the same claim. BY-NAME MUTATION: put "meets WCAG 2.4.13"
+// back on `focus.ring.width` in `tree.ts`, then regenerate.
+{
+  const OUT_5609 = fileURLToPath(new URL('./out/', import.meta.url));
+  const cited: string[] = [], stated: string[] = [];
+  for (const n of readdirSync(OUT_5609).filter((x) => x.endsWith('.tokens.json') || x.endsWith('.ai.json')))
+    for (const m of readFileSync(resolve(OUT_5609, n), 'utf8').matchAll(/"\$description": "([^"]*2\.4\.13[^"]*)"/g)) {
+      cited.push(n);
+      if (!/as intent/.test(m[1]!) || /\bmeets\b/.test(m[1]!)) stated.push(`${n}: ${m[1]}`);
+    }
+  // Five brands, each in at least its full tree, its base and its sidecar.
+  ok(cited.length >= 15 && stated.length === 0, `#5609 every token description that cites WCAG 2.4.13 says "as intent" (${cited.length} read; stated as met: ${stated.slice(0, 3).join(' | ') || 'none'})`);
+}
+
+// ── #4527: every def with interaction states says how it is labeled, CodeInput.Cell included ─────────────
+// Read from `states`, not from a list of ids; the two parts drawn inside a host are typed here so the scan cannot miss
+// them. Mutation: delete the cell's `content` -> the arm names code-input-cell.
+{
+  const stateful = componentDefs.filter((d) => d.states.length > 0);
+  const PARTS4527 = ['code-input-cell', '_slider-thumb'];
+  const missed = PARTS4527.filter((id) => !stateful.some((d) => d.id === id));
+  const unnamed = stateful.filter((d) => !Object.values(d.content ?? {}).some((v) => typeof v === 'string' && v.trim())).map((d) => d.id);
+  ok(stateful.length >= 30 && missed.length === 0 && unnamed.length === 0,
+    `#4527 every def with interaction states has a def-level content entry (${stateful.length} read; without one: ${unnamed.join(', ') || 'none'}; not reached: ${missed.join(', ') || 'none'})`);
+  const cellLabel = componentDefs.find((d) => d.id === 'code-input-cell')?.content?.labelPattern ?? '';
+  ok(/^None of its own\./.test(cellLabel) && /code input's label names the whole code/.test(cellLabel),
+    `#4527 CodeInput.Cell says it has no label of its own and the code input's label names the code (got: "${cellLabel}")`);
+}
+
+// ---- #5556 (owner decisions 2026-12-21): THE SIZES SETTING, `componentSizes` (component-sizes.ts) ----
+// The oracles are literals: the measured member counts (lg off = -1,524 of 5,219; the plan's 5,203, plus Nav item's 16 from #5115), the owner's table of what
+// each component may turn off, and the nests the plan listed. None is read back from the resolver.
+{
+  const members = (defs: readonly ComponentDef[]): number => defs.reduce((n, d) => n + figmaVariantCount(d), 0);
+  const narrowed = (cs: Record<string, string[]> | undefined): ComponentDef[] => { const p = resolveComponentSizes(cs, componentDefs); return componentDefs.map((d) => applySizePlan(d, p)); };
+  // Every sized def is classified once: a choice, a part, or a derived row.
+  const sized = componentDefs.filter((d) => ((d.variants as Record<string, unknown[] | undefined>).size ?? []).length);
+  const unclassified = sized.filter((d) => [SIZE_CHOICES[d.id], SIZE_PARTS[d.id], SIZE_DERIVED[d.id]].filter(Boolean).length !== 1).map((d) => d.id);
+  ok(unclassified.length === 0, `componentSizes: every sized def is exactly one of a choice, a part or a derived row${unclassified.length ? ` — not: ${unclassified.join(', ')}` : ''}`);
+  // The table's sizes are an independent statement of each def's axis.
+  const drift = Object.entries(SIZE_CHOICES).filter(([id, c]) => { const d = componentDefs.find((x) => x.id === id); return !d || JSON.stringify([...c.sizes].sort()) !== JSON.stringify(((d.variants as Record<string, string[]>).size ?? []).map(String).sort()); }).map(([id]) => id);
+  ok(drift.length === 0, `componentSizes: SIZE_CHOICES lists each component's own sizes${drift.length ? ` — differs: ${drift.join(', ')}` : ''}`);
+  // The owner's table (2026-12-21), every row restated as literals: the sizes always on, and the ones that may go off.
+  const OWNER: Record<string, { on: string[]; off: string[] }> = {
+    'button': { on: ['medium'], off: ['small', 'large'] },
+    'button-destructive': { on: ['medium'], off: ['small', 'large'] },
+    'button-neutral': { on: ['medium'], off: ['small', 'large'] },
+    'sign-in-button': { on: ['medium'], off: ['small', 'large'] },
+    'wallet-button': { on: ['medium'], off: ['small', 'large'] },
+    'icon-button': { on: ['medium'], off: ['small', 'large'] },
+    'icon-button-destructive': { on: ['medium'], off: ['small', 'large'] },
+    'icon-button-neutral': { on: ['medium'], off: ['small', 'large'] },
+    'toggle-button': { on: ['medium'], off: ['small', 'large'] },
+    'toggle-icon-button': { on: ['medium'], off: ['small', 'large'] },
+    'text-field': { on: ['medium'], off: ['small', 'large'] },
+    'select': { on: ['medium'], off: ['small', 'large'] },
+    'password-field': { on: ['medium'], off: ['small', 'large'] },
+    'search-field': { on: ['medium'], off: ['small', 'large'] },
+    'card-number-field': { on: ['medium'], off: ['small', 'large'] },
+    'textarea': { on: ['medium'], off: ['small', 'large'] },
+    'checkbox-control': { on: ['medium'], off: ['small', 'large'] },
+    'checkbox-row': { on: ['medium'], off: ['small', 'large'] },
+    'checkbox-group': { on: ['medium'], off: ['small', 'large'] },
+    'radio-control': { on: ['medium'], off: ['small', 'large'] },
+    'radio-row': { on: ['medium'], off: ['small', 'large'] },
+    'radio-group': { on: ['medium'], off: ['small', 'large'] },
+    'slider': { on: ['medium'], off: ['small', 'large'] },
+    'tabs': { on: ['medium'], off: ['small', 'large'] },
+    'segmented-control': { on: ['medium'], off: ['small', 'large'] },
+    'tag': { on: ['medium'], off: ['small', 'large'] },
+    'tag-group': { on: ['medium'], off: ['small', 'large'] },
+    'counter': { on: ['medium'], off: ['small', 'large'] },
+    'pagination': { on: ['medium'], off: ['small', 'large'] },
+    'accordion': { on: ['medium'], off: ['small', 'large'] },
+    'flush-icon-button': { on: ['medium'], off: ['small', 'large'] },
+    'flush-icon-button-destructive': { on: ['medium'], off: ['small', 'large'] },
+    'flush-icon-button-neutral': { on: ['small', 'medium'], off: ['large'] },
+    'switch-control': { on: ['medium'], off: ['small'] },
+    'switch-row': { on: ['medium'], off: ['small'] },
+    'link': { on: ['x-small', 'small', 'medium'], off: ['large'] },
+    'avatar': { on: ['medium'], off: ['x-small', 'small', 'large', 'x-large'] },
+    'list': { on: ['medium'], off: ['x-small', 'small', 'large'] },
+    'steps': { on: ['medium'], off: ['small'] },
+    'breadcrumbs': { on: ['medium'], off: ['small'] },
+    'progress': { on: ['medium'], off: ['small'] },
+    'code-input': { on: ['medium'], off: ['small', 'large', 'x-large'] },
+  };
+  for (const [id, row] of Object.entries(OWNER)) {
+    const c = SIZE_CHOICES[id];
+    ok(!!c && [...c.droppable].sort().join() === [...row.off].sort().join() && [...c.sizes].sort().join() === [...row.on, ...row.off].sort().join(),
+      `componentSizes: ${id} may turn off exactly ${row.off.join(', ')} and keeps ${row.on.join(', ')} (owner, 2026-12-21; got off: ${c?.droppable.join(', ') ?? 'no row'})`);
+  }
+  const extra = Object.keys(SIZE_CHOICES).filter((id) => !(id in OWNER));
+  ok(extra.length === 0, `componentSizes: no component outside the owner's table offers a choice${extra.length ? ` — ${extra.join(', ')}` : ''}`);
+  const PARTS = { '_accordion-indicator': 'accordion', '_slider-thumb': 'slider', 'code-input-cell': 'code-input', 'tab-item': 'tabs', 'segmented-control-segment': 'segmented-control', 'list-item': 'list', 'pagination-item': 'pagination', 'step-item': 'steps', 'breadcrumb-item': 'breadcrumbs' };
+  ok(JSON.stringify(Object.entries(SIZE_PARTS).sort()) === JSON.stringify(Object.entries(PARTS).sort()), `componentSizes: each part follows the parent the owner's table names (got ${JSON.stringify(SIZE_PARTS)})`);
+  ok(['badge', 'skeleton', 'spinner', 'field-label'].every((id) => SIZE_DERIVED[id] && !SIZE_CHOICES[id]), 'componentSizes: Badge, Skeleton, Spinner and Field label offer no choice');
+  // Absent: the identity, byte for byte.
+  ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
+  // Member counts against the plan's measurement.
+  const base = members(componentDefs);
+  ok(base === 5219, `componentSizes: the catalog projects 5,219 members (the plan's 5,203, plus Nav item's 16) — got ${base}`);
+  const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
+  ok(members(narrowed(largeOff)) - base === -1524, `componentSizes: large off everywhere removes 1,524 members — got ${members(narrowed(largeOff)) - base}`);
+  // The nests: a fixed nest keeps its size, and says who for.
+  const allOff = Object.fromEntries(Object.entries(SIZE_CHOICES).map(([id, c]) => [id, c.sizes.filter((x) => !c.droppable.includes(x))]));
+  const plan = resolveComponentSizes(allOff, componentDefs);
+  ok(plan.kept.button?.includes('small') === true && JSON.stringify(plan.keptFor.button?.small) === JSON.stringify(['Banner', 'PasswordField', 'Toast']),
+    `componentSizes: Toast needs Button small — kept for Banner, PasswordField, Toast (got ${JSON.stringify(plan.keptFor.button)})`);
+  ok(JSON.stringify(plan.nestedOnly.button?.small?.appearance) === '["text"]' && !plan.nestedOnly.button?.small?.surface?.includes('x'),
+    `componentSizes: Button small kept for nests keeps only the text appearance (got ${JSON.stringify(plan.nestedOnly.button)})`);
+  ok(plan.kept['flush-icon-button-neutral']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
+    'componentSizes: Flush icon button neutral keeps small; Button neutral, which Banner only prefers, drops it');
+  const allOffDefs = componentDefs.map((d) => applySizePlan(d, plan));
+  ok(members(allOffDefs) - base === -2948, `componentSizes: every size that can go off, off, removes 2,948 members — got ${members(allOffDefs) - base}`);
+  const btn = allOffDefs.find((d) => d.id === 'button')!;
+  ok(figmaVariantCount(btn) === 192 + 96, `componentSizes: Button with small off keeps 192 medium + 96 nested small text members — got ${figmaVariantCount(btn)}`);
+  const bad = allOffDefs.flatMap((d) => [...validateComponentDef(d).errors, ...figmaPropertyErrors(d)].map((e) => `${d.id}: ${e}`));
+  ok(bad.length === 0, `componentSizes: every narrowed def still validates${bad.length ? ` — ${bad.slice(0, 3).join(' · ')}` : ''}`);
+  // A follow nest: a row keeps every size its group keeps, so turning large off on the control alone keeps it, for the row.
+  const follow = resolveComponentSizes({ 'checkbox-control': ['small', 'medium'] }, componentDefs);
+  ok(follow.kept['checkbox-control']?.includes('large') === true && follow.keptFor['checkbox-control']?.large?.includes('Checkbox.Row') === true,
+    `componentSizes: a follow nest keeps the size its parent keeps (Checkbox control large, kept for Checkbox row; got ${JSON.stringify(follow.keptFor)})`);
+  // A size kept for a follow nest is kept whole: with only the child's sizes off, its parent still asks for them in
+  // every status, so no member goes. The counts are the full catalog's, typed here.
+  const WHOLE: Record<string, { sizes: string[]; members: number }> = {
+    'checkbox-control': { sizes: ['medium'], members: 90 },
+    'checkbox-row': { sizes: ['medium'], members: 6 },
+    'radio-control': { sizes: ['medium'], members: 60 },
+    'radio-row': { sizes: ['medium'], members: 6 },
+    'tag': { sizes: ['medium'], members: 45 },
+    'switch-control': { sizes: ['medium'], members: 40 },
+    'flush-icon-button-neutral': { sizes: ['small', 'medium'], members: 60 },
+  };
+  for (const [id, w] of Object.entries(WHOLE)) {
+    const got = figmaVariantCount(narrowed({ [id]: w.sizes }).find((d) => d.id === id)!);
+    ok(got === w.members, `#5556: ${id} keeps all ${w.members} members when only its own sizes are off, because its parent follows them (got ${got})`);
+  }
+  // Field label follows the fields and keeps its own default; a part follows its parent.
+  const fields = resolveComponentSizes(Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([id]) => id !== 'link').map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')])), componentDefs);
+  ok(fields.kept['field-label']?.join() === 'small,medium' && fields.kept['tab-item']?.join() === 'medium,small', `componentSizes: Field label and Tab item follow (got ${fields.kept['field-label']}, ${fields.kept['tab-item']})`);
+  // The fixed nests, as the plan listed them.
+  const nests = sizeNests(componentDefs);
+  ok(JSON.stringify(nests['flush-icon-button-neutral']?.small) === JSON.stringify(['Banner', 'BreadcrumbItem', 'Popover', 'Toast']) && JSON.stringify(nests.button?.medium) === '["Button.Group"]',
+    `componentSizes: the fixed nests are the plan's (got ${JSON.stringify(nests)})`);
+  // Banner prefers Button neutral small, never needs it (owner, 2026-12-22): off, the action is the default Button.
+  const bannerAction = (cs: Record<string, string[]>): string[] => {
+    const d = applySizePlan(componentDefs.find((x) => x.id === 'banner')!, resolveComponentSizes(cs, componentDefs));
+    type N = { name: string; nestTarget?: string; nestPrefer?: string; nestVariant?: Record<string, string>; children?: N[] };
+    const walk = (n: N): N[] => [n, ...(n.children ?? []).flatMap(walk)];
+    return [...new Set(figmaAnatomySet(d, { swapTarget: 'placeholder' }).flatMap((p) => walk(p.root as unknown as N)).filter((n) => n.name === 'action' && n.nestTarget).map((n) => `${n.nestTarget}/${n.nestVariant?.size}, prefers ${n.nestPrefer ?? 'nothing'}`))];
+  };
+  const neutralOff = bannerAction({ 'button-neutral': ['medium', 'large'] }), neutralOn = bannerAction({ 'button-neutral': ['small', 'medium'] });
+  ok(neutralOff.join(' | ') === 'button/small, prefers nothing', `#5556: with Button neutral small off, Banner's action is a default Button small and prefers nothing (got ${neutralOff.join(' | ')})`);
+  ok(neutralOn.join(' | ') === 'button/small, prefers button-neutral', `#5556: with Button neutral small kept, Banner's action still prefers Button neutral (got ${neutralOn.join(' | ')})`);
+  // Refusals, by name.
+  const refuse = (v: unknown, re: RegExp, what: string): void => {
+    let e: string[] = [], threw = '';
+    try { e = componentSizesErrors(v); } catch (x) { threw = (x as Error).message; }
+    ok(e.some((m) => re.test(m)), `componentSizes refuses ${what}${threw ? ` — threw: ${threw}` : e.length ? ` — refused as: ${e.join('; ')}` : ' — accepted'}`);
+  };
+  refuse({ nope: ['medium'] }, /'nope' is not a component with a size choice/, 'an unknown component');
+  refuse({ button: ['medium', 'huge'] }, /"huge" is not a size of 'button'/, 'an unknown size');
+  refuse({ button: [] }, /must list at least one size/, 'an empty list');
+  refuse({ button: ['small'] }, /must keep medium/, 'a list without medium');
+  refuse({ link: ['medium', 'large'] }, /must keep x-small, small; only large can be turned off/, 'a size that cannot go off');
+  refuse({ badge: ['medium'] }, /has no size choice/, 'a component with no choice');
+  refuse({ 'tab-item': ['medium'] }, /part of 'tabs'/, 'a part');
+  // An inherited key is an unknown component, not a table row, and a bare string is not an empty list.
+  for (const id of ['constructor', 'toString', '__proto__']) refuse(JSON.parse(`{"${id}":["medium"]}`), new RegExp(`'${id}' is not a component with a size choice`), `the inherited key ${id}`);
+  refuse({ button: 'medium' }, /must be a list of sizes/, 'a string in place of a list');
+  let threw = '';
+  try { brandTheme({ ...MINIMAL_BRAND, componentSizes: { link: ['medium'] } } as BrandInput); } catch (e) { threw = (e as Error).message; }
+  ok(/componentSizes\.link: must keep x-small, small/.test(threw), `componentSizes: the brand build refuses an invalid list by name (got ${threw.slice(0, 80) || 'no refusal'})`);
+  ok(validateBrandInput({ ...MINIMAL_BRAND, componentSizes: { button: [] } }).length > 0 && validateBrandInput({ ...MINIMAL_BRAND, componentSizes: { button: ['medium'] } }).length === 0,
+    'componentSizes: the schema takes a map of non-empty size lists');
+  // design.md: the section round-trips.
+  const md = toDesignMd({ ...MINIMAL_BRAND, componentSizes: { button: ['medium', 'large'], 'code-input': ['medium'] } } as BrandInput);
+  ok(JSON.stringify(parseDesignMd(md).input.componentSizes) === JSON.stringify({ button: ['medium', 'large'], 'code-input': ['medium'] }), 'componentSizes: design.md writes and reads the section back');
+  // The prop and narrowSizes: a narrowed def's size prop lists only the kept sizes.
+  const lg = narrowSizes(componentDefs.find((d) => d.id === 'link')!, ['x-small', 'small', 'medium']);
+  ok(JSON.stringify(lg.props.find((p) => p.name === 'size')?.values) === '["x-small","small","medium"]', `componentSizes: a narrowed def's size prop lists only its kept sizes`);
+  // Q8 A: the brand's component docs list only its sizes, in all three places a reader finds them: the export's `def`,
+  // the Specs projection's `size` enum and the MCP's `get_component`. The expected lists are typed here. Button keeps
+  // small for Toast, Banner and Password field; Icon button and Link show a size that is simply off.
+  {
+    const off = { ...MINIMAL_BRAND, componentSizes: { button: ['medium'], 'icon-button': ['medium'], link: ['x-small', 'small', 'medium'] } } as BrandInput;
+    const WANT: Record<string, string> = { button: 'medium,small', 'icon-button': 'medium', link: 'medium,small,x-small' };
+    const theme = brandTheme(off);
+    const { tree } = buildTree(theme);
+    const doc = exportComponentDefs(componentDefs, { brand: off });
+    const specs = toSpecsComponents(doc) as { components: Record<string, { props?: Record<string, { enum?: string[] }> }> };
+    const list = (v: readonly unknown[] | undefined): string => [...(v ?? [])].map(String).sort().join();
+    type SizedView = { props: { name: string; type: string; values?: readonly string[] }[]; variants: Record<string, { values: readonly unknown[] } | undefined> };
+    for (const [id, want] of Object.entries(WANT)) {
+      const seen = (v: SizedView): string => { const p = v.props.find((x) => x.name === 'size'); return `${list(v.variants.size?.values)} | ${list(p?.values)} | ${list([...(p?.type ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]))}`; };
+      const all = `${want} | ${want} | ${want}`;
+      const def = seen(doc.components[id]!.def as unknown as SizedView);
+      ok(def === all, `#5556: the brand export's def lists only the sizes ${id} keeps, ${want} (variants | prop values | prop type: ${def})`);
+      const spec = list(doc.components[id]!.spec?.axes.find((a) => a.name === 'size')?.values);
+      ok(spec === want, `#5556: ${id}'s spec and def list the same sizes (spec: ${spec})`);
+      const en = list(specs.components[id]?.props?.size?.enum);
+      ok(en === want, `#5556: the Specs size enum lists only the sizes ${id} keeps, ${want} (got ${en})`);
+      const view = seen(getComponent(componentDefs, id, { input: off, theme, tree }) as unknown as SizedView);
+      ok(view === all, `#5556: get_component lists only the sizes ${id} keeps, ${want} (variants | prop values | prop type: ${view})`);
+    }
+    // The setting's copy promises nothing the export doesn't carry: it names no reason a size was kept.
+    const copy = leverManifest.find((l) => l.key === 'componentSizes')?.description ?? '';
+    ok(copy.includes('is kept for it.') && (!/result says/.test(copy) || /keptFor/.test(JSON.stringify(doc))), '#5556: the Sizes description promises no reason the export does not carry');
+  }
+}
+
 // ── #5477: figma-conventions.json lists a standalone def as components, not as a component set ──────────
 {
   const conv = JSON.parse(readFileSync(new URL('../../docs/public/reference/figma-conventions.json', import.meta.url), 'utf8')) as { components: { list: Array<{ id: string; figmaName: string; kind: string }> } };
@@ -54522,6 +55493,60 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
   const others = conv.components.list.filter((c) => c.kind === 'components' && !(c.id in STANDALONE)).map((c) => c.id);
   ok(others.length === 0, `#5477 figma-conventions lists no other def as components (${others.join(', ') || 'none'})`);
+  // #5674: none of them has a variant property in Figma, so the file lists none, and says what `<value>` can be instead.
+  // Typed here: spinner's four sizes, one value of each long list, and nothing for scrim, which has no axis.
+  // BY-NAME MUTATION: list `variantProperties` for every def in `emit-figma-conventions.ts`, then regenerate.
+  type Listed = { id: string; variantProperties: unknown[]; values?: string[] };
+  const listed = (id: string) => conv.components.list.find((c) => c.id === id) as unknown as Listed;
+  for (const id of Object.keys(STANDALONE)) ok(listed(id).variantProperties.length === 0, `#5674 figma-conventions lists no variant property for ${id} (got ${JSON.stringify(listed(id).variantProperties).slice(0, 120)})`);
+  ok(JSON.stringify(listed('spinner').values) === '["x-small","small","medium","large"]' && listed('icon').values!.includes('search') && listed('scrim').values === undefined,
+    `#5674 figma-conventions lists what <value> can be for a standalone component (spinner ${JSON.stringify(listed('spinner').values)}; icon ${listed('icon').values?.length ?? 0}; scrim ${JSON.stringify(listed('scrim').values)})`);
+}
+
+// ── #5637 (owner option B and the name `border.transparent`, 2026-12-22): the transparent border ──────────────────────────
+// What the name promises, held against literals: fully transparent in every mode of every example brand, an added brand's own
+// modes included; one name with no inverse twin; pickable for strokes only; refused as an override; and guidance that sends a
+// reader elsewhere for "no border". MUTATIONS: point it at `black` in modes.ts → `#5637 value`; drop the override refusal →
+// `#5637 override`; drop the avoid_when limit → `#5637 guidance`.
+{
+  const ROLE = 'border.transparent';
+  const p3Input = readExampleBrand('./examples/prism3.design.md');
+  const off: string[] = [];
+  let cells = 0;
+  const modesSeen = new Set<string>();
+  for (const { id, theme } of [...corpus(), { id: 'prism3', theme: exampleTheme('#5637 prism3', () => brandTheme(p3Input)) }]) {
+    if (!theme) continue;
+    for (const m of resolveAllModes(theme)) {
+      cells++; modesSeen.add(m.mode);
+      const r = m.roles[ROLE];
+      if (!r || !r.path.endsWith('.transparent')) off.push(`${id}/${m.mode}: ${r?.path ?? 'absent'}`);
+      if (m.roles[`inverse.${ROLE}`]) off.push(`${id}/${m.mode}: an inverse twin`);
+    }
+  }
+  ok(cells > 20 && off.length === 0 && ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark'].every((m) => modesSeen.has(m)),
+    `#5637 value: border.transparent is the alpha-0 primitive in all ${cells} brand × mode cells, light, dark, high contrast and an added brand's modes among them, with no inverse twin (${off.slice(0, 3).join('; ') || `modes ${[...modesSeen].join(', ')}`})`);
+  // The emitted value, read off the committed Figma export of every brand and mode, and off the added brand's own collection.
+  const figmaOut = resolve(HERE, 'out/figma');
+  const emitted: string[] = [];
+  let read = 0;
+  for (const brand of readdirSync(figmaOut)) for (const f of readdirSync(join(figmaOut, brand)).filter((n) => /^(color|brand)\..+\.json$/.test(n))) {
+    const vars = (JSON.parse(readFileSync(join(figmaOut, brand, f), 'utf8')) as { variables: { name: string; value: { a?: number }; scopes: string[] }[] }).variables;
+    const mine = vars.filter((v) => v.name.endsWith('/color/border/transparent'));
+    if (f.startsWith('color.') && mine.length !== 1) emitted.push(`${brand}/${f}: ${mine.length} variables`);
+    for (const v of mine) {
+      read++;
+      if (v.value.a !== 0) emitted.push(`${brand}/${f}: alpha ${String(v.value.a)}`);
+      if (f.startsWith('color.') && JSON.stringify(v.scopes) !== '["STROKE_COLOR"]') emitted.push(`${brand}/${f}: scopes ${JSON.stringify(v.scopes)}`);
+    }
+  }
+  ok(read > 20 && emitted.length === 0, `#5637 emitted: every committed Figma color collection carries one color/border/transparent at alpha 0, for strokes only (${read} read; ${emitted.slice(0, 3).join('; ') || 'none off'})`);
+  // Every palette step is opaque, so an override would draw a border on each box that shows none.
+  let threw = '';
+  try { resolveAllModes(brandTheme({ ...p3Input, overrides: { light: { [ROLE]: { palette: 'neutral', step: '500' } } } })); } catch (e) { threw = (e as Error).message; }
+  ok(threw.includes("'border.transparent' is always fully transparent (#5637)"), `#5637 override: an override on border.transparent is refused by name (${threw.slice(0, 120) || 'accepted'})`);
+  const ai = (JSON.parse(readFileSync(resolve(HERE, 'out/prism3.ai.json'), 'utf8')) as { color: Record<string, { avoid_when?: string; when_to_use?: string }> }).color[ROLE];
+  ok(!!ai?.when_to_use?.includes('while another variant or state of the same box draws one') && !!ai?.avoid_when?.includes('Do not use as a general invisible border') && ai.avoid_when.includes('set no border'),
+    `#5637 guidance: the sidecar says what it is for and that it is not a general invisible border (${ai?.avoid_when?.slice(0, 80) ?? 'no entry'})`);
 }
 
 // ------------------------------------------------------------------- report

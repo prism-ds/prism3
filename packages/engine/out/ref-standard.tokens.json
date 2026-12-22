@@ -4056,8 +4056,7 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily",
-                  "scope": "FONT_FAMILY"
+                  "field": "fontFamily"
                 }
               }
             }
@@ -4081,8 +4080,7 @@
                 ],
                 "figma": {
                   "kind": "style-part",
-                  "field": "fontFamily",
-                  "scope": "FONT_FAMILY"
+                  "field": "fontFamily"
                 }
               }
             }
@@ -7206,6 +7204,48 @@
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
+        },
+        "transparent": {
+          "$type": "color",
+          "$value": "{rsds.core.palette.transparent}",
+          "$description": "Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "rsds.core.palette.transparent",
+              "contrast": 1,
+              "against": "self",
+              "modes": {
+                "dark": {
+                  "$value": "{rsds.core.palette.transparent}",
+                  "aliasOf": "rsds.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-light": {
+                  "$value": "{rsds.core.palette.transparent}",
+                  "aliasOf": "rsds.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-dark": {
+                  "$value": "{rsds.core.palette.transparent}",
+                  "aliasOf": "rsds.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
                 }
               },
               "figma": {
@@ -23770,7 +23810,7 @@
         "width": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.2}",
-          "$description": "focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance)",
+          "$description": "focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)",
           "$extensions": {
             "prism3": {
               "role": "semantic",

@@ -112,6 +112,13 @@ export const INVERSE_GAPS: InverseGap[] = [
       + '`inverse.foreground.primary`.',
   },
   {
+    paths: ['color.border.transparent'],
+    reason:
+      'STRUCTURAL, not undecided (#5637). The edge is fully transparent, so it reads the same on any ground: the same '
+      + 'token is the right answer on the page and on an inverse band, and a twin would be a second name for no color. '
+      + 'A component on an inverse surface binds this one.',
+  },
+  {
     paths: ['color.glass.surface'],
     reason:
       'UNDECIDED, deliberately (#2869). Glass is the fill behind a background blur over a PHOTOGRAPH, and it '

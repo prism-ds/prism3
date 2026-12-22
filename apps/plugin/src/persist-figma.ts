@@ -15,7 +15,7 @@
  * slice of the node API the adapter touches, so it's unit-testable against an in-memory shim
  * (`apps/plugin/test-persist.ts`) with no live Figma; `figma.root` structurally satisfies it.
  */
-import { type BrandInput, serializeBrandInput, deserializeBrandInput, UnrecognizedPersistedInputError } from '@prism3/engine';
+import { type BrandInput, serializeBrandInput, deserializeBrandInput, migrateIconNames, UnrecognizedPersistedInputError } from '@prism3/engine';
 import { raiseMinViewport } from '../../studio/src/state/min-viewport';
 import { failureDetail } from './host-detail';
 
@@ -45,19 +45,26 @@ export const persistInput = (root: SharedDataPort, input: BrandInput): void =>
  * `restoreToUi`) must catch it and surface a loud, user-visible refusal instead of silently keeping
  * the UI on defaults, which is what let a pre-#341/#415 blob's numeric `displayCeiling` risk a silent
  * mis-parse.
- *
- * #4538 (owner decision 2026-12-22): a minimum viewport of 0 or below, which the engine now refuses, is raised as the
- * panel raises it, so a build, a prune or an agent's command on a file saved before then still reads its brand.
  */
 export const restoreInput = (root: SharedDataPort): BrandInput | null => {
-  const input = storedInputOf(root);
-  raiseMinViewport(input);
-  return input;
+  const input = storedInput(root);
+  if (!input) return input;
+  raiseMinViewport(input);   // #4538: 0 or below, which the engine now refuses; `input` is this read's own copy
+  const { icons, renamed } = migrateIconNames(input.icons);
+  if (!renamed.length) return input;
+  const { icons: _old, ...rest } = input;
+  return icons ? { ...rest, icons } : rest;
 };
 
-/** The file's brand exactly as stored, for the two readers that must see an old value: the panel's boot read, which
- *  changes it itself and says so in a note, and `holdsInput`, so Update file still offers the write that saves it. */
-export const storedInputOf = (root: SharedDataPort): BrandInput | null => deserializeBrandInput(root.getSharedPluginData(NS, KEY));
+/**
+ * The brand exactly as the file stores it. `restoreInput` above is what the main thread builds from: since #5729 it moves
+ * an icon name #5131 removed to its successor, in memory only, so a build, a Clean up or a style guide run on a file saved
+ * with one works before the next Theme write stores the change. A minimum viewport of 0 or below is raised the same way
+ * (#4538). The two readers that need the stored names take this one:
+ * what goes to the panel, which migrates it and says what changed (`legacy-input.ts`), and `holdsInput`, for which the
+ * migrated brand is not the stored one, so Update file has Theme due and saves it.
+ */
+export const storedInput = (root: SharedDataPort): BrandInput | null => deserializeBrandInput(root.getSharedPluginData(NS, KEY));
 
 /** Recursively key-sorted JSON: two brands are the same when these match, whatever order their keys were set in. */
 export const canon = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
@@ -71,7 +78,7 @@ export const canon = (v: unknown): string => JSON.stringify(v, (_, x) => (x && t
  */
 export const holdsInput = (root: SharedDataPort, input: BrandInput): boolean => {
   try {
-    const held = storedInputOf(root);
+    const held = storedInput(root);
     return !!held && canon(held) === canon(deserializeBrandInput(serializeBrandInput(input)));
   } catch { return false; }
 };
@@ -84,6 +91,6 @@ export const holdsInput = (root: SharedDataPort, input: BrandInput): boolean => 
  * (`failureDetail`, #4253), as `restoreToUi` posts it.
  */
 export const savedInputReply = (root: SharedDataPort): { type: 'saved-input'; input: BrandInput | null; error?: string } => {
-  try { return { type: 'saved-input', input: restoreInput(root) }; }
+  try { return { type: 'saved-input', input: storedInput(root) }; }
   catch (e) { return { type: 'saved-input', input: null, error: e instanceof UnrecognizedPersistedInputError ? e.message : failureDetail(e) }; }   // #4253: a host throw as its class
 };

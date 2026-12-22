@@ -280,7 +280,7 @@ const dimAlias = (path: string, description: string, extra: Record<string, unkno
 // and in the Figma emit for the variable description).
 const fontFamilyLeaf = (stack: string[], variable: boolean, description: string): Token => ({
   $type: 'fontFamily', $value: must(stack[0], 'a font stack\'s first family'), $description: description,
-  $extensions: { prism3: { generated: true, variable, fallbackStack: stack.slice(1), figma: { kind: 'style-part', field: 'fontFamily', scope: 'FONT_FAMILY' } } },
+  $extensions: { prism3: { generated: true, variable, fallbackStack: stack.slice(1), figma: { kind: 'style-part', field: 'fontFamily' } } },
 });
 // `font.family.<category>` is a semantic alias onto a typeface primitive — the same shape as
 // `weight-role.<role> → {font.weight.N}`. It is the brand-invariant handle a shared codebase binds
@@ -293,9 +293,9 @@ const familySemanticAlias = (ref: string, face: string, description: string): To
 });
 // Font size: $value in rem (accessibility — scales with the user base size, KB 23);
 // px carried for the Figma exporter (a font size is a px FLOAT variable in Figma).
-// NO `figma.scope` on the size and numeric weight leaves (#2736): `figma.scope` names the one scope the
-// leaf's Figma row carries, and these rows carry none (size since #2602, the numeric weights since #2616,
-// Q334 A: `emit-figma-font.ts`). A string cannot say "none", so the field is absent. The family leaves keep
+// NO `figma.scope` on the size, numeric weight and typeface leaves (#2736, #5642): `figma.scope` names the one scope
+// the leaf's Figma row carries, and these rows carry none (size since #2602, the numeric weights since #2616,
+// Q334 A, a typeface since it has a row: `emit-figma-font.ts`). A string cannot say "none", so the field is absent. The family leaves keep
 // FONT_FAMILY, which their rows still carry. `test.ts` holds every brand's DTCG hint to its emitted row.
 const fontSizeLeaf = (px: number, description: string): Token => {
   const rem = round(px / 16, 4);
@@ -1148,8 +1148,8 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // ---- border-width — numeric primitives via the dimension grid (0/1/2/4/6) ----
   // 1px hairline floor; no sub-px tokens (unreliable on hi-dpi). Field consensus
   // clusters here (Tailwind 0/1/2/4/8, Atlassian 1/2, Fluent thin/thick).
-  const bwAlias = (px: number, name: string): Token =>
-    gridSet.has(px) ? dimAlias(`${root}.${CORE_TIER}.dimension.${px}`, name, { px }) : dimLeaf(px, name);
+  const bwAlias = (px: number, description: string): Token =>
+    gridSet.has(px) ? dimAlias(`${root}.${CORE_TIER}.dimension.${px}`, description, { px }) : dimLeaf(px, description);
   const borderWidth: Record<string, Token> = {
     none: bwAlias(0, 'border-width none — 0px'),
     hairline: bwAlias(1, 'border-width hairline — 1px (default border floor)'),
@@ -1165,7 +1165,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // any-background 3:1 guarantee, pair with a ≥9:1-contrasting outer band (W3C C40).
   const focus = {
     ring: {
-      width: bwAlias(2, 'focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance)'),
+      width: bwAlias(2, 'focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)'),
       offset: bwAlias(2, 'focus ring offset — 2px (separates ring from the element edge)'),
       'offset-field': bwAlias(0, 'focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)'),
       style: strokeStyleLeaf('solid', 'focus ring style — solid (dashed/dotted fail at small sizes)'),
@@ -1355,14 +1355,17 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   for (const w of ty.weightsRef) fweight[String(w)] = fontWeightLeaf(w, `font weight ${w} — numeric reference (the brand's literal axis value)`);
   const weightRole: Record<string, Token> = {};
   for (const r of ty.weightRoles) {
-    const leaf = weightRoleAlias(`${root}.${CORE_TIER}.font.weight.${r.value}`, r.value, `weight role '${r.role}' → ${r.value} — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)`);
+    const roleProse = (value: number): string => `weight role '${r.role}' → ${value} — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)`;
+    const leaf = weightRoleAlias(`${root}.${CORE_TIER}.font.weight.${r.value}`, r.value, roleProse(r.value));
     const modeOverrides: Record<string, unknown> = {};
     for (const [mode, roles] of Object.entries(weightRolesByMode)) {
       const mr = roles.find((x) => x.role === r.role);
       if (!mr || mr.value === r.value) continue;   // same numeric → no diff → no override
       // #5530: the mode entry records its provenance, as the family overrides above and every colour mode entry do
       // (#1257): the overlay copies `aliasOf`, and without it the mode's weight had none.
-      modeOverrides[mode] = { $value: `{${root}.${CORE_TIER}.font.weight.${mr.value}}`, aliasOf: `${root}.${CORE_TIER}.font.weight.${mr.value}`, weight: mr.value };
+      modeOverrides[mode] = { $value: `{${root}.${CORE_TIER}.font.weight.${mr.value}}`, aliasOf: `${root}.${CORE_TIER}.font.weight.${mr.value}`, weight: mr.value,
+        // #5680: the mode's own prose, as the family entries carry (#1729). Without it the overlay repeated light's weight.
+        description: roleProse(mr.value) };
     }
     if (Object.keys(modeOverrides).length) leaf.$extensions.prism3.modes = modeOverrides;
     weightRole[r.role] = leaf;

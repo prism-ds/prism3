@@ -82,6 +82,14 @@ Items start with a verb, in sentence case, with no ending punctuation. Headings 
 
 - **Labels:** The trigger names what the menu holds ("Sort", "More actions"); an icon-only trigger needs an accessible name. Items start with a verb.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `menu-item` or `menu-group` or `divider`, 1 or more | — | `scroll`: the list scrolls |
+
 ## Related components
 
 - **Built from:** `menu-item`

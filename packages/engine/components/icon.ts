@@ -368,7 +368,7 @@ export const icon: ComponentDef = {
     primaryPurpose: 'Render a set glyph at a grid size, routed correctly into or out of the accessibility tree.',
     whenToUse: 'Beside a label to reinforce meaning, or on its own with a label when the glyph itself carries the meaning.',
     avoidWhen:
-      'As an interactive element. An icon-only action is a Button (or IconButton) with an accessible name and a hit target of at least 24×24 (44×44 on touch), containing an unnamed glyph — reaching for Icon there puts the affordance on a node with no focus management, no keyboard listeners and no touch target. Also avoid it as an illustration (larger, narrative, its own component), a logo, or a thumbnail; and avoid naming a glyph that sits beside its own text.',
+      'As an interactive element. An icon-only action is a Button (or IconButton) with an accessible name and a hit target of at least 24×24 (44×44 on touch), containing an unnamed glyph — reaching for Icon there puts the affordance on a node with no focus management, no keyboard listeners and no touch target. Also avoid it as an illustration (larger, narrative, its own component, not built yet), a logo, or a thumbnail; and avoid naming a glyph that sits beside its own text.',
     // The hosts whose slots usually carry an icon, plus `field-message`, whose `icon` prop overrides its
     // status glyph in code. A reverse list, so it lives here (#1700).
     commonPartners: ['button', 'icon-button', 'text-field', 'field-message', 'select', 'tag', 'link', 'menu-item'],

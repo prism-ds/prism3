@@ -17,14 +17,19 @@
  * `#5068 [body.lg, caption] …`; always add the note → `#5068 compliant …: … no note`; return a copy of a compliant brand
  * (`input: b`) → `#5068 compliant …: returned as given` and `#4206 current: …`.
  *
- * #4538 (section 7): a stored minimum viewport of 0 or below. Mutations that fail here by name: drop the
+ * #4538 (section 9): a stored minimum viewport of 0 or below. Mutations that fail here by name: drop the
  * `raiseMinViewport` call → `#4538 0: …`; raise to the 375 default → `#4538 0: becomes 1` and `… a 48px heading`; compare
  * with `=== 0` → `#4538 -100: …`; always raise to 1 → `#4538 0 under a maximum of 1: …`.
+ *
+ * #5729 (section 8): an `icons` block with a name #5131 removed. The 23 pairs are typed here, never read off the engine's table.
+ * Mutations that fail here by name: drop the icon step → `#5729 …` for each name; drop the note for a setting left out →
+ * `#5729 conflict: …`; move the icon step below the anchor loop → `#5729 beside an off-ramp anchor …`.
  */
 import { brandTheme, buildTree, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { migrateStoredInput, migratedLine, migratedWebLine } from './src/state/legacy-input';
 import { initialHostSession, reduce } from './src/state/host-session';
+import { savedFrom } from './src/state/reset-brand';
 
 let failed = 0;
 let executed = 0;
@@ -174,7 +179,77 @@ console.log('\n6. #5068: typography.links without bare body or caption (written 
     `#5068 the web's strip line carries the links note and no save step ("${migratedWebLine(m.notes)}")`);
 }
 
-console.log('\n7. #4538: a minimum viewport of 0 or below (Studio saved a 0 until the engine refused it)');
+console.log('\n7. #5642: a stored brand that spells one font two ways, by case or spacing');
+{
+  // The engine takes these as one font, so nothing is migrated: returned as given, no note, and the restore accepts it.
+  // The families are planted whole, so the clash is the one named here. Mutation: `oneSpellingPerFont` (`theme-type.ts`)
+  // returning its input → every `… loads as stored`.
+  const typo = (aurora as { typography?: Record<string, unknown> }).typography ?? {};
+  const { families: _f, faces: _p, ...rest } = typo;
+  const stored: [string, Record<string, unknown>][] = [
+    ['display DM Sans, body dm sans', plant({ typography: { ...rest, families: { display: 'DM Sans', body: 'dm sans' } } })],
+    ['display DM  Sans (two spaces), body DM Sans', plant({ typography: { ...rest, families: { display: 'DM  Sans', body: 'DM Sans' } } })],
+    ['dark in dm sans', plant({ typography: { ...rest, families: { display: 'DM Sans' } }, modeLevers: { dark: { families: { display: 'dm sans' } } } })],
+    ['body inter, the other families left out', plant({ typography: { ...rest, families: { body: 'inter' } } })],
+  ];
+  for (const [name, b] of stored) {
+    const m = migrateStoredInput(b);
+    ok(refusal(b) === null && restores(b) && m.input === b && m.notes.length === 0, `#5642 ${name}: loads as stored, with no note (${refusal(b)}; ${JSON.stringify(m.notes)})`);
+  }
+  // Not migrated: the engine can't tell whether `DM-Sans` is another font, so it stays refused, both named.
+  const two = plant({ typography: { ...rest, families: { display: 'DM Sans', body: 'DM-Sans' } } });
+  const said = refusal(migrateStoredInput(two).input) ?? '';
+  ok(said.includes("'DM Sans'") && said.includes("'DM-Sans'") && !restores(two), `#5642 DM Sans and DM-Sans: a stored brand stays refused, both named (${said})`);
+}
+
+console.log('\n8. #5729: an icon name #5131 removed');
+{
+  const PAIRS: Record<string, string> = {
+    'close-filled': 'clear', 'info-circle': 'status-info', 'info-circle-filled': 'status-info-solid', 'check-circle': 'status-success',
+    'check-circle-filled': 'status-success-solid', 'warning-triangle': 'status-warning', 'warning-triangle-filled': 'status-warning-solid',
+    'error-circle': 'status-danger', 'error-circle-filled': 'status-danger-solid', eye: 'show', 'eye-off': 'hide',
+    'more-horizontal-filled': 'more-horizontal', 'more-vertical-filled': 'more-vertical', 'external-link-filled': 'external-link',
+    'play-circle': 'play', 'pause-circle': 'pause', 'FPO-default-icon': 'placeholder', 'minus-filled': 'minus', 'plus-filled': 'plus',
+    'plus-circle': 'plus', 'plus-circle-filled': 'plus', 'eye-filled': 'show', 'eye-off-filled': 'hide',
+  };
+  const A = { path: 'M4 4h16v16H4z' }, B = { path: 'M6 6h12v12H6z' };
+  const iconsOf = (b: unknown): string => JSON.stringify((b as { icons?: unknown } | null)?.icons);
+  ok(Object.keys(PAIRS).length === 23, '#5729 premise: 23 names typed');
+  for (const [from, to] of Object.entries(PAIRS)) {
+    const cases: [string, unknown, unknown][] = [
+      ['map key', { map: { [from]: 'mine' }, glyphs: { mine: A } }, { map: { [to]: 'mine' }, glyphs: { mine: A } }],
+      ['map value', { map: { home: from } }, { map: { home: to } }],
+      ['glyphs key', { glyphs: { [from]: A } }, { glyphs: { [to]: A } }],
+    ];
+    for (const [where, stored, want] of cases) {
+      const b = plant({ icons: stored });
+      const before = JSON.stringify(b);
+      const m = migrateStoredInput(b);
+      const again = migrateStoredInput(m.input);
+      ok(refusal(b) !== null && !restores(b) && iconsOf(m.input) === JSON.stringify(want) && refusal(m.input) === null && restores(m.input)
+        && JSON.stringify(m.notes) === JSON.stringify([`Icons use their new names: '${from}' is now '${to}'.`]) && m.icons === true
+        && JSON.stringify(b) === before && again.input === m.input && again.notes.length === 0,
+        `#5729 ${from} as a ${where}: refused as stored, loads as ${to} with one note, the stored blob unchanged, and once only (${iconsOf(m.input)}, ${JSON.stringify(m.notes)}, ${refusal(m.input)})`);
+    }
+  }
+  const c = migrateStoredInput(plant({ icons: { map: { eye: 'a', show: 'b' }, glyphs: { a: A, b: B } } }));
+  ok(iconsOf(c.input) === JSON.stringify({ map: { show: 'b' }, glyphs: { a: A, b: B } }) && refusal(c.input) === null
+    && JSON.stringify(c.notes) === JSON.stringify(["Icons use their new names: 'eye' is now 'show'.", "'show' keeps its own setting, so the one saved for 'eye' is gone."]),
+    `#5729 conflict: the setting for the new name stands, and the note names the one left out (${iconsOf(c.input)}, ${JSON.stringify(c.notes)})`);
+  const two = migrateStoredInput(plant({ icons: { map: { 'eye-filled': 'b', eye: 'a' }, glyphs: { a: A, b: B } } }));
+  ok(two.notes[1] === "'show' takes the setting saved for 'eye', so the one saved for 'eye-filled' is gone.", `#5729 conflict between two old names: the note names both (${JSON.stringify(two.notes)})`);
+  const mixed = migrateStoredInput(plant({ icons: { map: { home: 'eye' } }, actionAnchorStep: 333 }));
+  ok(refusal(mixed.input) === null && mixed.notes.length === 2 && /from 333 to 350/.test(mixed.notes[1] ?? ''), `#5729 beside an off-ramp anchor both are fixed (${JSON.stringify(mixed.notes)}, ${refusal(mixed.input)})`);
+  // Reset reads the file's brand again, and it is migrated the same way.
+  // Mutation: `savedFrom` (`reset-brand.ts`) not migrating → null, and `#5729 Reset` fails by name.
+  const reset = savedFrom(plant({ icons: { map: { home: 'eye' } } }));
+  ok(iconsOf(reset) === JSON.stringify({ map: { home: 'show' } }), `#5729 Reset: the saved brand it returns to is migrated (${iconsOf(reset)})`);
+  ok(migrateStoredInput(plant({ typography: { links: ['title'] } })).icons === undefined, '#5729 a brand migrated for another reason is not marked as an icon move');
+  ok(migratedWebLine(['N.'], false) === 'The saved brand was updated to load in this version: N. Your next edit saves the change in this browser.',
+    `#5729 the web's line says what saves a brand that was not written back ("${migratedWebLine(['N.'], false)}")`);
+}
+
+console.log('\n9. #4538: a minimum viewport of 0 or below (Studio saved a 0 until the engine refused it)');
 {
   const typo = (aurora as { typography?: Record<string, unknown> }).typography ?? {};
   const withVp = (responsive: unknown): Record<string, unknown> => plant({ typography: { ...structuredClone(typo), responsive } });
@@ -200,9 +275,9 @@ console.log('\n7. #4538: a minimum viewport of 0 or below (Studio saved a 0 unti
     const again = migrateStoredInput(m.input);
     ok(again.input === m.input && again.notes.length === 0, `#4538 ${name}: migrating again changes nothing and adds no note`);
   }
-  // Type looks the same, on the Prism3 example, which has a 36px to 48px heading. 39.5px is the review's reading on `main` (#5757): that heading on a 375px phone
-  // with the 0 still in place: 36 + 12 × 375 / 1280 = 39.52. Raised to 1 it must be within a tenth of that; the 375
-  // default would draw it at 36.
+  // Type looks the same, on the Prism3 example, which has a 36px to 48px heading. 39.5px is the review's reading on
+  // `main` (#5757), of that heading on a 375px phone with the 0 still in place: 36 + 12 × 375 / 1280 = 39.52. Raised to 1
+  // it must be within a tenth of that; the 375 default would draw it at 36.
   const p3 = structuredClone((exampleBrands as Record<string, BrandInput>).prism3) as unknown as { typography?: Record<string, unknown> };
   p3.typography = { ...(p3.typography ?? {}), responsive: { minViewport: 0 } };
   const heads = sizesAt(migrateStoredInput(p3).input, 375);

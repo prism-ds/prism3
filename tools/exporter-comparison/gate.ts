@@ -14,6 +14,13 @@
  * claim that a difference in it is a DEFECT rather than a documented disagreement. Do not add one
  * because its number happens to be stable.
  *
+ * ── WHAT IT READS (#1121) ───────────────────────────────────────────────────────────────────────
+ *
+ * TokenPress's exporter runs here, in memory. The prism3 side doesn't: it is the COMMITTED
+ * `packages/engine/out/` (the token tree, and the Figma emission TokenPress is fed). So a mutation of an engine
+ * source reaches this gate only after `npx tsx packages/engine/regen.ts`. Without it nothing this gate reads has
+ * changed, and its pass says nothing about whether it can see the change.
+ *
  * ── WHAT IS PINNED, AND WHY EACH ONE ────────────────────────────────────────────────────────────
  *
  *   TYPES        asserted at 0, as a RULE. Same path, different `$type` is a break for every
@@ -245,7 +252,7 @@ const MIN_BRANDS = 5;
  *     experimental — "just warn, don't validate structure" (`utils/dtcg-validator.ts:288`).
  *
  * So this is a CAPABILITY GAP IN TOKENPRESS'S OWN LANE — the same shape as #709 — and NOT a property
- * of Figma's model the way motion transitions and the typeface tier genuinely are. Those are
+ * of Figma's model the way motion transitions genuinely are (the typeface tier was one until #5642). Those are
  * unreachable because Figma has no variable type to hold them (line height was one until #2423); a gradient has a paint style sitting
  * right there behind an API call nobody makes. Filed as #731.
  *

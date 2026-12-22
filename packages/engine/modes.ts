@@ -344,7 +344,7 @@ const cand = (path: string, rgb: RGB): Cand => ({ path, rgb });
 // behaviour (hc / wireframe specialisations) in place of matching the mode name. `wireframe` reuses the
 // LIGHT family's surfaces (its greyscale redirect happens in resolveMode). Extended by custom modes (C).
 export type MinSet = Pick<ModeCfg, 'primaryMin' | 'secondaryMin' | 'tertiaryMin' | 'actionMin' | 'borderTarget' | 'borderSecondaryTarget' | 'borderTertiaryTarget' | 'nonTextMin'>;
-export type ModeDescriptor = { name: ModeName; kind: 'standard' | 'hc' | 'wireframe'; family: 'light' | 'dark'; mins: MinSet };
+export type ModeDescriptor = { name: ModeName; kind: 'standard' | 'hc' | 'wireframe'; family: 'light' | 'dark'; mins: MinSet; surfaces?: string };
 export const BUILTIN_MODES: ModeDescriptor[] = [
   { name: 'light',     kind: 'standard',  family: 'light', mins: { primaryMin: 7,  secondaryMin: 4.5, tertiaryMin: 3,   actionMin: 4.5, borderTarget: 1.4, borderSecondaryTarget: 2, borderTertiaryTarget: 3, nonTextMin: 3 } },
   // Dark's `borderSecondaryTarget` is 2.4, not light's 2 (#2569, owner Q270.2): at 2 it lands one half step
@@ -492,9 +492,10 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   // defaults (#1946), so the surfaces it was given at creation hold whatever later happens to its base's.
   const builtinNames = new Set<string>(BUILTIN_MODES.map((b) => b.name));
   for (const d of descriptors) {
-    const r = builtinNames.has(d.name) ? resolved[d.family] : resolve(d.family, d.family === 'light' ? 'white' : 950, d.name);
+    // An added brand's high contrast names its source in `surfaces` (#4472), so it measures against the brand's own page.
+    const r = builtinNames.has(d.name) ? resolved[d.family] : resolve(d.family, d.family === 'light' ? 'white' : 950, d.surfaces ?? d.name);
     out[d.name] = d.kind === 'hc'
-      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, resolved[d.family].floor, resolved[d.family].floorLabel, d.family, d.mins, resolved[d.family].tintNum)
+      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, r.floor, r.floorLabel, d.family, d.mins, r.tintNum)
       : mk(r, d.kind, d.family, d.mins);
   }
   return out;
@@ -629,7 +630,9 @@ export function withIconTwins(
   for (const [rolePath, ref] of Object.entries(ov)) {
     if (!TEXT_SEGMENT.test(rolePath)) continue;
     const iconPath = rolePath.replace(TEXT_SEGMENT, '$1icon.');
-    if (!(iconPath in roles)) continue;                 // no twin in this mode's tree
+    // No twin in this mode's tree. A shortcut only: the override pass skips a role the mode doesn't have, so removing
+    // this line changes nothing, and no test can catch its loss (#1973).
+    if (!(iconPath in roles)) continue;
     if (iconContrast !== 'text' && !ALWAYS_TWINNED.test(rolePath)) continue;
     if (!(iconPath in ov)) out[iconPath] = ref;         // an explicit icon override wins
   }
@@ -2626,6 +2629,12 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     against: must(edgeGrounds.map((g) => ({ k: g.k, r: contrast(borderTertiary.rgb, g.rgb) })).sort((a, b) => a.r - b.r)[0], 'border.tertiary: an edge ground').k,
     min: cfg.nonTextMin,
   };
+  // THE TRANSPARENT EDGE (#5637, owner option B and the name, 2026-12-22). A box that draws a border in some variants or
+  // states and none in others keeps one size by laying out a transparent border where it draws none (#4599), CSS's
+  // `border-color: transparent`. Alpha 0 in every mode, high contrast included: it is a width, never an edge to see. It
+  // aliases the alpha-0 primitive `field.fill` does. No inverse twin (`inverse-coverage.ts`), and no override: every
+  // palette step is opaque, so an override would draw a border on each box this token leaves without one.
+  putSurf('border.transparent', cand(`${ns}.transparent`, BLACK), 'Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode');
   // #1782 — THE THREE FIELD STATUS BORDERS ALSO CLEAR THE FIELD'S OWN GROUND. `text-field`, `textarea` and
   // `select` swap their border to `border.danger` / `border.warning` / `border.success` for a non-default
   // status, so the border is drawn against `background.secondary` (the darkest permissible field ground,
@@ -2771,6 +2780,9 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const name = key.startsWith('glass.') ? key.slice('glass.'.length) : undefined;
     const g = name !== undefined ? theme.glassRoles?.[name] : undefined;
     if (g) throw new Error(`overrides[${mode}]: '${key}' is a brand glass role, set by \`glassRoles.${name}\` (#3073), and cannot be overridden on its own. Change its source (${g.role ? `override '${g.role}'` : `\`glassRoles.${name}.palette\``}) and the glass follows it.`);
+    // The transparent edge (#5637): a palette step is opaque, so an override would paint every box that draws no border.
+    if (key === 'border.transparent')
+      throw new Error(`overrides[${mode}]: 'border.transparent' is always fully transparent (#5637), and every palette step is opaque, so an override would draw a border on every box that shows none. Override the border role that is drawn instead, such as 'border.primary'.`);
     // The opaque outline hover fill (#3071) is put after this layer too, from its own setting.
     if (/^(?:inverse\.)?interactive\.[^.]+\.hover-fill\./.test(key))
       throw new Error(`overrides[${mode}]: '${key}' is the opaque outline hover fill (#3071), set by \`outlineHoverFill.${mode}\` on the page; the inverse band takes the default rule. It cannot be overridden on its own.`);
@@ -3118,7 +3130,7 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // base was rejected in brandTheme — guard defensively (skip if not found).
   const custom: ModeDescriptor[] = (theme.customModes ?? []).flatMap((cm) => {
     const baseDesc = BUILTIN_MODES.find((d) => d.name === cm.base);
-    return baseDesc ? [{ ...baseDesc, name: cm.name }] : [];
+    return baseDesc ? [{ ...baseDesc, name: cm.name, ...(cm.surfaces ? { surfaces: cm.surfaces } : {}) }] : [];
   });
   const descriptors = [...BUILTIN_MODES, ...custom];
   const cfgs = modeConfigs(theme.namespace, theme.roleToPalette.neutral, neutral, theme.surfaces, descriptors, theme.palettes);

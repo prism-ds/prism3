@@ -104,12 +104,12 @@ export type AgentArgs = {
    *  panel's own rules: the sets that group lists (plus the Usage panels group), checked as the drawer checks them,
    *  against the file's stored brand. `confirm: false` (or
    *  absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { toAdd, due,
-   *  blocked, kept, off, notChecked, panels }, due: { <set>: why }, sets: each set as the check reads it, missing,
+   *  blocked, kept, off, notChecked, panels, guides (style-guide table keys) }, due: { <set>: why }, sets: each set as the check reads it, missing,
    *  refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates
-   *  the `updates` sets as the panel's Update file does. `choices` are `update-components`' (default: keep hand edits); a Kept edits
+   *  the `updates` sets as the panel's Update file does, then draws the tables `groups.guides` lists with Docs' saved options. `choices` are `update-components`' (default: keep hand edits); a Kept edits
    *  set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the
-   *  same `choices` to the check and its confirm. It runs nothing else in the Queue: File, Theme, Components · added and
-   *  Style guides are `file-setup`, `apply-theme`, `build-components` and `style-guide`. #5006: while usage panels are
+   *  same `choices` to the check and its confirm. It runs nothing else in the Queue: File, Theme and Components ·
+   *  added are `file-setup`, `apply-theme` and `build-components`. #5006: while usage panels are
    *  added and the file has no `_Doc-block` and lacks sets it is made from, the drawer builds those first; this does not,
    *  so it leaves the Usage panels group out of `updates` (still listed in `groups.panels`), and its data carries
    *  `panelsLeftOut` { sets, lacks, run: build-components } and its verdict a line saying so: run `build-components`
@@ -131,27 +131,29 @@ export type AgentArgs = {
   'audit-frames': { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string };
   /** #3147 Phase 2a. Writes nothing. One node rendered to PNG in this session at `scale` (0.5 to 2, default 1). Result data: { png (base64), width, height, local: true }. */
   snapshot: { id: string; scale?: number };
-  /** #3309. Writes nothing. The Activity drawer's runs this session, newest first, from the main thread's memory (`activity-log.ts`): each { seq, op, by: panel | agent, cmd, at, verdict: { type, ok }, headline, summary, lines, problems: [{ set, reasons }], causes: [{ kind, subject, what, reasons, step?, why?, stays?, todo? }], publish, steps: [{ title, op, state, words, lines, causes, publish }], built: { commit, build } }; `steps` is Update file's, empty for every other run. `running` lists what the drawer shows running now, each { op, by, phase, progress: { done, total } | null }. `since` keeps the runs after that seq; `limit` (1 to 50, default all) caps them. `kept` (#5343) is the file's History as it keeps it across sessions and people, newest first, at most 20, whatever `since` and `limit` say (a kept run has no seq): each { op, kind: ok | warn | bad, verdict, at, took, agent, by, summary, lines, causes, steps, publish, failed, engine, brand, rows }, `by` being who ran it. This session's finished runs are in both lists. Result data: { runs, total, latest, running, kept }. */
+  /** #3309. Writes nothing. The Activity drawer's runs this session, newest first, from the main thread's memory (`activity-log.ts`): each { seq, op, by: panel | agent, cmd, at, verdict: { type, ok }, headline, summary, lines, problems: [{ set, reasons }], causes: [{ kind, subject, what, reasons, step?, why?, stays?, todo? }], publish, steps: [{ title, op, state, words, lines, causes, publish }], built: { commit, build } }; `steps` is set on an Update file run, and empty on every other run. `running` lists what the drawer shows running now, each { op, by, phase, progress: { done, total } | null }. `since` keeps the runs after that seq; `limit` (1 to 50, default all) caps them. `kept` (#5343) is the file's History as it keeps it across sessions and people, newest first, at most 20, whatever `since` and `limit` say (a kept run has no seq): each { op, kind: ok | warn | bad, verdict, at, took, agent, by, summary, lines, causes, steps, publish, failed, engine, brand, rows }, `by` being who ran it. This session's finished runs are in both lists. Result data: { runs, total, latest, running, kept }. */
   activity: { since?: number; limit?: number };
-  /** #3137 Q3137.7 A: the usage panels Update file › Clean up offers while Documentation has panels off. `confirm: false`
+  /** #3137 Q3137.7 A: the usage panels the Updates drawer's Clean up tab offers while Docs has panels off. `confirm: false`
    *  (or absent) counts them; `confirm: true` removes each live panel that still holds what was drawn, never an edited one. */
   'panels-clean': { confirm?: boolean };
-  /** #4994: Components' boxes and Update file's Remove: put `ids` in the file's add queue (`on: true`) or take them out
+  /** #4994: Components' boxes and a row's Remove in the Updates drawer's Queue: put `ids` in the file's add queue (`on: true`) or take them out
    *  (`on: false`), as the panel's write does; it writes no layer. The verdict is the queue as the file now holds it, the
    *  sets the file lacks and the engine builds: { type: add-queue, queued, error? }. */
   'add-queue': { ids: string[]; on: boolean };
-  /** #4994: Update file's "Turn off updates" (`off: true`) and "Turn updates back on" (`off: false`) on `def`'s set, as
-   *  the panel's does: the set's mark only. The verdict is { type: updates-off, def, off, ok, error? }. */
+  /** #4994: the Updates drawer's "Turn off updates" (`off: true`) and "Turn updates back on" (`off: false`) on `def`'s
+   *  set, as the panel's does: the set's mark only. The verdict is { type: updates-off, def, off, ok, error? }. */
   'updates-off': { def: string; off: boolean };
   /** #4994: Docs › Usage panels' add: usage panels are added in this file from now on, so the next build or update draws
-   *  them, and Update file lists the sets that have none. The verdict is Docs' settings as kept: { type: doc-settings,
+   *  them, and the Updates drawer's Queue lists the sets that have none, under Usage panels. The verdict is Docs' settings as kept: { type: doc-settings,
    *  settings: { panels, cover, styleGuide }, error? }. */
   'panels-add': Record<string, never>;
   /** #4994: Docs › Style guides' selection, kept in the file as the page keeps it. `tables` are table keys from the file's
    *  catalog (`null` for every table; absent keeps the saved selection), `view` a collection id (`null` for every
-   *  collection). `add: true` is the page's add: Update file's style-guide queue becomes the
-   *  selected tables in view. The verdict is Docs' settings as kept, as `panels-add`'s. */
-  'style-guide-select': { tables?: string[] | null; view?: string | null; add?: boolean };
+   *  collection). `choice` is the file's choice: `none` draws no table, and the Updates drawer's Clean up offers the drawn ones
+   *  nobody has changed; `all` keeps every table, one added later included; `chosen` keeps the tables added here. `add: true`
+   *  is the page's add: the selected tables in view are kept (`chosen`) and queued to be drawn again, or, under `all`, every
+   *  table is queued. A kept table deleted by hand is drawn again. The verdict is Docs' settings as kept, as `panels-add`'s. */
+  'style-guide-select': { tables?: string[] | null; view?: string | null; add?: boolean; choice?: 'none' | 'all' | 'chosen' };
   /** #3300 B. Writes nothing. What the open file is, for an agent's first read: { file { name, currentPage, pages }, prism3 { source: local | none | unreadable, brand { id, name, modes } | null, engine { plugin, lastBuilt }, collections, themed }, sets { present, due: [{ set, why }], queued, partial: true }, protected { finalPages, locked, originals: [{ id, name, page }], counts, note }, commands { read, write }, readFirst, engineMcp { server, for, tools }, unreadable, truncated }. `protected` lists what Q3147.11 protects by default: pages whose name contains FINAL, locked nodes, `Original · …` copies. The page walk is capped (`truncated`); the set counts come from the as-built ledger alone (`partial`). */
   context: Record<string, never>;
   /** #3394 Q3394.1 A: color overrides, 1 to 32 changes applied all or nothing. `confirm: false` previews and writes nothing; its
@@ -159,13 +161,13 @@ export type AgentArgs = {
   'set-override': { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string };
   // Owner-approved wording (#5316, 2026-12-13): the description below ships in commands.json. Its last sentence,
   // "It holds the file as one operation, Layer edits: …", is approved too (#5329, 2026-12-13).
-  /** #5316. Sets component properties on the listed instances, and nothing else: variant, boolean, text, and instance swap by component key (imported, with a timeout). `version` is required: a named version with that title is saved before the first write, and with none the command is refused and writes nothing. Never written: a layer on a page whose name contains FINAL, a locked layer or anything inside one, an `Original · …` copy or anything inside one, and whatever `protect` adds (ids, or name patterns as regular expressions; it cannot remove a default). A property name is its full key or its name before `#`. Each edit is all or nothing. Result data: { version, versionId, changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | unknown-property | bad-value, rule?: final | locked | original | protect, at?, prop?, detail? }], partial, notRun }. `at` is the layer the rule matched: the one listed, or one it is inside. It holds the file as one operation, Layer edits: while another write runs it is refused `busy` and writes nothing, and while it runs the panel's writes are refused. */
+  /** #5316. Sets component properties on the listed instances, and nothing else: variant, boolean, text, and instance swap by component key (imported, with a timeout). `version` is required: a named version with that title is saved before the first write or import, and with none the command is refused and writes nothing. Never written: a layer on a page whose name contains FINAL, a locked layer or anything inside one, an `Original · …` copy or anything inside one, and whatever `protect` adds (ids, or name patterns as regular expressions; it cannot remove a default). A property name is its full key or its name before `#`. Each edit is all or nothing. Result data: { version, versionId, changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | unknown-property | bad-value, rule?: final | locked | original | protect, at?, prop?, detail? }], partial, notRun }. `at` is the layer the rule matched: the one listed, or one it is inside. It holds the file as one operation, Layer edits: while another write runs it is refused `busy` and writes nothing, and while it runs the panel's writes are refused. */
   'set-properties': { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
   // The two descriptions below ship in commands.json.
-  /** #5316. Swaps the listed instances to another component, by key (imported, with a timeout) or by the id of a component in this file. It calls swapComponent on the instance that is already there and never inserts a layer, so the swap reaches the server. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Each swap is all or nothing. Result data: { version, versionId, swapped: [{ id, from, to, sizeBefore, sizeAfter }], changed: [{ id, prop: component, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | bad-value, rule?, at?, detail? }], partial, notRun, serverReadBack: required }. `from` and `to` are { id, key, name }; sizes are { width, height }. Confirm each swap with a server read-back. It holds the file as one operation, Layer edits, as set-properties does. */
+  /** #5316. Swaps the listed instances to another component, by key (imported, with a timeout) or by the id of a component in this file. It calls swapComponent on the instance that is already there and never inserts a layer, so the swap reaches the server. `version` is required and saved before the first write or import, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Each swap is all or nothing. Result data: { version, versionId, swapped: [{ id, from, to, sizeBefore, sizeAfter }], changed: [{ id, prop: component, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | bad-value, rule?, at?, detail? }], partial, notRun, serverReadBack: required }. `from` and `to` are { id, key, name }; sizes are { width, height }. Confirm each swap with a server read-back. It holds the file as one operation, Layer edits, as set-properties does. */
   'swap-instances': { version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
-  /** #5316. Attaches a text style to each listed text layer, only when the style's font family, font style and size all match the layer's; the font style is compared without its spaces or case, so Semi Bold matches SemiBold. Line height and letter spacing are not compared: each one the style changes is listed in `changed`. `mode: match-style` looks for the one local text style that matches; `mode: instance-counterpart` takes the style of the same layer in the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is left as it is and listed in `unmatched`. `version` is required and saved before the first write, and the same layers are never written as for set-properties. Result data: { version, versionId, restyled, changed: [{ id, prop: textStyle | lineHeight | letterSpacing, before, after }], unmatched: [{ id, reason: not-text | mixed | no-style | ambiguous | mismatch | no-counterpart | font-unavailable, detail }], already, refused, partial, notRun }. `already` lists the layers that had the style. It holds the file as one operation, Layer edits, as set-properties does. */
-  'restyle-text': { version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
+  /** #5316. Attaches a text style to each listed text layer, only when the style's font family, font style and size all match the layer's; the font style is compared without its spaces or case, so Semi Bold matches SemiBold. Line height and letter spacing are not compared: each one the style changes is listed in `changed`. `mode: match-style` looks for the one text style that matches, among the file's local ones and any library text styles named by key in `styleKeys` (imported, with a timeout); `mode: instance-counterpart` takes the style of the same layer in the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is left as it is and listed in `unmatched`. `version` is required and saved before the first write or import, and the same layers are never written as for set-properties. Result data: { version, versionId, restyled, changed: [{ id, prop: textStyle | lineHeight | letterSpacing, before, after }], unmatched: [{ id, reason: not-text | mixed | no-style | ambiguous | mismatch | no-counterpart | font-unavailable, detail }], already, refused, styleKeys?: [{ key, name, detail? }], partial, notRun }. `already` lists the layers that had the style. `styleKeys`, with that arg, has a row for each key: the style's name, or null and why it could not be used. It holds the file as one operation, Layer edits, as set-properties does. */
+  'restyle-text': { version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; styleKeys?: string[]; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
   /** #2530, dev builds only: the body of an async function to run in the main thread (`dev-commands.ts`). */
   'run-code': RunCodeArgs;
   /** #2853: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload. */
@@ -428,12 +430,17 @@ const parseSwaps = (raw: unknown): SwapInstancesArgs['swaps'] | string => {
   return raw as SwapInstancesArgs['swaps'];
 };
 /** #5316: `restyle-text`'s ids and mode, or the reason they are not well formed. */
-const parseRestyle = (args: Record<string, unknown>): Pick<RestyleTextArgs, 'ids' | 'mode'> | string => {
+const parseRestyle = (args: Record<string, unknown>): Pick<RestyleTextArgs, 'ids' | 'mode' | 'styleKeys'> | string => {
   const ids = args.ids;
   if (!nonEmptyStrings(ids) || ids.length > NODE_WRITE_LIMITS.edits) return `restyle-text needs args.ids: 1 to ${NODE_WRITE_LIMITS.edits} text layer ids`;
   if (new Set(ids).size !== ids.length) return 'restyle-text: a layer is listed twice in args.ids';
   if (!(RESTYLE_MODES as readonly unknown[]).includes(args.mode)) return `restyle-text needs args.mode: ${RESTYLE_MODES.join(' or ')}`;
-  return { ids, mode: args.mode as RestyleTextArgs['mode'] };
+  // #5366: library text styles by key, for match-style only. The refusals below are DRAFT.
+  const keys = args.styleKeys;
+  if (keys === undefined) return { ids, mode: args.mode as RestyleTextArgs['mode'] };
+  if (args.mode !== 'match-style') return 'restyle-text: args.styleKeys goes with mode match-style only';
+  if (!nonEmptyStrings(keys) || keys.length > NODE_WRITE_LIMITS.edits || new Set(keys).size !== keys.length) return `restyle-text: args.styleKeys takes 1 to ${NODE_WRITE_LIMITS.edits} library text style keys, each once`;
+  return { ids, mode: 'match-style', styleKeys: keys };
 };
 
 /** The id of a raw entry, if it has a usable one — what the mailbox claims by, before validation. */
@@ -488,8 +495,10 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       // #5404: adding by typed title was removed. Refused, never ignored, so an older caller is not told it chose tables.
       if (args.titles !== undefined) return fail('bad-args', 'style-guide-select takes no args.titles: choose tables by key with args.tables');
       if (args.add !== undefined && typeof args.add !== 'boolean') return fail('bad-args', 'style-guide-select takes args.add: true to queue the selected tables for Update file');
+      if (args.choice !== undefined && args.choice !== 'none' && args.choice !== 'all' && args.choice !== 'chosen') return fail('bad-args', 'style-guide-select takes args.choice: none, all or chosen');
+      if (args.choice === 'none' && args.add === true) return fail('bad-args', 'style-guide-select takes args.add with the choice all or chosen, not none');
       const pick = (k: string) => (args[k] === undefined ? {} : { [k]: args[k] });
-      return { ok: true, command: { ...base, cmd: 'style-guide-select', args: { ...pick('tables'), ...pick('view'), ...pick('add') } as AgentArgs['style-guide-select'] } };
+      return { ok: true, command: { ...base, cmd: 'style-guide-select', args: { ...pick('tables'), ...pick('view'), ...pick('add'), ...pick('choice') } as AgentArgs['style-guide-select'] } };
     }
     case 'prune':
       if (!isObject(args.input)) return fail('bad-args', 'prune needs args.input: a BrandInput object (the object the MCP tools call brand)');
@@ -649,7 +658,7 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       return { ok: true, command: { ...base, cmd: 'swap-instances', args: { ...g, swaps } } };
     }
     case 'restyle-text': {
-      if (Object.keys(args).some((k) => !['version', 'ids', 'mode', 'protect', 'budgetMs'].includes(k))) return fail('bad-args', 'restyle-text takes args { version, ids, mode, protect?, budgetMs? }');
+      if (Object.keys(args).some((k) => !['version', 'ids', 'mode', 'styleKeys', 'protect', 'budgetMs'].includes(k))) return fail('bad-args', 'restyle-text takes args { version, ids, mode, styleKeys?, protect?, budgetMs? }');
       const g = parseGuardArgs('restyle-text', args);
       if (typeof g === 'string') return fail('bad-args', g);
       const r = parseRestyle(args);

@@ -88,6 +88,9 @@
  *                  Mutations: the in-place swap skipped → `<host> leads/primary` and `<host> leads/verdict` (the
  *                  apply's verify reads each nested instance's member, #3206); the `kept` check dropped from the
  *                  nested path → `<host> leads/hand edit kept`.
+ *   transparent edge/…  a file built when the edge that holds a border's width was an unbound black at 0% binds
+ *                  `color/border/transparent` in place (#5637): ids, positions and sizes kept, an edge drawn by hand read
+ *                  as a hand edit and kept. Mutation: `TRANSPARENT_EDGE` renamed → `transparent edge/<def> bound`.
  *   verb/…         a count's verb and pronoun agree with it in the Update verdict (#3243): "1 field still differs",
  *                  "1 left as it is", and the plural for two. Mutations: each form reverted → the `verb/…` arm it names.
  *   nest dry run/… a member whose stamp and record read current but whose nested FieldLabel is another member than the
@@ -274,7 +277,7 @@
  *   sw5564/…       switch-control built before #5564 (a check and an X behind `state icon`) with Switch.Row nesting it,
  *                  updates in place: the property and the 40 glyph nodes go, every other id, the placed instances'
  *                  overrides and the row's nested switches stay. Mutation: the glyphs put back in the def →
- *                  `sw5564/dry run`, `sw5564/glyphs`, `sw5564/property`.
+ *                  `sw5564/dry run`, `sw5564/glyphs`, `sw5564/property`. An edit left on the removed property is none (#5648).
  *   switch5435/…   Switch.Row built before #5435 (owner decision A), its row centering one `content` box of [label,
  *                  controlCell], takes one Update: the space-between row of [textStack, controlCell], the text column
  *                  with the hidden description and its two properties; every member and every node but the removed
@@ -320,7 +323,8 @@ import { figmaInstances, fixHostMethods, makeShim, STYLE_FONT, type Node, type P
 import { setUpToDate, adoptMembers, causeSink, breakingClause, breakingLine, breakingOf, breaksConsumers, consumerLines, breakingSection, breakingSummary, captureBaselines, checkedSetOf, dryRunSet, hostPorts, previewLine, previewUpdate, previewVerdict, readSetView, readSingleView, type Breaking, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { drawnFaults, faultLine, varsById } from './src/drawn';
 import { BASELINE_V, baselineOf, resetStyleNames, snapshotMember } from './src/member-baseline';
-import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
+import { READBACK_FIELDS as FIELDS } from '@prism3/engine/harness';
+import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, heldOf, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
 import { readFileSync } from 'node:fs';
@@ -1439,6 +1443,109 @@ section('keep, reported — a kept hand edit on a bound size is a hand edit kept
     .filter(([f, c]) => !c.startsWith(line('container ').slice(0, -2)) || c === line('container') || c.includes(f) || /[a-z][A-Z]/.test(c));
   ok(planFields.size >= 18 && planFields.has('paddingLeft') && !leaked.length,
     `kept report/no raw key: every field the plans bind (${planFields.size}) is named in a word, no key in the clause (${JSON.stringify(leaked)})`);
+}
+{
+  // #5685: THE PLAIN FIELDS, the other changes a kept edit can hold back. `heldOf` is given one change on a node a hand
+  // edit conflicts with, its value as the dry run writes it (the readback's own `show`), and the words are read back.
+  // Mutations: `changeWords`' last line back to the field's key → `kept report/plain words`, `/plain fields`, `/sizing kept`;
+  // one field's word dropped → `kept report/plain fields`, naming it.
+  const heldWords = (part: string, field: string, to: string, plan?: AnatomyPlan): string => (heldOf(
+    { moves: [], handEdits: [{ member: 'm', path: part, conflict: true }], changes: [{ part, field, from: '', to, members: 1, sample: ['m'] }] } as unknown as Parameters<typeof heldOf>[0],
+    new Map([['m', {}]]), 'keep', new Map(plan ? [['m', plan]] : []))?.changes ?? []).join(' | ');
+  const planOf = (dir: string): AnatomyPlan => ({ root: { name: 'root', type: 'FRAME', layoutMode: dir, bound: {}, children: [{ name: 'row', type: 'FRAME', layoutMode: 'HORIZONTAL', bound: {}, children: [] }] } } as unknown as AnatomyPlan);
+  // Typed by hand: the part, the field, the dry run's value, the direction of the member, and the words.
+  const TYPED: [string, string, string, string, string][] = [
+    ['.', 'counterAxisSizingMode', 'AUTO', 'HORIZONTAL', 'height → hug contents'],
+    ['.', 'counterAxisSizingMode', 'AUTO', 'VERTICAL', 'width → hug contents'],
+    ['.', 'primaryAxisSizingMode', 'FIXED', 'HORIZONTAL', 'width → fixed'],
+    ['row', 'primaryAxisSizingMode', 'AUTO', 'VERTICAL', 'row: width → hug contents'],
+    ['row', 'layoutGrow', 'layoutGrow 1', 'VERTICAL', 'row: height → fill container'],
+    ['row', 'layoutAlign', 'layoutAlign STRETCH', 'VERTICAL', 'row: width → fill container'],
+    ['row', 'counterAxisAlignItems', 'CENTER', 'VERTICAL', 'row: vertical alignment → center'],
+    ['.', 'minWidth', 'minWidth 120', 'HORIZONTAL', 'min width → 120'],
+    ['row', 'textStyle', 'label/md/emphasis', 'VERTICAL', 'row: text style → label/md/emphasis'],
+    ['.', 'paddingPx', '{"paddingTop":9,"paddingRight":17,"paddingBottom":9,"paddingLeft":13}', 'HORIZONTAL', 'padding → 9, 17, 9, 13'],
+    ['.', 'literalPaints', '{"fills":["#ffffff"],"strokes":"#000000"}', 'HORIZONTAL', 'fill → #ffffff | border → #000000'],
+    ['.', 'aspectRatio', 'targetAspectRatio ≈ 0.6666666666666666', 'HORIZONTAL', 'aspect ratio → 0.67'],
+    ['.', 'aspectRatio', 'targetAspectRatio ≈ 1.7777777777777777', 'HORIZONTAL', 'aspect ratio → 1.78'],
+    ['.', 'aspectRatio', 'targetAspectRatio ≈ 1', 'HORIZONTAL', 'aspect ratio → 1'],
+    ['.', 'stamp', 're-applied — no field-level difference visible', 'HORIZONTAL', 'Prism3 version → current'],
+    ['row', 'pin', 'ABSOLUTE, constraints MAX, 8px from that edge', 'VERTICAL', 'row: position → absolute, 8px from the end'],
+    ['row', 'aFieldWithNoWord', 'X', 'VERTICAL', 'row'],
+  ];
+  const off = TYPED.map(([part, field, to, dir, want]) => [want, heldWords(part, field, to, planOf(dir))]).filter(([want, got]) => want !== got);
+  ok(!off.length, `kept report/plain words: ${TYPED.length} changes read as typed here, a side named by its layer's own direction, a field with no word by its layer (${JSON.stringify(off)})`);
+  // EVERY FIELD THE PLANS CARRY that the readback compares, read from the plans, with every value they give it, and the
+  // dry run's own fields. The names of layers, properties and components a value holds are a designer's; a host key or a
+  // host constant is not.
+  const seen = new Map<string, Set<string>>();
+  const visit = (n: Record<string, unknown>): void => {
+    for (const [k, v] of Object.entries(n)) {
+      const f = FIELDS[k];
+      if (v === undefined || !f?.check) continue;
+      seen.set(k, (seen.get(k) ?? new Set()).add(f.show ? f.show(v) : typeof v === 'string' ? v : JSON.stringify(v)));
+    }
+    for (const c of (n.children ?? []) as Record<string, unknown>[]) visit(c);
+  };
+  for (const d of componentDefs) for (const p of figmaAnatomySet(d, { swapTarget: SWAP_TARGET })) visit(p.root as unknown as Record<string, unknown>);
+  const own: [string, string][] = [['children', 'present'], ['layoutPositioning', 'AUTO'], ['layoutWrap', 'NO_WRAP'],   // no plan carries these three values
+    ['textAutoResize', 'NONE'], ['textAutoResize', 'WIDTH_AND_HEIGHT'], ['nestVariant', 'link/size=medium'], ['fill', 'none'], ['fills', 'color/a, which resolves to #fff at 100%'], ['strokes', 'color/a'],
+    ['glyph', 'inside its 20×20 frame'], ['stamp', 're-applied'], ['moves into', '.'], ['prototype reactions', 'While hovering → state=hover'], ['pin', 'ABSOLUTE, constraints MAX, 8px from that edge']];
+  const all = [...own, ...[...seen].flatMap(([k, vs]) => [...vs].filter(Boolean).map((v) => [k, v] as [string, string]))];   // an empty binding list differs from nothing
+  const HOST = /\b(layoutMode|\w+Axis\w*|layoutGrow|layoutAlign|minWidth|maxWidth|minHeight|clipsContent|targetAspectRatio|instanceSizing|glyphPx|padding[A-Z]\w*|[a-z]+Children|AUTO|FIXED|MIN|MAX|CENTER|BASELINE|WRAP|NO_WRAP|HEIGHT|WIDTH_AND_HEIGHT|NONE|STRETCH|ABSOLUTE|SPACE_BETWEEN|HORIZONTAL|VERTICAL|SCALE|undefined)\b|object Object|[{}[\]"]/;
+  const bad = all.map(([field, to]) => [field, heldWords('.', field, to, planOf('HORIZONTAL'))] as const)
+    .filter(([field, w]) => !w || w === 'the member' || !w.includes(' → ') || / → $/.test(w) || (/[A-Z]/.test(field) && w.includes(field)) || (field !== 'characters' && HOST.test(w)));
+  ok(seen.size >= 50 && seen.has('counterAxisSizingMode') && !bad.length,
+    `kept report/plain fields: every field the plans carry and the dry run names (${seen.size} and ${own.length}, ${all.length} values) reads in words, no host key or constant (${JSON.stringify([...new Map(bad)].slice(0, 6))})`);
+}
+{
+  // #5685, THROUGH THE UPDATE: a member edited by hand on its own frame, and a plan that moves that frame from a fixed to
+  // a hugging height. The verdict's kept-edits line says so in words. The old plan is today's with that one mode fixed.
+  const EDITED = 'status=default';
+  const next = plansOf('field-message');
+  const old = next.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.counterAxisSizingMode = 'FIXED'; return q; });
+  const w = await world('field-message', old);
+  ok(next.every((p) => p.root.layoutMode === 'HORIZONTAL' && p.root.counterAxisSizingMode === 'AUTO'), 'premise: every field-message member is a row that hugs its height today');
+  const m = membersOf(w.set()).find((x) => x.name === EDITED)!;
+  (m as Record<string, unknown>).opacity = 0.5;
+  const { pre, res } = await confirm(w, [{ def: 'field-message', plans: next }]);
+  const line = applyVerdict(res).lines.find((l) => l.startsWith('field-message: hand edits kept on')) ?? '';
+  ok(pre.sets[0].handEdits.some((h) => h.member === EDITED && h.conflict) && line === "field-message: hand edits kept on 1 variant keep out 1 of Prism3's values (height → hug contents). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.",
+    `kept report/sizing kept: the line says "height → hug contents", never the host's key (${line || JSON.stringify(pre.sets[0].handEdits)})`);
+}
+{
+  // #5685 review: ONE SETTING PER SIDE, as Figma's panel shows it. Text field's control is set by hand to hug its width
+  // (the stretch removed, the width hugging), then the plan moves that layer's alignment. Figma stores the side in two
+  // fields; the line says it fills, once, and never also "fixed". The old plan is today's with that one alignment at start.
+  // Mutation: the sizing change said as itself (`shown` returning `c`) → `kept report/one word a side` and `/fill sampled apart`.
+  const next = plansOf('text-field');
+  const old = next.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; planChild(q.root, 'control').counterAxisAlignItems = 'MIN'; return q; });
+  const w = await world('text-field', old);
+  const c0 = planChild(next[0].root, 'control');
+  ok(next[0].root.layoutMode === 'VERTICAL' && c0.layoutMode === 'HORIZONTAL' && c0.layoutAlign === 'STRETCH' && c0.primaryAxisSizingMode === 'FIXED' && c0.counterAxisAlignItems === 'CENTER',
+    'premise: text field\'s control is a row that fills the width of its column, its width stored as fixed too');
+  const control = childNamed(membersOf(w.set())[0], 'control') as Record<string, unknown>;
+  control.layoutAlign = 'INHERIT';
+  control.primaryAxisSizingMode = 'AUTO';
+  const { pre, res } = await confirm(w, [{ def: 'text-field', plans: next }]);
+  const line = applyVerdict(res).lines.find((l) => l.startsWith('text-field: hand edits kept on')) ?? '';
+  ok(line === "text-field: hand edits kept on 1 variant keep out 2 of Prism3's values (control: width → fill container and control: vertical alignment → center). Listed under Kept edits until Overwrite or Accept as baseline is chosen for it.",
+    `kept report/one word a side: a side that fills its container is said once, and the count is 2 (${line || JSON.stringify(pre.sets[0].handEdits)})`);
+  ok(control.layoutAlign === 'INHERIT' && control.primaryAxisSizingMode === 'AUTO', `kept report/one word a side kept: the hand edit is still in the file (${String(control.layoutAlign)}, ${String(control.primaryAxisSizingMode)})`);
+
+  // The dry run samples three members a change, so a held member can be sampled for the sizing mode and not for the fill.
+  // It is still reported, as the fill. The other side's sizing mode, and a sizing mode with no fill held, read as they are.
+  type Ch = [field: string, to: string, sample: string];
+  const said = (...cs: Ch[]): string => (heldOf(
+    { moves: [], handEdits: [{ member: 'm', path: 'control', conflict: true }], changes: cs.map(([field, to, s]) => ({ part: 'control', field, from: '', to, members: 1, sample: [s] })) } as unknown as Parameters<typeof heldOf>[0],
+    new Map([['m', {}]]), 'keep', new Map([['m', next[0]]]))?.changes ?? []).join(' | ');
+  const stretch = (s: string): Ch => ['layoutAlign', 'layoutAlign STRETCH', s];
+  const apart = said(['primaryAxisSizingMode', 'FIXED', 'm'], stretch('other'));
+  ok(apart === 'control: width → fill container', `kept report/fill sampled apart: a held change is never dropped, only said as the fill (${apart})`);
+  const cross = said(['counterAxisSizingMode', 'FIXED', 'm'], stretch('m'));
+  const alone = said(['primaryAxisSizingMode', 'FIXED', 'm']);
+  ok(cross === 'control: height → fixed | control: width → fill container' && alone === 'control: width → fixed',
+    `kept report/other side stays: the height beside a filled width, and a width no fill is held for, keep their sizing words (${cross}; ${alone})`);
 }
 {
   // A BINDING THE HOST DROPPED, NO HAND EDIT. Every member as built, so nothing is kept; the host accepts the dot's
@@ -2899,6 +3006,32 @@ section('single, lone — Scrim, one component with no axes, read and updated in
   ok((after[0]!.fills as { boundVariables?: { color?: { id: string } } }[])[0]?.boundVariables?.color?.id === bg, 'lone/written: the scrim\'s fill is bound to the plan\'s new color');
   const post = (await previewUpdate(w.host, [t])).sets[0];
   ok(post?.counts.current === 1, `lone/settled: a second dry run reads the scrim current (${JSON.stringify(post?.counts)})`);
+  ok(res.outcomes[0]?.content.length === 0, `#5498 lone/verified: a write that landed leaves no difference (${res.outcomes[0]?.content.join('; ') || 'none'})`);
+}
+{
+  // THE CHECK AFTER THE WRITE READS A STANDALONE COMPONENT (#5498). A host that drops the fill write: the scrim, and one
+  // icon of the icons, keep their old color, and the run must name each, never report a plain ✓. The components are
+  // matched by their own names (`scrim`, `icon/check`), typed here. Mutation: `diffAnatomy` handed the coordinate again
+  // → `#5498 lone/dropped` and `#5498 icon/dropped`.
+  const drop = (n: Node): void => { const was = n.fills; Object.defineProperty(n, 'fills', { get: () => was, set: () => {}, configurable: true, enumerable: true }); };
+  const scrim = plansOf('scrim');
+  const w = await singleWorld(scrim, ['color/background/primary']);
+  drop(w.comps()[0]!);
+  const next = scrim.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root as unknown as { paints: Record<string, string> }).paints.fills = 'color/background/primary'; return q; });
+  const t = { def: 'scrim', plans: next, single: true };
+  const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(await previewUpdate(w.host, [t])));
+  ok(res.outcomes[0]!.content.length === 1 && res.outcomes[0]!.content[0]!.includes('color/background/primary') && !applyVerdict(res).headline.startsWith('✓'),
+    `#5498 lone/dropped: a scrim whose fill write was dropped is a named difference, never a ✓ (${applyVerdict(res).headline}; ${res.outcomes[0]!.content.join('; ') || 'no difference named'})`);
+  const icons = plansOf('icon');
+  const wi = await singleWorld(icons, ['color/icon/secondary']);
+  const check = wi.comps().find((c) => c.name === 'icon/check')!;
+  (check.children as Node[]).filter((k) => k.type === 'VECTOR').forEach(drop);
+  const inext = icons.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root as unknown as Record<string, unknown>).descendantFills = 'color/icon/secondary'; return q; });
+  const ti = { def: 'icon', plans: inext, single: true };
+  const ri = await applyUpdate(wi.host, wi.api as any, [ti], previewHashOf(await previewUpdate(wi.host, [ti])));
+  const named = ri.outcomes[0]!.content;
+  ok(named.length > 0 && named.every((c) => c.startsWith('name=check')) && !applyVerdict(ri).headline.startsWith('✓'),
+    `#5498 icon/dropped: of 63 icons, only icon/check, whose ink write was dropped, is named (${applyVerdict(ri).headline}; ${named.slice(0, 2).join('; ') || 'no difference named'})`);
 }
 {
   // A GLYPH THAT KEEPS ITS OWN PAINT, RECOLORED BY THE PLAN (#2343 PR 2): a provider logo whose provider changed a color
@@ -6005,7 +6138,8 @@ section('edge — a file built when the disabled edge bound an icon role is corr
     const vars = new Map<string, string>((await w.api.variables.getLocalVariablesAsync()).map((v: { id: string; name: string }) => [v.id, v.name.slice(v.name.indexOf('/') + 1)] as [string, string]));
     const strokeVar = (m: Node): string | undefined => {
       const vid = ((m.strokes as { boundVariables?: { color?: { id: string } } }[] | undefined) ?? [])[0]?.boundVariables?.color?.id;
-      return vid ? (vars.get(vid) ?? vid) : undefined;
+      const v = vid ? (vars.get(vid) ?? vid) : undefined;
+      return v === 'color/border/transparent' ? undefined : v;   // #5637: no edge to see, on the filled and text members
     };
     const isIcon = (v?: string) => /^color\/(inverse\/)?disabled\/icon$/.test(v ?? '');
     const isBorder = (v?: string) => /^color\/(inverse\/)?disabled\/border$/.test(v ?? '');
@@ -6022,6 +6156,59 @@ section('edge — a file built when the disabled edge bound an icon role is corr
     ok(moved.length === 0 && JSON.stringify(after.set) === JSON.stringify(before.set), `edge/${id} in place: the set and every member keep their key and id (${moved.length} changed)`);
     const post = (await previewUpdate(w.host, [{ def: id, plans: plansOf(id) }])).sets[0];
     ok(post.counts.current === before.members.size, `edge/${id} current: the next dry run reads all ${before.members.size} current (${JSON.stringify(post.counts)})`);
+  }
+}
+
+section('transparent edge — a file built when it was an unbound black at 0% takes the variable in place (#5637)');
+{
+  // The old stroke, by the real executor: a literal black at alpha 0 is the paint the executor wrote before #5637, one solid
+  // at opacity 0, bound to nothing. One set per shape of the change: a member root, a nested frame, a halo two frames down,
+  // per-side weights, and a control on a 2px edge. The counts are typed (`test-roundtrip.ts` holds all twenty).
+  const EDGE = 'color/border/transparent';
+  const eachNode = (n: Node): Node[] => [n, ...(n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(eachNode))];
+  type Paint = { type: string; color: { r: number; g: number; b: number }; opacity?: number; boundVariables?: { color?: { id: string } } };
+  const strokesOf = (n: Node): Paint[] => (n.strokes as Paint[] | undefined) ?? [];
+  const asBuiltBefore = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => {
+    const q = structuredClone(p);
+    const walk = (n: PlanNode): void => {
+      if (n.paints?.strokes === EDGE) { delete n.paints.strokes; if (!Object.keys(n.paints).length) delete n.paints; n.literalPaints = { ...n.literalPaints, strokes: '#00000000' }; }
+      n.children.forEach(walk);
+    };
+    walk(q.root);
+    return q;
+  });
+  for (const [id, count] of [['icon-button', 144], ['step-item', 12], ['_slider-thumb', 12], ['nav-item', 36], ['checkbox-control', 36]] as const) {
+    const now = plansOf(id);
+    const w = await world(id, asBuiltBefore(now), { extraVars: [EDGE] });
+    const edge = await varIdOf(w, EDGE);
+    const clearNodes = (): Node[] => membersOf(w.set()).flatMap(eachNode).filter((n) => strokesOf(n).some((s) => s.opacity === 0));
+    const sizes = (): string => JSON.stringify(membersOf(w.set()).map((m) => [m.name, eachNode(m).map((n) => [n.x, n.y, n.width, n.height])]));
+    const was = clearNodes();
+    ok(was.length === count && was.every((n) => strokesOf(n).length === 1 && !strokesOf(n)[0].boundVariables),
+      `premise: ${id}'s old build draws ${was.length} of ${count} unbound strokes at 0%`);
+    // TWO HAND EDITS: one member's edge drawn in red, and another's corner or clipping, neither the update's to touch.
+    const holder = (m: Node): Node | undefined => eachNode(m).find((n) => was.includes(n));
+    const [red, other] = membersOf(w.set()).filter((m) => holder(m));
+    const redNode = holder(red)!;
+    redNode.strokes = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 1 }];
+    other.opacity = 0.5;
+    const before = identityOf(w.set()), sizesBefore = sizes();
+    const { pre, res } = await confirm(w, [{ def: id, plans: now }]);
+    const v = applyVerdict(res);
+    const hand = [...new Set(pre.sets[0].handEdits.map((h) => h.member))].sort();
+    ok(JSON.stringify(hand) === JSON.stringify([String(red.name), String(other.name)].sort()),
+      `transparent edge/${id} hand edit read: the dry run names the member whose edge was drawn by hand and the one with another edit, and no other (${hand.length}: ${hand.slice(0, 3).join(' | ')})`);
+    const kept = strokesOf(redNode)[0];
+    ok(kept?.color.r === 1 && kept.opacity === 1 && !kept.boundVariables && other.opacity === 0.5,
+      `transparent edge/${id} hand edit kept: the red edge and the other edit are as they were left (${JSON.stringify(strokesOf(redNode))}, ${String(other.opacity)})`);
+    const left = clearNodes().filter((n) => strokesOf(n)[0].boundVariables?.color?.id !== edge);
+    const rebound = clearNodes().length - left.length;
+    const keptWhole = holder(other) === other ? 1 : 0;   // an edit on the very node that holds the edge keeps that node
+    ok(v.ok && rebound === count - 1 - keptWhole && left.length === keptWhole,
+      `transparent edge/${id} bound: every edge no one edited is bound to the variable, still at 0% (${rebound} of ${count - 1 - keptWhole}; ${left.length} kept with a hand edit on its node; ${v.headline})`);
+    const after = identityOf(w.set());
+    const ids = JSON.stringify([after.set, [...after.members].map(([n, x]) => [n, x.key, x.id, [...x.kids]])]) === JSON.stringify([before.set, [...before.members].map(([n, x]) => [n, x.key, x.id, [...x.kids]])]);
+    ok(ids && sizes() === sizesBefore, `transparent edge/${id} in place: the set, every member and every layer keep their id, and every layer its position and size (${ids ? 'ids kept' : 'ids moved'}, ${sizes() === sizesBefore ? 'sizes kept' : 'sizes moved'})`);
   }
 }
 
@@ -6347,6 +6534,11 @@ for (const NAME of ['state icon', 'State icon']) {
   ok(JSON.stringify(pc.properties.remove.map((x) => x.name)) === JSON.stringify([NAME]) && !pc.properties.add.length && !pc.properties.rename.length
     && pc.counts.update === 40 && pc.counts.add === 0 && pc.counts.drop === 0 && !pc.blockers.length && !pc.replacements.length,
     `sw5564/dry run (${NAME}): '${NAME}' listed as removed, 40 members updated in place, none added, dropped, replaced or refused (${JSON.stringify(pc.properties)}, ${JSON.stringify(pc.counts)}, ${pc.replacements.length} replacements, ${pc.blockers.join('; ') || 'no blockers'})`);
+  // While the set still declares the switch, turning it off on the nested one IS a hand edit (#5648, review of #5772).
+  // Mutation: `instTwin` giving its second spelling with a property set (`if (props) return JSON.stringify(rest)`) → here.
+  const rowEdits = pre.sets.find((s) => s.set === ROW)!.handEdits;
+  ok(rowEdits.length === 1 && rowEdits[0].member === String(membersOf(setOf(ROW))[0].name) && rowEdits[0].path === 'controlCell/control',
+    `sw5564/declared edit #5648 (${NAME}): the nested switch flipped by hand, on a property its set still declares, is a hand edit (${JSON.stringify(rowEdits.map((h) => `${h.member} › ${h.path}`))})`);
   const res = await applyUpdate(file, api, targets, previewHashOf(pre));
   ok(applyVerdict(res).ok, `sw5564/verdict (${NAME}): ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
   const ctl1 = identityOf(setOf(CTL)), row1 = identityOf(setOf(ROW));
@@ -6369,18 +6561,92 @@ for (const NAME of ['state icon', 'State icon']) {
     `sw5564/placed switch (${NAME}): still on its member with its own opacity, and '${NAME}' is no longer on it (${mainOf(placed)}, ${JSON.stringify(placed.componentProperties)})`);
   ok((placedRow.componentProperties as Record<string, { value: unknown }>)[labelKey]?.value === TYPED,
     `sw5564/placed row (${NAME}): the row still reads "${TYPED}" (${String((placedRow.componentProperties as Record<string, { value: unknown }>)[labelKey]?.value)})`);
-  // THE ONE LEFTOVER, stated rather than hidden: the row member whose nested switch had the icon off was a hand edit, and it
-  // still reads as one though the property it was made on is gone. Overwrite clears it. The other 43 members read current.
+  // NO LEFTOVER (#5648): the row member whose nested switch had the icon off was a hand edit, made on a property that is
+  // gone, so there is nothing left to keep and it reads current. A real edit on that same instance still reads as one.
+  // Mutation: `instTwin` dropped from `hashDiffers` → `sw5564/current`.
   const read = async (): Promise<string> => {
     const { sets } = await previewUpdate(file, targets);
     return sets.map((s) => `${s.set} ${s.counts.current}/${s.counts.members} [${s.handEdits.map((h) => h.path).join(', ')}]`).join('; ');
   };
   const post = await read();
-  ok(post === 'switch-control 40/40 []; switch-row 3/4 [controlCell/control]',
-    `sw5564/current (${NAME}): the next check reads all 40 switches and 3 rows current, and still lists the one nested icon edit (${post})`);
+  ok(post === 'switch-control 40/40 []; switch-row 4/4 []',
+    `sw5564/current #5648 (${NAME}): the next check reads all 44 members current, the edit on the removed '${NAME}' included (${post})`);
+  const live = childNamed(childNamed(membersOf(setOf(ROW))[0], 'controlCell'), 'control');
+  (live as unknown as { strokes: unknown[] }).strokes = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, visible: true, opacity: 1, blendMode: 'NORMAL' }];
+  const real = await read();
+  ok(real === 'switch-control 40/40 []; switch-row 3/4 [controlCell/control]',
+    `sw5564/real edit #5648 (${NAME}): a border color set by hand on that same nested switch is still a hand edit (${real})`);
   await applyUpdate(file, api, targets, previewHashOf(await previewUpdate(file, targets)), { choices: { handEdits: 'overwrite' } });
   const cleared = await read();
-  ok(cleared === 'switch-control 40/40 []; switch-row 4/4 []', `sw5564/overwrite (${NAME}): Overwrite clears that edit, and all 44 members read current (${cleared})`);
+  ok(cleared === 'switch-control 40/40 []; switch-row 4/4 []', `sw5564/overwrite (${NAME}): Overwrite clears the border edit, and all 44 members read current (${cleared})`);
+}
+
+/* ── sign-in button: a fixed height becomes a minimum (#1758) ────────────────────────────────────────── */
+section('sign-in height — a file built with the fixed height hugs above the minimum after Update, every id, key and placed instance kept (#1758)');
+// THE FILE: the set as main built it before this change: `height` bound and fixed, Google's small block padding at
+// `space.075`. Reconstructed from today's def by putting those facts back. A designer placed one Google small button at
+// half opacity. EXPECTED, typed here: the heights 36, 44 and 56, before and after; a label twice as tall as its button
+// overflows the old member and grows the new one.
+// Mutation: the def's container back to a fixed `height` → `sign-in height/written`, `sign-in height/grows`.
+{
+  const id = 'sign-in-button';
+  const now = componentDefs.find((x) => x.id === id)!;
+  const { minHeight: _m, ...container } = now.anatomy!.parts.container;
+  const old = {
+    ...now,
+    tokens: { ...now.tokens, 'size.small.google.padding-y': 'space.075' },
+    anatomy: { ...now.anatomy!, parts: { ...now.anatomy!.parts, container: { ...container, height: 'size.{size}.height', layout: { ...container.layout!, sizing: { x: 'hug', y: 'fixed' } } } } },
+  } as ComponentDef;
+  const HEIGHT: Record<string, number> = { small: 36, medium: 44, large: 56 };
+  const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
+  const plans = plansOf(id);
+  // The provider logo is a stand-in with no size here, so its aspect lock is the build's one miss (as in `tint` below).
+  const allowMisses: string[] = [];
+  const w = await world(id, figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), {
+    allowMisses, extraVars: plans.flatMap((q) => planBoundVars(q.root)),
+    varPx: { 'size/sm/height': 36, 'size/md/height': 44, 'size/lg/height': 56, 'icon/size/xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 },
+  });
+  const boundOf = (m: Node, k: string) => (m.boundVariables as Record<string, { id: string } | undefined>)[k]?.id;
+  const sizeOf = (m: Node): string => /size=(\w+)/.exec(String(m.name))![1];
+  const offHeight = (): string[] => membersOf(w.set()).filter((m) => m.height !== HEIGHT[sizeOf(m)]).map((m) => `${String(m.name)}: ${String(m.height)}`);
+  // A label twice as tall as the button's floor, on the host's own node, then put back.
+  const withTallLabel = (m: Node): number => {
+    const label = childNamed(m, 'label'), was = label.minHeight;
+    label.minHeight = 2 * HEIGHT[sizeOf(m)];
+    const h = m.height as number;
+    label.minHeight = was as number;
+    return h;
+  };
+  const NAME = 'provider=google, style=light, size=small, state=rest';
+  const memberAt = (): Node => membersOf(w.set()).find((m) => m.name === NAME)!;
+  ok(allowMisses.every((x) => x.startsWith('mark.aspectLock -> ')) && membersOf(w.set()).length === 96 && !!memberAt()
+    && membersOf(w.set()).every((m) => !!boundOf(m, 'height') && !boundOf(m, 'minHeight')) && offHeight().length === 0 && withTallLabel(memberAt()) === 36,
+    `sign-in height/premise: 96 members with a fixed height at 36, 44 and 56, and a tall label overflows one (${membersOf(w.set()).length}; ${offHeight()[0] ?? 'heights right'}; ${withTallLabel(memberAt())})`);
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const placed = comps.find((c) => c.name === NAME)!.createInstance();
+  (placed as unknown as { opacity: number }).opacity = 0.5;
+  const mainId = String((placed.mainComponent as Node).id);
+  const before = identityOf(w.set());
+  const { pre, res } = await confirm(w, [{ def: id, plans }]);
+  const p = pre.sets[0];
+  ok(p.counts.update === 96 && p.counts.add === 0 && p.counts.drop === 0 && !p.blockers.length && !p.replacements.length,
+    `sign-in height/dry run: all 96 members update in place, none added, dropped, replaced or refused (${JSON.stringify(p.counts)}, ${p.replacements.length} replacements, ${p.blockers.join('; ') || 'no blockers'})`);
+  const after = identityOf(w.set());
+  const lost = [...before.members].filter(([name, b]) => {
+    const n = after.members.get(name);
+    return n?.key !== b.key || n?.id !== b.id || JSON.stringify([...n.kids]) !== JSON.stringify([...b.kids]);
+  }).map(([n]) => n);
+  ok(res.outcomes[0].updated.length === 96 && JSON.stringify(after.set) === JSON.stringify(before.set) && after.members.size === 96 && lost.length === 0,
+    `sign-in height/ids kept: the set, all 96 members and every layer in them keep their keys and ids (${lost.slice(0, 2).join('; ') || 'none lost'})`);
+  const floors = Object.fromEntries(await Promise.all(Object.keys(RUNG).map(async (z) => [z, await varIdOf(w, `size/${RUNG[z]}/height`)] as const)));
+  const wrong = membersOf(w.set()).filter((m) => boundOf(m, 'height') || boundOf(m, 'minHeight') !== floors[sizeOf(m)] || m.counterAxisSizingMode !== 'AUTO').map((m) => String(m.name));
+  ok(wrong.length === 0 && boundOf(memberAt(), 'paddingTop') === await varIdOf(w, 'space/050'),
+    `sign-in height/written: every member unbinds its height, binds the same variable as its minimum and hugs, and Google's small block padding is space/050 (${wrong.slice(0, 2).join('; ') || 'all written'})`);
+  ok(offHeight().length === 0, `sign-in height/same height: every member still stands at 36, 44 or 56 (${offHeight().slice(0, 2).join('; ') || 'all right'})`);
+  // 72 of label, 4 above and below, and the two 1px edges.
+  ok(withTallLabel(memberAt()) === 82, `sign-in height/grows: a 72px label now makes the small Google button 82px tall (${withTallLabel(memberAt())})`);
+  ok(String((placed.mainComponent as Node).id) === mainId && mainId === String(memberAt().id) && (placed as unknown as { opacity: number }).opacity === 0.5,
+    `sign-in height/placed: the placed button is still on its member, with its own opacity (${String((placed as unknown as { opacity: number }).opacity)})`);
 }
 
 /* ── inline glyph → icon instance (#2380) ────────────────────────────────────────────────────────────── */
@@ -9371,6 +9637,26 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     const closedL = await closeRun(l, [target, { def: TAG, plans: moveGap(two) }], tagStarted);
     ok(!builtTwo.misses.length && closedL && setL.name === 'nav-item' && membersOf(setL).length === 48 && JSON.stringify(keptIds(setL)) === JSON.stringify([String(itemL.id)]),
       `arrow kept/later set: a run closed in a later set never showed its verdict, so the first set still keeps the arrow-only item (closed ${closedL}; ${String(setL.name)}, ${membersOf(setL).length} members; kept ${JSON.stringify(keptIds(setL))})`);
+
+    // AN ITEM WITH A LABEL AND A LOST ICON (#5718): its label lands in the fill, so only its line is left to give. The same
+    // close, in a later set: the item stays kept without a label to write, under the label as its name. The next run
+    // names it and leaves the label a person typed since. Mutations: `unsaid` back to label-less items → `/closed`;
+    // `reportOnly` returning the capture as it was → `/closed` and `/newer label`.
+    const m = await world('page-nav-item', before, { ...opt, extraVars: [...opt.extraVars, 'space/999', ...two.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)])], extraStyles: [...opt.extraStyles, ...two.flatMap((p) => planTextStyles(p.root))], extraComps: [...opt.extraComps, ...two.flatMap((p) => planComps(p.root))] });
+    const setM = m.set();
+    const itemM = placerOf(setM, '5718')('selection=unselected, size=medium', { ...ARROW_ONLY, label: 'Products' });
+    await applyComponentPlan(two, m.api as any);
+    const tagM = m.page.children.find((n) => n.type === 'COMPONENT_SET' && n.name === TAG) as Node;
+    const gapM = await varIdOf(m, 'space/999');
+    const closedM = await closeRun(m, [target, { def: TAG, plans: moveGap(two) }], () => membersOf(tagM).some((x) => (childNamed(x, 'content').boundVariables as Record<string, { id: string }>).itemSpacing?.id === gapM));
+    const labelOfM = (): [string, { value: unknown }] => Object.entries(itemM.componentProperties as Record<string, { value: unknown }>).find(([k]) => k.split('#')[0] === 'label')!;
+    const rawM = JSON.parse(pdOfMember(setM, 'nestTextCarry') || '{}') as { instances?: { id: string; values: object; named?: string }[] };
+    ok(closedM && labelOfM()?.[1].value === 'Products' && JSON.stringify(rawM.instances?.map((c) => [c.id, c.values, c.named])) === JSON.stringify([[String(itemM.id), {}, 'Products']]),
+      `#5718 label and arrow/closed: closed in a later set, the item whose label landed stays kept for its lost icon, with no label left to write (closed ${closedM}; label ${JSON.stringify(labelOfM()?.[1].value)}; kept ${JSON.stringify(rawM.instances ?? [])})`);
+    (itemM.setProperties as (p: Record<string, string>) => void)({ [labelOfM()[0]]: 'Renamed since' });
+    const nextM = await confirm(m, [target]);
+    ok(applyVerdict(nextM.res).lines.includes(`"Products": ${ARROW_WORDS}`) && labelOfM()[1].value === 'Renamed since' && keptIds(setM).length === 0,
+      `#5718 label and arrow/newer label: the next run names the item's lost icon, keeps the label typed since, and then keeps nothing (${applyVerdict(nextM.res).lines.find((x) => x.startsWith('"')) ?? 'no line'}; label ${JSON.stringify(labelOfM()[1].value)}; kept ${keptIds(setM).length})`);
 
     // A stop: the set's fill runs, and the verdict's one line for a stopped set doesn't name the arrow.
     const s = await fileWith('5106 stop');

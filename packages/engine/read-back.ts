@@ -89,7 +89,7 @@ export type ReadbackSnapshot = {
   font?: Record<string, { name: string; scopes: string[]; hidden: boolean; valuesByMode: Record<string, ReadValue> }[]>;
   textStyles?: string[];
   /** THE BRAND LAYER (#4472, docs/47 §2.16): the `brand` collection's twins, keyed by brand mode, the shape of `float`.
-   *  A two-brand file's `color` light and dark, families and changed rows alias these, so the alias checks resolve
+   *  A two-brand file's `color`, families and changed rows alias these, so the alias checks resolve
    *  against them, and each twin's own alias must resolve too. Absent on a file with one brand. */
   brand?: { name: string; scopes: string[]; hidden: boolean; valuesByMode: Record<string, ReadValue> }[];
 };
@@ -237,7 +237,7 @@ type AliasRow = { name: string; valuesByMode: Record<string, ReadValue> };
 const missingTargets = (rows: readonly AliasRow[]): string[] => rows.flatMap((v) => Object.entries(v.valuesByMode).flatMap(([m, val]) =>
   isAlias(val) ? [...(val.alias === null ? [`${v.name} @${m} -> a variable not in this file`] : []), ...('opacity' in val && val.opacity === null ? [`${v.name} @${m} opacity -> a variable not in this file`] : [])] : []));
 /** A two-brand file's twins, by the axis that checks them: the colors, the `core/font` rows, and every other row. */
-const COLOR_TWIN = /\/brand\/(light|dark)\/color\//;
+const COLOR_TWIN = /\/brand\/(light|dark|hc-light|hc-dark)\/color\//;
 const FONT_TWIN = /\/brand\/core\/font\//;
 
 /**
@@ -449,13 +449,17 @@ export const verifyTypographyReadback = (snap: ReadbackSnapshot): TypographyRead
   const present = Object.keys(font);
   const coreFontPresent = present.includes('core/font');
 
-  // Weight-role aliases (font/weight-role/* → font/weight/N) resolve within the font collections.
+  // Weight-role aliases (font/weight-role/* → font/weight/N) and family aliases (font/family/* → font/typeface/<name>,
+  // #5642) resolve within the font collections.
   const allFontNames = new Set<string>();
   for (const vars of Object.values(font)) for (const v of vars) allFontNames.add(v.name);
   // A family aliases its `brand` twin in a two-brand file (#4472, Q-BL2 A).
   for (const v of snap.brand ?? []) allFontNames.add(v.name);
   const danglingAliases: string[] = [];
-  for (const vars of Object.values(font))
+  // The twin's own alias must resolve too (#5642): it points at each brand's typeface, so both hops are checked, as
+  // `verifyReadback` checks a color twin's.
+  const brandFont = (snap.brand ?? []).filter((b) => /\/brand\/core\/font\//.test(b.name));
+  for (const vars of [...Object.values(font), brandFont])
     for (const v of vars)
       for (const [m, val] of Object.entries(v.valuesByMode))
         if (isAlias(val) && val.alias && !allFontNames.has(val.alias)) danglingAliases.push(`${v.name} @${m} -> ${val.alias}`);

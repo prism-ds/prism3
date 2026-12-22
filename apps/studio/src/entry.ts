@@ -57,6 +57,8 @@ type RefusedBrand = { input: BrandInput; message: string };
 let refusedBrand: RefusedBrand | null = null;
 // #5068: what step 1's migration changed in the saved brand, one line each; null when it changed nothing.
 let bootMigrated: readonly string[] | null = null;
+// #5729: whether step 1 may save that brand back. Not when an icon name moved: opening alone never writes that change.
+let bootSaves = true;
 const bootBrand = (): { input: BrandInput; origin: Origin; baseline?: BrandInput } => {
   if (PRISM3_HOST !== 'figma') {
     const stored = restoreSession(localStorage);
@@ -70,7 +72,7 @@ const bootBrand = (): { input: BrandInput; origin: Origin; baseline?: BrandInput
       const input = mg.input as BrandInput;
       const baseline = stored.baseline === stored.input ? input : migrateStoredInput(stored.baseline).input as BrandInput;
       const restored = input === stored.input && baseline === stored.baseline ? stored : { ...stored, input, baseline };
-      if (mg.notes.length) bootMigrated = mg.notes;
+      if (mg.notes.length) { bootMigrated = mg.notes; bootSaves = !mg.icons; }
       // #3880 (owner decision A): the persisted web brand comes back with the origin and baseline it was persisted
       // beside, so a reload changes nothing about what is dirty: edits made before it still ask before a load replaces
       // them. Storage written before #3880 has no origin entry, and restores as it did: the brand as its own baseline,
@@ -102,8 +104,9 @@ syncLeaving();
 // bundle.
 if (PRISM3_HOST !== 'figma') setPersist((input, prov) => persistInput(localStorage, input, prov));
 // #5068: a migrated brand is saved back at once, so the next reload loads it as it is, with no note. A brand that needed
-// no migration is not written here, so its stored copy stays byte-identical.
-if (PRISM3_HOST !== 'figma' && bootMigrated) persistInput(localStorage, brandState, provenance);
+// no migration is not written here, so its stored copy stays byte-identical. #5729: nor is one whose icon names moved, which
+// the next edit saves, as Update file does in a Figma file (#4206); until then each reload migrates it again, with its note.
+if (PRISM3_HOST !== 'figma' && bootMigrated && bootSaves) persistInput(localStorage, brandState, provenance);
 
 // ---- 2. host ---------------------------------------------------------------------------------------
 commit.onHostMessage(handleHostMessage);
@@ -207,7 +210,7 @@ if (refused) {
 // ---- 7b. a saved brand migrated at boot (#5068) ---------------------------------------------------------
 // Web only (`bootMigrated` is never set in the plugin, whose file's brand is migrated in `handleHostMessage`). The note
 // is #4206's: the error strip's line with a Close, gone when it is closed or another brand loads.
-if (bootMigrated) showMigratedNote(migratedWebLine(bootMigrated));
+if (bootMigrated) showMigratedNote(migratedWebLine(bootMigrated, bootSaves));
 
 // ---- 8. the smoke suite's edit hook (#388) -------------------------------------------------------------
 // Web only, and only when the page is opened with `?p3-test-hooks`. `test-smoke.mjs` §2d checks that an edit the

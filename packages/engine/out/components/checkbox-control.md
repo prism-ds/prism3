@@ -219,35 +219,35 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.selected` | — | — | — |
+| `control` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
 | `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=checked, status=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.hover` | — | — | — |
+| `control` | `color.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
 | `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=checked, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.pressed` | — | — | — |
+| `control` | `color.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
 | `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=checked, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.selected` | — | — | — |
+| `control` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
 | `control/checkGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=checked, status=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.disabled.fill` | — | — | — |
+| `control` | `color.disabled.fill` | `color.border.transparent` | — | — |
 | `control/checkGlyph/glyph` | — | — | — | `color.disabled.on-fill` |
 
 **selection=checked, status=error, state=rest**
@@ -282,42 +282,42 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.disabled.fill` | — | — | — |
+| `control` | `color.disabled.fill` | `color.border.transparent` | — | — |
 | `control/checkGlyph/glyph` | — | — | — | `color.disabled.on-fill` |
 
 **selection=indeterminate, status=default, state=rest**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.selected` | — | — | — |
+| `control` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
 | `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=indeterminate, status=default, state=hover**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.hover` | — | — | — |
+| `control` | `color.interactive.primary.fill.hover` | `color.border.transparent` | — | — |
 | `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=indeterminate, status=default, state=pressed**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.pressed` | — | — | — |
+| `control` | `color.interactive.primary.fill.pressed` | `color.border.transparent` | — | — |
 | `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=indeterminate, status=default, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.interactive.primary.fill.selected` | — | — | — |
+| `control` | `color.interactive.primary.fill.selected` | `color.border.transparent` | — | — |
 | `control/dashGlyph/glyph` | — | — | — | `color.interactive.primary.on-fill` |
 
 **selection=indeterminate, status=default, state=disabled**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.disabled.fill` | — | — | — |
+| `control` | `color.disabled.fill` | `color.border.transparent` | — | — |
 | `control/dashGlyph/glyph` | — | — | — | `color.disabled.on-fill` |
 
 **selection=indeterminate, status=error, state=rest**
@@ -352,7 +352,7 @@ Keyed by `selection`, `status`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `control` | `color.disabled.fill` | — | — | — |
+| `control` | `color.disabled.fill` | `color.border.transparent` | — | — |
 | `control/dashGlyph/glyph` | — | — | — | `color.disabled.on-fill` |
 
 ### Nesting and properties

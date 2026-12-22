@@ -22,6 +22,7 @@
  */
 import { SEMIBOLD, REGULAR, BOLD, autoLayout, fontKey, isTemplateSet, makeText, placeClear, solid, stackVariants } from './file-components';
 import type { FileComponentsApi, FNode } from './file-components';
+import { readRecord, shareRecords, writeRecord } from './file-record';
 
 export const SWATCH_SET = '_style-guide-swatches';
 export const TEXT_CELL_SET = '_style-guide-text-cells';
@@ -44,6 +45,8 @@ export interface CellNode extends FNode {
   constraints?: unknown;
   setPluginData?(key: string, value: string): void;
   getPluginData?(key: string): string;
+  getSharedPluginData?(namespace: string, key: string): string;
+  setSharedPluginData?(namespace: string, key: string, value: string): void;
   readonly width?: number;
   readonly height?: number;
   readonly parent?: CellNode | null;
@@ -154,7 +157,8 @@ export const stretchSwatches = (set: CellNode): number => {
     return m.width === SWATCH_SIZE && m.height === SWATCH_SIZE && sq.length === kids.length && sq.length > 0
       && sq.every((k) => k.width === SPECIMEN && k.height === SPECIMEN && Number(k.x) === INSET && Number(k.y) === INSET);
   };
-  const marked = set.getPluginData?.(SWATCHES_BUILT_KEY) === '1';
+  shareRecords(set, [SWATCHES_BUILT_KEY]);   // #4154: written once, when the set is built
+  const marked = readRecord(set, SWATCHES_BUILT_KEY) === '1';
   const stretched = members.filter((m) => (STRETCHED_SWATCHES as readonly string[]).includes(typeOf(m)));
   if (!marked && !stretched.every((m) => ours(m) || squaresOf(m).every((k) => isStretched(k.constraints)))) return 0;
   let changed = 0;
@@ -162,7 +166,7 @@ export const stretchSwatches = (set: CellNode): number => {
     if (isStretched(k.constraints)) continue;
     try { k.constraints = { ...STRETCH }; changed++; } catch { /* a host that refuses it leaves the square as drawn */ }
   }
-  if (changed) set.setPluginData?.(SWATCHES_BUILT_KEY, '1');
+  if (changed) writeRecord(set, SWATCHES_BUILT_KEY, '1');
   return changed;
 };
 
@@ -258,7 +262,7 @@ const buildSwatches = (api: FileComponentsApi, page: CellsPage, loaded: Set<stri
   stackVariants(set, members);
   // The squares stretch with the swatch, and the set says Prism3 built it (#2268).
   for (const m of members) if ((STRETCHED_SWATCHES as readonly string[]).includes(String(m.name).replace(/^type=/, ''))) for (const k of squaresOf(m)) k.constraints = { ...STRETCH };
-  set.setPluginData?.(SWATCHES_BUILT_KEY, '1');
+  writeRecord(set, SWATCHES_BUILT_KEY, '1');
   return set;
 };
 

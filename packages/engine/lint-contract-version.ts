@@ -1,5 +1,5 @@
 /**
- * CONTRACT_VERSION MOVES AGAINST THE BASE, NOT ONLY AGAINST ITS OWN BASELINE (#2334).
+ * A PUBLISHED VERSION MOVES AGAINST THE BASE, NOT ONLY AGAINST ITS OWN BASELINE (#2334, #3978, #5520, #4512).
  *
  *   npx tsx packages/engine/lint-contract-version.ts
  *
@@ -23,10 +23,32 @@
  * state. A demotion (guaranteed → brand-dependent) leaves the guaranteed set, so it counts as a removal,
  * which is how `classify` levels it too.
  *
+ * ── THE COMPONENT NUMBERS (#3978, #5520) ─────────────────────────────────────────────────────────────
+ *
+ * `COMPONENT_CONTRACT_VERSION` and `COMPONENT_SCHEMA_VERSION` are held the same way, from
+ * `schema/component-contract.json`. #5520 is the defect: #5489 and #5517 each raised the component contract from
+ * 5.3.0 to 5.4.0, the identical line, so git merges them with no conflict and one number names two surfaces.
+ *
+ *   - a NAME gone since the base → MAJOR. A name is a component, its display name, a prop with its type, a prop or
+ *     axis value, a slot's allowed id, a state, an axis, a slot, a standalone component, or an alias with its target;
+ *   - a name ADDED, and none gone → at least MINOR;
+ *   - only an attribute moved (a default, a status, `required`, `deprecated`, a bound, a required choice) → at least
+ *     PATCH. `component-contract.ts` classes some of these higher, and its `--accept` holds that; here the floor is
+ *     that a moved surface never keeps the base's number;
+ *   - for the schema, a shape fact gone → MAJOR, one added → at least MINOR.
+ *
+ * A base with no `component-contract.json` is the first run: it passes only if the base has no constant either.
+ *
+ * ── THE FORMAT ROWS (#4512) ───────────────────────────────────────────────────────────────────────────
+ *
+ * `lint-format-history.ts` reads only the tree, so a conflict resolved by hand that overwrites a merged row's `shape`
+ * passes it, and the version then names two shapes over time. So every row `schema/format-history.json` holds at the
+ * base must be in the tree unchanged. Rows are only ever appended.
+ *
  * ── RESTATED, NOT IMPORTED ────────────────────────────────────────────────────────────────────────────
  *
  * The path diff and the increment rule are written out here rather than taken from `classify` and
- * `satisfiesBump` in `version.ts`. Those are what `--accept` decides with, so a gate that called them would
+ * `satisfiesBump` in `version.ts`, or from `classifyContract` and `classifySchema` in `component-contract.ts`. Those are what `--accept` decides with, so a gate that called them would
  * agree with an accept by construction (docs/34 shape 2). Both are a few lines; the duplication is the gate.
  * The self-check below holds this file's copy to literal expectations before the real run.
  *
@@ -57,6 +79,8 @@ import { comparisonBase, mergeGroupBase } from './comparison-base';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..', '..');
 const BASELINE = 'packages/engine/schema/token-contract.json';
+const COMPONENTS = 'packages/engine/schema/component-contract.json';
+const FORMATS = 'packages/engine/schema/format-history.json';
 const VERSION = 'packages/engine/version.ts';
 
 const git = (...args: string[]): { ok: boolean; out: string; err: string } => {
@@ -72,24 +96,62 @@ const die = (lines: string[]): never => {
 
 // ---- the rule, restated ----------------------------------------------------------------------------------
 
-type Level = 'none' | 'minor' | 'major';
+type Level = 'none' | 'patch' | 'minor' | 'major';
 type Semver = [number, number, number];
 
 const semver = (v: string, whence: string): Semver => {
   const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v);
-  if (!m) return die([`${whence}: CONTRACT_VERSION "${v}" is not MAJOR.MINOR.PATCH — this check CANNOT RUN.`]);
+  if (!m) return die([`${whence}: the version "${v}" is not MAJOR.MINOR.PATCH — this check CANNOT RUN.`]);
   return [Number(m[1]), Number(m[2]), Number(m[3])];
 };
 
-interface Moves { added: string[]; removed: string[]; retyped: string[]; level: Level }
+interface Moves { added: string[]; removed: string[]; changed: string[]; level: Level }
 
-/** What moved in the guaranteed path → `$type` map between the base and the tree. */
-const moves = (before: Record<string, string>, after: Record<string, string>): Moves => {
+/** What moved in a key → value map between the base and the tree. A key gone is MAJOR and one added is MINOR;
+ *  `changedIs` is what a kept key with a new value costs. */
+const moves = (before: Record<string, string>, after: Record<string, string>, changedIs: 'major' | 'patch' = 'major'): Moves => {
   const removed = Object.keys(before).filter((p) => !(p in after)).sort();
   const added = Object.keys(after).filter((p) => !(p in before)).sort();
-  const retyped = Object.keys(before).filter((p) => p in after && after[p] !== before[p]).sort();
-  return { added, removed, retyped, level: removed.length || retyped.length ? 'major' : added.length ? 'minor' : 'none' };
+  const changed = Object.keys(before).filter((p) => p in after && after[p] !== before[p]).sort();
+  return { added, removed, changed, level: removed.length || (changed.length && changedIs === 'major') ? 'major' : added.length ? 'minor' : changed.length ? 'patch' : 'none' };
 };
+
+/** One component entry of `schema/component-contract.json`, as far as this gate reads it. */
+interface Entry {
+  name: string; status: string; states?: string[]; slots?: string[]; components?: string[];
+  aliases?: Record<string, string>; variants?: Record<string, string[]>;
+  props?: Record<string, { type: string; values?: string[]; anyOf?: string[]; required?: boolean; default?: unknown; deprecated?: boolean; minItems?: number; maxItems?: number; requiredOneOf?: string }>;
+}
+/** Every name a file or code can hold, as a key; an attribute that can move under a kept name, as its value. */
+const componentNames = (components: Record<string, Entry>): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const [id, e] of Object.entries(components)) {
+    out[id] = `status ${e.status}`;
+    out[`${id} name ${JSON.stringify(e.name)}`] = '';
+    for (const [p, d] of Object.entries(e.props ?? {})) {
+      out[`${id} prop ${p}: ${d.type}`] = JSON.stringify([d.required, d.default, d.deprecated, d.minItems, d.maxItems, d.requiredOneOf]);
+      for (const v of d.values ?? []) out[`${id} prop ${p} value ${JSON.stringify(v)}`] = '';
+      for (const v of d.anyOf ?? []) out[`${id} prop ${p} allows ${v}`] = '';
+    }
+    for (const [axis, values] of Object.entries(e.variants ?? {})) {
+      out[`${id} axis ${axis}`] = '';
+      for (const v of values) out[`${id} axis ${axis} value ${JSON.stringify(v)}`] = '';
+    }
+    for (const v of e.states ?? []) out[`${id} state ${v}`] = '';
+    for (const v of e.slots ?? []) out[`${id} slot ${v}`] = '';
+    for (const v of e.components ?? []) out[`${id} component ${v}`] = '';
+    for (const [k, v] of Object.entries(e.aliases ?? {})) out[`${id} alias ${k} → ${v}`] = '';
+  }
+  return out;
+};
+
+type Rows = Record<string, { version: string }[]>;
+/** The base's format rows the tree no longer holds as they were. */
+const rewrittenRows = (before: Rows, after: Rows): string[] =>
+  Object.entries(before).flatMap(([family, rows]) => rows.flatMap((r) => {
+    const same = (after[family] ?? []).some((x) => JSON.stringify(x) === JSON.stringify(r));
+    return same ? [] : [`${family} ${r.version} ${(after[family] ?? []).some((x) => x.version === r.version) ? 'is rewritten' : 'is gone'}`];
+  }));
 
 /** Null when `now` is right for `level` over `was`; otherwise what is wrong with it. */
 const verdict = (was: Semver, now: Semver, level: Level): string | null => {
@@ -98,6 +160,7 @@ const verdict = (was: Semver, now: Semver, level: Level): string | null => {
   const order = na !== wa ? na - wa : ni !== wi ? ni - wi : np - wp;
   if (order < 0) return 'is BELOW the base\'s';
   if (level === 'none') return order > 0 ? 'was raised over the base\'s' : null;
+  if (level === 'patch') return order > 0 ? null : 'needs at least a PATCH increment over the base\'s';
   if (level === 'major') return na > wa ? null : 'needs a MAJOR increment over the base\'s';
   return na > wa || (na === wa && ni > wi) ? null : 'needs at least a MINOR increment over the base\'s';
 };
@@ -122,6 +185,30 @@ const SELF_CHECK_CASES = 11;
 const selfFails = SELF_CHECK.filter((c) => (verdict(semver(c.was, c.label), semver(c.now, c.label), moves(c.before, c.after).level) === null) !== c.ok)
   .map((c) => `${c.label} (${c.was} → ${c.now}): expected ${c.ok ? 'a pass' : 'a refusal'}`);
 if (SELF_CHECK.length !== SELF_CHECK_CASES) selfFails.push(`the self-check has ${SELF_CHECK.length} case(s), not ${SELF_CHECK_CASES}`);
+// #3978: each kind of component-contract move against the least increment it owes, typed here.
+const BUTTON: Entry = { name: 'Button', status: 'draft', props: { size: { type: 'enum', values: ['small', 'large'], default: 'small' } }, states: ['hover'], variants: { tone: ['a', 'b'] }, slots: ['icon'] };
+const COMPONENT_CHECK: [string, Record<string, Entry>, Level][] = [
+  ['nothing moved', { button: BUTTON }, 'none'],
+  ['a component added', { button: BUTTON, tag: { name: 'Tag', status: 'draft' } }, 'minor'],
+  ['a component removed', { tag: { name: 'Tag', status: 'draft' } }, 'major'],
+  ['a component renamed', { button: { ...BUTTON, name: 'Action' } }, 'major'],
+  ['a prop added', { button: { ...BUTTON, props: { ...BUTTON.props, label: { type: 'string' } } } }, 'minor'],
+  ['a prop retyped', { button: { ...BUTTON, props: { size: { ...BUTTON.props!.size, type: 'string' } } } }, 'major'],
+  ['a prop value removed', { button: { ...BUTTON, props: { size: { ...BUTTON.props!.size, values: ['small'] } } } }, 'major'],
+  ['a default moved', { button: { ...BUTTON, props: { size: { ...BUTTON.props!.size, default: 'large' } } } }, 'patch'],
+  ['a status moved', { button: { ...BUTTON, status: 'stable' } }, 'patch'],
+  ['a state removed', { button: { ...BUTTON, states: [] } }, 'major'],
+  ['an axis value added', { button: { ...BUTTON, variants: { tone: ['a', 'b', 'c'] } } }, 'minor'],
+  ['a slot removed', { button: { ...BUTTON, slots: [] } }, 'major'],
+];
+const COMPONENT_CASES = 12;
+if (COMPONENT_CHECK.length !== COMPONENT_CASES) selfFails.push(`the component self-check has ${COMPONENT_CHECK.length} case(s), not ${COMPONENT_CASES}`);
+for (const [label, after, want] of COMPONENT_CHECK) {
+  const got = moves(componentNames({ button: BUTTON }), componentNames(after), 'patch').level;
+  if (got !== want) selfFails.push(`component contract, ${label}: read as ${got}, not ${want}`);
+}
+if (verdict([5, 4, 0], [5, 4, 0], 'patch') === null || verdict([5, 4, 0], [5, 4, 1], 'patch') !== null)
+  selfFails.push('a PATCH change must refuse the base\'s number and take the next patch');
 if (selfFails.length)
   die(['the self-check answered wrongly — the rule in this gate cannot be trusted on the real tree (#2334).', ...selfFails.map((f) => `    ✗ ${f}`)]);
 
@@ -167,74 +254,126 @@ const where = `base ${base.slice(0, 8)} (${baseRef}, ${how})`;
 
 // ---- the two sides ---------------------------------------------------------------------------------------
 
-const constantIn = (src: string, whence: string): string => {
-  const m = /^export const CONTRACT_VERSION\s*=\s*'([^']+)';/m.exec(src);
-  if (!m) return die([`cannot find CONTRACT_VERSION in ${VERSION} (${whence}) — this check CANNOT RUN.`,
-    '  It must read `export const CONTRACT_VERSION = \'<MAJOR.MINOR.PATCH>\';`. A reworded declaration is updated here in the same PR.']);
-  return m[1];
+/** One published number and what it answers for. `read` returns the surface at one side, or null where the file has none. */
+interface Surface {
+  constant: string; file: string; noun: string; gate: string; changedIs: 'major' | 'patch'; changed: string;
+  read: (json: any) => Record<string, string> | undefined;
+}
+const SURFACES: Surface[] = [
+  { constant: 'CONTRACT_VERSION', file: BASELINE, noun: 'the guaranteed surface', gate: 'token-contract.ts', changedIs: 'major', changed: 'RETYPED', read: (j) => j.guaranteed },
+  { constant: 'COMPONENT_CONTRACT_VERSION', file: COMPONENTS, noun: 'the component contract', gate: 'component-contract.ts', changedIs: 'patch', changed: 'CHANGED', read: (j) => j.components && componentNames(j.components) },
+  { constant: 'COMPONENT_SCHEMA_VERSION', file: COMPONENTS, noun: 'the component schema', gate: 'component-contract.ts', changedIs: 'major', changed: 'CHANGED', read: (j) => j.schema?.shape && Object.fromEntries(j.schema.shape.map((f: string) => [f, ''])) },
+];
+
+const constantIn = (src: string, name: string): string | null =>
+  new RegExp(`^export const ${name}\\s*=\\s*'([^']+)';`, 'm').exec(src)?.[1] ?? null;
+const parsed = (src: string, file: string, whence: string): any => {
+  try { return JSON.parse(src); } catch (e) { return die([`${file} (${whence}) does not parse — this check CANNOT RUN.`, `    ${(e as Error).message}`]); }
 };
-const guaranteedIn = (src: string, whence: string): Record<string, string> => {
-  let parsed: { guaranteed?: Record<string, string> };
-  try { parsed = JSON.parse(src); } catch (e) { return die([`${BASELINE} (${whence}) does not parse — this check CANNOT RUN.`, `    ${(e as Error).message}`]); }
-  if (!parsed.guaranteed || typeof parsed.guaranteed !== 'object' || !Object.keys(parsed.guaranteed).length)
-    return die([`${BASELINE} (${whence}) has no guaranteed paths — this check CANNOT RUN.`, '  Every claim here is "every path that …", and each is vacuously true of none.']);
-  return parsed.guaranteed;
-};
-const atRev = (rev: string, p: string): string => {
+/** A file at `rev`, or null when that commit has no such file. */
+const atRev = (rev: string, p: string): string | null => {
+  const listed = git('ls-tree', '--name-only', rev, '--', p);
+  if (!listed.ok) return die([`cannot list ${p} at ${rev.slice(0, 8)} — this check CANNOT RUN.`, `    ${listed.err}`]);
+  if (!listed.out.trim()) return null;
   const r = git('show', `${rev}:${p}`);
   if (!r.ok) return die([`cannot read ${p} at ${rev.slice(0, 8)} — this check CANNOT RUN.`, `    ${r.err}`]);
   return r.out;
 };
-const atBase = (p: string): string => atRev(base, p);
+interface Side { version: string; surface: Record<string, string> }
+/** One side of one surface: null only when it has neither the constant nor the file (a commit before it began). */
+const side = (s: Surface, versionSrc: string | null, json: string | null, whence: string): Side | null => {
+  const version = versionSrc === null ? null : constantIn(versionSrc, s.constant);
+  if (version === null && json === null) return null;
+  if (version === null)
+    return die([`cannot find ${s.constant} in ${VERSION} (${whence}) — this check CANNOT RUN.`,
+      `  It must read \`export const ${s.constant} = '<MAJOR.MINOR.PATCH>';\`. A reworded declaration is updated here in the same PR.`]);
+  if (json === null) return die([`${VERSION} (${whence}) has ${s.constant} and there is no ${s.file} — this check CANNOT RUN.`]);
+  const surface = s.read(parsed(json, s.file, whence));
+  if (!surface || !Object.keys(surface).length)
+    return die([`${s.file} (${whence}) records nothing for ${s.constant} — this check CANNOT RUN.`, '  Every claim here is "every name that …", and each is vacuously true of none.']);
+  return { version, surface };
+};
+const sideAt = (s: Surface, rev: string): Side | null => side(s, atRev(rev, VERSION), atRev(rev, s.file), `at ${rev.slice(0, 8)}`);
+const inTree = (p: string): string => {
+  try { return readFileSync(resolve(REPO, p), 'utf8'); } catch (e) { return die([`cannot read ${p} in the tree — this check CANNOT RUN.`, `    ${(e as Error).message}`]); }
+};
 
-const wasVersion = constantIn(atBase(VERSION), `at ${base.slice(0, 8)}`);
-const nowVersion = constantIn(readFileSync(resolve(REPO, VERSION), 'utf8'), 'in the tree');
-const m = moves(guaranteedIn(atBase(BASELINE), `at ${base.slice(0, 8)}`), guaranteedIn(readFileSync(resolve(REPO, BASELINE), 'utf8'), 'in the tree'));
-const wrong = verdict(semver(wasVersion, `${VERSION} at ${base.slice(0, 8)}`), semver(nowVersion, `${VERSION} in the tree`), m.level);
+/** The steps that clear a refusal, against the baseline `ref` holds. The baseline goes back first: after a clean merge of
+ *  two PRs that took one number, or a plain revert, the tree's baseline already matches the live surface, so `--accept`
+ *  on its own reads the raised number as AHEAD with nothing to record, or the lowered one as BACKWARDS, and refuses it.
+ *  `lint-push-base.ts` runs these steps as printed. */
+const steps = (s: Surface, ref: string, then: string): string[] => [
+  '  In this order:',
+  `    1. put that baseline back: git show ${ref}:${s.file} > ${s.file}`,
+  `    2. ${then} in ${VERSION}`,
+  `    3. record it: npx tsx packages/engine/${s.gate} --accept`,
+];
 
 const PRINT = 12;
 const listing = (label: string, xs: string[]): string[] =>
   xs.length ? [`    ${label} (${xs.length}): ${xs.slice(0, PRINT).join(', ')}${xs.length > PRINT ? `, … and ${xs.length - PRINT} more` : ''}`] : [];
 
-console.log(`self-check (#2334): ${SELF_CHECK.length}/${SELF_CHECK_CASES} cases of the increment rule answered as expected`);
-console.log(`Contract version against the base (#2334) — ${where}`);
-console.log(`  CONTRACT_VERSION: ${wasVersion} at the base → ${nowVersion} in the tree`);
-console.log(`  guaranteed paths since the base: ${m.added.length} added, ${m.removed.length} removed, ${m.retyped.length} retyped — ${m.level === 'none' ? 'no change' : `a ${m.level.toUpperCase()} change`}`);
-if (wrong)
-  die([
-    `CONTRACT_VERSION ${nowVersion} ${wrong} ${wasVersion} — the guaranteed surface ${m.level === 'none' ? 'did not move' : `made a ${m.level.toUpperCase()} change`} since the base (#2334).`,
-    `    ${where}`,
-    ...listing('REMOVED', m.removed), ...listing('RETYPED', m.retyped), ...listing('ADDED', m.added),
-    '',
-    '  The base\'s number is read from git, so writing an old number back into version.ts and the baseline\'s',
-    '  `contractVersion` together does not satisfy this: both of those are in the tree under check.',
-    m.level === 'none'
-      ? `  Restore CONTRACT_VERSION to ${wasVersion} in ${VERSION} and in the baseline (\`token-contract.ts --accept\` writes it).`
-      : `  Raise CONTRACT_VERSION by a ${m.level} increment over ${wasVersion}, then \`npx tsx packages/engine/token-contract.ts --accept\`.`,
-  ]);
+console.log(`self-check (#2334, #3978): ${SELF_CHECK.length}/${SELF_CHECK_CASES} cases of the increment rule and ${COMPONENT_CHECK.length}/${COMPONENT_CASES} component moves answered as expected`);
+console.log(`Published versions against the base (#2334, #3978, #4512) — ${where}`);
 
-// ---- the base branch as it stands now ---------------------------------------------------------------------
-//
-// Two PRs that each raise 14.7.0 to 15.0.0 for different removals make the identical edit to the number, so
-// git merges them without a conflict, and each passed against a merge base at 14.7.0. So a branch that moved
-// the surface is also held to the base branch's CURRENT number: if the base moved past the merge base, the
-// branch's number must still be the increment its change needs over that. Off the base branch only, and only
-// when the surface moved here; on main's push run the parent comparison above is the same question.
+// A branch that moved a surface is also held to the base branch's CURRENT number. Two PRs that each raise 14.7.0 to
+// 15.0.0 for different removals make the identical edit to the number, so git merges them without a conflict, and
+// each passed against a merge base at 14.7.0. Off the base branch only, and only when the surface moved here; on
+// main's push run the parent comparison is the same question.
 const tip = git('rev-parse', `${baseRef}^{commit}`).out.trim();
-if (!onBase && m.level !== 'none' && tip && tip !== base) {
-  const tipVersion = constantIn(atRev(tip, VERSION), `at ${tip.slice(0, 8)}`);
-  console.log(`  ${baseRef} now ${tip.slice(0, 8)}: CONTRACT_VERSION ${tipVersion}`);
-  const taken = verdict(semver(tipVersion, `${VERSION} at ${tip.slice(0, 8)}`), semver(nowVersion, `${VERSION} in the tree`), m.level);
-  if (taken) {
-    const by = git('log', '-1', '--format=%h %s', tip, '--', VERSION).out.trim() || '(no commit found)';
+
+for (const s of SURFACES) {
+  const now = side(s, inTree(VERSION), inTree(s.file), 'in the tree')!;
+  const was = sideAt(s, base);
+  if (!was) { console.log(`  ${s.constant}: ${now.version}; the base has neither the constant nor its baseline, so this is its first record`); continue; }
+  const m = moves(was.surface, now.surface, s.changedIs);
+  const wrong = verdict(semver(was.version, `${VERSION} at ${base.slice(0, 8)}`), semver(now.version, `${VERSION} in the tree`), m.level);
+  const moved = [...listing('REMOVED', m.removed), ...listing(s.changed, m.changed), ...listing('ADDED', m.added)];
+  const increment = m.level.toUpperCase();
+
+  console.log(`  ${s.constant}: ${was.version} at the base → ${now.version} in the tree`);
+  console.log(`    ${s.noun} since the base: ${m.added.length} added, ${m.removed.length} removed, ${m.changed.length} ${s.changed.toLowerCase()} — ${m.level === 'none' ? 'no change' : `a ${increment} change`}`);
+  if (wrong)
     die([
-      `CONTRACT_VERSION ${nowVersion} ${taken} ${tipVersion}: ${baseRef} moved the number after this branch left it (#2334).`,
-      `    set by: ${by}`,
-      ...listing('this branch REMOVED', m.removed), ...listing('this branch RETYPED', m.retyped), ...listing('this branch ADDED', m.added),
-      '',
-      `  Merge ${baseRef} into this branch, raise CONTRACT_VERSION by a ${m.level} increment over ${tipVersion}, and re-run`,
-      '  `token-contract.ts --accept`. Two changes under one number read as one surface to a consumer pinned to it.',
+      `${s.constant} ${now.version} ${wrong} ${was.version} — ${s.noun} ${m.level === 'none' ? 'did not move' : `made a ${increment} change`} since the base (#2334, #3978).`,
+      `    ${where}`, ...moved, '',
+      '  The base\'s number is read from git, so writing an old number back into version.ts and the baseline',
+      '  together does not satisfy this: both of those are in the tree under check.',
+      ...steps(s, base.slice(0, 12), m.level === 'none' ? `restore ${s.constant} to ${was.version}` : `raise ${s.constant} by at least a ${m.level} increment over ${was.version}`),
     ]);
+
+  const there = !onBase && m.level !== 'none' && tip && tip !== base ? sideAt(s, tip) : null;
+  if (there) {
+    console.log(`    ${baseRef} now ${tip.slice(0, 8)}: ${s.constant} ${there.version}`);
+    const taken = verdict(semver(there.version, `${VERSION} at ${tip.slice(0, 8)}`), semver(now.version, `${VERSION} in the tree`), m.level);
+    if (taken)
+      die([
+        `${s.constant} ${now.version} ${taken} ${there.version}: ${baseRef} moved the number after this branch left it (#2334, #5520).`,
+        `    set by: ${git('log', '-1', '--format=%h %s', tip, '--', VERSION).out.trim() || '(no commit found)'}`, ...moved, '',
+        '  Two changes under one number read as one surface to a consumer pinned to it.',
+        `  Merge ${baseRef} into this branch first.`,
+        ...steps(s, baseRef!, `raise ${s.constant} by at least a ${m.level} increment over ${there.version}`),
+      ]);
   }
+  console.log(`    ✓ the number ${m.level === 'none' ? 'is the base\'s, and nothing moved' : `rose by at least the ${m.level} increment the change needs`}`);
 }
-console.log(`  ✓ the number ${m.level === 'none' ? 'is the base\'s, and nothing moved' : `rose by at least the ${m.level} increment the change needs`}`);
+
+// ---- the format rows (#4512) -----------------------------------------------------------------------------
+
+const rowsIn = (json: string, whence: string): Rows => {
+  const formats = parsed(json, FORMATS, whence).formats as Rows | undefined;
+  if (!formats || !Object.values(formats).flat().length) return die([`${FORMATS} (${whence}) holds no rows — this check CANNOT RUN.`]);
+  return formats;
+};
+const nowRows = rowsIn(inTree(FORMATS), 'in the tree');
+const baseRows = atRev(base, FORMATS);
+if (baseRows === null) console.log(`  ${FORMATS}: the base has no record, so this is its first`);
+else {
+  const held = rowsIn(baseRows, `at ${base.slice(0, 8)}`);
+  const bad = rewrittenRows(held, nowRows);
+  if (bad.length)
+    die([`FORMAT ROW MOVED: ${bad.length} row(s) the base records are not in this tree as they were (#4512).`, `    ${where}`, ...bad.map((b) => `    ${b}`), '',
+      '  A recorded version names one shape for good. Restore the row, raise the format above it,',
+      '  then `npx tsx packages/engine/lint-format-history.ts --accept --note "<what it adds>"` appends a new one.']);
+  console.log(`  ✓ ${FORMATS}: all ${Object.values(held).flat().length} rows the base records are unchanged (${Object.values(nowRows).flat().length} in the tree)`);
+}
