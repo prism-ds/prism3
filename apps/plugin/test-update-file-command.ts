@@ -60,7 +60,8 @@
  * updatable) → `agent/updates`, `apply/runs`; the hash comparison dropped → `apply/stale`; `'update-file'` dropped from
  * `agent-run-notice.ts`'s PREVIEWS → `agent/preview`; the shared `dueSetsOf` (`update-scope.ts`) also reading Updates off
  * sets as due → `panel/groups` and `agent/groups` together, the one rule both paths run; `ACTIONS.updateFile` left
- * unguarded (the bare `updateFile`) → `hold/panel`; the per-set choices ignored (`kept: new Map()` in `updateFile`) →
+ * unguarded (the bare `updateFile`) → `hold/panel`; `staleRefusal` always saying the file changed → `apply/stale`,
+ * `#5622 another check's hash`, `#5622 update-components`; always saying no check gave it → `#5622 file moved`; the per-set choices ignored (`kept: new Map()` in `updateFile`) →
  * `kept/choice`, `kept/runs`, `kept/after`; the alias broken (`agent-dispatch.ts`'s `update-components` route sending a
  * no-def call to `updateComponents` again) → `alias/check`, `alias/stale`, `alias/choice`, `alias/runs`; #5006: `updateFile`
  * no longer reading `panelsWaitOf` (its `waits` false) → `#5006 wait/check`, `#5006 wait/confirm`; `panelsWaitOf`
@@ -100,6 +101,7 @@ const GROUPS = { toAdd: ['tag'], due: ['skeleton'], blocked: ['tooltip'], kept: 
 const SCOPE = ['skeleton', 'tooltip'];
 const UPDATES = ['skeleton'];
 const REFUSED_LINE = 'Nothing was updated: the file changed since the check. Run the check again, then confirm the new one.';
+const NOT_GIVEN_LINE = "Nothing was updated: that previewHash isn't one this check has given since the plugin opened. Run the check, then confirm with the previewHash it gives.";
 
 /* ── the world ───────────────────────────────────────────────────────────────────────────────────────────── */
 const BUILT = ['skeleton', 'tooltip', 'focus-ring', 'spinner'] as const;
@@ -270,12 +272,32 @@ ok(dd?.update?.mode === 'preview' && dd?.updateFile === undefined && same(dd?.up
 const stale = await agent({ confirm: true, previewHash: 'not-the-check' });
 const fStale = await send({ type: 'file-sets-request' }, ['file-sets']);
 const sv = stale.result?.result?.verdict;
-ok(sv?.headline === '✗ update refused' && String(sv?.summary).startsWith(`${REFUSED_LINE} Built from `) && stateOf(fStale).skeleton === 'due',
-  `apply/stale: a confirm with a hash the file does not match is refused in update-components' words, nothing updated (${JSON.stringify({ headline: sv?.headline, summary: sv?.summary, skeleton: stateOf(fStale).skeleton })})`);
+ok(sv?.headline === '✗ update refused' && String(sv?.summary).startsWith(`${NOT_GIVEN_LINE} Built from `) && stateOf(fStale).skeleton === 'due',
+  `apply/stale: a confirm with a hash no check gave is refused and told so (#5622), nothing updated (${JSON.stringify({ headline: sv?.headline, summary: sv?.summary, skeleton: stateOf(fStale).skeleton })})`);
 // #5309: the alias's confirm is update-file's: the same refusal, word for word, and the same data.
 const aliasStale = await agent({ confirm: true, previewHash: 'not-the-check' }, undefined, 'update-components');
 ok(same(aliasStale.result?.result?.verdict, stale.result?.result?.verdict) && same(Object.keys(aliasStale.result?.result?.data ?? {}).sort(), Object.keys(stale.result?.result?.data ?? {}).sort()),
   `#5309 alias/stale: update-components with no def refuses a stale confirm as update-file does, verdict and data alike (${JSON.stringify({ alias: aliasStale.result?.result?.verdict?.summary, file: sv?.summary, keys: [Object.keys(aliasStale.result?.result?.data ?? {}), Object.keys(stale.result?.result?.data ?? {})] })})`);
+// #5622: each path that refuses a hash, with its own sentence. The file moves past a hash the check gave (the variable
+// tooltip lost comes back, so its blocker goes): the file did change, and the line says so. A hash `update-components`
+// gave for one set is not one `update-file`'s check gave. `update-components` tells the two apart the same way.
+const summaryOf = (x: { result: any }): string => String(x.result?.result?.verdict?.summary ?? '');
+liveVars.add(GONE);
+const fileMoved = await agent({ confirm: true, previewHash: u?.previewHash });
+const defGiven = dd?.update?.previewHash;
+liveVars.delete(GONE);
+ok(typeof u?.previewHash === 'string' && summaryOf(fileMoved).startsWith(`${REFUSED_LINE} Built from `),
+  `#5622 file moved: a hash the check gave, past which the file has moved, is refused as changed since the check (${summaryOf(fileMoved).slice(0, 160)})`);
+const otherCheck = await agent({ confirm: true, previewHash: defGiven });
+ok(typeof defGiven === 'string' && defGiven !== u?.previewHash && summaryOf(otherCheck).startsWith(`${NOT_GIVEN_LINE} Built from `),
+  `#5622 another check's hash: update-file refuses the hash update-components gave for one set as not its own (${summaryOf(otherCheck).slice(0, 160)})`);
+const defNever = await agent({ def: 'skeleton', confirm: true, previewHash: 'not-the-check' }, undefined, 'update-components');
+const tipGiven = (await agent({ def: 'tooltip' }, undefined, 'update-components')).result?.result?.data?.update?.previewHash;
+liveVars.add(GONE);
+const defMoved = await agent({ def: 'tooltip', confirm: true, previewHash: tipGiven }, undefined, 'update-components');
+liveVars.delete(GONE);
+ok(summaryOf(defNever).startsWith(`${NOT_GIVEN_LINE} Built from `) && typeof tipGiven === 'string' && summaryOf(defMoved).startsWith(`${REFUSED_LINE} Built from `),
+  `#5622 update-components: a hash no check gave and a file that moved are each told apart (${summaryOf(defNever).slice(0, 120)} | ${summaryOf(defMoved).slice(0, 120)})`);
 // While the confirm writes, the panel's own Update file run (`update-sets`) is sent: the write's hold (`guarded`) refuses
 // it in the guard's words, as it would a second click. The panel's message carries a hash no check gave, so if it were
 // let through it would answer as a stale update (`component-update-result`), not as a refusal.
