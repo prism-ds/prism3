@@ -87,7 +87,8 @@ export type GroupSection = {
  *  Tag holds the sets Tag style draws (`TAG_STYLE_PARTS`, held the same way). Dialog holds the sets Dialog title size
  *  reaches (`DIALOG_TITLE_TYPE_KEYS`, #2958, held the same way). Banner holds the sets Banner style reaches
  *  (`BANNER_STYLE_FILL_KEYS`, #2924, held the same way). Radio holds the Radio family, whose control's dot Radio dot
- *  size sets (#3086; held to the defs that nest `radio-control`). Page navigation holds the row and its item, whose
+ *  size sets (#3086; held to the defs that nest `radio-control`, less Choice tile,
+ *  which is no part of the family: Radio's add box would queue it, #3102). Page navigation holds the row and its item, whose
  *  current page's bar Current page indicator sets (#3345). */
 export const SETTING_SECTIONS: readonly { readonly kind: 'buttons' | 'fields' | 'tags' | 'dialogs' | 'banners' | 'links' | 'radios' | 'pagenavs'; readonly pages: readonly string[]; readonly ids: readonly string[] }[] = [
   { kind: 'buttons', pages: ['Buttons'], ids: [] },
@@ -105,7 +106,7 @@ export const SETTING_SECTIONS: readonly { readonly kind: 'buttons' | 'fields' | 
   { kind: 'links', pages: [], ids: ['link'] },
   // #3086: Radio dot size's home (Q578), built as Banner's is (#2924). The whole family: the dot is the control's, and
   // the row and the group draw it through the control they nest.
-  { kind: 'radios', pages: [], ids: ['choice-tile', 'choice-tile-group', 'radio-control', 'radio-group', 'radio-row'] },
+  { kind: 'radios', pages: [], ids: ['radio-control', 'radio-group', 'radio-row'] },
   // #3345: Current page indicator's home (Q4 A on #3345), built as Radio's is (#3086). The row and its item; since
   // #4981 the bar the setting draws is NavItem's, the row's item.
   { kind: 'pagenavs', pages: [], ids: ['page-nav', 'nav-item'] },
