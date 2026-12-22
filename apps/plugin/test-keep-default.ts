@@ -110,7 +110,7 @@ console.log('placed instances keep their look when a default moves (#5577)');
   ok(r.pre.properties.edit.map((e) => `${e.name}:${e.from}→${e.to}`).join() === 'label:true→false' && !r.pre.blockers.length,
     `switch/dry run: one property edit, label true → false, and no blocker (${JSON.stringify(r.pre.properties.edit)}; ${r.pre.blockers.join('; ')})`);
   ok(r.def() === false, `switch/new default: a new Search field starts with its label hidden (${String(r.def())})`);
-  ok(r.on.untouched === true, `switch/untouched keeps its label: the placed field nobody touched still shows it (${String(r.on.untouched)})`);
+  ok(r.on.untouched === true, `#5577 switch/untouched keeps its label: the placed field nobody touched still shows it (${String(r.on.untouched)})`);
   ok(r.on.off === false && r.on.turnedOn === true, `switch/designer's own: off stays off, on stays on (${String(r.on.off)}, ${String(r.on.turnedOn)})`);
   ok(r.on.nested === true, `switch/nested: a field inside a placed instance still shows its label (${String(r.on.nested)})`);
   const v = applyVerdict(r.res);
@@ -145,7 +145,7 @@ console.log('placed instances keep their look when a default moves (#5577)');
   const up = await b.update('slider');
   const names = ids.map((id) => idsOf(b.set()).get(id) ?? 'gone');
   ok(old.length === 5 && b.misses.length === 0 && !up.pre.blockers.length && names.length === 5 && names.every((n) => /header=both(,|$)/.test(n)),
-    `before/lands on both: the 5 members built before the header axis keep their ids and land on header=both, label and value shown (${names[0]}; ${up.pre.blockers.join('; ')})`);
+    `#5577 before/lands on both: the 5 members built before the header axis keep their ids and land on header=both, label and value shown (${names[0]}; ${up.pre.blockers.join('; ')})`);
 }
 
 /* ── no band, no gap: every control whose label can be hidden, at every size ──────────────────────────────── */
@@ -185,7 +185,7 @@ console.log('placed instances keep their look when a default moves (#5577)');
       }
     }
     ok(heights.false.length === sizes && off.length === 0 && heights.true.every((h, i) => h > heights.false[i]),
-      `gap/${id}: with the label hidden, the component is exactly its ${body} at all ${sizes} sizes, with no band or gap above it (${off[0] ?? `label shown ${heights.true.join('/')}, hidden ${heights.false.join('/')}`})`);
+      `#5577 gap/${id}: with the label hidden, the component is exactly its ${body} at all ${sizes} sizes, with no band or gap above it (${off[0] ?? `label shown ${heights.true.join('/')}, hidden ${heights.false.join('/')}`})`);
   }
 }
 
