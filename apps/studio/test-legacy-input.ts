@@ -170,5 +170,28 @@ console.log('\n6. #5068: typography.links without bare body or caption (written 
     `#5068 the web's strip line carries the links note and no save step ("${migratedWebLine(m.notes)}")`);
 }
 
+console.log('\n7. #5642: a stored brand that spells one font two ways, by case or spacing');
+{
+  // The engine takes these as one font, so nothing is migrated: returned as given, no note, and the restore accepts it.
+  // The families are planted whole, so the clash is the one named here. Mutation: `oneSpellingPerFont` (`theme-type.ts`)
+  // returning its input → every `… loads as stored`.
+  const typo = (aurora as { typography?: Record<string, unknown> }).typography ?? {};
+  const { families: _f, faces: _p, ...rest } = typo;
+  const stored: [string, Record<string, unknown>][] = [
+    ['display DM Sans, body dm sans', plant({ typography: { ...rest, families: { display: 'DM Sans', body: 'dm sans' } } })],
+    ['display DM  Sans (two spaces), body DM Sans', plant({ typography: { ...rest, families: { display: 'DM  Sans', body: 'DM Sans' } } })],
+    ['dark in dm sans', plant({ typography: { ...rest, families: { display: 'DM Sans' } }, modeLevers: { dark: { families: { display: 'dm sans' } } } })],
+    ['body inter, the other families left out', plant({ typography: { ...rest, families: { body: 'inter' } } })],
+  ];
+  for (const [name, b] of stored) {
+    const m = migrateStoredInput(b);
+    ok(refusal(b) === null && restores(b) && m.input === b && m.notes.length === 0, `#5642 ${name}: loads as stored, with no note (${refusal(b)}; ${JSON.stringify(m.notes)})`);
+  }
+  // Not migrated: the engine can't tell whether `DM-Sans` is another font, so it stays refused, both named.
+  const two = plant({ typography: { ...rest, families: { display: 'DM Sans', body: 'DM-Sans' } } });
+  const said = refusal(migrateStoredInput(two).input) ?? '';
+  ok(said.includes("'DM Sans'") && said.includes("'DM-Sans'") && !restores(two), `#5642 DM Sans and DM-Sans: a stored brand stays refused, both named (${said})`);
+}
+
 console.log(`\n${executed - failed}/${executed} legacy-input assertions passed.`);
 if (failed) process.exit(1);

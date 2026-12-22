@@ -12,4 +12,4 @@ The issue says no legal brand reaches the gap. That is true of a refusal only `r
 
 **#4560 as it is now.** The issue describes a bare clock time. Since #5198 slice 5 a row shows the clock under a day label, so the stale part is the label. A History tab left open across midnight still waits for its next repaint.
 
-**The plugin's Apply (#4274's open point).** `test-write-brand.ts` K applies twice and reads the file back. A plain custom mode's new page lands on its own `color` mode; an added brand's lands on its mode of the dark twin. Light, Dark and the house brand do not move.
+**The plugin's Apply (#4274's open point).** `test-write-brand.ts` L applies twice and reads the file back. A plain custom mode's new page lands on its own `color` mode; an added brand's lands on its mode of the dark twin. Light, Dark and the house brand do not move.
