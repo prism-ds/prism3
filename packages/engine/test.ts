@@ -28,6 +28,7 @@ import { parseDesignMd, parseYamlSubset, toDesignMd, DesignMdError } from './des
 import { componentSizesErrors, resolveComponentSizes, applySizePlan, narrowSizes, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED } from './component-sizes';
 import { readFailure, writeFailure } from './fs-errors';
 import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
+import { renameClashingModes } from './mode-clash';
 import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIcons } from './icon-map';
 import { componentDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
@@ -56,7 +57,7 @@ import { buildTree, validateBrandInput, validateSchemaNode, readExampleBrand, co
 import { buildAiMetadata } from './ai-metadata';
 import { validate as validateJsonSchema } from './json-schema-lite';
 import { handleRpc, callTool, toolDefs, manifestRootKeys, summarizeDescription, LATEST_PROTOCOL_VERSION, SERVER_INFO } from './mcp';
-import { ENGINE_VERSION, CONTRACT_VERSION, COMPONENT_CONTRACT_VERSION, COMPONENT_SCHEMA_VERSION, classify, contractVersionDrift, satisfiesBump, DEPRECATIONS } from './version';
+import { ENGINE_VERSION, CONTRACT_VERSION, COMPONENT_CONTRACT_VERSION, COMPONENT_SCHEMA_VERSION, classify, contractVersionDrift, satisfiesBump, DEPRECATIONS, REASSIGNED_PATHS } from './version';
 import { renameMap, validateRenameMap, planVariableRenames, planCollectionRenames, composeVariableRenames, projectionsOf, PROJECTED_ROOTS, isRefusal, COLLECTION_RENAMES, type RenameMap } from './rename-map';
 import {
   MATERIALIZATION_RENAMES, MATERIALIZATION_DELETIONS, accountFor, accountForDiffDriven, isTotal, keysFromEmittedFile, parseVarKey, varKey,
@@ -3944,12 +3945,39 @@ it03: {
   // The ladder pairs 1:1 with the component-size names, which is what lets the anatomy layer (#327)
   // map control size -> icon size by identity instead of reconciling two differently-shaped scales.
   const sizeNames = refLegacyTheme().dims.sizes.map((s: any) => s.name).join(',');
-  ok(ICON_PAIRED.join(',') === sizeNames && ICON_PAIRED.every((n) => ICON_SIZES.some((s) => s.name === n)),
-    `#324 icon steps pair 1:1 with size.* names (paired ${ICON_PAIRED.join('/')} vs size ${sizeNames})`);
-  // #4110 (owner OD-A3 A): exactly one step runs past the pairing, the 64px x-large avatar.
+  // Since #4017 the small control's glyph is `2xs`, so `size.xs` pairs with no icon step and the pairing starts at `sm`.
+  ok(`xs,${ICON_PAIRED.join(',')}` === sizeNames && ICON_PAIRED.every((n) => ICON_SIZES.some((s) => s.name === n)),
+    `#324 icon steps pair 1:1 with size.* names from sm up (paired ${ICON_PAIRED.join('/')} vs size ${sizeNames})`);
+  // #4110 (owner OD-A3 A): one step runs past the pairing, the 64px x-large avatar. #4017 (owner decision 2026-12-22): two
+  // run before it, 16px and 18px. Typed, so a step that moves or is renamed fails here.
   const unpaired = ICON_SIZES.filter((s) => !ICON_PAIRED.includes(s.name));
-  ok(unpaired.length === 1 && unpaired[0].name === '2xl' && unpaired[0].px === 64,
-    `#4110 the icon ladder's one unpaired step is 2xl at 64px (got ${unpaired.map((s) => `${s.name}=${s.px}`).join(', ') || 'none'})`);
+  ok(unpaired.map((s) => `${s.name}=${s.px}`).join() === '2xs=16,xs=18,2xl=64',
+    `#4110 #4017 the icon ladder's unpaired steps are 2xs at 16px, xs at 18px and 2xl at 64px (got ${unpaired.map((s) => `${s.name}=${s.px}`).join(', ') || 'none'})`);
+  // #4017: EVERY BINDING THAT WAS THE 16px STEP STILL IS. Typed from main at the rename, where each read `icon.size.xs`:
+  // `xs` is 18px now, so one left behind resolves and draws 2px larger, and nothing else would say so. EXPECTED is this
+  // list and the literal 16; ACTUAL is the def's binding read through the built tree. Icon's and Spinner's 16px size is
+  // `2x-small`, and their `x-small` is the 18px step. Mutation: any one put back on `icon.size.xs` → named here.
+  {
+    const S16 = ['size.small.icon'];
+    const WAS_XS: Record<string, string[]> = {
+      icon: ['size.2x-small'], spinner: ['size.2x-small'], button: S16, 'button-destructive': S16, 'button-neutral': S16,
+      'sign-in-button': ['size.small.mark'], 'toggle-button': S16, 'field-message': ['glyph-size'], textarea: ['grip-size'],
+      avatar: ['glyph.x-small', 'glyph.small'], tag: S16, 'tab-item': S16, '_accordion-indicator': S16,
+      'list-item': ['size.x-small.icon'], 'segmented-control-segment': S16,
+      link: ['size.x-small.icon', 'size.small.icon', 'size.medium.icon'], '_breadcrumb-separator': ['glyph-size'],
+      breadcrumbs: ['back-icon'], 'pagination-item': S16, 'code-input-cell': ['size.small.caret-height'],
+      'nav-item': ['orientation.horizontal.arrow-size'], 'step-item': ['check-size'],
+    };
+    const tiers = (buildTree(refLegacyTheme()).tree as any);
+    const iconTier = tiers[Object.keys(tiers).find((k) => !k.startsWith('$'))!].icon.size;
+    const pxAt = (id: string, key: string): number | undefined => {
+      const step = /^icon\.size\.(.+)$/.exec(componentDefs.find((d) => d.id === id)?.tokens[key] ?? '')?.[1];
+      return step ? iconTier[step]?.$extensions?.prism3?.px : undefined;
+    };
+    const off = Object.entries(WAS_XS).flatMap(([id, keys]) => keys.filter((k) => pxAt(id, k) !== 16).map((k) => `${id} ${k}: ${pxAt(id, k)}px`));
+    ok(off.length === 0 && Object.values(WAS_XS).flat().length === 25 && pxAt('icon', 'size.x-small') === 18 && pxAt('spinner', 'size.x-small') === 18,
+      `#4017 the 25 bindings in 22 defs that were icon.size.xs still draw 16px, and Icon's and Spinner's x-small draws 18px (${off.join('; ') || 'all'})`);
+  }
   // #4110 delta review: docs/30's "Additions since 15.0.0" table and version.ts' contract history are two hand-written
   // records of one fact. A merge renumbered Avatar's raise to 15.3.0 in version.ts and left the docs row at 15.2.0,
   // which version.ts gives to #2857. Each table row's version must open a version.ts block that cites the row's PR.
@@ -7984,6 +8012,29 @@ arm: {
       && saved[1] === "customModes: the file already has a custom mode named 'brand-b-hc-dark', the name brand-b's generated hc-dark mode takes. Rename that custom mode."
       && heldBy('harbor-light').includes("duplicate custom mode name 'harbor-light'"),
       `#4472 j7 a saved file whose custom mode holds a generated high-contrast name is told which brand takes it, and to rename it (${JSON.stringify(saved)})`);
+    // j9 (Q-HC2 A). A SAVED brand's clashing custom mode is moved aside at load; new input still meets the refusal above.
+    // The reference is the same brand with the mode named `promo` from the start: the rename must change nothing else.
+    const H = 'harbor-hc-light', H2 = 'harbor-hc-light-2';
+    const own = (n: string) => ({ customModes: [...phIn.customModes!, { name: n, base: 'light' as const }], surfaces: { ...phIn.surfaces, [n]: { base: 100 } },
+      overrides: { ...phIn.overrides, [n]: { 'text.link.default': { palette: 'primary', step: '700' } } }, modeAnchors: { ...phIn.modeAnchors, [n]: { primary: 700 } },
+      modeLevers: { ...phIn.modeLevers, [n]: { radius: 2 } }, modePalettes: { ...phIn.modePalettes, [n]: { primary: 'accent' } } });
+    const held = { ...phIn, ...own(H) } as BrandInput, bytes = JSON.stringify(held), freed = renameClashingModes(held);
+    ok(threw(() => brandTheme(held)).includes(`named '${H}'`) && JSON.stringify(freed.renamed) === JSON.stringify([{ from: H, to: H2, brand: 'harbor' }])
+      && JSON.stringify(freed.input) === JSON.stringify({ ...phIn, ...own(H2) }) && JSON.stringify(held) === bytes && JSON.stringify(renameClashingModes(held)) === JSON.stringify(freed),
+      `#4472 j9 a saved custom mode on a generated high-contrast name takes ${H2}, every setting with it, the same each time (${JSON.stringify(freed.renamed)})`);
+    const tokens = (i: BrandInput): string => JSON.stringify(buildTree(brandTheme(i)).tree);
+    ok(tokens(freed.input) === tokens({ ...phIn, ...own('promo') } as BrandInput).split('promo').join(H2), '#4472 j9 the renamed mode exports exactly as it would under any other name');
+    ok(renameClashingModes(freed.input).input === freed.input && renameClashingModes(phIn).input === phIn
+      && renameClashingModes({ ...held, modes: ['light', 'dark'] } as BrandInput).renamed.length === 0,
+      '#4472 j9 a brand with no clash comes back as given, and so does one whose high contrast is off');
+    // Taken: another mode, a mode only a setting names, and the file's own name. Both high-contrast names at once.
+    const both = renameClashingModes({ ...held, id: 'Harbor HC light 4', customModes: [...held.customModes!, { name: H2, base: 'dark' }, { name: 'harbor-hc-dark', base: 'dark' }], outlineHoverFill: { [`${H}-3`]: {} } } as BrandInput);
+    ok(JSON.stringify(both.renamed.map((r) => r.to)) === JSON.stringify([`${H}-5`, 'harbor-hc-dark-2']), `#4472 j9 the new name is one nothing in the file uses (${JSON.stringify(both.renamed)})`);
+    const twice = { ...phIn, customModes: [...phIn.customModes!, { name: H, base: 'light' }, { name: H, base: 'dark' }] } as BrandInput;
+    ok(renameClashingModes(twice).input === twice && [{}, { customModes: 'x' }, { customModes: [null] }].every((x) => renameClashingModes(x as never).input === x as never),
+      '#4472 j9 two custom modes of one name, or a brand malformed another way, are left for the refusal');
+    // A design.md, by hand or through the CLI, is new input: parsing it renames nothing, and it is refused by name.
+    ok(threw(() => brandTheme(parseDesignMd(toDesignMd(held)).input)).includes(`named '${H}'`), '#4472 j9 a design.md with the name is still refused');
     // j8. High contrast off for the file is off for every brand.
     const off = brandTheme({ ...phIn, modes: ['light', 'dark'] } as BrandInput);
     ok(JSON.stringify(off.modes) === '["light","dark","brand-b-light","brand-b-dark","harbor-light","harbor-dark"]'
@@ -10148,7 +10199,7 @@ arm: {
     const EDGE = 2;
     const ta = componentDefs.find((d) => d.id === 'textarea');
     const bad: string[] = [];
-    if (ta?.tokens['grip-size'] !== 'icon.size.xs') bad.push(`grip-size binds ${ta?.tokens['grip-size']}, not icon.size.xs`);
+    if (ta?.tokens['grip-size'] !== 'icon.size.2xs') bad.push(`grip-size binds ${ta?.tokens['grip-size']}, not icon.size.2xs`);
     if (ta?.tokens['grip-inset'] !== 'border-width.hairline') bad.push(`grip-inset binds ${ta?.tokens['grip-inset']}, not border-width.hairline`);
     const d = ICON_PATHS['resize-grip'];
     if (/[^MLZ\d.\s-]/.test(d)) bad.push(`resize-grip path uses a command other than absolute M/L/Z: ${d}`);
@@ -10160,7 +10211,7 @@ arm: {
       const t = JSON.parse(readFileSync(resolve(HERE, `out/${brand}.tokens.json`), 'utf8'));
       const root = t[Object.keys(t).find((k) => !k.startsWith('$'))!];
       const size = root?.icon?.size?.xs?.$extensions?.prism3?.px, inset = root?.['border-width']?.hairline?.$extensions?.prism3?.px;
-      if (typeof size !== 'number' || typeof inset !== 'number') { bad.push(`${brand}: no icon.size.xs / border-width.hairline px`); continue; }
+      if (typeof size !== 'number' || typeof inset !== 'number') { bad.push(`${brand}: no icon.size.2xs / border-width.hairline px`); continue; }
       const gap = inset + size * (24 - far) / 24; // from the control's outer edge to the glyph's nearest drawn point
       clear.push(`${brand} ${gap.toFixed(2)}px`);
       if (!(gap > EDGE)) bad.push(`${brand}: the grip glyph reaches ${gap.toFixed(2)}px from the outer edge, inside the ${EDGE}px focus edge`);
@@ -10194,16 +10245,16 @@ arm: {
 
 // ---- #1670: THE SPINNER — the button's pending state nests it, and its motion is two tokens ----------------
 // Expectations are the OWNER'S (2026-09-26), written here rather than read from the def or the geometry
-// module: the icon ladder 16 / 20 / 24 / 32, a button slot at 16 / 18 / 20 (#4017), 0.8s per turn
+// module: the icon ladder 16 / 18 / 20 / 24 / 32 (18 since #4017), a button slot at 16 / 18 / 20 (#4017), 0.8s per turn
 // and a 2.6s slow turn under reduced motion. The drawing itself is measured by `lint-glyph-geometry.ts`.
 {
-  const LADDER: Record<string, number> = { 'x-small': 16, small: 20, medium: 24, large: 32 };
+  const LADDER: Record<string, number> = { '2x-small': 16, 'x-small': 18, small: 20, medium: 24, large: 32 };
   const SLOT_PX: Record<string, number> = { small: 16, medium: 18, large: 20 };
   const walkNodes = (n: any, out: any[] = []): any[] => { out.push(n); for (const c of n.children ?? []) walkNodes(c, out); return out; };
   ok(spinner.figmaProperties?.emitAsComponents === true && JSON.stringify(spinner.variants.size) === JSON.stringify(Object.keys(LADDER)),
-    `#1670 spinner: four standalone members on the icon ladder (${JSON.stringify(spinner.variants.size)})`);
+    `#1670 spinner: five standalone members on the icon ladder (${JSON.stringify(spinner.variants.size)})`);
   const members = figmaAnatomySet(spinner, { swapTarget: 'placeholder' });
-  ok(members.length === 4 && members.every((m) => m.root.bound.width === `icon/size/${({ 'x-small': 'xs', small: 'sm', medium: 'md', large: 'lg' } as Record<string, string>)[m.size!]}`),
+  ok(members.length === 5 && members.every((m) => m.root.bound.width === `icon/size/${({ '2x-small': '2xs', 'x-small': 'xs', small: 'sm', medium: 'md', large: 'lg' } as Record<string, string>)[m.size!]}`),
     `#1670 spinner: each member's square binds its own icon rung (${members.map((m) => `${m.size}:${m.root.bound.width}`).join(', ')})`);
   // THE BUTTON FAMILY'S PENDING MEMBERS NEST THE SPINNER, at the slot's own px — every family, every size,
   // every appearance and surface, and with the "One step smaller" lever that moves medium's icon rung.
@@ -21087,7 +21138,9 @@ arm: {
       // Re-pinned by #5123: the swap target's name is `placeholder`, the role name of what was `FPO-default-icon`.
       // Measured when re-pinned: the same plans projected with `swapTarget: 'FPO-default-icon'` hash to the #4599
       // literal (cc86c0325476…), so only the placeholder's name moved.
-      ok(pillHash === '83ee93b78ce55eb45c593d13c747ff824ad850e2deb722f105f76089947fb54c',
+      // Re-pinned by #4017: the 16px icon step's name is `2xs`, what was `xs`. Measured when re-pinned: the new plans with
+      // `icon/size/2xs` swapped back hash to the #5123 literal (83ee93b78ce5…), so only the name moved.
+      ok(pillHash === '944b847cef26319bae9ba7f2a6a18551118679a1d999c167446ff438a929f656',
         `tag pill unchanged (#2945): the 45 pill members, materialized at the null brand, are byte-identical to main before the underline hug, its code-tier prose and #3346's selection mark aside (sha256 ${pillHash.slice(0, 12)}…)`);
       // #2946 review: after the hug the rung heights (28 / 36 / 44 / 56px) and "1.5 times its height" hold under Pill only, so
       // every shipped Tag string (everything but the maintainer-only `notes`) that states one names the style it is true of.
@@ -21118,7 +21171,7 @@ arm: {
 
       // THE PROJECTION. Every member of the 45, read off the plan.
       const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
-      const GLYPH: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
+      const GLYPH: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
       const INSET: Record<string, string> = { small: 'space/050', medium: 'space/075', large: 'space/100' };
       const LINE_COLOR: Record<string, Record<string, string>> = {
         // #2945 (owner Q589, Q589.1 A): the unselected line is the primary border too, stepping on hover and pressed.
@@ -22519,8 +22572,8 @@ arm: {
     {
       const fm = componentDefs.find((d) => d.id === 'field-message')!;
       const rows = figmaAnatomySet(fm).map((pl) => pl.root.bound.minHeight);
-      ok(rows.length === 4 && rows.every((v) => v === 'icon/size/xs'),
-        `field-message: every status row binds minHeight to icon/size/xs, the glyph's own size (got [${rows.join(', ')}])`);
+      ok(rows.length === 4 && rows.every((v) => v === 'icon/size/2xs'),
+        `field-message: every status row binds minHeight to icon/size/2xs, the glyph's own size (got [${rows.join(', ')}])`);
       const parts = fm.anatomy!.parts;
       const withPart = (name: string, patch: Record<string, unknown>) => ({ ...fm, anatomy: { ...fm.anatomy!, parts: { ...parts, [name]: { ...parts[name], ...patch } } } }) as ComponentDef;
       ok(validateComponentDef(withPart('label', { minHeight: 'glyph-size' })).errors.some((e) => /declares 'minHeight'/.test(e) && /kind 'text'/.test(e) && /only a 'box'/.test(e)),
@@ -25303,7 +25356,7 @@ arm: {
   // brand's built tree, so a def reverted to the 1:1 rung, a rung slipped two down, or a ladder that moved under the name
   // each fail one named arm. On Tag the one rung sizes the leading icon, the check and the ×, so all three are read.
   {
-    const STEP_DOWN: Record<string, [string, number]> = { small: ['icon/size/xs', 16], medium: ['icon/size/sm', 20], large: ['icon/size/md', 24] };
+    const STEP_DOWN: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/sm', 20], large: ['icon/size/md', 24] };
     const ONE_TO_ONE: Record<string, [string, number]> = { small: ['icon/size/sm', 20], medium: ['icon/size/md', 24], large: ['icon/size/lg', 32] };
     const BUTTON_ICONS: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/xs', 18], large: ['icon/size/sm', 20] };
     const GLYPH_CASES: Array<{ id: string; parts: string[]; want: Record<string, [string, number]> }> = [
@@ -26471,8 +26524,8 @@ arm: {
       // x-small's 12px text (#3179) keeps the 16px icon: it is the smallest rung, and it fits inside the 18px line.
       type IN = { name: string; bound?: Record<string, string>; children?: IN[] };
       const nodes = (n: IN): IN[] => [n, ...(n.children ?? []).flatMap(nodes)];
-      const ICON: Record<string, string> = { 'x-small': 'icon/size/xs', small: 'icon/size/xs', medium: 'icon/size/xs', large: 'icon/size/sm' };
-      const emittedIconPx = ['xs', 'sm'].map((k) => eRoot.icon.size[k].$value).map((v: string) => v.slice(1, -1).split('.').reduce((n: any, k) => n?.[k], emitted)?.$value);
+      const ICON: Record<string, string> = { 'x-small': 'icon/size/2xs', small: 'icon/size/2xs', medium: 'icon/size/2xs', large: 'icon/size/sm' };
+      const emittedIconPx = ['2xs', 'sm'].map((k) => eRoot.icon.size[k].$value).map((v: string) => v.slice(1, -1).split('.').reduce((n: any, k) => n?.[k], emitted)?.$value);
       const iconOff = plans.flatMap((p) => {
         const c = p.coord as Record<string, string>;
         const all = nodes(p.root as unknown as IN);
@@ -26487,7 +26540,7 @@ arm: {
       const figBools = Object.keys(linkDef.figmaProperties?.booleans ?? {});
       ok(iconOff.length === 0 && JSON.stringify(figBools) === JSON.stringify(['trailingIcon']) && !linkDef.props.some((p) => p.name === 'leadingIcon')
         && JSON.stringify(emittedIconPx) === JSON.stringify(['16px', '20px']),
-        `#2580 link/icons (Q297.2): trailing only, standalone only, 16px at x-small, small and medium and 20px at large (booleans ${JSON.stringify(figBools)}, icon xs/sm ${JSON.stringify(emittedIconPx)}${iconOff.length ? `; OFF: ${iconOff.slice(0, 4).join('; ')}` : ''})`);
+        `#2580 link/icons (Q297.2): trailing only, standalone only, 16px at x-small, small and medium and 20px at large (booleans ${JSON.stringify(figBools)}, icon 2xs/sm ${JSON.stringify(emittedIconPx)}${iconOff.length ? `; OFF: ${iconOff.slice(0, 4).join('; ')}` : ''})`);
 
       // Q297.1 through `weightIntent` — a brand whose body weights are [default, emphasis] (ref-legacy-redesign's shape) binds
       // its own emphasis role and keeps the underlined twin, rather than the `strong` it does not emit.
@@ -26630,7 +26683,7 @@ arm: {
       });
       ok(sepOff.length === 0, `#2666 breadcrumbs/separator (call 6 A, Q382 A): one BreadcrumbSeparator in the member's own look (chevron or slash) ends every ancestor and overflow member, and no current member${sepOff.length ? ` — OFF: ${sepOff.map((p) => `${p.kind}/${p.sep}/${p.size}`).join(', ')}` : ''}`);
 
-      // THE SEPARATOR'S TWO LOOKS (Q382 A): a 16px (icon.size.xs) chevron-right or slash in color/icon/secondary, the
+      // THE SEPARATOR'S TWO LOOKS (Q382 A): a 16px (icon.size.2xs) chevron-right or slash in color/icon/secondary, the
       // chevron first (the default). The slash is the set's own glyph, typed here (a 2px stroke on the 24px grid).
       const sepDef = componentDefs.find((d) => d.id === '_breadcrumb-separator');
       const sepPlans = sepDef ? figmaAnatomySet(sepDef, { swapTarget: 'placeholder' }) : [];
@@ -26640,7 +26693,7 @@ arm: {
         return [String((p.coord as Record<string, string>).type), g.length, g[0]?.name, g[0]?.nestTarget, g[0]?.descendantFills, g[0]?.bound?.width, g[0]?.bound?.height];
       });
       const slashPath = (ICON_PATHS as Record<string, string | undefined>)['slash'];
-      ok(!!sepDef && sepDef.name === 'BreadcrumbSeparator' && JSON.stringify(looks) === JSON.stringify([['chevron', 1, 'chevronGlyph', 'icon/chevron-right', 'color/icon/secondary', 'icon/size/xs', 'icon/size/xs'], ['slash', 1, 'slashGlyph', 'icon/slash', 'color/icon/secondary', 'icon/size/xs', 'icon/size/xs']])
+      ok(!!sepDef && sepDef.name === 'BreadcrumbSeparator' && JSON.stringify(looks) === JSON.stringify([['chevron', 1, 'chevronGlyph', 'icon/chevron-right', 'color/icon/secondary', 'icon/size/2xs', 'icon/size/2xs'], ['slash', 1, 'slashGlyph', 'icon/slash', 'color/icon/secondary', 'icon/size/2xs', 'icon/size/2xs']])
         && slashPath !== undefined && canonicalShape(slashPath) === canonicalShape(SLASH),
         `#2666 breadcrumbs/separator-looks (Q382 A): _breadcrumb-separator is a 16px chevron-right or slash in color/icon/secondary, chevron first, and the set's slash is the 2px stroke typed here (got ${JSON.stringify(looks)}, slash ${slashPath ?? 'not in the set'})`);
 
@@ -26670,7 +26723,7 @@ arm: {
         const g = find(p.root, 'backGlyph'), l = find(p.root, 'parentLink');
         if (p.path !== 'parent') return !!g || !!l;
         return !(g && l && p.root.children.indexOf(g) === 0 && p.root.children.indexOf(l) === 1 && g.nestTarget === 'icon/chevron-left' && g.descendantFills === 'color/icon/link/default'
-          && g.bound?.width === 'icon/size/xs' && l.nestTarget === 'link' && JSON.stringify(l.nestVariant) === JSON.stringify({ style: 'inline', weight: 'default', size: p.size, surface: 'default', tone: 'interactive', state: 'rest' })
+          && g.bound?.width === 'icon/size/2xs' && l.nestTarget === 'link' && JSON.stringify(l.nestVariant) === JSON.stringify({ style: 'inline', weight: 'default', size: p.size, surface: 'default', tone: 'interactive', state: 'rest' })
           && JSON.stringify(l.nestExpose) === '["state"]' && JSON.stringify(l.nestOverrides) === '[{"property":"label","type":"TEXT","value":"Parent page"}]');
       });
       ok(parOff.length === 0, `#2666 breadcrumbs/parent (call 11 A): the parent path is a 16px chevron-left in color/icon/link/default before an inline Link reading "Parent page"${parOff.length ? ` — OFF: ${parOff.map((p) => `${p.path}/${p.size}`).join(', ')}` : ''}`);
@@ -29996,7 +30049,7 @@ arm: {
     // Q-FM1.1 B: no token carries the offset; the row's `firstLine` names the cells and the paste executor computes it.
     //
     // FIGMA: the paste executor RUNS, per corpus brand, with the stub's text metrics set to that brand's caption composite
-    // (font size and line-height percent) and the glyph variable resolving to that brand's `icon.size.xs`. A layout walk
+    // (font size and line-height percent) and the glyph variable resolving to that brand's `icon.size.2xs`. A layout walk
     // over the BUILT nodes (each frame's own `layoutMode`, cross-axis alignment, top padding and bound floor) then places
     // the glyph and the caption's first line, for a one- and a two-line message. CODE: the same walk over the def's parts,
     // with the two cells' padding taken as code computes it live (`max(0px, (glyph − 1lh) / 2)` and its mirror, the
@@ -30035,7 +30088,7 @@ arm: {
       const builtPlace = (rowNode: HN, line: number, glyph: number, lines: number) => {
         const heights = new Map<HN, number>(), tops = new Map<string, { top: number; h: number }>();
         const padT = (n: HN) => (typeof n.paddingTop === 'number' ? n.paddingTop : 0), padB = (n: HN) => (typeof n.paddingBottom === 'number' ? n.paddingBottom : 0);
-        const floor = (n: HN) => (n.boundVariables?.minHeight ? (n.boundVariables.minHeight.id === 'V:icon/size/xs' ? glyph : NaN) : 0);
+        const floor = (n: HN) => (n.boundVariables?.minHeight ? (n.boundVariables.minHeight.id === 'V:icon/size/2xs' ? glyph : NaN) : 0);
         const height = (n: HN): number => {
           const h = n.type === 'TEXT' ? lines * line : GLYPH.test(String(n.name)) ? glyph
             : Math.max(floor(n), padT(n) + padB(n) + (n.layoutMode === 'VERTICAL' ? kidsOf(n).map(height).reduce((a, b) => a + b, 0) : Math.max(0, ...kidsOf(n).map(height))));
@@ -30097,7 +30150,7 @@ arm: {
             const status = (p.coord as Record<string, string>).status;
             const page: StubPage = { children: [] };
             const run = await runPayload(planToPluginJs(p), { vars: [...planBoundVars(p.root), ...planPaintVars(p.root)], styles: planTextStyles(p.root), comps: ['FPO', ...nestTargets(p.root)], page,
-              textMetrics: { fontSize: m.size, lineHeight: { unit: 'PERCENT', value: m.ratio * 100 } }, varOverrides: { 'icon/size/xs': glyph }, varValues: { 'icon/size/xs': glyph } });
+              textMetrics: { fontSize: m.size, lineHeight: { unit: 'PERCENT', value: m.ratio * 100 } }, varOverrides: { 'icon/size/2xs': glyph }, varValues: { 'icon/size/2xs': glyph } });
             const firstLineMisses = run.misses.filter((x) => /firstLine|paddingTop|THREW/.test(x));
             if (firstLineMisses.length) broke.push(`${w.brand} caption.${rung} ${status}: ${firstLineMisses[0]}`);
             const rowNode = page.children.map((c) => find(c as HN, (x) => kidsOf(x).some((k) => k.name === 'captionCell') || kidsOf(x).some((k) => k.type === 'TEXT'))).find(Boolean);
@@ -30367,7 +30420,7 @@ arm: {
       }
 
       // ARM 1b — THE MENU ARROW (#5115, owner decisions Q1 A to Q4 A, 2026-12-22). A horizontal item at collapsed or
-      // expanded holds one arrow, chevron-down closed and chevron-up open, at icon/size/xs, straight after the content box
+      // expanded holds one arrow, chevron-down closed and chevron-up open, at icon/size/2xs, straight after the content box
       // (icon, label, count) with the row's space/100 gap, in the item's own neutral icon ink. Open changes the arrow and
       // nothing else: with the arrow taken out, the open, closed and plain members are one plan. So a current item keeps
       // its bar and bold label open or closed. Every value is typed from the decisions. Mutations: the horizontal arrow
@@ -30383,7 +30436,7 @@ arm: {
           const names = root.children.map((k) => k.name).filter((n) => n !== 'bar' && n !== 'focusRing');
           const g = find(root, part) as (NN & { descendantFills?: string }) | undefined;
           if (JSON.stringify(names) !== JSON.stringify(['content', part])) off.push(`${planComponentName(m)}: row ${names.join(', ')}`);
-          if (g?.bound?.height !== 'icon/size/xs' || root.bound?.itemSpacing !== 'space/100') off.push(`${planComponentName(m)}: arrow ${g?.bound?.height}, gap ${root.bound?.itemSpacing}`);
+          if (g?.bound?.height !== 'icon/size/2xs' || root.bound?.itemSpacing !== 'space/100') off.push(`${planComponentName(m)}: arrow ${g?.bound?.height}, gap ${root.bound?.itemSpacing}`);
           if (g?.descendantFills !== `color/interactive/neutral/icon/${INK[c.state]}`) off.push(`${planComponentName(m)}: arrow ink ${g?.descendantFills}`);
           if (nav.anatomy?.parts[part]?.glyph !== glyphOf[c.expansion][1]) off.push(`${part}: ${nav.anatomy?.parts[part]?.glyph}`);
           if (!!find(root, 'bar') !== (c.selection === 'selected')) off.push(`${planComponentName(m)}: bar ${!!find(root, 'bar')}`);
@@ -32875,28 +32928,28 @@ arm: {
         await paste(btn, placePage);
         const first = setOf(placePage);
         const box = (n: Record<string, unknown> | undefined) => `${String(n?.width)}x${String(n?.height)}`;
-        // 496 since #4599, measured on that branch: the stub resolves `space/*` at its real px (a heavier state's literal
+        // 512 since #4017, whose buttons bind other icon variables, which the stub sizes by name; 496 since #4599: the stub resolves `space/*` at its real px (a heavier state's literal
         // reserve must agree with the bound paddings), and each button lays its border out, as CSS does. 648 high since #1758: the stub's control heights are the
         // real 36/44/56, floors the buttons hug above. The kept-set fixtures below stay at a literal 504x348: they are inputs, not measurements.
-        ok(at(first) === '0,0' && box(first) === '496x648',
+        ok(at(first) === '0,0' && box(first) === '512x648',
           `#1809 the first set on an empty page stays at 0,0; its box is pinned as the input to the arms below (${at(first)}, ${box(first)})`);
-        // (f) A SECOND DEF ON THE SAME PAGE lands 160 right of the first (#2723's visible gap; neither set has labels here) (496 + 160 = 656), top-aligned. Chunk 2
+        // (f) A SECOND DEF ON THE SAME PAGE lands 160 right of the first (#2723's visible gap; neither set has labels here) (512 + 160 = 672), top-aligned. Chunk 2
         // onward append into it and do not move it.
         const dRuns = await paste(destructive, placePage);
         const second = setOf(placePage, 'button-destructive');
-        ok(dRuns.length >= 2 && placePage.children.length === 2 && at(second) === '656,0' && at(first) === '0,0',
-          `#1809 a second set pasted onto the page lands beside the first, 160px clear and top-aligned, at 656,0 (${dRuns.length} chunks; button-destructive at ${at(second)}, button at ${at(first)})`);
+        ok(dRuns.length >= 2 && placePage.children.length === 2 && at(second) === '672,0' && at(first) === '0,0',
+          `#1809 a second set pasted onto the page lands beside the first, 160px clear and top-aligned, at 672,0 (${dRuns.length} chunks; button-destructive at ${at(second)}, button at ${at(first)})`);
         // PARITY: the plugin places the same set at the same coordinate on the same page.
         const placePlug: StubPage = { children: [] };
         await plug(btn, placePlug);
         await plug(destructive, placePlug);
-        ok(at(setOf(placePlug, 'button-destructive')) === '656,0' && at(setOf(placePlug, 'button-destructive')) === at(second),
+        ok(at(setOf(placePlug, 'button-destructive')) === '672,0' && at(setOf(placePlug, 'button-destructive')) === at(second),
           `#1809 parity: the plugin places the second set at the same coordinate (plugin ${at(setOf(placePlug, 'button-destructive'))}, paste ${at(second)})`);
         // (g) A REBUILD NEVER MOVES A SET: re-pasting `button` after the designer moved it leaves it there.
         first!.x = 5000;
         first!.y = 7000;
         const again = await paste(btn, placePage);
-        ok(again.every((r) => r.added === 0) && at(first) === '5000,7000' && at(second) === '656,0',
+        ok(again.every((r) => r.added === 0) && at(first) === '5000,7000' && at(second) === '672,0',
           `#1809 a re-paste leaves a set the designer moved where they put it, and its sibling where it was (button at ${at(first)}, button-destructive at ${at(second)})`);
 
         // (h) WHAT SHARES THE ROW PUSHES IT RIGHT; WHAT SITS ABOVE DOES NOT. A header-wide frame above the sets
@@ -32929,7 +32982,7 @@ arm: {
           `#1809 on a page with content and no set, the set lands right of it, top-aligned, at 760,40 (got ${at(setOf(introPage))})`);
 
         // (i') A NODE WHOLLY BELOW THE ROW DOES NOT PUSH THE SET. A note at x 600..1000, y 700..800, under the
-        // `button` set's 648-high row. Expected: 496 + 160 = 656,0, not the note's 1000 + 160, in both executors.
+        // `button` set's 648-high row. Expected: 512 + 160 = 672,0, not the note's 1000 + 160, in both executors.
         const belowPage: StubPage = { children: [] };
         const belowPlug: StubPage = { children: [] };
         for (const pg of [belowPage, belowPlug]) {
@@ -32937,16 +32990,16 @@ arm: {
           pg.children.push({ type: 'FRAME', name: 'below', x: 600, y: 700, width: 400, height: 100 });
           if (pg === belowPage) await paste(destructive, pg); else await plug(destructive, pg);
         }
-        ok(at(setOf(belowPage, 'button-destructive')) === '656,0' && at(setOf(belowPlug, 'button-destructive')) === '656,0',
-          `#1809 a node wholly below the row does not push the set: 656,0 in both executors (paste ${at(setOf(belowPage, 'button-destructive'))}, plugin ${at(setOf(belowPlug, 'button-destructive'))}; destructive set ${String(setOf(belowPage, 'button-destructive')?.height)} high)`);
+        ok(at(setOf(belowPage, 'button-destructive')) === '672,0' && at(setOf(belowPlug, 'button-destructive')) === '672,0',
+          `#1809 a node wholly below the row does not push the set: 672,0 in both executors (paste ${at(setOf(belowPage, 'button-destructive'))}, plugin ${at(setOf(belowPlug, 'button-destructive'))}; destructive set ${String(setOf(belowPage, 'button-destructive')?.height)} high)`);
 
         // (j) THE REMEDY THE MISS STATES IS TRUE, and the new set lands beside the old: rename the refused set
-        // aside and paste again. The renamed set is 496 wide (the same 36 members), so the new one lands at 656,0.
+        // aside and paste again. The renamed set is 512 wide (the same 36 members), so the new one lands at 672,0.
         setOf(renPage)!.name = 'button (earlier axes)';
         const remedy = await paste(btn, renPage);
         ok(remedy.every((r) => !r.misses.length) && renPage.children.length === 2 && kids(setOf(renPage)).length === 36
-          && at(setOf(renPage)) === '656,0' && kids(setOf(renPage, 'button (earlier axes)')).every((m, i) => m === renBefore[i]),
-          `#1809 after renaming the old set aside, the paste makes a fresh 36-member set beside it at 656,0 and leaves the old one as it was (${renPage.children.length} top-level, new set at ${at(setOf(renPage))}, misses ${JSON.stringify(remedy.map((r) => r.misses.length))})`);
+          && at(setOf(renPage)) === '672,0' && kids(setOf(renPage, 'button (earlier axes)')).every((m, i) => m === renBefore[i]),
+          `#1809 after renaming the old set aside, the paste makes a fresh 36-member set beside it at 672,0 and leaves the old one as it was (${renPage.children.length} top-level, new set at ${at(setOf(renPage))}, misses ${JSON.stringify(remedy.map((r) => r.misses.length))})`);
 
         // (k) #2610 — UNDER THE PAGE'S SECTION HEADER, as the plugin's \`placeNewSet\` places it (#2405, #2598). Every coordinate is a
         // literal worked by hand from the rule: the row's top is the sets' top, else the header's bottom + 80; the set takes the
@@ -32988,25 +33041,25 @@ arm: {
         // MOVES NOTHING. Chunk 1 places the set by its own height: 9 members, the three `filled` rows, 232 high (pinned
         // below as the input this arm rests on). An `intro` frame at x -560..-160, y 0..40 anchors the row at y 0 and puts
         // the set 160 right of it, at 0,0. Every other node sits below chunk 1's 232 rows, so chunk 1 does not count it,
-        // against the finished set's 0..496 x 0..648:
+        // against the finished set's 0..512 x 0..648:
         //   `caption`    x 100..300, y 250..290 — well inside, so a later chunk grows the set over it: REPORTED;
-        //   `one-px-in`  x 495..600, y 300..320 — overlaps the right edge by 1px: REPORTED;
-        //   `edge-right` x 496..600, y 240..280 — touches the right edge only: NOT reported;
+        //   `one-px-in`  x 511..600, y 300..320 — overlaps the right edge by 1px: REPORTED;
+        //   `edge-right` x 512..600, y 240..280 — touches the right edge only: NOT reported;
         //   `edge-below` x 100..200, y 648..700 — touches the bottom edge only: NOT reported.
         // The plugin places once, at the finished height, so it counts every node whose top is above 648 and pushes the
         // set past the rightmost of them: 600 + 160 = 760,0.
         // The miss wording is the owner's (decision B on #5063, 2026-12-07), typed here in full: the set, the node and its
         // position, and the set's finished box.
         const WANT = [
-          "button -> OVERLAPS 'caption' at 100,250 (button now spans 0,0–496x648; nothing was moved: move one of them clear)",
-          "button -> OVERLAPS 'one-px-in' at 495,300 (button now spans 0,0–496x648; nothing was moved: move one of them clear)",
+          "button -> OVERLAPS 'caption' at 100,250 (button now spans 0,0–512x648; nothing was moved: move one of them clear)",
+          "button -> OVERLAPS 'one-px-in' at 511,300 (button now spans 0,0–512x648; nothing was moved: move one of them clear)",
         ];
         const band = () => [
           { type: 'FRAME', name: 'intro', x: -560, y: 0, width: 400, height: 40 },
           { type: 'FRAME', name: 'caption', x: 100, y: 250, width: 200, height: 40 },
-          { type: 'FRAME', name: 'edge-right', x: 496, y: 240, width: 104, height: 40 },
+          { type: 'FRAME', name: 'edge-right', x: 512, y: 240, width: 88, height: 40 },
           { type: 'FRAME', name: 'edge-below', x: 100, y: 648, width: 100, height: 52 },
-          { type: 'FRAME', name: 'one-px-in', x: 495, y: 300, width: 105, height: 20 },
+          { type: 'FRAME', name: 'one-px-in', x: 511, y: 300, width: 89, height: 20 },
         ];
         // THE PARTITION IS PINNED, not the default budget's (#2884): the arithmetic above rests on chunk 1 holding 9 members,
         // and the #2884 trim packs 16 into a default chunk. 32,906 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
@@ -33021,8 +33074,8 @@ arm: {
         };
         const oneChunkPage: StubPage = { children: band() };
         await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: oneChunkPage });
-        ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '472x232',
-          `#1856 fixture: chunk 1 alone places the set at 0,0, 472x232 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
+        ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '452x232',
+          `#1856 fixture: chunk 1 alone places the set at 0,0, 452x232 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
         const overPage: StubPage = { children: band() };
         const overRuns = await paste1856(overPage);
         const overOf = (r: PayloadResult) => r.misses.filter((m) => m.includes(' -> OVERLAPS '));
@@ -33031,8 +33084,8 @@ arm: {
         ok(overRuns.every((r) => !overOf(r).some((m) => m.includes("'edge-right'") || m.includes("'edge-below'"))),
           `#1856 a node that only touches the grown set's right or bottom edge is not an overlap; one 1px inside is (per chunk ${JSON.stringify(overRuns.map(overOf))})`);
         const caption = overPage.children.find((n) => n.name === 'caption');
-        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '496x648' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => m.startsWith("button -> OVERLAPS 'caption' at 100,250 (") || m.startsWith("button -> OVERLAPS 'one-px-in' at 495,300 ("))),
-          `#1856 ...and nothing moves: the set stays at 0,0 at its finished 496x648, the caption at 100,250, and no other node is named in any chunk (an earlier chunk's box is smaller, so only the node and its position are compared there) (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
+        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '512x648' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => m.startsWith("button -> OVERLAPS 'caption' at 100,250 (") || m.startsWith("button -> OVERLAPS 'one-px-in' at 511,300 ("))),
+          `#1856 ...and nothing moves: the set stays at 0,0 at its finished 512x648, the caption at 100,250, and no other node is named in any chunk (an earlier chunk's box is smaller, so only the node and its position are compared there) (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
         // CHUNK 1 DOES NOT CHECK, even when it could report: re-run against the finished set, which now covers the caption,
         // chunk 1 appends (skipping every member by name) rather than placing, and still names nothing.
         const rerun1 = await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: overPage });
@@ -36645,6 +36698,20 @@ arm: {
   ok(classify(base, { ...base.guaranteed }, [{ path: 'a', replacedBy: 'nope.nowhere', since: '2.0.0' }]).danglingDeprecations.length === 1,
     'contract: a deprecation pointing at a path the engine does not emit is caught');
 
+  // A NAME GIVEN TO ANOTHER STEP (#4017): both paths live, so only a new `REASSIGNED_PATHS` entry can say it is a break.
+  {
+    const moved = [{ path: 'a', replacedBy: 'space.100', since: '2.0.0', was: 16, now: 18 }];
+    const live = { ...base.guaranteed, a: 'dimension' };
+    const recorded = { ...base, guaranteed: live, reassigned: moved };
+    const first = classify({ ...base, guaranteed: live }, live, [], [], moved);
+    ok(first.level === 'major' && first.reassigned.length === 1 && classify(recorded, live, [], [], moved).level === 'none',
+      `#4017 contract: a path given another meaning is MAJOR with no path removed, and is not reported again once the baseline records it (${first.level})`);
+    ok(classify(recorded, live, [], [], [{ ...moved[0], replacedBy: 'nope.nowhere' }]).danglingReassignments.length === 1,
+      '#4017 contract: a reassignment naming a path the engine does not guarantee is caught');
+    ok(REASSIGNED_PATHS.map((r) => `${r.path}>${r.replacedBy}@${r.since} ${r.was}>${r.now}`).join() === 'icon.size.xs>icon.size.2xs@19.0.0 16>18',
+      '#4017 contract: the register holds the icon step rename, 16px to 2xs and xs to 18px');
+  }
+
   // AND THE MIRROR (#1137). Written here rather than left to the corpus for a reason this PR is itself
   // about: there is no live instance, so over the shipped 676 entries the arm scans everything, finds
   // nothing, and its TRUE branch never runs in CI. A later refactor could neuter it with every gate
@@ -36720,9 +36787,9 @@ arm: {
   // #1807: no engine version in the baseline, so no ENGINE bump can move it. Both key lists are literals:
   // the committed file's, and what `buildContract` would write. The last check is the property itself:
   // the serialized contract nowhere contains the engine version string, under any key.
-  ok(Object.keys(committed).join(',') === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations',
+  ok(Object.keys(committed).join(',') === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations,reassigned',
     `#1807 contract: the COMMITTED baseline carries no engineVersion (keys ${Object.keys(committed).join(',')})`);
-  ok(Object.keys(live).join(',') === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations',
+  ok(Object.keys(live).join(',') === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations,reassigned',
     `#1807 contract: buildContract writes no engineVersion (keys ${Object.keys(live).join(',')})`);
   ok(!JSON.stringify(live).includes(`"${ENGINE_VERSION}"`),
     `#1807 contract: the contract carries no copy of ENGINE_VERSION (${ENGINE_VERSION}), so an engine bump cannot move it`);
@@ -36804,7 +36871,7 @@ arm: {
       // CLI wrote, so a `buildContract` or `serialize` that brought the field back fails here.
       const healed = injectionHeld ? runCli('--accept', CONTRACT_VERSION, { engineVersion: '0.213.0' }) : undefined;
       const written = healed ? Object.keys(JSON.parse(readFileSync(fixture, 'utf8'))).join(',') : '';
-      ok(!!healed && healed.status === 0 && written === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations',
+      ok(!!healed && healed.status === 0 && written === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations,reassigned',
         `#1807 contract CLI: --accept writes the baseline WITHOUT engineVersion (${healed ? `exit ${healed.status}, keys ${written}` : 'not run: the injection did not hold'})`);
       // The repair must not become a bypass (review of #1817): a baseline carrying the retired field AND
       // a guaranteed path the engine no longer emits is a MAJOR change at an unraised CONTRACT_VERSION.
@@ -38383,8 +38450,8 @@ arm: {
   // is admitted by name in `lint-rung-names.ts`'s `LADDER_STATED_ONCE` rather than skipped, so it costs a
   // decision rather than silently deleting the comparison.
   const iconSizes = icon.props.find((p) => p.name === 'size')!.values!;
-  ok(iconSizes.join(',') === 'x-small,small,medium,large',
-    `icon: the size enum is four t-shirt words — the corpus vocabulary all five sized defs share since #844, not the engine's rung abbreviations (got [${iconSizes.join(', ')}])`);
+  ok(iconSizes.join(',') === '2x-small,x-small,small,medium,large',
+    `icon: the size enum is five t-shirt words — the corpus vocabulary all five sized defs share since #844, not the engine's rung abbreviations (got [${iconSizes.join(', ')}])`);
   for (const value of iconSizes) {
     const ref = (icon.tokens as Record<string, string>)[`size.${value}`];
     ok(!!ref && paths.has(ref),
@@ -38960,7 +39027,7 @@ arm: {
   // THE 16 IN "16x16" (#1010), measured per brand and resolved through the def's OWN ref. The plugin
   // harness reads the glyph's size BINDING off the built node, which is as far as it can go — its shim
   // gives every variable a synthetic value, so the number 16 is not checkable there. It is checkable
-  // here, and it has to be, because the def's whole argument for `icon.size.xs` is that it is 16 in
+  // here, and it has to be, because the def's whole argument for `icon.size.2xs` is that it is 16 in
   // EVERY brand: it aliases `dimension.16` on the fixed grid rather than riding a density-scaled ladder,
   // which `control.size.*` does (the compact fixture resolves 12/16/20 against ref-legacy's 16/20/24 — see #900 above). A def
   // repointed at `icon.size.sm` would then silently be 20, and 20 in aurora too, so a brand-invariance
@@ -39655,7 +39722,12 @@ arm: {
 // `token-contract.ts --accept` refuses a removal without a recorded replacement, so the entry is forced
 // at the moment of the rename rather than checked afterwards. Two gates, one property each.
 {
-  const map = renameMap();
+  // #4017: the arms below hold for a rename whose old name is RETIRED. A row marked `reused` is the opposite, its old name
+  // still emitted with another value, so it is taken out by that mark and held on its own first: exactly one, typed here.
+  const reused = renameMap().variables.filter((r) => r.reused);
+  ok(reused.map((r) => `${r.collection}: ${r.from} > ${r.to}, ${r.reused!.was} > ${r.reused!.now}`).join() === 'icon: icon/size/xs > icon/size/2xs, 16 > 18',
+    `rename-map #4017: exactly one row reuses a name still emitted, the 16px icon step (got ${JSON.stringify(reused)})`);
+  const map = { ...renameMap(), variables: renameMap().variables.filter((r) => !r.reused) };
   const figmaBrands = ['ref-legacy', 'aurora', 'ref-standard'].filter((b) => existsSync(resolve(HERE, `./out/figma/${b}/color.light.json`)));
   ok(figmaBrands.length >= 3,
     `rename-map: the emission covers ${figmaBrands.length} brands (floor 3) — a dropped brand must not read as a clean pass`);
@@ -40108,7 +40180,7 @@ arm: {
       claims.set(k, [...(claims.get(k) ?? []), d.path]);
     }
     const twice = [...claims.entries()].filter(([, paths]) => paths.length > 1);
-    const shippedRows = renameMap().variables;
+    const shippedRows = renameMap().variables.filter((r) => !r.reused);   // the DEPRECATIONS rows; #4017's is held above
     const dupShipped = shippedRows
       .map((r) => `${r.collection}|${r.from}|${r.to}`)
       .filter((k, i, a) => a.indexOf(k) !== i);
@@ -40559,7 +40631,7 @@ arm: {
   // rule can reach the other's collection" while two existed. With one collection the live question is
   // whether any row is keyed on a spelling a RULE would also rewrite, so the second half now asks that
   // directly — of the whole map, not of a second collection.
-  const shipped = renameMap().variables;
+  const shipped = renameMap().variables.filter((r) => !r.reused);   // #4017's one `icon` row is held in the rename-map section
   const colorContractRows = shipped.filter((r) => r.collection === 'color');
   const ruleReachable = colorContractRows.filter((r) =>
     MATERIALIZATION_RENAMES.some((rule) => rule.domain('color', `${CROOT}/${r.from}`, CROOT)));
@@ -46045,7 +46117,7 @@ arm: {
 // button's projected columns as they were.
 {
   const STATE_LADDER = ['rest', 'hover', 'pressed', 'pending', 'filled', 'focus-visible', 'focus-visible-filled', 'disabled', 'inactive', 'read-only', 'error', 'empty'];
-  const SIZE_LADDER = ['x-small', 'small', 'medium', 'large', 'x-large'];  // x-large: Code input's display cell (#2428, Q330 A)
+  const SIZE_LADDER = ['2x-small', 'x-small', 'small', 'medium', 'large', 'x-large'];  // x-large: Code input's display cell (#2428, Q330 A)
   // MEDIUM LEADS (#2752, owner decision Q1 B, 2026-10-16, superseding Q213's small-first ladder and widening Q221 B's
   // field order to every set): Figma inserts a set's top-left member, so a size axis leads with medium, the code
   // default, and the rest run smallest to largest. Typed here, not read from any def's prop default. EXACT exceptions,
@@ -46055,7 +46127,7 @@ arm: {
     // The label is one body step below its field, so its code default is small, and small leads (Q1's own rule).
     'field-label': { order: ['small', 'medium', 'large'], reason: 'code default is small: the 12px label' },
     // Builds one component per size, never a set, so nothing is inserted as a default member.
-    spinner: { order: ['x-small', 'small', 'medium', 'large'], reason: 'builds single components (emitAsComponents)' },
+    spinner: { order: ['2x-small', 'x-small', 'small', 'medium', 'large'], reason: 'builds single components (emitAsComponents)' },
   };
   const outOfOrder = (vals: readonly unknown[], ladder: readonly string[]): string | null => {
     const unknown = vals.filter((v) => !ladder.includes(String(v)));
@@ -47283,10 +47355,10 @@ arm: {
     `#2571 nesting: no def nests a def whose variant axes carry Figma display names (not supported yet)${nestsRenamed.length ? ` — NESTS: ${nestsRenamed.join(', ')}` : ''}`);
   // THE GLYPH SIZES (owner QA, 2026-10-12, superseding Q241.3): one rung below the control's, 16/20/24 at small,
   // medium and large. EXPECTED is the rung names, typed here; the old 20/24/32 rungs back fail here by name.
-  const RUNG: Record<string, string> = { small: 'icon/size/xs', medium: 'icon/size/sm', large: 'icon/size/md' };
+  const RUNG: Record<string, string> = { small: 'icon/size/2xs', medium: 'icon/size/sm', large: 'icon/size/md' };
   const sizes = indPlans.map((p) => ({ size: coord(p).size, w: (p.root as PN).bound?.width, h: (p.root as PN).bound?.height }));
   ok(sizes.length === 12 && sizes.every((g) => g.w === RUNG[g.size] && g.h === RUNG[g.size]),
-    `#2417 accordion glyphs (owner QA): 16/20/24, icon/size/xs, sm and md at small, medium and large (got ${[...new Set(sizes.map((g) => `${g.size} ${g.w}`))].join(', ')})`);
+    `#2417 accordion glyphs (owner QA): 16/20/24, icon/size/2xs, sm and md at small, medium and large (got ${[...new Set(sizes.map((g) => `${g.size} ${g.w}`))].join(', ')})`);
   const GLYPH: Record<string, string> = { 'chevron/collapsed': 'chevron-down', 'chevron/expanded': 'chevron-up', 'plus-minus/collapsed': 'plus', 'plus-minus/expanded': 'minus' };
   ok(indPlans.length === 12 && indPlans.every((p) => { const c = coord(p); const shown = (p.root as PN).children.map((k) => k.name); return shown.length === 1 && shown[0] === { 'chevron-down': 'chevronDownGlyph', 'chevron-up': 'chevronUpGlyph', plus: 'plusGlyph', minus: 'minusGlyph' }[GLYPH[`${c.indicator}/${c.expansion}`]]; }),
     `#2417 accordion indicator: 12 members, each showing exactly the one glyph for its pair and state (Q183)`);
@@ -47405,7 +47477,7 @@ arm: {
     // A member of a type outside the three has no marker child at all, so `k` is read optionally and the arm fails, not throws.
     const okRole = !k ? false : c.type === 'unordered' ? k.paints?.fills === 'color/icon/primary' && k.bound?.width === BULLET[c.size] && k.bound?.height === BULLET[c.size] && BUL_PX.get(k.bound.width) === BULLET_PX[c.size] && k.bound?.topLeftRadius === 'radius/round'
       : c.type === 'ordered' ? k.paints?.fills === 'color/text/primary' && k.textStyle === `body/${RUNG[c.size]}/default`
-      : c.type === 'icon' && k?.type === 'INSTANCE_SWAP' && k.swapTarget === 'icon/check' && k.bound?.width === `icon/size/${RUNG[c.size]}`;
+      : c.type === 'icon' && k?.type === 'INSTANCE_SWAP' && k.swapTarget === 'icon/check' && k.bound?.width === `icon/size/${c.size === 'x-small' ? '2xs' : RUNG[c.size]}`;   // 16px, `2xs` since #4017
     if (kids.length !== 1 || kids[0] !== want || !okRole) markerBad.push(`${planComponentName(p)}: ${kids.join('+')} ${JSON.stringify({ fills: k?.paints?.fills, ts: k?.textStyle, sw: k?.swapTarget, b: k?.bound?.width })}`);
   }
   ok(markerBad.length === 0,
@@ -47724,7 +47796,7 @@ arm: {
   const pags = figmaAnatomySet(pagDef, { swapTarget: 'placeholder' });
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
   // Q428 A: the chevrons and the gap icon one icon-size rung under IconButton's glyph rung (RUNG), at every size. Typed.
-  const GLYPH: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
+  const GLYPH: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
   const SIZES = ['medium', 'small', 'large'];
 
   // (1) THE ITEM'S 87 MEMBERS (calls 7 A and 3 A, Q381 2 A, Q414 A): every page state unselected, rest and focus-visible
@@ -47844,7 +47916,7 @@ arm: {
     };
     const FOUR: Record<string, [number, number]> = { small: [58, 62], medium: [66, 70], large: [86, 90] };
     const FIXED_PX = new Map<string, number>([...spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px] as const),
-      ['border-width/hairline', 1], ['border-width/thick', 2], ['icon/size/xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
+      ['border-width/hairline', 1], ['border-width/thick', 2], ['icon/size/2xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
     const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
     type PN = AnatomyPlan['root'];
     const heightOf = (n: PN, px: (v: string) => number, line: (style: string | undefined) => number): number => {
@@ -47905,7 +47977,7 @@ arm: {
       outline: { compact: { small: 44, medium: 50, large: 56 }, comfortable: { small: 44, medium: 50, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } },
     };
     const FIXED_PX = new Map<string, number>([...spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px] as const),
-      ['border-width/none', 0], ['border-width/hairline', 1], ['border-width/thick', 2], ['focus/ring/width', 2], ['icon/size/xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
+      ['border-width/none', 0], ['border-width/hairline', 1], ['border-width/thick', 2], ['focus/ring/width', 2], ['icon/size/2xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
     const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
     type PN = AnatomyPlan['root'];
     const inFlow = (n: PN): PN[] => n.children.filter((c) => c.absoluteInset === undefined && !c.absoluteCenter && !c.atNextStart && !c.pin);
@@ -55650,7 +55722,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5247, `componentSizes: the catalog projects 5,247 members (the plan's 5,203, plus Nav item's 16 and Title's 28) — got ${base}`);
+  ok(base === 5248, `componentSizes: the catalog projects 5,248 members (the plan's 5,203, plus Nav item's 16, Title's 28 and Spinner's 18px size) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
   ok(members(narrowed(largeOff)) - base === -1524, `componentSizes: large off everywhere removes 1,524 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.
@@ -55774,12 +55846,12 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const others = conv.components.list.filter((c) => c.kind === 'components' && !(c.id in STANDALONE)).map((c) => c.id);
   ok(others.length === 0, `#5477 figma-conventions lists no other def as components (${others.join(', ') || 'none'})`);
   // #5674: none of them has a variant property in Figma, so the file lists none, and says what `<value>` can be instead.
-  // Typed here: spinner's four sizes, one value of each long list, and nothing for scrim, which has no axis.
+  // Typed here: spinner's five sizes, one value of each long list, and nothing for scrim, which has no axis.
   // BY-NAME MUTATION: list `variantProperties` for every def in `emit-figma-conventions.ts`, then regenerate.
   type Listed = { id: string; variantProperties: unknown[]; values?: string[] };
   const listed = (id: string) => conv.components.list.find((c) => c.id === id) as unknown as Listed;
   for (const id of Object.keys(STANDALONE)) ok(listed(id).variantProperties.length === 0, `#5674 figma-conventions lists no variant property for ${id} (got ${JSON.stringify(listed(id).variantProperties).slice(0, 120)})`);
-  ok(JSON.stringify(listed('spinner').values) === '["x-small","small","medium","large"]' && listed('icon').values!.includes('search') && listed('scrim').values === undefined,
+  ok(JSON.stringify(listed('spinner').values) === '["2x-small","x-small","small","medium","large"]' && listed('icon').values!.includes('search') && listed('scrim').values === undefined,
     `#5674 figma-conventions lists what <value> can be for a standalone component (spinner ${JSON.stringify(listed('spinner').values)}; icon ${listed('icon').values?.length ?? 0}; scrim ${JSON.stringify(listed('scrim').values)})`);
 }
 

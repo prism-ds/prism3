@@ -64,6 +64,7 @@
     { "file": "test-first-line.ts", "floor": 21, "shard": 4 },
     { "file": "test-paste-reactions.ts", "floor": 16, "shard": 2 },
     { "file": "test-rename-parity.ts", "floor": 6, "shard": 4 },
+    { "file": "test-icon-size-rename.ts", "floor": 48, "shard": 4 },
     { "file": "test-paste-code-syntax.ts", "floor": 19, "shard": 3 },
     { "file": "test-agent-link.ts", "floor": 355, "shard": 4 },
     { "file": "test-agent-link-kept.ts", "floor": 13, "shard": 4 },

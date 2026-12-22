@@ -22139,15 +22139,27 @@
     },
     "icon": {
       "size": {
-        "xs": {
+        "2xs": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.16}",
-          "$description": "`icon.size.xs` — 16px artboard (fixed grid; pairs with `size.xs`)",
+          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small control)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
               "aliasOf": "hds.core.dimension.16",
               "px": 16
+            }
+          }
+        },
+        "xs": {
+          "$type": "dimension",
+          "$value": "{hds.core.dimension.18}",
+          "$description": "`icon.size.xs` — 18px artboard (fixed grid; between 2xs and sm)",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "hds.core.dimension.18",
+              "px": 18
             }
           }
         },

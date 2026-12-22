@@ -235,7 +235,7 @@ expensive copy, and a client swapping in their own set is a small per-brand file
 
 Stated in advance because these are expensive to correct after a set is drawn:
 
-- **Square artboard on the icon rung system.** The engine's `icon.size` ladder is 16/20/24/32 with
+- **Square artboard on the icon rung system.** The engine's `icon.size` ladder is 16/18/20/24/32 with
   `md` = 24; draw at 24 and let the rungs scale.
 - **Filled paths, not strokes.** A stroked vector's weight in Figma is absolute and does not scale
   with the artboard, and the `icon` paint slot binds a **fill**. Outline-style icons should be

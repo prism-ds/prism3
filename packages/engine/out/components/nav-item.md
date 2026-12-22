@@ -168,8 +168,8 @@ Keyed by `orientation`, `selection`.
 | `container/content` | — | `space.100` | — | — | — | — |
 | `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
-| `container/collapsedGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/expandedGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/collapsedGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/expandedGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **orientation=horizontal, selection=selected**
 
@@ -180,8 +180,8 @@ Keyed by `orientation`, `selection`.
 | `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
 | `container/bar` | — | — | `border-width.thick` | — | — | — |
-| `container/collapsedGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/expandedGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/collapsedGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/expandedGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **orientation=vertical, selection=unselected**
 

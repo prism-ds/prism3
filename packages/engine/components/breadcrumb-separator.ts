@@ -6,7 +6,7 @@
  * Owner decision Q382 A (2026-10-16, after QA on the first build): a separate part, `_breadcrumb-separator`, with two
  * looks, `type: chevron | slash`. Breadcrumbs gets one `separator` setting that applies to every step, chevron by
  * default, and both looks stay in the secondary icon color. It replaces the fixed `chevron-right` glyph each item drew
- * (call 6 A), keeping that glyph's size (16px, `icon.size.xs`, at both item sizes) and role (`color.icon.secondary`).
+ * (call 6 A), keeping that glyph's size (16px, `icon.size.2xs`, at both item sizes) and role (`color.icon.secondary`).
  *
  * A `_` BUILDING BLOCK (Q349): used only inside a BreadcrumbItem, never placed on its own and never a slot's preferred
  * item, so the prefix costs nothing here (#2783 is about slot items).
@@ -52,7 +52,7 @@ export const breadcrumbSeparator: ComponentDef = {
     // The secondary icon role (Q382 A), a glyph role (#1471), as the item's chevron was (call 6 A).
     'icon': 'color.icon.secondary',
     // 16px at both breadcrumb sizes (call 6 A).
-    'glyph-size': 'icon.size.xs',
+    'glyph-size': 'icon.size.2xs',
   },
 
   anatomy: {

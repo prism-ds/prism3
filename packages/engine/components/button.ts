@@ -369,7 +369,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     // it, since Figma has no hit areas: it is here so code reads the floor as a token, not a number.
     // `lint-hit-target.ts` holds each size to its own literal px.
     'size.small.hit-target': 'space.300',
-    'size.small.icon': 'icon.size.xs',
+    'size.small.icon': 'icon.size.2xs',
     'size.small.filled.type': 'type.label.sm.emphasis',
     'size.small.outline.type': 'type.label.sm.emphasis',
     // #2324 (owner Q110): a text button's label is underlined at rest and in every state; the underline is fixed.
@@ -810,7 +810,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
       'Place the icons the way the brand\'s `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered',
       'Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button',
       'Give every size a minimum width of its height × the brand\'s `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button',
-      'On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size\'s label style and icon size (`type.label.sm.emphasis`, `icon.size.xs`) at the medium height and padding; small and large buttons keep their own',
+      'On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size\'s label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own',
       // #1752 — the fourth setting. Same shape as the line above: the setting, its option label, what it binds.
       'On a brand whose `buttonLabelWeight` is `default` (Default), set every size\'s label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`',
       // #2324 (owner Q110) — the text appearance's underline, fixed, and the fifth setting. DRAFT words, for the owner.

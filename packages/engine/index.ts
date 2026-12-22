@@ -47,7 +47,7 @@ export {
   ACHROMATIC_C, composite, contrast, floorRatio, formatRatio, hex, hexToRgb, oklchToRgb, rgbToOklch, storedOklch,
 } from './color';
 export type { RGB } from './color';
-export { addBrandAsModes } from './brand-mode';
+export { addBrandAsModes, brandHighContrastModes } from './brand-mode';
 export type { BrandModes, DroppedField } from './brand-mode';
 export { BUILTIN_MODES, GROUND_INPUT, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
 export type { ModeResult, PrimitiveRef } from './modes';
@@ -81,6 +81,9 @@ export type { MotionPattern, MotionTrack } from './motion-patterns';
 export type { Lever } from './levers';
 // #5729: a stored brand's old icon names, moved to their successors at load. New input never passes through it.
 export { migrateIconNames } from './icon-map';
+// Q-HC2: a stored brand's custom mode moved off a generated high-contrast name, at load. New input never passes through it.
+export { renameClashingModes } from './mode-clash';
+export type { ModeRename } from './mode-clash';
 export { parseDesignMd, toDesignMd } from './design-md';
 export { idFromName, isStandardDesignMd, parseStandardDesignMd, standardToBrandInput } from './standard-design-md';
 export { resolveHexAnchors } from './hex-anchors';
@@ -100,7 +103,7 @@ export { BUTTON_SPACING } from './button-spacing';
 export { default as EXAMPLE_BRANDS_JSON } from './schema/example-brands.json';
 export { EXAMPLE_DESCRIPTIONS } from './example-registry';
 export {
-  COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty,
+  COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
   slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf,
 } from './component-renames';
 export type { ComponentRename } from './component-renames';

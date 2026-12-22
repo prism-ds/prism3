@@ -8,4 +8,4 @@ Button left `lint-rung-names.ts`'s `ICON_OFFSET_DEFS` for `ICON_PX_LADDERS`, whi
 
 The Spectacular fixture lost its three `icon/size/md` lines, the old large icon. It is a recording of a real file, so the new 18px binding was not added by hand; it needs a new Spectacular run.
 
-Toggle button, Tag, Tab, Segment, Pagination, Accordion and Sign-in button stay at 16, 20 and 24px until the owner answers on #4017.
+Toggle button, Tag, Tab, Segment, Pagination, Accordion and Sign-in button stay at 16, 20 and 24px here. They follow in their own PR (owner Q-FG3 A on #4017).

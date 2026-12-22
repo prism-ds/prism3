@@ -13,7 +13,7 @@
  *   - Call 4 A — the default weight throughout: Link's `default` weight, and the current page in the default body
  *     style.
  *   - Call 5 A — the current page in `color.text.primary`.
- *   - Call 6 A — a `chevron-right` separator at 16px (`icon.size.xs`) in `color.icon.secondary`, mirrored in
+ *   - Call 6 A — a `chevron-right` separator at 16px (`icon.size.2xs`) in `color.icon.secondary`, mirrored in
  *     right-to-left, at the end of every item but the current one. Since Q382 A (below) it is a nested part with a
  *     slash beside the chevron.
  *
