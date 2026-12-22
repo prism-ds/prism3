@@ -232,9 +232,11 @@ export const paginationItem: ComponentDef = {
         role: 'target',
         paintSlots: ['overlay', 'border'],
         children: ['previousGlyph', 'previousText', 'labelBox', 'gapGlyph', 'nextText', 'nextGlyph', 'focusRing'],
-        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'fixed' } },
+        // HUGS ITS HEIGHT ABOVE A FLOOR (#1758, owner decision A1), as Button does: a wrapped or enlarged label grows the
+        // cell. One line still measures the floor, held by name in `test.ts` ("#1758 one-line pagination item height").
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
         gap: 'gap',
-        height: 'size.{size}.height',
+        minHeight: 'size.{size}.height',
         minWidthKey: 'size.{size}.height',
         padding: { block: 'pad-y', inlineLabel: 'padding-x' },
         radius: 'radius',
@@ -402,9 +404,9 @@ export const paginationItem: ComponentDef = {
       },
       {
         class: 'responsive-layout',
-        disposition: 'lowered',
+        disposition: 'carried',
         description:
-          'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the cell taller, and its number or word is not clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed.',
+          'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the cell taller, and its number or word is not clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame\'s minimum.',
       },
       {
         class: 'hit-target',

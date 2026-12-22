@@ -11206,6 +11206,42 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
     await hooks.click(page.locator('[data-p3="weight-pick"][data-role="strong"]'));
     const tf = await frames('preview');
     ok(tf.tops.every((t) => t === 0), `QA-B9: opening a value picker on Type does not move the preview (scrollTops ${JSON.stringify([...new Set(tf.tops)])})`);
+    // (h) #5195: every pair in PAIRS_FILLS, not Border and Fields alone. One edit in each lever section, from the end of the
+    // preview its pair is wholly out of view at, brings that pair into view. "Into view" is any of the section, since a row
+    // deep in a tall section lands on its own card (#2832, section 21b). Under reduced motion, so each reveal is one step.
+    // Mutation: the `'Page background fills'` key dropped from `PREVIEW_HEADING`, or renamed → `#5195: editing Page
+    // background fills …`, alone.
+    await goPlace(page, 'color-fills');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    /** The edit made in each section: a picker (`pick`) and then a step in it, or one control that edits by itself. */
+    const FILLS_EDIT = { 'Page background fills': { pick: 'surface-secondary-pick' }, Scrim: { press: 'scrim-strength-choice-strong' }, Icon: { press: 'icons-unpair' }, Gradients: { press: 'gradient-stop-add' } };
+    const leverTitles = await page.evaluate(() => [...document.querySelectorAll('[data-p3="fills-levers"] .p3-lsec .p3-lsec-title')].map((n) => n.textContent));
+    // Glass draws no preview section, so it has no pair to reveal.
+    ok(JSON.stringify(leverTitles.filter((t) => t !== 'Glass').sort()) === JSON.stringify(Object.keys(PAIRS_FILLS).sort()), `#5195: every Surfaces & fills lever section but Glass is a pair this section checks — drew ${JSON.stringify(leverTitles)}`);
+    /** The box of the preview section headed `title` against the preview body's: whether any of it shows. */
+    const shows = (title) => page.evaluate((t) => {
+      const body = document.querySelector('[data-p3="preview-body"]');
+      const el = [...body.querySelectorAll('[data-p3="section-title"]')].find((n) => n.textContent === t)?.closest('.psec');
+      const b = body.getBoundingClientRect(), r = el?.getBoundingClientRect();
+      return { found: !!el, shown: !!r && r.bottom > b.top + 1 && r.top < b.bottom - 1, top: Math.round(body.scrollTop) };
+    }, title);
+    for (const [lever, want] of Object.entries(PAIRS_FILLS)) {
+      const how = FILLS_EDIT[lever] ?? { pick: 'fill-pick' };
+      const box = page.locator('[data-p3="fills-levers"] .p3-lsec').filter({ has: page.locator('.p3-lsec-title', { hasText: new RegExp(`^${lever}$`) }) });
+      if (how.pick) {
+        await hooks.click(box.locator(`[data-p3="${how.pick}"]`).first());
+        await hooks.need(page, '[data-p3="levers-pane"] [data-p3="step-picker"]');
+      }
+      await setTop('preview-body', 0);
+      if ((await shows(want)).shown) await setTop('preview-body', 1e6);
+      const s0 = await shows(want);
+      await hooks.click(how.pick ? box.locator('[data-p3="step-picker-step"][aria-pressed="false"]').first() : box.locator(`[data-p3="${how.press}"]`).first());
+      await frames('preview', `#5195 ${lever}`);
+      const s1 = await shows(want);
+      ok(s0.found && !s0.shown && s1.shown, `#5195: editing ${lever} on Surfaces & fills brings the preview's ${want} section into view, from wholly out of it (before ${JSON.stringify(s0)}, after ${JSON.stringify(s1)})`);
+      if (how.pick) await page.keyboard.press('Escape');
+    }
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     ok(errors.length === 0, `QA-B9/B17/I11: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `QA-B9/B17/I11: the case stopped at a step that threw — ${stopped(e)}`);
@@ -13312,6 +13348,41 @@ for (const host of ['web', 'figma']) {
     const now = await page.evaluate(() => { const w = document.querySelector('[data-p3="mode-control"]')?.parentElement;
       return { fit: w?.dataset.fit ?? null, checked: document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode ?? null }; });
     ok(now.fit === 'radios' && now.checked === 'custom-1', `${where}: the custom mode is chosen by its radio once the fit has run — fit ${now.fit}, checked ${now.checked}`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    if (!e?.reported) ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #4610: the mode control says its fit is owed from the moment it is placed, not from the observer's first callback a
+// frame later. That callback is the instant the gap ended, so the flag is read just before the app's own callback runs,
+// by a `ResizeObserver` that reads and then hands on: no timing is picked here. Both ways of placing it are held: the web
+// places it at boot in a header not drawn yet (no page is open), the plugin at 1280 in one that is. Either way the fit
+// runs and the flag clears; a flag left set would hold every wait on it. MUTATION (after a `wip:` commit): the line that
+// raises it dropped from `preview.ts`'s microtask → `#4610 web 1280, header not drawn: …` and `#4610 figma 1280, header
+// drawn: the mode control says its fit is owed before the observer's first callback …`.
+for (const [host, drawn] of [['web', false], ['figma', true]]) {
+  const where = `#4610 ${host} 1280, header ${drawn ? 'drawn' : 'not drawn'}`;
+  const prep = (page) => page.addInitScript(() => {
+    window.__p3FirstFit = null;
+    const RO = window.ResizeObserver;
+    window.ResizeObserver = class extends RO {
+      constructor(cb) {
+        super((entries, o) => {
+          const wrap = document.querySelector('[data-p3="mode-control"]')?.parentElement;
+          const head = wrap?.parentElement;
+          if (!window.__p3FirstFit && head && entries.some((e) => e.target === head)) window.__p3FirstFit = { pending: wrap.hasAttribute('data-fit-pending'), drawn: head.getClientRects().length > 0 };
+          cb(entries, o);
+        });
+      }
+    };
+  });
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900, prep });
+  try {
+    const first = await page.evaluate(() => window.__p3FirstFit);
+    ok(first?.drawn === drawn, `${where}: the premise, how the header stood at the observer's first callback — read ${JSON.stringify(first)}`);
+    ok(first?.pending === true, `${where}: the mode control says its fit is owed before the observer's first callback — read ${JSON.stringify(first)}`);
+    const cleared = await page.waitForFunction(() => !document.querySelector('[data-fit-pending]'), null, { polling: 50, timeout: 5000 }).then(() => true, () => false);
+    ok(cleared, `${where}: the fit the control owes is run, and the flag clears`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     if (!e?.reported) ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
