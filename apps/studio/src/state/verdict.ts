@@ -9,7 +9,9 @@
  *
  * WHICH MODES ARE DERIVED: the engine's own mode registry (`BUILTIN_MODES`) says. A built-in mode whose
  * kind is not `standard` (high contrast and wireframe) is generated from light or dark and never edited
- * by hand; the mode control hatches it. A custom mode is customizable, so it is not derived.
+ * by hand; the mode control hatches it. A custom mode is customizable, so it is not derived, except an added brand's
+ * high contrast, which the engine generates from that brand's light and dark (#4472): the resolved theme lists it with a
+ * high-contrast `base`, which no mode in the input can have.
  *
  * COST. One `resolveAllModes` per resolved theme. It is cached by the theme object's identity, and the
  * store makes a new theme object on every successful rebuild, so the bar and Color › Contrast share one
@@ -71,8 +73,11 @@ export const verdictOf = (theme: Theme, modes: readonly string[]): Verdict => {
   return v;
 };
 
-/** Is `mode` generated from another (high contrast, wireframe) rather than edited? */
-export const isDerived = (mode: string): boolean => BUILTIN_MODES.some((d) => d.name === mode && d.kind !== 'standard');
+/** Is `mode` generated from another (high contrast, wireframe) rather than edited? An added brand's high contrast is read
+ *  off the theme last resolved, which the store resolves on every edit. */
+export const isDerived = (mode: string): boolean => BUILTIN_MODES.some((d) => d.name === baseOf(mode) && d.kind !== 'standard');
+/** The built-in mode `mode` stands in: a custom mode's base, or itself. */
+export const baseOf = (mode: string): string => resolved?.theme.customModes?.find((c) => c.name === mode)?.base ?? mode;
 
 const plural = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`;
 

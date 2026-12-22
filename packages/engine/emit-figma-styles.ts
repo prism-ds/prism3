@@ -133,8 +133,8 @@ export const buildFigmaShadow = (theme: Theme): FigmaEffectStylesFile => {
   const extraModes = new Set<string>();
   for (const key of keys) for (const mode of Object.keys(shadowNode[key].$extensions?.prism3?.modes ?? {})) if (mode !== 'dark') extraModes.add(mode);
   // AN ADDED BRAND'S MODE (#4472, docs/47 §2.16) emits its set here like any custom mode, `shadow-<internal mode>/*`,
-  // and never reaches a file that way: `applyBrandLayer` takes every such set out and binds each layer of `shadow/*` and
-  // `shadow-dark/*` to `brand` twins holding each brand's color and blur instead (#5278). So this builder's output is a
+  // and never reaches a file that way: `applyBrandLayer` takes every such set out and binds each layer of `shadow/*`,
+  // `shadow-dark/*` and `shadow-hc-dark/*` to `brand` twins holding each brand's color and blur instead (#5278). So this builder's output is a
   // per-collection builder's for a two-brand theme: read it through `figmaLayered`, never on its own.
   for (const mode of extraModes) {
     for (const key of keys) {

@@ -8,9 +8,9 @@
  * comes from:
  *
  *   · `color` keeps only its appearance modes. In `light` and `dark` each role ALIASES its twin in `brand`, at
- *     `<root>/brand/<appearance>/color/…` (Q-BL1 A, §4.1: appearance first, then the path of the variable it feeds). The
- *     high-contrast modes, wireframe and any custom mode no brand owns are left exactly as they were (§2.17: high
- *     contrast per brand is phase 3). A tinted wash is not twinned: it aliases a fill role in `color`, which follows the
+ *     `<root>/brand/<appearance>/color/…` (Q-BL1 A, §4.1: appearance first, then the path of the variable it feeds), and
+ *     so does each role in the high-contrast modes (phase 3: the engine generates each brand's, §2.17). Wireframe and any
+ *     custom mode no brand owns are left exactly as they were. A tinted wash is not twinned: it aliases a fill role in `color`, which follows the
  *     brand already.
  *   · Every non-color collection keeps one mode where a brand used to add one. Its `Default` row aliases a twin at
  *     `<root>/brand/<path of the row>` when any brand's value differs from the file's own. `core/font/family/*` always
@@ -29,7 +29,7 @@
  * hands back the groups it was given. That is the single-brand byte-identity `regen --check` holds.
  *
  *   · SHADOWS (#5278, docs/47 §3 step 5). Effect styles have no modes, so a brand can't be a mode of `shadow/lg`. Each
- *     layer of each style in `shadow/*` (light) and `shadow-dark/*` (dark) instead BINDS its color and its blur to two
+ *     layer of each style in `shadow/*` (light, and HC light), `shadow-dark/*` (dark) and `shadow-hc-dark/*` (HC dark) instead BINDS its color and its blur to two
  *     twins, `<root>/brand/<appearance>/shadow/<step>/<layer>/{color,blur}` (the layer counted from 1, in the order the
  *     style lists its effects), each brand's mode holding that brand's own layer. So the one effect style follows the
  *     brand switch, and an added brand's `shadow-<internal mode>/*` set is not emitted. JOB 137 check 6 proved the
@@ -39,13 +39,13 @@
  *     layer differs in kind, offset, spread or count is refused, loudly, rather than shown with the file's geometry.
  *     A twin here feeds an effect style, not a variable, so no variable aliases it.
  *
- * NOT HERE (later PRs, docs/47 §3): high contrast per brand (phase 3), so `shadow-hc-dark/*` and any other set of a mode
- * no brand owns is left as it was.
+ * HC dark has twins of its own, never dark's: a file's dark can set its own shadow, which HC dark does not take. A set of
+ * a mode no brand owns is left as it was.
  */
 import type { Theme } from './theme';
 import type { FigmaCollectionFile, FigmaVar } from './emit-figma-color';
 import type { FigmaEffectStylesFile, FigmaEffectStyle, FigmaShadowEffect } from './emit-figma-styles';
-import { brandLayerModeName, brandModeSlug, type BrandAppearance } from './brand-mode';
+import { brandLayerModeName, brandModeSlug, type LayerAppearance } from './brand-mode';
 import { figmaBrandTwinDescription, figmaBrandShadowTwinDescription } from './figma-description';
 
 /** The collection the brand layer is. Owner decision 2026-11-26 Q6 A, kept by 2026-12-09 (§2.7, §2.16). */
@@ -54,15 +54,15 @@ export const BRAND_COLLECTION = 'brand';
 const BRAND_SEGMENT = 'brand';
 /** The collections whose modes are appearances. Only these twin per appearance; every other collection is brand-wide. */
 export const APPEARANCE_COLLECTIONS: readonly string[] = ['color'];
-/** The appearances a brand holds today (a custom mode can be based on light or dark). */
-const APPEARANCES: readonly BrandAppearance[] = ['light', 'dark'];
-/** The effect-style set each appearance's shadow is (`buildFigmaShadow`): light is `shadow/*`, dark `shadow-dark/*`. */
-const SHADOW_SET: Record<BrandAppearance, string> = { light: 'shadow', dark: 'shadow-dark' };
+/** The appearances a brand holds: light and dark, and the high contrast generated from them (phase 3, §2.17). */
+const APPEARANCES: readonly LayerAppearance[] = ['light', 'dark', 'hc-light', 'hc-dark'];
+/** The effect-style set each appearance's shadow is (`buildFigmaShadow`). HC light has none: it uses light's `shadow/*`. */
+const SHADOW_SET: Partial<Record<LayerAppearance, string>> = { light: 'shadow', dark: 'shadow-dark', 'hc-dark': 'shadow-hc-dark' };
 /** The family rows that always have a twin (Q-BL2 A). Matched on the root-less path. */
 const FAMILY_PATH = /^core\/font\/family\//;
 
 /** One brand in the layer: its mode name, and its internal per-appearance modes (absent for the file's own brand). */
-export type LayerBrand = { mode: string; modes: Partial<Record<BrandAppearance, string>> | null };
+export type LayerBrand = { mode: string; modes: Partial<Record<LayerAppearance, string>> | null };
 export type BrandLayer = { root: string; brands: LayerBrand[]; internal: Set<string> };
 
 /**
@@ -72,10 +72,10 @@ export type BrandLayer = { root: string; brands: LayerBrand[]; internal: Set<str
 export const brandLayerOf = (theme: Theme): BrandLayer | null => {
   const owned = (theme.customModes ?? []).filter((c) => c.brand !== undefined);
   if (!owned.length) return null;
-  const added = new Map<string, Partial<Record<BrandAppearance, string>>>();
+  const added = new Map<string, Partial<Record<LayerAppearance, string>>>();
   for (const c of owned) {
     const modes = added.get(c.brand!) ?? {};
-    modes[c.base as BrandAppearance] = c.name;
+    modes[c.base as LayerAppearance] = c.name;
     added.set(c.brand!, modes);
   }
   return {
@@ -96,7 +96,7 @@ export const brandInternalModes = (theme: Theme): Set<string> => brandLayerOf(th
  * for a color, then the path of the variable it feeds. `pds3/color/text/primary` in light → `pds3/brand/light/color/text/primary`;
  * `pds3/radius/md` → `pds3/brand/radius/md`; `pds3/core/font/family/body` → `pds3/brand/core/font/family/body`.
  */
-export const brandTwinName = (root: string, name: string, appearance?: BrandAppearance): string => {
+export const brandTwinName = (root: string, name: string, appearance?: LayerAppearance): string => {
   const prefix = `${root}/`;
   if (!name.startsWith(prefix)) throw new Error(`emit-figma-brand: '${name}' does not start with the brand root '${root}'`);
   return [root, BRAND_SEGMENT, ...(appearance ? [appearance] : []), name.slice(prefix.length)].join('/');
@@ -107,7 +107,7 @@ export const brandTwinName = (root: string, name: string, appearance?: BrandAppe
 const held = (v: FigmaVar): string => JSON.stringify(v.alias ? [v.alias.name, v.aliasOpacity ?? null] : [v.value]);
 
 /** A twin in one brand's mode: the source mode's value and alias, hidden and unscoped, with no code syntax. */
-const twinRow = (name: string, feeds: FigmaVar, source: FigmaVar, root: string, appearance?: BrandAppearance): FigmaVar => ({
+const twinRow = (name: string, feeds: FigmaVar, source: FigmaVar, root: string, appearance?: LayerAppearance): FigmaVar => ({
   name,
   resolvedType: feeds.resolvedType,
   scopes: [],
@@ -188,16 +188,16 @@ export const applyBrandLayer = <S extends FigmaEffectStylesFile | undefined = un
     return { key, files: next };
   });
 
-  // SHADOWS (#5278): each layer of the file's light and dark sets binds its color and blur to twins; every set an added
+  // SHADOWS (#5278): each layer of the file's light, dark and HC dark sets binds its color and blur to twins; every set an added
   // brand's internal mode emitted leaves the file. A brand with no set of its own for an appearance shows the file's.
   let layeredShadow: FigmaEffectStylesFile | undefined;
   if (shadow) {
     const style = new Map(shadow.styles.map((st) => [st.name, st] as const));
     const internalSet = (name: string): boolean => [...internal].some((m) => name.startsWith(`shadow-${m}/`));
     const styles = shadow.styles.filter((st) => !internalSet(st.name)).map((st): FigmaEffectStyle => {
-      const appearance = APPEARANCES.find((a) => st.name.startsWith(`${SHADOW_SET[a]}/`));
+      const appearance = APPEARANCES.find((a) => SHADOW_SET[a] && st.name.startsWith(`${SHADOW_SET[a]}/`));
       if (!appearance) return st;
-      const step = st.name.slice(SHADOW_SET[appearance].length + 1);
+      const step = st.name.slice(SHADOW_SET[appearance]!.length + 1);
       const sources = brands.map((b) => (b.modes?.[appearance] ? style.get(`shadow-${b.modes[appearance]}/${step}`) : undefined) ?? st);
       for (const src of sources) {
         if (src.effects.length !== st.effects.length) throw new Error(`emit-figma-brand: '${src.name}' has ${src.effects.length} layers and '${st.name}' ${st.effects.length}; only a shadow's color and blur can differ between brands`);
