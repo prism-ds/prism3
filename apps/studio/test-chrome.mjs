@@ -31604,17 +31604,18 @@ const badgeInk = async (page, scale) => {
   const x = Math.floor(b.x) - 1, y = Math.floor(b.y) - 1, png = (await page.screenshot({ clip: { x, y, width: Math.ceil(b.width) + 3, height: Math.ceil(b.height) + 3 } })).toString('base64');
   return page.evaluate(BADGE_INK, [png, [(b.x - x) * scale, (b.y - y) * scale, b.width * scale, b.height * scale]]);
 };
-/** How far two screenshots of one size differ: the largest step on any channel, 255 when the sizes differ. */
-const SHOT_DIFF = async (pngs) => {
-  const [a, b] = await Promise.all(pngs.map((p) => new Promise((done) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-    const g = c.getContext('2d'); g.drawImage(img, 0, 0); done({ w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data }); }; img.src = `data:image/png;base64,${p}`; })));
-  if (a.w !== b.w || a.h !== b.h) return 255;
-  let m = 0; for (let i = 0; i < a.d.length; i++) m = Math.max(m, Math.abs(a.d[i] - b.d[i]));
-  return m;
+/** What the Updates button draws, whole: its markup without its name, then every computed style of it, of each part, and of
+ *  their pseudo-elements. Custom properties are left out:
+ *  they draw only through the styles read here. Exact, so it needs no tolerance: a run moves the button, which changes its text's antialiasing, so
+ *  its pixels are not comparable across a run. Runs in the page. */
+const BUTTON_DRAWN = () => {
+  const b = document.querySelector('[data-p3="update-file"]'), c = b.cloneNode(true);
+  c.removeAttribute('aria-label');
+  const styles = [b, ...b.querySelectorAll('*')].flatMap((n) => [null, '::before', '::after'].map((ps) => { const cs = getComputedStyle(n, ps); return [...cs].filter((k) => !k.startsWith('--')).map((k) => `${k}:${cs.getPropertyValue(k)}`); }));
+  return { html: c.outerHTML, styles };
 };
 const U66_IDS = ['banner', 'badge', 'dialog', 'tabs', 'select', 'accordion', 'avatar', 'divider', 'link', 'menu', 'toast'];
 const u66File = (n) => ({ type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: U66_IDS.slice(0, n), due: { button: { state: 'current' }, tag: { state: 'current' } } });
-const u66Shot = async (page, hook) => (await page.locator(`[data-p3="${hook}"]`).screenshot()).toString('base64');
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dark', 380]]) {
   const where = `#5866 figma ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 420 : 900, scale: 2 });
@@ -31642,17 +31643,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     // MUTATION: the clean read-back counted (`wordNow` → `unseenNow`) → this arm, by name.
     ok(r0?.text === 'Updates 11' && /new result/.test(r0.name ?? ''), `${where}: the clean read-back made as the plugin opens is no run: the button keeps its count (${JSON.stringify(r0)})`);
     step = "an agent's run";
-    const still = await u66Shot(page, 'update-file');
+    const still = await page.evaluate(BUTTON_DRAWN);
     await postMsg(page, { type: 'agent-started', id: 'u1', cmd: 'update-file', apply: true, busy: true });
     await page.waitForFunction(() => !!document.querySelector('[data-p3="update-rail"]'), null, WAIT).catch(() => {});
     await settle(page);
     const a0 = await page.evaluate(UPD_BUTTON);
-    // The rail moves the button 60px, which can step an edge's antialiasing (53 of 255 measured); a word, a spinner or a
-    // dot in the button's ink on its fill is a step of over 200.
-    const moved = await page.evaluate(SHOT_DIFF, [still, await u66Shot(page, 'update-file')]);
+    const now = await page.evaluate(BUTTON_DRAWN);
+    const changed = [...(now.html === still.html ? [] : [now.html]), ...now.styles.flatMap((x, i) => x.filter((v, j) => v !== still.styles[i]?.[j]))];
     // MUTATION: `setBusy(button, !!r.run || !!ag)` back in `paint` → this arm, by name.
-    ok(!!a0?.going && a0.text === 'Updates 11' && a0.ariaBusy === null && moved <= 80,
-      `${where}: an agent's run changes nothing the button draws, pixel by pixel; only its name says it runs (${JSON.stringify([a0, moved])})`);
+    ok(!!a0?.going && a0.text === 'Updates 11' && a0.ariaBusy === null && still.styles[0].length > 100 && changed.length === 0,
+      `${where}: an agent's run changes nothing the button draws, in its markup or in any computed style; only its name says it runs (${JSON.stringify([a0, changed.slice(0, 6)])})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-run-${theme}-${w}.png`) });
     step = "an agent's failure";
     await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ update failed', summary: 'the file refused the write', lines: ['the file refused the write'] });
