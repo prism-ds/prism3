@@ -891,9 +891,12 @@ export const CONTRACT_VERSION = '18.3.0';
  *   (`REMOVED_ICON_NAMES`). No live `name` value and no `icon/<glyph>` component moves.
  * 7.1.0 (the contract, MINOR): a new component, `title` (#2456, owner decisions Q-TR1 to Q-TR11): one run of text with
  *   `ramp`, `size`, `weight` and `surface`, for other components to nest. No component nests it yet, and no name moves.
+ * 8.0.0 (the contract, MAJOR): two names take the dotted form every other child component uses (#4525, owner decision A
+ *   of 2026-12-22): `BreadcrumbItem` is `Breadcrumb.Item`, and `BreadcrumbSeparator` is `Breadcrumb.Separator`. The ids
+ *   `breadcrumb-item` and `_breadcrumb-separator` do not move, and neither does any prop, value or Figma set name.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '7.1.0';
+export const COMPONENT_CONTRACT_VERSION = '8.0.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

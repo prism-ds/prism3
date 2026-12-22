@@ -104,7 +104,7 @@ const WIRE_LINKS: [string, string[]][] = [['Link', ['Link']]];
 const WIRE_RADIOS: [string, string[]][] = [['Radio', ['Radio.Control', 'Radio.Group', 'Radio.Row']]];
 const WIRE_COMPONENTS: [string, string[]][] = [
   // Avatar (#4110) joins after the wireframe: its own page beside Badge.
-  ['Accordion', ['Accordion', 'Accordion.Indicator']], ['Avatar', ['Avatar']], ['Badge', ['Badge']], ['Breadcrumbs', ['BreadcrumbItem', 'Breadcrumbs', 'BreadcrumbSeparator']],
+  ['Accordion', ['Accordion', 'Accordion.Indicator']], ['Avatar', ['Avatar']], ['Badge', ['Badge']], ['Breadcrumbs', ['Breadcrumb.Item', 'Breadcrumb.Separator', 'Breadcrumbs']],
   ['Checkbox', ['Checkbox.Control', 'Checkbox.Group', 'Checkbox.Row']], ['Counter', ['Counter']], ['Divider', ['Divider']],
   // #5391 (owner decision 2026-12-14): the flush icon button's three sets join Icon button's page and row, alphabetical
   // by component name as every family's sets are (note 2).
