@@ -137,7 +137,9 @@ export const tab: ComponentDef = {
         kind: 'box',
         role: 'target',
         children: ['content', 'indicator', 'focusRing'],
-        layout: { direction: 'column', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
+        // CENTERED, AND `content` HUGS (#1758): nothing grows down this column. A child grown down a hugging column with a bound
+        // minimum froze it in real Figma, at the minimum, with a five-line label cut off (`lint-fill-under-hug.ts`).
+        layout: { direction: 'column', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
         minHeight: 'size.{size}.height',
         // THE BAR'S ROW (#2928): the indicator is pinned across the foot (`foot`), out of the flow, so this bottom inset
         // keeps its 2px clear and the label row sits where it did when the bar took a cell.
@@ -148,8 +150,7 @@ export const tab: ComponentDef = {
         kind: 'box', mirror: 'reverses',
         role: 'presentation',
         children: ['leadingVisual', 'labelBox', 'count'],
-        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'fill' } },
-        grow: true,
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
         padding: { block: 'pad-y', inlineLabel: 'size.{size}.padding-x' },
         gap: 'size.{size}.gap',
         note: 'The label row: the optional leading icon, the label and the optional count, centered in the space above the underline.',

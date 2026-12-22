@@ -21143,12 +21143,17 @@ arm: {
       }
     }
 
-    // (1c) #1758 — THE TAB AND THE SEGMENT, one line at the old height. Both hug above a bound `minHeight`, and a part inside
-    // fills down it (`fillsAxis`: a bound floor bounds its axis). The room one line needs is summed off the plan: each frame's
+    // (1c) #1758 — THE TAB AND THE SEGMENT, one line at the old height. Both hug above a bound `minHeight`. The segment's
+    // indicator fills its row's height (`fillsAxis`: a bound floor bounds a row down). The tab's `content` fills nothing and is
+    // centered: a child grown down a hugging column froze it in real Figma. The room one line needs is summed off the plan: each frame's
     // block padding plus its tallest child (a row) or its children stacked (a column), a text at the brand's emitted line box, a
     // frame of fixed bound height at that height. FLOOR_PX, the icon px and the count badge's padding are typed here (docs/34).
-    // MUTATIONS: the `minHeight` clause out of `fillsAxis` fails the fill half of both rows; the segment's `inset` at space.100
-    // fails its height half at small.
+    // WHERE ONE LINE SITS (the tab): each text, icon and badge is centered in the height less the bar's 2px, and the bar is on
+    // the last 2px, which is where the fixed-height tab with a filling `content` drew them. The tops are laid out from the plan;
+    // the expected ones are that sentence, typed.
+    // MUTATIONS: the `minHeight` clause out of `fillsAxis` fails the segment's fill; the segment's `inset` at space.100 fails its
+    // height half at small; the tab's root back to `justify: 'start'` fails `#1758 one-line positions`; `grow: true` back on
+    // `content` fails the tab's `#1758 one-line height` and the engine's own validity row.
     {
       const FLOOR_PX: Record<string, Record<string, number>> = {
         compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 },
@@ -21159,7 +21164,8 @@ arm: {
       // An unbound side is 0; a bound name this table does not hold is NaN, which fails the row.
       const pxOf = (v: string | undefined): number => v === undefined ? 0 : PX[v] ?? spacePx.get(v) ?? NaN;
       type Node = AnatomyPlan['root'];
-      const lineBoxes = BL_BRANDS.map(([bid, t]) => {
+      // The five brands above plus the default one, so every committed example brand is here.
+      const lineBoxes = [...BL_BRANDS, ...loadedRows([['prism3', exampleTheme('prism3', () => brandTheme(brief('prism3.design.md')))]])].map(([bid, t]) => {
         const tr = buildTree(t).tree as any;
         const label = tr[Object.keys(tr)[0]!].type.label;
         return [bid, (style: string | undefined): number => parseFloat(String(label[style?.split('/')[1] ?? '']?.['line-box']?.$value))] as const;
@@ -21174,7 +21180,49 @@ arm: {
         const inner = n.layoutMode === 'VERTICAL' ? kids.reduce((a, b) => a + b, 0) : Math.max(...kids);
         return pxOf(n.bound.paddingTop) + inner + pxOf(n.bound.paddingBottom);
       };
-      for (const [id, filler] of [['tab-item', 'content'], ['segmented-control-segment', 'indicator']] as const) {
+      // Every leaf's top, laid out from the plan in a frame `h` tall: a child that fills takes the room, any other keeps its
+      // own height and sits where the frame's alignment puts it. `shown` keeps or drops the parts a boolean hides.
+      const layTops = (n: Node, top: number, h: number, lineBox: (s: string | undefined) => number, shown: boolean, out: { name: string; top: number; h: number }[]): void => {
+        const pt = pxOf(n.bound.paddingTop), room = h - pt - pxOf(n.bound.paddingBottom);
+        const column = n.layoutMode === 'VERTICAL';
+        const flow = n.children.filter((c) => !outOfFlow(c) && (shown || c.visible !== false));
+        const used = flow.reduce((a, c) => a + need(c, lineBox), 0);
+        const at = (mode: string | undefined, free: number): number => (mode === 'CENTER' ? free / 2 : mode === 'MAX' ? free : 0);
+        let y = top + pt + (column && !flow.some((c) => c.layoutGrow) ? at(n.primaryAxisAlignItems, room - used) : 0);
+        for (const c of flow) {
+          const own = need(c, lineBox);
+          const ch = column ? (c.layoutGrow ? own + room - used : own) : (c.layoutAlign === 'STRETCH' ? room : own);
+          const ct = column ? y : top + pt + at(n.counterAxisAlignItems, room - ch);
+          y += ch;
+          if (c.layoutMode && c.children.length) layTops(c, ct, ch, lineBox, shown, out);
+          else out.push({ name: c.name, top: ct, h: ch });
+        }
+        for (const c of n.children) if (c.footPin) out.push({ name: c.name, top: top + h - pxOf(c.bound.height), h: pxOf(c.bound.height) });
+      };
+      {
+        const BAR = 2;
+        const bad: string[] = [];
+        const seen = new Set<string>();
+        let checked = 0;
+        for (const density of ['compact', 'comfortable', 'spacious'] as const)
+          for (const p of figmaAnatomySet(applySpacingDensity(componentDefs.find((d) => d.id === 'tab-item')!, density), { swapTarget: 'placeholder' }))
+            for (const [bid, lineBox] of lineBoxes) for (const shown of [true, false]) {
+              const H = FLOOR_PX[density]![p.size!]!;
+              const tops: { name: string; top: number; h: number }[] = [];
+              layTops(p.root, 0, H, lineBox, shown, tops);
+              // The zero-height reserve draws nothing; its clipped copy is not a drawn position.
+              for (const t of tops.filter((x) => x.name !== 'labelReserve')) {
+                seen.add(`${shown ? 'all' : 'label'}:${t.name}`);
+                checked++;
+                const want = t.name === 'indicator' ? H - BAR : (H - BAR - t.h) / 2;
+                if (!(Math.abs(t.top - want) < 0.001)) bad.push(`${bid} ${density} ${planComponentName(p)}: ${t.name} at ${t.top}, not ${want}`);
+              }
+            }
+        const parts = [...seen].sort().join(' ');
+        ok(checked > 0 && bad.length === 0 && parts === 'all:count all:indicator all:label all:leadingVisual label:indicator label:label',
+          `#1758 one-line positions: tab-item draws its label, count and icon centered above the bar, and the bar on the last ${BAR}px, at every size, brand and density, with the icon and count shown and hidden (${checked} checked; ${parts})${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+      }
+      for (const [id, inner, fills] of [['tab-item', 'content', false], ['segmented-control-segment', 'indicator', true]] as const) {
         const def = componentDefs.find((d) => d.id === id)!;
         const bad: string[] = [];
         let checked = 0;
@@ -21184,9 +21232,11 @@ arm: {
             const column = r.layoutMode === 'VERTICAL';
             if (r.bound.height !== undefined || r.bound.minHeight !== `size/${RUNG[size]}/height` || (column ? r.primaryAxisSizingMode : r.counterAxisSizingMode) !== 'AUTO')
               bad.push(`${at}: height ${r.bound.height}, minHeight ${r.bound.minHeight}`);
-            const f = r.children.find((c) => c.name === filler);
-            if (!f || (column ? f.layoutGrow !== 1 : f.layoutAlign !== 'STRETCH') || ((f.layoutMode === 'VERTICAL') ? f.primaryAxisSizingMode : f.counterAxisSizingMode) !== 'FIXED')
-              bad.push(`${at}: '${filler}' does not fill the height`);
+            const f = r.children.find((c) => c.name === inner);
+            const supplied = !!f && (column ? f.layoutGrow === 1 : f.layoutAlign === 'STRETCH');
+            const mode = f && (f.layoutMode === 'VERTICAL' ? f.primaryAxisSizingMode : f.counterAxisSizingMode);
+            if (!f || supplied !== fills || mode !== (fills ? 'FIXED' : 'AUTO'))
+              bad.push(`${at}: '${inner}' ${fills ? 'does not fill the height' : 'does not hug its height'}`);
             for (const [bid, lineBox] of lineBoxes) {
               const h = need(r, lineBox, true);
               checked++;
@@ -21194,21 +21244,26 @@ arm: {
             }
           }
         ok(checked > 0 && bad.length === 0,
-          `#1758 one-line height: ${id} hugs above a bound minHeight, '${filler}' fills it, and one line fits under it at every size, brand and density (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+          `#1758 one-line height: ${id} hugs above a bound minHeight, '${inner}' ${fills ? 'fills it' : 'hugs'}, and one line fits under it at every size, brand and density (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
       }
-      // THE RULE ON ITS OWN: a bound floor bounds its own axis and not the other, as the literal `minWidth` does.
-      const synth = (floor: object): ComponentDef => ({ id: 'synthetic-1758', anatomy: { root: 'root', parts: {
-        root: { kind: 'box', layout: { direction: 'row', sizing: { x: 'hug', y: 'hug' } }, children: ['kid'], ...floor },
+      // THE RULE ON ITS OWN: a bound floor bounds its own axis and not the other, as the literal `minWidth` does; and a
+      // `minHeight` bounds a row, never a column a child grows down.
+      const synth = (floor: object, direction = 'row'): ComponentDef => ({ id: 'synthetic-1758', anatomy: { root: 'root', parts: {
+        root: { kind: 'box', layout: { direction, sizing: { x: 'hug', y: 'hug' } }, children: ['kid'], ...floor },
         kid: { kind: 'box', layout: { direction: 'row', sizing: { x: 'hug', y: 'hug' } }, grow: true, crossAxisFill: true },
       } } }) as unknown as ComponentDef;
-      const got = [{}, { minHeight: 'k' }, { minWidthKey: 'k' }].map((f) => (['x', 'y'] as const).filter((ax) => fillsAxis(synth(f), 'kid', ax)).join('') || '-').join(' ');
-      ok(got === '- y x', `#1758 fillsAxis: no floor fills nothing, a bound minHeight fills y only, a minWidthKey fills x only (got '${got}')`);
-      // THE VALIDATOR'S OWN COPY of the rule: Tab.Item's growing `content` is refused by name once the floor goes, and passes with it.
+      const got = [synth({}), synth({ minHeight: 'k' }), synth({ minWidthKey: 'k' }), synth({ minHeight: 'k' }, 'column')]
+        .map((d) => (['x', 'y'] as const).filter((ax) => fillsAxis(d, 'kid', ax)).join('') || '-').join(' ');
+      ok(got === '- y x -', `#1758 fillsAxis: no floor fills nothing, a bound minHeight fills y only, a minWidthKey fills x only, and a minHeight on a column fills nothing (got '${got}')`);
+      // THE VALIDATOR refuses the shape that froze: Tab.Item with a growing `content` under its hugging column, bound minimum
+      // and all. The same growth under a fixed height is still taken. MUTATION: `minHeight` accepted for a column fails this.
       const tabDef = componentDefs.find((d) => d.id === 'tab-item')!;
-      const { minHeight: _floor, ...bare } = tabDef.anatomy!.parts.container!;
-      const unfloored = { ...tabDef, anatomy: { ...tabDef.anatomy!, parts: { ...tabDef.anatomy!.parts, container: bare } } } as ComponentDef;
+      const { minHeight: floorKey, ...bare } = tabDef.anatomy!.parts.container!;
+      const growing = (container: object): ComponentDef => ({ ...tabDef, anatomy: { ...tabDef.anatomy!, parts: { ...tabDef.anatomy!.parts, container, content: { ...tabDef.anatomy!.parts.content!, grow: true } } } }) as ComponentDef;
+      const froze = growing(tabDef.anatomy!.parts.container!);
+      const fixedTall = growing({ ...bare, height: floorKey, layout: { ...bare.layout!, sizing: { x: 'hug', y: 'fixed' } } });
       const refused = (d: ComponentDef) => validateComponentDef(d).errors.filter((e) => /'content' declares 'grow' but its parent 'container' does not bound/.test(e)).length;
-      ok(refused(tabDef) === 0 && refused(unfloored) === 1, `#1758 validator: a part grows down a hugging column with a bound minHeight, and is refused without it (${refused(tabDef)} and ${refused(unfloored)})`);
+      ok(!!floorKey && refused(froze) === 1 && refused(fixedTall) === 0, `#1758 validator: a part that grows down a hugging column is refused with a bound minHeight, and taken under a fixed height (${refused(froze)} and ${refused(fixedTall)})`);
     }
 
     // (2) "Attached to label" IS TODAY'S PLAN plus the floor: every member of every family, with the root's
@@ -40404,9 +40459,9 @@ arm: {
     // text directly. The reason is the same one.
     // `tab` (#2416): the label row pairs the optional leading icon and count badge with the label. A tab's label
     // is one line by contract — a horizontal tab list scrolls rather than wrapping (tab.ts codeOnly, text
-    // expansion) — and the tab's height is fixed, so the first line IS the block.
+    // expansion) — so the first line IS the block.
     'tab-item.content':
-      "a tab's label is one line by contract (a horizontal tab list scrolls rather than wrapping) and the tab's height is fixed, so the leading icon and the count center against the only line.",
+      "a tab's label is one line by contract (a horizontal tab list scrolls rather than wrapping), so the leading icon and the count center against the only line.",
     // `list-item` (#2319): the marker column pairs the bullet with the number, but `presentWhen` on `type` puts at most
     // one of them in any member, and the column is exactly one body line tall with the ROW top-aligned (the #1201
     // construction), so centring inside it lands the marker on the first line of a wrapping item, never mid-paragraph.

@@ -9271,8 +9271,9 @@ section('tab lines — a Tab and a Tabs built with filled lines take the strokes
 }
 
 // #1758: Tab.Item and SegmentedControl.Segment moved from a fixed bound height to a bound minimum they hug above. THE FILE
-// is built from today's plans with the root's height put back as it was; the plan it updates to is the engine's own.
-// MUTATION: a def back on `height` fails `bound minimum/<id> premise`.
+// is built from today's plans with the root's height put back as it was, and the tab's `content` filling it; the plan it
+// updates to is the engine's own. MUTATIONS: a def back on `height` fails `bound minimum/<id> premise`; `claimDefaults`'
+// `layoutGrow` written only when the plan carries one leaves the old fill on, and fails `bound minimum/tab-item written`.
 section('bound minimum — a tab and a segment built at a fixed height take the minimum in place (#1758)');
 for (const id of ['tab-item', 'segmented-control-segment'] as const) {
   const next = plansOf(id);
@@ -9283,13 +9284,21 @@ for (const id of ['tab-item', 'segmented-control-segment'] as const) {
     b.height = b.minHeight!;
     delete b.minHeight;
     (q.root as unknown as Record<string, unknown>)[mode] = 'FIXED';
+    // THE TAB'S `content` was built FILLING that height, under a column packed to the start.
+    if (id === 'tab-item') {
+      q.root.primaryAxisAlignItems = 'MIN';
+      Object.assign(planChild(q.root, 'content'), { layoutGrow: 1, counterAxisSizingMode: 'FIXED' });
+    }
     return q;
   });
   const w = await world(id, old);
   const bv = (m: Node) => (m.boundVariables ?? {}) as Record<string, { id: string } | undefined>;
+  // The tab's `content`: filling before, hugging after. A growth left behind would freeze the tab at its minimum (#1758).
+  const inner = (m: Node, grow: number, sizing: string, align: string): boolean => id !== 'tab-item'
+    || (childNamed(m, 'content').layoutGrow === grow && childNamed(m, 'content').counterAxisSizingMode === sizing && m.primaryAxisAlignItems === align);
   const heightVar = new Map(membersOf(w.set()).map((m) => [String(m.name), bv(m).height?.id]));
-  ok(membersOf(w.set()).length === 30 && membersOf(w.set()).every((m) => !!bv(m).height && !bv(m).minHeight && m[mode] === 'FIXED'),
-    `bound minimum/${id} premise: all 30 members of the file bind a fixed height and no minimum`);
+  ok(membersOf(w.set()).length === 30 && membersOf(w.set()).every((m) => !!bv(m).height && !bv(m).minHeight && m[mode] === 'FIXED' && inner(m, 1, 'FIXED', 'MIN')),
+    `bound minimum/${id} premise: all 30 members of the file bind a fixed height and no minimum${id === 'tab-item' ? ', and their content fills it' : ''}`);
   // A designer's own label on a placed instance: the value the update must keep.
   const key = Object.keys(w.set().componentPropertyDefinitions as Record<string, unknown>).find((k) => k.split('#')[0] === 'label')!;
   const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
@@ -9306,12 +9315,28 @@ for (const id of ['tab-item', 'segmented-control-segment'] as const) {
     ...[...b.kids].filter(([path, kid]) => after.members.get(name)?.kids.get(path) !== kid).map(([path]) => `${name}/${path}`)]);
   ok(applyVerdict(res).ok && after.set.join() === before.set.join() && moved.length === 0,
     `bound minimum/${id} in place: the set, every member and every child keeps its key and id (${applyVerdict(res).headline}; ${moved.length} moved)`);
-  const wrong = membersOf(w.set()).filter((m) => bv(m).height || !bv(m).minHeight || bv(m).minHeight!.id !== heightVar.get(String(m.name)) || m[mode] !== 'AUTO').map((m) => String(m.name));
-  ok(wrong.length === 0, `bound minimum/${id} written: every member hugs above a minimum bound to the variable its height held, and binds no height (${wrong.length} off: ${wrong.slice(0, 2).join('; ')})`);
+  const wrong = membersOf(w.set()).filter((m) => bv(m).height || !bv(m).minHeight || bv(m).minHeight!.id !== heightVar.get(String(m.name)) || m[mode] !== 'AUTO' || !inner(m, 0, 'AUTO', 'CENTER')).map((m) => String(m.name));
+  ok(wrong.length === 0, `bound minimum/${id} written: every member hugs above a minimum bound to the variable its height held, and binds no height${id === 'tab-item' ? ', and its content hugs, centered' : ''} (${wrong.length} off: ${wrong.slice(0, 2).join('; ')})`);
   const label = (inst.componentProperties as Record<string, { value: unknown }>)[key]?.value;
   ok(label === 'Typed by hand', `bound minimum/${id} override kept: the placed instance keeps the label typed on it (${String(label)})`);
   const post = (await previewUpdate(w.host, [{ def: id, plans: next }])).sets[0];
   ok(post.counts.current === 30, `bound minimum/${id} settled: the next dry run reads every member current (${JSON.stringify(post.counts)})`);
+
+  // A HAND EDIT, on the root of one member and on the box inside another: both keep their red fill, and the other 28 update.
+  const RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
+  const wh = await world(id, old);
+  const part = id === 'tab-item' ? 'content' : 'indicator';
+  const [first, second] = membersOf(wh.set());
+  const edited: [Node, Node, string][] = [[first, first, '.'], [second, childNamed(second, part), part]];
+  for (const [, n] of edited) n.fills = JSON.parse(JSON.stringify(RED));
+  const was = identityOf(wh.set());
+  const { res: resh } = await confirm(wh, [{ def: id, plans: next }]);
+  const oh = resh.outcomes[0];
+  const now = identityOf(wh.set());
+  ok(edited.every(([m, n, path]) => JSON.stringify(n.fills) === JSON.stringify(RED) && oh.kept.some((k) => k.member === m.name && k.path === path)) && oh.kept.length === 2 && !oh.skipped.length
+    && JSON.stringify([...now.members].map(([k, v]) => [k, v.key, v.id, [...v.kids]])) === JSON.stringify([...was.members].map(([k, v]) => [k, v.key, v.id, [...v.kids]]))
+    && membersOf(wh.set()).filter((m) => m !== first && m !== second).every((m) => !!bv(m).minHeight && !bv(m).height && inner(m, 0, 'AUTO', 'CENTER')),
+    `bound minimum/${id} hand edits kept: a fill set by hand on a root and on the ${part} stays and is reported, every id stays, and the other 28 members update (${JSON.stringify(oh.kept)}; ${oh.skipped.length} skipped)`);
 }
 
 void STYLE_FONT; void BASELINE_KEY;

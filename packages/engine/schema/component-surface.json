@@ -640,7 +640,7 @@
     },
     "tab-item": {
       "members": 30,
-      "sha256": "368aac7a5cf8a97d816b5cee8926a2b4a96c9c042c2f5a28cd73270df20abc2d",
+      "sha256": "bf7c82ae611ab42e2bfff6541e123cac64cfbe169847a5ec89b638a2623d540d",
       "properties": [
         "count:BOOLEAN",
         "label:TEXT",

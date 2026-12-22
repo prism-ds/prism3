@@ -1250,9 +1250,10 @@ export const fillsAxis = (def: ComponentDef, name: string, axis: Axis): boolean 
   if (!declared) return false;
   // A ROOT BUILT AT ITS PLACEMENT WIDTH (#1757) is bounded across: it is FIXED at that width until a host's
   // stretch overrides it (#2292) — the validator's `boundsX` reads it the same way.
-  // A BOUND FLOOR counts as the literal `minWidth` does (#1758): `minHeight` down, `minWidthKey` across.
+  // A BOUND FLOOR counts as the literal `minWidth` does (#1758): `minWidthKey` across, and `minHeight` down a ROW, which a
+  // child stretches across. Not down a COLUMN: a child grown there froze the column in real Figma (`lint-fill-under-hug.ts`).
   const bounded = pp.layout.sizing[axis] === 'fixed' || (axis === 'x' && (pp.minWidth !== undefined || pp.minWidthKey !== undefined))
-    || (axis === 'y' && pp.minHeight !== undefined)
+    || (axis === 'y' && pp.layout.direction === 'row' && pp.minHeight !== undefined)
     || (axis === 'x' && parent === a.root && pp.placementWidth !== undefined)
     || (axis === 'y' && parent === a.root && pp.placementHeight !== undefined) || fillsAxis(def, parent!, axis);
   return bounded;

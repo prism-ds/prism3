@@ -5698,13 +5698,13 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       const row = pp?.layout?.direction === 'row';
       const boundedMain = !!pp?.layout && (row
         ? boundsX(parent!) || (!!pp.crossAxisFill && gpp?.layout?.direction === 'column')
-        : pp.layout.sizing.y === 'fixed' || pp.minHeight !== undefined || (!!pp.crossAxisFill && gpp?.layout?.direction === 'row'));
+        : pp.layout.sizing.y === 'fixed' || (!!pp.crossAxisFill && gpp?.layout?.direction === 'row'));
       if (n === a.root)
         e.push(`anatomy part '${n}' is the anatomy ROOT and declares 'grow' — main-axis grow is a CHILD-side property (layoutGrow) and the root has no parent to fill`);
       else if (p.kind !== 'box' && p.kind !== 'nest')
         e.push(`anatomy part '${n}' is kind '${p.kind}' but declares 'grow' — only a 'box' or a 'nest' takes an in-flow cell that grows along its parent's main axis ('wrap' is the text twin); a slot/vector is sized by its artboard, and overlay/absolute sit outside the flow`);
       else if (!boundedMain)
-        e.push(`anatomy part '${n}' declares 'grow' but its parent '${parent ?? '(none)'}' does not bound its main axis (a row needs a 'minWidth' or 'minWidthKey' floor, a fixed width, a width it fills from a bounded parent, or 'crossAxisFill' under a column; a column a 'minHeight' floor, a fixed height, or 'crossAxisFill' under a row) — 'layoutGrow' fills REMAINING space and a hugging parent has none`);
+        e.push(`anatomy part '${n}' declares 'grow' but its parent '${parent ?? '(none)'}' does not bound its main axis (a row needs a 'minWidth' or 'minWidthKey' floor, a fixed width, a width it fills from a bounded parent, or 'crossAxisFill' under a column; a column a fixed height, or 'crossAxisFill' under a row; a 'minHeight' floor does not count, because the host froze a column whose child grew down it, #1758) — 'layoutGrow' fills REMAINING space and a hugging parent has none`);
     }
     // ---- A SLOT'S LITERAL TEXT (`characters`, #2417) ----
     if (p.characters !== undefined) {
