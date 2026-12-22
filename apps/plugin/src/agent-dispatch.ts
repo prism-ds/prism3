@@ -38,6 +38,7 @@ import type { MainToUi, PruneHold, StyleGuideOptions } from './messages';
 import type { OverrideChange } from './set-override';
 import { allLeaves, leafPageName } from './file-taxonomy';
 import { inspect, componentKeys, auditFrames, snapshot, context, ReadRefusal, KnownThrow } from './agent-reads';
+import { sizeUsage } from './size-usage';
 import type { ReadHost, ContextFacts } from './agent-reads';
 import { setProperties, swapInstances, restyleText, type NodeWriteResult } from './agent-writes';
 import type { WriteHost } from './agent-write-guard';
@@ -263,6 +264,8 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   inspect: async (c, _a, sink, d) => { sink.data(await inspect(readHost(d, 'inspect'), (c as Extract<ValidCommand, { cmd: 'inspect' }>).args)); },
   'component-keys': async (c, _a, sink, d) => { sink.data(await componentKeys(readHost(d, 'component-keys'), (c as Extract<ValidCommand, { cmd: 'component-keys' }>).args)); },
   'audit-frames': async (c, _a, sink, d) => { sink.data(await auditFrames(readHost(d, 'audit-frames'), (c as Extract<ValidCommand, { cmd: 'audit-frames' }>).args)); },
+  // #5556: read-only. How many instances each size of each set has, in this file.
+  'size-usage': async (c, _a, sink, d) => { sink.data(await sizeUsage(readHost(d, 'size-usage'), (c as Extract<ValidCommand, { cmd: 'size-usage' }>).args)); },
   snapshot: async (c, _a, sink, d) => { sink.data(await snapshot(readHost(d, 'snapshot'), (c as Extract<ValidCommand, { cmd: 'snapshot' }>).args)); },
   // #5316: a node write, through the shared write guard (`agent-write-guard.ts`). Like a read, its value is its data.
   // #5329 (Q5316.1 A): through `layerEdits`, the one Layer edits operation, which holds the file while it runs.
