@@ -16,7 +16,7 @@
  * WHEN it is read: at rest, and again after the stage plays, because `play()` rewrites every mover's transition and
  * that rewrite is what a person sees move. Each pattern is read after Play or Replay is pressed; once per mode, on its
  * first pattern, after a Motion edit (the tempo moved and moved back, so the brand is unchanged and the stage plays by
- * itself, D9 A), and then after Replay. In an added brand's mode that edit is refused, and the stage stays still (#5372). A timing typed in the Play path alone fails the `after Play` / `after Replay`
+ * itself, D9 A), and then after Replay. A timing typed in the Play path alone fails the `after Play` / `after Replay`
  * arms by name (#4665 review, mutation c).
  *
  * It also holds, from the same emitted data:
@@ -241,11 +241,9 @@ if (cli.status !== 0) process.exit(1);
 /** The brands: the start screen's example chips, against the committed emission, and the fixture, pasted. Each with its
  *  Compare default, compiled here. */
 const exampleInput = (id: string): BrandInput => parseDesignMd(readFileSync(join(EXAMPLES, `${id}.design.md`), 'utf8')).input;
-/** The modes of a brand added to the file, by its brief (`customModes[].brand`), never by the Studio (#5372). */
-const addedModesOf = (input: BrandInput): Set<string> => new Set((input.customModes ?? []).filter((m) => m.brand !== undefined).map((m) => m.name as string));
-const BRANDS: { label: string; chip?: string; paste?: string; emitted: Emitted; base: Emitted; added: Set<string> }[] = [
-  ...['prism3', 'aurora', 'harbor'].map((id) => ({ label: id, chip: id, emitted: load(id, OUT), base: defaultEmission(id, exampleInput(id), id), added: addedModesOf(exampleInput(id)) })),
-  { label: 'fixture', paste: fixtureMd, emitted: load(FIXTURE_ID, fixtureDir), base: defaultEmission('fixture', fixtureInput(), FIXTURE_ID), added: addedModesOf(fixtureInput()) },
+const BRANDS: { label: string; chip?: string; paste?: string; emitted: Emitted; base: Emitted }[] = [
+  ...['prism3', 'aurora', 'harbor'].map((id) => ({ label: id, chip: id, emitted: load(id, OUT), base: defaultEmission(id, exampleInput(id), id) })),
+  { label: 'fixture', paste: fixtureMd, emitted: load(FIXTURE_ID, fixtureDir), base: defaultEmission('fixture', fixtureInput(), FIXTURE_ID) },
 ];
 // The fixture differs where it means to: a guard that its edits reached the emission at all.
 {
@@ -499,21 +497,19 @@ const totalOf = (...times: Want[][]): number => Math.max(1, ...times.flat().map(
 /** A Motion edit that leaves the brand as it was: the tempo moved to another value, then back. The second edit changes
  *  the data the stage drew, so the stage plays once by itself (D9 A), on the brand's own timings again. False where the
  *  mode's controls are held (a derived mode, Q59). The transition log starts just before the second edit, on the elements
- *  that edit draws, so `playedOn` then reads that edit's own play and nothing left over (#5372). `refused`, given in an
- *  added brand's mode, runs after the first edit, with the log started just before that one. */
+ *  that edit draws, so `playedOn` then reads that edit's own play and nothing left over (#5372). */
 const TEMPO_CHIPS: Record<string, string> = { snappy: '[data-p3="tempo-snappy"]', standard: '[data-p3="tempo-standard"]', relaxed: '[data-p3="tempo-relaxed"]' };
-const motionEdit = async (page: Page, refused?: () => Promise<void>): Promise<boolean> => {
+const motionEdit = async (page: Page): Promise<boolean> => {
   const now = await page.evaluate((chips) => Object.keys(chips).find((t) => {
     const c = document.querySelector<HTMLButtonElement>(chips[t]!);
     return c && !c.disabled && c.getAttribute('aria-checked') === 'true';
   }) ?? null, TEMPO_CHIPS);
   if (!now) return false;
-  const checked = (t: string) => page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-checked') === 'true', TEMPO_CHIPS[t]!, { timeout: 5000 });
+  // A refused edit puts its chip back (#5734), so a wait that runs out goes on: nothing plays, and the caller's arm says so.
+  const checked = (t: string) => page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-checked') === 'true', TEMPO_CHIPS[t]!, { timeout: 5000 }).catch(() => {});
   const other = Object.keys(TEMPO_CHIPS).find((t) => t !== now)!;
-  if (refused) await logTransitions(page, true);
   await hooks.click(page.locator(TEMPO_CHIPS[other]!));
   await checked(other);
-  if (refused) await refused();
   await logTransitions(page, true);
   await hooks.click(page.locator(TEMPO_CHIPS[now]!));
   await checked(now);
@@ -619,23 +615,11 @@ try {
           pressed.add(label);
           await checkPattern(page, `${b.label} ${mode}`, pattern, tracks, wants, `after ${label}`);
           // Once per mode, on its first pattern: a Motion edit plays the stage by itself (D9 A); then Replay.
-          // In an added brand's mode the engine refuses the edit: its modes hold the same non-color settings (docs/47 §2.16)
-          // and the Studio writes one of them, left so by the owner (PR #5571, call 1). A refused edit changes nothing, so the
-          // stage must stay still (#5372). Once those edits land, this fails by name and the mode takes the arm below.
-          const refused = b.added.has(mode) ? async (): Promise<void> => {
-            const said = await page.evaluate(() => document.querySelector('[data-p3="error-bar"]')?.textContent ?? '');
-            ok(said.includes('must hold the same non-color settings'), `${b.label} ${mode}: a Motion edit in one mode of an added brand is refused (says ${JSON.stringify(said.slice(0, 90))})`);
-            // `play` runs inside the edit's own repaint, so its transitions have started two frames later.
-            await page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); }));
-            const n = await page.evaluate((p) => (window as unknown as { __p3Tx: { t: EventTarget | null }[] }).__p3Tx.filter((r) => (r.t as HTMLElement | null)?.dataset?.motionPattern === p).length, pattern);
-            ok(n === 0, `${b.label} ${mode}: pattern '${pattern}': a refused Motion edit leaves the stage still (${n} transitions played)`);
-          } : undefined;
-          if (pi === 0 && await motionEdit(page, refused)) {
+          // In an added brand's mode too: the edit is written to all of that brand's modes, so the engine takes it (#5734).
+          if (pi === 0 && await motionEdit(page)) {
             edits++;
-            if (!refused) {
-              const [played] = await playedOn(page, pattern, [null]);
-              ok(played > 0, `${b.label} ${mode}: pattern '${pattern}': a Motion edit plays the stage (${played} transitions played)`);
-            }
+            const [played] = await playedOn(page, pattern, [null]);
+            ok(played > 0, `${b.label} ${mode}: pattern '${pattern}': a Motion edit plays the stage (${played} transitions played)`);
             await checkLoops(page, e, `${b.label} ${mode}`, mode, 'after a Motion edit', false);
             await checkPattern(page, `${b.label} ${mode}`, pattern, tracks, wants, 'after a Motion edit');
             const again = await press(page);
