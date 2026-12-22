@@ -160,6 +160,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary | 2026-12-03 | `docs/29-tone-of-voice.md` §4.2 | #4886 |
 | `statusSubtleInks` removes the subtle inks, and they are brand-dependent (slice B) | 2026-12-08 | `docs/30-versioning-and-compatibility.md` | #5185 |
 | Studio: web and plugin first, brand startup first, the pull request carries a full ejection, ejection tracking parked (Q-SA1 to Q-SA13) | 2026-12-10 | `docs/49-studio-app-and-repo-sync.md` §10.1 | #5254 |
+| white is the default Dialog surface, in light and high contrast light; Popover and Menu share it (amends Q3049.4, #3049) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` | #3103 |
 
 ## Known gaps, named rather than silent
 

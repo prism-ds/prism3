@@ -14331,15 +14331,18 @@ for (const host of ['web', 'figma']) {
         await hooks.click(page.locator('[data-p3="dialog-options"] [data-p3="dialog-title-size-choice-large"]'));
         await page.waitForFunction(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-title-size-choice-large"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
         ok((await persisted(page))?.dialogTitleSize === 'large', `#2958: Dialog options' Large writes dialogTitleSize: large (${(await persisted(page))?.dialogTitleSize})`);
-        // #3049: Dialog surface is brand-wide too: White from Dark writes the brand value, Card restores it.
-        await hooks.click(page.locator('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]'));
-        await page.waitForFunction(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
-        const dlgW = await persisted(page);
-        ok(dlgW?.raisedSurface === 'white' && JSON.stringify(dlgW?.modeLevers) === JSON.stringify(before?.modeLevers),
-          `#3049 Q54: previewing Dark, Dialog options' White writes raisedSurface: white and no per-mode value (${dlgW?.raisedSurface}, ${JSON.stringify(dlgW?.modeLevers)})`);
+        // #3049: Dialog surface is brand-wide too: Card from Dark writes the brand value, White restores it. White is
+        // the default (#3103), so it starts checked with nothing stored, and picking Card is stored as a choice.
+        const dlg0 = await page.evaluate(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]')?.getAttribute('aria-checked'));
+        ok(dlg0 === 'true' && (await persisted(page))?.raisedSurface === undefined, `#3103: a brand that never chose a Dialog surface shows White checked and stores nothing (${dlg0}, ${(await persisted(page))?.raisedSurface})`);
         await hooks.click(page.locator('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-card"]'));
         await page.waitForFunction(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-card"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
-        ok((await persisted(page))?.raisedSurface === 'card', `#3049: Dialog options' Card writes raisedSurface: card (${(await persisted(page))?.raisedSurface})`);
+        const dlgC = await persisted(page);
+        ok(dlgC?.raisedSurface === 'card' && JSON.stringify(dlgC?.modeLevers) === JSON.stringify(before?.modeLevers),
+          `#3049 Q54: previewing Dark, Dialog options' Card writes raisedSurface: card and no per-mode value (${dlgC?.raisedSurface}, ${JSON.stringify(dlgC?.modeLevers)})`);
+        await hooks.click(page.locator('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]'));
+        await page.waitForFunction(() => document.querySelector('[data-p3="dialog-options"] [data-p3="dialog-surface-choice-white"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+        ok((await persisted(page))?.raisedSurface === 'white', `#3049: Dialog options' White writes raisedSurface: white (${(await persisted(page))?.raisedSurface})`);
         // #2924: Banner style is brand-wide too: Outlined from Dark writes the brand value, Tinted restores it.
         await hooks.click(page.locator('[data-p3="banner-options"] [data-p3="banner-style-choice-outlined"]'));
         await page.waitForFunction(() => document.querySelector('[data-p3="banner-options"] [data-p3="banner-style-choice-outlined"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});

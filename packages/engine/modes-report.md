@@ -1366,7 +1366,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | foreground.primary | neutral.025 | — | — | · |
 | foreground.secondary | neutral.050 | — | — | · |
 | foreground.tertiary | neutral.100 | — | — | · |
-| foreground.raised | neutral.025 | — | — | · |
+| foreground.raised | white | — | — | · |
 | inverse.foreground.primary | neutral.900 | — | — | · |
 | inverse.foreground.secondary | neutral.850 | — | — | · |
 | inverse.foreground.tertiary | neutral.800 | 13.93 | 3 | ✅ |
@@ -2478,7 +2478,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | foreground.primary | neutral.025 | — | — | · |
 | foreground.secondary | neutral.050 | — | — | · |
 | foreground.tertiary | neutral.100 | — | — | · |
-| foreground.raised | neutral.025 | — | — | · |
+| foreground.raised | white | — | — | · |
 | inverse.foreground.primary | neutral.900 | — | — | · |
 | inverse.foreground.secondary | neutral.850 | — | — | · |
 | inverse.foreground.tertiary | neutral.800 | 13.93 | 3 | ✅ |
@@ -3113,7 +3113,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | foreground.primary | neutral.025 | — | — | · |
 | foreground.secondary | neutral.050 | — | — | · |
 | foreground.tertiary | neutral.100 | — | — | · |
-| foreground.raised | neutral.025 | — | — | · |
+| foreground.raised | white | — | — | · |
 | inverse.foreground.primary | neutral.900 | — | — | · |
 | inverse.foreground.secondary | neutral.850 | — | — | · |
 | inverse.foreground.tertiary | neutral.800 | 13.92 | 3 | ✅ |
@@ -4307,7 +4307,7 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | foreground.primary | neutral.100 | — | — | · |
 | foreground.secondary | neutral.150 | — | — | · |
 | foreground.tertiary | neutral.200 | — | — | · |
-| foreground.raised | neutral.100 | — | — | · |
+| foreground.raised | white | — | — | · |
 | inverse.foreground.primary | neutral.900 | — | — | · |
 | inverse.foreground.secondary | neutral.850 | — | — | · |
 | inverse.foreground.tertiary | neutral.800 | 11.43 | 3 | ✅ |

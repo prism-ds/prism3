@@ -112,7 +112,7 @@ const MOTION_FATE = {
 // #4472 holds this table to it). A field with no default reads as unset, so any value the other brand sets differs.
 export const UNSET_AS: Partial<Record<keyof BrandInput, unknown>> = {
   root: 'prism', disabledStrategy: 'reduced', disabledMin: 3, iconContrast: 'text', outlineInteraction: 'overlay-neutral',
-  neutralEmphasis: 'subtle', raisedSurface: 'card', scrimStrength: 'standard', secondaryTextGround: 'floor',
+  neutralEmphasis: 'subtle', raisedSurface: 'white', scrimStrength: 'standard', secondaryTextGround: 'floor',
   interactiveGround: 'floor', interactiveBorder: 'bold', radioDot: 50, strictInteractiveContrast: false, baseMd: 4, controlShape: 'rounded',
   fieldStyle: 'outline', searchFieldStyle: 'follow', tagStyle: 'pill', dialogTitleSize: 'large', bannerStyle: 'tinted',
   currentIndicator: 'full', radiusHairline: false, buttonIcons: 'attached', buttonContentSize: 'match',

@@ -217,7 +217,7 @@ above; `lint-skills` fails if a row is missing or disagrees with the manifest. A
 | `status.danger` | value |  |
 | `status.info` | value |  |
 | `surfaces` | value |  |
-| `raisedSurface` | value | one token's value moves: `color.foreground.raised`, which Dialog's panel binds, holds the card, the page or white in light |
+| `raisedSurface` | value | one token's value moves: `color.foreground.raised`, which Dialog, Popover and Menu bind for their panel, holds white (the default), the card or the page in light |
 | `scrimStrength` | value | one token's value moves: `color.scrim.default`, the dialog's backdrop, aliases a heavier existing `black-alpha` step; no name changes |
 | `interactiveGround` | value | interactive role values move: the fills, disabled text and icon, field borders, the destructive outline and the field status borders are measured on the page instead of the contrast floor, in light and dark; no binding or name changes |
 | `interactiveBorder` | value | the page band's resting outline edge, `interactive.<c>.border.rest`, takes the label's ink (`bold`) or a lighter step of its ramp that holds 3:1 (`subtle`), in light and dark; hover, pressed and the selection marks never move; no binding or name changes |
