@@ -40,6 +40,7 @@
  * API on a real file yet; the first run on the master file is that probe, and a refusal there is a miss by name.
  */
 import type { ComponentRename } from '@prism3/engine'; import { layerPart } from '@prism3/engine/components'; import { failureDetail } from './host-detail';   // #4253
+import { changedLine, refusedLine, type LoadFaces } from './slot-carry';
 
 type SlotEntry = Extract<ComponentRename, { kind: 'slot' }>;
 type Val = string | boolean;
@@ -85,6 +86,9 @@ export type InstanceCapture = {
   lost: string[];
   /** Inside another instance: follows the component that holds it, not filled here. */
   nested?: true;
+  /** #5893: read back from an unfinished run, how its slot stands now: `filled` already holds these rows, `changed` holds
+   *  neither these nor the defaults. Read each time (`standsAt`), never trusted from the saved copy. */
+  now?: 'filled' | 'changed';
 };
 export type SlotMigration = { slot: string; instances: InstanceCapture[]; /** #2661 — the nested def whose slot keeps its defaults. */ within?: string };
 /** The capture's own node references, per instance: the instance, and each carried row's component (`main`) to make its
@@ -247,6 +251,45 @@ export const keptLive = async (set: MigNode, kept: readonly InstanceCapture[], l
   return out;
 };
 
+/** Whether each value reads the same, by the host's own keys. */
+const holds = (got: Record<string, Val>, want: Record<string, Val>): boolean => Object.entries(want).every(([k, v]) => got[k] === v);
+const mainIdOf = async (n: MigNode): Promise<string> => String((await n.getMainComponentAsync?.())?.id ?? '');
+const slotIn = (n: MigNode, entry: SlotEntry): MigNode | undefined => find(n, (x) => x.type === 'SLOT' && layerPart(x) === entry.slot);
+
+/**
+ * #5893: HOW AN INSTANCE FROM A SAVED COPY STANDS NOW, before anything is written to it. A designer may have worked on it
+ * since that run ended, so the saved rows go in only while the slot still holds its defaults, read against its own main
+ * component's slot. Undefined: at its defaults, or with no slot yet. `filled`: it holds the saved rows already. Anything
+ * else, or a slot that can't be read, is `changed`. Onto kept defaults (`within`) only the saved values are compared.
+ */
+export const standsAt = async (inst: MigNode, entry: SlotEntry, c: InstanceCapture): Promise<InstanceCapture['now']> => {
+  try {
+    const slot = slotIn(inst, entry);
+    if (!slot) return undefined;
+    const main = await inst.getMainComponentAsync?.();
+    const items = [...(slot.children ?? [])], defaults = [...((main && slotIn(main, entry))?.children ?? [])];
+    const read = async (x: MigNode): Promise<string> => JSON.stringify([x.name, x.type, x.componentPropertyReferences?.visible ? '' : x.visible !== false, await mainIdOf(x), valuesOf(x, true), (x.exposedInstances ?? []).map((e) => [e.name, valuesOf(e, true)])]);
+    if (entry.within) {
+      for (const r of c.rows) {
+        const x = items[r.at ?? -1], d = defaults[r.at ?? -1];
+        const at = (n: MigNode | undefined, name: string): Val | undefined => Object.entries(n ? valuesOf(n, false) : {}).find(([k]) => k.split('#')[0] === name)?.[1];
+        for (const [k, v] of Object.entries(r.props)) { const name = k.split('#')[0], now = at(x, name); if (now !== v && now !== at(d, name)) return 'changed'; }
+      }
+      return undefined;
+    }
+    // A change no property shows (a color on an item) is listed in `overrides`, on the item or inside it.
+    const inSlot = new Map<string, { layer: MigNode; path: string }>();
+    for (const x of items) walk(x, '', inSlot);
+    const exposed = new Set(items.flatMap((x) => [x, ...(x.exposedInstances ?? [])]).map((x) => String(x.id)));
+    const styled = (inst.overrides ?? []).some((o) => inSlot.has(String(o.id)) && !(exposed.has(String(o.id)) && o.overriddenFields.every((f) => ROW_CARRIED.has(String(f)))));
+    const filled = items.length === c.rows.length && (await Promise.all(items.map(async (x, i) => await mainIdOf(x) === c.rows[i].main.id && holds(valuesOf(x, false), c.rows[i].props)
+      && c.rows[i].exposed.every((e) => { const y = (x.exposedInstances ?? []).find((z) => z.name === e.name); return !!y && holds(valuesOf(y, true), e.props); })))).every(Boolean);
+    if (filled) return 'filled';
+    const same = items.length === defaults.length && JSON.stringify(await Promise.all(items.map(read))) === JSON.stringify(await Promise.all(defaults.map(read)));
+    return same && !styled ? undefined : 'changed';
+  } catch { return 'changed'; }
+};
+
 // ---- the words (DRAFT, for the owner: #2649) -------------------------------------------------------------------
 
 const quoted = (r: RowCapture): string => {
@@ -256,10 +299,14 @@ const quoted = (r: RowCapture): string => {
   return [...text, ...(own ? [`selection=${own}`] : []), ...states].join(' ') || r.row;
 };
 
+/** An instance's saved rows, in order, as a line names them. */
+const savedRows = (c: InstanceCapture): string => c.rows.map(quoted).join('; ');
+
 /** One instance's line: what moves, in order, and what is left out. DRAFT. */
 export const instanceLine = (set: string, c: InstanceCapture): string => {
   const where = `${set} instance "${c.name}"${c.page ? ` on ${c.page}` : ''}`;
   if (c.nested) return `${where}: ${c.lost[0]}.`;
+  if (c.now === 'changed') return changedLine(where, savedRows(c));
   if (c.rows.some((r) => r.at !== undefined) || (!c.rows.length && c.lost.length)) {
     const kept = c.rows.length ? `${c.rows.length} button${c.rows.length === 1 ? '' : 's'} keep${c.rows.length === 1 ? 's' : ''} ${c.rows.length === 1 ? 'its' : 'their'} changes on the slot's default buttons, in order (${c.rows.map(quoted).join('; ')})` : 'nothing carries';
     const lost = c.lost.length ? ` Can't carry over: ${c.lost.join('; ')}.` : '';
@@ -279,18 +326,21 @@ export const migrationLines = (set: string, m: SlotMigration): string[] => {
     return [`${head} ${m.instances.length} instance${m.instances.length === 1 ? '' : 's'} in this file keep${m.instances.length === 1 ? 's' : ''} what was changed on them.`, ...m.instances.map((c) => instanceLine(set, c))];
   }
   if (!m.instances.length) return [`${set}: the rows move into the "${m.slot}" slot. No instance in this file to carry across.`];
-  const items = m.instances.reduce((k, c) => k + c.rows.length, 0);
-  const lossy = m.instances.filter((c) => c.lost.length).length;
+  const moving = m.instances.filter((c) => c.now !== 'changed');
+  const items = moving.reduce((k, c) => k + c.rows.length, 0);
+  const lossy = moving.filter((c) => c.lost.length).length;
   return [
-    `${set}: the rows move into the "${m.slot}" slot. ${m.instances.length} instance${m.instances.length === 1 ? '' : 's'} in this file carried across, ${items} item${items === 1 ? '' : 's'} in all${lossy ? `, ${lossy} with something that can't carry over` : ''}.`,
+    `${set}: the rows move into the "${m.slot}" slot. ${moving.length} instance${moving.length === 1 ? '' : 's'} in this file carried across, ${items} item${items === 1 ? '' : 's'} in all${lossy ? `, ${lossy} with something that can't carry over` : ''}.`,
     ...m.instances.map((c) => instanceLine(set, c)),
   ];
 };
 
 // ---- the fill -------------------------------------------------------------------------------------------------
 
-/** `pending` (#3762): the instances a stopped set's fill left for the next run, whose capture stays kept on the set. */
-export type FillOutcome = { instances: number; items: number; misses: string[]; limits: string[]; pending: string[] };
+/** `pending`: the instances left for the next run, whose capture stays kept on the set: ones a stopped set didn't reach
+ *  (#3762), and ones Figma refused anything on (#5892), each a line in `refused`. `left` (#5893): a line for each instance
+ *  changed since its rows were saved. */
+export type FillOutcome = { instances: number; items: number; misses: string[]; limits: string[]; pending: string[]; refused: string[]; left: string[] };
 
 /**
  * Fill each captured instance's slot, after the set was updated. `live` is the capture's own node references, read
@@ -301,9 +351,13 @@ export type FillOutcome = { instances: number; items: number; misses: string[]; 
  * run finds no rows on it to read. So every instance whose slot is there is filled, as on a finished set. An instance
  * whose member the update never reached still has its rows and no slot: it is left as it is, with no miss, and the
  * next run reads it and fills it. It is listed in `pending`, so its capture stays kept on the set (#3762).
+ *
+ * ALL OF A SLOT'S ROWS GO IN, OR NONE (#5892). Every item is made and read back before a default item is removed, with
+ * nothing awaited from the first item to the last removal. So a slot Figma refused holds its defaults, which the next run
+ * reads as untouched (`standsAt`) and fills, and never a half that reads as a designer's own.
  */
-export const fillSlots = async (setName: string, entry: SlotEntry, live: LiveRows, captured: SlotMigration, breathe?: () => Promise<void>, reachedOnly = false): Promise<FillOutcome> => {
-  const out: FillOutcome = { instances: 0, items: 0, misses: [], limits: [], pending: [] };
+export const fillSlots = async (setName: string, entry: SlotEntry, live: LiveRows, captured: SlotMigration, breathe?: () => Promise<void>, reachedOnly = false, faces?: LoadFaces): Promise<FillOutcome> => {
+  const out: FillOutcome = { instances: 0, items: 0, misses: [], limits: [], pending: [], refused: [], left: [] };
   let k = 0;
   for (const c of captured.instances) {
     if (c.nested) continue;
@@ -311,13 +365,19 @@ export const fillSlots = async (setName: string, entry: SlotEntry, live: LiveRow
     const l = live.get(c.id);
     const where = `${setName} instance "${c.name}"`;
     if (!l) { out.misses.push(`${where}: no longer in the file`); continue; }
-    const slot = find(l.inst, (x) => x.type === 'SLOT' && layerPart(x) === entry.slot);
+    const on = c.page ? `${where} on ${c.page}` : where;
+    if (c.now === 'changed') { out.left.push(changedLine(on, savedRows(c))); continue; }
+    if (c.now === 'filled') { out.instances++; out.items += c.rows.length; continue; }
+    const refused = (): void => { out.pending.push(c.id); out.refused.push(refusedLine(on, savedRows(c))); };
+    const slot = slotIn(l.inst, entry);
     if (!slot && reachedOnly) { out.pending.push(c.id); continue; }
-    if (!slot) { out.misses.push(`${where}: has no "${entry.slot}" slot after the update`); continue; }
+    if (!slot) { out.misses.push(`${where}: has no "${entry.slot}" slot after the update`); if (!find(l.inst, (x) => entry.rows.includes(String(x.name)))) refused(); continue; }
     if (entry.within) {
       // ONTO THE KEPT DEFAULTS (#2661): each changed value, by property name before Figma's `#id`, onto the slot's item at
       // the row's position. Nothing is removed or made. Read back after.
       let carried = 0;
+      const missed = out.misses.length;
+      for (const x of slot.children ?? []) await faces?.(x);
       for (const r of c.rows) {
         const x = (slot.children ?? [])[r.at ?? -1];
         if (!x) { out.misses.push(`${where}: ${r.row} -> the slot has no button at position ${(r.at ?? -1) + 1} to carry it onto`); continue; }
@@ -333,34 +393,49 @@ export const fillSlots = async (setName: string, entry: SlotEntry, live: LiveRow
         for (const [k, v] of Object.entries(write)) if (got[k] !== v) out.misses.push(`${where}: ${r.row} ${k.split('#')[0]} reads ${JSON.stringify(got[k])}, expected ${JSON.stringify(v)}`);
         carried++;
       }
+      if (out.misses.length > missed) refused();
       out.instances++;
       out.items += carried;
       continue;
     }
-    if (!slot.appendChild) { out.misses.push(`${where}: its slot takes no content on this host`); continue; }
+    if (!slot.appendChild) { out.misses.push(`${where}: its slot takes no content on this host`); refused(); continue; }
     // The layout the default items had, so a carried item stretches or grows as they do.
     const model = slot.children?.[0];
     const layout = model ? { layoutAlign: model.layoutAlign, layoutGrow: model.layoutGrow, layoutSizingHorizontal: model.layoutSizingHorizontal, layoutSizingVertical: model.layoutSizingVertical } : {};
-    for (const d of [...(slot.children ?? [])]) d.remove?.();
-    let made = 0;
+    for (const r of l.rows) if (r.main) await faces?.(r.main);
+    const was = (slot.children ?? []).length, missed = out.misses.length;
+    const made: MigNode[] = [];
+    // What isn't content the slot would lose: named, and the rows still go in.
+    const aside: string[] = [];
     for (const [i, r] of c.rows.entries()) {
       const main = l.rows[i]?.main;
       if (!main?.createInstance) { out.misses.push(`${where}: ${r.row} -> NOT MADE (its component can't be instanced here)`); continue; }
       let x: MigNode;
       try { x = main.createInstance(); } catch (err) { out.misses.push(`${where}: ${r.row} -> NOT MADE (${failureDetail(err)})`); continue; }
-      x.name = r.row;
-      try { slot.appendChild(x); } catch (err) { out.misses.push(`${where}: ${r.row} -> REFUSED by the slot (${failureDetail(err)})`); x.remove?.(); continue; }
-      for (const [f, v] of Object.entries(layout)) if (v !== undefined) (x as Record<string, unknown>)[f] = v;
-      if (Object.keys(r.props).length) {
-        try { x.setProperties?.(r.props); } catch (err) { out.misses.push(`${where}: ${r.row} values -> REFUSED (${failureDetail(err)})`); }
-      }
+      made.push(x);
+      try { x.name = r.row; slot.appendChild(x); } catch (err) { out.misses.push(`${where}: ${r.row} -> REFUSED by the slot (${failureDetail(err)})`); continue; }
+      try { for (const [f, v] of Object.entries(layout)) if (v !== undefined) (x as Record<string, unknown>)[f] = v; } catch (err) { aside.push(`${where}: ${r.row} layout -> REFUSED (${failureDetail(err)})`); }
+      const write = (n: MigNode, at: string, props: Record<string, Val>, variants: boolean): void => {
+        if (!Object.keys(props).length) return;
+        try { n.setProperties?.(props); } catch (err) { out.misses.push(`${where}: ${at} values -> REFUSED (${failureDetail(err)})`); return; }
+        const got = valuesOf(n, variants);
+        for (const [p, v] of Object.entries(props)) if (got[p] !== v) out.misses.push(`${where}: ${at} ${p.split('#')[0]} reads ${JSON.stringify(got[p])}, expected ${JSON.stringify(v)}`);
+      };
+      write(x, r.row, r.props, false);
       for (const e of r.exposed) {
         const target = (x.exposedInstances ?? []).find((y) => y.name === e.name);
-        if (!target) { out.misses.push(`${where}: ${r.row} has no exposed ${e.name} to set`); continue; }
-        try { target.setProperties?.(e.props); } catch (err) { out.misses.push(`${where}: ${r.row}/${e.name} values -> REFUSED (${failureDetail(err)})`); }
+        if (!target) aside.push(`${where}: ${r.row} has no exposed ${e.name} to set (${Object.entries(e.props).map(([p, v]) => `${p.split('#')[0]}=${String(v)}`).join(', ')})`);
+        else write(target, `${r.row}/${e.name}`, e.props, true);
       }
-      made++;
     }
+    if (out.misses.length > missed) {
+      for (const x of made) { try { x.remove?.(); } catch (err) { out.misses.push(`${where}: an item that didn't take its values could not be removed (${failureDetail(err)})`); } }
+      refused();
+      continue;
+    }
+    out.misses.push(...aside);
+    // The defaults go last, first to last: Figma may give a slot's layers new ids once it changes, so each is read afresh.
+    try { for (let d = 0; d < was; d++) slot.children?.[0]?.remove?.(); } catch (err) { out.misses.push(`${where}: a default item could not be removed (${failureDetail(err)})`); }
     // READ BACK: the count, the order, each item's variant and every value written.
     const now = slot.children ?? [];
     if (now.length !== c.rows.length) out.misses.push(`${where}: the slot holds ${now.length} item(s), ${c.rows.length} were carried`);
@@ -380,7 +455,7 @@ export const fillSlots = async (setName: string, entry: SlotEntry, live: LiveRow
     const lim = slot.limitViolations ?? [];
     if (lim.length) out.limits.push(`${where}: ${lim.join(', ')}`);
     out.instances++;
-    out.items += made;
+    out.items += made.length;
   }
   return out;
 };

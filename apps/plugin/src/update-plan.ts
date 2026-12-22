@@ -46,9 +46,9 @@
 import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
 import { tailOf } from '@prism3/engine/figma';
 import { planTargets } from './build-deps';
-import { captureSlotMigration, keptLive, migrationLines, type MigNode, type SlotMigration } from './slot-migration';
-import { carryUnreadable, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
-import { captureNestText, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
+import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
+import { carryUnreadable, changedSince, defsOf, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
+import { captureNestText, changedValues, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
 import { captureSlotText, holdsSlotText, keptTextLive, slotTextLines, type SlotTextMigration, type TextMigNode } from './slot-text-migration';
 import { ENGINE_VERSION, colorVariablesOutOfOrder, COMPONENT_RENAMES, coordKey, coordPairs, formerDefIds, ledgerForMember, nestTextCarriesOf, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
@@ -1954,6 +1954,8 @@ export const slotMigrationFor = async (t: UpdateTarget, set: MigNode, ledger: re
   if (!capture) return null;
   const live = new Map(fresh?.live ?? []);
   for (const [id, l] of await keptLive(set, added, lookup, breathe)) live.set(id, l);
+  // #5893: an instance from the saved copy may have been worked on since, so how it stands is read before it is filled.
+  for (const c of added as SlotMigration['instances']) { const l = live.get(c.id); c.now = l && await standsAt(l.inst, entry, c); }
   return { migration: capture, live };
 };
 
@@ -1973,6 +1975,8 @@ export const slotTextMigrationFor = async (t: UpdateTarget, set: TextMigNode, le
   if (!capture) return null;
   const live = new Map(fresh?.live ?? []);
   for (const [id, n] of await keptTextLive(set, added, breathe)) live.set(id, n);
+  // #5893: the same, by the text property: neither the default nor the saved text was typed since.
+  for (const c of added as SlotTextMigration['instances']) c.changed = changedSince(live.get(c.id)?.componentProperties, defsOf(set), entry.property, c.case.kind === 'move' ? c.case.characters : undefined) || undefined;
   return { migration: capture, live };
 };
 
@@ -1991,6 +1995,8 @@ export const nestTextCarryFor = async (t: UpdateTarget, set: NestNode, ledger: r
   if (!capture) return null;
   const live = new Map(fresh?.live ?? []);
   for (const [id, n] of await keptNestLive(set, added, breathe)) live.set(id, n);
+  // #5893: the same, value by value.
+  for (const c of added as NestTextCarry['instances']) c.changed = changedValues(c, live.get(c.id)?.componentProperties, defsOf(set));
   return { carry: capture, live };
 };
 

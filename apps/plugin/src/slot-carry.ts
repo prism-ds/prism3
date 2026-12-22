@@ -12,7 +12,8 @@
  * So the apply writes the capture to the set's shared plugin data BEFORE the set's write (`keepCarry`), and the next
  * run's capture reads it back (`keptCarry`) for every instance its own read no longer finds. After a fill the entry is
  * narrowed to what the fill could not reach yet (a stopped set's unreached instances, a text instance whose set has no
- * properties yet) and removed once nothing is left, so a finished carry is never captured again.
+ * properties yet) and removed once nothing is left, so a finished carry is never captured again. An instance Figma refused anything on keeps
+ * its entry too (#5892), and one changed since its content was saved is left as it is, named, and dropped (#5893).
  *
  * THE SIZE IS BOUNDED (#3796 review B1). One entry per carry kind, on the set. Measured on the shim, a capture costs
  * about 720 B per placed instance for a three-row Checkbox group (4316 B for 6) and about 145 B per instance for Banner's
@@ -129,6 +130,51 @@ export const withKept = <T extends { instances: { id: string }[] }>(fresh: T | n
   if (!fresh) return { capture: added.length ? { ...kept, instances: added } : null, added };
   return { capture: { ...fresh, instances: [...fresh.instances, ...added] }, added };
 };
+
+// ---- before a saved value is written (#5892, #5893) -----------------------------------------------------------------
+
+/** A text layer's faces, read without a host type. */
+type FaceNode = { type?: string; characters?: string; fontName?: unknown; children?: readonly unknown[]; getRangeAllFontNames?(a: number, b: number): readonly unknown[] };
+type Face = { family: string; style: string };
+export type LoadFaces = (n: unknown) => Promise<void>;
+/** #5892: loads every face the text under a node uses, each once: Figma refuses to change text whose font isn't loaded.
+ *  Never throws. A face that can't load is left to the write, which names its own refusal. */
+export const facesOf = (load?: (f: Face) => Promise<unknown>): LoadFaces => {
+  const tried = new Set<string>();
+  const face = async (f: unknown): Promise<void> => {
+    const { family, style } = (f ?? {}) as Partial<Face>;
+    if (!load || !family || !style || tried.has(`${family}/${style}`)) return;
+    tried.add(`${family}/${style}`);
+    try { await load({ family, style }); } catch { /* the write names it */ }
+  };
+  const under = async (n: FaceNode): Promise<void> => {
+    try {
+      if (n.type === 'TEXT') for (const f of n.characters && n.getRangeAllFontNames ? n.getRangeAllFontNames(0, n.characters.length) : [n.fontName]) await face(f);
+      for (const k of n.children ?? []) await under(k as FaceNode);
+    } catch { /* a layer that can't be read is the write's to name */ }
+  };
+  return (n) => (load ? under(n as FaceNode) : Promise.resolve());
+};
+
+/** #5893: whether an instance's property was changed since its value was saved: it reads neither the saved value nor the
+ *  set's own default. A property the set doesn't have yet was changed by nobody. */
+export const changedSince = (props: Record<string, { value?: unknown }> | undefined, defs: Record<string, { defaultValue?: unknown }> | undefined, name: string, saved: unknown): boolean => {
+  const key = Object.keys(props ?? {}).find((k) => k.split('#')[0] === name);
+  if (!key) return false;
+  const now = props![key].value;
+  return now !== saved && now !== defs?.[key]?.defaultValue;
+};
+/** The set's property definitions, or none where it can't be read. */
+export const defsOf = (set: unknown): Record<string, { defaultValue?: unknown }> | undefined => {
+  try { return (set as { componentPropertyDefinitions?: Record<string, { defaultValue?: unknown }> }).componentPropertyDefinitions; } catch { return undefined; }
+};
+
+/** #5893, DRAFT: an instance changed since an unfinished update saved its content, so the saved content isn't written. */
+export const changedLine = (where: string, saved: string): string => `${where}: changed since an update that didn't finish, so it stays as it is. Not put back: ${saved}.`;
+/** #5892, DRAFT: an instance whose content couldn't go back in. `savedLine` says where that content is now. */
+export const refusedLine = (where: string, saved: string): string => `${where}: its content couldn't be put back: ${saved}.`;
+/** #5892, DRAFT: whether a refused instance's content is still saved on its set. */
+export const savedLine = (u: CarryUnkept | null): string => u ? "It couldn't be saved on the set, so copy it from here." : "It's saved on the set: run Update file again to put it back.";
 
 // ---- the words (DRAFT, for the owner: #3796 review) ----------------------------------------------------------------
 
