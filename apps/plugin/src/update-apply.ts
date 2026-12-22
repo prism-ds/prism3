@@ -66,7 +66,7 @@ import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
-import { fillNestText, type NestNode, type NestTextOutcome } from './nest-text-carry';
+import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
 import { keepCarry, keptCarry, readCarry, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
 import { saveVersion } from './version-title';
 import type { Held, Ledger, LedgerEntry } from './as-built-ledger';
@@ -1022,11 +1022,20 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     const keep = work.members.get(name)?.keep ?? new Set<string>();
     const rootName = pl.root.name;
     const rel = (x: string): string => (x === rootName ? '.' : x.startsWith(`${rootName}/`) ? x.slice(rootName.length + 1) : x);
-    for (const d of diffAnatomy([pl], [snap as unknown as HostNode], () => name, ports)) {
+    // Matched by the node's own name (#5498): a single component's is `icon/check`, never its coordinate `name=check`.
+    for (const d of diffAnatomy([pl], [snap as unknown as HostNode], () => hostOf(name), ports)) {
       if (d.field === 'member') continue;
       const at = rel(d.path);
       if ([...keep].some((k) => at === k || at.startsWith(`${k}/`))) continue;
       out.content.push(`${faultAt(name, at)}.${d.field}: ${d.actual} (Prism3 expects ${d.expected})`);
+    }
+    // A GLYPH'S OWN INK (#5498): the comparison above can't name the vectors Figma's importer made, so a refused ink on an
+    // icon would pass. Each vector of a standalone glyph is held to the one color the plan inks it with.
+    const ink = pl.root.type === 'GLYPH' ? pl.root.descendantFills : undefined;
+    if (ink && !keep.size) for (const v of (snap.children ?? []).filter((c) => c.type === 'VECTOR')) {
+      const id = (v.fills as { boundVariables?: { color?: { id?: string } } }[] | undefined)?.[0]?.boundVariables?.color?.id;
+      const got = id ? varById.get(id)?.name : undefined;
+      if (!got?.endsWith(`/${ink}`)) out.content.push(`${faultAt(name, v.name)}.fills: ${got ?? 'no color variable'} (Prism3 expects ${ink})`);
     }
     // A PAINT THE PLAN DOES NOT GIVE (#2369). `diffAnatomy` reads the paints a plan declares, so a node the plan
     // leaves unpainted is never checked, and a fill a superseded plan gave it would pass. Read here off the live
@@ -1220,7 +1229,9 @@ export const applyUpdate = async (
      *  there. A set is never stopped inside. */
     stop?: () => boolean;
     /** #4100: the names this brand may retire (`retireNames`), which `choices.retire` is held to. */
-    retireNames?: ReadonlySet<string> } = {},
+    retireNames?: ReadonlySet<string>;
+    /** #5622: whether a check gave this hash. Absent, every mismatch reads as the file having changed. */
+    issued?: (previewHash: string) => boolean } = {},
 ): Promise<ApplyResult> => {
   options.progress?.({ phase: 'check', item: null, done: 0, total: targets.length });
   // #3177: ONE READ OF THE FILE FOR THE RUN, a page per turn, shared by the dry run below, every set's lookups and the
@@ -1236,7 +1247,7 @@ export const applyUpdate = async (
   const preview = await previewUpdate(host, targets, opts.breathe, opts.ledger);
   const res: ApplyResult = { outcomes: [], missing: preview.missing, refused: preview.refused };
   if (previewHashOf(preview) !== previewHash) {
-    res.refusedAll = CHANGED_SINCE_CHECK;
+    res.refusedAll = staleRefusal(previewHash, options.issued);
     return res;
   }
   // PREFLIGHT EVERY SET, before anything is written anywhere.
@@ -1495,10 +1506,14 @@ export const applyUpdate = async (
       o.carriedNest = await fillNestText(p.set, nmig.live, nmig.carry, opts.breathe, !!o.stopped);
       o.content.push(...o.carriedNest.misses);
       const { pending } = o.carriedNest;
-      note(keepCarry(fresh, 'nest', nmig.carry, new Set([...pending, ...nestIds(false)])));
+      // #5718: an item whose label is written but that lost something is kept for its line alone, without the label, so a
+      // later run names it and never writes that label over a newer edit.
+      const unsaid = new Set(nmig.carry.instances.filter((c) => !c.owned && !pending.includes(c.id) && nestLossy(c)).map((c) => c.id));
+      const left = { ...nmig.carry, instances: nmig.carry.instances.map((c) => (unsaid.has(c.id) ? reportOnly(c) : c)) };
+      note(keepCarry(fresh, 'nest', left, new Set([...pending, ...unsaid])));
       // #5106: a lost arrow is only reported in the run's verdict, so it stays kept until the run ends. A stopped
       // set's lines don't name it, so there it stays kept for the run that finishes the set.
-      if (!o.stopped && nestIds(false).length) reported.push(() => { keepCarry(fresh, 'nest', nmig.carry, new Set(pending)); });
+      if (!o.stopped && unsaid.size) reported.push(() => { keepCarry(fresh, 'nest', nmig.carry, new Set(pending)); });
       if (unkept.length) o.unkept = unkept;
     }
     // #3177: the members this set gained are on its page (a single-component def's, on its components' pages); the
@@ -1628,6 +1643,11 @@ const coverDid = (c: CoverOutcome | undefined): boolean => !!c && c.did !== 'non
 /** The refusal when the file no longer hashes as its check did: `update-components`' confirm, and since #4994 PR A
  *  `update-file`'s, which compares the agent's echo with its own fresh check before it applies. */
 export const CHANGED_SINCE_CHECK = 'the file changed since the check. Run the check again, then confirm the new one';
+/** #5622, DRAFT wording: a confirm whose hash no check gave (mistyped, from another file, or from before the plugin was
+ *  reopened). Nothing says the file changed, so the line doesn't. */
+export const NOT_FROM_A_CHECK = "that previewHash isn't one this check has given since the plugin opened. Run the check, then confirm with the previewHash it gives";
+/** Why a confirm whose hash doesn't match is refused: the file moved past a hash a check gave, or no check gave it. */
+export const staleRefusal = (previewHash: string, issued?: (h: string) => boolean): string => (issued && !issued(previewHash) ? NOT_FROM_A_CHECK : CHANGED_SINCE_CHECK);
 
 /** A set the apply entered and wrote nothing to (see `idle` in `applyVerdict`). */
 const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped.length > 0 && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.moved && !o.setMoved;

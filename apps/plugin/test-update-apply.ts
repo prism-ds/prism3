@@ -277,7 +277,7 @@
  *   sw5564/…       switch-control built before #5564 (a check and an X behind `state icon`) with Switch.Row nesting it,
  *                  updates in place: the property and the 40 glyph nodes go, every other id, the placed instances'
  *                  overrides and the row's nested switches stay. Mutation: the glyphs put back in the def →
- *                  `sw5564/dry run`, `sw5564/glyphs`, `sw5564/property`.
+ *                  `sw5564/dry run`, `sw5564/glyphs`, `sw5564/property`. An edit left on the removed property is none (#5648).
  *   switch5435/…   Switch.Row built before #5435 (owner decision A), its row centering one `content` box of [label,
  *                  controlCell], takes one Update: the space-between row of [textStack, controlCell], the text column
  *                  with the hidden description and its two properties; every member and every node but the removed
@@ -3006,6 +3006,32 @@ section('single, lone — Scrim, one component with no axes, read and updated in
   ok((after[0]!.fills as { boundVariables?: { color?: { id: string } } }[])[0]?.boundVariables?.color?.id === bg, 'lone/written: the scrim\'s fill is bound to the plan\'s new color');
   const post = (await previewUpdate(w.host, [t])).sets[0];
   ok(post?.counts.current === 1, `lone/settled: a second dry run reads the scrim current (${JSON.stringify(post?.counts)})`);
+  ok(res.outcomes[0]?.content.length === 0, `#5498 lone/verified: a write that landed leaves no difference (${res.outcomes[0]?.content.join('; ') || 'none'})`);
+}
+{
+  // THE CHECK AFTER THE WRITE READS A STANDALONE COMPONENT (#5498). A host that drops the fill write: the scrim, and one
+  // icon of the icons, keep their old color, and the run must name each, never report a plain ✓. The components are
+  // matched by their own names (`scrim`, `icon/check`), typed here. Mutation: `diffAnatomy` handed the coordinate again
+  // → `#5498 lone/dropped` and `#5498 icon/dropped`.
+  const drop = (n: Node): void => { const was = n.fills; Object.defineProperty(n, 'fills', { get: () => was, set: () => {}, configurable: true, enumerable: true }); };
+  const scrim = plansOf('scrim');
+  const w = await singleWorld(scrim, ['color/background/primary']);
+  drop(w.comps()[0]!);
+  const next = scrim.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root as unknown as { paints: Record<string, string> }).paints.fills = 'color/background/primary'; return q; });
+  const t = { def: 'scrim', plans: next, single: true };
+  const res = await applyUpdate(w.host, w.api as any, [t], previewHashOf(await previewUpdate(w.host, [t])));
+  ok(res.outcomes[0]!.content.length === 1 && res.outcomes[0]!.content[0]!.includes('color/background/primary') && !applyVerdict(res).headline.startsWith('✓'),
+    `#5498 lone/dropped: a scrim whose fill write was dropped is a named difference, never a ✓ (${applyVerdict(res).headline}; ${res.outcomes[0]!.content.join('; ') || 'no difference named'})`);
+  const icons = plansOf('icon');
+  const wi = await singleWorld(icons, ['color/icon/secondary']);
+  const check = wi.comps().find((c) => c.name === 'icon/check')!;
+  (check.children as Node[]).filter((k) => k.type === 'VECTOR').forEach(drop);
+  const inext = icons.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; (q.root as unknown as Record<string, unknown>).descendantFills = 'color/icon/secondary'; return q; });
+  const ti = { def: 'icon', plans: inext, single: true };
+  const ri = await applyUpdate(wi.host, wi.api as any, [ti], previewHashOf(await previewUpdate(wi.host, [ti])));
+  const named = ri.outcomes[0]!.content;
+  ok(named.length > 0 && named.every((c) => c.startsWith('name=check')) && !applyVerdict(ri).headline.startsWith('✓'),
+    `#5498 icon/dropped: of 63 icons, only icon/check, whose ink write was dropped, is named (${applyVerdict(ri).headline}; ${named.slice(0, 2).join('; ') || 'no difference named'})`);
 }
 {
   // A GLYPH THAT KEEPS ITS OWN PAINT, RECOLORED BY THE PLAN (#2343 PR 2): a provider logo whose provider changed a color
@@ -6508,6 +6534,11 @@ for (const NAME of ['state icon', 'State icon']) {
   ok(JSON.stringify(pc.properties.remove.map((x) => x.name)) === JSON.stringify([NAME]) && !pc.properties.add.length && !pc.properties.rename.length
     && pc.counts.update === 40 && pc.counts.add === 0 && pc.counts.drop === 0 && !pc.blockers.length && !pc.replacements.length,
     `sw5564/dry run (${NAME}): '${NAME}' listed as removed, 40 members updated in place, none added, dropped, replaced or refused (${JSON.stringify(pc.properties)}, ${JSON.stringify(pc.counts)}, ${pc.replacements.length} replacements, ${pc.blockers.join('; ') || 'no blockers'})`);
+  // While the set still declares the switch, turning it off on the nested one IS a hand edit (#5648, review of #5772).
+  // Mutation: `instTwin` giving its second spelling with a property set (`if (props) return JSON.stringify(rest)`) → here.
+  const rowEdits = pre.sets.find((s) => s.set === ROW)!.handEdits;
+  ok(rowEdits.length === 1 && rowEdits[0].member === String(membersOf(setOf(ROW))[0].name) && rowEdits[0].path === 'controlCell/control',
+    `sw5564/declared edit #5648 (${NAME}): the nested switch flipped by hand, on a property its set still declares, is a hand edit (${JSON.stringify(rowEdits.map((h) => `${h.member} › ${h.path}`))})`);
   const res = await applyUpdate(file, api, targets, previewHashOf(pre));
   ok(applyVerdict(res).ok, `sw5564/verdict (${NAME}): ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
   const ctl1 = identityOf(setOf(CTL)), row1 = identityOf(setOf(ROW));
@@ -6530,18 +6561,24 @@ for (const NAME of ['state icon', 'State icon']) {
     `sw5564/placed switch (${NAME}): still on its member with its own opacity, and '${NAME}' is no longer on it (${mainOf(placed)}, ${JSON.stringify(placed.componentProperties)})`);
   ok((placedRow.componentProperties as Record<string, { value: unknown }>)[labelKey]?.value === TYPED,
     `sw5564/placed row (${NAME}): the row still reads "${TYPED}" (${String((placedRow.componentProperties as Record<string, { value: unknown }>)[labelKey]?.value)})`);
-  // THE ONE LEFTOVER, stated rather than hidden: the row member whose nested switch had the icon off was a hand edit, and it
-  // still reads as one though the property it was made on is gone. Overwrite clears it. The other 43 members read current.
+  // NO LEFTOVER (#5648): the row member whose nested switch had the icon off was a hand edit, made on a property that is
+  // gone, so there is nothing left to keep and it reads current. A real edit on that same instance still reads as one.
+  // Mutation: `instTwin` dropped from `hashDiffers` → `sw5564/current`.
   const read = async (): Promise<string> => {
     const { sets } = await previewUpdate(file, targets);
     return sets.map((s) => `${s.set} ${s.counts.current}/${s.counts.members} [${s.handEdits.map((h) => h.path).join(', ')}]`).join('; ');
   };
   const post = await read();
-  ok(post === 'switch-control 40/40 []; switch-row 3/4 [controlCell/control]',
-    `sw5564/current (${NAME}): the next check reads all 40 switches and 3 rows current, and still lists the one nested icon edit (${post})`);
+  ok(post === 'switch-control 40/40 []; switch-row 4/4 []',
+    `sw5564/current #5648 (${NAME}): the next check reads all 44 members current, the edit on the removed '${NAME}' included (${post})`);
+  const live = childNamed(childNamed(membersOf(setOf(ROW))[0], 'controlCell'), 'control');
+  (live as unknown as { strokes: unknown[] }).strokes = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, visible: true, opacity: 1, blendMode: 'NORMAL' }];
+  const real = await read();
+  ok(real === 'switch-control 40/40 []; switch-row 3/4 [controlCell/control]',
+    `sw5564/real edit #5648 (${NAME}): a border color set by hand on that same nested switch is still a hand edit (${real})`);
   await applyUpdate(file, api, targets, previewHashOf(await previewUpdate(file, targets)), { choices: { handEdits: 'overwrite' } });
   const cleared = await read();
-  ok(cleared === 'switch-control 40/40 []; switch-row 4/4 []', `sw5564/overwrite (${NAME}): Overwrite clears that edit, and all 44 members read current (${cleared})`);
+  ok(cleared === 'switch-control 40/40 []; switch-row 4/4 []', `sw5564/overwrite (${NAME}): Overwrite clears the border edit, and all 44 members read current (${cleared})`);
 }
 
 /* ── sign-in button: a fixed height becomes a minimum (#1758) ────────────────────────────────────────── */
@@ -9600,6 +9637,26 @@ section('nav-item label carry — a placed PageNav.Item keeps its label across t
     const closedL = await closeRun(l, [target, { def: TAG, plans: moveGap(two) }], tagStarted);
     ok(!builtTwo.misses.length && closedL && setL.name === 'nav-item' && membersOf(setL).length === 48 && JSON.stringify(keptIds(setL)) === JSON.stringify([String(itemL.id)]),
       `arrow kept/later set: a run closed in a later set never showed its verdict, so the first set still keeps the arrow-only item (closed ${closedL}; ${String(setL.name)}, ${membersOf(setL).length} members; kept ${JSON.stringify(keptIds(setL))})`);
+
+    // AN ITEM WITH A LABEL AND A LOST ICON (#5718): its label lands in the fill, so only its line is left to give. The same
+    // close, in a later set: the item stays kept without a label to write, under the label as its name. The next run
+    // names it and leaves the label a person typed since. Mutations: `unsaid` back to label-less items → `/closed`;
+    // `reportOnly` returning the capture as it was → `/closed` and `/newer label`.
+    const m = await world('page-nav-item', before, { ...opt, extraVars: [...opt.extraVars, 'space/999', ...two.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)])], extraStyles: [...opt.extraStyles, ...two.flatMap((p) => planTextStyles(p.root))], extraComps: [...opt.extraComps, ...two.flatMap((p) => planComps(p.root))] });
+    const setM = m.set();
+    const itemM = placerOf(setM, '5718')('selection=unselected, size=medium', { ...ARROW_ONLY, label: 'Products' });
+    await applyComponentPlan(two, m.api as any);
+    const tagM = m.page.children.find((n) => n.type === 'COMPONENT_SET' && n.name === TAG) as Node;
+    const gapM = await varIdOf(m, 'space/999');
+    const closedM = await closeRun(m, [target, { def: TAG, plans: moveGap(two) }], () => membersOf(tagM).some((x) => (childNamed(x, 'content').boundVariables as Record<string, { id: string }>).itemSpacing?.id === gapM));
+    const labelOfM = (): [string, { value: unknown }] => Object.entries(itemM.componentProperties as Record<string, { value: unknown }>).find(([k]) => k.split('#')[0] === 'label')!;
+    const rawM = JSON.parse(pdOfMember(setM, 'nestTextCarry') || '{}') as { instances?: { id: string; values: object; named?: string }[] };
+    ok(closedM && labelOfM()?.[1].value === 'Products' && JSON.stringify(rawM.instances?.map((c) => [c.id, c.values, c.named])) === JSON.stringify([[String(itemM.id), {}, 'Products']]),
+      `#5718 label and arrow/closed: closed in a later set, the item whose label landed stays kept for its lost icon, with no label left to write (closed ${closedM}; label ${JSON.stringify(labelOfM()?.[1].value)}; kept ${JSON.stringify(rawM.instances ?? [])})`);
+    (itemM.setProperties as (p: Record<string, string>) => void)({ [labelOfM()[0]]: 'Renamed since' });
+    const nextM = await confirm(m, [target]);
+    ok(applyVerdict(nextM.res).lines.includes(`"Products": ${ARROW_WORDS}`) && labelOfM()[1].value === 'Renamed since' && keptIds(setM).length === 0,
+      `#5718 label and arrow/newer label: the next run names the item's lost icon, keeps the label typed since, and then keeps nothing (${applyVerdict(nextM.res).lines.find((x) => x.startsWith('"')) ?? 'no line'}; label ${JSON.stringify(labelOfM()[1].value)}; kept ${keptIds(setM).length})`);
 
     // A stop: the set's fill runs, and the verdict's one line for a stopped set doesn't name the arrow.
     const s = await fileWith('5106 stop');
