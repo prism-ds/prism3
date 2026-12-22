@@ -506,8 +506,8 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, hookGuard, WHY } from './test-hooks.mjs';
-import { BOUND_MS, boundEvaluates, browserSwitches, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, UNWATCHED, watchStalls } from './test-bounded.mjs';
+import { firstLineAndWhy, GLIDE_DUR, hookGuard, settleMotion, WHY } from './test-hooks.mjs';
+import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERPRINTS, INPUT_METHODS, INPUT_MS, kernelReading, mainWaitOf, makeBounded, nativeReading, rendererPids, rendersFrame, stallMessage, stallWhere, UNWATCHED, watchStalls } from './test-bounded.mjs';
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { runLanes } from './chrome-lanes.mjs';
@@ -561,26 +561,6 @@ if (LANE && !Object.hasOwn(LANES[SHARD], LANE)) {
 const PICKED = MODE === 'run' ? (process.env.CHROME_SECTIONS ?? '').split(',').map((s) => s.trim()).filter(Boolean) : [];
 if (SHARD && PICKED.length) {
   console.error('✗ CHROME_SHARD and CHROME_SECTIONS both set: name a shard or a list of sections, not both.');
-  process.exit(1);
-}
-// #4465 ARM SPLIT, TEMPORARY: delete with `.github/scripts/stall-stress.mjs` (owner, option A, 2026-12-12). The stall
-// stress lanes run in two arms, to test whether a lost commit-completion signal in Chromium's non-blocking commit is
-// what stalls `easedScrollTo`'s per-frame `Element.scrollTo`: `control`, the browser exactly as every other run starts
-// it, and `no-nbc`, the same browser with NonBlockingCommit added to Playwright's own `--disable-features` list.
-// The one channel is `STALL_STRESS_ARM`, which only the stress workflow sets, and only with `CHROME_SECTIONS`: with a
-// shard or the whole suite it stops the run. After launch, `launchArm`'s check reads the browser's real command line
-// and stops the run by name unless NonBlockingCommit is disabled exactly in the `no-nbc` arm, and Playwright's own
-// list was kept (one `--disable-features` switch: Chromium keeps only the last). Mutations this fails by name:
-// `no-nbc`'s feature dropped below → `#4465 stall arm no-nbc: … NonBlockingCommit is not disabled`; the flag passed
-// on the normal path → `#4465 stall arm none (the normal path): … NonBlockingCommit is disabled`.
-const STALL_ARMS = { control: [], 'no-nbc': ['NonBlockingCommit'] };
-const STALL_ARM = MODE === 'run' ? (process.env.STALL_STRESS_ARM ?? '') : '';
-if (STALL_ARM && !Object.hasOwn(STALL_ARMS, STALL_ARM)) {
-  console.error(`✗ #4465 STALL_STRESS_ARM=${STALL_ARM} names no arm (it has ${Object.keys(STALL_ARMS).join(', ')}).`);
-  process.exit(1);
-}
-if (STALL_ARM && !PICKED.length) {
-  console.error('✗ #4465 STALL_STRESS_ARM is set without CHROME_SECTIONS: the arms are for the stall stress run only, never a shard or the whole suite.');
   process.exit(1);
 }
 /** The sections this run is limited to: the shard's, the picked ones, or null for the whole suite. */
@@ -1256,44 +1236,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 // #3138: Google Fonts answers every request with nothing here (`test-web-fonts-stub.mjs`), so a run never reaches it;
 // §3138 serves its own fixture by `page.route`.
-/** #4465: the browser for this run's arm (none outside the stall stress run), then the check that it is what it says. An
- *  arm that disables features first reads Playwright's own `--disable-features` list from a probe browser's command
- *  line, then replaces it with that list plus the arm's, so nothing else about the browser changes. */
-const launchArm = async () => {
-  const extra = STALL_ARMS[STALL_ARM] ?? [];
-  const label = `#4465 stall arm ${STALL_ARM || 'none (the normal path)'}`;
-  const features = (sw) => sw.slice('--disable-features='.length).split(',').filter(Boolean);
-  let own = null;
-  let opts;
-  if (STALL_ARM) {
-    // Both arms read Playwright's own list from a probe launched the normal way: it is what the arm is compared against.
-    const probe = await chromium.launch();
-    const read = browserSwitches('--disable-features=');
-    await probe.close();
-    if (read?.length !== 1) { console.error(`✗ ${label}: Playwright's own --disable-features list could not be read from the probe browser (${read === null ? 'no /proc here' : `${read.length} switches`})`); process.exit(1); }
-    own = features(read[0]);
-    if (extra.length) opts = { ignoreDefaultArgs: [read[0]], args: [`${read[0]},${extra.join(',')}`] };
-  }
-  const launched = await launchWithoutWebFonts(chromium, opts);
-  const switches = browserSwitches('--disable-features=');
-  if (switches === null) {
-    if (STALL_ARM) { console.error(`✗ ${label}: the arm cannot be read back off Linux, so it does not run here`); process.exit(1); }
-    return launched;
-  }
-  const off = features(switches.at(-1) ?? '');
-  const nbc = off.includes('NonBlockingCommit');
-  // The arms differ only in NonBlockingCommit: the read-back set is the normal path's own set, plus that one feature in
-  // `no-nbc`. Stated here by arm name, not taken from STALL_ARMS, so an edit to the arm table alone cannot pass.
-  const want = STALL_ARM ? [...new Set([...own, ...(STALL_ARM === 'no-nbc' ? ['NonBlockingCommit'] : [])])].sort() : null;
-  const got = [...off].sort();
-  const why = nbc !== (STALL_ARM === 'no-nbc') ? `NonBlockingCommit is ${nbc ? '' : 'not '}disabled`
-    : switches.length !== 1 ? `the browser's command line carries ${switches.length} --disable-features switches, so the last replaced the others`
-    : want && want.join() !== got.join() ? `its disabled features are not the normal path's plus the arm's (unexpected: ${got.filter((f) => !want.includes(f)).join(', ') || 'none'}; missing: ${want.filter((f) => !got.includes(f)).join(', ') || 'none'}; listed twice: ${got.filter((f, i) => got.indexOf(f) !== i).join(', ') || 'none'})` : '';
-  if (why) { console.error(`✗ ${label}: the browser is not the arm's (${why}; read from its command line)`); process.exit(1); }
-  if (STALL_ARM) console.log(`${label}: the browser's command line disables ${off.length} features${nbc ? ', NonBlockingCommit among them' : ', NonBlockingCommit not among them'}, ${own.length} of them Playwright's own${nbc ? ' and nothing else but NonBlockingCommit' : ' and nothing else'}`);
-  return launched;
-};
-const browser = MODE === 'run' ? await launchArm() : null;
+const browser = MODE === 'run' ? await launchWithoutWebFonts(chromium) : null;
 /** #4342: every evaluate, `waitForFunction` and frame wait on every page this run opens is bounded (`boundEvaluates`,
  *  test-bounded.mjs), and since #4649 every `keyboard`, `mouse` and `touchscreen` call too (`INPUT_METHODS`), so a busy
  *  or frameless page fails the call by name, with its call site, the section and the last
@@ -1318,22 +1261,22 @@ const evalBounds = browser ? await boundEvaluates(browser, {
  *  reads that end state, never a frame mid-move: no wait to tune, and no flake. Nothing else is touched: the spinner's
  *  and the switch's timings are their own variables. Section 3150 opens its pages with `liveMotion: true`, where the
  *  real durations run, holds each surface's timing and curve, waits for each to finish, and holds the end state it
- *  settles on; and it holds that this override reaches only those three. */
+ *  settles on; and it holds that this override reaches only those three.
+ *
+ *  #4465 (owner decision 2A, 2026-12-22): THE PREVIEW'S GLIDE IS OFF TOO, by the same override on its own duration
+ *  (`GLIDE_DUR`, test-hooks.mjs). A glide is 12 to 18 script scrolls an edit, each needing a commit, and a commit that
+ *  never completes is #4465's stall; off, an edit makes one. That cuts the exposure and is not a fix. The sections that
+ *  test the glide open their page with `liveGlide: true`: 15 (Q4, the reveal is eased and stepped), 21's first case
+ *  (QA-B9 and B17, its duration, curve and in-between positions) and 4465 (no step scrolls inside a frame callback).
+ *  Section 4465 holds that list, and counts the scrolls an edit makes both ways. No other section clicks or types
+ *  during a glide any more. */
 const SETTLED_MOTION = ['--p3-motion-panel', '--p3-motion-fast', '--p3-motion-reduced'];
 if (browser) {
   const withFonts = browser.newContext.bind(browser);
-  browser.newContext = async ({ liveMotion = false, ...o } = {}) => {
+  browser.newContext = async ({ liveMotion = false, liveGlide = false, ...o } = {}) => {
     const ctx = await withFonts(o);
-    if (!liveMotion) await ctx.addInitScript((names) => {
-      const put = () => {
-        const s = document.createElement('style');
-        s.dataset.testMotion = 'settled';
-        s.textContent = `* { ${names.map((n) => `${n}: 0s !important;`).join(' ')} }`;
-        (document.head ?? document.documentElement).append(s);
-      };
-      if (document.documentElement) put();
-      else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); put(); } }).observe(document, { childList: true });
-    }, SETTLED_MOTION);
+    const settled = [...(liveMotion ? [] : SETTLED_MOTION), ...(liveGlide ? [] : [GLIDE_DUR])];
+    if (settled.length) await settleMotion(ctx, settled);
     return ctx;
   };
 }
@@ -1347,8 +1290,8 @@ if (browser) {
 // on it is located and carries the kernel reading, whichever section opened it. Before, only the sections that called
 // `watchStalls` themselves were, and #4465's stress run found 30b, 3117 and 43 unwatched. `false` only for a section
 // that watches the page itself later, on purpose (section 21: its #4127 self-check holds the page's frames first).
-const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', prep, liveMotion = false, scale = 1, watch = true }) => {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, liveMotion, deviceScaleFactor: scale });
+const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', prep, liveMotion = false, liveGlide = false, scale = 1, watch = true }) => {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, liveMotion, liveGlide, deviceScaleFactor: scale });
   const page = await ctx.newPage();
   // #5082: until it has loaded and been watched, the page is unwatched on purpose (`prep` runs on the blank page before
   // it loads); the mark is dropped once `watchStalls` has run, so a page whose debugger did not turn on still fails.
@@ -5631,7 +5574,7 @@ const atOnce = (g) => g.steps === 1 && !g.inFrames;
 if (runs('15')) {
 console.log(`\nQ4 trial — an edit reveals its palette\n${'='.repeat(78)}`);
 {
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, liveGlide: true });
   const state = (palette) => page.evaluate((p) => {
     const body = document.querySelector('[data-p3="preview-body"]');
     const el = [...body.querySelectorAll('[data-p3="palette"]')].find((n) => n.dataset.palette === p);
@@ -9738,73 +9681,51 @@ for (const host of ['web', 'figma']) {
     ok(planted.includes('apps/studio/test-planted-suite.mjs'),
       `#4647 lint-chrome-bounds: a planted file that launches a browser and is not listed fails the scope rule by name (${planted.join(', ') || 'nothing found'})`);
   }
-  // #4465 arm split, TEMPORARY (goes with `.github/scripts/stall-stress.mjs`): only the stress lanes can start the
-  // `no-nbc` browser. This file's launch reads its own browser back (`launchArm`); every other file's code names no
-  // NonBlockingCommit, and no workflow but stall-stress.yml sets `STALL_STRESS_ARM`. Planted: the flag in test-smoke.mjs.
   {
-    const naming = (files) => Object.keys(files).filter((f) => f !== 'apps/studio/test-chrome.mjs' && codeOf(files[f]).some((l) => /NonBlockingCommit/.test(l))).sort();
-    const named = naming(FILES);
-    ok(named.length === 0, `#4465 stall arm: no browser code but test-chrome.mjs's arm table names NonBlockingCommit${named.length ? ` — named in: ${named.join(', ')}` : ''}`);
     const WORKFLOWS = join(REPO, '.github/workflows');
-    const setters = readdirSync(WORKFLOWS).filter((f) => f !== 'stall-stress.yml' && /STALL_STRESS_ARM/.test(readFileSync(join(WORKFLOWS, f), 'utf8')));
-    ok(setters.length === 0, `#4465 stall arm: no workflow but stall-stress.yml sets STALL_STRESS_ARM${setters.length ? ` — set in: ${setters.join(', ')}` : ''}`);
-    const smoke = FILES['apps/studio/test-smoke.mjs'] ?? '';
-    const plantedFlag = naming({ ...FILES, 'apps/studio/test-smoke.mjs': `${smoke}\nconst b = await chromium.launch({ args: ['--disable-features=${'NonBlocking' + 'Commit'}'] });` });
-    ok(plantedFlag.includes('apps/studio/test-smoke.mjs'),
-      `#4465 stall arm: a planted NonBlockingCommit flag in test-smoke.mjs fails it by name (${plantedFlag.join(', ') || 'nothing found'})`);
     // The tally (stall-stress.mjs) against fixture lane records: the lanes it expects are the workflow's matrix, and a lane it
-    // cannot find, a lane with no repetition or an unconfirmed arm never reads as a clean zero or as a hit.
+    // cannot find, or one with no repetition, never reads as a clean zero.
     const { expectedLanes, outcomeOf, tallyOf, FINGERPRINT } = await import(`file://${join(REPO, '.github/scripts/stall-stress.mjs')}`);
     const yml = readFileSync(join(WORKFLOWS, 'stall-stress.yml'), 'utf8');
     const lanes = expectedLanes(yml);
-    ok(lanes.length === 6 && ['control', 'no-nbc'].every((a) => lanes.filter((l) => l.arm === a).length === 3),
-      `#4465 tally: stall-stress.yml's matrix declares six lanes, three per arm (${lanes.map((l) => `${l.lane}:${l.arm}`).join(' ')})`);
+    ok(lanes.map((l) => l.lane).join() === '1,2,3,4,5,6', `#4465 tally: stall-stress.yml's matrix declares six lanes (${lanes.map((l) => l.lane).join(' ')})`);
     const fx = mkdtempSync(join(realpathSync(tmpdir()), 'p3-tally-'));
     const lay = (names, runsOf) => {
       rmSync(fx, { recursive: true, force: true }); mkdirSync(fx, { recursive: true });
       for (const l of lanes.filter((x) => names.includes(x.name))) {
         mkdirSync(join(fx, l.name));
-        writeFileSync(join(fx, l.name, 'runs.json'), JSON.stringify({ arm: l.arm, sections: '20', minutes: 1, runs: runsOf(l) }));
+        writeFileSync(join(fx, l.name, 'runs.json'), JSON.stringify({ sections: '20', minutes: 1, runs: runsOf(l) }));
       }
     };
-    const pass = { rep: 1, name: 'rep-01', ms: 60000, code: 0, confirmed: true, outcome: 'pass' };
+    const pass = { rep: 1, name: 'rep-01', ms: 60000, code: 0, outcome: 'pass' };
     const all = lanes.map((l) => l.name);
     lay(all, () => [pass]);
     const full = tallyOf(fx, lanes);
-    ok(full.problems.length === 0 && full.per.control.reps === 3 && full.per['no-nbc'].reps === 3, `#4465 tally: six complete lanes tally clean (${full.problems.join('; ') || 'no problems'})`);
-    lay(all.filter((n) => n !== 'runs-4-no-nbc'), () => [pass]);
+    ok(full.problems.length === 0 && full.total.reps === 6, `#4465 tally: six complete lanes tally clean (${full.problems.join('; ') || 'no problems'})`);
+    lay(all.filter((n) => n !== 'runs-4'), () => [pass]);
     const gone = tallyOf(fx, lanes);
-    ok(gone.problems.length === 1 && /lane 4 \(no-nbc\) uploaded no runs-4-no-nbc/.test(gone.problems[0]) && gone.per['no-nbc'].none === 1,
+    ok(gone.problems.length === 1 && /lane 4 uploaded no runs-4\//.test(gone.problems[0]) && gone.total.none === 1,
       `#4465 tally: a lane that uploaded nothing is named and fails the tally, not dropped (${gone.problems.join('; ') || 'no problem raised'})`);
     lay([], () => []);
     ok(tallyOf(fx, lanes).problems.length === 6, '#4465 tally: with no artifact at all, every lane is named missing');
     lay(all, (l) => (l.lane === 2 ? [] : [pass]));
-    ok(tallyOf(fx, lanes).problems.some((p) => /lane 2 \(no-nbc\) ran no repetition/.test(p)), '#4465 tally: a lane whose record holds no repetition is named');
-    const confirmedHit = outcomeOf({ confirmed: true, code: 1, text: `✗ section 20: ${FINGERPRINT}` });
-    ok(confirmedHit === 'hit' && outcomeOf({ confirmed: true, code: 1, text: '✗ section 20: some other failure' }) === 'other-fail' && outcomeOf({ confirmed: false, code: 1, text: `✗ ${FINGERPRINT}` }) === 'arm-unconfirmed',
-      '#4465 tally: a fingerprinted failure is a hit, any other nonzero exit is other-fail, and an unconfirmed arm is neither');
+    ok(tallyOf(fx, lanes).problems.some((p) => /lane 2 ran no repetition/.test(p)), '#4465 tally: a lane whose record holds no repetition is named');
+    const fingerprinted = outcomeOf({ code: 1, text: `✗ section 20: ${FINGERPRINT}` });
+    ok(fingerprinted === 'hit' && outcomeOf({ code: 1, text: '✗ section 20: some other failure' }) === 'other-fail' && outcomeOf({ code: 0, text: `✗ ${FINGERPRINT}` }) === 'pass',
+      '#4465 tally: a fingerprinted failure is a hit, any other nonzero exit is other-fail, and a clean exit is a pass');
     // #5463: the script-scroll commit wait is a hit from either caller, and the compositor's commit wait is not. The lines
     // are typed as CI's stall readings print them (main run 49743098066, the task caller; merge group 49133518061, the
     // frame callback), not built from FINGERPRINT. Mutation this fails by name: FINGERPRINT back to `commit wait: a script
     // scroll from a frame callback` → `#5463 tally: …` (the task caller reads other-fail).
     const reading = (label) => `✗ smoke arm 39 of 42: locator.click: Timeout 30000ms exceeded. · renderer 5218 untimed wait (0x189) [${label}]; 23 more thread(s)`;
     const callers = ['commit wait: a script scroll', 'commit wait: a script scroll from a frame callback', 'compositor commit wait']
-      .map((l) => outcomeOf({ confirmed: true, code: 1, text: reading(l) }));
+      .map((l) => outcomeOf({ code: 1, text: reading(l) }));
     ok(callers.join(' ') === 'hit hit other-fail',
       `#5463 tally: a script-scroll commit wait is a hit whether a task or a frame callback scrolled, and a compositor commit wait is not (${callers.join(' ')})`);
-    lay(all, (l) => (l.lane === 2 ? [{ ...pass, code: 1, confirmed: false, outcome: 'arm-unconfirmed' }, { ...pass, rep: 2, code: 1, outcome: 'other-fail' }] : l.lane === 1 ? [{ ...pass, code: 1, outcome: 'hit' }] : [pass]));
+    lay(all, (l) => (l.lane === 2 ? [pass, { ...pass, rep: 2, code: 1, outcome: 'other-fail' }] : l.lane === 1 ? [{ ...pass, code: 1, outcome: 'hit' }] : [pass]));
     const mixed = tallyOf(fx, lanes);
-    ok(mixed.per['no-nbc'].hits === 0 && mixed.per['no-nbc'].unconfirmed === 1 && mixed.per['no-nbc'].other === 1 && mixed.per.control.hits === 1,
-      `#4465 tally: an unconfirmed repetition is in neither arm's hits, and a non-fingerprinted exit has its own column (${JSON.stringify(mixed.per['no-nbc'])})`);
-    ok(tallyOf(fx, expectedLanes(yml.replace(/^.*lane: 6, arm: no-nbc.*\n/m, ''))).problems.some((p) => /same number of lanes/.test(p)),
-      '#4465 tally: a matrix that gives the arms unequal lanes fails it');
-    // #5308: a lane whose runs.json names the other arm is named, and none of its repetitions counts in either arm.
-    lay(all, () => [pass]);
-    writeFileSync(join(fx, 'runs-3-control', 'runs.json'), JSON.stringify({ arm: 'no-nbc', sections: '20', minutes: 1, runs: [{ ...pass, code: 1, outcome: 'hit' }] }));
-    const swapped = tallyOf(fx, lanes);
-    ok(swapped.problems.length === 1 && /lane 3's runs\.json says arm no-nbc, the matrix says control/.test(swapped.problems[0])
-      && swapped.per.control.reps === 2 && swapped.per.control.hits === 0 && swapped.per['no-nbc'].reps === 3 && swapped.per['no-nbc'].hits === 0,
-      `#5308 tally: a lane whose runs.json names another arm than the matrix is named, and its repetitions count in neither arm (${JSON.stringify({ problems: swapped.problems, control: swapped.per.control, noNbc: swapped.per['no-nbc'] })})`);
+    ok(mixed.total.hits === 1 && mixed.total.other === 1 && mixed.total.reps === 7,
+      `#4465 tally: a non-fingerprinted exit is not a hit and has its own column (${JSON.stringify(mixed.total)})`);
     // #5308: the tally job runs however the lanes ended. Its `if:` is read from the workflow's own text, the job's block
     // alone, so a `success()` there (a failed or cancelled lane would then skip the tally) fails by name. Planted: that swap.
     const tallyIf = (text) => {
@@ -10884,7 +10805,7 @@ console.log(`\nQA-B9, B17, I11 — the eased reveal, the jump links, the remembe
   /** `motion.transition.default` of the default theme: `motion.duration.normal` and `motion.easing.standard`. */
   const MOTION = { dur: '200ms', ease: 'cubic-bezier(0.2, 0, 0, 1)' };
   const MOTION_MS = 200;
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, watch: false });   // watched below, after #4127's held frames
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, watch: false, liveGlide: true });   // watched below, after #4127's held frames
   try {
     /** The preview section headed `title`: its box against the body's, and where the body is. */
     const sec = (title) => page.evaluate((t) => {
@@ -30466,6 +30387,16 @@ for (const [theme, w] of [['light', 1280], ['light', 380]]) {
 // requestAnimationFrame → `#4465: a slider drag …`; the target row's scroll (`frame.ts`) on it → `#4465: a token link
 // …`; `bar.ts`'s two focus calls on it → `#4465: an arrow key on Export's artifact tabs …` and `… an Export option
 // segment …`.
+//
+// THE GLIDE IS OFF EVERYWHERE ELSE (owner decision 2A, 2026-12-22). A second case makes the same three moves on two pages:
+// one opened as every other section opens its pages, where each move is ONE scripted scroll, and one with no override at
+// all, the page people use, where each still glides (14 steps: 200 ms on the glide log's 16 ms frames, #2042). And the
+// sections that open a gliding page are read from this file's own code and held to the three typed here.
+//
+// MUTATIONS, each by name: `GLIDE_DUR` dropped from the settled list (`browser.newContext`) → `#4465 glide off: … makes one
+// scripted scroll`, all three; `liveGlide: true` added to an unrelated section, or dropped from 15 or 21 → `#4465 glide:
+// only the sections that test it …` (dropped, that section's own glide checks fail too); the glide taken out of the app
+// (`easedScrollTo` always jumping) → `#4465 glide on: …`.
 if (runs('4465')) {
 console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(78)}`);
 {
@@ -30492,7 +30423,7 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
     const focus = HTMLElement.prototype.focus;
     HTMLElement.prototype.focus = function (...a) { if (!a[0]?.preventScroll) note('focus'); return focus.apply(this, a); };
   });
-  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, prep, liveMotion: true });
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, prep, liveMotion: true, liveGlide: true });
   let step = 'open';
   try {
     const tally = () => page.evaluate(() => { const t = window.__p3FrameScrolls; const r = { all: t.all, inFrame: t.inFrame, said: [...t.said] }; t.all = 0; t.inFrame = 0; t.said = []; return r; });
@@ -30606,6 +30537,59 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
+}
+{
+  const KEEPS = ['15', '21', '4465'];
+  const opens = new Set();
+  let at = 'no section';
+  for (const l of readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n')) {
+    at = /^if \(runs\('([^']+)'\)\)/.exec(l)?.[1] ?? at;
+    if (!/^\s*(\/\/|\*|\/\*)/.test(l) && /\bliveGlide\b/.test(l.replace(/\s\/\/\s.*$/, ''))) opens.add(at);
+  }
+  // `open`'s own plumbing passes the option on, above the first section.
+  opens.delete('no section');
+  ok(JSON.stringify([...opens].sort()) === JSON.stringify(KEEPS), `#4465 glide: only the sections that test it open a page that glides (want ${KEEPS.join(', ')}; found ${[...opens].sort().join(', ')})`);
+  for (const glides of [false, true]) {
+    const where = `#4465 glide ${glides ? 'on' : 'off'}`;
+    const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, query: '?p3-test-hooks', liveMotion: glides, liveGlide: glides });
+    let step = 'open';
+    try {
+      const rest = (pane) => page.evaluate((w) => new Promise((res) => {
+        const b = document.querySelector(`[data-p3="${w}"]`);
+        let last = -1, still = 0;
+        const tick = () => { const y = Math.round(b.scrollTop); still = y === last ? still + 1 : 0; last = y; if (still >= 12) res(y); else requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      }), pane);
+      /** One move: `go`, then the scripted scrolls it made on either pane. */
+      const move = async (what, pane, go) => {
+        step = what;
+        await rest(pane);
+        const from = await page.evaluate((w) => { const b = document.querySelector(`[data-p3="${w}"]`); b.scrollTop = 0; return b.scrollTop; }, pane);
+        await takeGlideLog(page);
+        await go();
+        const to = await rest(pane);
+        const n = (await takeGlideLog(page)).length;
+        ok(to > from && (glides ? n >= 12 : n === 1), glides ? `${where}: on a normal page ${what} still glides (${n} scripted scrolls, ${from} → ${to})`
+          : `${where}: outside the glide's own sections ${what} makes one scripted scroll (${n}, ${from} → ${to})`);
+      };
+      await installGlideLog(page);
+      // The path #5767's queue stall was on (13b): a status color switched to Custom, its overrides dropped as 13b drops them.
+      await page.evaluate(() => window.__prism3TestEdit('overrides', undefined));
+      await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
+      const status = page.locator('[data-p3="status-warning-source"]');
+      await hooks.selectOption(status, 'auto');
+      await page.waitForFunction(() => document.querySelector('[data-p3="status-warning-source"]')?.value === 'auto', null, { timeout: 5000 });
+      await move('a status color switched to Custom', 'preview-body', () => hooks.selectOption(status, 'custom'));
+      await goPlace(page, 'color-fills');
+      await hooks.click(page.locator('#p3-lsec-fills-6 [data-p3="fill-pick"]').first());
+      await move('a Border step', 'preview-body', () => hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-pressed="false"]').first()));
+      await page.keyboard.press('Escape');
+      await move('a jump link', 'levers-pane', () => hooks.click(page.locator('[data-p3="fills-jump-link"]').nth(2)));
+      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
 }
 }
 
