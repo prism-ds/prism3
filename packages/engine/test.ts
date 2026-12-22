@@ -50694,6 +50694,17 @@ arm: {
   const unnamed = defFields.filter((f) => !new RegExp('`' + f + '\\b').test(bc));
   ok(defFields.length > 20 && unnamed.length === 0,
     `#4183 prism3-build-component: names every top-level ComponentDef field (${defFields.length} read; unnamed: ${unnamed.join(', ') || 'none'})`);
+  // #2677: the same for a part's fields and the types beside it, which nothing held: 36 part fields had shipped with no
+  // word in the skill. The oracle is the schema's own source. The span must be the field alone or a `field: value`, so a
+  // value that shares a field's name (`layout.align: 'center'`) is not read as naming it.
+  // MUTATION: delete a row of the skill's "Part fields beyond the basics" table, and this fails naming the field.
+  for (const [type, floor] of [['PartFields', 80], ['LayoutDef', 5], ['PaddingDef', 5], ['FigmaProperties', 13], ['PropDef', 11]] as const) {
+    const src = schemaSrc.slice(schemaSrc.indexOf(`export type ${type} = {`));
+    const fields = [...src.slice(0, src.indexOf('\n};\n')).matchAll(/^  (?:readonly )?([A-Za-z]+)\??:/gm)].map((m) => m[1]);
+    const missing = fields.filter((f) => !new RegExp('`(?:[A-Za-z]+\\.)?' + f + '(?:`|:)').test(bc));
+    ok(fields.length >= floor && missing.length === 0,
+      `#2677 prism3-build-component: names every ${type} field (${fields.length} read; unnamed: ${missing.join(', ') || 'none'})`);
+  }
 }
 // ---- #3346 PR 2a (owner E2 A, E3 A, E4 A, E5 A; 2026-11-03): THE OUTLINE-EDGE SETTING, `interactiveBorder` ----
 // 'bold' (the default) keeps every outline edge on its label as resolved; 'subtle' moves ONLY the page band's resting
@@ -50948,8 +50959,8 @@ arm: {
   // (6) THE CARET'S ROLE IS RECORDED WHERE THE RULE IS READ (#5564). An agent authoring a def reads the rule in
   // `prism3-build-component`, so the skill names the role a caret binds. The oracle is the skill's text.
   // MUTATION: delete the skill's caret sentence and this arm fails by name.
-  // The rule sits in the skill's `styling.md` pack (#4442); read that pack by name, so moving it fails here too.
-  const skillText = readFileSync(resolve(HERE, '../../skills/prism3-build-component/styling.md'), 'utf8').replace(/\s+/g, ' ');
+  // The rule is an entry in the skill's `rules-paint.md` (#4443); read that file by name, so moving it fails here too.
+  const skillText = readFileSync(resolve(HERE, '../../skills/prism3-build-component/rules-paint.md'), 'utf8').replace(/\s+/g, ' ');
   const caretRule = skillText.match(/The text cursor \(caret\).{0,240}?currentColor/)?.[0] ?? '';
   ok(/#5564/.test(caretRule) && /color\.field\.caret/.test(caretRule) && /color\.text\.primary/.test(caretRule),
     `#5564 the skill names the caret's role: color.field.caret, which holds color.text.primary's value (${caretRule ? 'found: ' + caretRule.slice(0, 80) : 'no caret sentence in prism3-build-component'})`);
