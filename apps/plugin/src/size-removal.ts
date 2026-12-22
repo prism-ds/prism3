@@ -19,10 +19,14 @@
  * whose nests are all kept sizes afterwards.
  *
  * THE CHECK SAYS, THE REMOVAL DECIDES. The removal runs after every set is written, so what the update re-points is clear,
- * and in the reverse of the update's order, so a parent goes before what it nests. Each size is counted again, all
- * its variants at once, and nothing is awaited between that count and the first `remove()`. A stopped run removes nothing.
+ * and in the reverse of the update's order, so a parent goes before what it nests. Each size is read again: its records
+ * against what is there, then its instances, all its variants at once. In the same turn as the last answer come the
+ * component properties, a variant added since the run began, and whether any variant changed while it was read (`faceOf`).
+ * Nothing is awaited between those and the `remove()`s. What is left open is the time Figma takes to answer that one
+ * request. Stop is read before each size and again right before its removal, and a stopped run removes nothing more.
  *
  * WHAT IT CANNOT SEE: files that use the published library. No plugin call lists their instances, so the row says so.
+ * WHAT IT DOES NOT COUNT: a prototype link that changes to a turned-off variant (#5883). The guide says so.
  *
  * Not executor code: `write-components.ts` does not import it, so it moves no `EXECUTOR_REVISION`.
  */
@@ -53,6 +57,8 @@ export const sizesLeftOut = async (def: ComponentDef, plan: SizePlan | null, pla
 /** One turned-off variant in the file. `why`: a reason to keep its size whatever uses it. `uses` and `places`: what uses it,
  *  and where, each place once. `kept`: its size stays, because of it or of another variant of the size. */
 export type SizeOff = { member: string; id: string; why?: string; uses?: number; places?: string[]; kept?: true };
+/** A size Figma would not remove whole: how many of its variants went, how many are left, and the host's reason. */
+export type SizeRefused = { size: string; removed: number; left: number; why: string };
 export const sizeOf = (member: string): string => coordPairs(coordKey(member) ?? '').find(([a]) => a === 'size')?.[1] ?? '';
 export const bySize = (off: readonly SizeOff[]): Map<string, SizeOff[]> => {
   const out = new Map<string, SizeOff[]>();
@@ -61,11 +67,11 @@ export const bySize = (off: readonly SizeOff[]): Map<string, SizeOff[]> => {
 };
 
 const PLACES = 20;
-/** What one pass reads once: the components whose properties start on a variant (by id) or list it (by key), the ones whose
- *  properties can't be read, and each panel met, by id, with whether it still holds only what Prism3 drew. */
-export type Seen = { root: Root; named: Map<string, string>; unread: string[]; drawn: Map<string, boolean> };
+/** What the file's component properties say: the components whose properties start on a variant (by id) or list it (by key),
+ *  and the ones whose properties can't be read. */
+export type Seen = { named: Map<string, string>; unread: string[] };
 export const seenIn = (root: Root): Seen => {
-  const out: Seen = { root, named: new Map(), unread: [], drawn: new Map() };
+  const out: Seen = { named: new Map(), unread: [] };
   for (const h of holdersIn(root)) {
     try {
       for (const d of Object.values(h.componentPropertyDefinitions ?? {})) for (const k of [d.defaultValue, ...(d.preferredValues ?? []).map((v) => v.key)]) if (typeof k === 'string') out.named.set(k, h.name);
@@ -73,32 +79,38 @@ export const seenIn = (root: Root): Seen => {
   }
   return out;
 };
-/** What uses `c` now, written onto `s`. A panel a person edited is kept as it is, so what is in it is a use. The list is
- *  asked again after a panel is read, so nothing is awaited after the last one. */
-const readUses = async (s: SizeOff, c: Live, seen: Seen, gone: (id: string) => boolean): Promise<void> => {
-  const { drawn } = seen;
-  let l = await instancesOf(c);
-  for (let again = true; again;) {
-    again = false;
-    for (const p of new Set(l?.flatMap(above))) {
+/** One size read whole: true when nothing keeps any of its variants. Else each reads `kept`.
+ *
+ *  Every variant is asked for its instances at once, and all are asked again after anything else was awaited, so no answer
+ *  is older than the last request. `twice` (the removal) asks again even where no panel was read, since one slow answer
+ *  makes the rest old. An instance in a usage or spec panel is no use only where it was in the panel before the panel
+ *  read as Prism3 drew it; one that arrived later is a use. `seen` is called after the last answer. */
+export const readSize = async (l: readonly SizeOff[], nodes: ReadonlyMap<string, unknown>, root: Root, seen: () => Seen, gone: (id: string) => boolean = () => false, twice = false): Promise<boolean> => {
+  const ask = l.filter((s) => !s.why), drawn = new Map<string, ReadonlySet<string>>();
+  const all = (): Promise<(Live[] | null)[]> => Promise.all(ask.map((s) => instancesOf(nodes.get(s.id) as Live)));
+  let got = await all();
+  for (let again = twice; ; again = false) {
+    const met = new Map<Live, Set<string>>();
+    for (const x of got.flatMap((g) => g ?? [])) for (const p of above(x)) if (!drawn.has(p.id)) met.set(p, (met.get(p) ?? new Set()).add(x.id));
+    for (const [p, ids] of met) {
       const spec = isLiveSpecPanel(p);
-      if (drawn.has(p.id) || !(spec || isLivePanel(p as unknown as PNode))) continue;
-      drawn.set(p.id, await (spec ? specPanelUnedited(p as unknown as PNode) : panelUnedited(seen as never, p as unknown as PNode)));
+      if (!spec && !isLivePanel(p as unknown as PNode)) continue;
       again = true;
+      drawn.set(p.id, await (spec ? specPanelUnedited(p as unknown as PNode) : panelUnedited({ root } as never, p as unknown as PNode)) ? ids : new Set());
     }
-    if (again) l = await instancesOf(c);
+    if (!again) break;
+    got = await all();
   }
-  const by = seen.named.get(c.id) ?? seen.named.get(c.key ?? '');
-  const uses = l?.filter((x) => !above(x).some((p) => gone(p.id) || drawn.get(p.id)));
-  delete s.uses; delete s.places;
-  if (!uses) s.why = RETIRE_COPY.uncounted;
-  else if (uses.length) { s.uses = uses.length; s.places = placesOf(uses).slice(0, PLACES); }
-  else if (by) s.why = RETIRE_COPY.named([by]);
-  else if (seen.unread.length) s.why = RETIRE_COPY.unreadProps(seen.unread);
-};
-/** One size read whole, all its variants asked at once: true when nothing keeps any of them. Else each reads `kept`. */
-export const readSize = async (l: readonly SizeOff[], nodes: ReadonlyMap<string, unknown>, seen: Seen, gone: (id: string) => boolean = () => false): Promise<boolean> => {
-  await Promise.all(l.map((s) => (s.why ? undefined : readUses(s, nodes.get(s.id) as Live, seen, gone))));
+  const { named, unread } = seen();
+  ask.forEach((s, i) => {
+    const c = nodes.get(s.id) as Live, by = named.get(c.id) ?? named.get(c.key ?? '');
+    const uses = got[i]?.filter((x) => !above(x).some((p) => gone(p.id) || drawn.get(p.id)?.has(x.id)));
+    delete s.uses; delete s.places;
+    if (!uses) s.why = RETIRE_COPY.uncounted;
+    else if (uses.length) { s.uses = uses.length; s.places = placesOf(uses).slice(0, PLACES); }
+    else if (by) s.why = RETIRE_COPY.named([by]);
+    else if (unread.length) s.why = RETIRE_COPY.unreadProps(unread);
+  });
   const free = l.every((s) => !s.why && !s.uses);
   for (const s of l) if (free) delete s.kept; else s.kept = true;
   return free;
@@ -108,7 +120,7 @@ export const readSizes = async (sets: readonly { off: SizeOff[]; nodes: Readonly
   if (!sets.length) return;
   const seen = seenIn(root), gone = new Set(rewrites), tick = breathe && pacer(breathe);
   for (const { off, nodes } of sets) for (const l of bySize(off).values()) {
-    if (await readSize(l, nodes, seen, (id) => gone.has(id))) for (const s of l) gone.add(s.id);
+    if (await readSize(l, nodes, root, () => seen, (id) => gone.has(id))) for (const s of l) gone.add(s.id);
     await tick?.();
   }
 };
@@ -124,6 +136,8 @@ export const SIZES_COPY = {
   left: (k: number): string => `${k} turned off and left in the file`,
   otherFiles: 'Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.',
   how: 'To remove them, choose Remove sizes turned off in Updates.',
+  stopped: 'They stayed because the update was stopped first. To remove them, choose Remove sizes turned off in Updates again.',
+  refused: (set: string, x: SizeRefused): string => x.removed ? `${set} ${x.size}: ${x.removed} of ${n(x.removed + x.left, 'variant')} removed, and Figma refused the other ${x.left} (${x.why}).` : `${set} ${x.size}: Figma refused the removal, so all ${n(x.left, 'variant')} stayed (${x.why}).`,
   nested: (set: string, size: string, by: readonly string[]): string => `${set} ${size} stays where ${by.join(', ')} ${by.length === 1 ? 'nests' : 'nest'} it.`,
 } as const;
 /** Each size kept, on a line: "tag large kept (15 variants): 5 instances use it (Filters on Cards); edited by hand (1 variant)." */

@@ -219,7 +219,7 @@ export const retireKey = (r: { readonly offer: readonly { readonly id: string }[
 /** #5556: the removal offered for the sets this run updates, and its tick's key, as `retireKey`: a list that changes under
  *  the tick reads unticked again. */
 export const sizesOfferFor = <O extends { readonly def: string }>(r: { readonly offer: readonly O[] } | null | undefined, defs: readonly string[]): O[] => (r?.offer ?? []).filter((x) => defs.includes(x.def));
-export const sizesKey = (offer: readonly { readonly def: string; readonly variants: number }[]): string | null => (offer.length ? offer.map((x) => `${x.def}=${x.variants}`).join(' ') : null);
+export const sizesKey = (offer: readonly { readonly def: string; readonly sizes: readonly string[]; readonly variants: number }[]): string | null => (offer.length ? offer.map((x) => `${x.def}=${x.sizes.join()}=${x.variants}`).join(' ') : null);
 
 /** #3421: the run's check again, before its update applies: each set must read as the person reviewed it, apart from a
  *  set reviewed as blocked only by Theme's variables and styles, which Theme has written since, so it reads otherwise

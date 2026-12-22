@@ -282,6 +282,9 @@ export type SetPreview = {
   /** #5556 — the members the brand's Sizes setting turned off, never among `drops`, each with what keeps it (`readSizes`,
    *  outside the hash: the removal counts again). Absent when none. */
   sizesOff?: SizeOff[];
+  /** #5556 — the id of every variant this read judged, so the removal can tell one added since. Set beside `sizesOff`,
+   *  and non-enumerable: no answer posted from the preview holds it. */
+  sizesSeen?: ReadonlySet<string>;
   /** #5556 — the turned-off sizes other components nest, so kept for them, by size. Absent when none. */
   sizesFor?: Record<string, string[]>;
   /** #5556 — members the plan has again that still carry the deprecation mark: the update takes it off. Absent when none. */
@@ -690,6 +693,14 @@ const editOf = (m: HostMember, now: Baseline): ReturnType<typeof baselineDiff> |
   return edit;
 };
 
+/** Why a turned-off variant's own record keeps its size (#5556), or null. */
+const recordKeeps = (m: HostMember): string | null => {
+  const e = editOf(m, baselineOf(m.snap));
+  return !e ? RETIRE_COPY.record : e.changed.length + e.added.length + e.removed.length ? RETIRE_COPY.edited : null;
+};
+/** The same, read afresh off the live variant: the removal asks again, as the check asked. */
+export const recordKeepsNow = async (c: unknown, name: string, drawVars: ReadonlyMap<string, DrawVar>): Promise<string | null> => recordKeeps(await readMember(c, name, undefined, drawVars));
+
 export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView, setlessPorts: ReadPorts, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): SetPreview => {
   const ports = withSetSlots(setlessPorts, read.definitions);
   // Copies and malformed stamps read as not built by Prism3 (#2300). The hash below still reads the file as it is.
@@ -766,8 +777,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // #4929: a member an earlier update already kept and marked deprecated is done, unless the plan now renames it.
     if (!planned.has(target) && read.sizesOff?.has(target)) {
       for (const { m } of ours) {
-        const e = editOf(m, baselineOf(m.snap));
-        const why = !e ? RETIRE_COPY.record : e.changed.length + e.added.length + e.removed.length ? RETIRE_COPY.edited : null;
+        const why = recordKeeps(m);
         sizesOff.push({ member: m.name, id: m.id, ...(why ? { why } : {}) });
       }
       continue;
@@ -1920,6 +1930,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
       const unreadable = carryUnreadable(v.set);
       if (unreadable.length) preview.carryUnreadable = unreadable;
     }
+    if (preview.sizesOff) Object.defineProperty(preview, 'sizesSeen', { enumerable: false, value: new Set(v.view.members.map((m) => m.id)) });
     if (preview.sizesOff && !preview.blockers.length) sizing.unshift({ p: preview, off: preview.sizesOff, marked, nodes: new Map((v.set.children ?? []).map((c) => [String((c as { id?: unknown }).id), c] as const)) });
     if (anySize && !preview.blockers.length) {
       const written = new Set(preview.states.filter((x) => x.state === 'update').map((x) => x.member));

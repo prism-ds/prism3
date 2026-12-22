@@ -421,7 +421,8 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   so a turned-off size is in the file and not in the plan. The dry run lists it as its own case (`sizesOff`), never a drop,
   and Update file removes it only when the person ticks **Remove sizes turned off** (`src/size-removal.ts`; an agent's
   update leaves it and says so). A size goes whole or stays whole: any use of one variant keeps the size, marked
-  deprecated, with where. The removal runs once every set is written, parents first, and counts again. A kept size is offered
+  deprecated, with where. The removal runs once every set is written, parents first, and reads each size again right before it goes: records, instances,
+  properties, added variants and Stop. A prototype link to a turned-off variant isn't counted (#5883). A kept size is offered
   again the next time its set is checked; one turned back on is adopted, not built twice. Files that use the
   library can't be seen, and the row says so. No executor change. Held by `test-size-removal.ts`.
 - ✅ **`activity`** (#3309) — History's runs this session (the Activity drawer's until #4992 S4), newest first, so an agent can read the result of a

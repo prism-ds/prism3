@@ -22,6 +22,16 @@
  *   · every live panel skipped, edited or not → `missed/usage panel`, `missed/spec panel`; none skipped → `missed/drawn panel`;
  *   · unreadable properties read as naming nothing → `missed/unread properties`;
  *   · a variant Prism3 can't remove passed over → `missed/unreadable name`, `missed/not ours`;
+ *   · the records not read again at the removal (`recordKeepsNow`) → `running/edited`; a variant added since not looked for
+ *     (`late`) → `running/added`; the last `faceOf` compare dropped → `running/edited as counted`; the properties read once
+ *     for the pass → `running/named as counted`;
+ *   · the variants asked once where no panel is met (`twice` false) → `running/slow answer`; an instance in a drawn panel
+ *     passed over whenever it arrived (`drawn…has(x.id)`) → `running/into a read panel`; a panel's answer kept for the pass as
+ *     well → `running/panel read again`;
+ *   · Stop not given to the removal → `stop/last set`; read only before a size, not after its count → `stop/as counted`; the
+ *     guard for a stopped run off the removal → `stopped/last set`;
+ *   · a size refused at its first variant gone on with → `refused/first`; what went said only after the set is closed up →
+ *     `after/closing up fails`;
  *   · the set not fitted round what stays (`closeUp`) → `ticked/closed up`.
  */
 import { makeShim } from './component-shim';
@@ -369,6 +379,145 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
   delete (saved as { push?: unknown }).push;
   ok(!!mid && count().tag[2] === 15 && says(v, 'tag large kept (15 variants): 1 instance uses it (Mid-run on Cards).'), `late/mid-run: one placed while the update runs keeps its size, because the removal counts last (${count().tag}; ${v.headline})`);
   drop(mid);
+  keep();
+  await update(await check(), null);
+}
+
+/* ── while the update runs (review of #5862 @ b9c53ee) ──────────────────────────────────────────────────────── */
+{
+  const T = ['tag', 'tag-group'];
+  const saved = w.shim._versions as unknown[];
+  /** `f` runs once, as the version is saved: after the run's own re-read of the file, before its first write. */
+  const asSaved = (f: () => void) => (): (() => void) => {
+    saved.push = (...a: unknown[]) => { delete (saved as { push?: unknown }).push; f(); return Array.prototype.push.apply(saved, a); };
+    return () => { delete (saved as { push?: unknown }).push; };
+  };
+  /** `f` runs before `c` answers its `nth` request for its instances, counted from the save: the removal's own requests. */
+  const asAsked = (c: any, nth: number, f: () => void | Promise<void>): (() => void) => {
+    const real = c.getInstancesAsync; let k = 0;
+    const undo = asSaved(() => { c.getInstancesAsync = async () => { if (++k === nth) await f(); return real(); }; })();
+    return () => { undo(); c.getInstancesAsync = real; };
+  };
+  /** Every size built, large off and unused, the check run; then `arm`, a ticked update, and what `arm` gave back is undone. */
+  const run = async (arm: () => (() => void)): Promise<{ u: any; n: Record<string, number[]>; line: string; due: Record<string, string> }> => {
+    keep(['small', 'medium'], T);
+    const c = await check(T);
+    if (!offer(c).includes('{"def":"tag","sizes":["large"],"variants":15}')) throw new Error(`premise: Tag large is offered (${offer(c)}; ${j(c.sizes?.kept)})`);
+    const undo = arm();
+    const u = await update(c, T, T);
+    undo();
+    return { u, n: count(), line: u.lines.find((l: string) => l.startsWith('tag large')) ?? '', due: await states() };
+  };
+  const reset = async (): Promise<void> => {
+    for (const d of T) for (const x of ofSize(d, 'large')) drop(x);
+    keep();
+    await update(await check(T), null, T);
+    if (j([count().tag, count()['tag-group']]) !== j([[15, 15, 15], [1, 1, 1]])) throw new Error(`premise: every size is back (${j(count())})`);
+  };
+  const instIn = (f: any, c: any): any => { const i = c.createInstance(); f.appendChild(i); if (!i.parent) i.parent = f; return i; };
+  const drawnPanel = async (...cs: any[]): Promise<any> => {
+    const f = w.shim.createFrame(); f.name = 'Tag usage'; w.page.appendChild(f);
+    f.setSharedPluginData(NS, DOC_PANEL_KEY, j({ v: 1, def: 'tag', set: set('tag').id, state: 'live' }));
+    for (const c of cs) instIn(f, c);
+    f.setSharedPluginData(NS, DOC_PANEL_PRINT, await panelPrint(f));
+    return f;
+  };
+  const stopAsked = (): void => { w.shim.ui.onmessage({ type: 'update-stop' }); };
+  await reset();
+
+  {
+    const r = await run(asSaved(() => { ofSize('tag', 'large')[4].opacity = 0.5; }));
+    ok(r.n.tag[2] === 15 && r.line === 'tag large kept (15 variants): edited by hand (1 variant).', `running/edited: a variant edited after the run began keeps its size whole (${r.n.tag}; ${r.line})`);
+    await reset();
+  }
+  {
+    const name = 'type=select, selection=unselected, size=large, state=custom';
+    const r = await run(asSaved(() => { const c = w.shim.createComponentFromNode(w.shim.createFrame()); c.name = name; set('tag').appendChild(c); }));
+    ok(ofSize('tag', 'large').length === 16 && r.line.includes(`“${name}” isn’t one Prism3 built`), `running/added: a variant added after the run began keeps the size it is in, and is named (${r.n.tag}; ${r.line})`);
+    await reset();
+  }
+  {
+    const m = ofSize('tag', 'large');
+    const r = await run(() => asAsked(m[14], 2, () => { m[2].opacity = 0.5; }));
+    ok(r.n.tag[2] === 15 && r.line === 'tag large kept (15 variants): it changed since the check (1 variant).', `running/edited as counted: a variant edited while its size is counted keeps the size (${r.n.tag}; ${r.line})`);
+    await reset();
+  }
+  {
+    const m = ofSize('tag', 'large');
+    const own = w.shim.createComponentFromNode(w.shim.createFrame()); own.name = 'Late bar'; w.cards.appendChild(own);
+    const r = await run(() => asAsked(m[14], 2, () => { Object.defineProperty(own, 'componentPropertyDefinitions', { configurable: true, value: { 'Item#1:1': { type: 'INSTANCE_SWAP', defaultValue: m[3].id } } }); }));
+    ok(r.n.tag[2] === 15 && r.line.includes('a component property names it (Late bar)'), `running/named as counted: a property pointed at a variant while its size is counted keeps the size (${r.n.tag}; ${r.line})`);
+    drop(own);
+    await reset();
+  }
+  {
+    // One answer is slow, and the others are in already when a person places one of theirs.
+    const m = ofSize('tag', 'large'); let late: any = null;
+    const r = await run(() => asAsked(m[14], 1, async () => { await new Promise((res) => setTimeout(res, 20)); late = w.card(m[0], 'Late'); }));
+    ok(!!late && r.n.tag[2] === 15 && w.every().some((n) => n.id === late.mainComponent.id) && r.line.includes('1 instance uses it (Late on Cards)'), `running/slow answer: one placed while another variant's answer is awaited keeps the size (${r.n.tag}; ${r.line})`);
+    drop(late);
+    await reset();
+  }
+  {
+    // The panel reads as drawn, then takes a large Tag while the variants are asked again.
+    const m = ofSize('tag', 'large'), f = await drawnPanel(m[2]); let late: any = null;
+    const r = await run(() => asAsked(m[0], 2, () => { late = instIn(f, m[5]); }));
+    ok(!!late && r.n.tag[2] === 15 && w.every().some((n) => n.id === late.mainComponent.id) && r.line.includes('1 instance uses it (Tag usage on Components)'), `running/into a read panel: one dropped into a panel already read as drawn keeps the size (${r.n.tag}; ${r.line})`);
+    drop(f);
+    await reset();
+  }
+  {
+    // The panel holds a large Tag group too, so it is read for that set first; then it takes a large Tag.
+    const m = ofSize('tag', 'large'), group = ofSize('tag-group', 'large')[0], f = await drawnPanel(m[2], group); let late: any = null;
+    const r = await run(() => { const real = group.remove; group.remove = function (this: any) { late = instIn(f, m[5]); return real.call(this); }; return () => {}; });
+    ok(!!late && r.n['tag-group'][2] === 0 && r.n.tag[2] === 15 && w.every().some((n) => n.id === late.mainComponent.id), `running/panel read again: a panel read for one set is read again for the next (${j(r.n)}; ${r.line})`);
+    drop(f);
+    await reset();
+  }
+
+  /* ── Stop, and a host that stops, in the last set ── */
+  const onResize = (name: string, f: () => void): (() => void) => {
+    const st = set(name), real = st.resize;
+    st.resize = function (this: any, ...a: any[]) { f(); return real.apply(this, a); };
+    return () => { st.resize = real; };
+  };
+  {
+    const r = await run(() => onResize('tag-group', stopAsked));
+    ok(r.n.tag[2] === 15 && r.n['tag-group'][2] === 1 && T.every((d) => r.due[d] === 'due') && r.u.lines.includes('They stayed because the update was stopped first. To remove them, choose Remove sizes turned off in Updates again.'),
+      `stop/last set: Stop pressed while the last set is written removes nothing, says so, and both sets stay due (${j(r.n)}; ${j(r.due)}; ${j(r.u.lines)})`);
+    await reset();
+  }
+  {
+    const m = ofSize('tag', 'large');
+    const r = await run(() => asAsked(m[0], 1, stopAsked));
+    ok(r.n['tag-group'][2] === 0 && r.n.tag[2] === 15 && r.due.tag === 'due', `stop/as counted: Stop pressed while a size is counted keeps that size (${j(r.n)}; ${j(r.due)})`);
+    await reset();
+  }
+  {
+    const r = await run(() => onResize('tag-group', () => { throw new Error('the host stopped'); }));
+    ok(!r.u.ok && r.n.tag[2] === 15 && r.n['tag-group'][2] === 1, `stopped/last set: an update the host stops in its last set removes no size (${j(r.n)}; ${r.u.headline})`);
+    await reset();
+  }
+
+  /* ── a removal Figma refuses, and a failure after it ── */
+  const refuse = (c: any) => (): (() => void) => { const real = c.remove; c.remove = () => { throw new Error('in remove: refused'); }; return () => { c.remove = real; }; };
+  {
+    const r = await run(refuse(ofSize('tag', 'large')[0]));
+    ok(!r.u.ok && r.n.tag[2] === 15 && r.line.startsWith('tag large: Figma refused the removal, so all 15 variants stayed (') && !r.u.lines.some((l: string) => l.includes('binding')) && r.due.tag === 'due', `refused/first: refused at the first variant, the size stays whole and says why (${r.n.tag}; ${r.line}; ${r.u.headline})`);
+    await reset();
+  }
+  {
+    const r = await run(refuse(ofSize('tag', 'large')[4]));
+    ok(!r.u.ok && r.n.tag[2] === 1 && r.line.startsWith('tag large: 14 of 15 variants removed, and Figma refused the other 1 (') && r.u.lines.some((l: string) => l.startsWith('tag: ') && l.includes('14 removed by the Sizes setting') && l.includes('1 turned off and left in the file')) && r.due.tag === 'due', `refused/later: refused part-way, it says how many went and how many are left (${r.n.tag}; ${r.line}; ${r.u.headline})`);
+    const v = await update(await check(T), T, T);
+    ok(count().tag[2] === 0 && v.ok, `refused/run again: the next run removes the one left (${count().tag}; ${v.headline})`);
+    await reset();
+  }
+  {
+    const r = await run(() => onResize('tag', () => { if (!ofSize('tag', 'large').length) throw new Error('in resize: refused'); }));
+    ok(!r.u.ok && r.n.tag[2] === 0 && r.u.lines.some((l: string) => l.startsWith('tag: ') && l.includes('15 removed by the Sizes setting') && !l.includes('left in the file')), `after/closing up fails: the result still says what went (${r.n.tag}; ${j(r.u.lines)})`);
+    await reset();
+  }
   keep();
   await update(await check(), null);
 }

@@ -123,13 +123,18 @@ A brand can turn off the sizes a component doesn't need. The setting has no cont
 4. Open **Updates**. **Variables and styles** is checked, because the file's brand changed, and each component you listed is out of date. The sizes that can go are under **Sizes turned off**.
 5. Check **Remove sizes turned off**, then choose **Update file**. The row opens unchecked each time, and checking every row at once doesn't check it.
 
-The update saves a version and writes the sets first. Then it counts each size again and removes it only if nothing in this file uses any of its variants. A size goes whole or stays whole. One that stays is marked deprecated, and the result says why: <!-- src: apps/plugin/src/size-removal.ts@"/** What uses `c` now".."export const readSizes"#3da07206 -->
+The update saves a version and writes the sets first. Then it reads each size again and removes it only if nothing in this file uses any of its variants and none was edited or added since the update began. A size goes whole or stays whole. One that stays is marked deprecated, and the result says why: <!-- src: apps/plugin/src/size-removal.ts@"/** One size read whole".."export const readSizes"#40be3fe5 --> <!-- src: apps/plugin/src/update-apply.ts@"const removeSizes = async".."return touched;"#e49d6814 -->
 
 - an instance of it is on any page, or inside a component or another instance, with where they are;
 - a component property starts on one of its variants or lists it as a preferred value;
 - one of its variants was edited by hand, has no record of how Prism3 built it, or couldn't be counted;
 - you added a variant of that size yourself, or one with a name Prism3 can't read;
-- a component's properties couldn't be read, so one of them might name it.
+- a component's properties couldn't be read, so one of them might name it;
+- one of its variants changed while the update was reading it.
+
+A prototype link isn't counted: if a layer's own interaction changes to a variant of a size you turned off, and nothing else uses that size, it is removed and the link points at nothing. Check those links first.
+
+If you stop the update, the sizes it hasn't removed yet stay, and their sets stay out of date. If Figma refuses a removal, the result says how many variants went and how many are left, and the next update offers the rest.
 
 A size that Toast, Banner or another component nests keeps the variants they use, whatever the setting says.
 

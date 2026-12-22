@@ -53,8 +53,8 @@ import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextM
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
-import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
-import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
+import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, faceOf, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
+import { drawnFaults, faultAt, faultLine, varsById, type DrawVar } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
 import { unplacedMiss } from './style-guide';
@@ -64,7 +64,7 @@ import { rerecordSpecPanels } from './spec-panel';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
+import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
@@ -78,7 +78,7 @@ import type { Cause } from './messages';
 import { cause, runCause, mergeCauses, CAUSE_WHAT } from './causes';
 import { andList } from '../../studio/src/state/update-scope';
 import { UPDATES_OFF_COPY, writeUpdatesOff, type UpdatesOff } from './updates-off';
-import { SIZES_COPY, closeUp, keptSizeLines, bySize, seenIn, readSize, type SizeOff } from './size-removal';
+import { SIZES_COPY, notOurs, closeUp, keptSizeLines, bySize, seenIn, readSize, type SizeOff, type SizeRefused } from './size-removal';
 import { RETIRE_COPY, holdUnproven, noneRetired, retiredLines, retireFaults, retireIcons, type IconsRetired, type Live as IconLive, type Root } from './icon-retire';
 import { COVER_NAME, coverIsWork, coverLine, coverPageOnlyLine, drawCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 
@@ -204,6 +204,9 @@ export type SetOutcome = {
   sizesRemoved?: number;
   sizesKept?: SizeOff[];
   sizesLeft?: number;
+  /** #5556 — the sizes Figma would not remove whole, and whether Stop is why some are left. */
+  sizesRefused?: SizeRefused[];
+  sizesStopped?: true;
   /** #3392 — members merged into another (an axis the ledger merges): their placed instances swapped onto the
    *  surviving member, then the member removed. Each with how many instances moved. Absent when none. */
   merged?: { member: string; into: string; instances: number }[];
@@ -768,40 +771,66 @@ const retire = (live: LiveSet, names: readonly string[], coordOf: (name: string)
 /**
  * THE SIZES TURNED OFF (#5556, `size-removal.ts`), once every set is written: in each set the run finished, the ones ticked
  * and unused are removed, and the ones in use are marked and kept. `sets` in the run's order, so taken in reverse: a parent
- * goes before what it nests. Nothing is awaited between a member's last count and its removal.
+ * goes before what it nests. Each size is read afresh, and nothing is awaited between its last answer and its removal.
  */
-const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: SetOutcome }[], root: Root, liveOf: (t: UpdateTarget, p: SetPreview) => Promise<LiveSet | undefined>, asked: ReadonlySet<string>, breathe?: () => Promise<void>): Promise<LiveSet[]> => {
-  // Read once for the pass: every set's properties are written by now.
-  const seen = seenIn(root);
+const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: SetOutcome }[], host: ApplyHost, root: Root, liveOf: (t: UpdateTarget, p: SetPreview) => Promise<LiveSet | undefined>, asked: ReadonlySet<string>, breathe?: () => Promise<void>, stop?: () => boolean): Promise<LiveSet[]> => {
   const tick = breathe && pacer(breathe), touched: LiveSet[] = [];
+  const vars = sets.some(({ t }) => asked.has(t.def)) ? await varsById(host as unknown as Parameters<typeof varsById>[0]) : new Map<string, DrawVar>();
   for (const { t, p, o } of [...sets].reverse()) {
     const live = await liveOf(t, p);
     if (!live) continue;
     touched.push(live);
     const { coordOf } = namesFor(t);
-    const kids = new Map(kidsOf(live).map((c) => [idOf(c), c] as const));
-    const take = asked.has(t.def);
-    const kept: SizeOff[] = [];
+    const nameOf = (c: unknown): string => coordOf(String((c as LiveNode).name ?? ''));
+    const inSet = (): Map<string, LiveNode> => new Map(kidsOf(live).map((c) => [idOf(c), c] as const));
+    const kids = inSet();
+    const moved = new Map(p.moves.map((m) => [m.from, m.to] as const));
     const planned = new Set(t.plans.map((x) => planComponentName(x)));
-    // The host deletes a set with no children, so a planned member must be there before any goes.
-    const safe = t.single || kidsOf(live).some((x) => planned.has(String(x.name ?? '')));
+    const kept: SizeOff[] = [], refused: SizeRefused[] = [];
     let removed = 0, left = 0;
-    for (const l of bySize(p.sizesOff!.filter((s) => kids.has(s.id)).map((s) => ({ ...s }))).values()) {
-      if (take ? !await readSize(l, kids, seen) : l[0].kept) kept.push(...l);
-      else if (!take || !safe) left += l.length;
-      else for (const s of l) try { (kids.get(s.id) as unknown as IconLive).remove(); removed++; } catch (e) { left++; o.misses.push(`${s.member}.remove -> REFUSED (${failureDetail(e)})`); }
+    for (const [size, l] of bySize(p.sizesOff!.filter((s) => kids.has(s.id)).map((s) => ({ ...s })))) {
+      const halted = (): boolean => !!stop?.() && (o.sizesStopped = true);
+      if (!asked.has(t.def) || halted()) { if (l[0].kept) kept.push(...l); else left += l.length; await tick?.(); continue; }
+      const was = l.map((s) => faceOf(kids.get(s.id)));
+      try {
+        // A reason the run opened with keeps the size already, so its records are not read again.
+        if (!l.some((s) => s.why)) for (const s of l) { s.why = await recordKeepsNow(kids.get(s.id), s.member, vars) ?? undefined; await tick?.(); }
+        await readSize(l, kids, root, () => seenIn(root), undefined, true);
+      } catch (e) { l[0].why ??= RETIRE_COPY.unread(failureDetail(e)); }
+      // Nothing is awaited from here to the last `remove()`.
+      const now = inSet(), here = l.filter((s) => now.has(s.id));
+      if (!here.length) continue;
+      l.forEach((s, i) => { if (now.has(s.id) ? faceOf(now.get(s.id)) !== was[i] || nameOf(now.get(s.id)) !== (moved.get(s.member) ?? s.member) : true) (now.has(s.id) ? s : here[0]).why ??= RETIRE_COPY.changed; });
+      const late = t.single ? undefined : [...now].map(([id, c]) => [id, nameOf(c)] as const).find(([id, name]) => !p.sizesSeen?.has(id) && !planned.has(name) && (!name.includes('size=') || name.includes(`size=${size}`)));
+      if (late) here[0].why ??= notOurs(late[1]);
+      if (here.some((s) => s.why || s.uses)) { for (const s of here) s.kept = true; kept.push(...here); continue; }
+      // The host deletes a set with no children, so a planned member must be there before any goes.
+      if (halted() || !(t.single || [...now.values()].some((c) => planned.has(nameOf(c))))) { left += here.length; continue; }
+      let gone = 0, why = '';
+      for (const s of here) {
+        try { (now.get(s.id) as unknown as IconLive).remove(); gone++; } catch (e) {
+          why ||= failureDetail(e);
+          // Refused at the first one, the size is still whole, and stays so. Past it, fewer left behind is better.
+          if (!gone) break;
+        }
+      }
+      removed += gone; left += here.length - gone;
+      if (why) refused.push({ size, removed: gone, left: here.length - gone, why });
       await tick?.();
     }
-    retire(live, kept.map((s) => coordOf(String((kids.get(s.id) as LiveNode).name ?? ''))), coordOf);
-    const names = new Set(kidsOf(live).map((c) => coordOf(String(c.name ?? ''))));
-    keepRecord(live, (d) => names.has(d));
-    if (!t.single) closeUp(live as never, t.plans, new Set([...recordOf(live), ...(left ? p.sizesOff!.map((x) => x.member) : [])].map((d) => coordKey(d) ?? d)));
+    // Said before the set is marked and closed up, so a host that refuses either never hides what went.
     if (removed) {
       o.sizesRemoved = removed;
       if (isPublished(p.publish)) o.breaking = [...(o.breaking ?? []), { kind: 'size', members: removed }];
     }
     if (kept.length) o.sizesKept = kept;
+    if (refused.length) o.sizesRefused = refused;
     if (left) o.sizesLeft = left; else delete o.sizesLeft;
+    const at = inSet();
+    retire(live, kept.flatMap((s) => (at.has(s.id) ? [nameOf(at.get(s.id))] : [])), coordOf);
+    const names = new Set([...at.values()].map(nameOf));
+    keepRecord(live, (d) => names.has(d));
+    if (!t.single) closeUp(live as never, t.plans, new Set([...recordOf(live), ...(left ? p.sizesOff!.map((x) => x.member) : [])].map((d) => coordKey(d) ?? d)));
   }
   return touched;
 };
@@ -1611,7 +1640,7 @@ export const applyUpdate = async (
   if (!res.halted && !res.outcomes.some((o) => o.stopped)) {
     const sets = ready.flatMap(({ t, p }) => { const o = res.outcomes.find((x) => x.def === t.def); return p.sizesOff && o && !o.refused ? [{ t, p, o }] : []; });
     if (sets.length) {
-      const touched = await removeSizes(sets, file.root as unknown as Root, (t, p) => liveFor(host, t, p.set, opts.ledger), new Set(opts.choices?.dropSizes ?? []), opts.breathe);
+      const touched = await removeSizes(sets, host, file.root as unknown as Root, (t, p) => liveFor(host, t, p.set, opts.ledger), new Set(opts.choices?.dropSizes ?? []), opts.breathe, opts.stop);
       await reread(touched);
     }
   }
@@ -1758,7 +1787,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   // holds a write the build could not finish, so no ✓ while it is left (#2364's rule).
   // #5094: and a set whose placed instances held something the update could not carry over (`carriedNest.lost`): the
   // run goes on, and the set is one to check, its lines naming each instance and what it lost.
-  const failed = r.outcomes.filter((o) => o.identity.length || o.content.length || o.misses.length || o.carriedNest?.lost.length);
+  const failed = r.outcomes.filter((o) => o.identity.length || o.content.length || o.misses.length || o.carriedNest?.lost.length || o.sizesRefused);
   // A set the apply entered and wrote nothing to, every member it would have written left as it is (`noBaseline:
   // 'skip'`, a layer added by hand, a member that would need replacing), still holds what its dry run listed. It is
   // NOT UPDATED, never "already up to date" (#2364 review; the owner's choice, 2026-10-08: the approved headline).
@@ -1833,7 +1862,12 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     if (o.held) lines.push(heldLine(o.set, o.held));
     // #5556: where each kept size is used, and how to remove what was left.
     if (o.sizesKept) lines.push(...keptSizeLines(o.set, o.sizesKept));
-    if (o.sizesLeft) lines.push(SIZES_COPY.how);
+    if (o.sizesRefused) {
+      const said = o.sizesRefused.map((x) => SIZES_COPY.refused(o.set, x));
+      lines.push(...said);
+      causes.push(cause('warn', o.def, CAUSE_WHAT.updated, said));
+    }
+    if (o.sizesLeft) lines.push(o.sizesStopped ? SIZES_COPY.stopped : SIZES_COPY.how);
     // #2956: this run turned the set's updates off by itself, with the approved reason.
     if (o.turnedOff) lines.push(UPDATES_OFF_COPY.turnedOff(o.set));
     // #4954 review B2: furniture still to draw makes the run a warning, as a missing template does (`templateCauses`):

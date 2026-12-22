@@ -90,11 +90,13 @@ ok(same(stepsOf(defaultTicks(CAT, FRESH, null, null, 2), FRESH, []), ['setup', '
 }
 
 // #5556: the size removal is offered for the sets this run updates, and a list that changes under the tick reads unticked.
-// (mutations: `sizesOfferFor` returning every row → `#5556 offer`; `sizesKey` a constant → `#5556 key`)
+// (mutations: `sizesOfferFor` returning every row → `#5556 offer`; `sizesKey` a constant → `#5556 key`;
+// `sizesKey` without the sizes → `#5556 key sizes`)
 {
   const o = [{ def: 'button', sizes: ['large'], variants: 192 }, { def: 'tag', sizes: ['large'], variants: 15 }];
   ok(same(sizesOfferFor({ offer: o }, ['tag', 'link']), [o[1]]) && sizesOfferFor(null, ['tag']).length === 0, '#5556 offer: only the sets this run updates');
   ok(sizesKey(o) !== sizesKey([o[0]]) && sizesKey(o) !== sizesKey([o[0], { ...o[1], variants: 14 }]) && sizesKey([]) === null, '#5556 key: one key per list of sets and counts, none for an empty list');
+  ok(sizesKey([o[1]]) !== sizesKey([{ ...o[1], sizes: ['small'] }]), '#5556 key sizes: a tick for one size is not a tick for another with as many variants');
   ok(UPDATE_COPY.dropSizesLine('Tag', ['small', 'large'], 1) === 'Tag: small, large (1 variant) · removed by the Sizes setting', `#5556 words: the row names the set, its sizes and the count (${UPDATE_COPY.dropSizesLine('Tag', ['small', 'large'], 1)})`);
 }
 // #4100: icons ticked for removal make the update step, with no set to update; the tick is for one list of icons. Literals.
