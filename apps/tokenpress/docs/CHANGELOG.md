@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **A motion distance exports as a dimension.** A number variable at a path
+  like `motion/distance/nudge`, under any namespace and whatever its scope,
+  exported as `number`. It is now a `dimension`, as a stagger already was.
 - **A group becomes a transition only when it is one.** A group whose
   variables were named `duration`, `duration-reduced`, `easing` and `delay`
   exported as a single `transition`, with the reduced duration as its

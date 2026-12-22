@@ -5240,12 +5240,14 @@
                   "brand-b-light": {
                     "$value": "{pds3.core.font.weight.400}",
                     "aliasOf": "pds3.core.font.weight.400",
-                    "weight": 400
+                    "weight": 400,
+                    "description": "weight role 'max' → 400 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)"
                   },
                   "brand-b-dark": {
                     "$value": "{pds3.core.font.weight.400}",
                     "aliasOf": "pds3.core.font.weight.400",
-                    "weight": 400
+                    "weight": 400,
+                    "description": "weight role 'max' → 400 — function-named, so it survives a brand swap (the brand maps the numeric; a 2-weight brand collapses roles)"
                   }
                 }
               }
@@ -29600,7 +29602,7 @@
         "width": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.2}",
-          "$description": "focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance)",
+          "$description": "focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)",
           "$extensions": {
             "prism3": {
               "role": "semantic",

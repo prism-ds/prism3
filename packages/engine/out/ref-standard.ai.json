@@ -8137,7 +8137,7 @@
       "resolves_to": "{rsds.core.dimension.6}"
     },
     "focus.ring.width": {
-      "$description": "focus ring width — 2px (meets WCAG 2.4.13, AAA focus appearance)",
+      "$description": "focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)",
       "meaning": "Focus-ring geometry — width",
       "when_to_use": "The keyboard-focus ring drawn around a focused element. Its color is `color.border.focus`.",
       "resolves_to": "{rsds.core.dimension.2}"

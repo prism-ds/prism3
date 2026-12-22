@@ -629,7 +629,9 @@ export function withIconTwins(
   for (const [rolePath, ref] of Object.entries(ov)) {
     if (!TEXT_SEGMENT.test(rolePath)) continue;
     const iconPath = rolePath.replace(TEXT_SEGMENT, '$1icon.');
-    if (!(iconPath in roles)) continue;                 // no twin in this mode's tree
+    // No twin in this mode's tree. A shortcut only: the override pass skips a role the mode doesn't have, so removing
+    // this line changes nothing, and no test can catch its loss (#1973).
+    if (!(iconPath in roles)) continue;
     if (iconContrast !== 'text' && !ALWAYS_TWINNED.test(rolePath)) continue;
     if (!(iconPath in ov)) out[iconPath] = ref;         // an explicit icon override wins
   }

@@ -8240,6 +8240,9 @@ arm: {
   const wrDark = pmTree.core.font['weight-role'].strong.$extensions.prism3.modes?.dark;
   ok(!!wrDark && wrDark.$value === `{${root}.core.font.weight.500}` && wrDark.weight === 500,
     `D-typo(b): dark weight override → weight-role.strong modes.dark aliases font.weight.500 (got ${wrDark?.$value})`);
+  // #5680: and its own description. Typed here from the two weights this brand sets: light's strong 700, dark's 500.
+  // BY-NAME MUTATION: drop `description` from the weight-role mode entry in `tree.ts`.
+  ok(String((wrDark as any)?.description).startsWith("weight role 'strong' → 500"), `#5680 D-typo(b): the weight-role mode override describes the mode's own weight (got ${JSON.stringify((wrDark as any)?.description)})`);
   // #5530: the mode entry carries its provenance, as the base leaf and the family overrides do. Typed here: the path.
   ok(wrDark?.aliasOf === `${root}.core.font.weight.500`,
     `#5530 D-typo(b): the weight-role mode override records aliasOf font.weight.500, so the overlay has provenance to copy (got ${wrDark?.aliasOf})`);
@@ -51755,6 +51758,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     const help = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), '--help'], { cwd: HERE, encoding: 'utf8' }).stdout ?? '';
     ok(help.includes('<id>.base.tokens.json') && help.includes('<id>.<mode>.overlay.tokens.json'),
       `#4153 --help names the base and per-mode overlay files beside <id>.tokens.json (got ${JSON.stringify(help.split('\n').find((l) => l.includes('--out')))})`);
+    // #4425: every file the run wrote is named by --help, so a new one can't be left out. The directory is the oracle; a
+    // mode's overlay is named once, as `<id>.<mode>.overlay.tokens.json`. BY-NAME MUTATION: drop a file from the help line.
+    const unhelped = onDisk.map((n) => n.replace(/^harbor\./, '<id>.').replace(/^<id>\..+\.overlay\.tokens\.json$/, '<id>.<mode>.overlay.tokens.json')).filter((n) => !help.includes(n));
+    ok(onDisk.length >= 6 && unhelped.length === 0, `#4425 --help names every file the CLI writes (missing: ${unhelped.join(', ') || 'none'})`);
     // #3510 follow-up (owner decision 2026-11-20 on #3998): --help also names the CSS-only source the run writes, and
     // the run really writes it, so the help line and the directory agree.
     ok(/<id>\.css-only\.json/.test(help) && onDisk.includes('harbor.css-only.json'),
@@ -54414,6 +54421,21 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!OLD.some((x) => rowDef.includes(x)), '#5624 checkbox-row and switch-control do not restate the "anywhere in the flow" rule');
 }
 
+// ── #5609: a token description that cites WCAG 2.4.13 states it as intent (AAA, never gated), as a def's line does ──
+// Read from the committed files, so a reader of any of them sees the same claim. BY-NAME MUTATION: put "meets WCAG 2.4.13"
+// back on `focus.ring.width` in `tree.ts`, then regenerate.
+{
+  const OUT_5609 = fileURLToPath(new URL('./out/', import.meta.url));
+  const cited: string[] = [], stated: string[] = [];
+  for (const n of readdirSync(OUT_5609).filter((x) => x.endsWith('.tokens.json') || x.endsWith('.ai.json')))
+    for (const m of readFileSync(resolve(OUT_5609, n), 'utf8').matchAll(/"\$description": "([^"]*2\.4\.13[^"]*)"/g)) {
+      cited.push(n);
+      if (!/as intent/.test(m[1]!) || /\bmeets\b/.test(m[1]!)) stated.push(`${n}: ${m[1]}`);
+    }
+  // Five brands, each in at least its full tree, its base and its sidecar.
+  ok(cited.length >= 15 && stated.length === 0, `#5609 every token description that cites WCAG 2.4.13 says "as intent" (${cited.length} read; stated as met: ${stated.slice(0, 3).join(' | ') || 'none'})`);
+}
+
 // ── #5477: figma-conventions.json lists a standalone def as components, not as a component set ──────────
 {
   const conv = JSON.parse(readFileSync(new URL('../../docs/public/reference/figma-conventions.json', import.meta.url), 'utf8')) as { components: { list: Array<{ id: string; figmaName: string; kind: string }> } };
@@ -54426,6 +54448,14 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
   const others = conv.components.list.filter((c) => c.kind === 'components' && !(c.id in STANDALONE)).map((c) => c.id);
   ok(others.length === 0, `#5477 figma-conventions lists no other def as components (${others.join(', ') || 'none'})`);
+  // #5674: none of them has a variant property in Figma, so the file lists none, and says what `<value>` can be instead.
+  // Typed here: spinner's four sizes, one value of each long list, and nothing for scrim, which has no axis.
+  // BY-NAME MUTATION: list `variantProperties` for every def in `emit-figma-conventions.ts`, then regenerate.
+  type Listed = { id: string; variantProperties: unknown[]; values?: string[] };
+  const listed = (id: string) => conv.components.list.find((c) => c.id === id) as unknown as Listed;
+  for (const id of Object.keys(STANDALONE)) ok(listed(id).variantProperties.length === 0, `#5674 figma-conventions lists no variant property for ${id} (got ${JSON.stringify(listed(id).variantProperties).slice(0, 120)})`);
+  ok(JSON.stringify(listed('spinner').values) === '["sm","md","lg","xl"]' && listed('icon').values!.includes('search') && listed('scrim').values === undefined,
+    `#5674 figma-conventions lists what <value> can be for a standalone component (spinner ${JSON.stringify(listed('spinner').values)}; icon ${listed('icon').values?.length ?? 0}; scrim ${JSON.stringify(listed('scrim').values)})`);
 }
 
 // ------------------------------------------------------------------- report
