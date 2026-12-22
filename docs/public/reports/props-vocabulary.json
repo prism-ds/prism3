@@ -4250,6 +4250,33 @@
         }
       ]
     },
+    "ramp": {
+      "components": [
+        {
+          "id": "title",
+          "type": "enum: 'body' | 'label'",
+          "default": "body",
+          "values": [
+            "body",
+            "label"
+          ]
+        }
+      ],
+      "types": [
+        "enum: 'body' | 'label'"
+      ],
+      "valueSets": [
+        {
+          "values": [
+            "body",
+            "label"
+          ],
+          "components": [
+            "title"
+          ]
+        }
+      ]
+    },
     "ratio": {
       "components": [
         {
@@ -5505,6 +5532,17 @@
           ]
         },
         {
+          "id": "title",
+          "type": "enum: 'x-small' | 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "x-small",
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
           "id": "toggle-button",
           "type": "enum: 'small' | 'medium' | 'large'",
           "default": "medium",
@@ -5622,7 +5660,8 @@
             "link",
             "list",
             "list-item",
-            "spinner"
+            "spinner",
+            "title"
           ]
         },
         {
@@ -6085,6 +6124,15 @@
             "default",
             "inverse"
           ]
+        },
+        {
+          "id": "title",
+          "type": "enum: 'default' | 'inverse'",
+          "default": "default",
+          "values": [
+            "default",
+            "inverse"
+          ]
         }
       ],
       "types": [
@@ -6107,7 +6155,8 @@
             "icon-button",
             "icon-button-destructive",
             "icon-button-neutral",
-            "link"
+            "link",
+            "title"
           ]
         }
       ]
@@ -6153,11 +6202,16 @@
         {
           "id": "popover",
           "type": "string"
+        },
+        {
+          "id": "title",
+          "type": "string | node"
         }
       ],
       "types": [
         "node",
-        "string"
+        "string",
+        "string | node"
       ],
       "valueSets": []
     },
@@ -7066,6 +7120,15 @@
             "emphasis",
             "default"
           ]
+        },
+        {
+          "id": "title",
+          "type": "enum: 'regular' | 'bold'",
+          "default": "regular",
+          "values": [
+            "regular",
+            "bold"
+          ]
         }
       ],
       "types": [
@@ -7079,7 +7142,8 @@
             "regular"
           ],
           "components": [
-            "field-label"
+            "field-label",
+            "title"
           ]
         },
         {
@@ -7392,11 +7456,12 @@
         "tag-group",
         "text-field",
         "textarea",
+        "title",
         "toggle-button",
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "size takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in icon, link, list, list-item, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "size takes 5 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in icon, link, list, list-item, spinner, title; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "value sets",
@@ -7488,9 +7553,10 @@
       "subject": "prop weight",
       "components": [
         "field-label",
-        "link"
+        "link",
+        "title"
       ],
-      "detail": "weight takes 2 value sets — [bold, regular] in field-label; [default, emphasis] in link"
+      "detail": "weight takes 2 value sets — [bold, regular] in field-label, title; [default, emphasis] in link"
     },
     {
       "kind": "synonyms",
@@ -7500,9 +7566,10 @@
         "banner",
         "dialog",
         "menu-group",
-        "popover"
+        "popover",
+        "title"
       ],
-      "detail": "title is declared by accordion, banner, dialog, popover; heading by menu-group"
+      "detail": "title is declared by accordion, banner, dialog, popover, title; heading by menu-group"
     },
     {
       "kind": "synonyms",
