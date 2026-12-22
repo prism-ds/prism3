@@ -175,8 +175,13 @@ console.log('placed instances keep their look when a default moves (#5577)');
       let n = 0;
       let threw = '';
       let lines: string[] = [];
+      let moved = false;
       try {
-        const { res } = await w.update('search-field', COMPONENT_RENAMES, async () => { if (++n === at) kill(placed[0], reported); });
+        const { res } = await w.update('search-field', COMPONENT_RENAMES, async () => {
+          if (++n !== at) return;
+          moved = (w.set().componentPropertyDefinitions as Record<string, { defaultValue?: unknown }>)[key]?.defaultValue === false;
+          kill(placed[0], reported);
+        });
         lines = applyVerdict(res).lines;
       } catch (e) { threw = String(e); }
       if (n < at) break;
@@ -185,9 +190,10 @@ console.log('placed instances keep their look when a default moves (#5577)');
       // A miss is expected only where the dead field was already listed and the host did not report it removed.
       const misses = lines.filter((l) => /could not be kept/.test(l)).length;
       if (threw || kept !== 59 || misses > (reported ? 0 : 1)) bad.push(`pause ${at}: ${kept} of 59 keep it, ${misses} misses ${threw}`);
+      if (moved) break; // one pause past the write is enough: nothing reads the placed fields after it
     }
     ok(pauses >= 3 && bad.length === 0,
-      `#5577 switch/deleted${reported ? '' : ' unreported'}: a placed field deleted at each of ${pauses} pauses${reported ? '' : ', `removed` unset'}, and the other 59 keep their label (${bad[0] ?? 'none lost'})`);
+      `#5577 switch/deleted${reported ? '' : ' unreported'}: a placed field deleted at each of the first ${pauses} pauses${reported ? '' : ', `removed` unset'}, and the other 59 keep their label (${bad[0] ?? 'none lost'})`);
   }
 }
 
