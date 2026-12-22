@@ -30537,7 +30537,7 @@ for (const w of [1280, 380]) {
     await pickBarBrand(page, 'Brand B');
     await page.waitForFunction(() => document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"]')?.getAttribute('aria-checked') === 'true');
     const bb = await headRead(page);
-    ok(bb.brandSelects === 0 && JSON.stringify(bb.segs) === '["brand-b-light","brand-b-dark",null,null]', `${where}: choosing Brand B in the top bar draws its segments in the head (${JSON.stringify(bb)})`);
+    ok(bb.brandSelects === 0 && JSON.stringify(bb.segs) === '["brand-b-light","brand-b-dark","brand-b-hc-light","brand-b-hc-dark"]', `${where}: choosing Brand B in the top bar draws its segments in the head (${JSON.stringify(bb)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
