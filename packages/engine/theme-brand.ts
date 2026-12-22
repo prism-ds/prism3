@@ -11,8 +11,8 @@ import { resolveVocabulary } from './vocabulary';
 import { resolveHexAnchors } from './hex-anchors';
 import { iconMapErrors } from './icon-map';
 import { componentSizesErrors } from './component-sizes';
-import { type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
-import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
+import { STAND_IN_RAMPS, type StandInRamp, type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
+import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, NEUTRAL_CHROMA_MAX, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
@@ -29,6 +29,9 @@ const must = <T>(x: T | undefined, what: string): T => {
   if (x === undefined) throw new Error(`theme-brand: ${what} is missing`);
   return x;
 };
+
+/** The file palette an added brand's `ramp` stands in for (#4472), or none for an ordinary brand color. */
+const standsInFor = (ramp?: StandInRamp): Exclude<StandInRamp, 'pinned-neutral'> | undefined => (ramp === 'pinned-neutral' ? 'neutral' : ramp);
 
 /** Per-mode NO-DIFF suppression, shared by the JSON-comparable lever axes (radius / families /
  *  weight-roles / line-heights / letter-spacings): assign `cand` to `map[mode]` ONLY when it differs
@@ -355,7 +358,9 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     { path: 'layout.columns', value: input.layout?.columns, min: 4, max: 24 },
     { path: 'layout.containerMax', value: input.layout?.containerMax, min: 960, max: 1920 },
     { path: 'layout.containerNarrow', value: input.layout?.containerNarrow, min: 480, max: 960 },
-    { path: 'neutral.chroma', value: input.neutral.chroma, min: 0, max: 0.03 },
+    { path: 'neutral.chroma', value: input.neutral.chroma, min: 0, max: NEUTRAL_CHROMA_MAX },
+    // An added brand's grays (#4472) are grays by the same bound.
+    ...(input.brandColors ?? []).filter((bc) => bc.ramp === 'neutral').map((bc) => ({ path: `brandColors '${bc.name}' chroma`, value: bc.oklch.c, min: 0, max: NEUTRAL_CHROMA_MAX })),
   ];
   for (const { path, value, min, max } of rangeLevers) {
     if (value === undefined) continue;
@@ -385,40 +390,22 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     notes.push(`anchor '${name}' (oklch ${n4(o.l)} ${n4(o.c)} ${n2(o.h)}) is outside the sRGB gamut — sRGB shows at most ${mc} chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below ${mc} ships exactly.`);
   };
   gamutNote('primary', input.primary);
-  for (const bc of input.brandColors ?? []) gamutNote(bc.name, bc.oklch);
+  // A stand-in built from hue and chroma alone (#4472) pins no swatch, so none can be out of gamut.
+  for (const bc of input.brandColors ?? []) if (!bc.ramp || bc.ramp === 'pinned-neutral') gamutNote(bc.name, bc.oklch);
   if (input.neutral.anchor) gamutNote('neutral', input.neutral.anchor);
 
   // Neutral ramp: pinned around a pre-defined grey when `neutral.anchor` is set (built
   // from the anchor's hue/chroma, pinned verbatim at its lightness step — same mechanism
   // as the brand palettes), else derived from hue + peak chroma.
   const nAnchor = input.neutral.anchor;
-  // `auto` derives the neutral hue from the brand primary at build time (a cohesive cast that
-  // re-tracks on recolour) rather than a frozen stored hue; a pinned anchor still wins over it.
-  const nHue = input.neutral.auto ? input.primary.h : input.neutral.hue;
-  // A hue-less primary (a gray, chroma below ACHROMATIC_C, #2241): its stored hue 0 is not a hue, so nothing may read it
-  // as one. Follow primary then has no hue to follow, so the neutral is gray, chroma 0 (owner Q87 A), which also leaves
-  // the shadow untinted through Q73 A's rule below. A pin still wins over Follow primary.
+  // A hue-less primary has no hue for Follow primary or the danger carve below to read (#2241).
   const primaryHueless = input.primary.c < ACHROMATIC_C;
-  const neutralChroma = input.neutral.auto && primaryHueless ? 0 : input.neutral.chroma;
-  // The hue that actually builds the neutral ramp (#2184, owner decision 2026-10-06): the pinned gray's
-  // when one is pinned, else `nHue` — the primary's under Follow primary, the custom tint otherwise. One
-  // binding for the ramp AND the shadow tint's default, so the shadow cannot follow a stored
-  // `neutral.hue` the ramp is not using (which it did under Follow primary and under a pinned gray).
-  const neutralRampHue = nAnchor ? nAnchor.h : nHue;
-  // A pure-gray pin (r = g = b) has NO hue: its chroma is ~1e-8 and the converter reports noise (~89.88°, #2241).
-  // The ramp cannot show that noise at chroma ~0, but a shadow tint would (olive, ΔE00 2.23). So the shadow's
-  // default is null below ACHROMATIC_C, read off the CHROMA, never off the noise hue (owner Q58 B, 2026-10-06).
-  // ACHROMATIC_C (color.ts, #2241) is the same no-hue line the converter draws: one definition of "this gray has no hue".
-  // ANY gray ramp, not only a pin (owner Q73 A): a Custom tint or Follow primary at `neutral.chroma` 0 builds a
-  // gray ramp too, so the guard reads the chroma that BUILDS the ramp, the pin's or `neutral.chroma`.
-  const neutralRampChroma = nAnchor ? nAnchor.c : neutralChroma;
-  const shadowTintDefault = neutralRampChroma < ACHROMATIC_C ? null : neutralRampHue;
+  // The ramp, and the hue the shadow tint follows by default (`neutralRamp`, theme-color.ts).
+  const neutral = neutralRamp(input.neutral, input.primary);
+  const shadowTintDefault = neutral.tintHue;
   // #5534: extra pinned colors beside a palette's base. The engine snaps each by CIE L* and refuses one it cannot
   // place (`PinRefusalError`, its DRAFT messages, each led by the palette name passed here). Absent, nothing changes.
   const pinsOf = (palette: string, pins?: OKLCH[]): { palette?: string; pins?: OKLCH[] } => pins?.length ? { palette, pins } : {};
-  const neutralSteps = nAnchor
-    ? generateRamp({ hue: neutralRampHue, chroma: nAnchor.c, anchor: { oklch: nAnchor, stepNum: autoPlaceStep(nAnchor.l) }, ...pinsOf('neutral', input.neutral.pins) })
-    : generateRamp({ hue: neutralRampHue, chroma: neutralChroma, ...pinsOf('neutral', input.neutral.pins) });
   if (nAnchor) notes.push(`neutral: pinned to the brand's gray (lightness ${n4(nAnchor.l)}) at step ${autoPlaceStep(nAnchor.l)} — the ramp is built from that gray, not from a hue and chroma.`);
   else if (input.neutral.auto) notes.push(primaryHueless
     ? `neutral: the grays follow the primary, which has no hue, so they are gray.`
@@ -426,7 +413,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
 
   const palettes: PaletteBuild[] = [
     { palette: 'primary', role: 'brand', description: 'Brand primary', steps: generateRamp({ hue: input.primary.h, chroma: input.primary.c, anchor: { oklch: input.primary, stepNum: anchorStep }, ...pinsOf('primary', input.primaryPins) }) },
-    { palette: 'neutral', role: 'neutral', description: 'Neutral', steps: neutralSteps },
+    { palette: 'neutral', role: 'neutral', description: 'Neutral', steps: neutral.steps },
   ];
 
   // Additional brand colours (secondary / tertiary / accents) — arbitrary count.
@@ -441,9 +428,18 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (seenNames.has(bc.name))
       throw new Error(`duplicate brand color name '${bc.name}' — brand color names must be unique`);
     seenNames.add(bc.name);
+    if (bc.ramp !== undefined && !STAND_IN_RAMPS.includes(bc.ramp))
+      throw new Error(`brand color '${bc.name}': ramp '${bc.ramp}' is not one of ${STAND_IN_RAMPS.join(', ')}`);
+    // A status ramp is built from hue and chroma alone (`statusRamp`), so a pin on one would be dropped without a word.
+    if (bc.pins?.length && bc.ramp && standsInFor(bc.ramp) !== 'neutral')
+      throw new Error(`brand color '${bc.name}': pins can't be set on a ${bc.ramp} color — its shades come from its hue and chroma alone, so remove pins`);
   }
   for (const bc of input.brandColors ?? []) {
-    palettes.push({ palette: bc.name, role: 'brand', description: `Brand ${bc.name}`, steps: generateRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, anchor: { oklch: bc.oklch, stepNum: autoPlaceStep(bc.oklch.l) }, ...pinsOf(bc.name, bc.pins) }) });
+    // An added brand's own grays or status color (#4472): the ramp its own file would build, in the role it stands in for.
+    const stands = standsInFor(bc.ramp);
+    if (stands === 'neutral') palettes.push({ palette: bc.name, role: 'neutral', description: `Brand ${bc.name}`, steps: neutralRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, ...(bc.ramp === 'pinned-neutral' ? { anchor: bc.oklch } : {}), pins: bc.pins }, input.primary, bc.name).steps });
+    else if (stands) palettes.push({ palette: bc.name, role: stands, description: `Brand ${bc.name}`, hueSource: 'brand', steps: statusRamp(bc.oklch.h, bc.oklch.c) });
+    else palettes.push({ palette: bc.name, role: 'brand', description: `Brand ${bc.name}`, steps: generateRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, anchor: { oklch: bc.oklch, stepNum: autoPlaceStep(bc.oklch.l) }, ...pinsOf(bc.name, bc.pins) }) });
     notes.push(`brand color: '${bc.name}' added (${bc.oklch.c < ACHROMATIC_C ? 'no hue' : `hue ${n2(bc.oklch.h)}`}).`);
   }
 
@@ -561,7 +557,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const interactiveStepFor = (pal: string): number => {
     if (pal === 'primary') return anchorStep;
     const bc = (input.brandColors ?? []).find((b) => b.name === pal);
-    return bc ? autoPlaceStep(bc.oklch.l) : 500;
+    return bc && !bc.ramp ? autoPlaceStep(bc.oklch.l) : 500;
   };
   const interactivePalettes: InteractivePalette[] = (() => {
     let entries: { name?: string; palette: string; anchorStep?: number }[];
@@ -1223,6 +1219,13 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (m === 'light')
       throw new Error(`modePalettes: 'light' is the baseline every swap is measured from — change the palette itself (primary or brandColors), not modePalettes.light`);
     for (const [from, to] of Object.entries(swaps ?? {})) {
+      // An added brand's mode also swaps the file's grays and statuses (#4472), each for a palette built to stand in for
+      // it: every contrast floor is measured from the grays, so an ordinary color never takes their place.
+      if (brandModes.has(m) && palettes.some((p) => p.palette === from && p.palette === p.role)) {
+        const ramp = input.brandColors?.find((b) => b.name === to)?.ramp;
+        if (standsInFor(ramp) !== from) throw new Error(`modePalettes.${m}.${from}: '${to}' can't stand in for ${from} — name a brandColors entry whose ramp is '${from}'`);
+        continue;
+      }
       if (from !== 'primary' && !brandColorNames.has(from))
         throw new Error(`modePalettes.${m}: '${from}' is not a palette a mode can swap — use primary or a brandColors name (${[...brandColorNames].join(', ') || 'none declared'})`);
       if (!brandColorNames.has(to))

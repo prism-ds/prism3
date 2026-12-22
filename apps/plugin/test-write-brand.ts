@@ -43,6 +43,10 @@
  *      brand's high contrast and nothing else moves: every variable keeps its id, the file's own brand resolves the same
  *      in all four appearances, Brand B's light and dark hold, its high contrast becomes its own, and a second run changes
  *      nothing. Mutation: APPEARANCES in `emit-figma-brand.ts` back to light and dark → `#4472 L: the update adds …`.
+ *   M  A BRAND'S OWN GRAYS AND STATUS COLORS (#4472 phase 3) — a file whose harbor was added before they came in is
+ *      updated by adding harbor again: 80 palette variables join `core` and nothing else is added, every variable keeps its
+ *      id, a designer's edits hold, prism3 and Brand B look the same, and harbor's page is its own. Applying the theme as
+ *      it was saved moves nothing. Mutation: the grays never taken in `addBrandAsModes` → `#4472 M: adding harbor again …`.
  *   N  A CUSTOM MODE RENAMED AT LOAD (#4472, Q-HC2 A) — a file saved before #5779 whose custom mode holds a name generated high
  *      contrast takes now: the update renames its Figma modes and its shadow styles in place, so every id and value stays, a
  *      plan at its mode limit still fits, and the Updates drawer lists nothing as added. Mutations: the `renameMode` loop
@@ -538,6 +542,51 @@ const main = async () => {
     const once = whole();
     await apply(prism3, f);
     ok(whole() === once, 'L: a second run changes nothing');
+  }
+
+  // ── M  A BRAND'S OWN GRAYS AND STATUS COLORS (#4472 phase 3) ─────────────────────────────────────────────────────
+  // The old input is what the plugin stored before: harbor's modes swap its primary alone and take the file's shadow tint.
+  console.log('M — a brand added before its grays came in gets them when it is added again');
+  {
+    const now = addBrandAsModes(prism3, harbor).input as BrandInput & Record<string, any>;
+    const OWN = ['harbor-neutral', 'harbor-success', 'harbor-warning', 'harbor-danger'];   // typed: what harbor's design.md sets
+    const old = structuredClone(now);
+    old.brandColors = old.brandColors.filter((c: any) => !OWN.includes(c.name));
+    for (const m of ['harbor-light', 'harbor-dark']) { old.modePalettes[m] = { primary: 'harbor-primary' }; delete old.modeLevers[m].shadow; }
+    const f = fileFor([now]);
+    await apply(old, f);
+    // A designer's own variable, on one of the file's grays.
+    const mine = f.createVariableCollection('designer'), line = f.createVariable('mine/line', mine, 'COLOR');
+    line.setValueForMode(mine.modes[0].modeId, f.createVariableAlias(v(f, 'pds3/core/palette/neutral/300')));
+    const byId = (id: string): any => f.vars.find((x: any) => x.id === id);
+    const brand = col(f, 'brand'), color = col(f, 'color');
+    /** Every color role in every appearance with `name` picked, to its end. */
+    const seen = (name: string): Map<string, string> => new Map(f.vars.filter((x: any) => x.variableCollectionId === color.id).flatMap((x: any) => color.modes.map((m: any): [string, string] => {
+      let val: any = x.valuesByMode[m.modeId];
+      while (val?.type === 'VARIABLE_ALIAS') { const t = byId(val.id); val = t.valuesByMode[t.variableCollectionId === brand.id ? modeId(brand, name)! : t.variableCollectionId === color.id ? m.modeId : Object.keys(t.valuesByMode)[0]!]; }
+      return [`${m.name} ${x.name}`, JSON.stringify(val)];
+    })));
+    const whole = (): string => JSON.stringify([f.vars.map((x: any) => [x.id, x.name, x.valuesByMode]), (f.styles.effect as any[]).map((st) => [st.name, st.effects])]);
+    const before = whole();
+    await apply(old, f);
+    ok(whole() === before, 'M: the theme as it was saved moves nothing');
+    const ids = new Map(f.vars.map((x: any) => [x.id as string, x.name as string])), was = { p: seen('prism3'), b: seen('brand-b'), h: seen('harbor') };
+    const modes = J(f.collections.map((c: any) => [c.name, c.modes.map((m: any) => m.name)]));
+    const again = addBrandAsModes(old, harbor).input;
+    const g = (await apply(again, f)).guarded;
+    const added = f.vars.filter((x: any) => !ids.has(x.id)).map((x: any) => x.name as string);
+    ok(g.ok && added.length === 80 && OWN.every((p) => added.filter((n) => n.startsWith(`pds3/core/palette/${p}/`)).length === 20) && [...ids].every(([id, n]) => byId(id)?.name === n),
+      `#4472 M: adding harbor again adds its 80 gray and status variables, and each of the ${ids.size} the file had keeps its id (${added.length} added)`);
+    ok(J(f.collections.map((c: any) => [c.name, c.modes.map((m: any) => m.name)])) === modes && nameOf(f, line.valuesByMode[mine.modes[0].modeId]) === 'pds3/core/palette/neutral/300',
+      'M: no mode is added or removed, and a designer\'s own variable still reads the gray it was bound to');
+    const same = (a: Map<string, string>, b: Map<string, string>): boolean => a.size > 1000 && [...a].every(([k, x]) => b.get(k) === x);
+    const h = seen('harbor'), movedH = [...h].filter(([k, x]) => was.h.get(k) !== x).map(([k]) => k);
+    const twin = ['light', 'dark', 'hc-light', 'hc-dark'].map((a) => at(f, `pds3/brand/${a}/color/text/danger`, 'harbor'));
+    ok(same(was.p, seen('prism3')) && same(was.b, seen('brand-b')), 'M: prism3 and Brand B look as they did in all four appearances');
+    ok(movedH.length > 200 && twin.every((t) => String(t).startsWith('pds3/core/palette/harbor-danger/')), `M: harbor's own grays and status colors show, high contrast included (${movedH.length} colors move; ${J(twin)})`);
+    const once = whole();
+    await apply(again, f);
+    ok(whole() === once, 'M: a second run changes nothing');
   }
 
   // ── N  A CUSTOM MODE RENAMED AT LOAD (#4472, Q-HC2 A) ──────────────────────────────────────────────────────────────

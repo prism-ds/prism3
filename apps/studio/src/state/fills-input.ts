@@ -35,7 +35,7 @@
  * page's type) and `setInverseTier` (the band's type). Auto clears the input, pruning as an override clears.
  */
 import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes } from '@prism3/engine';
-import { brandState, getPath, setPath, theme } from './store';
+import { brandState, getPath, inMode, setPath, theme } from './store';
 import { resolvedModes } from './verdict';
 import { STATUS_ROLES } from './palette-input';
 import { floorResetText, groundStepsOf } from './floor-refusal';
@@ -138,15 +138,15 @@ export const washReadOf = (r: FillRole): { primitive: string; opacity: number } 
 /** The neutral steps a page surface or a contrast floor can name, read off the brand's own neutral palette
  *  (labels padded as the token is: `neutral 050`). The stored value stays numeric. */
 export const neutralStepOptions = (): Array<{ value: number; label: string }> => {
-  const pal = theme.palettes.find((p) => p.palette === theme.roleToPalette.neutral);
-  return (pal?.steps ?? []).map((s) => ({ value: Number(s.key), label: `${theme.roleToPalette.neutral} ${s.key}` }));
+  const pal = theme.palettes.find((p) => p.palette === inMode('neutral'));
+  return (pal?.steps ?? []).map((s) => ({ value: Number(s.key), label: `${inMode('neutral')} ${s.key}` }));
 };
 /** The page's choices as the step picker lists them (owner decision Q45, the select's option set unchanged):
  *  White, every neutral step by its key, then Black. White and Black are the engine's fixed primitives
  *  (`core.palette.white`, `.black`), not ramp steps. The picker hands back the key, which `setSurfaceBase`
  *  writes exactly as the select's value was written (`'050'` and `'50'` are both the number 50). */
 export const pageSteps = (): Array<{ key: string; hex: string }> => {
-  const pal = theme.palettes.find((p) => p.palette === theme.roleToPalette.neutral);
+  const pal = theme.palettes.find((p) => p.palette === inMode('neutral'));
   return [{ key: 'white', hex: '#ffffff' }, ...(pal?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })), { key: 'black', hex: '#000000' }];
 };
 /** The picker key for a stored page base (`'white'`, `'black'`, or the neutral step's key for a number). */
@@ -228,7 +228,7 @@ export const setSurfaceFloor = (mode: string, v: string): void => {
  *  grounds (`background.primary`, `.secondary`, `.tertiary`) sits on, in ramp order. The engine refuses any other
  *  step, so the picker offers none. White and black are fixed primitives, not steps, and are never offered. */
 export const floorGroundSteps = (mode: string): Array<{ key: string; hex: string }> => {
-  const nPal = theme.roleToPalette.neutral;
+  const nPal = inMode('neutral', mode);
   const roles = rolesIn(mode);
   const on = new Set([SURFACE_TOKENS.base, SURFACE_TOKENS.secondary, SURFACE_TOKENS.tertiary]
     .map((t) => stepOfPath(roles[t]?.path)).filter((s) => s?.palette === nPal).map((s) => s!.step));
@@ -271,7 +271,7 @@ export const hasSubtleInks = (roles: Readonly<Record<string, unknown>>): boolean
 /** The palettes the inverse band can draw from (#898): neutral first, then every declared non-status
  *  palette. Status, alpha and the white and black keywords are excluded. */
 export const bandPalettes = (): string[] => {
-  const nPal = theme.roleToPalette.neutral;
+  const nPal = inMode('neutral');
   return [nPal, ...theme.palettes
     .filter((p) => p.palette !== nPal && !(STATUS_ROLES as readonly string[]).includes(p.role)
       && !/alpha/.test(p.palette) && p.palette !== 'white' && p.palette !== 'black')
@@ -279,7 +279,7 @@ export const bandPalettes = (): string[] => {
 };
 /** The band as the input holds it: its palette and step, or the neutral default. */
 export const bandOf = (mode: string): { palette: string; step: string | undefined } => {
-  const nPal = theme.roleToPalette.neutral;
+  const nPal = inMode('neutral', mode);
   const cur = brandState.surfaces?.[mode]?.inverseBase;
   return {
     palette: cur != null && typeof cur === 'object' ? cur.palette : nPal,
@@ -293,7 +293,7 @@ const writeBand = (mode: string, v: number | { palette: string; step: number } |
 };
 /** The band's palette. Neutral clears to the generated default; another palette seeds at its DARKEST step. */
 export const setBandPalette = (mode: string, pal: string): void => {
-  if (pal === theme.roleToPalette.neutral) return writeBand(mode, undefined);
+  if (pal === inMode('neutral', mode)) return writeBand(mode, undefined);
   const st = stepsOf(pal);
   writeBand(mode, st.length ? { palette: pal, step: Number(st[st.length - 1]) } : undefined);
 };
@@ -301,7 +301,7 @@ export const setBandPalette = (mode: string, pal: string): void => {
  *  historical form), another palette `{ palette, step }`. */
 export const setBandStep = (mode: string, step: string | undefined): void => {
   const { palette } = bandOf(mode);
-  writeBand(mode, step == null ? undefined : palette === theme.roleToPalette.neutral ? Number(step) : { palette, step: Number(step) });
+  writeBand(mode, step == null ? undefined : palette === inMode('neutral', mode) ? Number(step) : { palette, step: Number(step) });
 };
 
 // ── the background tiers (#1972, the engine's #1987) ─────────────────────────────────────────────────
@@ -328,14 +328,14 @@ export const setSurfaceTier = (mode: string, tier: PageTier, v: string | undefin
  *  Auto and clears the input. */
 export const setInverseTier = (mode: string, tier: InverseTier, palette: string, step: string | undefined): void => {
   if (step === undefined) return clearSurface(mode, tier);
-  setPath(brandState, `surfaces.${mode}.${tier}`, palette === theme.roleToPalette.neutral ? Number(step) : { palette, step: Number(step) });
+  setPath(brandState, `surfaces.${mode}.${tier}`, palette === inMode('neutral', mode) ? Number(step) : { palette, step: Number(step) });
 };
 /** A tier as the input holds it, as a picker reads it: its palette and step key, or null when unset (Auto).
  *  `'white'` and `'black'` read as themselves on the neutral palette. */
 export const tierOf = (mode: string, tier: PageTier | InverseTier): { palette: string; step: string } | null => {
   const cur = brandState.surfaces?.[mode]?.[tier];
   if (cur == null) return null;
-  const palette = typeof cur === 'object' ? cur.palette : theme.roleToPalette.neutral;
+  const palette = typeof cur === 'object' ? cur.palette : inMode('neutral', mode);
   if (cur === 'white' || cur === 'black') return { palette, step: cur };
   const num = typeof cur === 'object' ? cur.step : cur;
   return { palette, step: stepsOf(palette).find((k) => Number(k) === Number(num)) ?? String(num) };
@@ -494,7 +494,7 @@ export const FIELD_ROWS: readonly FillRow[] = [
   { role: 'inverse.field.placeholder', label: 'Placeholder, inverse', paletteKey: 'neutral' },
 ];
 /** The palette a row's steps come from: `roleToPalette[paletteKey]`, or the key itself (neutral). */
-export const paletteOf = (row: FillRow): string => (theme.roleToPalette as Record<string, string>)[row.paletteKey] ?? row.paletteKey;
+export const paletteOf = (row: FillRow): string => inMode((theme.roleToPalette as Record<string, string>)[row.paletteKey] ?? row.paletteKey);
 /** Write a row: the role on its own, from the row's palette. */
 export const setRowOverride = (mode: string, row: FillRow, step: string | undefined): void => {
   setRoleOverride(mode, row.role, paletteOf(row), step);
