@@ -14074,7 +14074,8 @@ arm: {
     [/^type\.[a-z]+\.[a-z0-9]+\.line-box$/, 'the step is the type size it measures'],
     [/^motion\.duration-reduced\./, 'the twin of a `motion.duration.*` step, never chosen on its own'],
     [/^motion\.preset\./, 'the slots of a preset, chosen by the preset'],
-    [/^icon\.size\./, 'being renamed under #4017; its sentences follow that rename (#5741)'],
+    // #4017 renames the scale; the sentences follow it (#5741).
+    [/^icon\.size\./, 'the scale is being renamed, and its sentences follow'],
   ];
   const sharedOk = (k: string) => SHARED_OK.find(([re]) => re.test(k));
   const setOf = (k: string): string | undefined => { const i = SETS.findIndex((re) => re.test(k)); return i < 0 ? undefined : `${i}:${SETS[i].exec(k)![1] ?? ''}`; };
