@@ -4096,6 +4096,39 @@ for (const [def, renames] of RENAMES_5577) {
   ok(slotKeys().join() === `${TO}#${id}` && wired(), `#5577 slot/half-built: the property is '${TO}' under the id it had (${slotKeys().join(', ')})`);
 }
 
+{
+  // A MEMBER'S SLOT UNDER A SECOND PROPERTY, named for the layer (a re-paste of a deleted member, or an update stopped
+  // before its merge pass): the update merges it into the arrowed one and re-points the slot, rather than deleting it and
+  // leaving that slot with none. Mutations: the SLOT `layer` clause on `properties.remove` in `update-plan.ts` dropped →
+  // `#5577 slot/second property, dry run` and `, merged`; the executor's merge pass matching slots by the property's name
+  // rather than the layer's → `, merged`; the `slotProp` read-back always passing → `, read back`.
+  const DEF = 'banner', LAYER = 'body content', TO = '↳ body content';
+  const planned = plansOf(DEF);
+  const w = await world(DEF, planned, { allowMisses: [] });
+  const slotKeys = (): string[] => Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string }>).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
+  const slotsOf = (n: Node): Node[] => (n.type === 'SLOT' ? [n] : n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(slotsOf));
+  const layers = (): Node[] => membersOf(w.set()).flatMap(slotsOf);
+  const refOf = (n: Node): string | undefined => (n.componentPropertyReferences as Record<string, string> | null)?.slotContentId;
+  const kept = slotKeys()[0];
+  const odd = layers()[3];
+  // The shim's own model of a slot made on a member already in the set (`component-shim.ts`): a property named for the layer.
+  // It sets the slot's references whole, so the switch's one, which a build wires on such a slot too, is put back.
+  const refs = { ...(odd.componentPropertyReferences as Record<string, string>) };
+  (w.set() as unknown as { _slotProp: (n: Node) => void })._slotProp(odd);
+  odd.componentPropertyReferences = { ...refs, slotContentId: refOf(odd)! };
+  ok(slotKeys().length === 2 && refOf(odd) !== kept && refOf(odd)?.split('#')[0] === LAYER && layers().length === 10 && layers().filter((n) => refOf(n) === kept).length === 9,
+    `premise: ${DEF}: two slot properties, one member's slot on '${LAYER}' and nine on '${TO}' (${slotKeys().join(', ')})`);
+  const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
+  const pr = pre.sets[0].properties, off = pre.sets[0].changes.filter((c) => c.field === 'slotProp');
+  ok(!pr.remove.length && !pr.rename.length && !pr.add.length, `#5577 slot/second property, dry run: '${LAYER}' is left for the merge, not removed (${JSON.stringify(pr)})`);
+  ok(off.length === 1 && off[0].members === 1, `#5577 slot/second property, read back: the one member whose slot names '${LAYER}' reads as off the plan (${JSON.stringify(off)})`);
+  await applyUpdate(w.host, w.api as any, [{ def: DEF, plans: planned }], previewHashOf(pre));
+  ok(slotKeys().join() === kept && layers().length === 10 && layers().every((n) => refOf(n) === kept),
+    `#5577 slot/second property, merged: after one update all 10 slots point at the one property, '${kept}' (${slotKeys().join(', ')}; ${layers().filter((n) => refOf(n) === kept).length} do)`);
+  const post = (await previewUpdate(w.host, [{ def: DEF, plans: planned }])).sets[0];
+  ok(post.counts.current === post.counts.members && !post.properties.remove.length, `#5577 slot/second property, settled: a second update finds nothing to do (${JSON.stringify(post.counts)})`);
+}
+
 /* ── part rename (#2759) ───────────────────────────────────────────────────────────────────────────────── */
 section('part rename — a layer the ledger renames is renamed in place, keeping its id, not replaced (#2759)');
 {

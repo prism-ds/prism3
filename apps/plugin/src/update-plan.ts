@@ -967,7 +967,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       if (w.type === 'INSTANCE_SWAP' || w.type === 'SLOT') continue;
       if (h.defaultValue !== w.default) properties.edit.push({ name: w.name, type: w.type, from: String(h.defaultValue), to: String(w.default) });
     }
-    for (const [name, h] of have) if (!wanted.some((w) => w.name === name)) properties.remove.push({ name, type: h.type });
+    // A second slot property under a wanted slot's layer name is not removed here: the executor's merge pass re-points its
+    // slots at the kept one, then deletes it (#5577). Removed first, it would leave those slots with no property.
+    for (const [name, h] of have) if (!wanted.some((w) => w.name === name || (h.type === 'SLOT' && w.type === 'SLOT' && w.layer === name))) properties.remove.push({ name, type: h.type });
   }
 
   const needsChoice: Choice[] = [];
