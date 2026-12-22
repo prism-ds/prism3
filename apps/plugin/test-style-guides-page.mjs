@@ -782,7 +782,7 @@ console.log('\nthe file\'s choice: None, All tables, Chosen tables (#5410, #5411
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/all.png` });
   await closeUpdates();
   await pressed('none');
-  ok(canon(await kept()) === canon({ choice: 'none', list: LIST, added: [] }) && (await choice()).line === 'Update file draws no tables. Any already drawn stay until you remove them in Update file › Clean up.',
+  ok(canon(await kept()) === canon({ choice: 'none', list: LIST, added: [] }) && (await choice()).line === 'Update file draws no tables. Any already drawn stay until you remove them in Updates › Clean up.',
     `#5410 panel: None keeps the chosen list for later (${JSON.stringify({ kept: await kept(), now: await choice() })})`);
   await openUpdates();
   await until(page, 'no Style guides row', () => !document.querySelector('[data-p3="update-row-guides"]'));

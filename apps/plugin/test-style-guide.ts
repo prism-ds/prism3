@@ -4686,6 +4686,20 @@ const main = async (): Promise<void> => {
     // (mutation: the run taking any frame with the key → `38b #5413 copy`)
     ok(!copy.removed && copy.name === 'Style guide — Success copy' && !!tableFrame(f.prim, 'Success') && copy.pluginData['prism3-style-guide-mark'].endsWith(`|${String(source.id)}`),
       `38b #5413 copy: a table that comes back is drawn anew, never over a designer's copy of it (${copy.name}, ${copy.pluginData['prism3-style-guide-mark']})`);
+    // The Name column is outside the table's own print, so its header's words and a cell's look are read on their own (#5798
+    // review). A table drawn before that print was kept can't be told apart, so it stays too. (mutation: the Name column's
+    // print not compared → `38b name column`)
+    const g3 = await fullFile();
+    await draw(g3.api, contract, { titleCell: true });
+    const at3 = (t: string): N => [...tablesOn(g3.prim), ...tablesOn(g3.sem)].find((w) => w.name === `Style guide — ${t}`)!;
+    const nameHead = inside(at3('Neutral'), (c) => c.pluginData['prism3-style-guide-name'] === '#header');
+    inside(nameHead, (c) => c.type === 'TEXT').characters = 'Purpose';
+    const nameLook = inside(at3('Success'), (c) => { const id = c.pluginData['prism3-style-guide-name']; return !!id && id !== '#header'; });
+    nameLook.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
+    delete at3('Text').pluginData['prism3-style-guide-name-print'];
+    const free3 = (await untouchedTables(g3.api.root.children as unknown as Parameters<typeof untouchedTables>[0])).map((t) => t.name);
+    ok(free3.length === 28 && !['Neutral', 'Success', 'Text'].some((t) => free3.includes(`Style guide — ${t}`)),
+      `38b name column: a retyped Name header, a restyled Name cell and a table with no print of that column are not offered (${free3.length} of 31)`);
     // A name typed before the Name cell was turned off lives in the record alone.
     const g2 = await fullFile();
     await draw(g2.api, contract, { titleCell: true });

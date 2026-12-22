@@ -83,7 +83,7 @@ const addLabel = (n: number): string => (n ? `Add ${n} table${n === 1 ? '' : 's'
  *  covers tables added later) and the line under each. */
 const CHOICE_LABEL = 'Tables in this file';
 const CHOICES: readonly (readonly [GuidesChoice, string, string])[] = [
-  ['none', 'None', 'Update file draws no tables. Any already drawn stay until you remove them in Update file › Clean up.'],
+  ['none', 'None', 'Update file draws no tables. Any already drawn stay until you remove them in Updates › Clean up.'],
   ['all', 'All tables', 'Update file keeps every table in this file, and draws new ones as tokens are added.'],
   ['chosen', 'Chosen tables', 'Update file keeps the tables you add here. One deleted by hand is drawn again.'],
 ];

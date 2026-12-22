@@ -11,3 +11,5 @@
 - A run found its table by key alone. With the original deleted, a designer's copy on the same page was the only frame with that key, and the run drew over it. Bringing deleted tables back would have made that common. A copy whose mark names this page and another frame is now never the table; one pasted from another file is still updated in place, as before.
 
 **Trap.** None reads every drawn table whole to find the untouched ones, so the catalog carries `removable` only then.
+
+**The Name column has its own print (#5798 review).** A table's print leaves the whole column out, so a retyped "Name" header or a restyled Name cell read as unedited and Clean up offered the table. Each draw now records that column too, and only `untouchedTables` compares it, so a redraw treats those edits as it always has. A table with a Name column drawn before this has no such record and is never offered.

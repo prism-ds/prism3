@@ -1808,6 +1808,8 @@ const AT_KEY = 'prism3-style-guide-at';
 /** What a table held when the generator last wrote it (`fingerprintOf`) — a superseded table that still matches
  *  is deleted, one that does not was edited by hand and is kept. */
 const PRINT_KEY = 'prism3-style-guide-print';
+/** What the Name column held when last written (`nameColumnPrint`), which `PRINT_KEY` leaves out. */
+const NAME_PRINT_KEY = 'prism3-style-guide-name-print';
 /**
  * THE TABLE'S PRINT, SECOND FORM (#4482). The first form (no prefix) read each text's resolved font, size and weight. A
  * Text styles table draws its specimens in the file's text styles, and a Font family table binds its specimens' family
@@ -1831,7 +1833,7 @@ export const NAME_CELL_KEY = 'prism3-style-guide-name';
  *  title column was drawn. A cell whose text is not its `auto` is a designer's edit, and survives the rerun. */
 const NAMES_KEY = 'prism3-style-guide-names';
 /** #4154: every mark a table's or a group's own frame may carry. */
-const MARK_KEYS = [TABLE_KEY, ROWS_KEY, GROUP_KEY, GROUP_TITLE_KEY, GROUP_MARK_KEY, GROUP_AT_KEY, IN_GROUP_KEY, TITLE_KEY, DESC_KEY, AT_KEY, PRINT_KEY, MARK_KEY, NAMES_KEY] as const;
+const MARK_KEYS = [TABLE_KEY, ROWS_KEY, GROUP_KEY, GROUP_TITLE_KEY, GROUP_MARK_KEY, GROUP_AT_KEY, IN_GROUP_KEY, TITLE_KEY, DESC_KEY, AT_KEY, PRINT_KEY, NAME_PRINT_KEY, MARK_KEY, NAMES_KEY] as const;
 /** #4154: the marks on a layer inside one: its header, its grid, its name cells. They are read at any depth (a designer may
  *  have put a frame around one), so they are shared at any depth. A filtered or stopped run draws only some tables again,
  *  and the other build reads a typed name, and whether a table was edited, only from marks it can see. */
@@ -2404,13 +2406,20 @@ const hasOwnNames = (f: SgNode): boolean => {
     return !!t && Object.prototype.hasOwnProperty.call(names, id) && t.characters !== names[id].auto;
   });
 };
+/** The Name column of `f`, its header and every cell: words, paints, sizes and all. '' for a table without one. */
+const nameColumnPrint = async (f: SgNode): Promise<string> => {
+  const out: string[] = [];
+  for (const c of (f.findAll?.((n) => !!readRecord(n as SgNode, NAME_CELL_KEY)) ?? []) as SgNode[]) out.push(await fingerprintOf(c, { bindings: true, overrides: true, measured: true }));
+  return out.length ? fnv(out.join('\n'), false) + fnv(out.join('\n'), true) : '';
+};
 /** #5411: every table Prism3 drew that nobody has changed, by node id and name: what Clean up offers once Docs' style guides
- *  are None. An edited, moved, copied or renamed table is not one (owner decision 2026-12-22, A, as usage panels are). */
+ *  are None. An edited, moved, copied or renamed table is not one (owner decision 2026-12-22, A, as usage panels are),
+ *  nor one with a Name column drawn before that column's print was kept: whether it was changed can't be told. */
 export const untouchedTables = async (pages: readonly SgPage[], tick: () => Promise<void> = async () => undefined): Promise<{ id: string; name: string }[]> => {
   const out: { id: string; name: string }[] = [];
   for (const p of pages) for (const f of framesIn(p)) {
     if (!readRecord(f, TABLE_KEY)) continue;
-    if (f.remove && !hasOwnNames(f) && await touchedOf(f, p) === 'unedited') out.push({ id: String(f.id), name: String(f.name) });
+    if (f.remove && !hasOwnNames(f) && readRecord(f, NAME_PRINT_KEY) === await nameColumnPrint(f) && await touchedOf(f, p) === 'unedited') out.push({ id: String(f.id), name: String(f.name) });
     await tick();
   }
   return out;
@@ -3394,6 +3403,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     // Stamped last, once the table holds everything this run writes: the frame it was written on, and what it holds.
     writeRecord(wrap, MARK_KEY, `${String(page.id)}|${String(wrap.id)}`);
     writeRecord(wrap, PRINT_KEY, await tablePrint(wrap));
+    writeRecord(wrap, NAME_PRINT_KEY, await nameColumnPrint(wrap));
     out.push(created
       ? { key: t.key, title: t.title, page: t.page, status: 'created', rows: t.rows.length }
       : { key: t.key, title: t.title, page: t.page, status: 'updated', rows: t.rows.length, diff: diffRows(was, after) });
