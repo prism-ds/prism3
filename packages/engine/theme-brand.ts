@@ -18,7 +18,7 @@ import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
 import { faceLacks, knownWeightsOf, nearestWeight } from './face-weights';
-import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
+import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, stagedFonts, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
 import { buildShadow, darkShadowSeed, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
 import { buildLayout, gridGapNotes } from './theme-layout';
 import { buildGradient } from './theme-gradient';
@@ -835,7 +835,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // family alias lands on a real `font.typeface.<slug>` leaf — the same contract weightsRef
   // has for per-mode weight numerics. No per-mode families ⇒ unchanged.
   if (Object.keys(familiesByMode).length)
-    typography.typefaces = deriveTypefaces(input.typography?.typefaceLibrary, typography.families, ...Object.values(familiesByMode));
+    typography.typefaces = deriveTypefaces(stagedFonts(input.typography), typography.families, ...Object.values(familiesByMode));
   if (Object.keys(weightRolesByMode).length) typography.weightRolesByMode = weightRolesByMode;
   // #5224 (owner decision 2026-12-10, option 1): a weight the category's KNOWN face lacks. `face-weights.ts` holds the
   // one list the Type page reads too; a face missing from it, or a variable face, is never refused or moved.
