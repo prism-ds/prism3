@@ -52619,6 +52619,102 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   }
 }
 
+// ── Batch #5056: a brand input the engine can't use is refused by name, not read as something else ─────────────
+// Every EXPECTED below is typed here from the issues, never read back from the engine's own tables.
+// BY-NAME MUTATIONS, one per defect:
+//   #4031  the closing fence back to `indexOf('\n---')`           → `#4031 a '--- note ---' line …`
+//   #4031  the closing fence back to `l.trim() === '---'`          → `#4031 an indented '---' …`
+//   #4032  drop the null check in `standardToBrandInput`           → `#4032 an empty type style …`
+//   #4095  drop the `allOf` line from `validate`                   → `#4095 surfaces.light.base …`
+//   #4031  the closing fence compared untrimmed                    → `#4031 a closing '---' with …`
+//   #4538  drop the `vpMin > 0` refusal                            → `#4538 a minimum viewport of -100 …`
+//   #4542  drop the breakpoint-name refusal, or its note           → `#4542 …`
+//   #4543  drop the blank-name refusal                             → `#4543 …`
+//   #4699  key `hostColumns` by the whole entry                    → `#4699 …`
+//   #5537  compare `typography.weights` as written                 → `#5537 …`
+{
+  const said = (f: () => unknown): string => { try { f(); return ''; } catch (e) { return (e as Error).message; } };
+  const input = (over: Record<string, unknown>): BrandInput =>
+    ({ id: 'refuse', modes: ['light', 'dark'], primary: { l: 0.55, c: 0.15, h: 260 }, neutral: { hue: 260, chroma: 0.01 }, ...over }) as unknown as BrandInput;
+
+  // #4031, #4032 — the standard dialect.
+  const std = (body: string): string => `---\nname: Fernway\ncolors:\n  primary: "#6B3E26"\n  neutral-900: "#2A2522"\n${body}---\n\nProse.\n`;
+  const noted = said(() => parseStandardDesignMd(std('--- note ---\nrounded:\n  sm: 4px\n')));
+  ok(noted.includes('"--- note ---"') && noted.includes('line 6'), `#4031 a '--- note ---' line in a standard design.md is refused by its line, not read as the closing fence (got ${JSON.stringify(noted)})`);
+  for (const pad of ['  ', '\t']) {
+    const inset = said(() => parseStandardDesignMd(std(`${pad}---\nrounded:\n  sm: 4px\n`)));
+    ok(inset.includes('line 6') && inset.includes('---'), `#4031 an indented '---' (${JSON.stringify(pad)}) is refused by its line, not read as the closing fence (got ${JSON.stringify(inset)})`);
+  }
+  const whole = parseStandardDesignMd(std('rounded:\n  sm: 4px\n'));
+  ok(whole.rounded.sm === '4px' && whole.prose === 'Prose.', `#4031 the same file without the line keeps its rounded group and its prose (got ${JSON.stringify([whole.rounded, whole.prose])})`);
+  // A closing fence other tools write: Windows line endings, or trailing spaces.
+  for (const [what, text] of [['Windows line endings', std('rounded:\n  sm: 4px\n').replace(/\n/g, '\r\n')], ['trailing spaces', std('rounded:\n  sm: 4px\n').replace('4px\n---\n', '4px\n---  \n')]] as const) {
+    let got: { sm?: unknown; prose?: string; said?: string };
+    try { const d = parseStandardDesignMd(text); got = { sm: d.rounded.sm, prose: d.prose }; } catch (e) { got = { said: (e as Error).message }; }
+    ok(got.sm === '4px' && got.prose?.trim() === 'Prose.', `#4031 a closing '---' with ${what} still ends the settings (got ${JSON.stringify(got)})`);
+  }
+  ok(/frontmatter is empty/.test(said(() => parseStandardDesignMd('---\n---\n'))), `#4031 an empty front matter is reported as empty (got ${JSON.stringify(said(() => parseStandardDesignMd('---\n---\n')))})`);
+  const bare = said(() => standardToBrandInput(parseStandardDesignMd(std('typography:\n  body-x:\n'))));
+  ok(bare.startsWith('typography.body-x: the type style is empty') && !bare.includes('Cannot read'), `#4032 an empty type style is refused by its name, with no internal error text (got ${JSON.stringify(bare)})`);
+
+  // #4095 — `allOf`, and every other keyword the schema uses.
+  for (const [tier, value, takes] of [['base', 'banana', 'white, black or a neutral step number'], ['base', { palette: 'primary', step: 900 }, 'white, black or a neutral step number'],
+    ['tertiary', '050', 'white, black or a neutral step number'], ['inverseBase', 'banana', 'or an object with palette and step']] as const) {
+    const errs = validateBrandInput(input({ surfaces: { light: { [tier]: value } } }));
+    ok(errs.length === 1 && errs[0]!.startsWith(`surfaces.light.${tier} is `) && errs[0]!.includes(takes), `#4095 surfaces.light.${tier}: ${JSON.stringify(value)} fails the schema by its field (got ${JSON.stringify(errs)})`);
+  }
+  const good = validateBrandInput(input({ surfaces: { light: { base: 50, secondary: 'white', inverseBase: { palette: 'primary', step: 900 } } } }));
+  ok(good.length === 0, `#4095 the surfaces the schema describes still pass (got ${JSON.stringify(good)})`);
+  ok(validateSchemaNode(0, { type: 'number', exclusiveMinimum: 0 }).length === 1 && validateSchemaNode(0.1, { type: 'number', exclusiveMinimum: 0 }).length === 0, '#4095 the validator reads exclusiveMinimum: 0 fails and 0.1 passes');
+  ok(validateSchemaNode('', { type: 'string', minLength: 1 }).length === 1 && validateSchemaNode('a', { type: 'string', minLength: 1 }).length === 0, '#4095 the validator reads minLength: an empty string fails');
+  ok(validateSchemaNode('calm', { type: 'string', not: { enum: ['calm'] } }).length === 1 && validateSchemaNode('brisk', { type: 'string', not: { enum: ['calm'] } }).length === 0, '#4095 the validator reads not: a barred name fails');
+  const unread = said(() => validateSchemaNode('x', { type: 'string', format: 'uri' }));
+  ok(unread.includes('"format"'), `#4095 a schema keyword the validator doesn't read throws by name (got ${JSON.stringify(unread)})`);
+
+  // #4538 — fluid type's range.
+  for (const min of [-100, 0]) {
+    const got = said(() => brandTheme(input({ typography: { responsive: { minViewport: min, maxViewport: 1280 } } })));
+    ok(got === `The minimum viewport (${min}px) must be above 0px.`, `#4538 a minimum viewport of ${min} is refused (got ${JSON.stringify(got)})`);
+  }
+  ok(said(() => brandTheme(input({ typography: { responsive: { minViewport: 1, maxViewport: 1280 } } }))) === '', '#4538 a minimum viewport of 1 builds');
+
+  // #4542 — per-breakpoint overrides. The brand has two breakpoints, sm and md.
+  const two = (over: Record<string, unknown>) => brandTheme(input({ layout: { breakpoints: [0, 768], ...over } }));
+  for (const field of ['columnOverrides', 'gutterOverrides', 'marginOverrides']) {
+    const got = said(() => two({ [field]: { zz: 8 } }));
+    ok(got.startsWith(`layout.${field}.zz: 'zz' is not a breakpoint`) && got.includes('sm, md'), `#4542 ${field} on an unknown breakpoint is refused, naming the brand's own (got ${JSON.stringify(got)})`);
+    const past = two({ [field]: { xl: 8 } }).notes.filter((n) => n.includes(`${field}.xl is not used`));
+    ok(past.length === 1, `#4542 ${field} on a breakpoint this brand doesn't have builds, and the log says it isn't used (got ${JSON.stringify(past)})`);
+    const held = two({ [field]: { md: 8 } }).notes.filter((n) => n.includes('is not used'));
+    ok(held.length === 0, `#4542 ${field} on a breakpoint the brand has says nothing (got ${JSON.stringify(held)})`);
+  }
+
+  // #4543 — a font family with no name.
+  for (const body of ['', '  ', [], ['Inter', '']]) {
+    const got = said(() => brandTheme(input({ typography: { families: { body } } })));
+    ok(got.startsWith('typography.families.body: the font name is blank.') && got.endsWith('leave body out to use the default.'), `#4543 families.body: ${JSON.stringify(body)} is refused by its field (got ${JSON.stringify(got)})`);
+  }
+  const mode4543 = said(() => brandTheme(input({ modeLevers: { dark: { families: { title: '' } } } })));
+  ok(mode4543.startsWith('modeLevers.dark.families.title: the font name is blank.') && mode4543.endsWith("leave title out to use the brand's own font."), `#4543 a mode's blank font is refused by the mode's own field (got ${JSON.stringify(mode4543)})`);
+
+  const code4543 = said(() => brandTheme(input({ typography: { families: { code: '' } } })));
+  ok(code4543.endsWith('leave code out to turn code styles off.'), `#4543 a blank code font says what leaving code out does (got ${JSON.stringify(code4543)})`);
+
+  // #4699, #5537 — what Add a brand reports as dropped.
+  const brands = JSON.parse(readFileSync(resolve(HERE, 'schema', 'example-brands.json'), 'utf8'));
+  const anchors = { modeAnchors: { light: { accent: 600, grape: 600 } } };
+  const file4699 = { ...brands.harbor, brandColors: [...(brands.harbor.brandColors ?? []), { name: 'plum', oklch: { l: 0.45, c: 0.15, h: 320 } }], interactivePalettes: [{ name: 'accent', palette: 'plum' }] } as unknown as BrandInput;
+  const got4699 = addBrandAsModes(file4699, { ...brands.aurora, ...anchors } as unknown as BrandInput);
+  const dropped4699 = got4699.dropped.map((d) => d.field).filter((f) => f.startsWith('modeAnchors'));
+  ok((got4699.input.modeAnchors as any)?.['aurora-light']?.accent === 600 && JSON.stringify(dropped4699) === '["modeAnchors.light.grape"]',
+    `#4699 an anchor on a column the file writes as an object is carried, and only the column it lacks is named (got ${JSON.stringify([got4699.input.modeAnchors, dropped4699])})`);
+  const cats = ['display', 'title', 'body', 'caption', 'eyebrow'];
+  const withRoles = (b: BrandInput, roles: string[]): BrandInput => ({ ...b, typography: { ...b.typography, weights: { ...b.typography?.weights, ...Object.fromEntries(cats.map((g) => [g, roles])) } } }) as BrandInput;
+  const named = (roles: string[]): number => addBrandAsModes(withRoles(brands.harbor, ['default', 'strong']), withRoles(brands.aurora, roles)).dropped.filter((d) => d.field === 'typography.weights').length;
+  ok(named(['strong', 'default']) === 0, `#5537 the same weight roles in another order are not named as dropped (got ${named(['strong', 'default'])})`);
+  ok(named(['default', 'emphasis']) === 1, `#5537 different weight roles still are (got ${named(['default', 'emphasis'])})`);
+}
+
 // #4214 (owner decision, 2026-11-20): an id Windows can't use as a file name (`CON`, `nul`, `a?b`, `a|b`, `a*b`) passed
 // the schema, brandTheme and #3875's write guard, so a brand built on Linux or macOS wrote files a Windows checkout
 // can't hold. The decision keeps the published schema as it is and refuses such an id where a file is written, by

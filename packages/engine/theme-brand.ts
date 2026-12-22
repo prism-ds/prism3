@@ -747,6 +747,10 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const gapNotes = gridGapNotes(layout, buildDims(baseUnit, spaceBase, density, rScale, baseMd, [], radioDot));
   notes.push(`layout: ${layout.breakpoints.length} breakpoints (${layout.breakpoints.map((b) => `${b.name} ${n2(b.px)}`).join(', ')}); ${layout.baseColumns}-column grid (${layout.grid.map((g) => g.columns).join('/')} by breakpoint); gutters ${layout.grid.map((g) => g.gutterPx).join('/')}px and margins ${layout.grid.map((g) => g.marginPx).join('/')}px, ${gapNotes.length ? 'from the spacing scale except as noted below' : 'from the spacing scale'}; containers max ${n2(layout.containerMax)}px, narrow ${n2(layout.containerNarrow)}px.`);
   notes.push(...gapNotes);
+  // #4542: an override for a breakpoint this brand doesn't have moves nothing, so the log says so. DRAFT wording.
+  for (const field of ['columnOverrides', 'gutterOverrides', 'marginOverrides'] as const)
+    for (const k of Object.keys(input.layout?.[field] ?? {})) if (!layout.breakpoints.some((b) => b.name === k))
+      notes.push(`layout: ${field}.${k} is not used, because this brand has no ${k} breakpoint.`);
   // The label category always carries the `default` role (Q225 A, Q226 A: Tabs binds it unselected), before the
   // build so the composites, the Figma text styles and `weightAvailability` all see it. A button under
   // `buttonLabelWeight: 'default'` (#1752) rebinds to the same role.
@@ -810,7 +814,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     for (const g of Object.keys(lev?.families ?? {}))
       if (!boundGroups.has(g as TypeGroup))
         throw new Error(`modeLevers.${m}.families.${g}: '${g}' is not a category this brand binds a face for (${[...boundGroups].join('/')}) — a mode re-points the categories the brand has; it can never add one.`);
-    if (lev?.families) diffAssign(familiesByMode, m, deriveFamilies({ ...baseFam, ...lev.families }), baseFamJson);
+    if (lev?.families) diffAssign(familiesByMode, m, deriveFamilies({ ...baseFam, ...lev.families }, `modeLevers.${m}.families`), baseFamJson);
     if (lev?.weights) {
       const wrMode = { ...baseWr, ...lev.weights };
       const cand = WEIGHT_ROLE_ORDER.map((role) => ({ role, value: wrMode[role] }));
