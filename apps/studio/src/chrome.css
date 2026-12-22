@@ -41,6 +41,12 @@
 .p3-head { position: sticky; top: 0; z-index: 30; }
 .p3-panes { display: none; }
 .p3-ico { width: var(--p3-icon-xs); height: var(--p3-icon-xs); flex: none; display: block; }
+/* #5827: a state's mark in a message (`marked` in `shell/dom.ts`), inline with its words. A specimen's takes its ink. */
+.p3-mark { display: inline-block; vertical-align: middle; }
+.p3-mark[data-kind="ok"] { color: var(--p3-ok-icon); }
+.p3-mark[data-kind="warn"] { color: var(--p3-warn-icon); }
+.p3-mark[data-kind="bad"] { color: var(--p3-bad-icon); }
+.tf-stat > .p3-mark[data-kind] { color: inherit; }
 
 /* ── the top bar ─────────────────────────────────────────────────────────────────────────── */
 .p3-bar {
@@ -558,6 +564,9 @@
 /* QA-I2, on Surfaces & fills (S4f): a ratio badge's mark in the chrome's status icon colors, a pass in the success
    icon and a miss in the danger icon, from the chrome theme `preview/badge-marks.ts` stamps on the mark (the one that
    contrasts most with the ground under it). An unstamped mark (no theme reaches 3:1 there) keeps the badge's ink. */
+/* #5827: the drawn mark is 12px, and its box's empty sides tuck into the badge's own spacing, so it takes about the width the
+   character did and a three-column card still keeps the ratio on the hex's line (#5585). */
+.sg-ratio-mk > .p3-ico { width: var(--p3-fs-12); height: var(--p3-fs-12); margin-inline: calc(-1 * var(--p3-space-025)); }
 .p3-marks .sg-ratio-mk[data-theme] { color: var(--p3-ok-icon); }
 .p3-marks .sg-ratio-no .sg-ratio-mk[data-theme] { color: var(--p3-bad-icon); }
 
@@ -1467,7 +1476,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-facerow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--p3-space-150); align-items: center; }
 .p3-face-stat { color: var(--p3-text-2); font-size: var(--p3-fs-12); white-space: nowrap; }
 .p3-face-stat[data-kind="warn"] { color: var(--p3-text); }
-.p3-face-stat[data-kind="warn"] > .p3-ico { display: inline-block; vertical-align: text-bottom; margin-inline-end: var(--p3-space-050); color: var(--p3-warn-icon); }
 .p3-facerow > .p3-btn-icon { min-height: var(--p3-ctl-h); min-width: var(--p3-ctl-h); }
 .p3-faceadd { display: grid; gap: var(--p3-space-100); }
 .p3-faceadd-row, .p3-famrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--p3-space-100); align-items: center; }
