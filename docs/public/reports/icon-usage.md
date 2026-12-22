@@ -1,6 +1,6 @@
 # Icon usage
 
-Which glyphs each component draws. The icon set holds 63 glyphs; a component draws a glyph from it at a fixed part, starts an icon slot at one, or draws a glyph it owns (the spinner ring), which is kept out of the icon set.
+Which glyphs each component draws. The icon set holds 63 glyphs; a component draws a glyph from it at a fixed part, starts an icon slot at one, sets one on a component it nests, or draws a glyph it owns (the spinner ring), which is kept out of the icon set.
 
 Generated from the component definitions and the emission by `packages/engine/emit-analysis-reports.ts`; `regen.ts --check` fails when this page is stale. The same data for agents: [icon-usage.json](icon-usage.json). All reports: [index](index.md).
 
@@ -16,10 +16,15 @@ Generated from the component definitions and the emission by `packages/engine/em
 |  | slashGlyph | `slash` | icon set | drawn | type: slash |
 | avatar | organizationGlyph | `organization` | icon set | drawn | type: icon; shape: square |
 |  | personGlyph | `person` | icon set | drawn | type: icon; shape: circular |
-| banner | toneGlyph | `status-{tone}-solid` | icon set | drawn | tone: info, success, warning, danger |
+| banner | close | `close` | icon set | nested | always |
+|  | toneGlyph | `status-{tone}-solid` | icon set | drawn | tone: info, success, warning, danger |
+| breadcrumb-item | overflow | `more-horizontal` | icon set | nested | kind: overflow |
 | breadcrumbs | backGlyph | `chevron-left` | icon set | drawn | path: parent |
 | checkbox-control | checkGlyph | `check` | icon set | drawn | selection: checked |
 |  | dashGlyph | `minus` | icon set | drawn | selection: indeterminate |
+| counter | decrement | `minus` | icon set | nested | always |
+|  | increment | `plus` | icon set | nested | always |
+| dialog | close | `close` | icon set | nested | always |
 | field-message | errorGlyph | `status-danger` | icon set | drawn | status: error |
 |  | successGlyph | `status-success` | icon set | drawn | status: success |
 |  | warningGlyph | `status-warning` | icon set | drawn | status: warning |
@@ -34,6 +39,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | pagination-item | gapGlyph | `more-horizontal` | icon set | drawn | type: ellipsis |
 |  | nextGlyph | `chevron-right` | icon set | drawn | type: next |
 |  | previousGlyph | `chevron-left` | icon set | drawn | type: previous |
+| popover | close | `close` | icon set | nested | always |
 | progress | arcGlyph | `progress-arc-{type}-{size}` | component-owned | drawn | shape: circular; status: active, error |
 |  | dotGlyph | `progress-stop` | component-owned | drawn | shape: linear; type: determinate |
 |  | fullRingGlyph | `progress-ring-{size}` | component-owned | drawn | shape: circular; status: complete |
@@ -48,7 +54,8 @@ Generated from the component definitions and the emission by `packages/engine/em
 | tag | checkGlyph | `check` | icon set | drawn | selection: selected |
 |  | closeGlyph | `close` | icon set | drawn | type: dismissible |
 | textarea | gripGlyph | `resize-grip` | icon set | drawn | always |
-| toast | successGlyph | `status-success` | icon set | drawn | intent: success |
+| toast | close | `close` | icon set | nested | always |
+|  | successGlyph | `status-success` | icon set | drawn | intent: success |
 | tooltip | bottomGlyph | `tooltip-arrow-up` | component-owned | drawn | placement: bottom |
 |  | endGlyph | `tooltip-arrow-start` | component-owned | drawn | placement: end |
 |  | startGlyph | `tooltip-arrow-end` | component-owned | drawn | placement: start |
@@ -94,29 +101,34 @@ Parts that take any icon from the set. The file nominates the default unless the
 | `chevron-right` | _breadcrumb-separator, menu-item, pagination-item |
 | `chevron-up` | _accordion-indicator, nav-item |
 | `clear` | search-field |
-| `close` | tag |
+| `close` | banner, dialog, popover, tag, toast |
 | `image-empty` | image |
 | `image-unavailable` | image |
-| `minus` | _accordion-indicator, checkbox-control |
-| `more-horizontal` | pagination-item |
+| `minus` | _accordion-indicator, checkbox-control, counter |
+| `more-horizontal` | breadcrumb-item, pagination-item |
 | `organization` | avatar |
 | `person` | avatar |
-| `plus` | _accordion-indicator |
+| `placeholder` | button, button-destructive, button-neutral, card-number-field, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, password-field, segmented-control-segment, select, tab-item, tag, text-field, toggle-button, toggle-icon-button |
+| `plus` | _accordion-indicator, counter |
 | `progress-stop` | progress |
 | `resize-grip` | textarea |
 | `search` | search-field |
 | `slash` | _breadcrumb-separator |
 | `spinner` | spinner |
 | `status-danger` | field-message, step-item |
+| `status-danger-solid` | banner |
+| `status-info-solid` | banner |
 | `status-success` | field-message, toast |
+| `status-success-solid` | banner |
 | `status-warning` | field-message |
+| `status-warning-solid` | banner |
 | `tooltip-arrow-down` | tooltip |
 | `tooltip-arrow-end` | tooltip |
 | `tooltip-arrow-start` | tooltip |
 | `tooltip-arrow-up` | tooltip |
 
-## Glyphs no component names (45)
+## Glyphs no component names (40)
 
 Each is still reachable through Icon and through every icon slot.
 
-`arrow-down`, `arrow-down-left`, `arrow-down-right`, `arrow-left`, `arrow-right`, `arrow-up`, `arrow-up-left`, `arrow-up-right`, `bag`, `calendar`, `cart`, `chevron-double-left`, `chevron-double-right`, `copy`, `delete`, `download`, `drag-handle`, `edit`, `external-link`, `favorite`, `filter`, `help`, `hide`, `home`, `image`, `link`, `location`, `mail`, `menu`, `more-vertical`, `notification`, `pause`, `placeholder`, `play`, `rating`, `settings`, `share`, `show`, `sort`, `status-danger-solid`, `status-info`, `status-info-solid`, `status-success-solid`, `status-warning-solid`, `upload`
+`arrow-down`, `arrow-down-left`, `arrow-down-right`, `arrow-left`, `arrow-right`, `arrow-up`, `arrow-up-left`, `arrow-up-right`, `bag`, `calendar`, `cart`, `chevron-double-left`, `chevron-double-right`, `copy`, `delete`, `download`, `drag-handle`, `edit`, `external-link`, `favorite`, `filter`, `help`, `hide`, `home`, `image`, `link`, `location`, `mail`, `menu`, `more-vertical`, `notification`, `pause`, `play`, `rating`, `settings`, `share`, `show`, `sort`, `status-info`, `upload`

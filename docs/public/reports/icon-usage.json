@@ -7,7 +7,7 @@
     "packages/engine/icon-glyphs.ts",
     "packages/engine/component-glyphs.ts"
   ],
-  "note": "components.<id>.glyphs: each part that draws a fixed glyph (how: drawn) or starts its icon slot at one (how: swap default); source is the icon set, a component-owned glyph, or any glyph chosen through a prop. iconSlots: parts that take any icon. glyphs: the inverse, per glyph. notDrawnByAnyComponent: icon-set glyphs no definition names; each one is still reachable through Icon and every icon slot.",
+  "note": "components.<id>.glyphs: each part that draws a fixed glyph (how: drawn) starts its icon slot at one (how: swap default) or sets one on a component it nests (how: nested); source is the icon set, a component-owned glyph, or any glyph chosen through a prop. iconSlots: parts that take any icon. glyphs: the inverse, per glyph. For an icon-set glyph it is usedBy in packages/engine/out/components/icon-slots.json, so placeholder lists each component with an icon slot that names no default. notDrawnByAnyComponent: icon-set glyphs no definition names; each one is still reachable through Icon and every icon slot.",
   "iconSetSize": 63,
   "components": {
     "_accordion-indicator": {
@@ -134,6 +134,12 @@
     "banner": {
       "glyphs": [
         {
+          "part": "close",
+          "glyph": "close",
+          "source": "icon set",
+          "how": "nested"
+        },
+        {
           "part": "toneGlyph",
           "glyph": "status-{tone}-solid",
           "source": "icon set",
@@ -144,6 +150,22 @@
               "success",
               "warning",
               "danger"
+            ]
+          }
+        }
+      ],
+      "iconSlots": []
+    },
+    "breadcrumb-item": {
+      "glyphs": [
+        {
+          "part": "overflow",
+          "glyph": "more-horizontal",
+          "source": "icon set",
+          "how": "nested",
+          "when": {
+            "kind": [
+              "overflow"
             ]
           }
         }
@@ -216,6 +238,34 @@
               "indeterminate"
             ]
           }
+        }
+      ],
+      "iconSlots": []
+    },
+    "counter": {
+      "glyphs": [
+        {
+          "part": "decrement",
+          "glyph": "minus",
+          "source": "icon set",
+          "how": "nested"
+        },
+        {
+          "part": "increment",
+          "glyph": "plus",
+          "source": "icon set",
+          "how": "nested"
+        }
+      ],
+      "iconSlots": []
+    },
+    "dialog": {
+      "glyphs": [
+        {
+          "part": "close",
+          "glyph": "close",
+          "source": "icon set",
+          "how": "nested"
         }
       ],
       "iconSlots": []
@@ -453,6 +503,17 @@
         "leadingVisual"
       ]
     },
+    "popover": {
+      "glyphs": [
+        {
+          "part": "close",
+          "glyph": "close",
+          "source": "icon set",
+          "how": "nested"
+        }
+      ],
+      "iconSlots": []
+    },
     "progress": {
       "glyphs": [
         {
@@ -656,6 +717,12 @@
     "toast": {
       "glyphs": [
         {
+          "part": "close",
+          "glyph": "close",
+          "source": "icon set",
+          "how": "nested"
+        },
+        {
           "part": "successGlyph",
           "glyph": "status-success",
           "source": "icon set",
@@ -774,7 +841,11 @@
       "search-field"
     ],
     "close": [
-      "tag"
+      "banner",
+      "dialog",
+      "popover",
+      "tag",
+      "toast"
     ],
     "copy": [],
     "delete": [],
@@ -800,9 +871,11 @@
     "menu": [],
     "minus": [
       "_accordion-indicator",
-      "checkbox-control"
+      "checkbox-control",
+      "counter"
     ],
     "more-horizontal": [
+      "breadcrumb-item",
       "pagination-item"
     ],
     "more-vertical": [],
@@ -814,10 +887,33 @@
     "person": [
       "avatar"
     ],
-    "placeholder": [],
+    "placeholder": [
+      "button",
+      "button-destructive",
+      "button-neutral",
+      "card-number-field",
+      "flush-icon-button",
+      "flush-icon-button-destructive",
+      "flush-icon-button-neutral",
+      "icon-button",
+      "icon-button-destructive",
+      "icon-button-neutral",
+      "link",
+      "menu-item",
+      "nav-item",
+      "password-field",
+      "segmented-control-segment",
+      "select",
+      "tab-item",
+      "tag",
+      "text-field",
+      "toggle-button",
+      "toggle-icon-button"
+    ],
     "play": [],
     "plus": [
-      "_accordion-indicator"
+      "_accordion-indicator",
+      "counter"
     ],
     "progress-arc-determinate-medium": [],
     "progress-arc-determinate-small": [],
@@ -849,18 +945,26 @@
       "field-message",
       "step-item"
     ],
-    "status-danger-solid": [],
+    "status-danger-solid": [
+      "banner"
+    ],
     "status-info": [],
-    "status-info-solid": [],
+    "status-info-solid": [
+      "banner"
+    ],
     "status-success": [
       "field-message",
       "toast"
     ],
-    "status-success-solid": [],
+    "status-success-solid": [
+      "banner"
+    ],
     "status-warning": [
       "field-message"
     ],
-    "status-warning-solid": [],
+    "status-warning-solid": [
+      "banner"
+    ],
     "tooltip-arrow-down": [
       "tooltip"
     ],
@@ -908,18 +1012,13 @@
     "more-vertical",
     "notification",
     "pause",
-    "placeholder",
     "play",
     "rating",
     "settings",
     "share",
     "show",
     "sort",
-    "status-danger-solid",
     "status-info",
-    "status-info-solid",
-    "status-success-solid",
-    "status-warning-solid",
     "upload"
   ]
 }
