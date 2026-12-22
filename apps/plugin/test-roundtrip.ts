@@ -1222,12 +1222,12 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     // → `↳ swap leading icon` → `trailing icon` → `↳ swap trailing icon` → `message` (standalone). This is
     // the def where the pairing matters most (two icon slots): the old grouping would show both booleans,
     // then both swaps, detached — reordering `planSetProperties` back to it fails this BY NAME.
-    'text-field': { componentProps: ['placeholder', 'value', 'leading icon', '↳ swap leading icon', 'trailing icon', '↳ swap trailing icon', 'message'], switches: [] },
+    'text-field': { componentProps: ['placeholder', 'entered text', 'leading icon', '↳ swap leading icon', 'trailing icon', '↳ swap trailing icon', 'message'], switches: [] },
     // #2317: the Password field drops TextField's trailing slot, so its panel is TextField's without the trailing
     // icon pair. The nested Button's `label` surfaces through the exposed instance, not as a property of this set.
-    'password-field': { componentProps: ['placeholder', 'value', 'leading icon', '↳ swap leading icon', 'message'], switches: [] },
+    'password-field': { componentProps: ['placeholder', 'entered text', 'leading icon', '↳ swap leading icon', 'message'], switches: [] },
     // #2888 added the Figma-only label switch; since #5476 (Q5476.3 A) it follows the icon groups, as a switch with no children.
-    'search-field': { componentProps: ['placeholder', 'value', 'leading icon', '↳ swap leading icon', 'trailing icon', '↳ swap trailing icon', 'label', 'message'], switches: [] },
+    'search-field': { componentProps: ['placeholder', 'entered text', 'leading icon', '↳ swap leading icon', 'trailing icon', '↳ swap trailing icon', 'label', 'message'], switches: [] },
     'icon-button': { componentProps: ['swap icon'], switches: [] },
   };
   for (const [id, want] of Object.entries(CANON)) {
@@ -3575,7 +3575,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 
   // (2) The base's banner: the body a native slot holding one text, `placeholder`, with the literal copy.
   const P = banner.anatomy!.parts;
-  const { bodyRow: _r, bodyText: _t, link: _l, richBody: _s, ...keep } = P;
+  const { bodyRow: _r, bodyText: _t, link: _l, 'body content': _s, ...keep } = P;
   const OLD_COPY = 'Body text. Say what happened and what to do next.';
   const old: ComponentDef = {
     ...banner,

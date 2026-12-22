@@ -401,12 +401,12 @@
       "set": {
         "members": 50,
         "assignments": 105,
-        "sha256": "191cae962c2b6f863139e2cd0ea24aa9d477a058c6823bd3ba64692e6dbe0e36"
+        "sha256": "d8ec6e5b2af52fd2b04cf15b8bfa771c7ade8a6445adbf23e02ac62cf03a9849"
       },
       "grid": {
         "members": 50,
         "assignments": 105,
-        "sha256": "fe9301df5b770b1aedc6438bfac413ce0b26b53c5232c62847de7b573113ee4b"
+        "sha256": "c4d879d006fcfcfa0f28d07c7942af73a4875a10ceabc281ddad6825129d196a"
       }
     },
     "avatar": {
@@ -449,24 +449,24 @@
       "set": {
         "members": 30,
         "assignments": 111,
-        "sha256": "42f7ddb0f79e312c6a4a57be91ab42d5a0127fcca52e1d6b351eb7c772348075"
+        "sha256": "6c103d8bd0529edd248a4d4e26edaa1c3a784fb801e5ef0037d260f3a102eb47"
       },
       "grid": {
         "members": 30,
         "assignments": 111,
-        "sha256": "b02f8b7522c6127cbc099411f42a786e9e6c2e4de98a666a7a58eb84efe4eddb"
+        "sha256": "e0656cc9a0418e956918690d7d4ba84da3f9ffcfa3c3f0d0819058860f8035ff"
       }
     },
     "tabs": {
       "set": {
         "members": 6,
         "assignments": 6,
-        "sha256": "4390ca32f31d13a7545a7d00690ef182e128ecf8d77bb8db4da93d9a73d552d5"
+        "sha256": "8526d224d17117124b08942337d1babfb3674da54136c80f4e465483dc5b12db"
       },
       "grid": {
         "members": 6,
         "assignments": 6,
-        "sha256": "4ccfe09ed428431f8397112dad09a3b75887a2ab07409e73fff272d881f2cea4"
+        "sha256": "f1f61fe7ffede84e2646fbd38744ef6a8001c07f801822e50706ee25b992d396"
       }
     },
     "divider": {
@@ -783,14 +783,14 @@
     },
     "nav-item": {
       "set": {
-        "members": 32,
-        "assignments": 140,
-        "sha256": "b14265bad578ed6b15ae15f9d3475011cd51215ccb505679fcd1604f6e9fb129"
+        "members": 48,
+        "assignments": 212,
+        "sha256": "8ed46c6a8df73af7bad21f6ff77b46388721209cef282ae10c3b92b7cfebea65"
       },
       "grid": {
-        "members": 32,
-        "assignments": 121,
-        "sha256": "ac4023f3086256e432e4150858b3dbb306e84aae256b2961366f7450fbded19f"
+        "members": 48,
+        "assignments": 183,
+        "sha256": "82676bbf8bcce51fbad2b8d2b2d4db6eeda20eb5fc5b7a7dc962ba97dc849ebf"
       }
     },
     "page-nav": {

@@ -267,6 +267,9 @@ export type CheckedSet = {
   /** #2831 — on a published set, what this update breaks for library consumers, as one line (`breakingSummary`).
    *  Absent for a set that is not published, or where nothing breaks. */
   breaks?: string;
+  /** #5466 (owner decision C) — the layers this update rebuilds with a new id, as one line (`rebuiltLine`), on any set,
+   *  published or not. Absent when none, or when the set is blocked. */
+  rebuilds?: string;
   /** #3711 (Q-UF2 A) — the same changes, each named (`consumerLines`, capped as the check's section is), and how many
    *  in all, for the callout above Update file's button. Absent where `breaks` is. */
   changes?: { count: number; lines: string[]; kinds: ChangeKinds };

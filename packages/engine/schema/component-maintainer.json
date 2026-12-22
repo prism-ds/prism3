@@ -151,8 +151,7 @@
       ],
       "notes": {
         "contested": [
-          "social/google-mono ships because the owner asked for the full social set in full color and one color (Q782), while Google publishes no one-color G for sign-in (Q-B2 A). Flagged on PR 3 of #2343; the brand trims the set once it confirms what it uses.",
-          "Whether to keep marks with no recorded permission from their owners: they stay, as standard UI-kit artwork, by owner decision on 2026-12-21 (#5153, Q-PM1 E), which replaces the condition on Q-B1 B. Prism3 claims no rights in them and grants none. This doesn't cover payment/generic, which is Prism3's own card. Anyone who uses a mark must follow its owner's own terms. Recorded in marks/NOTICE.md and marks/provenance.json."
+          "social/google-mono ships because the owner asked for the full social set in full color and one color (Q782), while Google publishes no one-color G for sign-in (Q-B2 A). Flagged on PR 3 of #2343; the brand trims the set once it confirms what it uses."
         ],
         "unverified": [
           "The artwork's original sources and their terms are not recorded (owner decision, 2026-10-27): the owner assembled it from several public sources and hand-edited it. It is included by owner decision (#5153, Q-PM1 E), and the gates check only what provenance.json records."
@@ -161,7 +160,8 @@
           "Proposed on #2343 (2026-10-25) as a second icon type, after #2316 asked for provider marks the core set could not carry. The owner chose two swap routes, by name (Q-B3 A), separate one-color files only where the provider publishes them (Q-B2 A), and committed artwork for internal use (Q-B1 B).",
           "Payment tiles (Q720 A, 2026-10-26): the tile files are full-bleed, square corners and no border, and the component draws the corner radius and the edge from tokens, so every tile has the same edge at every size and mode. The placeholders were re-exported full-bleed before the provider files arrive.",
           "The owner's artwork (PR 3 of #2343, 2026-10-27) replaced the placeholders, with four kinds: payment (32 by 20 tiles, renamed from card, Q780 A), logo (24 high, hugging the artwork, renamed from wallet, Q783 A), social (the full set, each with a one-color form, Q782) and provider (the sign-in glyphs). payment/generic is the owner's own card, a silhouette with no ground, so its record says it is not full-bleed.",
-          "Edges and glyph colors (#3134, 2026-10-28): a payment tile draws its edge only when its own fill is under 3:1 against a white page, so Amex, Shop Pay, Venmo and the generic card lose it. provider/apple and provider/facebook are drawn black, where they were white and vanished on the canvas."
+          "Edges and glyph colors (#3134, 2026-10-28): a payment tile draws its edge only when its own fill is under 3:1 against a white page, so Amex, Shop Pay, Venmo and the generic card lose it. provider/apple and provider/facebook are drawn black, where they were white and vanished on the canvas.",
+          "Whether to keep marks with no recorded permission from their owners: they stay, as standard UI-kit artwork, by owner decision on 2026-12-21 (#5153, Q-PM1 E), which replaces the condition on Q-B1 B. Prism3 claims no rights in them and grants none. This doesn't cover payment/generic, which is Prism3's own card. Anyone who uses a mark must follow its owner's own terms. Recorded in marks/NOTICE.md and marks/provenance.json."
         ],
         "projection": [
           "In Figma each mark is a standalone provider-logo/<kind>/<name> component, built from its SVG document by the importer, with every fill literal: no variable, no style and no host ink. A payment tile's frame is the one exception, and it is the frame, not the artwork: its corner radii and stroke weight are bound variables, its stroke the border color, and it clips the artwork to its corners."
@@ -364,6 +364,11 @@
           "description": "width — not projected: a designer resizes an auto-layout frame, so a variant axis over auto | full would double the whole set to buy nothing a drag does not already do (#487 §4). In code the axis stays, and a consumer sets auto or full on the element."
         },
         {
+          "class": "responsive-layout",
+          "disposition": "CARRIED",
+          "description": "Height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
+        },
+        {
           "class": "localization",
           "disposition": "LOWERED",
           "description": "Label overflow (brief §9) — the label wraps to a second line rather than truncating, since an ellipsis hides the action. The button takes no fixed English width: `min-inline-size` plus padding, so a German or Finnish label widens it. Figma holds one line of placeholder text, so neither rule projects."
@@ -467,6 +472,11 @@
           "description": "width — not projected: a designer resizes an auto-layout frame, so a variant axis over auto | full would double the whole set to buy nothing a drag does not already do (#487 §4). In code the axis stays, and a consumer sets auto or full on the element."
         },
         {
+          "class": "responsive-layout",
+          "disposition": "CARRIED",
+          "description": "Height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
+        },
+        {
           "class": "localization",
           "disposition": "LOWERED",
           "description": "Label overflow (brief §9) — the label wraps to a second line rather than truncating, since an ellipsis hides the action. The button takes no fixed English width: `min-inline-size` plus padding, so a German or Finnish label widens it. Figma holds one line of placeholder text, so neither rule projects."
@@ -568,6 +578,11 @@
           "class": "not-projected",
           "disposition": "REFUSED",
           "description": "width — not projected: a designer resizes an auto-layout frame, so a variant axis over auto | full would double the whole set to buy nothing a drag does not already do (#487 §4). In code the axis stays, and a consumer sets auto or full on the element."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "CARRIED",
+          "description": "Height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
         },
         {
           "class": "localization",
@@ -800,6 +815,11 @@
           "class": "localization",
           "disposition": "UNSUPPORTED",
           "description": "the wording — a fixed key per provider × wording (continue, sign-in, sign-up for Apple and Google; continue, login for Facebook), translated by the app; the provider's name is never translated. The wording prop is typed per provider, so a wording the provider does not offer is a type error, not a fallback."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
         },
         {
           "class": "responsive-layout",
@@ -1472,6 +1492,11 @@
           "description": "focus-ring-offset — as on Button: the ring projects as an absolute sibling nesting the shared `focus-ring`, and its position is frozen at paste from `focus.ring.offset` plus `focus.ring.width`."
         },
         {
+          "class": "responsive-layout",
+          "disposition": "CARRIED",
+          "description": "Height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the button taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame's minimum."
+        },
+        {
           "class": "localization",
           "disposition": "LOWERED",
           "description": "Label overflow (button brief §9) — the label wraps rather than truncating, and the button takes no fixed English width. Figma holds one line of placeholder text."
@@ -1702,13 +1727,13 @@
       "notes": {
         "contested": [
           "Whether to mark required or optional — the field settled on Prism 2's `Required` boolean, reconciling away the old none/required/optional axis (#1338); a brand marking the optional minority instead leaves `required` off. The DEFAULT is off since #1699 (owner-delegated), where Prism 2 defaults it on: every host's own `required` prop defaults off, and a marker shown by default claims a requirement the field has not declared.",
-          "Floating vs static label; static top-aligned is the default here (brief §2, §13).",
-          "Where the Figma name wraps (#1762, owner-decided 2026-09-30, changing #1757 decision 2): it hugs its text and wraps at a max width, so the required marker sits right after the name (after its last word on one line, beside the wrapped name on more) rather than at the row's trailing edge. The max width is the root `placementWidth` (320) less the row gap before the marker (4px) = 316; the marker's own width is not subtracted, because it is a brand-font advance the engine does not hold. Accepted tradeoffs: a field stretched wider in Figma does not widen the wrap point, and a long required name overruns 320 by the marker's width. The alternatives were keeping the trailing marker (option 1) and a two-colored run inside one text node (option 2, which retires the `indicator` paint slot and the node-visibility boolean)."
+          "Floating vs static label; static top-aligned is the default here (brief §2, §13)."
         ],
         "unverified": [
           "That Figma wraps an auto-width (`WIDTH_AND_HEIGHT`) text layer at its `maxWidth`, and places the next sibling in the row right after the clamped box, on the baseline the row aligns (#1762). The offline shims model the width and the position; no live file has measured either yet. The live check is in the #1762 PR."
         ],
         "evolution": [
+          "Where the Figma name wraps (#1762, owner-decided 2026-09-30, changing #1757 decision 2): it hugs its text and wraps at a max width, so the required marker sits right after the name (after its last word on one line, beside the wrapped name on more) rather than at the row's trailing edge. The max width is the root `placementWidth` (320) less the row gap before the marker (4px) = 316; the marker's own width is not subtracted, because it is a brand-font advance the engine does not hold. Accepted tradeoffs: a field stretched wider in Figma does not widen the wrap point, and a long required name overruns 320 by the marker's width. The alternatives were keeping the trailing marker (option 1) and a two-colored run inside one text node (option 2, which retires the `indicator` paint slot and the node-visibility boolean).",
           "FLOATING LABELS OUT OF FAVOR: the static top-aligned label is now the assumed default for accessibility, i18n and density; Material 3 keeps floating as an option (KB text-field brief §13).",
           "PLACEHOLDER-AS-LABEL is universally an anti-pattern — settled, though legacy code persists. This part is the visible label that replaces it."
         ],
@@ -1887,6 +1912,11 @@
         },
         {
           "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed."
+        },
+        {
+          "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
           "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input's font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
         },
@@ -1933,8 +1963,6 @@
       ],
       "notes": {
         "contested": [
-          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
-          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "How far to split the typed family — NumberField separate; SearchField/PasswordField thin specializations; email/url/tel stay as type+attributes (brief §3).",
           "Validation ownership/timing — presentational default; the form library owns timing (brief §3, §6).",
           "pressed — the brief lists it as a runtime state (§4, touch-down feedback before the virtual keyboard rises), largely a mobile concern. Not declared: `pressed` is not a field state here (see `tokens`), so a touch-down carries no skin of its own. The alternative is a `pressed` state with its own skin, which no field role emits today (`color.field.border.pressed` does not exist).",
@@ -1947,6 +1975,8 @@
           "The leading and trailing glyphs are node-visibility BOOLEANS (#1331/#1494): each node is built hidden and shown by its switch. In Figma auto-layout a `visible:false` child is excluded from the flow, so a hidden glyph should add no gap — but whether a real host reflows `content` / the control when a switch toggles is a host question no Node gate answers. Symptom on a real host: a persistent gap where a hidden glyph sits, or the trailing affix not pinning tight when off."
         ],
         "evolution": [
+          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
+          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "Bundled props vs composed slots — ship both: props for the 90% vertical-form case, composed FieldLabel/FieldMessage slots for the 10% custom layout (brief §3).",
           "prefix / suffix as TEXT affixes vs merged away (#1699 decision 3, owner-delegated: one prop per slot). They were glyph-or-action slots duplicating `leadingIcon` / `trailingIcon`. Chosen: keep the names for the text affixes (a currency symbol, a unit — brief §9's locale placement). In the brief, `prefix` / `suffix` name the adornment slots (§2, §15) and §10 maps `leadingVisual` / `trailingVisual` onto them; here the glyph adornments are the two icon slots, so the names are reused for the text affixes, with the glyphs on the two icon slots and the clear action on `clearable`. The alternative, dropping `prefix` / `suffix` entirely, loses the text affix a currency or unit field needs.",
           "READ-ONLY KEEPS THE EDITABLE FIELD'S BOUNDARY (owner decision, 2026-09-29, #1710). The read-only member binds `field.border.rest`, the same border as the rest and filled members, in every mode. The earlier `border.secondary` binding measured 2.69–2.81:1 on `background.secondary` in light, below the 1.4.11 floor, and `field.border.rest` is already the quietest neutral step that clears 3:1 there, so no fainter read-only edge can pass. Read-only is carried by its semantics (aria-readonly; still focusable and submitted) and by the affordances its member does not draw (no caret), not by a fainter edge.",
@@ -2044,8 +2074,6 @@
       ],
       "notes": {
         "contested": [
-          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
-          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "resize as a VARIANT AXIS vs a prop — brief §15 lists `resize: [none, vertical, auto]` under `variants`, and §4 calls it \"more like an author-chosen variant than a runtime state\". Declared here as a prop ONLY. Two reasons: `VARIANT_AXES` is closed (#847) and does not contain `resize`, and adding it would duplicate a member already carried by the prop — the exact criticism `modifiers` carries in the vocabulary's own header (#845). The named alternative is to admit `resize` to `VARIANT_AXES` with a stated reason, which is the right move IF the drag handle turns out to need a projected Figma member. It did not: the grip is pinned out of the flow, so it moves no box and a `resize handle` boolean carries it (2026-09-25).",
           "modifiers: [auto-grow, show-count] — brief §15 lists these as an axis. Not declared, and NOT a judgment call: `modifiers` is not in `VARIANT_AXES`. #845 removed it — from both defs that carried it and from the vocabulary itself (`component-schema.ts` §2 of the closed-vocabulary header: \"**RESOLVED (#845): removed, from both defs and from this list**\"; `button.ts` opens its variants block with `NO modifiers AXIS`). Since `variants` is typed `Partial<Record<VariantAxis, string[]>>`, declaring it does not compile, and `validateComponentDef` rejects it a second time at runtime. The reason it was removed is the same one that would disqualify it here — its values are not alternatives along one dimension: `auto-grow` is already a value of `resize`, `show-count` is already a boolean prop, and a textarea can be both at once, which is what makes them booleans rather than coordinates. The real alternative is to petition to RE-OPEN `VARIANT_AXES` with a stated reason, the way the `resize` entry above contemplates for itself. (An earlier version of this entry said the alternative was to \"declare it and accept the duplication\", which reads as a trade-off available to the author and is not one — the file would not build. Corrected in #904; the conclusion never moved, only the reason under it.)",
           "The focus indicator on a large surface — brief §4 argues a saturated ring around a 600×400 textarea is visual noise and favors an inset indicator or a background/border tint (Atlassian). Since #3399 (Q22 A) no field draws a ring: the field's own border becomes the 2px focus edge, so the indicator is the edge of the box, inset, though still saturated rather than a tint. The alternative is a tint or a large-surface token, which is engine surface a def should not author unilaterally.",
@@ -2063,6 +2091,8 @@
           "rows / minRows / maxRows are in LINES and therefore resolve against the computed line-height, which brief §9 warns must be the RENDERED line box rather than an assumed Latin one (Arabic, Thai and Devanagari grow differently). No token expresses a line-height for this def to bind, so the constraint lives in prose only and nothing checks it."
         ],
         "evolution": [
+          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
+          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "READ-ONLY KEEPS THE EDITABLE FIELD'S BOUNDARY (owner decision, 2026-09-29, #1710). The read-only member binds `field.border.rest`, the same border as the rest and filled members, in every mode. The earlier `border.secondary` binding measured 2.69–2.81:1 on `background.secondary` in light, below the 1.4.11 floor, and `field.border.rest` is already the quietest neutral step that clears 3:1 there, so no fainter read-only edge can pass. Read-only is carried by its semantics (aria-readonly; still focusable and submitted) and by the affordances its member does not draw (no caret), not by a fainter edge.",
           "AUTO-GROW IS BECOMING THE COMPOSER DEFAULT, with maxRows-plus-scroll as the safety valve, learned after early systems shipped unbounded growth (KB textarea brief §13).",
           "CSS `field-sizing: content` IS RETIRING JAVASCRIPT AUTO-GROW, moving the measurement off the main thread into the browser engine — the largest near-term implementation change, with support still to verify (see `notes.unverified`).",
@@ -2678,8 +2708,7 @@
         "contested": [
           "THE ATOM IS A SEPARATE COMPONENT rather than kept inline in the row, and the #1354 precondition made it earn that: the split was built ONLY after confirming the switch Row nests it (the composition check), which it does — the switch was already a row containing a control subtree, the shape checkbox had before #1226. The rejected alternative (keep the track inline and let the family diverge) is exactly the per-def duplication #1011 found had shipped the identical fill/border pairing across three defs.",
           "THE THUMB CARRIES NO GLYPH (owner, 2026-12-21, #5564, option A), replacing the 2026-09-28 decision to show a check at on and an X at off by default. Off and on are told apart by thumb position, track color and the stroke, and at disabled by thumb position and the stroke alone, which the owner accepted. The rejected alternatives: hide the glyphs by default and keep the switch for them (their colors still needed an answer), a knockout (a drawing capability the projector does not have), new icon roles at the same values (new token names), or existing icon roles (the check changes color in 21 or 34 of 44 brand and mode cells, and the disabled glyph all but disappears).",
-          "THE OFF TRACK IS A LIGHT SURFACE STEP (`foreground.secondary` since #5185; `background.tertiary` before) WITH A DARK THUMB, not the neutral button fill (owner, 2026-09-28). The neutral button fill is the one the `neutralEmphasis` lever darkens, and under `strong` emphasis on a brand-neutral action palette it made the off and on tracks both near-black (Ref Legacy master theme: #2D2C2C off, #34383D on). A surface step no interactive lever moves keeps off light in every brand; the dark thumb in the border's ink is Material 3's unselected shape and Prism 2's. The cost: the off FILL does not step on hover or pressed (no darker surface step exists, and the overlay wash replaces a fill rather than layering on it); the stroke and the thumb carry hover and pressed since 2026-12-18 (#5472).",
-          "THE OFF FILL HOLDS ITS REST VALUE; THE STROKE AND THUMB RESPOND (owner, 2026-12-18, #5472, replacing the 2026-09-28 \"off hover and pressed show no visible change\" for the switch). The tier has no surface step darker than the off track, and the interactive overlay wash REPLACES a box's fill (one `fills` array) rather than layering on it, so a 10% wash over the page would read lighter than `tertiary`. The stroke steps `field.border.rest` to `field.border.hover` (pressed holds hover: the field border has no pressed role) and the thumb steps `neutral.indicator.rest` / `.hover` / `.pressed`. Hover and pressed are momentary and exempt from 3:1; the floor is held at rest. The rejected alternative was a new darker surface role, a token mint and a CONTRACT MINOR; the owner chose no new token."
+          "THE OFF TRACK IS A LIGHT SURFACE STEP (`foreground.secondary` since #5185; `background.tertiary` before) WITH A DARK THUMB, not the neutral button fill (owner, 2026-09-28). The neutral button fill is the one the `neutralEmphasis` lever darkens, and under `strong` emphasis on a brand-neutral action palette it made the off and on tracks both near-black (Ref Legacy master theme: #2D2C2C off, #34383D on). A surface step no interactive lever moves keeps off light in every brand; the dark thumb in the border's ink is Material 3's unselected shape and Prism 2's. The cost: the off FILL does not step on hover or pressed (no darker surface step exists, and the overlay wash replaces a fill rather than layering on it); the stroke and the thumb carry hover and pressed since 2026-12-18 (#5472)."
         ],
         "unverified": [
           "A DISABLED SWITCH WITH NO GLYPH IS UNVERIFIED BY EYE at its smallest size. Compact density `small` is a 16px track with a 12px thumb, where the thumb's 16px travel and the 1px stroke are all that separate off from on. The contrast figures are computed; nothing has been rendered on a real host.",
@@ -2688,6 +2717,7 @@
           "THE INHERITED FOCUS-RING BINDING is now two layers deep (#1280/#1290), the same as `checkbox-control`: the ring is nested inside the track and the track inside the row, so an inherited dimension binding would have to be cleared twice. The symptom to look for: a nested ring sitting at the md control height instead of hugging the track."
         ],
         "evolution": [
+          "THE OFF FILL HOLDS ITS REST VALUE; THE STROKE AND THUMB RESPOND (owner, 2026-12-18, #5472, replacing the 2026-09-28 \"off hover and pressed show no visible change\" for the switch). The tier has no surface step darker than the off track, and the interactive overlay wash REPLACES a box's fill (one `fills` array) rather than layering on it, so a 10% wash over the page would read lighter than `tertiary`. The stroke steps `field.border.rest` to `field.border.hover` (pressed holds hover: the field border has no pressed role) and the thumb steps `neutral.indicator.rest` / `.hover` / `.pressed`. Hover and pressed are momentary and exempt from 3:1; the floor is held at rest. The rejected alternative was a new darker surface role, a token mint and a CONTRACT MINOR; the owner chose no new token.",
           "2026-11 (#3346): the off thumb follows `interactive.neutral.indicator.rest`, the selection mark, which matches the label's color, so a brand's outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`, and a quieter outline edge measured 2.78–2.92:1 against the off track.",
           "THE ON/OFF AFFORDANCE SIMPLIFIED across the field (KB switch brief §13): Material dropped its in-thumb icon emphasis, and thumb position plus track color now carry the state, with hardcoded On/Off text rejected. This atom followed on 2026-12-21 (#5564): it drew a check and an X from #1354, on by default from 2026-09-28, and draws neither now.",
           "`role=\"switch\"` MATURED from a newer role backed by checkbox fallbacks into the standard that distinguishes a switch from a checkbox in assistive tech (KB switch brief §13). The atom is presentational; the host row carries the role.",
@@ -2865,8 +2895,6 @@
       ],
       "notes": {
         "contested": [
-          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
-          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "Native <select> vs a custom listbox — this def models the closed control both share and leaves the open menu to the platform (native-first). A fully custom, styleable menu is a separate listbox/popover surface, chosen when the native menu's look is unacceptable and the extra ARIA cost is accepted.",
           "SINGLE vs MULTIPLE choice — the brief carries a `multiple` prop (§3, §15: value becomes an array, Space toggles and keeps the list open, a token or count summary, leading checkboxes). This def is single-choice by decision (#1699, owner-delegated): a choice of several values goes to Checkbox.Group, or to a multi-select, not built yet. The alternative is `multiple` here, which changes the keyboard contract and the value type, so it is a second component's worth of behavior behind one flag.",
           "THE BRIEF'S OTHER VARIANT AXES, NOT DECLARED (brief §4, §15). `size` [small, medium, large] was deferred (#1699 decision 2) and is now declared and projected (#2266, the field sizing system). `density` [comfortable, compact] follows the brand's density lever rather than a per-component axis. `selection` [single, multiple] and `multi-summary` [count, tokens] are the single-choice decision above. `rendering` [native, custom] is the native-first call in the first entry: this def models the closed control both share. `mode: creatable` blurs toward a combobox (brief §4) and belongs with that component, not built yet. None is in `VARIANT_AXES` today, which is closed (#847)."
@@ -2877,6 +2905,8 @@
           "The leading glyph is a node-visibility BOOLEAN (#1331): the node is built at every member with `visible:false` and shown by the `leading icon` switch. In Figma auto-layout a `visible:false` child is EXCLUDED from the flow — it takes no space or gap — so a hidden glyph should add no gap to `content`, exactly as the absent slot did. The offline shims gate the boolean property, the built `visible=false` and the `componentPropertyReferences.visible` wiring, but NOT auto-layout's exclusion of invisible children: whether a real host reflows `content` when the switch toggles is a host question no Node gate answers. Symptom on a real host: a persistent gap where the hidden glyph sits, or the field not tightening when leading is off."
         ],
         "evolution": [
+          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
+          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "error as a border swap vs a full validation border set — settled as text-field settles it. Until #1517 error was the ONLY status that colored the border; #1517 (owner-directed, Prism 2 parity) extended the swap to warning and success, which the token tier already emits as `border.warning`/`border.success`, so every non-default status now colors its own boundary AND carries the message.",
           "READ-ONLY KEEPS THE EDITABLE FIELD'S BOUNDARY (owner decision, 2026-09-29, #1710). The read-only member binds `field.border.rest`, the same border as the rest and filled members, in every mode. The earlier `border.secondary` binding measured 2.69–2.81:1 on `background.secondary` in light, below the 1.4.11 floor, and `field.border.rest` is already the quietest neutral step that clears 3:1 there, so no fainter read-only edge can pass. Read-only is carried by its semantics (aria-readonly; still focusable and submitted) and by the affordances its member does not draw (no caret), not by a fainter edge.",
           "STYLING ERA (~2015–2020): custom <div> listboxes to escape the unstyleable native element, at the cost of industry-wide accessibility regressions (KB select brief §13).",
@@ -3032,13 +3062,14 @@
       ],
       "notes": {
         "contested": [
-          "NO AXES, AND THE FIRST DEF WITHOUT ONE (#5436). Every other def projects at least one variant axis. The owner's decision settles the shape as one box with no axes and no states: the scrim's only paint is mode-varying, so the mode picks it, and a designer has nothing to choose. The set is one member.",
-          "IT REPLACES THE PLUGIN'S PRIVATE `_scrim-backdrop` (owner decision 1 on the wireframe, #5436). The 320×320 furniture template Set up file built is retired: Dialog's examples draw Scrim instances, found by name like any other component in the file. A file built before this keeps its `_scrim-backdrop` until a designer deletes it; Dialog's next build draws Scrim behind its examples and clears the old instances, because both are tagged as Dialog's furniture."
+          "NO AXES, AND THE FIRST DEF WITHOUT ONE (#5436). Every other def projects at least one variant axis. The owner's decision settles the shape as one box with no axes and no states: the scrim's only paint is mode-varying, so the mode picks it, and a designer has nothing to choose. The set is one member."
         ],
         "unverified": [
           "THE NOMINAL SIZE IS A PLACEHOLDER, NOT A MEASUREMENT (Veil's idiom, owner decision 2 on the wireframe). 720px makes the standalone build read as a backdrop; in use the scrim fills the screen, which no standalone Figma component can express."
         ],
-        "evolution": [],
+        "evolution": [
+          "IT REPLACES THE PLUGIN'S PRIVATE `_scrim-backdrop` (owner decision 1 on the wireframe, #5436). The 320×320 furniture template Set up file built is retired: Dialog's examples draw Scrim instances, found by name like any other component in the file. A file built before this keeps its `_scrim-backdrop` until a designer deletes it; Dialog's next build draws Scrim behind its examples and clears the old instances, because both are tagged as Dialog's furniture."
+        ],
         "projection": []
       },
       "docGaps": [
@@ -3422,7 +3453,8 @@
           "A `size` axis, `small | medium`, for the status label (owner direction on #2983, 2026-10-24): small is 11px text at 2px × 8px padding, about 19px tall. The count and dot stay medium. A large size, or a small count, once a host needs one.",
           "A third emphasis, `surface` (owner decision on #2983, 2026-10-24): the page surface with the tone's text and no edge, for a label on a photo or any busy ground. It replaces a separate `surface: default | media` axis drafted first, which the owner turned down: the style is an emphasis level, and its name must not say \"media\".",
           "An inline style, `style: contained | inline` (owner decisions on #3199, 2026-10-31, Q-ST1 A and Q1–Q8 A): a status dot and plain body text on a text line, with no fill, padding, radius or edge, as tall as the line. The label is `text.primary`; the dot is `icon.<tone>` (neutral `icon.secondary`) at `space.100`, centered in a cell one line box tall. Spectrum ships the same look as a separate Status light; Carbon treats it as a status-indicator pattern apart from Tag; Polaris, GOV.UK and Atlassian have no inline form. The owner kept it inside Badge so a status choice is never a fork between two components. The 40 contained members gained `style=contained` in place.",
-          "The inline label's text size (owner decision Q93 B on #3475, 2026-11-07): the inline style takes the contained label's rung at each size, at the regular weight, `type.label.sm` (12px) at medium and `type.caption.md` (11px) at small, in place of #3199's body roles (16px and 14px). The inline style is a standalone status label like the others, only quieter, not text set in running copy. Its dot cell follows the new line box."
+          "The inline label's text size (owner decision Q93 B on #3475, 2026-11-07): the inline style takes the contained label's rung at each size, at the regular weight, `type.label.sm` (12px) at medium and `type.caption.md` (11px) at small, in place of #3199's body roles (16px and 14px). The inline style is a standalone status label like the others, only quieter, not text set in running copy. Its dot cell follows the new line box.",
+          "The inline dot takes the `dot` type's roles (owner decision D6 on #5564, 2026-12-21): `foreground.<tone>`, neutral `inverse.foreground.tertiary`, in place of #3199's `icon.<tone>` and `icon.secondary`, so one tone's two dots are one color. The neutral dot is darker than it was, which the owner approved."
         ],
         "projection": []
       },
@@ -3903,7 +3935,7 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — the label never wraps or truncates in a horizontal list; the list scrolls instead."
+          "description": "text expansion — in a horizontal list the label stays on one line and the list scrolls first, at 320 CSS px and at 200% text alike. A label wraps only when its one tab is still wider than the list, and it never truncates."
         },
         {
           "class": "hit-target",
@@ -3915,6 +3947,7 @@
         "contested": [],
         "unverified": [],
         "evolution": [
+          "2026-12 (#5564, owner decision T1): the bar is drawn as a 2px stroke on the bottom side of its box, inside, where it was a filled box. Same roles, same thickness, same place: a border role paints a stroke, never a fill.",
           "2026-11 (#3346): the selected bar binds `interactive.primary.indicator.*`, the selection mark, which matches the label's color, so a brand's outline-edge setting never reaches it. The hover preview stays on `border.secondary` by decision (Q2 A), and pressed on an unselected tab shows the same bar as hover, with only the label ink stepping (Q3 A); both were held as contested items.",
           "2026-10-10 (Q225 A, Q226 A): the selected label in the emphasis weight and the unselected in the default weight, with every tab held at its bold width by a hidden bold copy of the label, so selecting still never moves the neighbors. Revises Q178.1 A's one weight; its goal stands.",
           "2026-10-09 (#2416): owner decisions Q177 (the nested Tab + Tabs shape, line tabs only, its own page), Q178.1 A (primary label plus a 2px primary bar on a 1px border.primary baseline, one weight), Q178.2 B (no hover wash; a 2px neutral bar previews the selected bar), Q179 A (names Tab and Tabs, S/M/L, the count as a nested Badge, automatic activation). The hover bar's role, border.secondary, was the build PR's technical pick: contracted at 3:1 against the page when picked (#1745), and a decorative ~2:1 rung since #2569 (owner Q259 C), which the bar keeps: a pointer-only preview reads lighter than the selected bar."
@@ -3994,7 +4027,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "Overflow — a horizontal list never wraps. When the tabs do not fit, it scrolls with a fade at the cut edge, or ends in a \"More\" menu."
+          "description": "Overflow — a horizontal list never wraps its tabs onto a second row. When the tabs do not fit, it first scrolls with a fade at the cut edge, or ends in a \"More\" menu, at 320 CSS px and at 200% text alike. A label wraps only when its one tab is still wider than the list."
         },
         {
           "class": "right-to-left",
@@ -4016,6 +4049,7 @@
         "contested": [],
         "unverified": [],
         "evolution": [
+          "2026-12 (#5564, owner decision T1): the baseline is drawn as a 1px stroke on the bottom side of its box, inside, where it was a filled box. Same role, same thickness, same place.",
           "2026-10-10 (#2518): owner decision Q222 A, a centered alignment beside start. Centered tabs hug their labels and sit centered in a bar that spans its placement; the baseline spans the full width. The Figma member is built 480 wide (DRAFT).",
           "2026-10-09 (#2416): owner decisions Q177 (Tab nested in Tabs, the radio-group pattern for a variable child count; line tabs only; its own page), Q178 (primary label and 2px primary bar on the 1px border.primary baseline; no hover wash) and Q179 A (names, sizes, the count badge, six tabs at most with three shown, automatic activation, vertical and overflow code-only)."
         ],
@@ -4094,7 +4128,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "the labeled divider in code — a non-empty `label` makes it; there is no separate prop. Markup: `<div class=\"divider\" data-labeled><span class=\"divider-line\" aria-hidden=\"true\"></span><span class=\"divider-label\">Or</span><span class=\"divider-line\" aria-hidden=\"true\"></span></div>`, with `display: flex; align-items: center; gap: var(--space-300)` on the wrapper, `flex: 1 1 0; block-size: var(--border-width-hairline); background: var(--color-border-secondary)` on each line (`--color-border-primary` at subtle), and `font: var(--type-label-md-default); color: var(--color-text-secondary); white-space: nowrap` on the label. Vertical, the same three spans with `flex-direction: column; gap: var(--space-150); inline-size: max-content; min-block-size: 56px` on the wrapper and `flex: 1 1 0; inline-size: var(--border-width-hairline)` on each line, the label upright between them. `inset=\"none\"` only: refuse (or ignore) a label on an inset divider."
+          "description": "the labeled divider in code — a non-empty `label` makes it; there is no separate prop. Markup: `<div class=\"divider\" data-labeled><span class=\"divider-line\" aria-hidden=\"true\"></span><span class=\"divider-label\">Or</span><span class=\"divider-line\" aria-hidden=\"true\"></span></div>`, with `display: flex; align-items: center; gap: var(--space-300)` on the wrapper, `flex: 1 1 0; block-size: var(--border-width-hairline); background: var(--color-border-secondary)` on each line (`--color-border-primary` at subtle), and `font: var(--type-label-md-default); color: var(--color-text-secondary)` on the label, which has no `white-space: nowrap`: the lines shrink to nothing before it wraps. Vertical, the same three spans with `flex-direction: column; gap: var(--space-150); inline-size: max-content; min-block-size: 56px` on the wrapper and `flex: 1 1 0; inline-size: var(--border-width-hairline)` on each line, the label upright between them. `inset=\"none\"` only: refuse (or ignore) a label on an inset divider."
         },
         {
           "class": "semantics",
@@ -4109,7 +4143,7 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — the label hugs its word and the lines take what is left, so a longer translation shortens both lines equally. Keep it to one or two words; the label does not wrap."
+          "description": "text expansion — the label hugs its word and the lines take what is left, so a longer translation shortens both lines equally. In a horizontal divider the lines give way first, at 320 CSS px and at 200% text alike, and the label wraps only when it no longer fits between the two gaps, which do not shrink. Keep it to one or two words."
         }
       ],
       "notes": {
@@ -4674,7 +4708,7 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — a label never wraps or truncates; the control renders a select instead when the longest translated label no longer fits."
+          "description": "text expansion — the control first renders a select instead when the longest translated label no longer fits, at 320 CSS px and at 200% text alike. A label wraps only when its one option is still wider than the container, and it never truncates."
         }
       ],
       "notes": {
@@ -4774,7 +4808,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "Overflow — the control never wraps or scrolls; when the options do not fit, render a select instead."
+          "description": "Overflow — the control never scrolls or wraps its options onto a second row; when the options do not fit, first render a select instead, at 320 CSS px and at 200% text alike. A label wraps only when its one option is still wider than the container."
         },
         {
           "class": "right-to-left",
@@ -5235,6 +5269,11 @@
       "codeOnly": [
         {
           "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed."
+        },
+        {
+          "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
           "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input's font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
         },
@@ -5286,7 +5325,7 @@
         {
           "class": "hit-target",
           "disposition": "LOWERED",
-          "description": "the LABEL ROW'S HEIGHT and the BUTTON'S HIT AREA (#2804, owner decision Q380 A) — the button is a small Button at every field size, and the row is one label line tall: 18px for a small field, 21 for a medium one and 24 for a large one. In Figma the button stretches to the row. In code the button inside the row sets `block-size: auto` and `padding-block: 0`, so it is one line of its 14px label and the row takes the label's height. Figma draws the flush button at its label's width. In code the flush button's hit area is at least 44×44 at medium and large sizes, and at least 24×24 at small, through a transparent `::before` inset outward (Button's flush rule, #2408), so the label row does not move. At medium and large the row (21 and 24px) is shorter than 44, so the extension is ANCHORED: its bottom edge sits on the label row's bottom edge and it reaches up and sideways, never down into the input box (a centered 44 would reach 3.5 and 2px into the box). At small the 24×24 is centered and reaches 3px past the row, inside the 8px gap above the box. Either way it never overlaps the input's target."
+          "description": "the LABEL ROW'S HEIGHT and the BUTTON'S HIT AREA (#2804, owner decision Q380 A) — the button is a small Button at every field size, and the row is one label line tall: 18px for a small field, 21 for a medium one and 24 for a large one. In Figma the button stretches to the row. In code the button inside the row sets `min-block-size: 0`, `block-size: auto` and `padding-block: 0`, so it is one line of its 14px label and the row takes the label's height. Figma draws the flush button at its label's width. In code the flush button's hit area is at least 44×44 at medium and large sizes, and at least 24×24 at small, through a transparent `::before` inset outward (Button's flush rule, #2408), so the label row does not move. At medium and large the row (21 and 24px) is shorter than 44, so the extension is ANCHORED: its bottom edge sits on the label row's bottom edge and it reaches up and sideways, never down into the input box (a centered 44 would reach 3.5 and 2px into the box). At small the 24×24 is centered and reaches 3px past the row, inside the 8px gap above the box. Either way it never overlaps the input's target."
         },
         {
           "class": "right-to-left",
@@ -5306,18 +5345,18 @@
       ],
       "notes": {
         "contested": [
-          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
-          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
-          "The button's position (owner decision Q301.2 B): on the label row, end-aligned, rather than beside the box (A) or below the field (C). The button's code hit area does not move the row.",
-          "The button's size and the row's height (owner decision Q380 A, #2804): a small text Button at every field size, and a row one label line tall, rather than a button that follows the field's size and a row as tall as the button (36, 44 and 56px at small, medium and large). The label now sits 8px above the box at every size, where TextField's label sits, instead of 17, 19.5 and 24px. Link was considered for the control and declined: Show is an action, so it is a button for assistive tech (WCAG 4.1.2); the text appearance gives it the link look.",
-          "The button's code-side hit area at medium and large (owner question on #2809, option A built): 44×44, anchored so its bottom edge sits on the label row's bottom edge, which keeps Button's 44 floor for a nested flush Button (#1741, Q170 B) without reaching into the input box. The alternatives: 24×24 at every size as a named exception to the floor (B), or a row that grows to 44 on coarse pointers only (C).",
-          "A changing name versus aria-pressed (owner decision Q301.5 A): the name changes Show/Hide and a polite announcement says the new state. The constant name with aria-pressed was declined, because the visible text could not then change to \"Hide\"."
+          "The button's code-side hit area at medium and large (owner question on #2809, option A built): 44×44, anchored so its bottom edge sits on the label row's bottom edge, which keeps Button's 44 floor for a nested flush Button (#1741, Q170 B) without reaching into the input box. The alternatives: 24×24 at every size as a named exception to the floor (B), or a row that grows to 44 on coarse pointers only (C)."
         ],
         "unverified": [
           "The button stretches to the label row (`STRETCH`, #2804) while Button's own height is bound to a 36px size. That a live host lets the row hug the label alone and sizes the instance to the row, with its label centered and not clipped, is modeled offline only.",
           "The nested button's text is set to \"Show\" on every member by a property override on the nested instance (`nestTexts`). Whether the live host keeps that override when a designer swaps a placed field's variant is the standing nesting caveat."
         ],
         "evolution": [
+          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
+          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
+          "The button's position (owner decision Q301.2 B): on the label row, end-aligned, rather than beside the box (A) or below the field (C). The button's code hit area does not move the row.",
+          "The button's size and the row's height (owner decision Q380 A, #2804): a small text Button at every field size, and a row one label line tall, rather than a button that follows the field's size and a row as tall as the button (36, 44 and 56px at small, medium and large). The label now sits 8px above the box at every size, where TextField's label sits, instead of 17, 19.5 and 24px. Link was considered for the control and declined: Show is an action, so it is a button for assistive tech (WCAG 4.1.2); the text appearance gives it the link look.",
+          "A changing name versus aria-pressed (owner decision Q301.5 A): the name changes Show/Hide and a polite announcement says the new state. The constant name with aria-pressed was declined, because the visible text could not then change to \"Hide\".",
           "A later idea (owner, Q301.6): the Show/Hide button as its own subcomponent with a shown and a hidden variant, the field's value still changed by hand. Filed separately; not part of this def."
         ],
         "projection": []
@@ -5630,7 +5669,7 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — ancestor labels never wrap or truncate; a long trail collapses whole steps instead."
+          "description": "text expansion — ancestor labels never truncate. A long trail first collapses whole steps, and below 480px, so at 320 CSS px too, one link up to the parent page takes its place by default. An ancestor label wraps only when its one link is still wider than the container. The collapse counts steps, not width, so 200% text alone does not start it."
         }
       ],
       "notes": {
@@ -5840,6 +5879,11 @@
           "description": "the announcement — a button press writes the new value to the app's one shared polite live region, such as \"Quantity 3\", never a region of the counter's own. An arrow-key change is announced by the spinbutton itself and is not written there again."
         },
         {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the counter taller, and the value is not clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
+        },
+        {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
           "description": "touch-target-expansion — each nested button extends its hit area in code to at least 44×44px at every size (the flush icon button's own rule). On outline the medium inset is 12px, so a 20px glyph's 44px area reaches the edge exactly; the value between the two buttons keeps their areas apart, at least 44px center to center."
@@ -5872,7 +5916,6 @@
       ],
       "notes": {
         "contested": [
-          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "Appearance order: `outline` first, as Q283.4 A spelled it, so the Figma default and the code default are outline, while the wireframe decision made ghost the MVP. If ghost should be what a designer inserts, the order flips (an owner call).",
           "The value in Figma defaults to \"1\", the Oct 9 draft, while the code default is min, which defaults to 0 (Q283.7). A product card usually starts at 1; the two defaults differ on purpose until the owner says otherwise.",
           "TWO NESTS EXPOSING `state` ON ONE HOST are built and exposed on the shim (`test-roundtrip.ts`), but untested on a real host, where Figma lists each exposed instance's properties under its layer name (decrement, increment)."
@@ -5883,6 +5926,7 @@
           "The outline edge clears 3:1 through `color.field.border.rest`, gated for the field family, not re-measured here."
         ],
         "evolution": [
+          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "2026-10-09: proposal as QuantityStepper, owning its edges (shape A, 54 members).",
           "2026-10-12: refreshed proposal: shape B, nesting a flush icon button (18 members).",
           "2026-10-14 Q283: shape B; outline | ghost; medium first; remove-at-min out of scope, min defaulting to 0; buttons tabindex=\"-1\"; label hidden by default in Figma; the control focus offset on ghost; glyphs 20/20/24, insets 12/12/16, value 32 wide; its own page.",
@@ -5968,6 +6012,11 @@
           "description": "The label weight in code — the current page sets its number in the emphasis weight and every cell reserves that width (a hidden bold copy of the label in a column with it, aria-hidden=\"true\", as Tab does), so the row never moves. The underline is a 2px border or pseudo-element under the number, as wide as it; the Figma part's hidden copy of the number that sizes it has no code element."
         },
         {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "The height — in code the size's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the cell taller, and its number or word is not clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed."
+        },
+        {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
           "description": "The hit-target expansion — a small cell is 36px on comfortable density; code extends its hit area to 44×44 without changing the visible box."
@@ -5991,7 +6040,7 @@
       "notes": {
         "contested": [
           "HELD FOR THE OWNER (#2665): the name Pagination.Item (the proposal said PaginationItem; the skill names a family part Family.Part; the id is `pagination-item` by Q394 A), the aliases page-item and pagination-page, the label inset past two digits (space.100), and the forced-colors system color on the current page.",
-          "HELD FOR THE OWNER (Q414 A built): the `labeled` axis name and its false/true values (the word beside the chevron in simple), the two TEXT properties \"previous label\" and \"next label\" with their props previousLabel and nextLabel (one caption per property, #1567), the 4px (space.050) gap between chevron and word, the chevrons at the gap icon's glyph rung in the neutral icon ink, and the disabled inks at an end.",
+          "HELD FOR THE OWNER (Q414 A built): the `labeled` axis name and its false/true values (the word beside the chevron in simple), the two TEXT properties \"↳ previous label\" and \"↳ next label\" with their props previousLabel and nextLabel (one caption per property, #1567), the 4px (space.050) gap between chevron and word, the chevrons at the gap icon's glyph rung in the neutral icon ink, and the disabled inks at an end.",
           "HELD FOR THE OWNER: the gap icon's ink role, color.icon.primary: the owner asked for the page numbers' ink (QA, 2026-10-19), and this is the plain icon role with that value in every brand and mode, rather than the numbers' interactive.neutral.text.rest itself, since the icon is not a control."
         ],
         "unverified": [
@@ -6322,6 +6371,11 @@
       "codeOnly": [
         {
           "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed."
+        },
+        {
+          "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
           "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input's font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
         },
@@ -6383,9 +6437,6 @@
       ],
       "notes": {
         "contested": [
-          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
-          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
-          "Its own style lever (owner decision Q514 taking Q?1 A), rather than a `style` variant on the set (B: 168 members, and style as a code coordinate, which #2721 kept out of every field) or both (C).",
           "The clear button is TextField's trailing glyph built hidden (Q?3 A), rather than an engine piece that ties a part's visibility to state (B) or a switch on by default that shows a clear button on an empty field (C, Prism 2).",
           "Four statuses kept (Q?6 A), rather than Prism 2's set with no status axis (B), so the field stays one factory call."
         ],
@@ -6393,6 +6444,9 @@
           "The leading glyph is built shown and starts at `search`, the clear glyph hidden at `clear` (`swapDefault`). That a live host keeps the swap defaults when a designer swaps a placed field's variant is the standing nesting caveat."
         ],
         "evolution": [
+          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
+          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
+          "Its own style lever (owner decision Q514 taking Q?1 A), rather than a `style` variant on the set (B: 168 members, and style as a code coordinate, which #2721 kept out of every field) or both (C).",
           "Phase 2 (owner decision Q514 taking Q?7 A): suggestions as the user types, on the planned generic combobox (#2899)."
         ],
         "projection": []
@@ -6422,6 +6476,11 @@
     },
     "card-number-field": {
       "codeOnly": [
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed."
+        },
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
@@ -6495,8 +6554,6 @@
       ],
       "notes": {
         "contested": [
-          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
-          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "The PaymentField group (#2429 Q1 A) is a separate component and the follow-up (PR 4b): this field ships first, and the expiration date and security code are TextFields until the group composes them.",
           "The tile at the disabled member keeps its own colors (no opacity), because any dimming recolors the provider's mark. The box, the value and the label carry the disabled skin. Built A; held for the owner in the PR (Q-C1).",
           "The tile's presence is a switch, on by default, backed by showCardMark (#2429 table, card mark on). The alternative is a tile that is always there."
@@ -6507,6 +6564,8 @@
           "The PCI DSS v4.0.1 SAQ A wording for pages that embed a provider's iframe was read only in secondary sources (#2429 §6)."
         ],
         "evolution": [
+          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
+          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "Proposed on #2429 (2026-10-09, refreshed 2026-10-12) as TextField with a card-shaped trailing slot, then restated on #2343 (2026-10-25) once the provider-logo type existed. The owner took the 16 recommendations as a block (Q-B10 A), committed artwork for internal use (Q-B1 B), made card tiles full-bleed with the component drawing the edge (Q720 A), renamed the card kind to payment (Q780 A), and gave the generic tile the owner's own artwork (2026-10-27), which replaced the planned core card glyph."
         ],
         "projection": [
@@ -6629,11 +6688,11 @@
           "HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the title text property reads \"title text\" beside the \"title\" toggle, as Dialog's description does; the action row offset (space.150); the page under Components rather than a new feedback section.",
           "HELD FOR THE OWNER (Q533.4): full-bleed is built on the recommended answer, a 960 bar, square, edged top and bottom only (the proposal's own top and bottom edge, now that the stroke binds per side, #2695). The alternatives are on #2786.",
           "The brief's bold (high-contrast) emphasis is not built (Q327.1 A); it can follow, held on #3038.",
-          "HELD FOR THE OWNER (#3225, DRAFT): the slot part is renamed `richBody`, so its SLOT property reads richBody in the panel, because a set holds one property per name and the approved `body` boolean needs `body`; the link gap is space.050, about one word space; the link text is the nested Link's own label, set on the instance as the action's \"Action\" is, because a host property cannot reach a nested instance's layer."
+          "HELD FOR THE OWNER (#3225, DRAFT): the link gap is space.050, about one word space; the link text is the nested Link's own label, set on the instance as the action's \"Action\" is, because a host property cannot reach a nested instance's layer."
         ],
         "unverified": [
           "That a live host keeps `layoutWrap: WRAP` together with BASELINE alignment on the body row, and wraps the link under the hugging body text at a narrow width (#3225). The shim reads both fields back; it does not model the second line.",
-          "That a boolean can toggle a native slot's visibility on a live host (`rich body`), and that Update's property rename carries the SLOT property from body to richBody in place (#3225).",
+          "That a boolean can toggle a native slot's visibility on a live host (`rich body`), and that Update's property rename carries the SLOT property from richBody to ↳ body content in place, with the layer keeping the plain name (#3225, #5577).",
           "That a placed banner with a host narrower than its built width keeps the body inside the banner: the body text hugs at a max width frozen at the built width, as every hugging text does (#1762).",
           "That the native slot keeps a designer's body content across a tone or edge switch, as it does across the accordion's expansion switch.",
           "Whether the nested buttons' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466)."
@@ -6978,7 +7037,6 @@
       ],
       "notes": {
         "contested": [
-          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "The state names: the approved cell states say active and active filled; the closed state vocabulary has no `active`, so the cell spells them focus-visible and focus-visible-filled, Text field's names for the same ring and caret. Renaming them is a schema change held for the owner.",
           "The character weight: no guaranteed type role is above 18px, so the medium, large and x-large characters take the title steps in the brand's bold title weight (strong on most brands), and the small one Text field's body step in the default weight. A brand's own title ladder sets the exact size."
         ],
@@ -6986,6 +7044,7 @@
           "The character's centering in Figma: the styled character centers its line box, so a brand font whose descender is deeper than the room above its figures sets the figure slightly high. Code trims to the cap height and centers the figure itself."
         ],
         "evolution": [
+          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "2026-10-15 (#2428): owner decision Q329 A, the cell as a part in the code input's native items slot, its character edited on the cell; Q330 A, the four sizes.",
           "2026-10-17 (#2789): the character is trimmed to its cap height and baseline, so the cell centers the figure (owner QA 2026-10-16: the digit sat too high at medium and large; option A of the owner question on #2789).",
           "2026-10-22 (#2789): owner QA Q534, the character carries its size's text style in Figma, so it follows the brand's type. Figma keeps vertical trim inside the style, so the Figma character is no longer trimmed; code still trims.",
@@ -7170,7 +7229,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The current page in code — current renders aria-current=\"page\" on the <a>, never on the <li> and never as a class alone. Style off the attribute ([aria-current=\"page\"]), so the look and the state cannot drift apart. It stays a real link with its href, in the Tab order. The item for the section the current page sits inside takes aria-current=\"true\" and the same look."
+          "description": "The current page in code — current renders aria-current=\"page\" on the <a>, never on the <li> and never as a class alone. Style off the attribute ([aria-current=\"page\"]), so the look and the state cannot drift apart. It stays a real link with its href, in the Tab order. The item for the section the current page sits inside takes aria-current=\"true\" and the same look: a horizontal item whose menu holds the current page takes it, menu open or closed, on its button, or on its link when the item is also a page, and the page's own link inside the menu keeps aria-current=\"page\"."
         },
         {
           "class": "visual-treatment",
@@ -7185,12 +7244,12 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The second level — a disclosure, never role=menu: a <button aria-expanded aria-controls> pointing at a nested <ul> of Nav items. A row that only groups is the button as a whole and never carries aria-current; a row that is also a page is the link plus an adjacent chevron button. Space or Enter toggles. Level-two items sit one inset step in from the row above."
+          "description": "The second level — a disclosure, never role=menu: a <button aria-expanded aria-controls> pointing at a nested <ul> of Nav items. A vertical row that only groups is the button as a whole and never carries aria-current; a row that is also a page is the link plus an adjacent chevron button. Space or Enter toggles. Level-two items sit one inset step in from the row above. A horizontal item that opens a menu is the same disclosure, over a list of links on the popover's panel surface: no aria-haspopup, no role=dialog and no role=menu. An item that only opens a menu is one <button aria-expanded aria-controls>. An item that is also a page is its <a href> plus a separate <button aria-expanded aria-controls> holding the arrow, named for the section (\"Products menu\", translated), so two Tab stops; both cases are drawn the same way in the design file. The arrow button fills the item's height and reaches from the gap to the item's edge, about 40 by 48px (8 + 16 + 16 wide), or about 34px wide at compact density. The simpler pattern is the one button, with the section's own page as the first link inside."
         },
         {
           "class": "keyboard-and-focus",
           "disposition": "REFUSED",
-          "description": "Keyboard — tabbed, not roving: Tab moves through the links and disclosure buttons in order, Enter follows a link, Space or Enter toggles a second level. No arrow keys."
+          "description": "Keyboard — tabbed, not roving: Tab moves through the links and disclosure buttons in order, Enter follows a link, Space or Enter toggles a second level or a menu, and so does a click, never hover alone. Escape closes an open menu and returns focus to the button that opened it. No arrow keys."
         },
         {
           "class": "runtime-behavior",
@@ -7200,7 +7259,7 @@
         {
           "class": "motion",
           "disposition": "REFUSED",
-          "description": "The color and the chevron — the text color step on motion.duration.fast; the second level opens with Accordion's height animation and the chevron turns with it. A page-to-page change does not slide the bar. Under prefers-reduced-motion both snap."
+          "description": "The color and the chevron — the text color step on motion.duration.fast; the second level opens with Accordion's height animation and the chevron turns with it. A horizontal item's arrow turns on motion.preset.move, both ways, and its panel plays popover/open and popover/close; the design file swaps the two arrows and animates neither. A page-to-page change does not slide the bar. Under prefers-reduced-motion the arrow swaps without turning, the second level snaps, the panel only fades, with no scale, and the text color steps on motion.duration-reduced.fast."
         },
         {
           "class": "semantics",
@@ -7210,18 +7269,19 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — logical properties move the vertical edge to the right of the row, the leading icon to the right of the label and the chevron to the left; the horizontal bar is unaffected."
+          "description": "RTL — logical properties move the vertical edge to the right of the row, the leading icon to the right of the label and the chevron to the left; the horizontal bar is unaffected. The row mirrors, so a horizontal item's arrow sits to the left of the label and its panel lines up with the item's right edge. The down and up arrows do not mirror. A leading icon flips only when it points a direction."
         },
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — a horizontal item never wraps: the host moves items that do not fit into a More disclosure. A vertical item wraps to two lines at most, then the label is rewritten."
+          "description": "text expansion — a horizontal item stays on one line: the host first moves items that do not fit into a More disclosure (PageNav wraps whole items onto a second line instead), at 320 CSS px and at 200% text alike. A horizontal label wraps only when its one item is still wider than the row. A vertical item wraps to two lines at most, then the label is rewritten."
         }
       ],
       "notes": {
         "contested": [
           "One item for both orientations (owner D1): the brief records Carbon and Primer splitting the horizontal and vertical items and GOV.UK keeping one. Split when orientation-only props outnumber shared ones.",
-          "The brief lists a horizontal item that opens a panel of destinations as a disclosure button; this build has a second level on vertical items only (the brief's has-children is vertical only), so the header dropdown is not projected yet.",
+          "The panel a horizontal item opens is not projected: its layout, and whether `children` or the navigation holds it, wait with the navigation bar (#5651).",
+          "`current` is one boolean, so on a horizontal item that is both a page and a menu it does not say whether the page itself or a page inside the menu is current; the host derives page or true from the route, as before.",
           "Level-two indentation: the brief indents level-two items one inset step. No `level` axis exists; the host (or the designer, with a frame) indents the nested list. Held for the owner.",
           "A surface axis for an item on an inverse band (#4871 gap 3) is not built: held with the page-nav surface question."
         ],
@@ -7230,7 +7290,8 @@
           "A client-routed horizontal row may slide its bar (the brief leaves it allowed, not required); code only, not projected."
         ],
         "evolution": [
-          "2026-12-06 (#4981, owner decisions D1–D4, the 2026-12-06 confirmations and indicator Q1–Q6): built as its own component, separate from Link; re-points the retired PageNav.Item, so a placed page navigation item becomes a horizontal Nav item in place."
+          "2026-12-06 (#4981, owner decisions D1–D4, the 2026-12-06 confirmations and indicator Q1–Q6): built as its own component, separate from Link; re-points the retired PageNav.Item, so a placed page navigation item becomes a horizontal Nav item in place.",
+          "2026-12-22 (#5115, owner decisions Q1 A to Q4 A): a horizontal item that opens a menu takes `expansion`, with a 16px arrow that alone changes when open, and is marked current while the current page is inside its menu. 32 members became 48; the 32 keep their names and layouts. The brief already listed this item as a disclosure button."
         ],
         "projection": []
       },
@@ -7639,11 +7700,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]

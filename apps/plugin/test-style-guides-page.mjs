@@ -17,7 +17,7 @@
  *   · Q667 A, Q2909.21 A: the rail opens Documentation, its four tabs, Style guides first; the page asks for the catalog.
  *   · P8 (re-hosted): before Set up file, a warning with no button: the first Update file sets the file up.
  *   · SG4: a catalog the host could not read says the approved words.
- *   · P2–P5, H4–H9: the tree, kinds, title box, Mode and the options, and every change kept in the file by key.
+ *   · P2–P5, H4–H9: the tree, kinds, Mode and the options, and every change kept in the file by key.
  *   · Q2909.23 A: a saved record is restored on open; Update file draws the saved selection and options, by literal.
  *   · #4480 (Q1 A, Q2 A): a collection in view narrows what is drawn to its ticked tables, and Update file's Style guides
  *     row counts, before the run, the tables the run then draws.
@@ -135,8 +135,7 @@ const read = (page) => page.evaluate(() => {
       disabled: r.querySelector('[data-p3="sg-box"]')?.getAttribute('aria-disabled') === 'true', later: r.querySelector('[data-p3="sg-later"]')?.textContent ?? null,
     })),
     leaves: [...document.querySelectorAll('[data-p3="sg-leaf"]')].map((r) => ({ id: r.dataset.id, boxed: !!r.querySelector('[data-p3="sg-box"]') })),
-    titles: q('[data-p3="sg-titles-input"]')?.value ?? null,
-    titlesError: text('[data-p3="sg-titles-error"]'),
+    titleEntry: !!q('[data-p3="style-guides"] textarea'),
     groupsShown: Object.entries({ all: '[data-p3="sg-group-all"]', color: '[data-p3="sg-group-color"]', dimension: '[data-p3="sg-group-dimension"]', font: '[data-p3="sg-group-font"]', text: '[data-p3="sg-group-text"]' }).filter(([, sel]) => q(sel)).map(([g]) => g),
     rem: q('[data-p3="sg-opt-rem"]') ? q('[data-p3="sg-opt-rem"]').getAttribute('aria-checked') === 'true' : null,
     tokenNames: [...document.querySelectorAll('[data-p3="sg-opt-token-names"] [role="radio"]')].map((b) => `${b.textContent}${b.getAttribute('aria-checked') === 'true' ? '*' : ''}`),
@@ -292,7 +291,7 @@ console.log('\nselection and options, saved in the file (P2–P5, H4–H9, Q2909
   st = await read(page);
   ok(st.kinds.color === 'false' && st.groups.find((g) => g.name === 'color')?.box === 'false' && st.groups.find((g) => g.name === 'core')?.box === 'mixed' && st.summary?.startsWith('3 tables'),
     `P2: the color kind box clears every color table: the color collection unchecks, core goes mixed, the summary counts 3 (${JSON.stringify({ kinds: st.kinds, summary: st.summary })})`);
-  ok(canon(lastSave(st)) === canon({ panels: true, cover: true, styleGuide: { tables: [ALL_KEYS[2], ALL_KEYS[5], ALL_KEYS[6]], view: null, titles: '', opt: DEFAULT_OPT, added: [] } }),
+  ok(canon(lastSave(st)) === canon({ panels: true, cover: true, styleGuide: { tables: [ALL_KEYS[2], ALL_KEYS[5], ALL_KEYS[6]], view: null, opt: DEFAULT_OPT, added: [] } }),
     `Q2909.23 A: the change is kept in the file, the whole record: both switches as the file had them, the tables by key, the defaults (${JSON.stringify(lastSave(st))})`);
   ok(JSON.stringify(st.groupsShown) === JSON.stringify(['all', 'dimension', 'font', 'text']) && st.rem === false,
     `options: with no color selected, no Color group; REM shows for the lengths (${st.groupsShown})`);
@@ -310,18 +309,16 @@ console.log('\nselection and options, saved in the file (P2–P5, H4–H9, Q2909
   st = await read(page);
   ok(st.kinds.color === 'mixed' && st.kinds.dimension === 'false' && st.summary?.startsWith('3 tables'),
     `P2: checking the color collection in the tree and clearing core leaves the color kind mixed (${JSON.stringify(st.kinds)}, ${st.summary})`);
-  await hooks.click(page.locator('[data-p3="sg-titles"] summary'));
-  await hooks.fill(page.locator('[data-p3="sg-titles-input"]'), 'Text\nNope');
-  await until(page, 'the title box read', () => (document.querySelector('[data-p3="sg-titles-error"]')?.textContent ?? '') !== '');
+  // #5404 (owner decision 2026-12-14): no field adds a table by its typed title. Text alone is picked in the tree.
+  ok(st.titleEntry === false, `#5404: the page has no field for adding a table by typed title (${st.titleEntry})`);
+  await hooks.click(page.locator('[data-p3="sg-select-all"]'));
+  await hooks.click(page.locator('[data-p3="sg-group"][data-id="C:color:color/pds3/color"] [data-p3="sg-fold"]'));
+  await hooks.click(page.locator(groupBox('C:color:color/pds3/color/text')));
+  await hooks.click(page.locator('[data-p3="sg-group"][data-id="C:color:color/pds3/color"] [data-p3="sg-fold"]'));
   st = await read(page);
-  ok(st.summary === '1 table · 2 variables' && st.titlesError === 'No table is titled “Nope”.' && st.kinds.color === 'mixed',
-    `P2, H8: the title box selects exactly the tables it names, and names the one that matches none (${JSON.stringify({ summary: st.summary, err: st.titlesError })})`);
-  ok(lastSave(st)?.styleGuide?.titles === 'Text\nNope' && JSON.stringify(lastSave(st)?.styleGuide?.tables) === JSON.stringify([ALL_KEYS[3]]),
-    `Q2909.23 A: the title box and the one table it names are kept in the file (${JSON.stringify(lastSave(st)?.styleGuide)})`);
+  ok(st.summary === '1 table · 2 variables' && st.kinds.color === 'mixed', `P2, P3: checking Text in the tree selects its one table (${JSON.stringify(st.summary)})`);
   ok(JSON.stringify(st.groupsShown) === JSON.stringify(['all', 'color']) && st.rem === null, `H1, H6: a color-only selection shows the Color options and no REM (${st.groupsShown}, rem ${st.rem})`);
   await hooks.click(page.locator(groupBox('C:core:core/pds3/core')));
-  st = await read(page);
-  ok(st.titles === '', `P2: a click in the tree clears the title box (${JSON.stringify(st.titles)})`);
   await hooks.click(page.locator('[data-p3="sg-group"][data-id="C:core:core/pds3/core"] [data-p3="sg-fold"]'));
   await hooks.click(page.locator('[data-p3="sg-group"][data-id="C:color:color/pds3/color"] [data-p3="sg-fold"]'));
   await hooks.click(page.locator('[data-p3="sg-group"][data-id="C:color:color/pds3/color/text"] [data-p3="sg-fold"]'));
@@ -345,7 +342,7 @@ console.log('\nselection and options, saved in the file (P2–P5, H4–H9, Q2909
 // The record is typed here: Primary and Text by key, Token names Short, REM on. Update file's style guides post is
 // asserted whole, by literal: the options a run takes, not the page's own spelling of them.
 console.log('\na saved record restored, and Update file draws with it (Q2909.23 A)');
-const SAVED = { tables: [ALL_KEYS[1], ALL_KEYS[3]], view: null, titles: '', opt: { ...DEFAULT_OPT, tokenNames: 'short', rem: true } };
+const SAVED = { tables: [ALL_KEYS[1], ALL_KEYS[3]], view: null, opt: { ...DEFAULT_OPT, tokenNames: 'short', rem: true } };
 /** #4762 (owner decisions, 2026-12-02): SAVED with its two tables queued by Docs' add action, as the file keeps it. */
 const QUEUED = { ...SAVED, added: [ALL_KEYS[1], ALL_KEYS[3]] };
 /** Open Update file on a set-up file holding every set, and run its Style guides item alone. The file's tables are

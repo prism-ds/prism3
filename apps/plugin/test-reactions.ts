@@ -136,8 +136,8 @@ section('map — the per-def reaction map, literal (owner decision Q238 A, part 
     'checkbox-control': [90, 36, 54], 'radio-control': [60, 24, 36], 'switch-control': [40, 16, 24],
     // #3179 (D-A5 A): x-small makes four sizes. #4981 (D3): the current page left Link and `tone` doubles it, 256 members.
     'tag': [45, 18, 27], 'tab-item': [30, 12, 18], 'segmented-control-segment': [30, 12, 18], 'link': [256, 128, 192],
-    // #4981: NavItem, 8 (orientation × selection × expansion) coordinates, each rest → hover, rest → pressed, hover → pressed.
-    'nav-item': [32, 16, 24],
+    // #4981: NavItem, 12 (orientation × selection × expansion, #5115) coordinates, each rest → hover, rest → pressed, hover → pressed.
+    'nav-item': [48, 24, 36],
     // #2457: the flush icon button, 2 shapes × 3 sizes (Q287 A) × (rest → hover, rest → pressed, hover → pressed), in
     // each of its three families (Q295.2 B).
     'flush-icon-button': [60, 24, 36], 'flush-icon-button-destructive': [60, 24, 36], 'flush-icon-button-neutral': [60, 24, 36],

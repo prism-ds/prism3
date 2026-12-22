@@ -774,11 +774,16 @@ const keptInRecord = componentDefs.reduce((n, d) => n + [...codeOnlyText(d.anato
 // ---- ARM F: an items-slot host says how its size reaches the items (#2829, owner decision Q438 A) -------------
 // A host whose items sit in a native slot passes `size` to the items a designer has not edited, and no further.
 // The note is the owner's sentence, written HERE rather than imported, so a def that drops it, or a projector
-// that stops carrying the summary, fails by name. The host list is read from the props (an `items` slot beside
-// a `size` prop), not from a list in this file, so a new host is held without being added anywhere.
+// that stops carrying the summary, fails by name. The host list is read from the anatomy (a content slot beside a
+// `size` axis, whose default children all follow `size`), not from a list in this file, so a new host is held without
+// being added anywhere. It was read from an `items` slot prop, which missed Pagination and CodeInput (#4552).
 const ITEMS_SIZE_NOTE = "Size applies to the items you haven't edited. After editing an item, select the items and set their size.";
-const ITEMS_SIZE_HOST_FLOOR = 5;
-const itemsSizeHosts = componentDefs.filter((d) => d.props.some((p) => p.name === 'items' && p.type === 'slot') && d.props.some((p) => p.name === 'size'));
+const ITEMS_SIZE_HOST_FLOOR = 10;
+const itemsSizeHosts = componentDefs.filter((d) => {
+  const parts = (d.anatomy?.parts ?? {}) as Record<string, any>;
+  const follows = (id: string) => !!parts[id]?.nests && (parts[id].nesting?.follow ?? []).includes('size');
+  return 'size' in d.variants && Object.values(parts).some((p) => p.contentSlot && p.children?.length && p.children.every(follows));
+});
 if (itemsSizeHosts.length < ITEMS_SIZE_HOST_FLOOR) note(`ITEMS SIZE NOTE FLOOR: only ${itemsSizeHosts.length} items-slot hosts with a size were found, expected at least ${ITEMS_SIZE_HOST_FLOOR} — the host scan is not reaching the defs`);
 // A host whose slot also turns with an axis its items carry (`directionWhen` on the slot, the same axis on every
 // item: Steps' orientation) passes that axis the same way, so its note names direction as well as size (#3055,

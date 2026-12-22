@@ -164,10 +164,6 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // Its members gain `header=both`, the first value, as any added axis does.
   { def: 'slider', kind: 'property', property: 'label', issue: 5441 },
   { def: 'slider', kind: 'property', property: 'value', issue: 5441 },
-  // #5476 named the two readouts `↳ value text` and `↳ range text`, as children of the `value` switch. With that switch
-  // gone they are root properties again, so they take their plain names back, renamed in place.
-  { def: 'slider', kind: 'property-rename', from: '↳ value text', to: 'value text', issue: 5441 },
-  { def: 'slider', kind: 'property-rename', from: '↳ range text', to: 'range text', issue: 5441 },
   // #5475 (owner decision Q5475.2 A, 2026-12-16): Dialog's `show title` and `description` switches are replaced by its
   // `title` variant axis. Its members gain `title=title`, the first value, as any added axis does. The title's text
   // property is renamed `↳ title text` (a child of the `header` switch, #5476) in place, so a placed dialog keeps the title typed into it and the panel holds one
@@ -204,10 +200,13 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'segmented-control', kind: 'property-rename', from: 'Label', to: 'label', issue: 2759 },
   // #3225 (owner decisions 2026-11-01, Q-BN2.1 A and Q-BN2.2 A) — Banner's body. The sentence moves out of the slot into
   // the `body text` property, so an agent can set it; the slot stays for rich content behind `rich body`. The slot layer
-  // is renamed `richBody` in place, with its SLOT property, so the `body` boolean can take the name and every placed
+  // is renamed in place (`richBody` then, `body content` since #5577), with its SLOT property (`↳ body content`), so the `body` boolean can take the name and every placed
   // instance keeps what it holds in the slot. The update then carries each instance's body across (`slot-text`).
-  { def: 'banner', kind: 'part', from: 'body', to: 'richBody', issue: 3225 },
+  // Part entries are one map, not a chain, so a file from before #3225 goes straight to today's layer name.
+  { def: 'banner', kind: 'part', from: 'body', to: 'body content', issue: 3225 },
+  { def: 'banner', kind: 'part', from: 'richBody', to: 'body content', issue: 5577 },
   { def: 'banner', kind: 'property-rename', from: 'body', to: 'richBody', issue: 3225 },
+  { def: 'banner', kind: 'property-rename', from: 'richBody', to: '↳ body content', issue: 5577 },
   { def: 'banner', kind: 'slot-text', slot: 'body', text: 'placeholder', property: '↳ body text', show: 'rich body', hide: 'body', issue: 3225 },
   // #3392 (owner decision 2026-11-04) — Banner's `width` axis is named for what it changes, the corners and which sides
   // are edged: `edge`, with `full` spelled `full-bleed`. The value entry names the NEW axis, since an axis rename applies
@@ -255,7 +254,8 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // small member merges into medium), and the row gains a one-value `orientation` at `horizontal`.
   // #5123 (owner decisions of 2026-12-07) — the icons are named by role. Each glyph is a single component, `icon/<name>`,
   // so an update renames the component in place and every placed instance keeps it, as #2343 renamed the provider
-  // logos. Typed from the research comment's table, never read from `ICON_ALIASES`, which is the engine's own copy.
+  // logos. Typed from the research comment's table, never read from `REMOVED_ICON_NAMES`, which is the engine's own copy.
+  // The code aliases are gone (#5131); these entries stay, because a file may still hold the old components.
   // Each entry moves one DRAWING: `warning-triangle` was always the triangle, so it is `status-warning` (Q-N3 B puts
   // the triangle on warning), and a def that drew it for danger is corrected in the def.
   ...([
@@ -269,7 +269,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     ['play-circle', 'play'], ['pause-circle', 'pause'],
     ['FPO-default-icon', 'placeholder'],
   ] as const).map(([from, to]) => ({ def: 'icon', kind: 'value', axis: 'name', from, to, issue: 5123 }) as const),
-  // The six retired names have no successor of their own: each is an alias of its twin in code, and in Figma its
+  // The six retired names have no successor of their own: in code its twin replaces it, and in Figma its
   // component is kept, marked deprecated, so a placed instance stays linked until a designer swaps it. A rename onto
   // the twin cannot be declared: the twin's component already holds that name.
   ...(['minus-filled', 'plus-filled', 'plus-circle', 'plus-circle-filled', 'eye-filled', 'eye-off-filled'] as const)
@@ -303,6 +303,15 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // #3054 (owner decision 2026-11-20) — Breadcrumb item's `label` sets only the current page's text (an ancestor's is the
   // nested Link's), so its panel name says so. Renamed in place, so every placed instance keeps its value.
   { def: 'breadcrumb-item', kind: 'property-rename', from: 'label', to: 'current page label', issue: 3054 },
+  // #5577 (owner decisions 2026-12-21) — a child text is named `<switch> text`; the filled state's text is `entered text`
+  // on every field that is typed into; and a text a variant shows takes the `↳ ` a switch's child has. Renamed in place,
+  // so every placed instance keeps its text. Slider's two readouts were `↳ …` under #5476 and plain under #5441: a file
+  // from #5476 already holds today's names.
+  { def: 'field-label', kind: 'property-rename', from: '↳ required marker', to: '↳ required text', issue: 5577 },
+  ...(['textarea', 'text-field', 'search-field', 'password-field', 'card-number-field'] as const)
+    .map((def) => ({ def, kind: 'property-rename', from: 'value', to: 'entered text', issue: 5577 }) as const),
+  ...([['textarea', 'count'], ['slider', 'value text'], ['slider', 'range text'], ['pagination-item', 'previous label'], ['pagination-item', 'next label']] as const)
+    .map(([def, from]) => ({ def, kind: 'property-rename', from, to: `↳ ${from}`, issue: 5577 }) as const),
 ];
 
 /** The ledger's slot entry for `def`, if its rows moved into a native slot (#2649). */

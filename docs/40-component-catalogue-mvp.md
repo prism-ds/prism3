@@ -193,10 +193,10 @@ slot. The first list is a blocker; the second is not.
 | `check` | `checkbox`, `menu` (selected) | **hard** |
 | `minus` | `checkbox` (indeterminate) | **hard** |
 | `close` | `dialog`, `tag`, `banner` (dismiss) | **hard** |
-| `info-circle` | `banner`, `field-message` | **hard** — status is colour **and** icon, never colour alone |
-| `check-circle` | success status | **hard**, same reason |
-| `warning-triangle` | warning status | **hard**, same reason |
-| `error-circle` | error status | **hard**, same reason |
+| `status-info` | `banner`, `field-message` | **hard** — status is colour **and** icon, never colour alone |
+| `status-success` | success status | **hard**, same reason |
+| `status-warning` | warning status | **hard**, same reason |
+| `status-danger` | error status | **hard**, same reason |
 | `chevron-up` | `select` (open state), `accordion` | common |
 | `chevron-left` | pagination, carousels | common |
 | `plus` | expand affordances | common |

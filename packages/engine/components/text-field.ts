@@ -679,11 +679,11 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     // `state` across the columns — the axis a designer reads a control's skin across, and the widest here.
     gridAxis: 'state',
     // TWO TEXT PROPERTIES (Option C, owner decision 2026-09-26), lowercase per #1333, projecting first in the
-    // panel: `placeholder` drives the placeholder layer and `value` the value layer, each with its own default.
+    // panel: `placeholder` drives the placeholder layer and `entered text` (#5577) the value layer, each with its own default.
     // "Entered text" is a generic scaffold in the field-message precedent, never a real product's copy.
     texts: {
       placeholder: { part: 'placeholder', default: 'Placeholder' },
-      value: { part: 'value', default: spec.valueDefault },
+      value: { part: 'value', default: spec.valueDefault, figmaName: 'entered text' },
     },
     // THREE NODE-VISIBILITY BOOLEANS (#1331/#1412/#1494), none a variant axis — each toggles a part's
     // `visible` in place, so none multiplies the set (still 84 members).
@@ -794,6 +794,12 @@ export const textField: ComponentDef = withMirrors(makeTextField({
       disposition: 'unsupported',
       description:
         'RTL — logical properties mirror the row: the leading icon sits at the inline start (the right) and the trailing icon at the inline end (the left), and the pending spinner takes the inline end. An icon in either slot flips only if it points a direction, such as an arrow. The entered text follows `dir="auto"`, which the field does not mirror. Figma members are drawn left to right.',
+    },
+    {
+      class: 'responsive-layout',
+      disposition: 'lowered',
+      description:
+        'the HEIGHT — in code the input box\'s height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma draws the height as fixed.',
     },
     {
       class: 'responsive-layout',
@@ -930,8 +936,6 @@ export const textField: ComponentDef = withMirrors(makeTextField({
       'The trailingIcon slot: Figma carries the glyph, not the action\'s behavior. (Moved from props.trailingIcon.description, #2411.)',
     ],
     contested: [
-      FOCUS_EDGE_STATUS_NOTE,
-      FOCUS_EDGE_DEFAULT_NOTE,
       'How far to split the typed family — NumberField separate; SearchField/PasswordField thin specializations; email/url/tel stay as type+attributes (brief §3).',
       'Validation ownership/timing — presentational default; the form library owns timing (brief §3, §6).',
       'pressed — the brief lists it as a runtime state (§4, touch-down feedback before the virtual keyboard rises), largely a mobile concern. Not declared: `pressed` is not a field state here (see `tokens`), so a touch-down carries no skin of its own. The alternative is a `pressed` state with its own skin, which no field role emits today (`color.field.border.pressed` does not exist).',
@@ -945,6 +949,9 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     ],
     // KB text-field brief §13.
     evolution: [
+      // Moved from `contested` (#4390): decided, so it is evolution.
+      FOCUS_EDGE_STATUS_NOTE,
+      FOCUS_EDGE_DEFAULT_NOTE,
       // Moved from `contested` (#1716): each describes a decision already taken, so it is evolution.
       'Bundled props vs composed slots — ship both: props for the 90% vertical-form case, composed FieldLabel/FieldMessage slots for the 10% custom layout (brief §3).',
       'prefix / suffix as TEXT affixes vs merged away (#1699 decision 3, owner-delegated: one prop per slot). They were glyph-or-action slots duplicating `leadingIcon` / `trailingIcon`. Chosen: keep the names for the text affixes (a currency symbol, a unit — brief §9\'s locale placement). In the brief, `prefix` / `suffix` name the adornment slots (§2, §15) and §10 maps `leadingVisual` / `trailingVisual` onto them; here the glyph adornments are the two icon slots, so the names are reused for the text affixes, with the glyphs on the two icon slots and the clear action on `clearable`. The alternative, dropping `prefix` / `suffix` entirely, loses the text affix a currency or unit field needs.',

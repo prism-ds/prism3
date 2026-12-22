@@ -690,9 +690,9 @@ export const slider: ComponentDef = {
     texts: {
       // Keyed by the code prop each text reads from (a texts key must be a declared prop): the readout of a single
       // value and of a range are two properties, because a set carries ONE default per text property and the two
-      // members need different placeholders ("50", "30 – 70"). The first and last milestones read `min` and `max`.
-      value: { part: 'valueSingle', default: '50', figmaName: 'value text' },
-      defaultValue: { part: 'valueRange', default: '30 – 70', figmaName: 'range text' },
+      // members need different placeholders ("50", "30 – 70"). The `header` variant shows them, so each takes `↳ ` (#5577). The first and last milestones read `min` and `max`.
+      value: { part: 'valueSingle', default: '50', figmaName: '↳ value text' },
+      defaultValue: { part: 'valueRange', default: '30 – 70', figmaName: '↳ range text' },
       min: { part: 'minLabel', default: '0', figmaName: '↳ min label' },
       // The milestone between the ends: one Figma placeholder for the `milestones` list, which code draws one label
       // per value.

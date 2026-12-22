@@ -22,7 +22,7 @@ Shown on the default member: orientation `horizontal`, inset `none`, labeled `fa
 1. **Container** — The divider's footprint: the thickness one way and the length the other, with the inset as its padding. A labeled divider is one label line tall. It paints nothing.
 2. **Rule** — The rule itself: one box drawn as a stroke in the border color, bold or subtle, with no children. Its thickness is the hairline border width; its length fills the container it sits in, less the inset, so the standalone length is a placeholder a host stretches.
 3. **Leading rule** — The line before the label, in the rule's color and thickness. It fills the space the label leaves on its side.
-4. **Label** — The short word that breaks the rule, such as Or, in the secondary text color. It hugs its text and never wraps.
+4. **Label** — The short word that breaks the rule, such as Or, in the secondary text color. It hugs its text. In a horizontal divider it wraps only when it no longer fits between the two gaps.
 5. **Trailing rule** — The line after the label, the same as the line before it, so the label sits centered.
 
 ## Styles

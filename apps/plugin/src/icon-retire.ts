@@ -36,7 +36,7 @@
  * Not executor code: `write-components.ts` does not import it, so it moves no `EXECUTOR_REVISION`.
  */
 import { COMPONENT_RENAMES } from '@prism3/engine';
-import { brandIconNames, componentDefs, componentDescription, effectiveIcons, figmaAnatomyMembers, planSetProperties, standaloneComponentDescription, type BrandIcons } from '@prism3/engine/components';
+import { brandIconNames, componentDefs, componentDescription, figmaAnatomyMembers, planSetProperties, standaloneComponentDescription, withIconFallbacks, type BrandIcons } from '@prism3/engine/components';
 import { byWhy } from '../../studio/src/state/update-scope';
 import { failureDetail } from './apply-summary';
 import { SWAP_TARGET } from './build-deps';
@@ -56,7 +56,7 @@ const RENAMED = new Map(ICON_LEDGER.flatMap((r) => (r.kind === 'value' ? [[r.fro
 
 /** The names this brand's file may retire: the retired six and the names its map replaces, less any the brand still builds. */
 export const retireNames = (icons: BrandIcons | undefined): Set<string> => {
-  const now = effectiveIcons(icons, () => {});
+  const now = withIconFallbacks(icons);
   const built = new Set(brandIconNames(now));
   return new Set([...RETIRED_ICONS, ...Object.keys(now?.map ?? {})].filter((n) => !built.has(n)));
 };

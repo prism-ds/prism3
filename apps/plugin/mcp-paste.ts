@@ -55,7 +55,7 @@ import { emitCoordValue } from './src/write-components';
 import { materializeForBrand } from './src/brand-def';
 import { missingDependencies, SWAP_TARGET } from './src/build-deps';
 import { leafForDef, leafPageName } from './src/file-taxonomy';
-import { componentDescription, figmaAnatomySet, figmaVarName, planComponentName, planSetLayout, standaloneComponentName, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
+import { componentDescription, figmaAnatomySet, figmaVarName, planComponentName, planSetLayout, standaloneComponentDescription, standaloneComponentName, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { planSetChunks, planToPluginJs } from '@prism3/engine/paste';
 import { type BrandInput, ENGINE_VERSION, parseDesignMd, parseStandardDesignMd, isStandardDesignMd, standardToBrandInput, brandTheme, buildTree, pxOf, subNode } from '@prism3/engine';
 import type { WritePlan, FloatCollectionPlan, VarCollectionPlan, StylesPlan, GridStylePlan, TextStylePlan } from '@prism3/engine/figma';
@@ -514,6 +514,10 @@ export const emitPitch = (input: BrandInput, plans: AnatomyPlan[]): { x: number;
   return { x: Math.max(...boxes.map((b) => b[0])) + GAP, y: Math.max(...boxes.map((b) => b[1])) + GAP };
 };
 
+/** A standalone member's payload, followed by the write of that component's own description on the node it built. */
+const describing = (js: string, description: string): string =>
+  `const o=await(async()=>{\n${js}\n})();const n=await figma.getNodeByIdAsync(String(o.id));if(n)n.description=${JSON.stringify(description)};return o;`;
+
 /** `chunkCeiling` lowers the ceiling a set's chunk scripts pack to (never raises it), as `sliceCeiling` does for the
  *  theme: the gate uses it to reach the one-member chunk that cannot fit (#3418). */
 type ComponentOpts = { chunkCeiling?: number };
@@ -534,7 +538,13 @@ export const componentScripts = (input: BrandInput, requested: 'all' | string[],
     if (def.figmaProperties?.emitAsComponents) {
       const members = plans.map((p, index) => ({ name: names[index], index, js: planToPluginJs(p) }));
       const pitch = emitPitch(input, plans);
-      const data = (slice: typeof members) => ({ step: 0, of: 0, label: def.id, def: def.id, count: plans.length, pitch, description: componentDescription(def), members: slice.map(({ name, index }) => ({ name, index })) });
+      // ONE DESCRIPTION PER COMPONENT, OR ONE PER DEF (#5174). Where a def's components carry descriptions of their own
+      // (`standaloneComponentDescription`: each icon's brief and keywords), each member's payload writes its own and the
+      // data carries none, so `runComponentEmit`, which every standalone def ships, is unchanged.
+      const shared = componentDescription(def);
+      const perMember = names.some((n) => standaloneComponentDescription(def, n) !== shared);
+      if (perMember) for (const m of members) m.js = describing(m.js, standaloneComponentDescription(def, m.name));
+      const data = (slice: typeof members) => ({ step: 0, of: 0, label: def.id, def: def.id, count: plans.length, pitch, ...(perMember ? {} : { description: shared }), members: slice.map(({ name, index }) => ({ name, index })) });
       const slices = sliceBy(members, (s) => assemble('runComponentEmit', data(s), s.map((m) => m.js)), `${def.id} components`);
       slices.forEach((s, i) => out.push({
         phase: 'components', kind: 'component-emit', label: `${def.id} ${i + 1}/${slices.length}`, def: def.id, names: s.map((m) => m.name), planned: plans.length,
