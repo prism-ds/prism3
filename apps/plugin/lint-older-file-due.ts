@@ -7,7 +7,10 @@
  * with this tree's, and fails for each set:
  *
  *   · whose plans moved and which does not read due;
- *   · which the base recorded and this tree reads as "not checked yet", as a record that moves with no way back would.
+ *   · which the base recorded and this tree reads as "not checked yet", as a record that moves with no way back would;
+ *   · whose plans did not move and which reads due as a Prism3 update, as a print that took in the build would: every
+ *     new build would then offer every set. A set the base recorded under an earlier id is due for its rename, so it is
+ *     not asked.
  *
  * ── THE TWO SIDES (docs/34) ─────────────────────────────────────────────────────────────────────────────────────────
  *
@@ -80,6 +83,8 @@ try {
     console.log(`  ${brand}: ${both.length} sets, ${moved.length} with changed plans${moved.length ? ` (${moved.map((m) => m.id).join(', ')})` : ''}`);
     for (const { id } of moved) if (now.due![id]?.state !== 'due') failures.push(`${brand}/${id}: its plans changed, and a file the base built reads it "${now.due![id]?.state}", not due. Update file would never offer the change`);
     for (const { id } of both) if (now.due![id]?.state === 'unrecorded' && !moved.some((m) => m.id === id)) failures.push(`${brand}/${id}: the base recorded it, and this tree reads it as not checked yet. The record moved, or its format did, with no way to read the old one`);
+    for (const { id, at } of both) if (at === id && !moved.some((m) => m.id === id) && now.due![id]?.state === 'due' && now.due![id]?.reason === 'engine')
+      failures.push(`${brand}/${id}: its plans did not change, and a file the base built reads it due as a Prism3 update`);
     if (now.planted!.state !== 'due') failures.push(`${brand}/planted: ${now.planted!.set}, drawn by another build from another plan, reads "${now.planted!.state}", not due`);
   }
 } finally { rmSync(scratch, { recursive: true, force: true }); }
@@ -90,4 +95,4 @@ if (failures.length) {
   console.error(`\n  What makes a set due is dueOf in apps/plugin/src/as-built-ledger.ts.`);
   process.exit(1);
 }
-console.log('\n✓ clean — every set whose plans changed is offered to a file the base built');
+console.log('\n✓ clean — a file the base built is offered every set whose plans changed, and no other as a Prism3 update');

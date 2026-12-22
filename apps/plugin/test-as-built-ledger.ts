@@ -253,6 +253,9 @@ console.log('\n5. #5879: a file an earlier build made is offered what changed si
     ['private', { getSharedPluginData: () => '', getPluginData: (k: string) => (k === LEDGER_KEY ? raw : '') }],
   ] as const) {
     const due = dueOf(readLedger(r5769), FIVE, today, printed);
+    // Due alone would be met by a later edit to a def's text. The plans themselves must still differ from the recorded ones.
+    for (const id of FIVE) ok(readLedger(r5769)[id]?.print !== undefined && readLedger(r5769)[id].print!.plan !== printed(id).plan,
+      `#5879 before #5769/${id} (${where} record): its plans differ from the ones recorded`);
     for (const id of FIVE) ok(due[id]?.state === 'due', `#5879 before #5769/${id} (${where} record): Update file offers it (${JSON.stringify(due[id])?.slice(0, 80)})`);
   }
 
