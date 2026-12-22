@@ -592,12 +592,14 @@ export const makeShim = (opts: ShimOpts = {}) => {
     if (page) { const i = page.children.indexOf(c); if (i >= 0) page.children.splice(i, 1); }
     c.parent = null;
   };
-  /** #5047 — A NATIVE SLOT OUTSIDE ITS COMPONENT KEEPS ITS ID AND ITS TYPE; ONLY ITS PROPERTY REFERENCE READS `null`. Called
-   *  before `c` moves under `to`, for each SLOT at or under `c`. MEASURED live (2026-12-22, a scratch file, one slot referencing
-   *  only `slotContentId`): in a loose frame the slot kept its id and type and its `componentPropertyReferences` read `null`;
-   *  back in the component the reference read as before. Moved into a frame already inside the component, it kept all three.
-   *  NOT MEASURED: a slot that also carries a `visible` reference, whose references all come back here, and a write to the
-   *  references while it is outside, which throws here so that no suite can rest on one. */
+  /** #5047 — A NATIVE SLOT THAT LEAVES ITS COMPONENT AND COMES BACK KEEPS ITS ID, ITS TYPE AND ITS SLOT PROPERTY, AND LOSES ITS
+   *  `visible` REFERENCE. Called before `c` moves under `to`, for each SLOT at or under `c`. MEASURED live (2026-12-22, two scratch
+   *  files): in a loose frame the slot kept its id and type and its `componentPropertyReferences` read `null`; back in the
+   *  component `slotContentId` read as before and a `visible` reference it had was gone. Moved into a frame already inside the
+   *  component, it kept its id, type and `slotContentId`.
+   *  NOT MEASURED, and assumed here: that a move inside the component keeps a `visible` reference too (that slot had none); any
+   *  layer but a slot, whose references this leaves alone; and a write to the references while the slot is outside, which throws
+   *  here so that no suite can rest on one. */
   const slotRefs = new WeakMap<Node, PropertyDescriptor>();
   const slotsMove = (c: Node, to: Node): void => {
     if (c.type === 'COMPONENT' || c.type === 'COMPONENT_SET') return;
@@ -606,7 +608,11 @@ export const makeShim = (opts: ShimOpts = {}) => {
     if (inside === owned(c.parent as Node | null)) return;
     const walk = (n: Node): void => {
       const held = slotRefs.get(n);
-      if (n.type === 'SLOT' && inside && held) { Object.defineProperty(n, 'componentPropertyReferences', held); slotRefs.delete(n); }
+      if (n.type === 'SLOT' && inside && held) {
+        Object.defineProperty(n, 'componentPropertyReferences', held); slotRefs.delete(n);
+        const { visible: _lost, ...back } = (n.componentPropertyReferences ?? {}) as Record<string, string>;
+        if (_lost !== undefined) n.componentPropertyReferences = back;
+      }
       if (n.type === 'SLOT' && !inside && !held) {
         slotRefs.set(n, Object.getOwnPropertyDescriptor(n, 'componentPropertyReferences') ?? { configurable: true, enumerable: true, writable: true, value: null });
         Object.defineProperty(n, 'componentPropertyReferences', { configurable: true, enumerable: true, get: () => null,

@@ -2768,8 +2768,9 @@ const writeComponentSet = async (
     };
     const appliedStyle = kept ? undefined : await own();
     // INTO THE MEMBER BEFORE THE KEPT CHILDREN MOVE IN (#5047). A frame made by this update is loose until its parent takes
-    // it, and a slot in it is then outside its component, where its property reference reads null (measured live). It keeps
-    // its id and type there, so this order is NOT what keeps a slot's id; both orders do.
+    // it, and a slot moved into it is then outside its component. MEASURED live: a slot that goes out and back keeps its id
+    // and its SLOT property and loses its `visible` link. The wire loop writes the link again, but only after the last
+    // member, so a run that stopped before it left the switch doing nothing. Not shown to keep a slot's id (#5789).
     adopt?.attach(node);
 
     // FLOW CHILDREN FIRST, absolute ones after — three passes, because an absolute child is positioned

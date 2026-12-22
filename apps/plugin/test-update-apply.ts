@@ -6475,15 +6475,18 @@ section('image — a file\'s 7-member Image placeholder set is renamed Image in 
 section('kept slots — an Update that moves a native slot, or a part holding one, keeps the slot (#5047)');
 // THE FILE: Banner as built, ten members, each with the native slot `body content`. Each case below re-parents that slot, or
 // the column it sits in, by hand-written plan edits, so the answers are known here and not read from a def.
-// EXPECTED, typed here: the slot keeps its layer id, its type and its SLOT property in all 10 members, sits where the plan
-// puts it, and the update lists nothing to check.
+// EXPECTED, typed here: the slot keeps its layer id, its type, its SLOT property and its link to the `rich body` switch in all 10
+// members, sits where the plan puts it, and the update lists nothing to check.
 // THE HOST (`slotsMove` in the shim), as measured live on 2026-12-22: a slot outside its component keeps its id and type and
-// its property reference reads null; back inside, the reference reads as before.
-// WHAT THESE ARMS DO NOT SHOW: why live Figma gave Banner's slot a new id in all 10 members. They pass whether the new frame
-// is put in the member before or after its children, so they are no evidence for that order. `slot edited/rebuilt` below pins
+// its references read null; back inside, its SLOT property reads as before and its `visible` link is gone.
+// THE ORDER IS HELD BY `slot link/stopped run` ALONE. The executor puts a new frame in the member before it moves the slot in, so
+// the slot never leaves its component. The other way round the link is lost at the move, and is back only once the wire
+// loop, after the last member, writes it again: `slot stays/…` reads a finished run, so it passes either way.
+// WHAT THESE ARMS DO NOT SHOW: why live Figma gave Banner's slot a new id in all 10 members. `slot edited/rebuilt` below pins
 // the one way the update itself makes a kept slot anew: the check read the slot as edited by hand, and Overwrite was chosen.
 // Mutations, each on a `wip:` commit: no kept child moved into a new frame (`offer` always empty) → `#5047 slot stays/into a
-// new frame`, `/inside a part` and `/between frames`; the shim's `slotsMove` calls removed → `#5047 host/slot outside`; an
+// new frame`, `/inside a part` and `/between frames`; the shim's `slotsMove` calls removed → `#5047 host/slot outside`; the
+// old order (`adopt?.attach(node)` dropped from `build`) → `#5047 slot link/stopped run`; an
 // edited slot let through `adoptions` → `#5047 slot edited/rebuilt`.
 {
   const DEF = 'banner', SLOT = 'body content';
@@ -6517,7 +6520,7 @@ section('kept slots — an Update that moves a native slot, or a part holding on
   };
   const nodeAt = (n: Node, path: string): Node => path.split('/').reduce(childNamed, n);
   const slotOf = (m: Node) => { const path = pathTo(m, SLOT) ?? 'missing', s = path === 'missing' ? undefined : nodeAt(m, path);
-    return { path, id: String(s?.id), type: String(s?.type), prop: String((s?.componentPropertyReferences as Record<string, string> | null | undefined)?.slotContentId) }; };
+    return { path, id: String(s?.id), type: String(s?.type), prop: String((s?.componentPropertyReferences as Record<string, string> | null | undefined)?.slotContentId), link: String((s?.componentPropertyReferences as Record<string, string> | null | undefined)?.visible) }; };
 
   const cases: { name: string; from: AnatomyPlan[]; to: AnatomyPlan[]; at: string }[] = [
     { name: 'into a new frame', from: plansOf(DEF), to: column('newColumn'), at: `${HOLDER}/newColumn/${SLOT}` },
@@ -6532,13 +6535,28 @@ section('kept slots — an Update that moves a native slot, or a part holding on
     ok(was.length === 10 && was.every((s) => s.type === 'SLOT' && s.prop !== 'undefined') && (c.name === 're-ordered' || was.every((s) => s.path !== c.at)), `premise: #5047 slot stays/${c.name}: 10 members hold the slot, before the move (${was[0].path})`);
     const { pre, res } = await confirm(w, [{ def: DEF, plans: c.to }]);
     const now = membersOf(w.set()).map(slotOf);
-    const off = now.filter((s, i) => s.id !== was[i].id || s.type !== 'SLOT' || s.prop !== was[i].prop || s.path !== c.at);
+    const off = now.filter((s, i) => s.id !== was[i].id || s.type !== 'SLOT' || s.prop !== was[i].prop || s.link !== was[i].link || s.link === 'undefined' || s.path !== c.at);
     ok(pre.sets[0].counts.update === 10 && now.length === 10 && off.length === 0 && applyVerdict(res).ok && !res.outcomes[0].content.length,
-      `#5047 slot stays/${c.name}: in all 10 members the slot keeps its layer id, type and property at ${c.at}, and nothing is listed to check (${off.length} off${off[0] ? `: ${JSON.stringify(off[0])}` : ''}; ${res.outcomes[0].content.length} listed)`);
+      `#5047 slot stays/${c.name}: in all 10 members the slot keeps its layer id, type, property and switch link at ${c.at}, and nothing is listed to check (${off.length} off${off[0] ? `: ${JSON.stringify(off[0])}` : ''}; ${res.outcomes[0].content.length} listed)`);
+  }
+
+  // A RUN THAT STOPS BEFORE THE WIRE LOOP (an error, or the plugin closed) after every member was built: the file is left as the
+  // moves left it. EXPECTED: each slot is in its new frame and the `rich body` switch still shows and hides it.
+  {
+    const to = column('newColumn');
+    const w = await world(DEF, plansOf(DEF), { extraVars: to.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), componentProps });
+    const was = membersOf(w.set()).map(slotOf), targets = [{ def: DEF, plans: to }], pre = await previewUpdate(w.host, targets);
+    let boundary = 0;
+    const res = await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), { chunk: 1, yieldTo: async () => { if (++boundary === 10) throw new Error('the plugin was closed'); } });
+    const now = membersOf(w.set()).map(slotOf), moved = now.filter((s) => s.path === `${HOLDER}/newColumn/${SLOT}`).length;
+    ok(boundary === 10 && /the plugin was closed/.test(String(res.outcomes[0].stopped)) && moved === 10 && was.every((s) => s.link !== 'undefined'), `premise: #5047 slot link: the run stopped once all 10 members were built, with the slot moved in each (${moved} moved; ${res.outcomes[0].stopped})`);
+    const cut = now.filter((s, i) => s.link !== was[i].link);
+    ok(cut.length === 0, `#5047 slot link/stopped run: an update that stops part-way leaves the rich body switch linked to the slot in all 10 members (${cut.length} unlinked${cut[0] ? `: visible reads ${cut[0].link}` : ''})`);
   }
 
   // THE HOST ITSELF, held to the live reading: in a loose frame, alone or inside a part, the slot keeps its id and type and
-  // its references read null; back in its component they read as before; moved within its component, nothing changes.
+  // its references read null; back in its component its SLOT property reads as before and its `visible` link is gone; moved
+  // within its component, nothing changes.
   {
     const w = await world(DEF, plansOf(DEF), { componentProps });
     const [m0, m1, m2, m3] = membersOf(w.set()), content = (m: Node) => nodeAt(m, HOLDER);
@@ -6546,7 +6564,9 @@ section('kept slots — an Update that moves a native slot, or a part holding on
     const loose = () => w.api.createFrame() as Node;
     const trip = (m: Node, out: (slot: Node, frame: Node) => void, back: (slot: Node, frame: Node) => void): string => {
       const s = childNamed(content(m), SLOT), f = loose(), id = s.id, refs = JSON.stringify(s.componentPropertyReferences);
-      const say = () => `${s.type} ${s.id === id ? 'same id' : 'new id'} ${s.componentPropertyReferences === null ? 'null' : JSON.stringify(s.componentPropertyReferences) === refs ? 'refs' : 'other refs'}`;
+      const { visible: link, ...rest } = s.componentPropertyReferences as Record<string, string>;
+      if (!link || !rest.slotContentId) throw new Error('premise: the slot has a visible link and a SLOT property before it moves');
+      const say = () => `${s.type} ${s.id === id ? 'same id' : 'new id'} ${s.componentPropertyReferences === null ? 'null' : JSON.stringify(s.componentPropertyReferences) === refs ? 'refs' : JSON.stringify(s.componentPropertyReferences) === JSON.stringify(rest) ? 'refs but visible' : 'other refs'}`;
       out(s, f); const away = say(); back(s, f);
       return `${away}, then ${say()}`;
     };
@@ -6556,9 +6576,9 @@ section('kept slots — an Update that moves a native slot, or a part holding on
       trip(m2, (_s, f) => put(f, content(m2)), (_s, f) => put(m2, f)),
       trip(m3, (s, f) => { put(content(m3), f); put(f, s); }, (s) => put(content(m3), s, 0)),
     ];
-    const LEFT = 'SLOT same id null, then SLOT same id refs';
+    const LEFT = 'SLOT same id null, then SLOT same id refs but visible';
     ok(got.join(' | ') === [LEFT, LEFT, LEFT, 'SLOT same id refs, then SLOT same id refs'].join(' | '),
-      `#5047 host/slot outside: in a loose frame, alone or inside a part, a slot keeps its id and type and its references read null until it is back; moved within its component, all three stay (${got.join(' | ')})`);
+      `#5047 host/slot outside: in a loose frame, alone or inside a part, a slot keeps its id and type and its references read null; back inside it has its SLOT property and no visible link; moved within its component, all of it stays (${got.join(' | ')})`);
   }
 
   // A SLOT THE CHECK READS AS EDITED IS MADE AGAIN UNDER OVERWRITE. `adoptions` never moves an edited child into a new frame, so
