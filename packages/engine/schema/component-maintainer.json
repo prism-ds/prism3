@@ -1805,7 +1805,7 @@
         {
           "class": "live-geometry",
           "disposition": "LOWERED",
-          "description": "first-line inset, live — the glyph centers on the caption's first line (#3360). Code computes the two cells' top padding live from the caption's own line: `padding-block-start: max(0px, (var(--icon-size-xs) - 1lh) / 2)` on the caption's cell, and `max(0px, (1lh - var(--icon-size-xs)) / 2)` on the glyph's, with the caption's type set on the row so `1lh` is one caption line. Figma's padding binds one variable and takes no max or half of two, and no token carries the result (owner Q-FM1.1 B), so the executor writes the number at paste from the caption node's line height and the glyph variable's value. A brand that changes its caption type or glyph size moves the Figma inset on the next Update, not live."
+          "description": "first-line inset, live — the glyph centers on the caption's first line (#3360). Code computes the two cells' top padding live from the caption's own line: `padding-block-start: max(0px, (var(--icon-size-2xs) - 1lh) / 2)` on the caption's cell, and `max(0px, (1lh - var(--icon-size-2xs)) / 2)` on the glyph's, with the caption's type set on the row so `1lh` is one caption line. Figma's padding binds one variable and takes no max or half of two, and no token carries the result (owner Q-FM1.1 B), so the executor writes the number at paste from the caption node's line height and the glyph variable's value. A brand that changes its caption type or glyph size moves the Figma inset on the next Update, not live."
         },
         {
           "class": "semantics",
