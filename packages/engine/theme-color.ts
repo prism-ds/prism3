@@ -3,8 +3,9 @@
  *
  *  Split out of `theme.ts` (#3698 R5), which re-exports its public names unchanged.
  */
-import { generateRamp, peakChromaL, type Step } from './ramp';
-import type { OKLCH } from './theme-types';
+import { autoPlaceStep, generateRamp, peakChromaL, type Step } from './ramp';
+import { ACHROMATIC_C } from './color';
+import type { BrandInput, OKLCH } from './theme-types';
 
 // ---- canonical status hues (engine-supplied; a brand need not specify them) ----
 export const STATUS_DEFAULTS: Record<'success' | 'warning' | 'danger' | 'info', OKLCH & { chroma: number }> = {
@@ -45,6 +46,21 @@ export const inRedTerritory = (hue: number, chroma: number): boolean =>
 /** Generate a vivid, unanchored status ramp from a canonical hue. */
 export const statusRamp = (hue: number, chroma: number): Step[] =>
   generateRamp({ hue, chroma, peakL: peakChromaL(hue) });
+
+/** The gray ramp a brand's `neutral` builds, and the hue its shadow tint follows by default: the pinned gray's when one
+ *  is pinned, else the primary's under Follow primary, else the custom tint's. One binding for the ramp and the shadow
+ *  (#2184), so the shadow cannot follow a stored `neutral.hue` the ramp does not use. `tintHue` is null for a gray with
+ *  no hue, read off the CHROMA that builds the ramp, never off a converter's noise hue (#2241, owner Q58 B, Q73 A); a
+ *  hue-less primary gives Follow primary no hue to follow, so its grays are gray (owner Q87 A). `palette` names the
+ *  ramp in a refused pin's message. */
+export const neutralRamp = (n: BrandInput['neutral'], primary: OKLCH, palette = 'neutral'): { hue: number; chroma: number; tintHue: number | null; steps: Step[] } => {
+  const hue = n.anchor ? n.anchor.h : n.auto ? primary.h : n.hue;
+  const chroma = n.anchor ? n.anchor.c : n.auto && primary.c < ACHROMATIC_C ? 0 : n.chroma;
+  const steps = generateRamp({ hue, chroma, ...(n.anchor ? { anchor: { oklch: n.anchor, stepNum: autoPlaceStep(n.anchor.l) } } : {}), ...(n.pins?.length ? { palette, pins: n.pins } : {}) });
+  return { hue, chroma, tintHue: chroma < ACHROMATIC_C ? null : hue, steps };
+};
+/** The highest chroma a gray ramp takes (`neutral.chroma`). */
+export const NEUTRAL_CHROMA_MAX = 0.03;
 /** The lowest disabled-ink contrast this system will emit, on either branch. 3:1 is the
  *  SC 1.4.11 non-text / SC 1.4.3 large-text threshold and where Primer + USWDS sit — the
  *  lowest ratio defensibly called legible. Below this we'd be relying on the WCAG

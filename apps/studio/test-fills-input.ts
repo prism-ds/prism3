@@ -45,10 +45,11 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brandTheme, type BrandInput, GROUND_INPUT, resolveAllModes, toDesignMd } from '@prism3/engine';
+import { addBrandAsModes, brandTheme, type BrandInput, GROUND_INPUT, resolveAllModes, toDesignMd } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as F from './src/state/fills-input';
+import { groundStepsOf } from './src/state/floor-refusal';
 import * as BI from './src/state/brand-input';
 import { validateDesignMd, importErrorText } from './src/state/start-input';
 
@@ -1046,6 +1047,34 @@ for (const [brand, input] of FLOOR_BRANDS) {
 // 24 since #4472 phase 3: Brand B's HC light and HC dark, in prism3 and in the opted-in fixture.
 ok(floorModes === 24, `the floor's groups were checked in 24 brand modes — checked ${floorModes}`);
 ok(subtleModes === 8, `#5185 B: the "not checked" line's subtle class was held, non-empty, in the opted-in fixture's 8 modes — held in ${subtleModes}`);
+
+// ── an added brand's own grays and colors (#4472 phase 3) ───────────────────────────────────────────────
+// With an added brand's mode shown, every picker reads and writes the brand's own ramps. Harbor's pages sit on its own
+// grays, typed here by name; the file's `neutral` ramp is the wrong answer. Mutation: `inMode` returning its argument.
+console.log('\nAn added brand\'s grays (#4472)');
+{
+  const ex = exampleBrands as Record<string, BrandInput>;
+  reset(addBrandAsModes(ex.prism3, ex.harbor).input);
+  const ramp = (p: string): string => JSON.stringify(brandTheme(structuredClone(store.brandState)).palettes.find((x) => x.palette === p)?.steps.map((s) => s.hex));
+  const field = F.FIELD_ROWS.find((r) => r.role === 'field.placeholder')!;
+  store.setCurrentMode('harbor-light');
+  const shown = JSON.stringify(F.pageSteps().slice(1, -1).map((s) => s.hex));
+  ok(shown === ramp('harbor-neutral') && shown !== ramp('neutral'), '#4472 the page picker shows harbor\'s own grays in harbor\'s light');
+  ok(F.floorGroundSteps('harbor-light').length > 0, `#4472 the contrast floor offers the steps harbor's page sits on (${F.floorGroundSteps('harbor-light').map((s) => s.key).join(', ')})`);
+  F.setRowOverride('harbor-light', field, '600');
+  ok(store.brandState.overrides?.['harbor-light']?.['field.placeholder']?.palette === 'harbor-neutral' && takes(),
+    `#4472 an override in harbor's light is written on harbor's grays (${JSON.stringify(store.brandState.overrides?.['harbor-light']?.['field.placeholder'])})`);
+  F.setSurfaceBase('harbor-light', '100'); F.setSurfaceFloor('harbor-light', F.floorGroundSteps('harbor-light')[0]!.key);
+  ok(store.brandState.surfaces?.['harbor-light']?.floorStep !== undefined && takes(), '#4472 a floor set in harbor\'s light holds');
+  // The floor's refusal and reset read the grounds off the brand's own grays. The steps are typed: harbor's light page, card
+  // and band. Mutation: `groundStepsOf` reading the file's `neutral`.
+  reset(addBrandAsModes(ex.prism3, ex.harbor).input);
+  const grounds = groundStepsOf(store.brandState, 'harbor-light');
+  ok(JSON.stringify(grounds) === '{"palette":"harbor-neutral","steps":["050","100","150"]}', `#4472 a floor in harbor's light can be on harbor's own 050, 100 or 150 (${JSON.stringify(grounds)})`);
+  store.setCurrentMode('light');
+  ok(F.paletteOf(field) === 'neutral', '#4472 the file\'s own light still draws from neutral');
+  reset();
+}
 
 console.log(`\n${executed - failed}/${executed} Surfaces & fills write assertions passed.`);
 if (failed) process.exit(1);

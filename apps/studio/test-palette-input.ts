@@ -14,7 +14,7 @@
  * the owner's decisions; "gray" is checked on the engine's built ramp as r = g = b at every step, and "untinted" as
  * the engine's resolved shadow hue being null. "No jump" compares the engine's ramp before and after the write.
  */
-import type { BrandInput } from '@prism3/engine';
+import { addBrandAsModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as P from './src/state/palette-input';
@@ -86,6 +86,27 @@ ok(JSON.stringify(store.brandState.neutral) === JSON.stringify({ hue: ph, chroma
 load(false);
 P.setNeutralPinned(true);
 ok(JSON.stringify(store.brandState.neutral.anchor) === JSON.stringify({ l: 0.5, c: 0.006, h: ph }), `setNeutralPinned(true) seeds at the primary's hue and the neutral's chroma (got ${JSON.stringify(store.brandState.neutral.anchor)})`);
+
+// #4472: a mark on a ramp's step says "your color is here". Only a ramp pinned at the stored color holds it: the anchor
+// step's hex is the color's own. Harbor's grays and status colors are built from hue and chroma, so they get no mark.
+// Mutation: `anchorStepFor` reading every brand color as pinned.
+console.log('\n5. The anchor mark on an added brand\'s colors (#4472)');
+{
+  const added = (over: Partial<BrandInput> = {}): void => {
+    store.initSession(addBrandAsModes(structuredClone(brands.prism3!), { ...structuredClone(brands.harbor!), ...over }).input, { kind: 'example', id: 'prism3' });
+    store.rebuild();
+  };
+  const marked = (name: string): { step: number | null; own: boolean } => {
+    const step = P.anchorStepFor(name), c = store.brandState.brandColors!.find((b) => b.name === name)!;
+    return { step, own: store.theme.palettes.find((p) => p.palette === name)!.steps.find((s) => s.num === step)?.hex === P.hexOf(c.oklch) };
+  };
+  added();
+  for (const name of ['harbor-neutral', 'harbor-success', 'harbor-warning', 'harbor-danger'])
+    ok(marked(name).step === null, `#4472 ${name} has no anchor mark: its ramp doesn't hold the stored color (step ${marked(name).step})`);
+  ok(marked('harbor-primary').own, `#4472 harbor-primary's mark is on its own color (step ${marked('harbor-primary').step})`);
+  added({ neutral: { hue: 0, chroma: 0, anchor: { l: 0.6, c: 0.02, h: 40 } } });
+  ok(marked('harbor-neutral').own, `#4472 a pinned gray's mark is on its own color (step ${marked('harbor-neutral').step})`);
+}
 
 console.log(`\n${executed - failed}/${executed} passed.`);
 if (failed) process.exit(1);
