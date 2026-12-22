@@ -582,6 +582,11 @@ const kindsOf = (x: unknown, total: number): { kinds?: ChangeKinds } => {
   return breaks !== null && retired !== null && leaves !== null && breaks + retired + leaves === total ? { kinds: { breaks, retired, leaves } } : {};
 };
 const KINDS: readonly StyleGuideKind[] = ['color', 'dimension', 'font', 'text', 'effect', 'gradient', 'grid', 'animation'];
+/** Tables offered for removal: an entry that is not an id and a name is dropped; a malformed list offers nothing. */
+const offered = (v: unknown): { id: string; name: string }[] => (Array.isArray(v) ? (v as unknown[]).flatMap((x) => {
+  const t = (x ?? {}) as Record<string, unknown>;
+  return str(t.id) && str(t.name) && t.id ? [{ id: t.id, name: t.name }] : [];
+}) : []);
 /** The style guide's catalog (S11.2), checked entry by entry: an entry with a field of the wrong type is dropped, and
  *  an item whose table index points at no table reads as one no phase draws (-1), so the page never offers a table
  *  the host did not name. `null` when the shape is not a catalog at all. */
@@ -647,10 +652,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     // S11.2: a cancelled run says how far it got; a malformed `stopped` is left off rather than guessed.
     const st = m.stopped && typeof m.stopped === 'object' ? tableReading(m.stopped as { done?: unknown; total?: unknown }) : null;
     // Q412 A: an offer entry that is not an id and a name is dropped; a malformed list offers nothing.
-    const retired = Array.isArray(m.retired) ? (m.retired as unknown[]).flatMap((x) => {
-      const t = (x ?? {}) as Record<string, unknown>;
-      return str(t.id) && str(t.name) && t.id ? [{ id: t.id, name: t.name }] : [];
-    }) : [];
+    const retired = offered(m.retired);
     return { ...verdict('style-guide-result', m, '✓ style guide written', '✗ style guide failed'), ...(st ? { stopped: st } : {}), lines: linesOf(m.lines), retired };
   },
   'style-guide-cleanup-result': (m) => ({   // Q412 A
@@ -667,7 +669,9 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {
-    const catalog = catalogOf(m.catalog);
+    const base = catalogOf(m.catalog);
+    const free = (m.catalog as { removable?: unknown } | null)?.removable;
+    const catalog = base && Array.isArray(free) ? { ...base, removable: offered(free) } : base;   // #5411
     return catalog ? { kind: 'style-guide-catalog', catalog, error: str(m.error) && m.error ? m.error : null } : null;
   },
   'style-guide-tables': (m) => {

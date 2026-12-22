@@ -97,7 +97,7 @@ console.log('update-file plans and runs Update file as the panel does, through t
 /* ── hand-typed expectations ─────────────────────────────────────────────────────────────────────────────── */
 // `icon` is Not checked yet too: the icon the sets swap to stands in the file as a component named `icon/…` (Dependencies,
 // below), which reads as the Icon set present with no ledger entry, as it would in a real file.
-const GROUPS = { toAdd: ['tag'], due: ['skeleton'], blocked: ['tooltip'], kept: [], off: ['focus-ring'], notChecked: ['icon', 'spinner'], panels: [], specs: [] };
+const GROUPS = { toAdd: ['tag'], due: ['skeleton'], blocked: ['tooltip'], kept: [], off: ['focus-ring'], notChecked: ['icon', 'spinner'], panels: [], guides: [], specs: [] };
 const SCOPE = ['skeleton', 'tooltip'];
 const UPDATES = ['skeleton'];
 const REFUSED_LINE = 'Nothing was updated: the file changed since the check. Run the check again, then confirm the new one.';
@@ -240,7 +240,7 @@ const pDue = dueSetsOf(catalog, f), pKept = keptSetsOf(catalog, f), pPanels = pa
 const pScope = checkScopeOf(pDue, ticks, pPanels, pKept);
 const pc = await send({ type: 'update-check-request', defs: pScope }, ['update-check']);
 const pBlocked = blockedDueOf(pDue, pc, false);
-const panelGroups = { toAdd: f0?.queued, due: pDue.filter((id) => !pBlocked.includes(id)), blocked: pBlocked, kept: pKept, off: offSetsOf(catalog, f), notChecked: unrecordedOf(catalog, f), panels: pPanels, specs: [] };
+const panelGroups = { toAdd: f0?.queued, due: pDue.filter((id) => !pBlocked.includes(id)), blocked: pBlocked, kept: pKept, off: offSetsOf(catalog, f), notChecked: unrecordedOf(catalog, f), panels: pPanels, guides: [], specs: [] };
 ok(same(panelGroups, GROUPS) && same(pScope, SCOPE), `panel/groups: the panel's rules over main.ts's read give the groups and scope typed here (${JSON.stringify({ panelGroups, pScope })})`);
 
 /* ── AGENT ───────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -327,7 +327,7 @@ writeDocSettings(root as never, { panels: true, cover: true, styleGuide: null })
 // Hand-typed: spinner under Kept edits; the Usage panels group is the sets with no panel, less the Due sets and the queue
 // (focus-ring and skeleton; tooltip is due); tooltip still blocked. The panels group is ticked by default, so its sets
 // are checked and run; spinner joins only with a choice other than Keep.
-const KEPT_GROUPS = { toAdd: ['tag'], due: [], blocked: ['tooltip'], kept: ['spinner'], off: ['focus-ring'], notChecked: ['icon'], panels: ['focus-ring', 'skeleton'], specs: [] };
+const KEPT_GROUPS = { toAdd: ['tag'], due: [], blocked: ['tooltip'], kept: ['spinner'], off: ['focus-ring'], notChecked: ['icon'], panels: ['focus-ring', 'skeleton'], guides: [], specs: [] };
 const KEPT_SCOPE = ['focus-ring', 'skeleton', 'tooltip'];
 const KEPT_UPDATES = ['focus-ring', 'skeleton'];
 const CHOSEN_SCOPE = ['focus-ring', 'spinner', 'skeleton', 'tooltip'];

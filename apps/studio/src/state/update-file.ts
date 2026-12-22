@@ -645,10 +645,14 @@ export const UPDATE_COPY = {
   cleanSpecLine: 'Spec · specs are set to None in Docs',
   cleanSpecsKeep: 'Specs edited by hand stay. Choosing components in Docs draws the rest back.',
   cleanTableLine: 'Style-guide table Prism3 no longer draws',
+  /** #5411, DRAFT for the owner: a table's second line with style guides on None, its status word (`cleanWord.guides`) and
+   *  the note under the group. */
+  cleanTableOffLine: 'Style-guide table · style guides are set to None in Docs',
+  cleanTablesKeep: 'Tables changed by hand stay, and aren’t listed here.',
   /** DRAFT (#5392): an empty former page's second line and status word, and the note under Pages. */
   cleanPageLine: 'Page a move left empty · its sets are on their new pages',
   cleanPagesNote: 'A page is listed only while nothing else is on it, and removed only if that is still so.',
-  cleanWord: { stale: 'Stale', panels: 'Panels off', specs: 'Set to None', retired: 'Retired', empty: 'Empty' },
+  cleanWord: { stale: 'Stale', panels: 'Panels off', specs: 'Set to None', guides: 'Set to None', retired: 'Retired', empty: 'Empty' },
   /** A held row's second line, in place of its own. */
   cleanHeld: 'Kept · stays for a later clean-up',
   /** The foot's line. DRAFT (#5198 slice 4): the singular, which the board does not draw. */
@@ -826,6 +830,8 @@ export const cleanItemsOf = (o: {
   /** #5411: the specs, counted as the usage panels are, while Docs › Specs is None. */
   readonly specs?: { readonly removable: number; readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null;
   readonly tables: readonly { readonly id: string; readonly name: string }[];
+  /** #5411: with Docs' style guides on None, the drawn tables nobody has changed. */
+  readonly offTables?: readonly { readonly id: string; readonly name: string }[];
   readonly setName: (id: string) => string;
 }): CleanItem[] => {
   const g = o.groups;
@@ -858,8 +864,9 @@ export const cleanItemsOf = (o: {
   }
   for (const s of o.specs?.sets ?? []) out.push({ key: `spec=${s.set}`, group: 'specs', name: s.name, n: s.n, word: W.specs,
     line: UPDATE_COPY.cleanSpecLine, tile: { row: 'usage-panels' }, hold: { kind: 'spec', set: s.set } });
-  for (const t of o.tables) out.push({ key: `table=${t.id}`, group: 'tables', name: t.name, n: 1, word: W.retired,
-    line: UPDATE_COPY.cleanTableLine, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id } });
+  const off = (o.offTables ?? []).filter((t) => !o.tables.some((x) => x.id === t.id));
+  for (const t of [...o.tables, ...off]) out.push({ key: `table=${t.id}`, group: 'tables', name: t.name, n: 1, word: off.includes(t) ? W.guides : W.retired,
+    line: off.includes(t) ? UPDATE_COPY.cleanTableOffLine : UPDATE_COPY.cleanTableLine, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id } });
   // #5392: an empty former page per row, named as the Pages panel names it (no "↳ "), held by its full name.
   for (const page of g?.pages ?? []) out.push({ key: `page=${page}`, group: 'pages', name: page.replace(/^↳ /, ''), n: 1, word: W.empty,
     line: UPDATE_COPY.cleanPageLine, tile: { row: 'setup' }, hold: { kind: 'page', name: page } });
