@@ -562,7 +562,8 @@ const makeButton = (id: string, name: string, summary: string, description: stri
       },
     },
     derived: {
-      'min-width': 'height × minWidthMultiplier — Spectrum computes it rather than authoring it, so a short label ("OK") cannot produce a stubby button',
+      // DRAFT wording (#641). `test.ts` works the formula before the dash and holds the built floor to it.
+      'min-width': 'height × buttonMinWidthMultiplier, rounded up to a multiple of 8px — one fixed number per size, worked out from the brand\'s heights at its baseline density, so a short label ("OK") cannot produce a stubby button',
       'pill-radius': 'height ÷ 2 — only when appearance uses the pill radius; a literal radius token would be wrong at more than one height',
     },
     // The ceilings. Each is structure the neutral vocabulary can state and Figma provably cannot

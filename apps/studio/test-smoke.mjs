@@ -1385,7 +1385,13 @@ for (const brand of BRANDS) {
       if (place === FONT_STATUS.place) {
         // Specimen-marked since #2103 (painted inline in a brand role), so read from every row, not the chrome rows.
         const drawn = await page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] span.tf-stat')]
-          .map((n) => ({ text: n.textContent, role: n.dataset.sgRole ?? null, color: getComputedStyle(n).color })));
+          .map((n) => ({ text: n.textContent, role: n.dataset.sgRole ?? null, color: getComputedStyle(n).color, family: n.closest('tr')?.children[1]?.textContent.trim() ?? null })));
+        // #2867: which face gets which label. The expected label is the stub's own forcing (`INTER_INSTALLED`: Inter there,
+        // every other family absent), never `fontAvailable`'s answer; the family is the row's own Family cell.
+        // MUTATION: `fontAvailable`'s comparison inverted (`ui/fonts.ts`) → this arm, by name.
+        const mislabeled = drawn.filter((d) => !d.family || d.text !== (d.family === 'Inter' ? '✓ Installed' : '⚠ Not installed'));
+        ok(drawn.some((d) => d.family === 'Inter') && mislabeled.length === 0, `${where}: #2867 Inter's rows read "✓ Installed" and every other face's "⚠ Not installed", in all ${drawn.length} place(s)${
+          mislabeled.length ? ` — ${mislabeled.slice(0, 4).map((d) => `${d.family} reads "${d.text}"`).join(', ')}` : ''}`);
         for (const lab of FONT_STATUS.labels) {
           const st = rows.filter((r) => r.cls === lab.cls && r.text === lab.text);
           fontStatusSeen.set(`${brand} / ${mode} / ${lab.text}`, { drawn: st.length, worst: st.length ? Math.min(...st.map((r) => r.ratio)) : null });
@@ -2332,9 +2338,12 @@ const gotoInteractive = async (page) => {
  * `settleModes` does. Bounded and named: a fit still owed after FIT_MS fails as `<label>: the mode control's fit was
  * still pending …` and returns false, with no retry. No mode control on the page owes nothing. A declaration, not a
  * `const`, so the arms above its line can call it.
+ * #5722: two frames first, as `settleModes` waits. After a page opens or the header resizes, the control says its fit is
+ * owed only at the next frame, so a read before it finds no flag and passes at once.
  */
 async function fitSettled(page, label) {
   const FIT_MS = 5000;
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   const done = await page.waitForFunction(() => !document.querySelector('[data-fit-pending]'), null, { timeout: FIT_MS }).then(() => true, () => false);
   if (!done) ok(false, `${label}: the mode control's fit was still pending after ${FIT_MS}ms (data-fit-pending), so which control is shown is not known yet`);
   return done;

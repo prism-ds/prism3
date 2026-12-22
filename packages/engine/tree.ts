@@ -280,7 +280,7 @@ const dimAlias = (path: string, description: string, extra: Record<string, unkno
 // and in the Figma emit for the variable description).
 const fontFamilyLeaf = (stack: string[], variable: boolean, description: string): Token => ({
   $type: 'fontFamily', $value: must(stack[0], 'a font stack\'s first family'), $description: description,
-  $extensions: { prism3: { generated: true, variable, fallbackStack: stack.slice(1), figma: { kind: 'style-part', field: 'fontFamily', scope: 'FONT_FAMILY' } } },
+  $extensions: { prism3: { generated: true, variable, fallbackStack: stack.slice(1), figma: { kind: 'style-part', field: 'fontFamily' } } },
 });
 // `font.family.<category>` is a semantic alias onto a typeface primitive — the same shape as
 // `weight-role.<role> → {font.weight.N}`. It is the brand-invariant handle a shared codebase binds
@@ -293,9 +293,9 @@ const familySemanticAlias = (ref: string, face: string, description: string): To
 });
 // Font size: $value in rem (accessibility — scales with the user base size, KB 23);
 // px carried for the Figma exporter (a font size is a px FLOAT variable in Figma).
-// NO `figma.scope` on the size and numeric weight leaves (#2736): `figma.scope` names the one scope the
-// leaf's Figma row carries, and these rows carry none (size since #2602, the numeric weights since #2616,
-// Q334 A: `emit-figma-font.ts`). A string cannot say "none", so the field is absent. The family leaves keep
+// NO `figma.scope` on the size, numeric weight and typeface leaves (#2736, #5642): `figma.scope` names the one scope
+// the leaf's Figma row carries, and these rows carry none (size since #2602, the numeric weights since #2616,
+// Q334 A, a typeface since it has a row: `emit-figma-font.ts`). A string cannot say "none", so the field is absent. The family leaves keep
 // FONT_FAMILY, which their rows still carry. `test.ts` holds every brand's DTCG hint to its emitted row.
 const fontSizeLeaf = (px: number, description: string): Token => {
   const rem = round(px / 16, 4);

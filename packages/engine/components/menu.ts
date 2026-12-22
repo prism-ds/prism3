@@ -529,6 +529,13 @@ export const menuGroup: ComponentDef = {
     labelPattern: 'A heading names what the items have in common in one or two words ("Sort by", "View"). Sentence case.',
   },
 
+  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The 2-word budget is the heading's own "one or two words"; the menu around
+  // the group is what scrolls, so the items state no overflow.
+  contentModel: {
+    heading: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'wrap' },
+    items: { kind: 'items' },
+  },
+
   docs: {
     usage: 'Use Menu.Group to split a long menu into named sections, and always for a set of radio items, so one of them is on. Put a Divider between groups when they have no headings.',
     do: [
@@ -727,6 +734,12 @@ export const menu: ComponentDef = {
 
   content: {
     labelPattern: 'The trigger names what the menu holds ("Sort", "More actions"); an icon-only trigger needs an accessible name. Items start with a verb.',
+  },
+
+  // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The panel stops at the viewport height and its items scroll inside (codeOnly:
+  // collision). Menu.Item is not modeled yet: its def does not say what a long shortcut does.
+  contentModel: {
+    items: { kind: 'items', overflow: 'scroll' },
   },
 
   docs: {

@@ -10,8 +10,8 @@
  *   · a stall outside any arm is caught by the net, by name, and the suite's own `finish` still runs and exits 1.
  * Before #2229 any one of these ended the run on a bare Playwright stack, before the suite's report.
  *
- * Then, without a browser, the refusal: `hookGuard` refuses a bare `fill` by line, accepts the named exemption only
- * with an issue number, and lets a line marked as no Playwright action through.
+ * Then, without a browser, the refusal: `hookGuard` refuses a bare `fill` by line, with no exemption for any suite (#5219),
+ * and lets a line marked as no Playwright action through.
  *
  * INDEPENDENCE (docs/34). Every expected value is a literal written here: the arm names, the counts, the markers that
  * must not print. The subject is the guard and the fixture's real run; nothing here reads either to decide what to
@@ -67,7 +67,7 @@ ok(!/^\s*at async /m.test(out) && !/^TimeoutError:/m.test(out), 'nothing ends th
 if (failed) console.error(`\n--- the fixture printed (exit ${run.status}) ---\n${out.slice(-3000)}\n--- end ---`);
 
 // ---- the refusal, on planted sources --------------------------------------------------------------------------------
-console.log('\nA bare action is refused by line; the exemption needs an issue number (#1888)');
+console.log('\nA bare action is refused by line, in every suite (#1888, #5219)');
 const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-hooks-stall-'));
 try {
   const plant = (name, body) => { const f = join(dir, name); writeFileSync(f, body); return pathToFileURL(f).href; };
@@ -82,12 +82,11 @@ try {
   }
   const routed = plant('routed.mjs', "const page = null, hooks = null;\nawait hooks.fill(page.locator('[data-p3=\"x\"]'), 'v');\n");
   ok(refusal(routed) === '', `a routed hooks.fill is accepted (${refusal(routed).slice(0, 120) || 'accepted'})`);
-  ok(refusal(bare, { unroutedActions: '#5219' }) === '', 'a suite under the named exemption may leave its actions bare');
-  ok(/unroutedActions must name the issue tracking it/.test(refusal(bare, { unroutedActions: 'later' })), 'an exemption that names no issue is refused');
+  ok(refusal(bare, { unroutedActions: '#5219' }).includes('bare.mjs:2:'), '#5219: no option exempts a suite, so its bare action is still refused by line');
   const marked = plant('marked.mjs', 'const xs = new Array(3).fill(0); // hooks: not a Playwright action\n');
   ok(refusal(marked) === '', 'a line marked as no Playwright action is let through');
   const bareClick = plant('click.mjs', "const page = null;\nawait page.locator('[data-p3=\"x\"]').click();\n");
-  ok(refusal(bareClick, { unroutedActions: '#5219' }).includes('click.mjs:2:'), 'the exemption covers actions, never a bare click');
+  ok(refusal(bareClick).includes('click.mjs:2:'), 'a bare click is refused by its line');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
