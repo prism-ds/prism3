@@ -80,6 +80,14 @@ Button labels are short verbs or verb phrases in sentence case, each naming its 
 
 - **Labels:** Name each button by what it does, in sentence case: "Save address", "Delete", "Cancel". The main action echoes the task; never "OK" or "Yes".
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `button` or `button-destructive` or `button-neutral`, 1 to 3 | — | `wrap`: the items wrap onto more rows |
+
 ## Related components
 
 - **Built from:** `button`

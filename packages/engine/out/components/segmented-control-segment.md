@@ -87,6 +87,14 @@ One or two words, a noun, sentence case.
 
 - **Labels:** A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | 2 words | `grow`: stays on one line, and the component widens |
+
 ## Related components
 
 - **Built from:** `focus-ring`

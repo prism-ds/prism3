@@ -181,6 +181,11 @@ export const buttonGroup: ComponentDef = {
     labelPattern: 'Name each button by what it does, in sentence case: "Save address", "Delete", "Cancel". The main action echoes the task; never "OK" or "Yes".',
   },
 
+  // #5072 (batch 3; names approved 2026-12-07 on #5078). A row too wide for its space wraps (the `layout` prop).
+  contentModel: {
+    items: { kind: 'items', overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use a Button.Group for the actions that close a task: the foot of a dialog, the actions of a card, the buttons under a form. Inline for a row at the end edge on a wide surface; stacked for full-width buttons on a phone or a bottom sheet; fill for a row whose buttons share the width. Put the main action last inline and at fill, and first when stacked.',
     do: [
