@@ -364,7 +364,7 @@ const main = (): void => {
   }
   if (diff.danglingReassignments.length) {
     console.error(`\n✗ ${diff.danglingReassignments.length} reassigned path(s) name a path the engine does not guarantee (#4017):`);
-    for (const r of diff.danglingReassignments) console.error(`    ${r.path} → ${r.movedTo}`);
+    for (const r of diff.danglingReassignments) console.error(`    ${r.path} → ${r.replacedBy}`);
     process.exit(1);
   }
   // The mirror of the check above (#1137). That one asks whether the DESTINATION exists; this asks
@@ -394,7 +394,7 @@ const main = (): void => {
     for (const d of diff.conditionalMigrations)
       console.log(`    CONDITIONAL  ${d.path} → ${d.replacedBy} (brand-dependent — emitted only for brands that do not suppress it)`);
     for (const r of diff.retyped) console.log(`    RETYPED  ${r.path}: ${r.from} → ${r.to}`);
-    for (const r of diff.reassigned) console.log(`    REASSIGNED  ${r.path}: ${r.was}px → ${r.now}px; what it meant is ${r.movedTo} (since ${r.since})`);
+    for (const r of diff.reassigned) console.log(`    REASSIGNED  ${r.path}: ${r.was}px → ${r.now}px; what it meant is ${r.replacedBy} (since ${r.since})`);
     for (const p of diff.added.slice(0, 20)) console.log(`    ADDED    ${p}`);
     if (diff.added.length > 20) console.log(`    ADDED    … and ${diff.added.length - 20} more`);
   };

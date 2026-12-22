@@ -139,7 +139,7 @@ export type VarRename = {
   since: string;
   /** Set when `from` is still written, with another value (#4017, `REASSIGNED_PATHS`): the px the old variable holds and
    *  the px the new one of that name holds. Name alone can't say which of the two a file has, so the value does. */
-  reused?: { was: number; now: number };
+  reused?: { readonly was: number; readonly now: number };
 };
 
 /** A collection to migrate. Authored, not derived — see the header. `since` is an `ENGINE_VERSION`
@@ -441,10 +441,7 @@ export const COLLECTION_RENAMES: CollectionRename[] = [
 /** The rows for a name given to another step (#4017): `from` is renamed onto the path that carries its old meaning, and
  *  the write then creates `from` fresh with the new value. */
 export const deriveReusedRenames = (list: readonly Reassignment[] = REASSIGNED_PATHS): VarRename[] =>
-  list.map((r) => ({
-    collection: r.path.split('.')[0], from: figmaVarName(r.path), to: figmaVarName(r.movedTo), since: r.since,
-    reused: { was: r.was, now: r.now },
-  }));
+  list.flatMap((r) => projectionsOf(r).map((v) => ({ ...v, reused: r })));
 
 /** The map the executor uses. */
 export const renameMap = (): RenameMap => ({
@@ -758,8 +755,9 @@ export const composeVariableRenames = (
    *  and undefaulted: a wrong root makes every row's target un-plannable, and there is no value that is
    *  right for more than one brand. `write-figma.ts` derives it from the write plan's own rows. */
   root: string,
-  /** Whether the live variable under a REUSED name is the new one (#4017), so its contract row has applied. */
-  isNew: (from: string, row: VarRename) => boolean = () => false,
+  /** Where the live variable under a REUSED name goes (#4017): undefined when it is the new one and stays. Only the
+   *  caller has the variable's value, so only it can say. */
+  aim?: (from: string, row: VarRename) => string | undefined,
 ): VarRename[] => {
   const rows = contract.filter((r) => r.collection === collection);
   const byFrom = new Map(rows.map((r) => [r.from, r] as const));
@@ -776,19 +774,17 @@ export const composeVariableRenames = (
     // a root through `renameMap()` instead would put a brand-specific value inside the derivation from
     // `DEPRECATIONS`, where nothing is brand-specific.
     const tail = mid.startsWith(prefix) ? mid.slice(prefix.length) : mid;
-    const hit = byFrom.get(tail);
-    const done = !!hit?.reused && isNew(from, hit);
-    // Consumed with no row: the variable under this name is the new one, and there is nothing left to migrate.
-    if (done) consumed.add(tail);
-    const row = done ? undefined : hit;
-    const to = row ? `${prefix}${row.to}` : mid;
-    if (to === from) continue;
+    const row = byFrom.get(tail);
+    const moved = row?.reused ? aim?.(from, row) : row && prefix + row.to;
+    const to = moved ?? mid;
+    // Before the skip: a reused name whose variable is the new one leaves no row, and nothing left to migrate (#4017).
     consumed.add(tail);
+    if (to === from) continue;
     // `since` COMES FROM THE CONTRACT ROW OR IS EMPTY, NEVER FROM A RULE (#1084). `VarRename.since` is a
     // `CONTRACT_VERSION`; a materialization rule's `since` is an `ENGINE_VERSION`, a different version
     // space (`CollectionRename`'s note draws the same line). A row only a rule produced was never retired
     // by the contract, so it has no contract version, and '' is this field's own not-known value.
-    out.push({ collection, from, to, since: row?.since ?? '', ...(row?.reused ? { reused: row.reused } : {}) });
+    out.push({ collection, from, to, since: (moved && row?.since) ?? '' });
   }
   // Rooted on the way out too, so `planVariableRenames` reports `source-absent` against a name spelled the
   // way the file spells names. An un-rooted `from` here would be absent from EVERY file rather than from
@@ -933,15 +929,9 @@ export type Named = { name: string; readonly id?: string; readonly valuesByMode?
 
 /** The px a FLOAT variable holds in its first mode, one alias after another followed through `all`; undefined where it
  *  can't be read. */
-const floatOf = (v: Named | undefined, all: readonly Named[]): number | undefined => {
-  let at = v;
-  for (let hop = 0; at && hop < 8; hop++) {
-    const x = Object.values(at.valuesByMode ?? {})[0] as number | { id?: string } | undefined;
-    if (typeof x === 'number') return x;
-    const id = x?.id;
-    at = id === undefined ? undefined : all.find((o) => o.id === id);
-  }
-  return undefined;
+const floatOf = (v: Named | undefined, all: readonly Named[]): unknown => {
+  const x = Object.values(v?.valuesByMode ?? {})[0] as { id?: string } | number | undefined;
+  return typeof x === 'object' ? floatOf(all.find((o) => o.id === x.id), all) : x;
 };
 
 /**
@@ -1043,16 +1033,17 @@ export const renameVariables = (
   // The CONTRACT rows and the MATERIALIZATION rules, composed into one list per live name, so a
   // variable needing both moves in a single step rather than through an intermediate name no plan
   // asks for. `composeVariableRenames` carries the reasoning and the fixed order.
+  // `allowed` is the plan's names and where a reused name goes, which a write in slices may not plan in this slice.
+  const allowed = [...planned];
   const rows = composeVariableRenames(collection, byName.keys(), mig.map.variables, mig.rules, root,
-    (from, row) => {
-      const px = floatOf(byName.get(from), all);
-      return px === row.reused?.now || (px !== row.reused?.was && byName.has(root + '/' + row.to));
+    (from, { to, reused }) => {
+      const at = root + '/' + to, taken = byName.has(at), px = floatOf(byName.get(from), all);
+      if (px === reused!.now || (taken && px !== reused!.was)) return undefined;
+      const next = taken ? from + '-' + reused!.was : at;
+      allowed.push(next);
+      return next;
     });
-  const outcomes = planVariableRenames(byName.keys(), planned, rows).map((o): RenameOutcome => {
-    const reused = o.status === 'target-occupied' ? rows.find((r) => r.from === o.from && r.to === o.to)?.reused : undefined;
-    const aside = o.from + '-' + reused?.was;
-    return reused && !byName.has(aside) ? { ...o, to: aside, status: 'migrated' } : o;
-  });
+  const outcomes = planVariableRenames(byName.keys(), allowed, rows);
   mig.outcomes.push(...outcomes);
   const moved: RenameOutcome[] = [];
   for (const o of outcomes) {

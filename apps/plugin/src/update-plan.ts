@@ -610,12 +610,13 @@ export const gridMoves = (plans: AnatomyPlan[], members: readonly HostMember[], 
  * `adoptClears` is true for the one refusal Adopt exists to clear: an axis change over members not built by Prism3.
  * Adopt claims them, so it must not be refused by it, or the set could never be updated (#2603 review).
  */
-export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'moves'> & { axes: { from: readonly string[]; to: readonly string[] } }, names: readonly string[]): { reason: string; adoptClears: boolean } | null => {
+export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'moves' | 'merges'> & { axes: { from: readonly string[]; to: readonly string[] } }, names: readonly string[]): { reason: string; adoptClears: boolean } | null => {
   if (p.needsChoice.includes('axisCollapse')) return { reason: 'an axis Prism3 removed would collapse variants onto one coordinate, and they cannot stay in the set', adoptClears: false };
   if (p.axes.from.join(',') !== p.axes.to.join(',') && p.unstamped.length)
     return { reason: `the axes change, and ${p.unstamped.length} member${p.unstamped.length === 1 ? '' : 's'} not built by Prism3 would be left on the old ones (${p.unstamped.slice(0, 3).join('; ')})`, adoptClears: true };
   const after = new Set(names);
   for (const m of p.moves) after.delete(m.from);
+  for (const m of p.merges ?? []) after.delete(m.member);   // merged away before the renames run (#4017)
   for (const m of p.moves) {
     if (after.has(m.to)) return { reason: `renaming ${m.from} would give it the name of another member (${m.to})`, adoptClears: false };
     after.add(m.to);
@@ -1040,7 +1041,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   if (counts.noBaseline) needsChoice.push('noBaseline');
   if (collapse.length) needsChoice.push('axisCollapse');
   // WHAT THE APPLY WOULD REFUSE IS A BLOCKER HERE (#2592), by the one test both read, so the confirm step shows it.
-  const refused = setRefusal({ needsChoice, axes: { from: hostAxes, to: planAxes }, unstamped, moves }, [...read.members.map((m) => m.name), ...read.others]);
+  const refused = setRefusal({ needsChoice, axes: { from: hostAxes, to: planAxes }, unstamped, moves, merges }, [...read.members.map((m) => m.name), ...read.others]);
   if (refused) blockers.push(refused.reason);
   // The blockers Adopt claims its way past; every one is still a blocker here, for the update.
   const adoptClears = refused?.adoptClears ? [refused.reason] : [];

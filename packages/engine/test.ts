@@ -10147,7 +10147,7 @@ arm: {
     const EDGE = 2;
     const ta = componentDefs.find((d) => d.id === 'textarea');
     const bad: string[] = [];
-    if (ta?.tokens['grip-size'] !== 'icon.size.xs') bad.push(`grip-size binds ${ta?.tokens['grip-size']}, not icon.size.xs`);
+    if (ta?.tokens['grip-size'] !== 'icon.size.2xs') bad.push(`grip-size binds ${ta?.tokens['grip-size']}, not icon.size.2xs`);
     if (ta?.tokens['grip-inset'] !== 'border-width.hairline') bad.push(`grip-inset binds ${ta?.tokens['grip-inset']}, not border-width.hairline`);
     const d = ICON_PATHS['resize-grip'];
     if (/[^MLZ\d.\s-]/.test(d)) bad.push(`resize-grip path uses a command other than absolute M/L/Z: ${d}`);
@@ -10159,7 +10159,7 @@ arm: {
       const t = JSON.parse(readFileSync(resolve(HERE, `out/${brand}.tokens.json`), 'utf8'));
       const root = t[Object.keys(t).find((k) => !k.startsWith('$'))!];
       const size = root?.icon?.size?.xs?.$extensions?.prism3?.px, inset = root?.['border-width']?.hairline?.$extensions?.prism3?.px;
-      if (typeof size !== 'number' || typeof inset !== 'number') { bad.push(`${brand}: no icon.size.xs / border-width.hairline px`); continue; }
+      if (typeof size !== 'number' || typeof inset !== 'number') { bad.push(`${brand}: no icon.size.2xs / border-width.hairline px`); continue; }
       const gap = inset + size * (24 - far) / 24; // from the control's outer edge to the glyph's nearest drawn point
       clear.push(`${brand} ${gap.toFixed(2)}px`);
       if (!(gap > EDGE)) bad.push(`${brand}: the grip glyph reaches ${gap.toFixed(2)}px from the outer edge, inside the ${EDGE}px focus edge`);
@@ -10196,13 +10196,13 @@ arm: {
 // module: the icon ladder 16 / 20 / 24 / 32, a button slot one rung below its size (#1350), 0.8s per turn
 // and a 2.6s slow turn under reduced motion. The drawing itself is measured by `lint-glyph-geometry.ts`.
 {
-  const LADDER: Record<string, number> = { 'x-small': 16, small: 20, medium: 24, large: 32 };
+  const LADDER: Record<string, number> = { '2x-small': 16, 'x-small': 18, small: 20, medium: 24, large: 32 };
   const SLOT_PX: Record<string, number> = { small: 16, medium: 20, large: 24 };
   const walkNodes = (n: any, out: any[] = []): any[] => { out.push(n); for (const c of n.children ?? []) walkNodes(c, out); return out; };
   ok(spinner.figmaProperties?.emitAsComponents === true && JSON.stringify(spinner.variants.size) === JSON.stringify(Object.keys(LADDER)),
     `#1670 spinner: four standalone members on the icon ladder (${JSON.stringify(spinner.variants.size)})`);
   const members = figmaAnatomySet(spinner, { swapTarget: 'placeholder' });
-  ok(members.length === 4 && members.every((m) => m.root.bound.width === `icon/size/${({ 'x-small': 'xs', small: 'sm', medium: 'md', large: 'lg' } as Record<string, string>)[m.size!]}`),
+  ok(members.length === 5 && members.every((m) => m.root.bound.width === `icon/size/${({ '2x-small': '2xs', 'x-small': 'xs', small: 'sm', medium: 'md', large: 'lg' } as Record<string, string>)[m.size!]}`),
     `#1670 spinner: each member's square binds its own icon rung (${members.map((m) => `${m.size}:${m.root.bound.width}`).join(', ')})`);
   // THE BUTTON FAMILY'S PENDING MEMBERS NEST THE SPINNER, at the slot's own px — every family, every size,
   // every appearance and surface, and with the "One step smaller" lever that moves medium's icon rung.
@@ -21475,7 +21475,7 @@ arm: {
         compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 },
       };
       const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
-      const ICON_PX: Record<string, number> = { 'icon/size/xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 };
+      const ICON_PX: Record<string, number> = { 'icon/size/2xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 };
       const BORDER_PX = { hairline: 1, thick: 2 } as const;
       const spacePx = new Map(spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px]));
       const lineBoxes = BL_BRANDS.map(([bid, t]) => {
@@ -22518,8 +22518,8 @@ arm: {
     {
       const fm = componentDefs.find((d) => d.id === 'field-message')!;
       const rows = figmaAnatomySet(fm).map((pl) => pl.root.bound.minHeight);
-      ok(rows.length === 4 && rows.every((v) => v === 'icon/size/xs'),
-        `field-message: every status row binds minHeight to icon/size/xs, the glyph's own size (got [${rows.join(', ')}])`);
+      ok(rows.length === 4 && rows.every((v) => v === 'icon/size/2xs'),
+        `field-message: every status row binds minHeight to icon/size/2xs, the glyph's own size (got [${rows.join(', ')}])`);
       const parts = fm.anatomy!.parts;
       const withPart = (name: string, patch: Record<string, unknown>) => ({ ...fm, anatomy: { ...fm.anatomy!, parts: { ...parts, [name]: { ...parts[name], ...patch } } } }) as ComponentDef;
       ok(validateComponentDef(withPart('label', { minHeight: 'glyph-size' })).errors.some((e) => /declares 'minHeight'/.test(e) && /kind 'text'/.test(e) && /only a 'box'/.test(e)),
@@ -25292,14 +25292,14 @@ arm: {
   }
 
   // ---- #2725: THE TEXT-BEARING CONTROLS STEP THEIR GLYPH DOWN ONE RUNG — owner decision Q337 A (2026-10-15) ----
-  // Segmented control, Tab and Tag follow Button (#1350): small 16, medium 20, large 24 (`icon.size.xs` / `sm` / `md`).
+  // Segmented control, Tab and Tag follow Button (#1350): small 16, medium 20, large 24 (`icon.size.2xs` / `sm` / `md`).
   // Icon button keeps its 1:1 rung (20 / 24 / 32); Flush icon button its own (20 / 20 / 24, asserted above). EXPECTED is
   // the decision, transcribed here as literals (the variable name AND the px), never read off a def or the icon ladder
   // (docs/34). ACTUAL is every projected member's glyph parts, at any depth, with each bound variable's px read from the
   // brand's built tree, so a def reverted to the 1:1 rung, a rung slipped two down, or a ladder that moved under the name
   // each fail one named arm. On Tag the one rung sizes the leading icon, the check and the ×, so all three are read.
   {
-    const STEP_DOWN: Record<string, [string, number]> = { small: ['icon/size/xs', 16], medium: ['icon/size/sm', 20], large: ['icon/size/md', 24] };
+    const STEP_DOWN: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/sm', 20], large: ['icon/size/md', 24] };
     const ONE_TO_ONE: Record<string, [string, number]> = { small: ['icon/size/sm', 20], medium: ['icon/size/md', 24], large: ['icon/size/lg', 32] };
     const GLYPH_CASES: Array<{ id: string; parts: string[]; want: Record<string, [string, number]> }> = [
       { id: 'segmented-control-segment', parts: ['leadingVisual'], want: STEP_DOWN },
@@ -26465,7 +26465,7 @@ arm: {
       // x-small's 12px text (#3179) keeps the 16px icon: it is the smallest rung, and it fits inside the 18px line.
       type IN = { name: string; bound?: Record<string, string>; children?: IN[] };
       const nodes = (n: IN): IN[] => [n, ...(n.children ?? []).flatMap(nodes)];
-      const ICON: Record<string, string> = { 'x-small': 'icon/size/xs', small: 'icon/size/xs', medium: 'icon/size/xs', large: 'icon/size/sm' };
+      const ICON: Record<string, string> = { 'x-small': 'icon/size/2xs', small: 'icon/size/2xs', medium: 'icon/size/2xs', large: 'icon/size/sm' };
       const emittedIconPx = ['xs', 'sm'].map((k) => eRoot.icon.size[k].$value).map((v: string) => v.slice(1, -1).split('.').reduce((n: any, k) => n?.[k], emitted)?.$value);
       const iconOff = plans.flatMap((p) => {
         const c = p.coord as Record<string, string>;
@@ -26624,7 +26624,7 @@ arm: {
       });
       ok(sepOff.length === 0, `#2666 breadcrumbs/separator (call 6 A, Q382 A): one BreadcrumbSeparator in the member's own look (chevron or slash) ends every ancestor and overflow member, and no current member${sepOff.length ? ` — OFF: ${sepOff.map((p) => `${p.kind}/${p.sep}/${p.size}`).join(', ')}` : ''}`);
 
-      // THE SEPARATOR'S TWO LOOKS (Q382 A): a 16px (icon.size.xs) chevron-right or slash in color/icon/secondary, the
+      // THE SEPARATOR'S TWO LOOKS (Q382 A): a 16px (icon.size.2xs) chevron-right or slash in color/icon/secondary, the
       // chevron first (the default). The slash is the set's own glyph, typed here (a 2px stroke on the 24px grid).
       const sepDef = componentDefs.find((d) => d.id === '_breadcrumb-separator');
       const sepPlans = sepDef ? figmaAnatomySet(sepDef, { swapTarget: 'placeholder' }) : [];
@@ -26634,7 +26634,7 @@ arm: {
         return [String((p.coord as Record<string, string>).type), g.length, g[0]?.name, g[0]?.nestTarget, g[0]?.descendantFills, g[0]?.bound?.width, g[0]?.bound?.height];
       });
       const slashPath = (ICON_PATHS as Record<string, string | undefined>)['slash'];
-      ok(!!sepDef && sepDef.name === 'BreadcrumbSeparator' && JSON.stringify(looks) === JSON.stringify([['chevron', 1, 'chevronGlyph', 'icon/chevron-right', 'color/icon/secondary', 'icon/size/xs', 'icon/size/xs'], ['slash', 1, 'slashGlyph', 'icon/slash', 'color/icon/secondary', 'icon/size/xs', 'icon/size/xs']])
+      ok(!!sepDef && sepDef.name === 'BreadcrumbSeparator' && JSON.stringify(looks) === JSON.stringify([['chevron', 1, 'chevronGlyph', 'icon/chevron-right', 'color/icon/secondary', 'icon/size/2xs', 'icon/size/2xs'], ['slash', 1, 'slashGlyph', 'icon/slash', 'color/icon/secondary', 'icon/size/2xs', 'icon/size/2xs']])
         && slashPath !== undefined && canonicalShape(slashPath) === canonicalShape(SLASH),
         `#2666 breadcrumbs/separator-looks (Q382 A): _breadcrumb-separator is a 16px chevron-right or slash in color/icon/secondary, chevron first, and the set's slash is the 2px stroke typed here (got ${JSON.stringify(looks)}, slash ${slashPath ?? 'not in the set'})`);
 
@@ -26664,7 +26664,7 @@ arm: {
         const g = find(p.root, 'backGlyph'), l = find(p.root, 'parentLink');
         if (p.path !== 'parent') return !!g || !!l;
         return !(g && l && p.root.children.indexOf(g) === 0 && p.root.children.indexOf(l) === 1 && g.nestTarget === 'icon/chevron-left' && g.descendantFills === 'color/icon/link/default'
-          && g.bound?.width === 'icon/size/xs' && l.nestTarget === 'link' && JSON.stringify(l.nestVariant) === JSON.stringify({ style: 'inline', weight: 'default', size: p.size, surface: 'default', tone: 'interactive', state: 'rest' })
+          && g.bound?.width === 'icon/size/2xs' && l.nestTarget === 'link' && JSON.stringify(l.nestVariant) === JSON.stringify({ style: 'inline', weight: 'default', size: p.size, surface: 'default', tone: 'interactive', state: 'rest' })
           && JSON.stringify(l.nestExpose) === '["state"]' && JSON.stringify(l.nestOverrides) === '[{"property":"label","type":"TEXT","value":"Parent page"}]');
       });
       ok(parOff.length === 0, `#2666 breadcrumbs/parent (call 11 A): the parent path is a 16px chevron-left in color/icon/link/default before an inline Link reading "Parent page"${parOff.length ? ` — OFF: ${parOff.map((p) => `${p.path}/${p.size}`).join(', ')}` : ''}`);
@@ -29987,7 +29987,7 @@ arm: {
     // Q-FM1.1 B: no token carries the offset; the row's `firstLine` names the cells and the paste executor computes it.
     //
     // FIGMA: the paste executor RUNS, per corpus brand, with the stub's text metrics set to that brand's caption composite
-    // (font size and line-height percent) and the glyph variable resolving to that brand's `icon.size.xs`. A layout walk
+    // (font size and line-height percent) and the glyph variable resolving to that brand's `icon.size.2xs`. A layout walk
     // over the BUILT nodes (each frame's own `layoutMode`, cross-axis alignment, top padding and bound floor) then places
     // the glyph and the caption's first line, for a one- and a two-line message. CODE: the same walk over the def's parts,
     // with the two cells' padding taken as code computes it live (`max(0px, (glyph − 1lh) / 2)` and its mirror, the
@@ -30026,7 +30026,7 @@ arm: {
       const builtPlace = (rowNode: HN, line: number, glyph: number, lines: number) => {
         const heights = new Map<HN, number>(), tops = new Map<string, { top: number; h: number }>();
         const padT = (n: HN) => (typeof n.paddingTop === 'number' ? n.paddingTop : 0), padB = (n: HN) => (typeof n.paddingBottom === 'number' ? n.paddingBottom : 0);
-        const floor = (n: HN) => (n.boundVariables?.minHeight ? (n.boundVariables.minHeight.id === 'V:icon/size/xs' ? glyph : NaN) : 0);
+        const floor = (n: HN) => (n.boundVariables?.minHeight ? (n.boundVariables.minHeight.id === 'V:icon/size/2xs' ? glyph : NaN) : 0);
         const height = (n: HN): number => {
           const h = n.type === 'TEXT' ? lines * line : GLYPH.test(String(n.name)) ? glyph
             : Math.max(floor(n), padT(n) + padB(n) + (n.layoutMode === 'VERTICAL' ? kidsOf(n).map(height).reduce((a, b) => a + b, 0) : Math.max(0, ...kidsOf(n).map(height))));
@@ -30088,7 +30088,7 @@ arm: {
             const status = (p.coord as Record<string, string>).status;
             const page: StubPage = { children: [] };
             const run = await runPayload(planToPluginJs(p), { vars: [...planBoundVars(p.root), ...planPaintVars(p.root)], styles: planTextStyles(p.root), comps: ['FPO', ...nestTargets(p.root)], page,
-              textMetrics: { fontSize: m.size, lineHeight: { unit: 'PERCENT', value: m.ratio * 100 } }, varOverrides: { 'icon/size/xs': glyph }, varValues: { 'icon/size/xs': glyph } });
+              textMetrics: { fontSize: m.size, lineHeight: { unit: 'PERCENT', value: m.ratio * 100 } }, varOverrides: { 'icon/size/2xs': glyph }, varValues: { 'icon/size/2xs': glyph } });
             const firstLineMisses = run.misses.filter((x) => /firstLine|paddingTop|THREW/.test(x));
             if (firstLineMisses.length) broke.push(`${w.brand} caption.${rung} ${status}: ${firstLineMisses[0]}`);
             const rowNode = page.children.map((c) => find(c as HN, (x) => kidsOf(x).some((k) => k.name === 'captionCell') || kidsOf(x).some((k) => k.type === 'TEXT'))).find(Boolean);
@@ -30358,7 +30358,7 @@ arm: {
       }
 
       // ARM 1b — THE MENU ARROW (#5115, owner decisions Q1 A to Q4 A, 2026-12-22). A horizontal item at collapsed or
-      // expanded holds one arrow, chevron-down closed and chevron-up open, at icon/size/xs, straight after the content box
+      // expanded holds one arrow, chevron-down closed and chevron-up open, at icon/size/2xs, straight after the content box
       // (icon, label, count) with the row's space/100 gap, in the item's own neutral icon ink. Open changes the arrow and
       // nothing else: with the arrow taken out, the open, closed and plain members are one plan. So a current item keeps
       // its bar and bold label open or closed. Every value is typed from the decisions. Mutations: the horizontal arrow
@@ -30374,7 +30374,7 @@ arm: {
           const names = root.children.map((k) => k.name).filter((n) => n !== 'bar' && n !== 'focusRing');
           const g = find(root, part) as (NN & { descendantFills?: string }) | undefined;
           if (JSON.stringify(names) !== JSON.stringify(['content', part])) off.push(`${planComponentName(m)}: row ${names.join(', ')}`);
-          if (g?.bound?.height !== 'icon/size/xs' || root.bound?.itemSpacing !== 'space/100') off.push(`${planComponentName(m)}: arrow ${g?.bound?.height}, gap ${root.bound?.itemSpacing}`);
+          if (g?.bound?.height !== 'icon/size/2xs' || root.bound?.itemSpacing !== 'space/100') off.push(`${planComponentName(m)}: arrow ${g?.bound?.height}, gap ${root.bound?.itemSpacing}`);
           if (g?.descendantFills !== `color/interactive/neutral/icon/${INK[c.state]}`) off.push(`${planComponentName(m)}: arrow ink ${g?.descendantFills}`);
           if (nav.anatomy?.parts[part]?.glyph !== glyphOf[c.expansion][1]) off.push(`${part}: ${nav.anatomy?.parts[part]?.glyph}`);
           if (!!find(root, 'bar') !== (c.selection === 'selected')) off.push(`${planComponentName(m)}: bar ${!!find(root, 'bar')}`);
@@ -38390,8 +38390,8 @@ arm: {
   // is admitted by name in `lint-rung-names.ts`'s `LADDER_STATED_ONCE` rather than skipped, so it costs a
   // decision rather than silently deleting the comparison.
   const iconSizes = icon.props.find((p) => p.name === 'size')!.values!;
-  ok(iconSizes.join(',') === 'x-small,small,medium,large',
-    `icon: the size enum is four t-shirt words — the corpus vocabulary all five sized defs share since #844, not the engine's rung abbreviations (got [${iconSizes.join(', ')}])`);
+  ok(iconSizes.join(',') === '2x-small,x-small,small,medium,large',
+    `icon: the size enum is five t-shirt words — the corpus vocabulary all five sized defs share since #844, not the engine's rung abbreviations (got [${iconSizes.join(', ')}])`);
   for (const value of iconSizes) {
     const ref = (icon.tokens as Record<string, string>)[`size.${value}`];
     ok(!!ref && paths.has(ref),
@@ -38967,7 +38967,7 @@ arm: {
   // THE 16 IN "16x16" (#1010), measured per brand and resolved through the def's OWN ref. The plugin
   // harness reads the glyph's size BINDING off the built node, which is as far as it can go — its shim
   // gives every variable a synthetic value, so the number 16 is not checkable there. It is checkable
-  // here, and it has to be, because the def's whole argument for `icon.size.xs` is that it is 16 in
+  // here, and it has to be, because the def's whole argument for `icon.size.2xs` is that it is 16 in
   // EVERY brand: it aliases `dimension.16` on the fixed grid rather than riding a density-scaled ladder,
   // which `control.size.*` does (the compact fixture resolves 12/16/20 against ref-legacy's 16/20/24 — see #900 above). A def
   // repointed at `icon.size.sm` would then silently be 20, and 20 in aurora too, so a brand-invariance
@@ -46020,7 +46020,7 @@ arm: {
 // button's projected columns as they were.
 {
   const STATE_LADDER = ['rest', 'hover', 'pressed', 'pending', 'filled', 'focus-visible', 'focus-visible-filled', 'disabled', 'inactive', 'read-only', 'error', 'empty'];
-  const SIZE_LADDER = ['x-small', 'small', 'medium', 'large', 'x-large'];  // x-large: Code input's display cell (#2428, Q330 A)
+  const SIZE_LADDER = ['2x-small', 'x-small', 'small', 'medium', 'large', 'x-large'];  // x-large: Code input's display cell (#2428, Q330 A)
   // MEDIUM LEADS (#2752, owner decision Q1 B, 2026-10-16, superseding Q213's small-first ladder and widening Q221 B's
   // field order to every set): Figma inserts a set's top-left member, so a size axis leads with medium, the code
   // default, and the rest run smallest to largest. Typed here, not read from any def's prop default. EXACT exceptions,
@@ -46030,7 +46030,7 @@ arm: {
     // The label is one body step below its field, so its code default is small, and small leads (Q1's own rule).
     'field-label': { order: ['small', 'medium', 'large'], reason: 'code default is small: the 12px label' },
     // Builds one component per size, never a set, so nothing is inserted as a default member.
-    spinner: { order: ['x-small', 'small', 'medium', 'large'], reason: 'builds single components (emitAsComponents)' },
+    spinner: { order: ['2x-small', 'x-small', 'small', 'medium', 'large'], reason: 'builds single components (emitAsComponents)' },
   };
   const outOfOrder = (vals: readonly unknown[], ladder: readonly string[]): string | null => {
     const unknown = vals.filter((v) => !ladder.includes(String(v)));
@@ -47072,10 +47072,10 @@ arm: {
     `#2571 nesting: no def nests a def whose variant axes carry Figma display names (not supported yet)${nestsRenamed.length ? ` — NESTS: ${nestsRenamed.join(', ')}` : ''}`);
   // THE GLYPH SIZES (owner QA, 2026-10-12, superseding Q241.3): one rung below the control's, 16/20/24 at small,
   // medium and large. EXPECTED is the rung names, typed here; the old 20/24/32 rungs back fail here by name.
-  const RUNG: Record<string, string> = { small: 'icon/size/xs', medium: 'icon/size/sm', large: 'icon/size/md' };
+  const RUNG: Record<string, string> = { small: 'icon/size/2xs', medium: 'icon/size/sm', large: 'icon/size/md' };
   const sizes = indPlans.map((p) => ({ size: coord(p).size, w: (p.root as PN).bound?.width, h: (p.root as PN).bound?.height }));
   ok(sizes.length === 12 && sizes.every((g) => g.w === RUNG[g.size] && g.h === RUNG[g.size]),
-    `#2417 accordion glyphs (owner QA): 16/20/24, icon/size/xs, sm and md at small, medium and large (got ${[...new Set(sizes.map((g) => `${g.size} ${g.w}`))].join(', ')})`);
+    `#2417 accordion glyphs (owner QA): 16/20/24, icon/size/2xs, sm and md at small, medium and large (got ${[...new Set(sizes.map((g) => `${g.size} ${g.w}`))].join(', ')})`);
   const GLYPH: Record<string, string> = { 'chevron/collapsed': 'chevron-down', 'chevron/expanded': 'chevron-up', 'plus-minus/collapsed': 'plus', 'plus-minus/expanded': 'minus' };
   ok(indPlans.length === 12 && indPlans.every((p) => { const c = coord(p); const shown = (p.root as PN).children.map((k) => k.name); return shown.length === 1 && shown[0] === { 'chevron-down': 'chevronDownGlyph', 'chevron-up': 'chevronUpGlyph', plus: 'plusGlyph', minus: 'minusGlyph' }[GLYPH[`${c.indicator}/${c.expansion}`]]; }),
     `#2417 accordion indicator: 12 members, each showing exactly the one glyph for its pair and state (Q183)`);
@@ -47633,7 +47633,7 @@ arm: {
     };
     const FOUR: Record<string, [number, number]> = { small: [58, 62], medium: [66, 70], large: [86, 90] };
     const FIXED_PX = new Map<string, number>([...spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px] as const),
-      ['border-width/hairline', 1], ['border-width/thick', 2], ['icon/size/xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
+      ['border-width/hairline', 1], ['border-width/thick', 2], ['icon/size/2xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
     const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
     type PN = AnatomyPlan['root'];
     const heightOf = (n: PN, px: (v: string) => number, line: (style: string | undefined) => number): number => {
@@ -47694,7 +47694,7 @@ arm: {
       outline: { compact: { small: 44, medium: 50, large: 56 }, comfortable: { small: 44, medium: 50, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } },
     };
     const FIXED_PX = new Map<string, number>([...spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px] as const),
-      ['border-width/none', 0], ['border-width/hairline', 1], ['border-width/thick', 2], ['focus/ring/width', 2], ['icon/size/xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
+      ['border-width/none', 0], ['border-width/hairline', 1], ['border-width/thick', 2], ['focus/ring/width', 2], ['icon/size/2xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24]]);
     const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f)).map((f) => f.replace('.tokens.json', ''));
     type PN = AnatomyPlan['root'];
     const inFlow = (n: PN): PN[] => n.children.filter((c) => c.absoluteInset === undefined && !c.absoluteCenter && !c.atNextStart && !c.pin);

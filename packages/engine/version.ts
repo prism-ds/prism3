@@ -914,27 +914,21 @@ export type Deprecation = {
 };
 
 /**
- * A guaranteed path whose NAME was given to another step, while what it named moved to `movedTo` (#4017).
+ * A guaranteed path whose NAME was given to another step, while what it named moved to `replacedBy` (#4017).
  *
  * `DEPRECATIONS` can't hold this: an entry there says its `path` is gone, and `classify` refuses one still emitted
  * (`liveDeprecations`). Here both paths are live, so a removed-path check sees nothing, and the reference that broke
  * still resolves. Two readers: `classify` calls a new entry MAJOR, and `rename-map.ts` renames the Figma variable
- * onto `movedTo` in place, reading `now` to tell the old variable from the new one, which carry the same name.
+ * onto `replacedBy` in place, reading `now` to tell the old variable from the new one, which carry the same name.
  */
-export type Reassignment = {
-  /** The path that is still emitted with another meaning, below the configurable root. */
-  path: string;
-  /** The path that carries what `path` used to mean: what a consumer writes instead. */
-  movedTo: string;
-  /** The `CONTRACT_VERSION` that moved it. */
-  since: string;
-  /** The px `path` held before, which `movedTo` holds now. */
+export type Reassignment = Deprecation & {
+  /** The px `path` held before, which `replacedBy` holds now. */
   was: number;
   /** The px `path` holds from `since` on. */
   now: number;
 };
 export const REASSIGNED_PATHS: readonly Reassignment[] = [
-  { path: 'icon.size.xs', movedTo: 'icon.size.2xs', since: '19.0.0', was: 16, now: 18 },
+  { path: 'icon.size.xs', replacedBy: 'icon.size.2xs', since: '19.0.0', was: 16, now: 18 },
 ];
 
 /**
@@ -1277,21 +1271,8 @@ export const DEPRECATIONS: Deprecation[] = [
       'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning',
       'warning-subtle',
     ]],
-    ['interactive', [
-      'destructive.border.hover', 'destructive.border.pressed', 'destructive.border.rest',
-      'destructive.fill.focused', 'destructive.fill.hover', 'destructive.fill.pressed',
-      'destructive.fill.rest', 'destructive.fill.selected', 'destructive.on-fill',
-      'destructive.overlay.hover', 'destructive.overlay.pressed', 'destructive.overlay.selected',
-      'destructive.text.hover', 'destructive.text.pressed', 'destructive.text.rest', 'neutral.border.hover',
-      'neutral.border.pressed', 'neutral.border.rest', 'neutral.fill.focused', 'neutral.fill.hover',
-      'neutral.fill.pressed', 'neutral.fill.rest', 'neutral.fill.selected', 'neutral.on-fill',
-      'neutral.overlay.hover', 'neutral.overlay.pressed', 'neutral.overlay.selected', 'neutral.text.hover',
-      'neutral.text.pressed', 'neutral.text.rest', 'primary.border.hover', 'primary.border.pressed',
-      'primary.border.rest', 'primary.fill.focused', 'primary.fill.hover', 'primary.fill.pressed',
-      'primary.fill.rest', 'primary.fill.selected', 'primary.on-fill', 'primary.overlay.hover',
-      'primary.overlay.pressed', 'primary.overlay.selected', 'primary.text.hover', 'primary.text.pressed',
-      'primary.text.rest',
-    ]],
+    // The same 15 slots under each palette, spelled once (`INVERSE_INTERACTIVE_SLOTS`). Every paste script carries this table.
+    ['interactive', ['destructive', 'neutral', 'primary'].flatMap((p) => INVERSE_INTERACTIVE_SLOTS.map((s) => `${p}.${s}`))],
     ['inverse', [
       'background.primary', 'background.secondary', 'background.tertiary', 'border.brand', 'border.danger',
       'border.focus', 'border.info', 'border.primary', 'border.secondary', 'border.success',
@@ -1551,7 +1532,7 @@ export const classify = (
 
   const recorded = new Set((baseline.reassigned ?? []).map((r) => `${r.path}@${r.since}`));
   const reassigned = reassignments.filter((r) => !recorded.has(`${r.path}@${r.since}`));
-  const danglingReassignments = reassignments.filter((r) => !(r.path in live) || !(r.movedTo in live));
+  const danglingReassignments = reassignments.filter((r) => !(r.path in live) || !(r.replacedBy in live));
 
   const level: Level = removed.length || retyped.length || reassigned.length ? 'major' : added.length ? 'minor' : 'none';
   return { removed, retyped, added, migrated, demoted, danglingDeprecations, liveDeprecations, conditionalMigrations, reassigned, danglingReassignments, level };

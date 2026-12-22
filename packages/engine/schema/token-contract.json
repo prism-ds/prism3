@@ -4527,7 +4527,7 @@
   "reassigned": [
     {
       "path": "icon.size.xs",
-      "movedTo": "icon.size.2xs",
+      "replacedBy": "icon.size.2xs",
       "since": "19.0.0",
       "was": 16,
       "now": 18

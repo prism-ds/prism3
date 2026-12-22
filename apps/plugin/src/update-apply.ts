@@ -824,6 +824,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       if (Number.isFinite(w) && Math.abs(Number(i.width) - w) > 0.5) i.resize?.(w, Number.isFinite(Number(i.height)) ? Number(i.height) : h);
     }
     gone.remove?.();
+    // A single def's `live` is a list the reader made, which the host doesn't keep (#4017).
+    if (t.single) (live as { children?: LiveNode[] }).children = kids.filter((c) => c !== gone);
     (out.merged ??= []).push({ member: mg.member, into: mg.into, instances: placed.length });
   }
 
