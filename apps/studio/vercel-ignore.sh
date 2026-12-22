@@ -116,13 +116,13 @@ EXCLUDED_PATHS=(
 
 # `docs/public` is copied whole to the site's `/docs` by `build-site.mjs` (#2637), so a docs change is a site change.
 # So is a skill change: `skills/` is copied whole to `/.well-known/skills/` (#5168).
-# `apps/plugin/src/causes.ts`, `agent-run-notice.ts`, `agent-stop.ts` and `run-guard.ts` are the plugin files the web
-# bundle reads (#3326 PR 1, #4992 S5; see the header).
+# `apps/plugin/src/causes.ts`, `agent-run-notice.ts`, `agent-stop.ts`, `run-guard.ts` and `output-choice.ts` are the plugin files
+# the web bundle reads (#3326 PR 1, #4992 S5, #5410; see the header).
 # `apps/plugin/strip-maintainer-prose.mjs` is a build plugin, not a bundle input: `build-site.mjs` runs it over the
 # component specs chunk it deploys (#3429, `component-specs-build.mjs`), so a change to it alone changes the site.
 # `apps/plugin/package.json` is the manifest esbuild reads for those plugin files (`type`, `sideEffects`), found by the
 # check's nearest-config lookup (#4925 review).
-PATHS=(apps/studio packages/engine/schema vercel.json package.json package-lock.json packages/engine docs/public skills apps/plugin/src/causes.ts apps/plugin/src/agent-run-notice.ts apps/plugin/src/agent-stop.ts apps/plugin/src/run-guard.ts apps/plugin/strip-maintainer-prose.mjs apps/plugin/package.json)
+PATHS=(apps/studio packages/engine/schema vercel.json package.json package-lock.json packages/engine docs/public skills apps/plugin/src/causes.ts apps/plugin/src/agent-run-notice.ts apps/plugin/src/agent-stop.ts apps/plugin/src/run-guard.ts apps/plugin/src/output-choice.ts apps/plugin/strip-maintainer-prose.mjs apps/plugin/package.json)
 for f in "${EXCLUDED[@]}"; do PATHS+=(":(exclude)packages/engine/$f"); done
 for p in "${EXCLUDED_PATHS[@]}"; do PATHS+=(":(exclude,glob)$p"); done
 

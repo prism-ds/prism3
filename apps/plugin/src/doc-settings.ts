@@ -56,9 +56,6 @@ export type DocSettings = {
    *  (`usageOf`). A save that carries it decides `panels`, so it is the one way to take panels off again (#5411). */
   readonly usage?: OutputChoice;
 };
-/** Which components the file keeps a usage panel for. `panels` wins where the two disagree (an add, an older plugin's save). */
-export const usageOf = (s: Pick<DocSettings, 'panels' | 'usage'>): OutputChoice =>
-  s.usage && (s.usage.choice !== 'none') === s.panels ? s.usage : { choice: s.panels ? 'all' : 'none', list: s.usage?.list ?? [] };
 
 /** #4809 (owner decision 2026-12-03, item 1): a new file starts with no usage panels added. */
 export const DEFAULT_DOC_SETTINGS: DocSettings = { panels: false, cover: true, styleGuide: null };

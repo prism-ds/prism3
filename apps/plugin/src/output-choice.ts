@@ -22,3 +22,6 @@ export const withPicked = (c: OutputChoice, ids: readonly string[], on: boolean,
   const was = c.choice === 'all' ? every : c.choice === 'chosen' ? c.list : [];
   return { choice: c.choice === 'none' && !on ? 'none' : 'chosen', list: on ? [...new Set([...was, ...ids])] : c.choice === 'none' ? c.list : was.filter((x) => !ids.includes(x)) };
 };
+/** Which components the file keeps a usage panel for. `panels` wins where the two disagree (an add, an older plugin's save). */
+export const usageOf = (s: { readonly panels: boolean; readonly usage?: OutputChoice }): OutputChoice =>
+  s.usage && (s.usage.choice !== 'none') === s.panels ? s.usage : { choice: s.panels ? 'all' : 'none', list: s.usage?.list ?? [] };

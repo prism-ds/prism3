@@ -30,8 +30,7 @@ import type { ActionState, DocSettingsView } from '../state/host-session';
 import { DOC_TABS, type DocTabId } from './pages';
 import { glyph, h, hook, pendingLabel, setBusy, switchEl } from './dom';
 import { mountStyleGuides, type StyleGuidesLend } from './style-guides';
-import { keeps, withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
-import { usageOf } from '../../../plugin/src/doc-settings';
+import { keeps, usageOf, withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
 
 /** #4864: which Docs add a save is (`doc-settings-save`'s `add`): `new` changes the queue, `again` re-adds what it holds. */
 type AddKind = 'new' | 'again';
