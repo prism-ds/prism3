@@ -580,7 +580,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       const subj = hook(h('span', 'p3-op-cause-subj', c.subject === null ? '' : `${nameOf(c.subject)}:`), 'op-cause-subject');
       subj.hidden = c.subject === null;
       sum.append(glyph('chevr'), markOf(kind, c.what), subj, hook(say(h('span', 'p3-op-cause-what'), c.what), 'op-cause-what'));
-      if (c.reasons.length) sum.append(say(h('span', 'p3-op-cause-first', '· '), c.reasons[0]));
+      const first = c.reasons[0];
+      if (first !== undefined) sum.append(say(h('span', 'p3-op-cause-first', '· '), first));
       if (c.step) sum.append(h('span', 'p3-op-cause-step', c.step));
       const body = h('div', 'p3-op-cause-body');
       if (c.step) body.append(h('p', 'p3-op-cause-say p3-op-cause-steptext', CAUSE_COPY.step(c.step)));

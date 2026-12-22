@@ -564,7 +564,9 @@
 /* QA-I2, on Surfaces & fills (S4f): a ratio badge's mark in the chrome's status icon colors, a pass in the success
    icon and a miss in the danger icon, from the chrome theme `preview/badge-marks.ts` stamps on the mark (the one that
    contrasts most with the ground under it). An unstamped mark (no theme reaches 3:1 there) keeps the badge's ink. */
-.sg-ratio-mk > .p3-ico { width: var(--p3-fs-12); height: var(--p3-fs-12); }
+/* #5827: the drawn mark is 12px, and its box's empty sides tuck into the badge's own spacing, so it takes about the width the
+   character did and a three-column card still keeps the ratio on the hex's line (#5585). */
+.sg-ratio-mk > .p3-ico { width: var(--p3-fs-12); height: var(--p3-fs-12); margin-inline: calc(-1 * var(--p3-space-025)); }
 .p3-marks .sg-ratio-mk[data-theme] { color: var(--p3-ok-icon); }
 .p3-marks .sg-ratio-no .sg-ratio-mk[data-theme] { color: var(--p3-bad-icon); }
 
