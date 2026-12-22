@@ -194,7 +194,7 @@ export const toggleButton: ComponentDef = {
     ...(BUTTON_SPACING_AT['small']),
     'size.small.height': 'size.sm.height',
     'size.small.hit-target': 'space.300',
-    'size.small.icon': 'icon.size.xs',
+    'size.small.icon': 'icon.size.2xs',
     'size.small.outline.type': 'type.label.sm.emphasis',
     'size.small.text.type': 'type.label.sm.emphasis',
     ...(BUTTON_SPACING_AT['medium']),

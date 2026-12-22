@@ -10,6 +10,8 @@
 # and inverse. The house brand's Hover fill is now None, so a template file applied with it carries no wash variable
 # and its Button binds none (`applyOutlineInteraction`, `none`). Nothing else was touched. A new Spectacular run on a
 # re-applied template file replaces this trim (owner question on the #4604 entries 1-2 PR).
+# Renamed 2026-12-22 (#4017): the three `icon/size/xs` bindings (16px) read `icon/size/2xs`, the name Apply Theme gives that
+# same variable in place. Nothing else was touched, and no Spectacular run has confirmed it: a new run replaces this edit.
 
 title: button
 anatomy:
@@ -158,12 +160,12 @@ tokensByElement:
   trailingVisual:
     - icon/pds3/icon/size/md
     - icon/pds3/icon/size/sm
-    - icon/pds3/icon/size/xs
+    - icon/pds3/icon/size/2xs
   leadingVisual:
     - icon/pds3/icon/size/md
     - icon/pds3/icon/size/sm
-    - icon/pds3/icon/size/xs
+    - icon/pds3/icon/size/2xs
   spinner:
     - icon/pds3/icon/size/md
     - icon/pds3/icon/size/sm
-    - icon/pds3/icon/size/xs
+    - icon/pds3/icon/size/2xs

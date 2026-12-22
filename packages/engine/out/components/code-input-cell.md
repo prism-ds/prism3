@@ -191,7 +191,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | 1px (derived: padding + border) | — | — | — | 32px (literal) | build width 44px (literal); build height 44px (literal); radius `radius.sm`; stroke `focus.ring.width` |
 | `container/content` | `space.0` | — | — | — | — | — |
-| `container/content/caret` | — | — | `icon.size.xs` | `border-width.hairline` | — | — |
+| `container/content/caret` | — | — | `icon.size.2xs` | `border-width.hairline` | — | — |
 
 **size=small, state=focus-visible-filled**
 

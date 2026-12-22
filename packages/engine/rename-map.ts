@@ -121,7 +121,7 @@
  * Pure and host-neutral (imports `DEPRECATIONS` and nothing else) so `test.ts` drives it with no
  * Figma present, in the same split as `write-plan.ts` vs `write-figma.ts`.
  */
-import { DEPRECATIONS, satisfiesBump, type Deprecation } from './version';
+import { DEPRECATIONS, REASSIGNED_PATHS, satisfiesBump, type Deprecation, type Reassignment } from './version';
 // The dotted-path → slash-path mapping is stated ONCE, in `anatomy-figma`, precisely so a second copy
 // cannot drift from the emitters. Re-deriving it here would be a duplicate that this module's own gate
 // could not distinguish from the original.
@@ -137,6 +137,9 @@ export type VarRename = {
   to: string;
   /** The `CONTRACT_VERSION` that retired `from`, carried through for the report. */
   since: string;
+  /** Set when `from` is still written, with another value (#4017, `REASSIGNED_PATHS`): the px the old variable holds and
+   *  the px the new one of that name holds. Name alone can't say which of the two a file has, so the value does. */
+  reused?: { readonly was: number; readonly now: number };
 };
 
 /** A collection to migrate. Authored, not derived — see the header. `since` is an `ENGINE_VERSION`
@@ -435,10 +438,15 @@ export const COLLECTION_RENAMES: CollectionRename[] = [
   { from: 'color.appearance', to: 'color', since: '0.30.0' },
 ];
 
+/** The rows for a name given to another step (#4017): `from` is renamed onto the path that carries its old meaning, and
+ *  the write then creates `from` fresh with the new value. */
+export const deriveReusedRenames = (list: readonly Reassignment[] = REASSIGNED_PATHS): VarRename[] =>
+  list.flatMap((r) => projectionsOf(r).map((v) => ({ ...v, reused: r })));
+
 /** The map the executor uses. */
 export const renameMap = (): RenameMap => ({
   collections: COLLECTION_RENAMES,
-  variables: deriveVariableRenames(),
+  variables: [...deriveVariableRenames(), ...deriveReusedRenames()],
 });
 
 /**
@@ -747,6 +755,9 @@ export const composeVariableRenames = (
    *  and undefaulted: a wrong root makes every row's target un-plannable, and there is no value that is
    *  right for more than one brand. `write-figma.ts` derives it from the write plan's own rows. */
   root: string,
+  /** Where the live variable under a REUSED name goes (#4017): undefined when it is the new one and stays. Only the
+   *  caller has the variable's value, so only it can say. */
+  aim?: (from: string, row: VarRename) => string | undefined,
 ): VarRename[] => {
   const rows = contract.filter((r) => r.collection === collection);
   const byFrom = new Map(rows.map((r) => [r.from, r] as const));
@@ -764,14 +775,16 @@ export const composeVariableRenames = (
     // `DEPRECATIONS`, where nothing is brand-specific.
     const tail = mid.startsWith(prefix) ? mid.slice(prefix.length) : mid;
     const row = byFrom.get(tail);
-    const to = row ? `${prefix}${row.to}` : mid;
-    if (to === from) continue;
+    const moved = row?.reused ? aim?.(from, row) : row && prefix + row.to;
+    const to = moved ?? mid;
+    // Before the skip: a reused name whose variable is the new one leaves no row, and nothing left to migrate (#4017).
     consumed.add(tail);
+    if (to === from) continue;
     // `since` COMES FROM THE CONTRACT ROW OR IS EMPTY, NEVER FROM A RULE (#1084). `VarRename.since` is a
     // `CONTRACT_VERSION`; a materialization rule's `since` is an `ENGINE_VERSION`, a different version
     // space (`CollectionRename`'s note draws the same line). A row only a rule produced was never retired
     // by the contract, so it has no contract version, and '' is this field's own not-known value.
-    out.push({ collection, from, to, since: row?.since ?? '' });
+    out.push({ collection, from, to, since: (moved && row?.since) ?? '' });
   }
   // Rooted on the way out too, so `planVariableRenames` reports `source-absent` against a name spelled the
   // way the file spells names. An un-rooted `from` here would be absent from EVERY file rather than from
@@ -910,8 +923,16 @@ export const planCollectionRenames = (
  * Host-neutral: a collection or a variable is anything with a writable `name`.
  */
 
-/** Anything the pass can rename in place: a Figma `Variable` or `VariableCollection`. */
-export type Named = { name: string };
+/** Anything the pass can rename in place: a Figma `Variable` or `VariableCollection`. The last two are a variable's, read
+ *  only for a reused name (#4017). */
+export type Named = { name: string; readonly id?: string; readonly valuesByMode?: Readonly<Record<string, unknown>> };
+
+/** The px a FLOAT variable holds in its first mode, one alias after another followed through `all`; undefined where it
+ *  can't be read. */
+const floatOf = (v: Named | undefined, all: readonly Named[]): unknown => {
+  const x = Object.values(v?.valuesByMode ?? {})[0] as { id?: string } | number | undefined;
+  return typeof x === 'object' ? floatOf(all.find((o) => o.id === x.id), all) : x;
+};
 
 /**
  * One rename pass, shared by every executor in a single apply (#1013).
@@ -991,6 +1012,14 @@ export const renameCollections = (mig: Migration, collections: readonly Named[])
  * `root` is the brand root read off the plan (`rootOf(planned[0])`, #1097). An EMPTY root means an empty
  * plan: there is no root to read and nothing for a migration to land on, so the pass is skipped rather
  * than run against a guess — the write itself is unaffected.
+ *
+ * `all` is every local variable, to read a REUSED name's value through its alias (#4017). For such a name:
+ *   - the variable holds the new value: it is the new one, so nothing moves. This is every run after the first.
+ *   - it holds anything else and the target is free: it is the old one, renamed onto the target with its id.
+ *   - the target is taken and it holds the OLD value: two variables can't merge, and leaving it would let the write
+ *     change its value under every layer bound to it. So it steps aside, as `<name>-<old px>`, with its id and value, and
+ *     the caller reports it as no longer written. If that name is taken too, the refusal stands.
+ *   - the target is taken and it holds any other value (0 after a stopped run, or an edited one): the new one.
  */
 export const renameVariables = (
   mig: Migration,
@@ -998,13 +1027,23 @@ export const renameVariables = (
   byName: Map<string, Named>,
   planned: readonly string[],
   root: string,
+  all: readonly Named[] = [],
 ): RenameOutcome[] => {
   if (!root) return [];
   // The CONTRACT rows and the MATERIALIZATION rules, composed into one list per live name, so a
   // variable needing both moves in a single step rather than through an intermediate name no plan
   // asks for. `composeVariableRenames` carries the reasoning and the fixed order.
-  const rows = composeVariableRenames(collection, byName.keys(), mig.map.variables, mig.rules, root);
-  const outcomes = planVariableRenames(byName.keys(), planned, rows);
+  // `allowed` is the plan's names and where a reused name goes, which a write in slices may not plan in this slice.
+  const allowed = [...planned];
+  const rows = composeVariableRenames(collection, byName.keys(), mig.map.variables, mig.rules, root,
+    (from, { to, reused }) => {
+      const at = root + '/' + to, taken = byName.has(at), px = floatOf(byName.get(from), all);
+      if (px === reused!.now || (taken && px !== reused!.was)) return undefined;
+      const next = taken ? from + '-' + reused!.was : at;
+      allowed.push(next);
+      return next;
+    });
+  const outcomes = planVariableRenames(byName.keys(), allowed, rows);
   mig.outcomes.push(...outcomes);
   const moved: RenameOutcome[] = [];
   for (const o of outcomes) {
@@ -1060,6 +1099,7 @@ export const plannerSources = (): string => ([
   ['topoOrder', topoOrder],
   ['planCollectionRenames', planCollectionRenames],
   ['openMigration', openMigration],
+  ['floatOf', floatOf],
   ['renameCollections', renameCollections],
   ['renameVariables', renameVariables],
   ['sliceGroupOf', sliceGroupOf],

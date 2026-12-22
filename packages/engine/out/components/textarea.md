@@ -182,7 +182,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=medium, state=hover**
@@ -191,7 +191,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=medium, state=filled**
@@ -200,7 +200,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=medium, state=focus-visible**
@@ -210,7 +210,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
 | `container/body/control/caret` | — | — | `control.size.md.line-box` | `border-width.hairline` | — | — |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=medium, state=focus-visible-filled**
@@ -219,7 +219,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=medium, state=disabled**
@@ -228,7 +228,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=medium, state=read-only**
@@ -237,7 +237,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.100` / `space.200` / `space.100` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=small, state=rest**
@@ -246,7 +246,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=small, state=hover**
@@ -255,7 +255,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=small, state=filled**
@@ -264,7 +264,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=small, state=focus-visible**
@@ -274,7 +274,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
 | `container/body/control/caret` | — | — | `control.size.sm.line-box` | `border-width.hairline` | — | — |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=small, state=focus-visible-filled**
@@ -283,7 +283,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 17px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=small, state=disabled**
@@ -292,7 +292,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=small, state=read-only**
@@ -301,7 +301,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.075` / `space.200` / `space.075` / `space.200` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=large, state=rest**
@@ -310,7 +310,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.100` / `space.300` / `space.100` / `space.300` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=large, state=hover**
@@ -319,7 +319,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.100` / `space.300` / `space.100` / `space.300` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=large, state=filled**
@@ -328,7 +328,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.100` / `space.300` / `space.100` / `space.300` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=large, state=focus-visible**
@@ -338,7 +338,7 @@ Keyed by `size`, `state`.
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | 9px (derived: padding + border) / 25px (derived: padding + border) / 9px (derived: padding + border) / 25px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
 | `container/body/control/caret` | — | — | `control.size.lg.line-box` | `border-width.hairline` | — | — |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=large, state=focus-visible-filled**
@@ -347,7 +347,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | 9px (derived: padding + border) / 25px (derived: padding + border) / 9px (derived: padding + border) / 25px (derived: padding + border) | — | — | — | 120px (literal) | radius `radius.sm`; stroke `focus.ring.width` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=large, state=disabled**
@@ -356,7 +356,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.100` / `space.300` / `space.100` / `space.300` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 **size=large, state=read-only**
@@ -365,7 +365,7 @@ Keyed by `size`, `state`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.100` | — | — | — | build width 320px (literal) |
 | `container/body/control` | `space.100` / `space.300` / `space.100` / `space.300` | — | — | — | 120px (literal) | radius `radius.sm`; stroke `border-width.hairline` |
-| `container/body/control/gripGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/body/control/gripGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/body/footer` | `space.100` / — / — / — | `space.100` | — | — | — | — |
 
 ### Type

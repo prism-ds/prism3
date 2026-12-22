@@ -148,7 +148,7 @@ Keyed by `size`, `shape`.
 | `container` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/mask` | — | — | `icon.size.sm` | `icon.size.sm` | — | radius `radius.round` |
 | `container/presenceRing` | `space.025` | — | — | — | — | radius `radius.round` |
-| `container/mask/personGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/mask/personGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, shape=circular**
 
@@ -157,7 +157,7 @@ Keyed by `size`, `shape`.
 | `container` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/mask` | — | — | `icon.size.md` | `icon.size.md` | — | radius `radius.round` |
 | `container/presenceRing` | `space.025` | — | — | — | — | radius `radius.round` |
-| `container/mask/personGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/mask/personGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=large, shape=circular**
 
@@ -193,7 +193,7 @@ Keyed by `size`, `shape`.
 | `container` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/mask` | — | — | `icon.size.sm` | `icon.size.sm` | — | radius `radius.sm` |
 | `container/presenceRing` | `space.025` | — | — | — | — | radius `radius.round` |
-| `container/mask/organizationGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/mask/organizationGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, shape=square**
 
@@ -202,7 +202,7 @@ Keyed by `size`, `shape`.
 | `container` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/mask` | — | — | `icon.size.md` | `icon.size.md` | — | radius `radius.sm` |
 | `container/presenceRing` | `space.025` | — | — | — | — | radius `radius.round` |
-| `container/mask/organizationGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/mask/organizationGlyph` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=large, shape=square**
 
