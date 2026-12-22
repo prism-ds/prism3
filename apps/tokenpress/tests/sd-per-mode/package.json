@@ -11,6 +11,6 @@
     "build:naive": "style-dictionary build --config sd.naive-glob.json"
   },
   "devDependencies": {
-    "style-dictionary": "^3.9.0"
+    "style-dictionary": "3.9.0"
   }
 }

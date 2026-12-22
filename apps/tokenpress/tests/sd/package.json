@@ -6,6 +6,6 @@
     "build": "style-dictionary build"
   },
   "devDependencies": {
-    "style-dictionary": "^3.9.0"
+    "style-dictionary": "3.9.0"
   }
 }
