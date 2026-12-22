@@ -890,7 +890,7 @@ else {
   }
 }
 const exampleBrands: Record<string, BrandInput> = JSON.parse(readFileSync(resolve(here, 'schema', 'example-brands.json'), 'utf8'));
-const OFF = { controlShape: 'pill', fieldStyle: 'underline', searchFieldStyle: 'outline', tagStyle: 'underline', dialogTitleSize: 'small', bannerStyle: 'outlined', density: 'compact', radioDot: 80, raisedSurface: 'white' } as const;
+const OFF = { controlShape: 'pill', fieldStyle: 'underline', searchFieldStyle: 'outline', tagStyle: 'underline', dialogTitleSize: 'small', bannerStyle: 'outlined', density: 'compact', radioDot: 80, raisedSurface: 'card' } as const;
 const brandCases: [string, BrandInput][] = [...Object.entries(exampleBrands), ['every setting off its default', { ...exampleBrands.prism3, ...OFF } as BrandInput]];
 if (brandCases.length < 3) note(`DEFS BRANDS: ${brandCases.length} brand cases — schema/example-brands.json is not being read`);
 for (const [label, input] of brandCases) {
