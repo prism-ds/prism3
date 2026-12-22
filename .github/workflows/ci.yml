@@ -625,6 +625,10 @@ jobs:
       # `tone`, so a set-based census pins `icon: 0` — a number no mutation can move, in a file that
       # reads as coverage. `schema/paint-census.json` is AUTHORED and NOT a regen artifact, for the same
       # reason as `token-contract.json`: regenerated, it would rewrite itself to agree with a regression.
+      #
+      # ARM 7 (#5564) is a RULE: each role paints only its own kind of paint (a border role a stroke, a text role
+      # text, an icon role an icon, a fill role a fill), read off the emitted plans against a table typed in the
+      # gate. The approved crossings are exact rows, and a row nothing draws any more fails.
       - name: Component paint is where the defs say it is
         run: npx tsx packages/engine/lint-paint.ts
 
