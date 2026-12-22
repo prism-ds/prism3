@@ -46,6 +46,9 @@ export const interactiveSection = (ctx: SgCtx, o: InteractiveSectionOptions): HT
   const { cur, paint } = ctx;
   // With `badges: false` a chip is the pill alone, exactly the node the Style guide drew before the lift.
   const pill = (k: string, label?: string): HTMLElement[] => ctx.chip(k, label);
+  // A label's own chip, pill and ratio badge alone, with no identity line (#5585): the row's footer names the ink or edge,
+  // and the palette head names the column, while each Rest, Hover and Pressed example under them carries its own line.
+  const tag = (k: string, label?: string): HTMLElement[] => [ctx.pill(k, label), ctx.badge(k)].filter((n): n is HTMLElement => n !== null);
   const columns = o.columns ?? BUILT_IN_SECTION_COLUMNS;
   // The last sentence is true only where the accents are left out (the Style guide).
   const secInt = palSection('Interactive', o.columns
@@ -96,7 +99,7 @@ export const interactiveSection = (ctx: SgCtx, o: InteractiveSectionOptions): HT
   const onInverseGround = isInverseRole(o.surface);
   const paletteBlock = (nm: string, c: string): HTMLElement => {
     const block = hook(el('div', 'sg-pblock'), 'style-guide-palette');
-    const hd = el('div', 'sg-phd'); hd.append(el('span', 'sg-rn', nm), ...pill(`interactive.${c}.fill.rest`, `color.interactive.${c}`)); block.append(hd);
+    const hd = el('div', 'sg-phd'); hd.append(el('span', 'sg-rn', nm), ...tag(`interactive.${c}.fill.rest`, `color.interactive.${c}`)); block.append(hd);
     const filled = STATES.map((s) => bcol(paint(cur, `interactive.${c}.fill.${s}`), paint(cur, `interactive.${c}.on-fill`), null, s, `interactive.${c}.fill.${s}`, `fill.${s}`,
       [`interactive.${c}.on-fill`, `interactive.${c}.fill.${s}`], { fill: `interactive.${c}.fill.${s}`, ink: `interactive.${c}.on-fill` }));
     // Each state's hover fill comes from whichever family the METHOD emits — `outlineFillRole`, the
@@ -162,26 +165,26 @@ export const interactiveSection = (ctx: SgCtx, o: InteractiveSectionOptions): HT
     const bandBg = (s: string): string => { const k = onBand(s).fill; return k ? paint(cur, k) : 'transparent'; };
     const invOutline = STATES.map((s) => bcol(bandBg(s), paint(cur, onBand(s).text), paint(cur, onBand(s).border), s, onBand(s).text, `text.${s}`, undefined, { fill: onBand(s).fill, ink: onBand(s).text, edge: onBand(s).border }));
     const invText = STATES.map((s) => { const k = textFill(s, onBand(s).fill); return underlined(bcol(k ? paint(cur, k) : 'transparent', paint(cur, onBand(s).text), null, s, onBand(s).text, `text.${s}`, undefined, { fill: k, ink: onBand(s).text })); });
-    block.append(trow('Filled', [footLine('text', ...pill(`interactive.${c}.on-fill`, 'on-fill'))], filled, false));
-    block.append(hook(trow('Outline', [footLine('border', ...pill(obd, 'border'))], outline, false), 'style-guide-outline'));
-    block.append(hook(trow('Text', [footLine('text', ...pill(otxt('rest'), 'text'))], text, false), 'style-guide-text'));
+    block.append(trow('Filled', [footLine('text', ...tag(`interactive.${c}.on-fill`, 'on-fill'))], filled, false));
+    block.append(hook(trow('Outline', [footLine('border', ...tag(obd, 'border'))], outline, false), 'style-guide-outline'));
+    block.append(hook(trow('Text', [footLine('text', ...tag(otxt('rest'), 'text'))], text, false), 'style-guide-text'));
     // The Inverse row paints its own inverse band so the inverse-column variants have the ground they
     // were measured against. When the PREVIEW ground is already that band, painting it again is a
     // dark rectangle on an identical dark rectangle: the row loses its edges and reads as "still
     // dark" rather than as a distinct treatment. On that ground the row simply uses the page's.
-    block.append(trow('Inverse', [footLine('text', ...pill(`inverse.interactive.${c}.on-fill`, 'on-fill'))], inv, !onInverseGround));
+    block.append(trow('Inverse', [footLine('text', ...tag(`inverse.interactive.${c}.on-fill`, 'on-fill'))], inv, !onInverseGround));
     // Row labels are the owner's (Q2907.1 A, Q2907.2 A, DRAFT as approved). On an inverse preview ground they take the page's
     // ground, as the Inverse row does.
-    block.append(hook(trow('Inverse outline', [footLine('border', ...pill(onBand('rest').border, 'border'))], invOutline, !onInverseGround), 'style-guide-inverse-outline'));
-    block.append(hook(trow('Inverse text', [footLine('text', ...pill(onBand('rest').text, 'text'))], invText, !onInverseGround), 'style-guide-inverse-text'));
+    block.append(hook(trow('Inverse outline', [footLine('border', ...tag(onBand('rest').border, 'border'))], invOutline, !onInverseGround), 'style-guide-inverse-outline'));
+    block.append(hook(trow('Inverse text', [footLine('text', ...tag(onBand('rest').text, 'text'))], invText, !onInverseGround), 'style-guide-inverse-text'));
     return block;
   };
   for (const [nm, c] of columns) secInt.append(paletteBlock(nm, c));
   {
     const block = hook(el('div', 'sg-pblock'), 'style-guide-palette');
-    const hd = el('div', 'sg-phd'); hd.append(el('span', 'sg-rn', 'Disabled'), ...pill('disabled.fill', 'color.disabled')); block.append(hd);
-    block.append(trow('Filled', [footLine('text', ...pill('disabled.on-fill', 'on-fill'))], [bcol(paint(cur, 'disabled.fill'), paint(cur, 'disabled.on-fill'), null, 'disabled', 'disabled.fill', 'fill', ['disabled.on-fill', 'disabled.fill'])], false));
-    block.append(hook(trow('Outline', [footLine('text', ...pill('disabled.text', 'text'))], [bcol('transparent', paint(cur, 'disabled.text'), paint(cur, 'disabled.border'), 'disabled', 'disabled.border', 'border')], false), 'style-guide-outline'));
+    const hd = el('div', 'sg-phd'); hd.append(el('span', 'sg-rn', 'Disabled'), ...tag('disabled.fill', 'color.disabled')); block.append(hd);
+    block.append(trow('Filled', [footLine('text', ...tag('disabled.on-fill', 'on-fill'))], [bcol(paint(cur, 'disabled.fill'), paint(cur, 'disabled.on-fill'), null, 'disabled', 'disabled.fill', 'fill', ['disabled.on-fill', 'disabled.fill'])], false));
+    block.append(hook(trow('Outline', [footLine('text', ...tag('disabled.text', 'text'))], [bcol('transparent', paint(cur, 'disabled.text'), paint(cur, 'disabled.border'), 'disabled', 'disabled.border', 'border')], false), 'style-guide-outline'));
     block.append(trow('Inverse', [el('span', 'sg-foothint', 'shared — no inverse variant')], [bcol(paint(cur, 'disabled.fill'), paint(cur, 'disabled.on-fill'), null, 'disabled', 'disabled.fill', 'fill', ['disabled.on-fill', 'disabled.fill'])], !onInverseGround));
     secInt.append(block);
   }

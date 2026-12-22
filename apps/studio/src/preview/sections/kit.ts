@@ -36,6 +36,7 @@
  */
 import { contrast, hexToRgb } from '@prism3/engine';
 import { fmtRatio } from '../../ui/step-picker';
+import { copyButton } from './copy';
 
 export { fmtRatio };
 
@@ -208,10 +209,15 @@ export type SgCtx = {
   /** What role `k` is measured against in mode `m`, as a hex (another role, or a palette step), or null for a role
    *  measured against itself. Surfaces & fills paints the Foreground section's ground with it (#1971). */
   readonly againstHex: (m: string, k: string) => string | null;
-  /** The token chip for a role, as one node or two: the pill, then (on Surfaces & fills) its ratio badge. */
+  /** The token chip for a role, as one node or two: the pill, then its identity line (with the ratio badge on it), or the
+   *  ratio badge alone where the context draws no identity. */
   readonly chip: (k: string, label?: string, m?: string) => HTMLElement[];
   /** The token pill alone, never a badge (the Text color section's token column, owner decision Q46). */
   readonly pill: (k: string, label?: string, m?: string) => HTMLElement;
+  /** The color identity line (#5585): the role's PRIMITIVE and its hex, a copy button (plus opacity where it has one),
+   *  then `ratio` (the ratio badge the caller built) on the same line. Follows mode `m`. Where the context draws no
+   *  identity (`identity` off), or for an unresolved role, it is `ratio` alone, as before #5585. */
+  readonly ident: (k: string, ratio?: HTMLElement | null, m?: string) => HTMLElement | null;
   /** The ratio badge for a role in mode `m`, or null: on the Style guide (no badges), or for a role measured
    *  against itself. The Text color section draws one per column (Q46). */
   readonly badge: (k: string, m?: string) => HTMLElement | null;
@@ -263,10 +269,12 @@ export const onFillRatioBadge = (chip: string, ink: string, fill: string, inkRol
 
 /** Build the context the sections draw with. `badges` adds the ratio badge beside each chip (Surfaces &
  *  fills, owner decision Q5); the Style guide passes false and draws exactly what it drew before the lift.
+ *  `identity` (#5585: Surfaces & fills and Interactive) puts each swatch's primitive and hex on the page and makes the hex
+ *  and the token pill copy; without it a pill reveals the same on hover (Contrast, the Style guide).
  *  `paletteHex` resolves an `against` that names a palette step (`neutral.050`) rather than a role. */
 export const sgContext = (o: {
   rolesByMode: RolesByMode; cur: string; opp: string; namespace: string; modeLabel: (m: string) => string;
-  badges: boolean; paletteHex: (palette: string, step: string) => string | null;
+  badges: boolean; identity?: boolean; paletteHex: (palette: string, step: string) => string | null;
 }): SgCtx => {
   const { rolesByMode, cur } = o;
   const ns = o.namespace + '.';
@@ -288,28 +296,51 @@ export const sgContext = (o: {
   // label is the real, resolvable path; a short contextual label (e.g. `fill.rest`) is shown verbatim.
   const sgPill = (k: string, label?: string, m: string = cur): HTMLElement => {
     const path = label ?? colorPath(k);
-    const p = tokenPillSpan(path);
+    // With identity the pill is a copy button (#5585): it copies the role's FULL path, whatever short label it shows.
+    const full = colorPath(k);
+    const p = o.identity ? copyButton(hook(el('button', 'tpill sg-tp mono', path), 'token-pill'), full) : tokenPillSpan(path);
     // `<wbr>` after each dot moves a wrap onto the path boundaries and adds nothing to `textContent`.
     p.textContent = '';
     path.split('.').forEach((seg, i, all) => { p.append(i < all.length - 1 ? `${seg}.` : seg); if (i < all.length - 1) p.append(el('wbr')); });
-    // `data-sgtip` reveals what the role RESOLVES to; `title`, set by `tokenPillSpan`, is the full PATH.
-    p.setAttribute('data-sgtip', tipOf(m, k));
+    // `title` is the visible label on every pill (#1147). Without the identity line, `data-sgtip` reveals what the role RESOLVES to.
+    if (o.identity) p.title = path; else p.setAttribute('data-sgtip', tipOf(m, k));
     // a shared token pill flagged by the style guide's own contrast verdict
     if (fails(m, k)) { p.className = `${p.className} sg-failpill`.trim(); p.append(el('b', 'sg-fx', '!')); }
     // The inverse badge goes on LAST, so `.sg-failpill`'s marker and the bubble both stay on the pill (#1147).
     return withInverseBadge(path, p);
   };
+  /** The ratio at the identity line's size, on the pages that draw the line. */
+  const small = (b: HTMLElement | null): HTMLElement | null => { if (o.identity) b?.classList.add('sg-ratio-sm'); return b; };
   const badge = (k: string, m: string = cur): HTMLElement | null => {
     if (!o.badges) return null;
     const r = role(m, k);
-    return ratioBadge(k, r, againstHex(m, r));
+    return small(ratioBadge(k, r, againstHex(m, r)));
   };
   const onFillBadge = (ink: string, fill: string, chipRole: string, m: string = cur): HTMLElement | null =>
-    (o.badges ? onFillRatioBadge(chipRole, ink, fill, role(m, ink), role(m, fill)) : null);
+    (o.badges ? small(onFillRatioBadge(chipRole, ink, fill, role(m, ink), role(m, fill))) : null);
+  /** #5585 (owner, 2026-12-21): under a swatch, ONE line — the primitive and its hex first (the hex is what a designer
+   *  tunes, and clicking it copies it), then the contrast ratio and mark on the same line, outside the ratio's own pill.
+   *  `r.path` is already the FINAL primitive step, so a role that aliases another role shows what it lands on. An alpha
+   *  role shows hex plus opacity, not eight digits. The hex is the role's in mode `m`, as the swatch is. */
+  const ident = (k: string, ratio: HTMLElement | null = null, m: string = cur): HTMLElement | null => {
+    const r = role(m, k);
+    if (!o.identity || !r) return ratio;
+    const line = hook(el('span', 'sg-ident'), 'color-identity');
+    line.dataset.role = k;
+    const grp = el('span', 'sg-idv');
+    const hexBtn = copyButton(hook(el('button', 'sg-hex mono', r.hex), 'color-hex'), r.hex);
+    grp.append(hook(el('span', 'sg-prim mono', stepOf(r)), 'color-primitive'), document.createTextNode(' · '), hexBtn);
+    // The engine's `transparent` resolves with black's hex and no alpha (`fields.ts`), so its path says it is 0%.
+    const alpha = stepOf(r) === 'transparent' ? 0 : r.alpha;
+    if (alpha != null) grp.append(document.createTextNode(' · '), hook(el('span', 'sg-op mono', `${Math.round(alpha * 1000) / 10}%`), 'color-opacity'));
+    line.append(grp);
+    if (ratio) line.append(ratio);
+    return line;
+  };
   const chip = (k: string, label?: string, m: string = cur): HTMLElement[] => {
     const pill = sgPill(k, label, m);
-    const b = badge(k, m);
-    return b ? [pill, b] : [pill];
+    const l = ident(k, badge(k, m), m);
+    return l ? [pill, l] : [pill];
   };
   const pills = (...nodes: HTMLElement[]): HTMLElement => { const w = el('div', 'sg-pills'); nodes.forEach((n) => w.append(n)); return w; };
   const grid = (cols: number, cards: HTMLElement[]): HTMLElement => { const g = el('div', `sg-grid sg-g${cols}`); cards.forEach((c) => g.append(c)); return g; };
@@ -319,7 +350,7 @@ export const sgContext = (o: {
     if (m !== cur) n.dataset.sgMode = m;
     return n;
   };
-  return { cur, opp: o.opp, modeLabel: o.modeLabel, role, paint, fails, againstHex: (m: string, k: string) => againstHex(m, role(m, k)), chip, pill: sgPill, badge, onFillBadge, pills, grid, painted };
+  return { cur, opp: o.opp, modeLabel: o.modeLabel, role, paint, fails, againstHex: (m: string, k: string) => againstHex(m, role(m, k)), chip, pill: sgPill, ident, badge, onFillBadge, pills, grid, painted };
 };
 
 /** Re-home a built section's SPECIMENS onto the mode's own canvas: the specimens render the mode's colors,
