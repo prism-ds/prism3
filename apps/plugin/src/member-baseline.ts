@@ -302,19 +302,22 @@ const bindingsOf = (n: Record<string, unknown>, k: 'boundVariables'): Record<str
   return out;
 };
 
-/** Every VECTOR inside an instance, as `{ name, type, fills }` copied now: what `snapshotMember`'s `findAll` answers. */
-const instanceVectors = (n: LiveNode): SnapNode[] => {
+/** Every VECTOR inside an instance as `{ name, type, fills }`, and every TEXT as `{ name, type, fontSize, lineHeight }`
+ *  (#2456: a `firstLine` row's nested text), copied now: what `snapshotMember`'s `findAll` answers. */
+const instanceInsides = (n: LiveNode): SnapNode[] => {
   let found: unknown[] = [];
   try {
     const x = n as { findAllWithCriteria?: (c: { types: string[] }) => unknown[]; findAll?: (f: (v: { type?: unknown }) => boolean) => unknown[] };
-    found = x.findAllWithCriteria ? x.findAllWithCriteria({ types: ['VECTOR'] }) : x.findAll ? x.findAll((v) => v.type === 'VECTOR') : [];
+    found = x.findAllWithCriteria ? x.findAllWithCriteria({ types: ['VECTOR', 'TEXT'] }) : x.findAll ? x.findAll((v) => v.type === 'VECTOR' || v.type === 'TEXT') : [];
   } catch { found = []; }
-  return (Array.isArray(found) ? found : []).filter((v) => (v as LiveNode)?.type === 'VECTOR').map((v) => {
-    const out: SnapNode = { name: String((v as LiveNode).name ?? ''), type: 'VECTOR' };
-    let fills: unknown;
-    try { fills = (v as LiveNode).fills; } catch { fills = undefined; }
-    const p = plain(fills);
-    if (p !== undefined) out.fills = p;
+  return (Array.isArray(found) ? found : []).filter((v) => ['VECTOR', 'TEXT'].includes(String((v as LiveNode)?.type))).map((v) => {
+    const out: SnapNode = { name: String((v as LiveNode).name ?? ''), type: String((v as LiveNode).type) };
+    for (const k of out.type === 'TEXT' ? ['fontSize', 'lineHeight'] : ['fills']) {
+      let got: unknown;
+      try { got = (v as LiveNode)[k]; } catch { got = undefined; }
+      const p = plain(got);
+      if (p !== undefined) out[k] = p;
+    }
     return out;
   });
 };
@@ -348,8 +351,8 @@ export const snapshotMember = async (root: unknown): Promise<SnapNode> => {
       // `findAll`, as on the host. A snapshot with no way in read "no VECTOR inside" on every tinted member, so each failed
       // the verify after the build had painted it. Their type and fills only, copied now, and NON-ENUMERABLE as `parent`
       // is: the record hashes the snapshot's own keys, so no record moves.
-      const vecs = instanceVectors(n);
-      Object.defineProperty(out, 'findAll', { enumerable: false, value: (f: (x: SnapNode) => boolean): SnapNode[] => vecs.filter(f) });
+      const insides = instanceInsides(n);
+      Object.defineProperty(out, 'findAll', { enumerable: false, value: (f: (x: SnapNode) => boolean): SnapNode[] => insides.filter(f) });
       return out;
     }
     let kids: unknown[] = [];
