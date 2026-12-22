@@ -74,6 +74,8 @@ Use inside CodeInput only, one cell per character of the code. In a design, add 
 
 One character per cell.
 
+- **Labels:** None of its own. The code input's label names the whole code, and a screen reader never meets a cell. A cell shows one character: a digit, or a letter in a code that allows letters.
+
 ### What it holds
 
 Write to the length given; past it, the last column says what the component does.

@@ -15906,6 +15906,9 @@
         "focus": "Never focused itself. While the code input's input has focus, the active cell draws the 2px focus edge in place of its border: from the outer edge, at the cell's own radius, with no ring and no gap, and the cell keeps its size (in CSS, an outline of the focus width at a negative offset of the same width, in the focus color).",
         "aria": "aria-hidden=\"true\". A screen reader meets the code input's one input and its whole value, never a cell."
       },
+      "content": {
+        "labelPattern": "None of its own. The code input's label names the whole code, and a screen reader never meets a cell. A cell shows one character: a digit, or a letter in a code that allows letters."
+      },
       "contentModel": {
         "digit": {
           "kind": "text",

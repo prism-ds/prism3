@@ -54792,6 +54792,21 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(!OLD.some((x) => rowDef.includes(x)), '#5624 checkbox-row and switch-control do not restate the "anywhere in the flow" rule');
 }
 
+// ── #4527: every def with interaction states says how it is labeled, CodeInput.Cell included ─────────────
+// Read from `states`, not from a list of ids; the two parts drawn inside a host are typed here so the scan cannot miss
+// them. Mutation: delete the cell's `content` -> the arm names code-input-cell.
+{
+  const stateful = componentDefs.filter((d) => d.states.length > 0);
+  const PARTS4527 = ['code-input-cell', '_slider-thumb'];
+  const missed = PARTS4527.filter((id) => !stateful.some((d) => d.id === id));
+  const unnamed = stateful.filter((d) => !Object.values(d.content ?? {}).some((v) => typeof v === 'string' && v.trim())).map((d) => d.id);
+  ok(stateful.length >= 30 && missed.length === 0 && unnamed.length === 0,
+    `#4527 every def with interaction states has a def-level content entry (${stateful.length} read; without one: ${unnamed.join(', ') || 'none'}; not reached: ${missed.join(', ') || 'none'})`);
+  const cellLabel = componentDefs.find((d) => d.id === 'code-input-cell')?.content?.labelPattern ?? '';
+  ok(/^None of its own\./.test(cellLabel) && /code input's label names the whole code/.test(cellLabel),
+    `#4527 CodeInput.Cell says it has no label of its own and the code input's label names the code (got: "${cellLabel}")`);
+}
+
 // ── #5477: figma-conventions.json lists a standalone def as components, not as a component set ──────────
 {
   const conv = JSON.parse(readFileSync(new URL('../../docs/public/reference/figma-conventions.json', import.meta.url), 'utf8')) as { components: { list: Array<{ id: string; figmaName: string; kind: string }> } };
