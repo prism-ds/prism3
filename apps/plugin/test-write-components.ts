@@ -2488,7 +2488,7 @@ ok(mixedThrew === '' && !mixedRun.misses.some((m) => /\.font ->/.test(m)),
 // drives the real `applyComponentPlan` against a host model and can be asked.
 //
 // WHAT THIS HARNESS CAN AND CANNOT SEE, stated first because half of #1010's "16×16" is not checkable
-// here. The shim gives every variable a synthetic value (`varValue`), so a glyph bound to `icon/size/xs`
+// here. The shim gives every variable a synthetic value (`varValue`), so a glyph bound to `icon/size/2xs`
 // measures 8-32px depending on the name's character sum, not 16. What is checkable here is the BINDING —
 // which variable both axes point at — and `test.ts` carries the other half, resolving that ref to 16px in
 // all five corpus brands. Neither claim is worth much alone: a binding to the right variable proves
@@ -2574,7 +2574,7 @@ const fmSizes = fmMembers.slice(1).map((m) => {
   const bv = (fmArt(m)[0]?.boundVariables ?? {}) as Record<string, { id?: string }>;
   return `${String(bv.width?.id).replace(/^V:/, '')}+${String(bv.height?.id).replace(/^V:/, '')}`;
 });
-ok(fmSizes.every((s) => s === 'icon/size/xs+icon/size/xs'),
+ok(fmSizes.every((s) => s === 'icon/size/2xs+icon/size/2xs'),
   `#1010 #2380 every icon instance binds BOTH axes to the caption-scale rung (${fmSizes.join(', ')})`);
 
 // (5) THE INK IS ON THE OUTLINE INSIDE THE INSTANCE (`descendantFills`) — the way a host inks an icon it
@@ -2617,20 +2617,22 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
 {
   type IconRow = { def: string; part: string; icon: string; size?: string; px?: number; inset?: number };
   const ICON_ROWS: IconRow[] = [
-    { def: 'field-message', part: 'errorGlyph', icon: 'icon/status-danger', size: 'icon/size/xs' },
-    { def: 'field-message', part: 'warningGlyph', icon: 'icon/status-warning', size: 'icon/size/xs' },
-    { def: 'field-message', part: 'successGlyph', icon: 'icon/status-success', size: 'icon/size/xs' },
+    { def: 'field-message', part: 'errorGlyph', icon: 'icon/status-danger', size: 'icon/size/2xs' },
+    { def: 'field-message', part: 'warningGlyph', icon: 'icon/status-warning', size: 'icon/size/2xs' },
+    { def: 'field-message', part: 'successGlyph', icon: 'icon/status-success', size: 'icon/size/2xs' },
     { def: 'checkbox-control', part: 'checkGlyph', icon: 'icon/check', size: 'control/size/{size}/height', inset: 0.8 },
     { def: 'checkbox-control', part: 'dashGlyph', icon: 'icon/minus', size: 'control/size/{size}/height', inset: 0.8 },
     { def: 'tag', part: 'checkGlyph', icon: 'icon/check', size: 'icon/size/{size-1}' },
     { def: 'tag', part: 'closeGlyph', icon: 'icon/close', size: 'icon/size/{size-1}' },
-    { def: 'select', part: 'chevronGlyph', icon: 'icon/chevron-down', size: 'icon/size/sm' },
-    { def: 'textarea', part: 'gripGlyph', icon: 'icon/resize-grip', size: 'icon/size/xs' },
+    { def: 'select', part: 'chevronGlyph', icon: 'icon/chevron-down', size: 'icon/size/{caret}' },
+    { def: 'textarea', part: 'gripGlyph', icon: 'icon/resize-grip', size: 'icon/size/2xs' },
     // Image's empty marker is not here since #5123 (owner decision 6): at 180px it is above the icon cap, so it is a
     // glyph Image owns, drawn inline (`image-empty`), not an instance of `icon/image`.
   ];
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
-  const RUNG_BELOW: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
+  // Select's caret (#4017): 18 / 20 / 24px.
+  const CARET: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
+  const RUNG_BELOW: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
   const mainName = (n: Node | undefined): string => String((n as { mainComponent?: { name?: string } } | undefined)?.mainComponent?.name ?? '(not an instance)');
   const boundId = (n: Node, k: string): string => String(((n.boundVariables ?? {}) as Record<string, { id?: string }>)[k]?.id ?? '(unbound)').replace(/^V:/, '');
   const findPart = (n: Node, name: string): Node | undefined => {
@@ -2657,7 +2659,7 @@ ok(fmRun.properties.filter((p) => p.indexOf('TEXT') >= 0).length === 1,
       if (!node) return;
       seen++;
       const size = (plans[i]?.size && RUNG[plans[i].size!]) ?? '';
-      const want = row.size?.replace('{size-1}', (plans[i]?.size && RUNG_BELOW[plans[i].size!]) ?? '').replace('{size}', size);
+      const want = row.size?.replace('{caret}', CARET[plans[i]?.size ?? ''] ?? '').replace('{size-1}', (plans[i]?.size && RUNG_BELOW[plans[i].size!]) ?? '').replace('{size}', size);
       const inst = row.inset !== undefined ? ((node.children as Node[] | undefined) ?? []).find((c) => c.name === 'glyph') : node;
       if (row.inset !== undefined && node.type !== 'FRAME') bad.push(`${m.name}: the part is a ${node.type}, not the frame that holds the inset icon`);
       if (!inst || inst.type !== 'INSTANCE' || mainName(inst) !== row.icon) {
@@ -3684,8 +3686,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   ok(buildFigmaTextStyles(brandTheme({ ...refLegacyInput, buttonLabelWeight: 'default' } as BrandInput)).styles.some((st) => st.name === 'label/md/default'),
     `#1752 plugin button settings: the ref-legacy-redesign host holds label/md/default under buttonLabelWeight 'default', so the medium label resolves`);
   const smaller = medium({ buttonContentSize: 'smaller' });
-  ok(smaller.type === 'type.label.sm.emphasis' && smaller.icon === 'icon.size.xs',
-    `#1667 plugin button settings: buttonContentSize 'smaller' builds the medium label at type.label.sm.emphasis with icon.size.xs (got ${smaller.type}, ${smaller.icon})`);
+  ok(smaller.type === 'type.label.sm.emphasis' && smaller.icon === 'icon.size.2xs',
+    `#1667 plugin button settings: buttonContentSize 'smaller' builds the medium label at type.label.sm.emphasis with icon.size.2xs (got ${smaller.type}, ${smaller.icon})`);
   const both = medium({ buttonContentSize: 'smaller', buttonLabelWeight: 'default' });
   ok(both.type === 'type.label.sm.default' && both.style === 'label/sm/default',
     `#1752 plugin button settings: 'smaller' + 'default' builds the medium label at type.label.sm.default (label/sm/default) (got ${both.type} / ${both.style})`);
@@ -4251,7 +4253,7 @@ for (const [label, sizes, want] of [['off', ['medium', 'large'], 'button'], ['ke
 
 // A field's minimum height and its caret's, at their real px (#1758). The control hugs above the minimum, and the shim's
 // hashed stand-ins (8 to 32px) would draw a caret taller than the minimum it sits under, which no host does.
-const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
+const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
 
 // ---- THE MESSAGE ROW RESERVES THE STATUS GLYPH'S HEIGHT (text-field and select keep one footprint) ----
 // Measured live 2026-09-25 on the owner's `ref-legacy-redesign` brand: text-field reported 15 footprint misses and
@@ -4275,7 +4277,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
     const fp = d.figmaProperties;
     return fp?.booleans?.showMessage ? { ...d, figmaProperties: { ...fp, booleans: { ...fp.booleans, showMessage: { ...fp.booleans.showMessage, default: true } } } } : d;
   };
-  const GLYPH = varValue('icon/size/xs');                 // what the shim binds `icon.size.xs` to
+  const GLYPH = varValue('icon/size/2xs');                 // what the shim binds `icon.size.2xs` to
   const fmPlansShipped = figmaAnatomySet(materializeForBrand(fieldMessage, null), { swapTarget: SWAP });
   const captionStyles = [...new Set(fmPlansShipped.flatMap((p) => planTextStyles(p.root)))];
   ok(captionStyles.length === 1, `message-row: field-message sets its caption in exactly one text style (${captionStyles.join(', ')})`);
@@ -4293,7 +4295,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
     // metrics are this file's line box (font size and a PIXELS line height both at it), and the glyph variable resolves
     // to the size the shim binds it to, so the two agree with the boxes the layout model draws.
     const styleMetrics = { [CAPTION]: { fontSize: lineBox, lineHeight: { unit: 'PIXELS' as const, value: lineBox } } };
-    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [CAPTION]: lineBox }, styleMetrics, varOverrides: { 'icon/size/xs': GLYPH }, varPx: FIELD_PX });
+    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, textLineBox: { [CAPTION]: lineBox }, styleMetrics, varOverrides: { 'icon/size/2xs': GLYPH }, varPx: FIELD_PX });
     const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
     await prebuildDependencies(host, { defs, project, host: shim as any, build });
     const r = await build(host);
@@ -4500,7 +4502,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
 // `textarea footer one line` at `count`.
 {
   const textarea = componentDefs.find((d) => d.id === 'textarea')!;
-  const GRIP = varValue('icon/size/xs');              // the smallest icon rung, as the shim binds it
+  const GRIP = varValue('icon/size/2xs');              // the smallest icon rung, as the shim binds it
   // The control's edge weight as the FILE resolves it for a consumer (what the executor reads for `x`/`y`).
   // Set here to a number no other shim value takes (the ring constants are 2), so a placement that read the
   // wrong variable, or none, lands somewhere else.
@@ -6042,7 +6044,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   const id = (v: unknown): string | null => (v as { id?: string } | undefined)?.id?.replace(/^V:/, '') ?? null;
   const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
   const INSET: Record<string, string> = { small: 'space/050', medium: 'space/075', large: 'space/100' };
-  const GLYPH: Record<string, string> = { small: 'xs', medium: 'sm', large: 'md' };
+  const GLYPH: Record<string, string> = { small: '2xs', medium: 'sm', large: 'md' };
   // The dismissible visible gap at comfortable (6 / 8 / 8px), the label → × distance (Q592.2 A).
   const X_GAP: Record<string, string> = { small: 'space/075', medium: 'space/100', large: 'space/100' };
   const strokeVar = (n: Node | undefined): string | null => id((n?.strokes as { boundVariables?: { color?: unknown } }[] | undefined)?.[0]?.boundVariables?.color);
