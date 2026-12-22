@@ -7113,11 +7113,6 @@
         },
         {
           "section": "content",
-          "field": "content.labelPattern",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
           "field": "content.errorPattern",
           "reason": "empty"
         },
