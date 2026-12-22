@@ -17,8 +17,8 @@ box rule to name `leadCell`. It does not: `leadCell` is `optional`, so with no s
 three switches inside it vanish from the panel with nothing said. The lost-switch rule names `leadCell` there. With
 `optional` dropped as well, the box is drawn and the empty box rule names it. Try both when re-checking.
 
-**Open with the owner.** Progress `header` is allowed until question 2 of that audit is answered; the row then goes stale
-and fails, which is the reminder to remove it. The 23 plain texts and the six names are as #5652 built them, which is
-question 4. Banner's order is question 3 and is not touched here.
+**The owner's answers (2026-12-22).** Question 4 A keeps the 23 plain texts and the six names as #5652 built them. Question
+2 A removes Progress's `label` switch, a change of its own: the Progress `header` row then goes stale and fails, which is
+the reminder to remove it. Question 3 A settles Banner's order, also its own change.
 
 **A def that builds no set now fails.** It used to be skipped without a word. None does today.

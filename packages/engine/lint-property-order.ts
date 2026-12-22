@@ -65,8 +65,8 @@ const VARIANT_SHOWN: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** The texts a VARIANT shows that stay plain roots, with no `↳ `: each is its variant's main content, not an extra.
- *  Typed from #5652, which built decision A and put these to the owner as its Q2 and Q3 (question 4 of #5577's audit of
- *  2026-12-22, still open, recommendation "keep all as built"). A new text joins a list by the owner's decision. */
+ *  The owner kept these as #5652 built them (question 4 A on #5577, 2026-12-22). A new text joins a list by the owner's
+ *  decision. */
 const VARIANT_PLAIN: Readonly<Record<string, readonly string[]>> = {
   'text-field': ['placeholder', 'entered text'],
   textarea: ['placeholder', 'entered text'],
@@ -85,7 +85,7 @@ const VARIANT_PLAIN: Readonly<Record<string, readonly string[]>> = {
   pagination: ['status text'],
 };
 
-const SEVERAL = 'one switch with several texts needs a name for each (#5652 Q5, as built; question 4 of the 2026-12-22 audit)';
+const SEVERAL = 'one switch with several texts needs a name for each (owner, question 4 A on #5577, 2026-12-22)';
 /** The texts under a switch NOT named `↳ <switch> text`, each with its reason. */
 const CHILD_TEXT_NAMES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   dialog: { '↳ title text': SEVERAL, '↳ description text': SEVERAL },
@@ -99,7 +99,7 @@ const EMPTY_BOXES: Readonly<Record<string, string>> = {
   'banner/content': 'recorded as fine (#5441): a banner with every text, slot and action off says nothing',
   'popover/header/titleBox': 'recorded as fine (#5441): the box holds Close at the end edge, so hiding it would move Close to the start',
   'menu-item/trailCell': 'recorded as fine (#5441): the shortcut is a switch, but the chevron is drawn only by the submenu variant',
-  'progress/header': 'waits on the owner (question 2 of the 2026-12-22 audit on #5577); the row goes when that answer is built',
+  'progress/header': 'until its `label` switch leaves Figma (owner, question 2 A on #5577, 2026-12-22); the row goes with that change',
 };
 
 /** The switches that show a native slot, by panel name, read off the def as authored. */
