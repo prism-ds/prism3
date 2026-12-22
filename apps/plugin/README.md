@@ -62,7 +62,9 @@ each handler's `switch` exhaustive, so a new message type can't be silently drop
   modes distinct (collapse-guard), aliases resolve, slot scopes, field family present, retired/renamed
   roles absent, bare `foreground/danger` present, primitives hidden. A live health-check for a themed file.
 - ✅ **Bridge** — on `ui-ready` the plugin runs the read-back and verify and posts `seed-info`, a summary the
-  shared UI shows: whether an existing Prism3 theme in the file passes the contract. The snapshot itself stays
+  shared UI shows: whether an existing Prism3 theme in the file passes the contract. Since #5713 it also fails on a
+  broken size or font link (`verifySeed`, `src/seed-modes.ts`), over rows the read already held, so opening makes no
+  extra host call. Motion variables aren't read back (#5736). The snapshot itself stays
   main-side; the knobs are restored from the brand input the file stores (`restoreToUi`, #131).
 - ✅ **Tested**: `test-readback.ts` drives write→read→verify on the shim (`npm test` runs both harnesses).
 
