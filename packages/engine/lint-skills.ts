@@ -1840,15 +1840,26 @@ export const plannedExampleFindings = (text: string, ids: ReadonlySet<string>, p
 // ---- 8b3. THE CODE FACTS A SKILL NAMES (#5108) -----------------------------------------------------------------------
 // The owner rules above match prose with patterns that have no right edge, so `--tailwindcss` satisfied `--tailwind`. Each
 // fact below is resolved whole, against the code that defines it, never against the skill:
-//   · a FLAG: written after a script, in that script's source as a quoted string; written alone (`--css`), in some script's.
+//   · a FLAG: written after a script, one that script's parser reads. Written alone (`--css`), it is checked only when its
+//     sentence names a command, against the commands named: `--name` is also how CSS and other tools' flags are written.
 //   · an `include` VALUE: "`<tool>` with `a` and `b` in `include`", in that MCP tool's own input schema.
 //   · a README HEADING: "`<file>.md`, under "<heading>"", as a heading line of that file.
 //   · a plugin METHOD: any `…Async` name, in Figma's published typings.
-// WHAT IT CANNOT SEE: a flag, value or heading named in another sentence shape. The floor below fails if a shape stops
-// reading.
-type FactSources = { flagsOf: (script: string) => ReadonlySet<string> | undefined; anyFlag: ReadonlySet<string>; includeOf: (tool: string) => readonly string[] | undefined; headingsOf: (file: string) => ReadonlySet<string> | undefined; methods: ReadonlySet<string> };
+// WHAT IT CANNOT SEE: a flag alone in a sentence that names no command; a flag, value or heading named in another sentence
+// shape. Another tool's flag in a sentence that also names one of our commands is refused: split the sentence. The floor
+// below fails if a shape stops reading.
+type FactSources = { flagsOf: (script: string) => ReadonlySet<string> | undefined; commandsIn: (sentence: string) => readonly string[]; isCssName: (name: string) => boolean; includeOf: (tool: string) => readonly string[] | undefined; headingsOf: (file: string) => ReadonlySet<string> | undefined; methods: ReadonlySet<string> };
 type FactCounts = { flag: number; include: number; heading: number; method: number };
 const unwrap = (s: string): string => s.replace(/\s+/g, ' ').trim();
+/** The flags a script's argument parser reads: a quoted flag compared (`a === '--css'`), matched (`case`) or looked up
+ *  (`argv.includes('--check')`). Not a flag in a comment, in a message, or in the arguments passed to another script. */
+export const parsedFlags = (source: string): Set<string> => {
+  const code = source.replace(/(^|\s)\/\*[\s\S]*?\*\//g, '$1').replace(/(^|\s)\/\/.*$/gm, '$1');
+  return new Set([...code.matchAll(/(?:===?\s*|\bcase\s+|\b(?:includes|indexOf)\(\s*)(['"`])(--[a-z][a-z0-9-]*)\1/g)].map((m) => m[2]));
+};
+/** Prose as sentences, each on one line. A blank line, a list item, a table row or a heading also ends one. */
+const sentencesOf = (prose: string): string[] =>
+  prose.split(/\n[ \t]*\n|\n(?=[ \t]*(?:[-*|#]|\d+\.)\s)/).flatMap((block) => unwrap(block).split(/(?<=[.!?][)"*]*) /));
 export const codeFactFindings = (text: string, file: string, src: FactSources, read: FactCounts): Finding[] => {
   const out: Finding[] = [];
   const bad = (detail: string): void => { out.push({ file, kind: 'code fact', detail }); };
@@ -1856,15 +1867,22 @@ export const codeFactFindings = (text: string, file: string, src: FactSources, r
   const fenced = [...text.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].flatMap((m) => m[1].split('\n'));
   const prose = text.replace(/^```[^\n]*\n[\s\S]*?^```/gm, '');
   const spans = [...prose.matchAll(/`((?:[^`\n]|\n(?![ \t]*\n))+)`/g)].map((m) => unwrap(m[1]));
+  const flagsIn = (s: string): string[] => s.match(/(?<![\w-])--[a-z][a-z0-9-]*/g) ?? [];
   for (const s of [...spans, ...fenced]) {
     const run = /([A-Za-z0-9_./-]+\.(?:ts|mjs))\b(.*)$/.exec(s);
-    const flags = (run ? run[2] : /^--[a-z]/.test(s) ? s : '').match(/(?<![\w-])--[a-z][a-z0-9-]*/g) ?? [];
-    for (const f of flags) {
-      if (!run && f.startsWith('--pds3-')) continue; // a CSS custom property, the reference brand's
+    const known = run ? src.flagsOf(run[1]) : undefined;
+    for (const f of run ? flagsIn(run[2]) : []) {
       read.flag++;
-      const known = run ? src.flagsOf(run[1]) : src.anyFlag;
-      if (run && !known) continue; // a script that does not exist is scan 3's finding
-      if (!known!.has(f)) bad(`\`${s.slice(0, 90)}\` names the flag \`${f}\`, which ${run ? `${run[1]} does not read` : 'no command the skills run reads'}`);
+      if (known && !known.has(f)) bad(`\`${s.slice(0, 90)}\` names the flag \`${f}\`, which ${run![1]} does not read`); // no such script is scan 3's finding
+    }
+  }
+  for (const sentence of sentencesOf(prose)) {
+    const named = src.commandsIn(sentence);
+    if (!named.length) continue;
+    for (const s of [...sentence.matchAll(/`(--[a-z][^`]*)`/g)].map((m) => m[1])) for (const f of flagsIn(s)) {
+      if (src.isCssName(f)) continue;
+      read.flag++;
+      if (!named.some((c) => src.flagsOf(c)?.has(f))) bad(`\`${s.slice(0, 90)}\` names the flag \`${f}\`, which ${named.join(' or ')} does not read`);
     }
   }
   const one = unwrap(prose);
@@ -1887,23 +1905,36 @@ export const codeFactFindings = (text: string, file: string, src: FactSources, r
   return out;
 };
 {
-  const fx: FactSources = { flagsOf: (s) => (s === 'x/cli.ts' ? new Set(['--out', '--tailwind']) : undefined), anyFlag: new Set(['--out', '--tailwind']), includeOf: (t) => (t === 'export_theme' ? ['css', 'shadcn'] : undefined), headingsOf: (f) => (f === 'a/README.md' ? new Set(['The theme']) : undefined), methods: new Set(['loadFontAsync']) };
-  const good = 'Run `npx tsx x/cli.ts <b> --out <d> --tailwind`, or `--out`, or `export_theme` with `css` and `shadcn` in\n`include`. See `a/README.md`, under "The\ntheme", and call `loadFontAsync()`. `--pds3-color-text` is a property.\n```\nx/cli.ts --out d\n```\n';
+  const fx: FactSources = { flagsOf: (s) => (s === 'x/cli.ts' ? new Set(['--out', '--tailwind']) : undefined), commandsIn: (t) => (/\bthe CLI\b|x\/cli\.ts/i.test(t) ? ['x/cli.ts'] : []), isCssName: (f) => f === '--background' || f.startsWith('--p3-color-'), includeOf: (t) => (t === 'export_theme' ? ['css', 'shadcn'] : undefined), headingsOf: (f) => (f === 'a/README.md' ? new Set(['The theme']) : undefined), methods: new Set(['loadFontAsync']) };
+  const good = 'Run `npx tsx x/cli.ts <b> --out <d> --tailwind`, or the CLI\'s `--out`, or `export_theme` with `css` and `shadcn` in\n`include`. See `a/README.md`, under "The\ntheme", and call `loadFontAsync()`. The CLI writes `--background` and `--p3-color-text`. Pass `--overwrite` to the shadcn command. Set `--anything`.\n```\nx/cli.ts --out d\n```\n';
   const n = (t: string): number => codeFactFindings(t, 'fixture', fx, { flag: 0, include: 0, heading: 0, method: 0 }).length;
-  const brokenSelf = ([['a true skill', good, 0], ['a misspelled flag after a script', good.replace('--tailwind`', '--tailwindcss`'), 1], ['a misspelled flag alone', good.replace('`--out`', '`--oot`'), 1], ['a flag in a fence', good.replace('--out d\n', '--oot d\n'), 1],
+  const brokenSelf = ([['a true skill', good, 0], ['a misspelled flag after a script', good.replace('--tailwind`', '--tailwindcss`'), 1], ['a misspelled flag alone', good.replace('`--out`', '`--oot`'), 1], ['a flag after a wrapped line', good.replace('CLI\'s `--out`', 'CLI\'s\n`--oot`'), 1], ['a flag in a fence', good.replace('--out d\n', '--oot d\n'), 1],
     ['a wrong include value', good.replace('`shadcn`', '`shadcdn`'), 1], ['a wrong heading', good.replace('The\ntheme', 'The\nthemes'), 1], ['a method Figma lacks', good.replace('loadFontAsync', 'loadFontsAsync'), 1]] as [string, string, number][]).filter(([, t, want]) => n(t) !== want);
+  // The parser reader: each way a script reads a flag, and each place a flag's name appears without being read.
+  const parser = "/** `--a` and '--b', a === '--c' */\n// else if (a === '--d') x();\nif (a === '--css') y(); // === '--e'\nargv.includes('--check'); argv.indexOf('--port'); fail({ flag: '--f' }); spawn('npx', ['x.ts', '--g']);";
+  const parsed = [...parsedFlags(parser)].sort().join(' ');
+  if (parsed !== '--check --css --port') {
+    console.error(`\n❌ the code-fact check is broken: the parser reader read "${parsed}", expected "--check --css --port"`);
+    process.exit(1);
+  }
   if (brokenSelf.length) {
     console.error(`\n❌ the code-fact check is broken: ${brokenSelf.map(([w, t, want]) => `${w} gave ${n(t)} finding(s), expected ${want}`).join('; ')}`);
     process.exit(1);
   }
-  const quotedFlags = (f: string): Set<string> => new Set([...readFileSync(resolve(repo, f), 'utf8').matchAll(/(['"`])(--[a-z][a-z0-9-]*)\1/g)].map((m) => m[2]));
   // Every script a skill could mean by a flag on its own: the engine's commands and the bridge, not tests or gates.
   const commands = ['packages/engine/cli.ts', 'packages/engine/regen.ts', 'packages/engine/token-contract.ts', 'packages/engine/component-contract.ts', 'tools/figma-bridge/server.ts'];
+  const spoken: [RegExp, string][] = [[/\bthe CLI\b/i, commands[0]], [/\bthe bridge\b/i, commands[4]]];
+  const namesFile = (sentence: string, c: string): boolean => [...sentence.matchAll(/[\w./-]+\.ts\b/g)].some((m) => `/${c}`.endsWith(`/${m[0]}`));
+  // A CSS custom property Prism3 writes: a name in the emitted web themes, or `--<any brand root>-<token family>-…`.
+  const webNames = new Set(['shadcn', 'tailwind'].flatMap((d) => readdirSync(join(here, 'out', d)).filter((f) => f.endsWith('.css')).flatMap((f) => [...readFileSync(join(here, 'out', d, f), 'utf8').matchAll(/^\s*(--[a-z][a-z0-9-]*):/gm)].map((m) => m[1]))));
+  const families = Object.keys((tree as Record<string, object>)[root]).filter((k) => !k.startsWith('$'));
+  const tokenName = new RegExp(`^--[a-z][a-z0-9-]*?-(?:${families.join('|')})-`);
   const typings = resolve(repo, 'node_modules/@figma/plugin-typings/plugin-api.d.ts');
   if (!existsSync(typings)) { console.error('\n❌ the code-fact check needs Figma\'s plugin typings, which are not installed: run `npm ci` and rerun.'); process.exit(1); }
   const live: FactSources = {
-    flagsOf: (s) => (existsSync(resolve(repo, s)) ? quotedFlags(s) : undefined),
-    anyFlag: new Set(commands.flatMap((c) => [...quotedFlags(c)])),
+    flagsOf: (s) => (existsSync(resolve(repo, s)) ? parsedFlags(readFileSync(resolve(repo, s), 'utf8')) : undefined),
+    commandsIn: (t) => commands.filter((c) => namesFile(t, c) || spoken.some(([re, to]) => to === c && re.test(t))),
+    isCssName: (f) => webNames.has(f) || tokenName.test(f),
     includeOf: (t) => (toolDefs({}).find((d) => d.name === t)?.inputSchema as { properties?: { include?: { items?: { enum?: string[] } } } } | undefined)?.properties?.include?.items?.enum,
     headingsOf: (f) => (existsSync(resolve(repo, f)) ? new Set([...readFileSync(resolve(repo, f), 'utf8').matchAll(/^#{1,6} (.+?)\s*$/gm)].map((m) => m[1])) : undefined),
     methods: new Set([...readFileSync(typings, 'utf8').matchAll(/\b([a-z]\w*Async)\??[(<]/g)].map((m) => m[1])),
