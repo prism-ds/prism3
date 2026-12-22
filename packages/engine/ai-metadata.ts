@@ -262,7 +262,7 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
   // foreground — SURFACES & FILLS placed on the page
   if (group === 'foreground') {
     // #3049 (owner Q721 A, Q3049.1 C): the panel over the scrim, its own role so a brand can lift it off the card.
-    if (variant === 'raised') return { when_to_use: 'The panel over the scrim — a dialog, bottom sheet, full-screen panel or end drawer. It is the card surface unless the brand sets it to the page or to white in light modes; in dark modes it is always the card surface, so the panel keeps its lift.', avoid_when: 'Do not use for a card, sheet or panel that is not over the scrim (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
+    if (variant === 'raised') return { when_to_use: 'The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark modes it is always the card surface, so the panel keeps its lift.', avoid_when: 'Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
     if (TIER_N[variant]) return { when_to_use: variant === 'primary' ? 'Cards — the default surface placed on the page.' : variant === 'secondary' ? 'Panels / nested containers.' : 'A deeper surface, such as a skeleton or an avatar with no image; text on it needs `text.primary`.', avoid_when: 'Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['border.primary'] };
     if (variant.endsWith('-subtle')) { const i = variant.replace('-subtle', ''); return { when_to_use: i === 'brand' ? 'Tint for a quiet brand banner or a selected row.' : `Tint for a quiet ${i} banner or badge.`, avoid_when: `Do not use as a solid ${i} fill (use ${q(`foreground.${i}`)}) or for ${i} ink (use ${q(`text.${i}`)}).`, carries: [`text.${i}`, `icon.${i}`] }; }
     if (intent) return { when_to_use: `Solid fill for a high-emphasis ${variant} badge or banner.`, avoid_when: `Do not use for ${variant} ink (use ${q(`text.${variant}`)}) or as a subtle tint (use ${q(`foreground.${variant}-subtle`)}).`, carries: [`text.on-${variant}`, `icon.on-${variant}`] };
@@ -370,7 +370,7 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
 
   // AI/D-2 (owner decision): the modal over the scrim is a page-polarity surface, never an inverse one. It used to
   // name `inverse.foreground.primary`, which reads as a dark modal in light mode. Since #3049 (Q721 A) the modal has
-  // its own role, `foreground.raised`, which holds the card surface by default. A `tracks` relation, not a contrast
+  // its own role, `foreground.raised`, which holds white by default in light (#3103) and the card surface in dark. A `tracks` relation, not a contrast
   // claim — the scrim is translucent and the modal is opaque over it.
   if (group === 'scrim') return { when_to_use: 'The dimming layer behind a modal, dialog, or drawer. The modal itself uses `foreground.raised`.', avoid_when: 'Do not use as a solid surface or for any opaque element.', tracks: ['foreground.raised'] };
   // Glass (#2869): the fill half of the glass treatment; the blur half is `blur.glass`. It follows the page
