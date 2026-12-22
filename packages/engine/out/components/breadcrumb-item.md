@@ -12,7 +12,7 @@
 One step in a Breadcrumbs trail. An ancestor is an underlined link to a page above the current one, followed by a chevron or a slash. The current page is plain text in the primary text color, last in the trail and not a link. The overflow step stands for the steps a long trail hides: a small icon-only button that shows them in place when pressed. Items live inside Breadcrumbs and are never placed on their own.
 
 - **Purpose:** Show one step of a Breadcrumbs trail: an ancestor link, the current page, or the overflow button for collapsed steps.
-- **Use when:** Only as a child of Breadcrumbs. Generate Breadcrumbs, which places each step and sets the separator and size for all of them.
+- **Use when:** Only inside Breadcrumbs. Use Breadcrumbs, which adds each step and sets the separator and size for all of them.
 - **Avoid when:** You need a trail of links (use Breadcrumbs, which holds the items), a link on its own (use Link) or a back link in history (use Link).
 
 ## Anatomy
@@ -23,8 +23,8 @@ Shown on the default member: kind `ancestor`, separator `chevron`, size `medium`
 2. **Crumb** — An ancestor: a Link, inline and default weight, underlined at every state, at the item's size. Its state is set on the item.
 3. **Label** — The current page: plain text in the primary text color, not a link. In code a long label wraps and the row grows taller.
 4. **Overflow** — The collapsed steps: a FlushIconButton.Neutral, flush and small, showing three dots. Its state is set on the item.
-5. **Separator** — The separator, chevron look: a 16px chevron pointing toward the current page, in the secondary icon color. Absent after the current page.
-6. **Separator slash** — The separator, slash look: a 16px slash in the secondary icon color. Absent after the current page.
+5. **Separator** — The separator, chevron look: a 16px chevron pointing toward the current page, in the primary icon color. Absent after the current page.
+6. **Separator slash** — The separator, slash look: a 16px slash in the primary icon color. Absent after the current page.
 
 ## Styles
 

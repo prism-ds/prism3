@@ -44,7 +44,7 @@ Use it for the title or lead text of a component you compose: beside a glyph or 
 ### Don't
 
 - Pick a size or a weight to signal a heading level: the level comes from the page
-- Add padding inside it to line it up with a glyph
+- Add padding inside it to line it up with a glyph — the component that holds it sets the space around it
 
 ## Accessibility
 
@@ -56,7 +56,7 @@ Use it for the title or lead text of a component you compose: beside a glyph or 
 ### WCAG
 
 - 1.3.1 Info and Relationships (a title that heads a section is a real heading element, not large or bold text)
-- 1.4.3 Contrast (the ink is gated at 4.5:1 on both surfaces)
+- 1.4.3 Contrast (the text color clears 4.5:1 on both surfaces)
 - 1.4.4 Resize Text (targets: the text wraps and its box grows)
 - 1.4.12 Text Spacing (targets: no fixed height around the text)
 

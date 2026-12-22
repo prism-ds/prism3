@@ -439,6 +439,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['agent-dispatch.ts', "'handler-threw'", 'data', 'the agent mailbox result'],
   ['agent-link.ts', 'JSON.parse(raw)', 'data', "the agent link's inbox error, not Activity"],
   ['agent-reads.ts', 'const errText', 'data', "agent reads' `unreadable`"],
+  ['size-usage.ts', 'const errText', 'data', "size-usage's `unreadable`, read by the agent alone (#5556)"],
   ['agent-write-guard.ts', 'const errText', 'data', "the node writes' `refused` and their handler-threw message, agent data only (#5316)"],
   ['agent-writes.ts', 'const errText', 'data', "set-properties' `refused` details, agent data only (#5316)"],
   ['build-deps.ts', 'DependencyBuildError', 'data', 'thrown, and posted by main.ts and update-apply.ts with failureDetail'],

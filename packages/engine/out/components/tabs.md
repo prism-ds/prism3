@@ -1,6 +1,6 @@
 # Tabs
 
-> A row of tabs that switches between panels of related content in place. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
+> A row of tabs that switches between panels of related content in place.
 
 - **ID:** `tabs`
 - **Category:** navigation
@@ -48,9 +48,9 @@ Use tabs to switch between peer sections of related content in one place, one at
 
 ### Don't
 
-- Use tabs to change the page or the address
-- Use tabs to filter or re-sort the current view
-- Nest tabs more than two levels deep
+- Use tabs to change the page or the address — that is navigation; use PageNav
+- Use tabs to filter or re-sort the current view — the content is the same, so use SegmentedControl or Select
+- Nest tabs more than two levels deep — the user can no longer tell which row controls the panel
 - Wrap tabs onto a second line; let the list scroll
 
 ## Accessibility

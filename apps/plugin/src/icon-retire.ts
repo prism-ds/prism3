@@ -69,7 +69,7 @@ export const retireNames = (icons: BrandIcons | undefined): Set<string> => {
 };
 
 type PropDef = { type?: string; defaultValue?: unknown; preferredValues?: readonly { type: string; key: string }[] };
-type Live = {
+export type Live = {
   id: string; name: string; key?: string; type?: string; description?: string; parent?: Live | null; children?: readonly Live[]; removed?: boolean;
   componentPropertyDefinitions?: Record<string, PropDef>;
   editComponentProperty?(key: string, edit: { preferredValues: { type: string; key: string }[] }): string;
@@ -173,12 +173,12 @@ const keepReason = async (c: Live): Promise<string | null> => {
 };
 
 /** Every instance of `c` in the file, or `null` when the host did not answer with a list. */
-const instancesOf = async (c: Live): Promise<Live[] | null> => {
+export const instancesOf = async (c: Live): Promise<Live[] | null> => {
   try { const l = await c.getInstancesAsync?.(); return Array.isArray(l) ? (l as Live[]) : null; } catch { return null; }
 };
-const above = (x: Live): Live[] => { const out: Live[] = []; for (let p = x.parent; p && out.length < 1000; p = p.parent) out.push(p); return out; };
+export const above = (x: Live): Live[] => { const out: Live[] = []; for (let p = x.parent; p && out.length < 1000; p = p.parent) out.push(p); return out; };
 /** The top layer each instance sits in and its page, each once: `Card on Cards`. */
-const placesOf = (xs: readonly Live[]): string[] => [...new Set(xs.map((x) => {
+export const placesOf = (xs: readonly Live[]): string[] => [...new Set(xs.map((x) => {
   const up = [x, ...above(x)];
   const at = up.findIndex((p) => p.type === 'PAGE');
   return at > 0 ? `${up[at - 1].name} on ${up[at].name}` : up[up.length - 1].name;
@@ -190,7 +190,7 @@ const placedByHand = (x: Live): boolean => !above(x).some((p) => p.type === 'INS
 const holdersIn = (root: Root): Live[] => (root.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }) as readonly Live[]).filter((h) => h.parent?.type !== 'COMPONENT_SET');
 /** Built by Prism3 and still its to update. A Duplicate's records name the nodes it was copied from, so it is the
  *  designer's here, as a set whose updates are off is. */
-const prism3s = (h: Live): boolean => !readUpdatesOff(h) && (h.type === 'COMPONENT_SET' ? h.children ?? [] : [h]).some((m) => stamped(m) && readBaseline(m)?.id === m.id);
+export const prism3s = (h: Live): boolean => !readUpdatesOff(h) && (h.type === 'COMPONENT_SET' ? h.children ?? [] : [h]).some((m) => stamped(m) && readBaseline(m)?.id === m.id);
 const iconSwaps = new Map<string, boolean>();
 /** Whether Prism3's own plan for the set declares this property as an icon swap, whose list the build writes. A property a
  *  designer added to the set is not in the plan. */

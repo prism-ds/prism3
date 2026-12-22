@@ -223,7 +223,7 @@ export const tag: ComponentDef = {
     // `space.*` steps (decision K): the inline padding, the icon→label gap, the label→check gap, and the
     // label row's trailing inset per type (decision M: the select tag's padding, 0 against the × slot). Then
     // the glyph and the label type. The glyph rung sits ONE RUNG BELOW the control rung, as Button's does
-    // (#1350): small → icon.size.xs (16), medium → sm (20), large → md (24) (owner Q337 A, #2725). It sizes the
+    // (#1350): small → icon.size.2xs (16), medium → sm (20), large → md (24) (owner Q337 A, #2725). It sizes the
     // leading icon, the check and the ×, so the three stay one size (owner Q356 A). `lint-rung-names.ts` records it in
     // `ICON_OFFSET_DEFS`. The underline inset (#2887, owner Q540: Q9 A, Q10 A) is the block-end gap from the line to
     // the content row under `tagStyle: underline`, 4 / 6 / 8px, the same at every density (so not in `densitySpacing`);
@@ -239,7 +239,7 @@ export const tag: ComponentDef = {
     'size.small.select.label-inset': 'space.0',
     'size.small.dismissible.label-inset': 'space.050',
     'size.small.underline.inset': 'space.050',
-    'size.small.icon': 'icon.size.xs',
+    'size.small.icon': 'icon.size.2xs',
     'size.small.type': 'type.label.sm.emphasis',
     'size.medium.height': 'size.md.height',
     'size.medium.padding-x': 'space.150',
@@ -405,7 +405,7 @@ export const tag: ComponentDef = {
         // Its slot's own gate, restated on the glyph so the part says where it is drawn (`lint-glyph-geometry.ts`
         // reads a vector's gate from the part itself, and counts one × at each dismissible member).
         presentWhen: { type: ['dismissible'] },
-        note: 'The × of a dismissible tag, a plain glyph centered in the remove slot, in the tag\'s icon ink.',
+        note: 'The × of a dismissible tag, a plain glyph centered in the remove slot, in the tag\'s icon color.',
       },
       focusRing: {
         kind: 'absolute',
@@ -547,7 +547,7 @@ export const tag: ComponentDef = {
     role: 'By type. Select: a `<button>` with `aria-pressed`; in a group of select tags (Tag.Group) it is one of the pressed buttons in a `role="toolbar"`, and any number may be pressed. Dismissible: the remove control is a real button named "Remove" followed by the label; in a group of dismissible tags it sits in a `role="grid"` row.',
     wcag: [
       '1.4.1 Use of Color (a selected tag adds a 2px outline and, by default, a check mark to its tint, never color alone)',
-      '1.4.3 Contrast (the label ink clears 4.5:1 on the tag at rest in every mode, on the page unselected and on the tint selected)',
+      '1.4.3 Contrast (the label text clears 4.5:1 on the tag at rest in every mode, on the page unselected and on the tint selected)',
       '1.4.11 Non-text Contrast (the unselected outline and the selected 2px outline clear 3:1 against the page; the selected outline, or the selected line under Tag style Underline, targets 3:1 on background.primary, background.secondary, background.tertiary, foreground.primary, foreground.secondary, foreground.tertiary and foreground.raised, measured against the selection tint where there is one; the check mark clears 3:1 on the tint and the × clears 3:1 on its ground)',
       '1.4.4 Resize Text / 1.4.10 Reflow (a long label wraps rather than truncating, so the full text stays visible at 200% zoom)',
       '2.1.1 Keyboard (every tag can be toggled or removed from the keyboard)',

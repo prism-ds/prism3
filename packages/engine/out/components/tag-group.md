@@ -1,6 +1,6 @@
 # Tag.Group
 
-> A wrapping row of Tags. The group owns which tags are pressed, arrow keys and removal. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
+> A wrapping row of Tags. The group owns which tags are pressed, arrow keys and removal.
 
 - **ID:** `tag-group`
 - **Category:** foundations

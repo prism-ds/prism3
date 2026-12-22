@@ -1,6 +1,6 @@
 # Radio.Group
 
-> Labeled stack of Radio rows. Owns the shared name, one value and validation. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
+> Labeled stack of Radio rows. Owns the shared name, one value and validation.
 
 - **ID:** `radio-group`
 - **Category:** form
@@ -26,7 +26,7 @@ Shown on the default member: size `medium`, status `default`.
 5. **Row1** — The first option, always present; it fills the group's width and is selected when its value is the group's value.
 6. **Row2** — The second default item: a Radio.Row, the same nest configuration as the first, including the group-width fill.
 7. **Row3** — The third default item: a Radio.Row, the same nest configuration as the first, including the group-width fill.
-8. **Message** — The group's validation message under the options, a nested FieldMessage present only when the group is at error. Its status follows the group's, so it shows the error glyph and ink. Fills the group's width, so a long message wraps.
+8. **Message** — The group's validation message under the options, a nested FieldMessage present only when the group is at error. Its status follows the group's, so it shows the error icon and text color. Fills the group's width, so a long message wraps.
 
 ## Styles
 
@@ -43,24 +43,24 @@ Use to choose exactly one of 2 to 7 mutually exclusive, all-visible options wher
 
 ### Do
 
-- Give the group a label that names the decision, so its rows can read the short abstracted-up remainder
+- Give the group a label that names the decision, so each row can be short: "Express", not "Ship it by express"
 - Give an optional group an explicit "None" option — a radio cannot be deselected, so a stray click is otherwise permanent
 
 ### Don't
 
 - Set checked, onChange or name on an individual option — all three belong to the group, and an option setting its own name breaks exclusivity outright
-- Make each option its own tab stop — the group is one stop with arrow navigation, and getting this wrong is the most common radio accessibility failure
+- Make each option its own tab stop — the group is one stop with arrow navigation, so a keyboard user would have to tab through every option to get past it
 - Model an any-number choice as a radio group — that is Checkbox.Group
 - Reach for a radio group past 7 options or in tight vertical space — that is a Select
 - Override Enter to select — Enter submits the form, and that expectation is universal
 
 ## Accessibility
 
-- **Keyboard:** The keyboard model is the opposite of Checkbox.Group's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends, with Home/End jumping to first/last. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native \<input type="radio"> behavior and the APG default). Implement with roving tabindex — one radio at tabindex="0" (the checked one, or the first if none), siblings at -1, arrow handling moving focus and calling .focus() — not aria-activedescendant. Making each option its own tab stop is the most common radio accessibility failure. Never override Enter (it submits the enclosing form).
+- **Keyboard:** The keyboard model is the opposite of Checkbox.Group's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends, with Home/End jumping to first/last. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native \<input type="radio"> behavior and the APG default). Implement with roving tabindex — one radio at tabindex="0" (the checked one, or the first if none), siblings at -1, arrow handling moving focus and calling .focus() — not aria-activedescendant. Making each option its own tab stop makes a keyboard user step through every option to get past the group. Never override Enter (it submits the enclosing form).
 - **Focus:** Focus lands on one option at a time (roving), not on every option in turn. On focus restore into the group (a validation error, a legend click), focus the checked radio rather than blindly the first; if none is checked, the first non-disabled option. The group container is not itself focusable. Keep the :focus-visible ring instant (a fade lags rapid arrow navigation) and circular (the control is full-round).
 - **Screen readers:** radiogroup (role="radiogroup" on the container, or a native \<fieldset>) with aria-labelledby pointing at the FieldLabel; each row is a native \<input type="radio"> sharing the group's name
 
-  Prefer role="radiogroup" on a div plus aria-labelledby over \<fieldset>/\<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="radiogroup" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Native inputs sharing a name give the grouping, the exclusivity and the single-tab-stop arrow-key model for free; native radios do not handle Home/End, so that jump is added in script. Do not double-label: the rows carry their short labels, the group carries the decision.
+  Prefer role="radiogroup" on a div plus aria-labelledby over \<fieldset>/\<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="radiogroup" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Native inputs sharing a name give the grouping, the exclusivity and the single-tab-stop arrow-key model; native radios do not handle Home/End, so that jump is added in script. Do not double-label: the rows carry their short labels, the group carries the decision.
 
 ### WCAG
 
@@ -115,7 +115,7 @@ Write to the length given; past it, the last column says what the component does
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `label` | string \| node | — | yes | The group heading, rendered as the nested FieldLabel and the group's accessible name (role="radiogroup" + aria-labelledby). Names the decision the set answers ("Shipping method", "How should we contact you?"), letting its rows read the abstracted-up short labels ("Standard", "Express", "Overnight"). Mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3" with no indication of what is being chosen. |
+| `label` | string \| node | — | yes | The group heading, rendered as the nested FieldLabel and the group's accessible name (role="radiogroup" + aria-labelledby). Names the decision the set answers ("Shipping method", "How should we contact you?"), so each row can be short ("Standard", "Express", "Overnight"). Mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3" with no indication of what is being chosen. |
 | `description` | node | — | no | Helper text for the whole group, shown under the label and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every option; a detail about one option goes on that option. |
 | `items` | slot of `radio-row`, 1 or more | — | yes | The options, each a Radio.Row, in order. Three by default; a designer adds, removes and reorders them in place. |
 | `value` | string | — | no | The controlled scalar selected option value — exactly one, where Checkbox.Group owns an array. The group owns it; each row's checked appearance is derived (checked = (value === row.value)), never wired on the row. Pair with onChange; use defaultValue for the uncontrolled form. |

@@ -1220,7 +1220,7 @@ section('legend/… — numbered instances: "Cell 4" for one, "Cells 1–6" for 
   // six."), so the run takes the cell's summary.
   want('code-input', [
     '1  Container — The field: label, the row of cells and the message, as wide as the widest of the three.',
-    '2  Label — The accessible name, composed.',
+    '2  Label (optional) — The accessible name, composed.',
     '3  Cell slot — The cells: a native slot of Cell instances, six by default, four at least and eight at most.',
     '4  Cells 1–6 — One cell of a code input: a box holding one character of the code.',
     '5  Message (optional) — Helper or error text, hidden until the field has something to say; it takes the field\'s status.',
@@ -1690,7 +1690,7 @@ section('parts list/… — each anatomy entry draws its marker\'s disc, and its
   ok(!typed.length, `parts list/typed: each entry disc is ${INK}, ${DISC} across, its numeral ${NUMERAL} and its place in the list`, typed.slice(0, 4).join('; '));
   // REPEATS (#3265, #3292), typed by hand: Tabs reads disc 3 "Tab 1" and disc 4 "Tabs 2–3", one disc each, and Code input's
   // run of six cells is one entry, disc 4 "Cells 1–6". The range is the label's; the disc is the entry's one number.
-  for (const [id, want] of [['tabs', ['1 Container', '2 Tab slot', '3 Tab 1', '4 Tabs 2\u20133', '5 Baseline']], ['code-input', ['1 Container', '2 Label', '3 Cell slot', '4 Cells 1\u20136', '5 Message (optional)']]] as const) {
+  for (const [id, want] of [['tabs', ['1 Container', '2 Tab slot', '3 Tab 1', '4 Tabs 2\u20133', '5 Baseline']], ['code-input', ['1 Container', '2 Label (optional)', '3 Cell slot', '4 Cells 1\u20136', '5 Message (optional)']]] as const) {
     const p = page(`↳ pl repeat ${id}`);
     await drawDocPanel(host([p]), fakeSet(p, id), componentDefs.find((d) => d.id === id)!, { names });
     const got = partEntries(panelsOn(p)[0]).map((e) => `${e.num} ${e.label}`);
@@ -2571,7 +2571,7 @@ section('theme font/… — Update redraws a panel nobody touched in place after
       const { api, sets } = await buildAll(p, ['button']);
       const set = sets[0];
       // The components the plan nests or swaps to, which the shim holds off the page: here on the page, where the update finds them.
-      for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close', 'spinner/small', 'spinner/x-small', 'spinner/medium'].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24 }));
+      for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close', 'spinner/2x-small', 'spinner/x-small', 'spinner/small'].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24 }));
       for (const m of set.children) members.set(String(m.id), m);
       const panels = host([p]);
       // The file's styles, the brand's inline code style among them (#3552), so the Do item's code span is drawn in it.
@@ -3224,7 +3224,7 @@ section('code/… — a code span is written without its backticks and drawn in 
 {
   // A panel line with a code span, typed from Button's def: its inverse-surface Do item. (Its first Do item with code
   // spans, the `buttonIcons` line, moved to `docs.implementation` with #2778, and the panel leaves that section out.)
-  const want = 'Set surface=inverse for a button on a dark or brand-filled band, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground';
+  const want = 'Set surface=inverse for a button on a dark or brand-filled band, so its fill, label, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground';
   const drawButton = async (o: { codeStyle?: boolean } = {}) => {
     const p = page(`↳ code ${o.codeStyle === false ? 'none' : 'style'}`);
     const r = await drawDocPanel(host([p], o), fakeSet(p, 'button'), componentDefs.find((d) => d.id === 'button')!, { names });
@@ -3447,6 +3447,10 @@ section('specs/plan — the spec panel\'s content, from the spec model');
     && tagDis.some((x) => x.part === 'Container' && x.role === 'stroke' && x.variable === 'color/disabled/border')
     && !tagRow('hover')?.bindings.some((x) => x.dropped) && !tagRow('rest')?.bindings.some((x) => x.dropped),
     `specs/plan colors delta: a binding a state drops is a row reading "none" — Tag selected, disabled (${tagDis.map((x) => `${x.part} ${x.role} · ${x.variable}`).join('; ')})`);
+  // #4081 (owner decision A, 2026-12-22): Accordion's panel is on every member and hidden while collapsed, and the line says both.
+  const acc = planSpecPanel(def('accordion')).defs[0].sections.find((x) => x.id === 'anatomy')!.blocks.flatMap((b) => (b.type === 'Field' && b.text.includes('hidden') ? [b.text] : []));
+  ok(JSON.stringify(acc) === JSON.stringify(['content · slot · every member, hidden at expansion collapsed', 'content / placeholder · text · every member, hidden at expansion collapsed']),
+    `specs/plan hidden: Accordion's panel and its text read "every member, hidden at expansion collapsed" (${acc.join('; ') || 'no line says hidden'})`);
   const tf = planSpecPanel(def('text-field')).defs[0];
   const tfReds = tf.sections.find((x) => x.id === 'spacing')!.blocks.flatMap((b) => (b.type === 'Redline' ? [b] : []));
   const ctl = tfReds.find((r) => r.where.size === 'medium')?.marks ?? [];
@@ -3455,12 +3459,51 @@ section('specs/plan — the spec panel\'s content, from the spec model');
     `specs/plan text field: one specimen per size; the control pads space/200; 320 build width and 120 floor are literals (${ctl.map((m) => `${m.path.join('/') || 'root'}.${m.prop}=${m.label}`).join(', ')})`);
 }
 
+section('specs/transparent border — the border a box keeps where it draws none is named once per box, in words (#5637, owner decision 2026-12-22)');
+{
+  // THE ORACLE, typed here: the box that keeps one in each of the 20 sets, the sentence, and the three states that lose a
+  // visible border. Mutations: the lines dropped from `planSpecDef` → `specs/transparent border sets`; the variable no longer
+  // filtered from the tables → `specs/transparent border once`; the lost border back to "none" → `specs/transparent border lost`.
+  const EDGE = 'color/border/transparent';
+  const SAYS = `${EDGE} wherever the box has no visible border. It holds the border's width, so the box keeps one size across its variants and states.`;
+  const BOX: Record<string, string> = {
+    ...Object.fromEntries(['button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
+      'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'pagination-item', 'nav-item'].map((id) => [id, 'Container stroke'])),
+    'checkbox-control': 'Control stroke', counter: 'Control stroke', 'switch-control': 'Track stroke', '_slider-thumb': 'Hover halo stroke', 'step-item': 'Marker stroke',
+  };
+  const got: Record<string, string[]> = {}, listed: string[] = [], untrue: string[] = [];
+  let boxes = 0;
+  type P = { name: string; paints?: { strokes?: string }; literalPaints?: { strokes?: unknown }; children?: P[] };
+  const walk = (n: P, path = n.name): [string, P][] => [[path, n], ...(n.children ?? []).flatMap((c) => walk(c, `${path}/${c.name}`))];
+  for (const d of componentDefs.filter((x) => x.figmaProperties)) {
+    const blocks = planSpecDef(d).sections.find((x) => x.id === 'color')!.blocks;
+    const lines = blocks.flatMap((b) => (b.type === 'Field' ? [`${b.label} | ${b.text}`] : []));
+    if (lines.length) got[d.id] = lines;
+    for (const b of blocks) if (b.type === 'Colors') for (const r of b.rows) for (const x of r.bindings) if (x.variable === EDGE) listed.push(`${d.id}, ${b.title}, ${r.state}: ${x.part} ${x.role}`);
+    // The sentence is true of every member the executor builds: the box paints this variable or a visible stroke, never nothing.
+    const nodes = figmaAnatomySet(d, { swapTarget: SWAP_TARGET }).flatMap((pl) => walk(pl.root as unknown as P));
+    const held = new Set(nodes.filter(([, n]) => n.paints?.strokes === EDGE).map(([path]) => path));
+    for (const [path, n] of nodes) if (held.has(path)) { boxes++; if (!n.paints?.strokes && !n.literalPaints?.strokes) untrue.push(`${d.id} ${path}`); }
+  }
+  const off = [...new Set([...Object.keys(BOX), ...Object.keys(got)])].filter((id) => JSON.stringify(got[id]) !== JSON.stringify(BOX[id] ? [`${BOX[id]} | ${SAYS}`] : undefined));
+  ok(Object.keys(BOX).length === 20 && !off.length, `specs/transparent border sets: 20 sets name the box that keeps one, once, and say why, and no other set does${off.length ? ` — off: ${off.map((id) => `${id} (${(got[id] ?? ['no line']).join(' / ')})`).slice(0, 3).join('; ')}` : ''}`);
+  ok(boxes > 2171 && !untrue.length, `specs/transparent border true: on all ${boxes} built boxes there is this border or a visible one (${untrue.slice(0, 3).join(', ') || 'none without'})`);
+  const LOST = ['checkbox-control, Selection checked, status error, disabled: Control stroke', 'checkbox-control, Selection indeterminate, status error, disabled: Control stroke', 'switch-control, Selection on, status error, disabled: Track stroke'];
+  const missing = LOST.filter((l) => !listed.includes(l)), extra = listed.filter((l) => !LOST.includes(l));
+  ok(!missing.length, `specs/transparent border lost: a state that loses its visible border reads the variable, never "none"${missing.length ? ` — missing: ${missing.join('; ')}` : ''}`);
+  ok(!extra.length, `specs/transparent border once: no other state gains a row (${extra.length} extra${extra.length ? `: ${extra.slice(0, 2).join('; ')}` : ''})`);
+  const wallet = planSpecDef(def('wallet-button')).sections.find((x) => x.id === 'color')!.blocks.flatMap((b) => (b.type === 'Paragraph' ? [b.text] : []))[1];
+  ok(wallet === '15 members bind no visible color of their own; their nested parts carry theirs, in their own tables.', `specs/transparent border bare: a set with this border speaks of visible color (${wallet})`);
+}
+
 section('specs/min height — every def that binds a minimum height shows it, labeled as one (#1758, owner decision 2026-12-21)');
 {
   // THE ORACLE, typed from the defs: each size's minimum on each part the panel draws (`mark`), or lists under the
   // specimen (`row`). `—` is a set with no size axis.
   const HEIGHTS = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
   const SHARED = { small: 'size/md/min-height', medium: 'size/md/min-height', large: 'size/lg/height' };
+  // #4017: a small field is the small Button's height.
+  const FIELDS = { ...SHARED, small: 'size/sm/height' };
   const CELL = { small: 'type/body/xs/line-box', medium: 'type/body/sm/line-box', large: 'type/body/md/line-box' };
   const marks = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} mark ${part}: min height ${v}`);
   const rows = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} row ${part}: min height ${v}`);
@@ -3468,14 +3511,14 @@ section('specs/min height — every def that binds a minimum height shows it, la
     button: marks('root', HEIGHTS), 'button-destructive': marks('root', HEIGHTS), 'button-neutral': marks('root', HEIGHTS), 'toggle-button': marks('root', HEIGHTS), 'sign-in-button': marks('root', HEIGHTS),
     'checkbox-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)], 'radio-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)],
     'switch-row': marks('root', { small: HEIGHTS.small, medium: HEIGHTS.medium }),
-    'text-field': marks('control', SHARED), 'password-field': marks('control', SHARED), 'search-field': marks('control', SHARED), 'card-number-field': marks('control', SHARED),
+    'text-field': marks('control', FIELDS), 'password-field': marks('control', FIELDS), 'search-field': marks('control', FIELDS), 'card-number-field': marks('control', FIELDS),
     counter: marks('control', HEIGHTS),
-    select: marks('control', SHARED), accordion: marks('header', SHARED),
+    select: marks('control', FIELDS), accordion: marks('header', SHARED),
     toast: [...marks('root', { '—': 'size/md/height' }), ...rows('Glyph cell', { '—': 'type/body/sm/line-box' })],
     'nav-item': marks('root', { '—': 'size/md/min-height' }),
     'pagination-item': marks('root', HEIGHTS),
     'menu-item': [...marks('root', { '—': 'size/md/min-height' }), ...rows('Trail cell', { '—': 'icon/size/sm' })],
-    'field-message': marks('root', { '—': 'icon/size/xs' }),
+    'field-message': marks('root', { '—': 'icon/size/2xs' }),
     progress: rows('Header', { medium: 'icon/size/md' }),
   };
   const binds = (n: Record<string, unknown>): boolean => typeof (n.bound as Record<string, unknown> | undefined)?.minHeight === 'string' || ((n.children ?? []) as Record<string, unknown>[]).some(binds);
@@ -3604,7 +3647,7 @@ const specPage = async (name: string) => {
   const { p, set, api, usage } = await specPage('↳ Specs blocked');
   p.appendChild!(mk('FRAME', 'Notes', [], { x: Number(usage.x) + Number(usage.width) + 200, y: Number(usage.y) + 60, _w: 200, _h: 80 }));
   const r = await drawSpecPanel(api, set, def('button'));
-  ok(!r.drawn && specPanelsOn(p).length === 0 && specItems(r)[0] === 'No spec panel for button: "Notes" sits where the panel goes, right of the usage panel. Move it, then draw specs again',
+  ok(!r.drawn && specPanelsOn(p).length === 0 && specItems(r)[0] === 'No spec panel for button: "Notes" sits where the panel goes. Move it, then draw specs again',
     `specs/blocked: a layer where the panel goes keeps it from being drawn ("${specItems(r)[0]}")`);
 }
 {

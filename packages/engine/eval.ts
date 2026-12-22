@@ -24,7 +24,7 @@
  * (`eval-run.ts`) and shipped over MCP (`mcp.ts`), not deferred.
  */
 
-import { resolveAllModes } from './modes';
+import { contrastOnSurface, resolveAllModes } from './modes';
 import { contrast, floorRatio, hexToRgb } from './color';
 import { DTCG_TYPES, CSS_ONLY_TYPES } from './emit-dtcg-overlay';
 
@@ -287,7 +287,8 @@ const minForKind = (kind?: string): number => (kind === 'ui' || kind === 'large-
 /**
  * Score the contrast compliance of the fg/bg colour pairs an agent used, across every mode the
  * theme generates. A pair fails if, in any mode where both roles resolve, the RAW contrast is
- * below the kind's floor. `theme` is a `brandTheme(...)` result (resolved via `resolveAllModes`).
+ * below the kind's floor. A quiet status background that is see-through in dark is measured as the color it makes over
+ * each surface it sits on, and the lowest ratio counts (`contrastOnSurface`, #5792). `theme` is a `brandTheme(...)` result (resolved via `resolveAllModes`).
  */
 export const scoreContractCompliance = (pairs: UsedPair[], theme: any, tree?: any): ContractCompliance => {
   const modes = resolveAllModes(theme);
@@ -314,7 +315,8 @@ export const scoreContractCompliance = (pairs: UsedPair[], theme: any, tree?: an
       if (!fg || !bg) continue;
       if (fgPrim || bgPrim) leaks.add(label);
       anyResolved = true; checked++;
-      const raw = contrast(hexToRgb(fg), hexToRgb(bg));    // CR-01: decide on the RAW ratio, floor only to display
+      // CR-01: decide on the RAW ratio, floor only to display. A see-through status background is measured as it shows (#5792).
+      const raw = bgPrim ? contrast(hexToRgb(fg), hexToRgb(bgPrim)) : contrastOnSurface(hexToRgb(fg), m.roles, bgK, theme.colorFormat);
       if (raw >= min) pass++;
       else failures.push({ pair: label, mode: m.mode, ratio: floorRatio(raw), min });    // #3759: never rounds up onto `min`
     }

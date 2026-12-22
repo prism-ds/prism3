@@ -73,6 +73,9 @@ export const buttonGroup: ComponentDef = {
   },
   axisKinds: { layout: 'authoring' },
 
+  // The gap follows the brand's density, so the group tightens with the buttons in it (#4015, owner decision A).
+  densitySpacing: ['layout.inline.gap', 'layout.stacked.gap', 'layout.fill.gap'],
+
   tokens: {
     // THE GAP between buttons (Dialog's footer, approved by Q303): 12px in a row, 8px between stacked buttons. Fill is
     // a row, so it takes the row's 12px (held for the owner on #2661).
@@ -237,6 +240,7 @@ export const buttonGroup: ComponentDef = {
       'That a designer\'s buttons in the slot survive a layout switch on a real host, as the accordion\'s panel content survives its expansion switch (one SLOT property per part name).',
     ],
     evolution: [
+      'Owner decision A (2026-12-22, #4015): the gap between buttons follows density, 8, 12 or 16px in a row and 6, 8 or 12px stacked. It was fixed while the buttons\' own padding and gap moved.',
       'Owner decision Q363 (2026-10-16, #2661): the wireframe approved, all calls A except 8 (Cancel is Button.Neutral) and 9 (a fill layout too); a shared public Button group that Dialog nests now and Banner and Card later; the Button family preferred, preferred-only; stacked with the main action first; one to three buttons, two by default; three inline all at the end edge.',
       'Owner decision (2026-10-16, #2661, amending Q363.8) and Q386 (#2808): Cancel uses Button.Neutral when the file has it and the primary Button otherwise; no component requires the Neutral families.',
       'Owner decision Q418 (2026-10-18, #2661): the component that nests the group decides its buttons\' defaults. Button.Group on its own defaults the secondary to the primary outline Button, with no Neutral preference; Dialog\'s nest prefers Button.Neutral, falling back to the primary Button; designers can still swap any button in the slot.',

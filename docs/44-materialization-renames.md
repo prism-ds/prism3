@@ -567,3 +567,23 @@ a style's Figma name can move; the two exclusions only looked consistent.
 outcomes are returned as data and printed in no summary line yet, because wording that line is UI copy. And
 `rename-stamp-audit.ts` does not yet read `STYLE_RENAMES`: it also reads the merge base, where the table does not
 exist, so the first real style rule wires it in.
+
+## 11. A name given to another step (#4017)
+
+Every rename above frees its old name for good. `icon/size/xs` doesn't: at `CONTRACT_VERSION` 19.0.0 the 16px step became
+`2xs` and `xs` became a new 18px step. A pass that matched on the name alone would rename the new `xs` on the next run, or
+write 18px into the old one and grow every layer bound to it. So the row, derived from `REASSIGNED_PATHS` (`version.ts`),
+carries both sizes, and `renameVariables` reads the variable's own value, through its alias:
+
+| the file holds | what happens |
+|---|---|
+| neither | both are created |
+| `xs` at 16 | renamed to `2xs` with its id; `xs` is created at 18 |
+| `2xs` only (a run stopped between the two) | `xs` is created |
+| `2xs`, and `xs` at 18 | nothing: this is every later run |
+| `xs` at 18 only (`2xs` was deleted) | `2xs` is created; `xs` stays |
+| `2xs`, and `xs` still at 16 | the two can't merge, so the old one steps aside as `xs-16`, with its id and value, and is reported as no longer written; `xs` is created at 18 |
+
+Spinner's components have the same problem one layer up, since `spinner/x-small` is a name in use again. Its
+`COMPONENT_RENAMES` entry carries both widths, and `ledgerForMember` reads the component's. If a build has already added
+`spinner/2x-small` beside the old 16px one, the update keeps the old component and merges the added one into it.

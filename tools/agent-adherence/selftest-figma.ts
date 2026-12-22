@@ -386,6 +386,7 @@ for (const [name, cmd, args, writes] of [
   ['add-queue', 'add-queue', { ids: ['button'], on: true }, true],
   ['updates-off', 'updates-off', { def: 'button', off: true }, true],
   ['panels-add', 'panels-add', {}, true],
+  ['docs-select', 'docs-select', { output: 'specs', choice: 'all' }, true],
   ['style-guide-select', 'style-guide-select', { tables: null }, true],
 ] as const) {
   const r = fresh();

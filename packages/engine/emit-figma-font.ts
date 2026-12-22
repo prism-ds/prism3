@@ -26,6 +26,7 @@ import {
 } from './figma-description';
 import { nsName, coreName, CORE_COLLECTION, PRIMITIVE_SCOPES } from './emit-figma-color';
 import type { FigmaResolvedType, FigmaVar, FigmaCollectionFile } from './emit-figma-color';
+import { SCRIPT_COLLECTION, scriptLayerOf, type ScriptLayer } from './emit-figma-script';
 
 // Named-instance derivation for fontStyle (fix #5). Numeric weight → the family's
 // preferred style-name GUESS; the plugin write lane (#499/#530) resolves this against
@@ -367,7 +368,7 @@ const collectFluidRows = (typeNode: any, prefix: string, out: FluidRow[] = []): 
 // match — the suite asserts the two agree.
 export const FONT_FLUID_MODES = ['desktop', 'mobile'] as const;
 
-export const buildFigmaFontFluid = (theme: Theme): FigmaCollectionFile[] => {
+const latinFluid = (theme: Theme): FigmaCollectionFile[] => {
   const { tree } = buildTree(theme);
   const root = Object.keys(tree)[0];
   const rows = collectFluidRows(tree[root].type, '');
@@ -389,7 +390,8 @@ export const buildFigmaFontFluid = (theme: Theme): FigmaCollectionFile[] => {
 // ---- text styles (six §4 fixes) --------------------------------------------
 
 export type FigmaTextStyleProp =
-  | { bound: true; variable: string; collection: string; resolvedType: FigmaResolvedType }
+  /** `fallback` (#5510): a bound line height or letter spacing's percentage, which the style keeps if it can't bind. */
+  | { bound: true; variable: string; collection: string; resolvedType: FigmaResolvedType; fallback?: { unit: 'PERCENT'; value: number } }
   | { bound: false; value: string | number | { unit: 'PERCENT' | 'PIXELS'; value: number } };
 export type FigmaTextStyle = {
   name: string;
@@ -466,7 +468,7 @@ const orderComposites = (composites: Array<{ path: string; leaf: any }>): Array<
     .map(({ c }) => c);
 };
 
-export const buildFigmaTextStyles = (theme: Theme): FigmaTextStylesFile => {
+const latinTextStyles = (theme: Theme): FigmaTextStylesFile => {
   const { tree } = buildTree(theme);
   const root = Object.keys(tree)[0];
   const font = tree[root].core.font;
@@ -508,7 +510,8 @@ export const buildFigmaTextStyles = (theme: Theme): FigmaTextStylesFile => {
     // A faithful bind would need a per-size PIXEL variable (fontSize × multiplier),
     // which is size-dependent and would lose the invariance above — a new
     // guaranteed name and a dropped invariant, i.e. an owner contract decision, not
-    // an engine fix. `lint-lineheight-bake.ts` gates this shape and fails by name
+    // an engine fix. The owner made it for a brand with `scripts` (#5510, `emit-figma-script.ts`), and for no other.
+    // `lint-lineheight-bake.ts` gates this shape and fails by name
     // if a later edit flips `bound` or breaks the PERCENT bake. Same for
     // letterSpacing below (em-relative, the identical platform case).
     // DEREF, not subNode (#377). The composite now aliases a semantic ROLE, which aliases the ladder
@@ -572,3 +575,14 @@ export const buildFigmaTextStyles = (theme: Theme): FigmaTextStylesFile => {
 
   return { $collection: 'text-styles', styles };
 };
+
+// ---- the script layer (#5510) ----------------------------------------------
+// Over the two builders above: a brand with no `scripts` gets their output by identity.
+const scriptLayer = (theme: Theme): ScriptLayer | null =>
+  scriptLayerOf(theme, () => ({ core: buildFigmaFont(theme)[0]!, fluid: latinFluid(theme), text: latinTextStyles(theme) }), (weight) => fontStyleName(false, weight));
+
+export const buildFigmaFontFluid = (theme: Theme): FigmaCollectionFile[] => scriptLayer(theme)?.fluid ?? latinFluid(theme);
+export const buildFigmaTextStyles = (theme: Theme): FigmaTextStylesFile => scriptLayer(theme)?.styles ?? latinTextStyles(theme);
+/** The `script` collection, one file per mode, `latin` first. Empty for a brand with no `scripts`. */
+export const buildFigmaScript = (theme: Theme): FigmaCollectionFile[] => scriptLayer(theme)?.files ?? [];
+export { SCRIPT_COLLECTION };

@@ -172,7 +172,8 @@ export type UiToMain =
   | { type: 'doc-settings-save'; settings: unknown; add?: 'new' | 'again' }
   /** #2830 Q2830.3 A: Documentation › Specs' Draw specs: the spec panels for the sets on the current page. A write under
    *  the build's guard, as the agent's `draw-specs`; answered with one `component-update-result`. */
-  | { type: 'draw-specs' }
+  /** #4876: `due`, Update file's Specs step: every component Docs keeps a spec for whose spec is missing or behind. */
+  | { type: 'draw-specs'; due?: true }
   /** #4469 (owner decision A): Docs › Spec drawings' Export manifest. A read of the file's component manifest, never
    *  refused by the run guard; answered with one `component-manifest`. */
   | { type: 'manifest-export' }
@@ -252,7 +253,7 @@ export type UiToMain =
    *  the live panels and how many still hold what was drawn; `confirm: true` re-reads the file and removes those, never a
    *  panel edited by hand. A preview writes nothing and is never refused; a removal runs under the prune's guard, as the
    *  agent's `panels-clean`. Answered with one `panels-clean-result`. */
-  | { type: 'panels-clean'; confirm: boolean;
+  | { type: 'panels-clean'; confirm: boolean; /** #5411: the specs, not the usage panels. */ of?: 'specs';
       /** #5198 slice 4: a removal leaves the panels of these sets (by set id), the Usage panels rows Clean up held. */
       hold?: string[] };
 
@@ -751,7 +752,8 @@ export type MainToUi =
   /** #4881: the family leads whose set is on the current page, by def id, in the order `specTargets` reads them: what
    *  Documentation › Specs' Draw specs would draw. On `spec-page-request`, on every page change in Figma, and after each
    *  components write, which can land a set on the page. Empty on a page that holds no lead set. */
-  | { type: 'spec-page'; defs: readonly string[] }
+  /** #5410: `leads`, every component a spec or a usage panel can be drawn for, in the engine's order: Docs' lists. */
+  | { type: 'spec-page'; defs: readonly string[]; leads?: readonly string[] }
   /** #4808: the answer to `saved-input-request`: the brand the file holds, or `null` when it holds none, with `error`
    *  when the stored blob could not be read (this build does not recognize it). */
   | { type: 'saved-input'; input: BrandInput | null; error?: string }
@@ -788,7 +790,9 @@ export type MainToUi =
       panelLeads?: number;
       /** #4809: while usage panels are not added, how many present sets that lead a family have no panel: the N of Docs'
        *  "Add N panels to file". In place of `unpaneled`, never beside it. */
-      addablePanels?: number }
+      addablePanels?: number;
+      /** #4876: the components Docs keeps a spec for whose spec is to draw or behind. Absent when none. */
+      specs?: string[] }
   /** #3081 Q810 A: the answer to `due-request`, by its `seq`: the sets the file holds (as the last `file-sets` read found
    *  them, or read again after a write), each read against the ledger under the panel's brand, and `theme`: the file does
    *  not hold that brand, so Apply Theme would change it. `error` when the file could not be read. */
@@ -802,11 +806,13 @@ export type MainToUi =
        *  usage panels are not added (#4809), with `addablePanels` in its place. */
       unpaneled?: string[];
       panelLeads?: number;
-      addablePanels?: number }
+      addablePanels?: number;
+      /** #4876: the components Docs keeps a spec for whose spec is to draw or behind. Absent when none. */
+      specs?: string[] }
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */
-  | { type: 'panels-clean-result'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
+  | { type: 'panels-clean-result'; of?: 'specs'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
       /** #5198 slice 4: the removable panels by set: the set's id, its name as the file holds it, and how many panels a
        *  removal takes for it, so Clean up draws one Usage panels row per set. */
       sets?: PanelSet[] }
@@ -833,7 +839,8 @@ export type MainToUi =
   /** The result of an `agent-command` — the protocol's own envelope, relayed to the bridge unchanged. */
   | { type: 'agent-result'; result: AgentResult }
   /** A build's progress reading while an agent command runs, streamed to the bridge (#684's reading). */
-  | { type: 'agent-progress'; id: string; progress: AgentProgress }
+  /** `item` (#5823): the set an agent's update is on, for the panel alone: the bridge is sent `progress`, as before. */
+  | { type: 'agent-progress'; id: string; progress: AgentProgress; item?: string }
   /** A console line printed while an agent command runs, streamed to the bridge. */
   | { type: 'agent-log'; id: string; line: string }
   /** An agent command has started, and has finished (UI redesign S11): what lets the panel's Activity

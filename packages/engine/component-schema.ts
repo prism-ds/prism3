@@ -1036,7 +1036,7 @@ export type PartFields = {
   /** For `box` parts: the binding key giving the frame's MINIMUM height — Figma's auto-layout `minHeight`,
    *  bound to a variable. The token-bound twin of `minWidth`'s literal, and a token rather than a
    *  literal because the floor it states IS a token's value: `field-message`'s row reserves its status
-   *  glyph's height (`icon.size.xs`) in every status, so the default status — which draws no glyph — is as
+   *  glyph's height (`icon.size.2xs`) in every status, so the default status — which draws no glyph — is as
    *  tall as the three that do. A hugging row under a floor measures max(floor, tallest child), which is
    *  exactly "max(icon size, caption line height)" without the def having to compute a max: the caption's
    *  line box still wins wherever it is the taller of the two, and the floor wins only where it is not.
@@ -1680,11 +1680,15 @@ export type PartFields = {
    *
    *  PROJECTED as `absoluteCenter`, the lift and the centering the overlay already uses, node-type independent in both
    *  executors, with its `CENTER`/`CENTER` constraints. The glyph keeps its bound `size`, so it is the parent's size
-   *  only when the two bind the same key, which the schema requires.
+   *  only when the two bind the same key, which the schema requires of a glyph drawn over another.
+   *
+   *  ALONE IN ITS CELL (#4017): with no in-flow child beside it, the glyph is centered in a fixed cell and may bind its
+   *  own size, larger or smaller than the cell's. Select's caret is the case: the cell is a field icon wide, so the
+   *  caret's center is a field icon's center at every size, and the bigger caret reaches past the cell evenly.
    *
    *  Refused off a non-root `vector`, when not `true`, beside `corner` or `scaleWithParent` (two placements for one
-   *  node), under a parent that is not an auto-layout `box` binding `size`, when the glyph binds a different size from
-   *  its parent, and under a parent with no in-flow child to draw over. */
+   *  node), under a parent that is not an auto-layout `box` binding `size`, when the glyph binds no size, and when it
+   *  binds a different size from its parent while an in-flow child sits under it. */
   stackCentered?: true;
   /** What the part does in right-to-left text (#3986, owner decision Q-RTL1 A): the component contract states it, code
    *  proves it, and Figma, which draws left to right only, shows it as a note. Filled from each def's right-to-left
@@ -2616,10 +2620,6 @@ export type ComponentDef = {
 /** The ceiling on `ComponentDef.summary`. The plugin register is about 90 characters; 100 leaves room
  *  for a precise sentence without admitting a second one. */
 export const SUMMARY_MAX = 100;
-/** An items-slot host with a `size` carries one more sentence in its summary (#2829, owner decision Q438 A): how the
- *  host's size reaches its items. The cap grows by that sentence, so the host's own line keeps the room every
- *  other summary has. `lint-component-docs.ts` holds the sentence itself, as its own literal. */
-export const ITEMS_SIZE_NOTE_LENGTH = " Size applies to the items you haven't edited. After editing an item, select the items and set their size.".length;
 /** #1716 — the verbs a decided `notes` entry opens a sentence with, matched in any case. `contested` refuses
  *  all of them; `unverified` refuses `resolved` alone (#1700). */
 export const DECIDED_VERBS = ['settled', 'resolved', 'closed', 'decided', 'chosen'] as const;
@@ -2653,14 +2653,13 @@ export const decisionMarker = (entry: string): string | null =>
 
 /** Whether a def passes its `size` to the items in a native slot (#4552): a content slot beside a `size` axis, whose
  *  default children all nest a component that follows `size`. Read from the anatomy, because a host's code prop for
- *  the items may have another name or none (Pagination builds them from `count`). */
+ *  the items may have another name or none (Pagination builds them from `count`). `componentDescription` reads it to add
+ *  the sizing sentence to such a host's Figma description (#4204). */
 export const itemsFollowSize = (def: Pick<ComponentDef, 'variants' | 'anatomy'>): boolean => {
   const parts = (def.anatomy?.parts ?? {}) as Record<string, any>;
   return !!def.variants?.size && Object.values(parts).some((p) => p.contentSlot && p.children?.length > 0
     && p.children.every((c: string) => !!parts[c]?.nests && parts[c].nesting?.follow?.includes('size')));
 };
-export const summaryMaxOf = (def: Pick<ComponentDef, 'variants' | 'anatomy'>): number =>
-  itemsFollowSize(def) ? SUMMARY_MAX + ITEMS_SIZE_NOTE_LENGTH : SUMMARY_MAX;
 
 export const statesOf = (def: ComponentDef): readonly string[] => def.states ?? [];
 /** The states a part's `when` names, one or a list (#2318): empty when it names none. */
@@ -2719,7 +2718,7 @@ export const validateComponentDef = (
   req(!!def.description, 'description is required');
   req(typeof def.summary === 'string' && def.summary.length > 0, 'summary is required — the one-line Figma description');
   if (typeof def.summary === 'string' && def.summary.length > 0) {
-    if (def.summary.length > summaryMaxOf(def)) errors.push(`summary is ${def.summary.length} characters — at most ${summaryMaxOf(def)} (the plugin register is one line of about 90)`);
+    if (def.summary.length > SUMMARY_MAX) errors.push(`summary is ${def.summary.length} characters — at most ${SUMMARY_MAX} (the plugin register is one line of about 90)`);
     if (/\n/.test(def.summary)) errors.push('summary must be one line');
     if (!/\.$/.test(def.summary)) errors.push('summary must end with a period');
   }
@@ -4326,7 +4325,7 @@ export type State = (typeof STATES)[number];
  *
  * ── `header`: THE THIRTY-FIFTH NAME, FOR SLIDER (#5441, owner decision of 2026-12-16; the name is a DRAFT reading) ──
  *
- * `header` (`both | label | value | none`) is WHAT A CONTROL DRAWS IN THE ROW ABOVE IT: Slider's label, its value text,
+ * `header` (`value | both | label | none`) is WHAT A CONTROL DRAWS IN THE ROW ABOVE IT: Slider's label, its value text,
  * both on one line, or no row. Two switches could not give that on the host: a frame whose children are all hidden
  * keeps its size, so the slider kept an empty band above the track with both off (#5441, as Textarea's footer did in
  * #5424). It clears the bar with the nearest defeated: `footer` is what sits UNDER a part (a dialog's actions, a
@@ -6654,8 +6653,8 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     // silently) or not aspect-locked (a non-uniform resize stretches the square glyph).
     // `stackCentered` (#2670): a glyph drawn over its parent's in-flow child. Each arm is a way to author it so it
     // validates and draws somewhere else: on a kind the projector does not read it on, on the root, beside another
-    // placement, under a parent Figma ignores `layoutPositioning` in, at a size other than the parent's (it would sit
-    // off the drawing under it), or with nothing in the flow to draw over.
+    // placement, under a parent Figma ignores `layoutPositioning` in, with no size of its own, or at a size
+    // other than the parent's while an in-flow child sits under it. Alone in its cell, it may be any size (#4017).
     // `mirror` (#3986): each value on the kinds it can describe. A row reverses only in a box; a text or a box has no
     // shape to flip; `per-glyph` is the Icon's own glyph (its name is a template) or a slot that holds an icon.
     if (p.mirror !== undefined) {
@@ -6682,10 +6681,10 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         e.push(`anatomy part '${n}' declares 'stackCentered' beside '${p.corner !== undefined ? 'corner' : 'scaleWithParent'}' — two out-of-flow placements for one node, and the executor would keep whichever it wrote last`);
       else if (!pp || pp.kind !== 'box' || !pp.layout || pp.size === undefined)
         e.push(`anatomy part '${n}' declares 'stackCentered' under '${parent ?? '(none)'}', which is not an auto-layout 'box' binding 'size' — Figma ignores 'layoutPositioning' outside auto-layout, and a glyph is centered over a square`);
-      else if (p.size !== pp.size)
+      else if (p.size === undefined)
+        e.push(`anatomy part '${n}' declares 'stackCentered' and binds no size — a glyph lifted out of the flow has nothing else to size it`);
+      else if (p.size !== pp.size && (pp.children ?? []).some((c) => c !== n && parts[c]?.stackCentered === undefined))
         e.push(`anatomy part '${n}' declares 'stackCentered' and binds size '${p.size ?? '(none)'}' under '${parent}', which binds '${pp.size}' — the glyph must be its parent's square, or it sits off the drawing it covers`);
-      else if (!(pp.children ?? []).some((c) => c !== n && parts[c] && parts[c].stackCentered === undefined))
-        e.push(`anatomy part '${n}' declares 'stackCentered' under '${parent}', which has no in-flow child — there is nothing for the glyph to draw over`);
     }
     if (p.scaleWithParent !== undefined) {
       if (p.kind !== 'vector')

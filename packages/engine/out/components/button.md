@@ -29,10 +29,10 @@ Shown on the default member: appearance `filled`, size `medium`, width `auto`, s
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `appearance` | `filled`, `outline`, `text` | at runtime | Visual treatment over the color, decoupled from intent so the matrix scales by addition. filled = interactive fill + on-fill ink; outline = border + text ink; text = ink only. |
+| `appearance` | `filled`, `outline`, `text` | at runtime | Visual treatment over the color, decoupled from intent so the matrix scales by addition. filled = a fill with a label on it; outline = a border with a colored label; text = a colored label only. |
 | `size` | `medium`, `small`, `large` | once, when authored | Control size — drives height, padding, and label type. |
 | `width` | `auto`, `full` | once, when authored | Set by `fullWidth`. Stretch to container. Aliases: block / isFullWidth. |
-| `surface` | `default`, `inverse` | once, when authored | The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives. |
+| `surface` | `default`, `inverse` | once, when authored | The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, label, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives. |
 | `inset` | `default`, `flush` | once, when authored | Text appearance only. flush removes the inline padding on both sides, so the label lines up with the content edge above and below it, whether the button starts, ends or centers a row. A flush button hovers by color only, and its hit target keeps its height. |
 
 ### States
@@ -49,7 +49,7 @@ Use for an immediate action in the current context — submit/save/reset a form,
 
 - Lead with a verb, name the object ("Publish post", not "Submit")
 - Keep exactly one filled button per view; demote the rest to outline / text, so a view of three actions is three buttons at three appearances rather than three fills competing
-- Set `surface=inverse` for a button on a dark or brand-filled band, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground
+- Set `surface=inverse` for a button on a dark or brand-filled band, so its fill, label, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground
 - Set inset=flush on a button at appearance=text that starts, ends or centers a row of content, so its label lines up with the content edge; give it `padding-inline: 0` and no `min-inline-size`, and, at medium and large sizes, extend its hit area to at least 44×44px with a transparent `::before` inset outward and centered on the label, so the target clears 44px while the box stays label-width; extend it the same way to at least 24×24px at small
 - Use isInactive for a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Use disabled only when the control doesn't apply right now
 
@@ -65,7 +65,7 @@ Use for an immediate action in the current context — submit/save/reset a form,
 
 - **Keyboard:** Native `<button>`: Enter activates on keydown, Space on keyup. (This asymmetry vs a link — which activates on Enter only, Space scrolls — is exactly why a navigating "button" must be a real link.)
 - **Focus:** A `:focus-visible` ring (`color.border.focus`) with an `outline-offset` so a sliver of background separates ring from border — it does not blend into the button's own fill (WCAG 1.4.11, target 3:1). Never suppressed. Focus is retained through pending and inactive (`aria-disabled`, not native disabled).
-- **Screen readers:** button (native `<button>`; never `div[role=button]` — it inherits Space/Enter activation, focus, and high-contrast affordances for free)
+- **Screen readers:** button (native `<button>`; never `div[role=button]` — it inherits Space/Enter activation, focus, and high-contrast support)
 
   State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy and announce via a polite live region ("Saving…"), and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating and has no fixed English width, the row mirrors under RTL through logical properties, and only directional glyphs flip.
 
@@ -116,7 +116,7 @@ Write to the length given; past it, the last column says what the component does
 - Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered
 - Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button
 - Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button
-- On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.xs`) at the medium height and padding; small and large buttons keep their own
+- On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own
 - On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`
 - Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting
 - Never fill a button at appearance=text at rest; under the brand's `buttonTextHover` setting `text` (Text & icon only, the default), change only its label and icon colors on hover and pressed
@@ -130,9 +130,9 @@ Write to the length given; past it, the last column says what the component does
 | --- | --- | --- | --- | --- |
 | `label` | node (label) | — | yes | Visible label; verb-first, sentence case, ≤3 words. Always required here — an icon-only control is the separate icon-button, which requires an accessible name instead. |
 | `onClick` | function | — | no | Action handler. Suppressed while isPending or isInactive. |
-| `appearance` | enum: 'filled' \| 'outline' \| 'text' | `filled` | no | Visual treatment over the color, decoupled from intent so the matrix scales by addition. filled = interactive fill + on-fill ink; outline = border + text ink; text = ink only. |
+| `appearance` | enum: 'filled' \| 'outline' \| 'text' | `filled` | no | Visual treatment over the color, decoupled from intent so the matrix scales by addition. filled = a fill with a label on it; outline = a border with a colored label; text = a colored label only. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Control size — drives height, padding, and label type. |
-| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives. |
+| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, label, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives. |
 | `inset` | enum: 'default' \| 'flush' | `default` | no | Text appearance only. flush removes the inline padding on both sides, so the label lines up with the content edge above and below it, whether the button starts, ends or centers a row. A flush button hovers by color only, and its hit target keeps its height. |
 | `fullWidth` | boolean | `false` | no | Stretch to container. Aliases: block / isFullWidth. |
 | `type` | enum: 'button' \| 'submit' \| 'reset' | `button` | no | Opinionated default 'button' to neutralize the platform's submit-on-enter-in-form trap; require 'submit' explicitly. |
@@ -172,192 +172,192 @@ Keyed by `size`, `leading`, `trailing`, `inset`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.200` / `space.100` / `space.200` | `space.100` | — | — | 104px (derived: height × multiplier, rounded up to 8px) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=medium, leading=true, trailing=false, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.200` / `space.100` / `space.150` | `space.100` | — | — | 104px (derived: height × multiplier, rounded up to 8px) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=medium, leading=false, trailing=true, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.150` / `space.100` / `space.200` | `space.100` | — | — | 104px (derived: height × multiplier, rounded up to 8px) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=medium, leading=true, trailing=true, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.150` / `space.100` / `space.150` | `space.100` | — | — | 104px (derived: height × multiplier, rounded up to 8px) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, leading=false, trailing=false, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.200` / `space.075` / `space.200` | `space.100` | — | — | 88px (derived: height × multiplier, rounded up to 8px) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, leading=true, trailing=false, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.200` / `space.075` / `space.150` | `space.100` | — | — | 88px (derived: height × multiplier, rounded up to 8px) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, leading=false, trailing=true, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.150` / `space.075` / `space.200` | `space.100` | — | — | 88px (derived: height × multiplier, rounded up to 8px) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, leading=true, trailing=true, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.150` / `space.075` / `space.150` | `space.100` | — | — | 88px (derived: height × multiplier, rounded up to 8px) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=large, leading=false, trailing=false, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.300` / `space.100` / `space.300` | `space.150` | — | — | 128px (derived: height × multiplier, rounded up to 8px) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=large, leading=true, trailing=false, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.300` / `space.100` / `space.200` | `space.150` | — | — | 128px (derived: height × multiplier, rounded up to 8px) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=large, leading=false, trailing=true, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.200` / `space.100` / `space.300` | `space.150` | — | — | 128px (derived: height × multiplier, rounded up to 8px) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/trailingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=large, leading=true, trailing=true, inset=default**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.200` / `space.100` / `space.200` | `space.150` | — | — | 128px (derived: height × multiplier, rounded up to 8px) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/trailingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=medium, leading=false, trailing=false, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | — | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=medium, leading=true, trailing=false, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | — | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=medium, leading=false, trailing=true, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | — | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=medium, leading=true, trailing=true, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | — | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, leading=false, trailing=false, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.0` / `space.075` / `space.0` | `space.100` | — | — | — | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, leading=true, trailing=false, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.0` / `space.075` / `space.0` | `space.100` | — | — | — | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, leading=false, trailing=true, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.0` / `space.075` / `space.0` | `space.100` | — | — | — | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=small, leading=true, trailing=true, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.0` / `space.075` / `space.0` | `space.100` | — | — | — | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/trailingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
-| `container/spinner` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `container/spinner` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=large, leading=false, trailing=false, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.150` | — | — | — | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=large, leading=true, trailing=false, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.150` | — | — | — | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=large, leading=false, trailing=true, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.150` | — | — | — | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/trailingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=large, leading=true, trailing=true, inset=flush**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.150` | — | — | — | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/trailingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
-| `container/spinner` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/trailingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/spinner` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 ### Type
 
@@ -815,7 +815,7 @@ Keyed by `appearance`, `surface`, `inset`, `state`.
 
 - `container/leadingVisual` is a swap slot, property `↳ swap leading icon`
 - `container/trailingVisual` is a swap slot, property `↳ swap trailing icon`
-- `container/spinner` holds `spinner/small`, `spinner/x-small`, `spinner/medium`, by member; it is not a swap
+- `container/spinner` holds `spinner/x-small`, `spinner/2x-small`, `spinner/small`, by member; it is not a swap
 - `container/focusRing` nests `focus-ring` at `surface=default`; follows `surface`
 
 | Property | Type | Default |

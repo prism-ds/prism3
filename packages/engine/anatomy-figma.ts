@@ -1948,7 +1948,7 @@ export const figmaAnatomyPlan = (
     const q = a.parts[sib];
     if (q?.kind === 'vector' && q.size) {
       const ref = resolveKey(q.size, 'size');
-      const step = /^icon\.size\.([a-z]+)$/.exec(ref)?.[1];
+      const step = /^icon\.size\.([a-z0-9]+)$/.exec(ref)?.[1];
       const px = ICON_SIZES.find((s) => s.name === step)?.px;
       if (px !== undefined) return px;
       throw new Error(`${def.id}: part '${sib}' sits in a row a hugging text derives its width from, and its size '${ref}' is not an icon size the engine holds in px`);

@@ -6,10 +6,10 @@
     "packages/engine/component-schema.ts",
     "packages/engine/out/prism3.tokens.json"
   ],
-  "note": "tokens: every token a definition declares or the design-file projection binds, keyed by path below the root. components.<id>.keys are the definition binding keys that name it; keysNotDrawn lists those of them no member draws, when another key draws the same token; parts.<part>.where lists, per axis, the values the part is bound at — an axis bound at every value is left out, so an empty where means every member. byComponent is the inverse. unused lists emitted tokens nothing binds.",
+  "note": "tokens: every token a definition declares or the design-file projection binds, keyed by path below the root. components.<id>.keys are the definition binding keys that name it; keysNotDrawn lists those of them no member draws, when another key draws the same token; parts.<part>.where lists, per axis, the values the part is bound at — an axis bound at every value is left out, so an empty where means every member; parts.<part>.hiddenAt names the axis values where the part is there and built hidden. byComponent is the inverse. unused lists emitted tokens nothing binds.",
   "summary": {
-    "emitted": 943,
-    "used": 311,
+    "emitted": 944,
+    "used": 312,
     "unusedSemantic": 310,
     "unusedPrimitive": 322,
     "components": 76
@@ -6666,6 +6666,29 @@
     "color.icon.primary": {
       "type": "color",
       "components": {
+        "_breadcrumb-separator": {
+          "keys": [
+            "icon"
+          ],
+          "parts": {
+            "chevronGlyph": {
+              "members": 1,
+              "where": {
+                "type": [
+                  "chevron"
+                ]
+              }
+            },
+            "slashGlyph": {
+              "members": 1,
+              "where": {
+                "type": [
+                  "slash"
+                ]
+              }
+            }
+          }
+        },
         "card-number-field": {
           "keys": [
             "icon"
@@ -6844,7 +6867,7 @@
           ],
           "parts": {
             "ringGlyph": {
-              "members": 4,
+              "members": 5,
               "where": {}
             }
           }
@@ -6887,29 +6910,6 @@
     "color.icon.secondary": {
       "type": "color",
       "components": {
-        "_breadcrumb-separator": {
-          "keys": [
-            "icon"
-          ],
-          "parts": {
-            "chevronGlyph": {
-              "members": 1,
-              "where": {
-                "type": [
-                  "chevron"
-                ]
-              }
-            },
-            "slashGlyph": {
-              "members": 1,
-              "where": {
-                "type": [
-                  "slash"
-                ]
-              }
-            }
-          }
-        },
         "avatar": {
           "keys": [
             "icon"
@@ -18011,7 +18011,12 @@
           "parts": {
             "placeholder": {
               "members": 48,
-              "where": {}
+              "where": {},
+              "hiddenAt": {
+                "expansion": [
+                  "collapsed"
+                ]
+              }
             }
           }
         },
@@ -21497,6 +21502,761 @@
         }
       }
     },
+    "icon.size.2xs": {
+      "type": "dimension",
+      "components": {
+        "_accordion-indicator": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "chevronDownGlyph": {
+              "members": 1,
+              "where": {
+                "expansion": [
+                  "collapsed"
+                ],
+                "indicator": [
+                  "chevron"
+                ],
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "chevronUpGlyph": {
+              "members": 1,
+              "where": {
+                "expansion": [
+                  "expanded"
+                ],
+                "indicator": [
+                  "chevron"
+                ],
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "frame": {
+              "members": 4,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "minusGlyph": {
+              "members": 1,
+              "where": {
+                "expansion": [
+                  "expanded"
+                ],
+                "indicator": [
+                  "plus-minus"
+                ],
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "plusGlyph": {
+              "members": 1,
+              "where": {
+                "expansion": [
+                  "collapsed"
+                ],
+                "indicator": [
+                  "plus-minus"
+                ],
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "_breadcrumb-separator": {
+          "keys": [
+            "glyph-size"
+          ],
+          "parts": {
+            "chevronGlyph": {
+              "members": 1,
+              "where": {
+                "type": [
+                  "chevron"
+                ]
+              }
+            },
+            "frame": {
+              "members": 2,
+              "where": {}
+            },
+            "slashGlyph": {
+              "members": 1,
+              "where": {
+                "type": [
+                  "slash"
+                ]
+              }
+            }
+          }
+        },
+        "avatar": {
+          "keys": [
+            "glyph.small",
+            "glyph.x-small"
+          ],
+          "parts": {
+            "organizationGlyph": {
+              "members": 2,
+              "where": {
+                "shape": [
+                  "square"
+                ],
+                "size": [
+                  "small",
+                  "x-small"
+                ],
+                "type": [
+                  "icon"
+                ]
+              }
+            },
+            "personGlyph": {
+              "members": 2,
+              "where": {
+                "shape": [
+                  "circular"
+                ],
+                "size": [
+                  "small",
+                  "x-small"
+                ],
+                "type": [
+                  "icon"
+                ]
+              }
+            }
+          }
+        },
+        "breadcrumbs": {
+          "keys": [
+            "back-icon"
+          ],
+          "parts": {
+            "backGlyph": {
+              "members": 2,
+              "where": {
+                "path": [
+                  "parent"
+                ],
+                "separator": [
+                  "chevron"
+                ]
+              }
+            }
+          }
+        },
+        "button": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 80,
+              "where": {
+                "leading": [
+                  "true"
+                ],
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "focus-visible",
+                  "hover",
+                  "pressed",
+                  "rest"
+                ]
+              }
+            },
+            "spinner": {
+              "members": 32,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "pending"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 88,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "trailing": [
+                  "true"
+                ]
+              }
+            }
+          }
+        },
+        "button-destructive": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 80,
+              "where": {
+                "leading": [
+                  "true"
+                ],
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "focus-visible",
+                  "hover",
+                  "pressed",
+                  "rest"
+                ]
+              }
+            },
+            "spinner": {
+              "members": 32,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "pending"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 88,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "trailing": [
+                  "true"
+                ]
+              }
+            }
+          }
+        },
+        "button-neutral": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 80,
+              "where": {
+                "leading": [
+                  "true"
+                ],
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "focus-visible",
+                  "hover",
+                  "pressed",
+                  "rest"
+                ]
+              }
+            },
+            "spinner": {
+              "members": 32,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "pending"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 88,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "trailing": [
+                  "true"
+                ]
+              }
+            }
+          }
+        },
+        "card-number-field": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "code-input-cell": {
+          "keys": [
+            "size.small.caret-height"
+          ],
+          "parts": {
+            "caret": {
+              "members": 2,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            }
+          }
+        },
+        "field-message": {
+          "keys": [
+            "glyph-size"
+          ],
+          "parts": {
+            "errorGlyph": {
+              "members": 1,
+              "where": {
+                "status": [
+                  "error"
+                ]
+              }
+            },
+            "message": {
+              "members": 4,
+              "where": {}
+            },
+            "successGlyph": {
+              "members": 1,
+              "where": {
+                "status": [
+                  "success"
+                ]
+              }
+            },
+            "warningGlyph": {
+              "members": 1,
+              "where": {
+                "status": [
+                  "warning"
+                ]
+              }
+            }
+          }
+        },
+        "icon": {
+          "keys": [
+            "size.2x-small"
+          ],
+          "parts": {}
+        },
+        "link": {
+          "keys": [
+            "size.medium.icon",
+            "size.small.icon",
+            "size.x-small.icon"
+          ],
+          "parts": {
+            "trailingVisual": {
+              "members": 96,
+              "where": {
+                "size": [
+                  "medium",
+                  "small",
+                  "x-small"
+                ],
+                "style": [
+                  "standalone"
+                ]
+              }
+            }
+          }
+        },
+        "list-item": {
+          "keys": [
+            "size.x-small.icon"
+          ],
+          "parts": {
+            "icon": {
+              "members": 1,
+              "where": {
+                "size": [
+                  "x-small"
+                ],
+                "type": [
+                  "icon"
+                ]
+              }
+            }
+          }
+        },
+        "nav-item": {
+          "keys": [
+            "orientation.horizontal.arrow-size",
+            "orientation.horizontal.icon-size"
+          ],
+          "parts": {
+            "collapsedGlyph": {
+              "members": 8,
+              "where": {
+                "expansion": [
+                  "collapsed"
+                ],
+                "orientation": [
+                  "horizontal"
+                ]
+              }
+            },
+            "expandedGlyph": {
+              "members": 8,
+              "where": {
+                "expansion": [
+                  "expanded"
+                ],
+                "orientation": [
+                  "horizontal"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 24,
+              "where": {
+                "orientation": [
+                  "horizontal"
+                ]
+              }
+            }
+          }
+        },
+        "pagination-item": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "gapGlyph": {
+              "members": 1,
+              "where": {
+                "labeled": [
+                  "false"
+                ],
+                "selection": [
+                  "unselected"
+                ],
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "rest"
+                ],
+                "style": [
+                  "border"
+                ],
+                "type": [
+                  "ellipsis"
+                ]
+              }
+            },
+            "nextGlyph": {
+              "members": 10,
+              "where": {
+                "selection": [
+                  "unselected"
+                ],
+                "size": [
+                  "small"
+                ],
+                "style": [
+                  "border"
+                ],
+                "type": [
+                  "next"
+                ]
+              }
+            },
+            "previousGlyph": {
+              "members": 10,
+              "where": {
+                "selection": [
+                  "unselected"
+                ],
+                "size": [
+                  "small"
+                ],
+                "style": [
+                  "border"
+                ],
+                "type": [
+                  "previous"
+                ]
+              }
+            }
+          }
+        },
+        "password-field": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "search-field": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "segmented-control-segment": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 10,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "select": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "chevronCell": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "sign-in-button": {
+          "keys": [
+            "size.small.mark"
+          ],
+          "parts": {
+            "mark": {
+              "members": 32,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "spinner": {
+          "keys": [
+            "size.2x-small"
+          ],
+          "parts": {
+            "frame": {
+              "members": 1,
+              "where": {
+                "size": [
+                  "2x-small"
+                ]
+              }
+            },
+            "ringGlyph": {
+              "members": 1,
+              "where": {
+                "size": [
+                  "2x-small"
+                ]
+              }
+            }
+          }
+        },
+        "step-item": {
+          "keys": [
+            "check-size"
+          ],
+          "parts": {
+            "checkGlyph": {
+              "members": 4,
+              "where": {
+                "status": [
+                  "complete"
+                ]
+              }
+            }
+          }
+        },
+        "tab-item": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 10,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "tag": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "checkGlyph": {
+              "members": 5,
+              "where": {
+                "selection": [
+                  "selected"
+                ],
+                "size": [
+                  "small"
+                ],
+                "type": [
+                  "select"
+                ]
+              }
+            },
+            "closeGlyph": {
+              "members": 5,
+              "where": {
+                "selection": [
+                  "unselected"
+                ],
+                "size": [
+                  "small"
+                ],
+                "type": [
+                  "dismissible"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 15,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "text-field": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "textarea": {
+          "keys": [
+            "grip-size"
+          ],
+          "parts": {
+            "gripGlyph": {
+              "members": 336,
+              "where": {}
+            }
+          }
+        },
+        "toggle-button": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 20,
+              "where": {
+                "leading": [
+                  "true"
+                ],
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "icon.size.lg": {
       "type": "dimension",
       "components": {
@@ -21854,147 +22614,6 @@
                   "info",
                   "success",
                   "warning"
-                ]
-              }
-            }
-          }
-        },
-        "button": {
-          "keys": [
-            "size.large.icon"
-          ],
-          "parts": {
-            "leadingVisual": {
-              "members": 80,
-              "where": {
-                "leading": [
-                  "true"
-                ],
-                "size": [
-                  "large"
-                ],
-                "state": [
-                  "disabled",
-                  "focus-visible",
-                  "hover",
-                  "pressed",
-                  "rest"
-                ]
-              }
-            },
-            "spinner": {
-              "members": 32,
-              "where": {
-                "size": [
-                  "large"
-                ],
-                "state": [
-                  "pending"
-                ]
-              }
-            },
-            "trailingVisual": {
-              "members": 88,
-              "where": {
-                "size": [
-                  "large"
-                ],
-                "trailing": [
-                  "true"
-                ]
-              }
-            }
-          }
-        },
-        "button-destructive": {
-          "keys": [
-            "size.large.icon"
-          ],
-          "parts": {
-            "leadingVisual": {
-              "members": 80,
-              "where": {
-                "leading": [
-                  "true"
-                ],
-                "size": [
-                  "large"
-                ],
-                "state": [
-                  "disabled",
-                  "focus-visible",
-                  "hover",
-                  "pressed",
-                  "rest"
-                ]
-              }
-            },
-            "spinner": {
-              "members": 32,
-              "where": {
-                "size": [
-                  "large"
-                ],
-                "state": [
-                  "pending"
-                ]
-              }
-            },
-            "trailingVisual": {
-              "members": 88,
-              "where": {
-                "size": [
-                  "large"
-                ],
-                "trailing": [
-                  "true"
-                ]
-              }
-            }
-          }
-        },
-        "button-neutral": {
-          "keys": [
-            "size.large.icon"
-          ],
-          "parts": {
-            "leadingVisual": {
-              "members": 80,
-              "where": {
-                "leading": [
-                  "true"
-                ],
-                "size": [
-                  "large"
-                ],
-                "state": [
-                  "disabled",
-                  "focus-visible",
-                  "hover",
-                  "pressed",
-                  "rest"
-                ]
-              }
-            },
-            "spinner": {
-              "members": 32,
-              "where": {
-                "size": [
-                  "large"
-                ],
-                "state": [
-                  "pending"
-                ]
-              }
-            },
-            "trailingVisual": {
-              "members": 88,
-              "where": {
-                "size": [
-                  "large"
-                ],
-                "trailing": [
-                  "true"
                 ]
               }
             }
@@ -22395,6 +23014,21 @@
             }
           }
         },
+        "select": {
+          "keys": [
+            "size.large.chevron"
+          ],
+          "parts": {
+            "chevronGlyph": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
+            }
+          }
+        },
         "sign-in-button": {
           "keys": [
             "size.large.mark"
@@ -22709,7 +23343,7 @@
         },
         "button": {
           "keys": [
-            "size.medium.icon"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
@@ -22719,7 +23353,7 @@
                   "true"
                 ],
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "state": [
                   "disabled",
@@ -22734,7 +23368,7 @@
               "members": 32,
               "where": {
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "state": [
                   "pending"
@@ -22745,7 +23379,7 @@
               "members": 88,
               "where": {
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "trailing": [
                   "true"
@@ -22756,7 +23390,7 @@
         },
         "button-destructive": {
           "keys": [
-            "size.medium.icon"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
@@ -22766,7 +23400,7 @@
                   "true"
                 ],
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "state": [
                   "disabled",
@@ -22781,7 +23415,7 @@
               "members": 32,
               "where": {
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "state": [
                   "pending"
@@ -22792,7 +23426,7 @@
               "members": 88,
               "where": {
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "trailing": [
                   "true"
@@ -22803,7 +23437,7 @@
         },
         "button-neutral": {
           "keys": [
-            "size.medium.icon"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
@@ -22813,7 +23447,7 @@
                   "true"
                 ],
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "state": [
                   "disabled",
@@ -22828,7 +23462,7 @@
               "members": 32,
               "where": {
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "state": [
                   "pending"
@@ -22839,7 +23473,7 @@
               "members": 88,
               "where": {
                 "size": [
-                  "medium"
+                  "large"
                 ],
                 "trailing": [
                   "true"
@@ -22850,7 +23484,7 @@
         },
         "card-number-field": {
           "keys": [
-            "icon-size",
+            "size.large.icon",
             "size.medium.mark-height",
             "size.small.mark-height"
           ],
@@ -22865,8 +23499,12 @@
               }
             },
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
@@ -23158,8 +23796,8 @@
         },
         "nav-item": {
           "keys": [
-            "icon-size",
-            "orientation.vertical.arrow-size"
+            "orientation.vertical.arrow-size",
+            "orientation.vertical.icon-size"
           ],
           "parts": {
             "collapsedGlyph": {
@@ -23185,8 +23823,12 @@
               }
             },
             "leadingVisual": {
-              "members": 48,
-              "where": {}
+              "members": 24,
+              "where": {
+                "orientation": [
+                  "vertical"
+                ]
+              }
             }
           }
         },
@@ -23256,12 +23898,16 @@
         },
         "password-field": {
           "keys": [
-            "icon-size"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
@@ -23273,16 +23919,24 @@
         },
         "search-field": {
           "keys": [
-            "icon-size"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             },
             "trailingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
@@ -23303,16 +23957,33 @@
         },
         "select": {
           "keys": [
-            "icon-size"
+            "size.large.icon",
+            "size.medium.chevron"
           ],
           "parts": {
+            "chevronCell": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
+            },
             "chevronGlyph": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
             },
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
@@ -23451,16 +24122,24 @@
         },
         "text-field": {
           "keys": [
-            "icon-size"
+            "size.large.icon"
           ],
           "parts": {
             "leadingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             },
             "trailingVisual": {
-              "members": 84,
-              "where": {}
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
             }
           }
         },
@@ -23675,163 +24354,9 @@
     "icon.size.xs": {
       "type": "dimension",
       "components": {
-        "_accordion-indicator": {
-          "keys": [
-            "size.small.icon"
-          ],
-          "parts": {
-            "chevronDownGlyph": {
-              "members": 1,
-              "where": {
-                "expansion": [
-                  "collapsed"
-                ],
-                "indicator": [
-                  "chevron"
-                ],
-                "size": [
-                  "small"
-                ]
-              }
-            },
-            "chevronUpGlyph": {
-              "members": 1,
-              "where": {
-                "expansion": [
-                  "expanded"
-                ],
-                "indicator": [
-                  "chevron"
-                ],
-                "size": [
-                  "small"
-                ]
-              }
-            },
-            "frame": {
-              "members": 4,
-              "where": {
-                "size": [
-                  "small"
-                ]
-              }
-            },
-            "minusGlyph": {
-              "members": 1,
-              "where": {
-                "expansion": [
-                  "expanded"
-                ],
-                "indicator": [
-                  "plus-minus"
-                ],
-                "size": [
-                  "small"
-                ]
-              }
-            },
-            "plusGlyph": {
-              "members": 1,
-              "where": {
-                "expansion": [
-                  "collapsed"
-                ],
-                "indicator": [
-                  "plus-minus"
-                ],
-                "size": [
-                  "small"
-                ]
-              }
-            }
-          }
-        },
-        "_breadcrumb-separator": {
-          "keys": [
-            "glyph-size"
-          ],
-          "parts": {
-            "chevronGlyph": {
-              "members": 1,
-              "where": {
-                "type": [
-                  "chevron"
-                ]
-              }
-            },
-            "frame": {
-              "members": 2,
-              "where": {}
-            },
-            "slashGlyph": {
-              "members": 1,
-              "where": {
-                "type": [
-                  "slash"
-                ]
-              }
-            }
-          }
-        },
-        "avatar": {
-          "keys": [
-            "glyph.small",
-            "glyph.x-small"
-          ],
-          "parts": {
-            "organizationGlyph": {
-              "members": 2,
-              "where": {
-                "shape": [
-                  "square"
-                ],
-                "size": [
-                  "small",
-                  "x-small"
-                ],
-                "type": [
-                  "icon"
-                ]
-              }
-            },
-            "personGlyph": {
-              "members": 2,
-              "where": {
-                "shape": [
-                  "circular"
-                ],
-                "size": [
-                  "small",
-                  "x-small"
-                ],
-                "type": [
-                  "icon"
-                ]
-              }
-            }
-          }
-        },
-        "breadcrumbs": {
-          "keys": [
-            "back-icon"
-          ],
-          "parts": {
-            "backGlyph": {
-              "members": 2,
-              "where": {
-                "path": [
-                  "parent"
-                ],
-                "separator": [
-                  "chevron"
-                ]
-              }
-            }
-          }
-        },
         "button": {
           "keys": [
-            "size.small.icon"
+            "size.medium.icon"
           ],
           "parts": {
             "leadingVisual": {
@@ -23841,7 +24366,7 @@
                   "true"
                 ],
                 "size": [
-                  "small"
+                  "medium"
                 ],
                 "state": [
                   "disabled",
@@ -23856,7 +24381,7 @@
               "members": 32,
               "where": {
                 "size": [
-                  "small"
+                  "medium"
                 ],
                 "state": [
                   "pending"
@@ -23867,7 +24392,7 @@
               "members": 88,
               "where": {
                 "size": [
-                  "small"
+                  "medium"
                 ],
                 "trailing": [
                   "true"
@@ -23878,7 +24403,7 @@
         },
         "button-destructive": {
           "keys": [
-            "size.small.icon"
+            "size.medium.icon"
           ],
           "parts": {
             "leadingVisual": {
@@ -23888,7 +24413,7 @@
                   "true"
                 ],
                 "size": [
-                  "small"
+                  "medium"
                 ],
                 "state": [
                   "disabled",
@@ -23903,7 +24428,7 @@
               "members": 32,
               "where": {
                 "size": [
-                  "small"
+                  "medium"
                 ],
                 "state": [
                   "pending"
@@ -23914,7 +24439,7 @@
               "members": 88,
               "where": {
                 "size": [
-                  "small"
+                  "medium"
                 ],
                 "trailing": [
                   "true"
@@ -23925,7 +24450,7 @@
         },
         "button-neutral": {
           "keys": [
-            "size.small.icon"
+            "size.medium.icon"
           ],
           "parts": {
             "leadingVisual": {
@@ -23935,7 +24460,7 @@
                   "true"
                 ],
                 "size": [
-                  "small"
+                  "medium"
                 ],
                 "state": [
                   "disabled",
@@ -23950,7 +24475,7 @@
               "members": 32,
               "where": {
                 "size": [
-                  "small"
+                  "medium"
                 ],
                 "state": [
                   "pending"
@@ -23961,7 +24486,7 @@
               "members": 88,
               "where": {
                 "size": [
-                  "small"
+                  "medium"
                 ],
                 "trailing": [
                   "true"
@@ -23970,54 +24495,16 @@
             }
           }
         },
-        "code-input-cell": {
+        "card-number-field": {
           "keys": [
-            "size.small.caret-height"
+            "size.medium.icon"
           ],
           "parts": {
-            "caret": {
-              "members": 2,
+            "leadingVisual": {
+              "members": 28,
               "where": {
                 "size": [
-                  "small"
-                ],
-                "state": [
-                  "focus-visible"
-                ]
-              }
-            }
-          }
-        },
-        "field-message": {
-          "keys": [
-            "glyph-size"
-          ],
-          "parts": {
-            "errorGlyph": {
-              "members": 1,
-              "where": {
-                "status": [
-                  "error"
-                ]
-              }
-            },
-            "message": {
-              "members": 4,
-              "where": {}
-            },
-            "successGlyph": {
-              "members": 1,
-              "where": {
-                "status": [
-                  "success"
-                ]
-              }
-            },
-            "warningGlyph": {
-              "members": 1,
-              "where": {
-                "status": [
-                  "warning"
+                  "medium"
                 ]
               }
             }
@@ -24029,164 +24516,71 @@
           ],
           "parts": {}
         },
-        "link": {
+        "password-field": {
           "keys": [
-            "size.medium.icon",
-            "size.small.icon",
-            "size.x-small.icon"
-          ],
-          "parts": {
-            "trailingVisual": {
-              "members": 96,
-              "where": {
-                "size": [
-                  "medium",
-                  "small",
-                  "x-small"
-                ],
-                "style": [
-                  "standalone"
-                ]
-              }
-            }
-          }
-        },
-        "list-item": {
-          "keys": [
-            "size.x-small.icon"
-          ],
-          "parts": {
-            "icon": {
-              "members": 1,
-              "where": {
-                "size": [
-                  "x-small"
-                ],
-                "type": [
-                  "icon"
-                ]
-              }
-            }
-          }
-        },
-        "nav-item": {
-          "keys": [
-            "orientation.horizontal.arrow-size"
-          ],
-          "parts": {
-            "collapsedGlyph": {
-              "members": 8,
-              "where": {
-                "expansion": [
-                  "collapsed"
-                ],
-                "orientation": [
-                  "horizontal"
-                ]
-              }
-            },
-            "expandedGlyph": {
-              "members": 8,
-              "where": {
-                "expansion": [
-                  "expanded"
-                ],
-                "orientation": [
-                  "horizontal"
-                ]
-              }
-            }
-          }
-        },
-        "pagination-item": {
-          "keys": [
-            "size.small.icon"
-          ],
-          "parts": {
-            "gapGlyph": {
-              "members": 1,
-              "where": {
-                "labeled": [
-                  "false"
-                ],
-                "selection": [
-                  "unselected"
-                ],
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "rest"
-                ],
-                "style": [
-                  "border"
-                ],
-                "type": [
-                  "ellipsis"
-                ]
-              }
-            },
-            "nextGlyph": {
-              "members": 10,
-              "where": {
-                "selection": [
-                  "unselected"
-                ],
-                "size": [
-                  "small"
-                ],
-                "style": [
-                  "border"
-                ],
-                "type": [
-                  "next"
-                ]
-              }
-            },
-            "previousGlyph": {
-              "members": 10,
-              "where": {
-                "selection": [
-                  "unselected"
-                ],
-                "size": [
-                  "small"
-                ],
-                "style": [
-                  "border"
-                ],
-                "type": [
-                  "previous"
-                ]
-              }
-            }
-          }
-        },
-        "segmented-control-segment": {
-          "keys": [
-            "size.small.icon"
+            "size.medium.icon"
           ],
           "parts": {
             "leadingVisual": {
-              "members": 10,
+              "members": 28,
               "where": {
                 "size": [
-                  "small"
+                  "medium"
                 ]
               }
             }
           }
         },
-        "sign-in-button": {
+        "search-field": {
           "keys": [
-            "size.small.mark"
+            "size.medium.icon"
           ],
           "parts": {
-            "mark": {
-              "members": 32,
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "trailingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
+        "select": {
+          "keys": [
+            "size.medium.icon",
+            "size.small.chevron"
+          ],
+          "parts": {
+            "chevronCell": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "chevronGlyph": {
+              "members": 28,
               "where": {
                 "size": [
                   "small"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
                 ]
               }
             }
@@ -24215,103 +24609,24 @@
             }
           }
         },
-        "step-item": {
+        "text-field": {
           "keys": [
-            "check-size"
-          ],
-          "parts": {
-            "checkGlyph": {
-              "members": 4,
-              "where": {
-                "status": [
-                  "complete"
-                ]
-              }
-            }
-          }
-        },
-        "tab-item": {
-          "keys": [
-            "size.small.icon"
+            "size.medium.icon"
           ],
           "parts": {
             "leadingVisual": {
-              "members": 10,
+              "members": 28,
               "where": {
                 "size": [
-                  "small"
-                ]
-              }
-            }
-          }
-        },
-        "tag": {
-          "keys": [
-            "size.small.icon"
-          ],
-          "parts": {
-            "checkGlyph": {
-              "members": 5,
-              "where": {
-                "selection": [
-                  "selected"
-                ],
-                "size": [
-                  "small"
-                ],
-                "type": [
-                  "select"
+                  "medium"
                 ]
               }
             },
-            "closeGlyph": {
-              "members": 5,
-              "where": {
-                "selection": [
-                  "unselected"
-                ],
-                "size": [
-                  "small"
-                ],
-                "type": [
-                  "dismissible"
-                ]
-              }
-            },
-            "leadingVisual": {
-              "members": 15,
+            "trailingVisual": {
+              "members": 28,
               "where": {
                 "size": [
-                  "small"
-                ]
-              }
-            }
-          }
-        },
-        "textarea": {
-          "keys": [
-            "grip-size"
-          ],
-          "parts": {
-            "gripGlyph": {
-              "members": 336,
-              "where": {}
-            }
-          }
-        },
-        "toggle-button": {
-          "keys": [
-            "size.small.icon"
-          ],
-          "parts": {
-            "leadingVisual": {
-              "members": 20,
-              "where": {
-                "leading": [
-                  "true"
-                ],
-                "size": [
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26584,16 +26899,14 @@
         },
         "card-number-field": {
           "keys": [
-            "size.medium.height",
-            "size.small.height"
+            "size.medium.height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26623,16 +26936,14 @@
         },
         "password-field": {
           "keys": [
-            "size.medium.height",
-            "size.small.height"
+            "size.medium.height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26640,16 +26951,14 @@
         },
         "search-field": {
           "keys": [
-            "size.medium.height",
-            "size.small.height"
+            "size.medium.height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26657,16 +26966,14 @@
         },
         "select": {
           "keys": [
-            "size.medium.min-height",
-            "size.small.min-height"
+            "size.medium.min-height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26685,16 +26992,14 @@
         },
         "text-field": {
           "keys": [
-            "size.medium.height",
-            "size.small.height"
+            "size.medium.height"
           ],
           "parts": {
             "control": {
-              "members": 56,
+              "members": 28,
               "where": {
                 "size": [
-                  "medium",
-                  "small"
+                  "medium"
                 ]
               }
             }
@@ -26742,6 +27047,21 @@
           "parts": {
             "container": {
               "members": 192,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "card-number-field": {
+          "keys": [
+            "size.small.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
               "where": {
                 "size": [
                   "small"
@@ -26894,6 +27214,21 @@
             }
           }
         },
+        "password-field": {
+          "keys": [
+            "size.small.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
         "radio-row": {
           "keys": [
             "size.small.min-height"
@@ -26909,6 +27244,21 @@
             }
           }
         },
+        "search-field": {
+          "keys": [
+            "size.small.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
         "segmented-control-segment": {
           "keys": [
             "size.small.height"
@@ -26916,6 +27266,21 @@
           "parts": {
             "container": {
               "members": 10,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "select": {
+          "keys": [
+            "size.small.min-height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
               "where": {
                 "size": [
                   "small"
@@ -26993,6 +27358,21 @@
                 ],
                 "type": [
                   "dismissible"
+                ]
+              }
+            }
+          }
+        },
+        "text-field": {
+          "keys": [
+            "size.small.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
                 ]
               }
             }
@@ -27126,7 +27506,12 @@
           "parts": {
             "content": {
               "members": 48,
-              "where": {}
+              "where": {},
+              "hiddenAt": {
+                "expansion": [
+                  "collapsed"
+                ]
+              }
             }
           }
         },
@@ -27807,6 +28192,28 @@
             }
           }
         },
+        "card-number-field": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "checkbox-group": {
           "keys": [
             "description-gap"
@@ -27967,6 +28374,28 @@
             }
           }
         },
+        "password-field": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "radio-group": {
           "keys": [
             "description-gap"
@@ -27989,6 +28418,28 @@
             }
           }
         },
+        "search-field": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "segmented-control-segment": {
           "keys": [
             "inset"
@@ -27997,6 +28448,28 @@
             "container": {
               "members": 30,
               "where": {}
+            }
+          }
+        },
+        "select": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
             }
           }
         },
@@ -28111,6 +28584,28 @@
             }
           }
         },
+        "text-field": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "toast": {
           "keys": [
             "controls-gap"
@@ -28208,28 +28703,6 @@
             }
           }
         },
-        "card-number-field": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
-                ]
-              }
-            }
-          }
-        },
         "checkbox-row": {
           "keys": [
             "size.small.pad-y"
@@ -28276,28 +28749,6 @@
             }
           }
         },
-        "password-field": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
-                ]
-              }
-            }
-          }
-        },
         "progress": {
           "keys": [
             "gap"
@@ -28324,28 +28775,6 @@
             }
           }
         },
-        "search-field": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
-                ]
-              }
-            }
-          }
-        },
         "segmented-control-segment": {
           "keys": [
             "size.small.gap"
@@ -28356,28 +28785,6 @@
               "where": {
                 "size": [
                   "small"
-                ]
-              }
-            }
-          }
-        },
-        "select": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
                 ]
               }
             }
@@ -28497,28 +28904,6 @@
               "where": {
                 "size": [
                   "medium"
-                ]
-              }
-            }
-          }
-        },
-        "text-field": {
-          "keys": [
-            "size.small.pad-y"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "small"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
                 ]
               }
             }
@@ -29394,6 +29779,11 @@
                 "size": [
                   "small"
                 ]
+              },
+              "hiddenAt": {
+                "expansion": [
+                  "collapsed"
+                ]
               }
             },
             "header": {
@@ -29818,6 +30208,11 @@
                 "size": [
                   "medium"
                 ]
+              },
+              "hiddenAt": {
+                "expansion": [
+                  "collapsed"
+                ]
               }
             },
             "header": {
@@ -30134,17 +30529,14 @@
         },
         "select": {
           "keys": [
+            "size.large.pad-x",
             "size.medium.pad-x",
             "size.small.pad-x"
           ],
           "parts": {
             "control": {
-              "members": 40,
+              "members": 60,
               "where": {
-                "size": [
-                  "medium",
-                  "small"
-                ],
                 "state": [
                   "disabled",
                   "filled",
@@ -30237,17 +30629,14 @@
         },
         "textarea": {
           "keys": [
+            "size.large.pad-x",
             "size.medium.pad-x",
             "size.small.pad-x"
           ],
           "parts": {
             "control": {
-              "members": 160,
+              "members": 240,
               "where": {
-                "size": [
-                  "medium",
-                  "small"
-                ],
                 "state": [
                   "disabled",
                   "filled",
@@ -30302,6 +30691,11 @@
               "where": {
                 "size": [
                   "large"
+                ]
+              },
+              "hiddenAt": {
+                "expansion": [
+                  "collapsed"
                 ]
               }
             },
@@ -30403,6 +30797,11 @@
               "where": {
                 "size": [
                   "large"
+                ]
+              },
+              "hiddenAt": {
+                "expansion": [
+                  "collapsed"
                 ]
               }
             }
@@ -30556,28 +30955,6 @@
             }
           }
         },
-        "select": {
-          "keys": [
-            "size.large.pad-x"
-          ],
-          "parts": {
-            "control": {
-              "members": 20,
-              "where": {
-                "size": [
-                  "large"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
-                ]
-              }
-            }
-          }
-        },
         "sign-in-button": {
           "keys": [
             "size.large.apple.padding-x",
@@ -30599,28 +30976,6 @@
                   "blue",
                   "outline",
                   "white"
-                ]
-              }
-            }
-          }
-        },
-        "textarea": {
-          "keys": [
-            "size.large.pad-x"
-          ],
-          "parts": {
-            "control": {
-              "members": 80,
-              "where": {
-                "size": [
-                  "large"
-                ],
-                "state": [
-                  "disabled",
-                  "filled",
-                  "hover",
-                  "read-only",
-                  "rest"
                 ]
               }
             }
@@ -30835,6 +31190,11 @@
               "where": {
                 "size": [
                   "large"
+                ]
+              },
+              "hiddenAt": {
+                "expansion": [
+                  "collapsed"
                 ]
               }
             }
@@ -31253,6 +31613,11 @@
               "where": {
                 "size": [
                   "medium"
+                ]
+              },
+              "hiddenAt": {
+                "expansion": [
+                  "collapsed"
                 ]
               }
             }
@@ -31926,6 +32291,11 @@
               "where": {
                 "size": [
                   "small"
+                ]
+              },
+              "hiddenAt": {
+                "expansion": [
+                  "collapsed"
                 ]
               }
             }
@@ -35255,9 +35625,9 @@
       },
       "tokens": [
         "color.interactive.neutral.icon.rest",
+        "icon.size.2xs",
         "icon.size.md",
-        "icon.size.sm",
-        "icon.size.xs"
+        "icon.size.sm"
       ],
       "declaredNotDrawn": [],
       "drawnNotDeclared": []
@@ -35271,8 +35641,8 @@
         ]
       },
       "tokens": [
-        "color.icon.secondary",
-        "icon.size.xs"
+        "color.icon.primary",
+        "icon.size.2xs"
       ],
       "declaredNotDrawn": [],
       "drawnNotDeclared": []
@@ -35389,11 +35759,11 @@
         "color.icon.secondary",
         "color.text.primary",
         "icon.size.2xl",
+        "icon.size.2xs",
         "icon.size.lg",
         "icon.size.md",
         "icon.size.sm",
         "icon.size.xl",
-        "icon.size.xs",
         "radius.md",
         "radius.round",
         "radius.sm",
@@ -35575,7 +35945,7 @@
       },
       "tokens": [
         "color.icon.link.default",
-        "icon.size.xs",
+        "icon.size.2xs",
         "space.050",
         "space.100"
       ],
@@ -35665,7 +36035,7 @@
         "color.inverse.interactive.primary.text.rest",
         "focus.ring.offset",
         "focus.ring.width",
-        "icon.size.md",
+        "icon.size.2xs",
         "icon.size.sm",
         "icon.size.xs",
         "motion.preset.press.duration",
@@ -35808,7 +36178,7 @@
         "color.inverse.interactive.destructive.text.rest",
         "focus.ring.offset",
         "focus.ring.width",
-        "icon.size.md",
+        "icon.size.2xs",
         "icon.size.sm",
         "icon.size.xs",
         "motion.preset.press.duration",
@@ -35967,7 +36337,7 @@
         "color.inverse.interactive.neutral.text.rest",
         "focus.ring.offset",
         "focus.ring.width",
-        "icon.size.md",
+        "icon.size.2xs",
         "icon.size.sm",
         "icon.size.xs",
         "motion.preset.press.duration",
@@ -36071,12 +36441,15 @@
         "control.size.md.line-box",
         "control.size.sm.line-box",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.md",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
-        "space.075",
+        "size.sm.height",
+        "space.050",
         "space.100",
         "space.200",
         "type.body.lg.default",
@@ -36267,10 +36640,10 @@
         "color.field.fill",
         "color.text.primary",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.md",
         "icon.size.sm",
         "icon.size.xl",
-        "icon.size.xs",
         "radius.lg",
         "radius.sm",
         "space.0",
@@ -36469,7 +36842,7 @@
         "color.text.secondary",
         "color.text.success",
         "color.text.warning",
-        "icon.size.xs",
+        "icon.size.2xs",
         "space.075",
         "type.caption.md.default"
       ],
@@ -36780,6 +37153,7 @@
         "color.icon.success",
         "color.icon.tertiary",
         "color.icon.warning",
+        "icon.size.2xs",
         "icon.size.lg",
         "icon.size.md",
         "icon.size.sm",
@@ -36793,6 +37167,7 @@
         "color.icon.success",
         "color.icon.tertiary",
         "color.icon.warning",
+        "icon.size.2xs",
         "icon.size.lg",
         "icon.size.md",
         "icon.size.sm",
@@ -37189,8 +37564,8 @@
         "color.text.link.pressed",
         "focus.ring.offset",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.sm",
-        "icon.size.xs",
         "space.050",
         "space.100",
         "type.body.lg.default",
@@ -37273,10 +37648,10 @@
         "control.size.lg.line-box",
         "control.size.md.line-box",
         "control.size.sm.line-box",
+        "icon.size.2xs",
         "icon.size.lg",
         "icon.size.md",
         "icon.size.sm",
-        "icon.size.xs",
         "radius.round",
         "space.0",
         "space.075",
@@ -37425,8 +37800,8 @@
         "color.interactive.primary.indicator.rest",
         "color.interactive.primary.subtle-fill.selected",
         "focus.ring.offset-field",
+        "icon.size.2xs",
         "icon.size.sm",
-        "icon.size.xs",
         "size.md.min-height",
         "space.0",
         "space.100",
@@ -37534,9 +37909,9 @@
         "color.interactive.neutral.text.rest",
         "focus.ring.offset",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.md",
         "icon.size.sm",
-        "icon.size.xs",
         "radius.md",
         "size.lg.height",
         "size.md.height",
@@ -37600,12 +37975,15 @@
         "control.size.md.line-box",
         "control.size.sm.line-box",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
+        "size.sm.height",
         "space.0",
-        "space.075",
+        "space.050",
         "space.100",
         "space.200",
         "type.body.lg.default",
@@ -37953,11 +38331,14 @@
         "control.size.md.line-box",
         "control.size.sm.line-box",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
-        "space.075",
+        "size.sm.height",
+        "space.050",
         "space.100",
         "space.200",
         "type.body.lg.default",
@@ -38019,9 +38400,9 @@
         "color.interactive.neutral.text.rest",
         "focus.ring.offset",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.md",
         "icon.size.sm",
-        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.height",
@@ -38083,14 +38464,17 @@
         "color.text.primary",
         "color.text.secondary",
         "focus.ring.width",
+        "icon.size.2xs",
+        "icon.size.md",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
-        "space.075",
+        "size.sm.height",
+        "space.050",
         "space.100",
         "space.200",
-        "space.300",
         "type.body.lg.default",
         "type.body.md.default",
         "type.body.sm.default"
@@ -38132,9 +38516,9 @@
         "color.border.transparent",
         "focus.ring.offset",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.md",
         "icon.size.sm",
-        "icon.size.xs",
         "radius.md",
         "size.lg.height",
         "size.md.height",
@@ -38241,9 +38625,10 @@
       "drawnNotDeclared": []
     },
     "spinner": {
-      "members": 4,
+      "members": 5,
       "axes": {
         "size": [
+          "2x-small",
           "large",
           "medium",
           "small",
@@ -38252,6 +38637,7 @@
       },
       "tokens": [
         "color.icon.primary",
+        "icon.size.2xs",
         "icon.size.lg",
         "icon.size.md",
         "icon.size.sm",
@@ -38300,9 +38686,9 @@
         "color.text.on-brand",
         "color.text.primary",
         "color.text.secondary",
+        "icon.size.2xs",
         "icon.size.md",
         "icon.size.sm",
-        "icon.size.xs",
         "radius.round",
         "space.050",
         "space.075",
@@ -38473,9 +38859,9 @@
         "color.interactive.primary.text.rest",
         "focus.ring.offset",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.md",
         "icon.size.sm",
-        "icon.size.xs",
         "size.lg.height",
         "size.md.height",
         "size.sm.height",
@@ -38564,9 +38950,9 @@
         "color.interactive.primary.subtle-fill.selected",
         "focus.ring.offset",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.md",
         "icon.size.sm",
-        "icon.size.xs",
         "radius.round",
         "size.lg.height",
         "size.md.height",
@@ -38644,11 +39030,14 @@
         "control.size.md.line-box",
         "control.size.sm.line-box",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.sm",
         "size.lg.height",
         "size.md.min-height",
-        "space.075",
+        "size.sm.height",
+        "space.050",
         "space.100",
         "space.200",
         "type.body.lg.default",
@@ -38709,12 +39098,11 @@
         "control.size.md.line-box",
         "control.size.sm.line-box",
         "focus.ring.width",
-        "icon.size.xs",
+        "icon.size.2xs",
         "radius.sm",
         "space.075",
         "space.100",
         "space.200",
-        "space.300",
         "type.body.lg.default",
         "type.body.md.default",
         "type.body.sm.default",
@@ -38849,9 +39237,9 @@
         "color.interactive.primary.subtle-fill.selected",
         "focus.ring.offset",
         "focus.ring.width",
+        "icon.size.2xs",
         "icon.size.md",
         "icon.size.sm",
-        "icon.size.xs",
         "motion.preset.press.duration",
         "motion.preset.press.duration-reduced",
         "motion.preset.press.easing",

@@ -133,7 +133,7 @@ three have since shipped.
    the emitted token tree for every size step.
 2. **`icon.size.*`** — at the time of the survey there was **no `icon` category in the
    token tree at all**. That gap is closed: the emitted tree now has a top-level
-   `icon.size.{xs,sm,md,lg,xl}` category, so a button's leading visual has a size to bind
+   `icon.size.{2xs,xs,sm,md,lg,xl,2xl}` category, so a button's leading visual has a size to bind
    to. The KB's `icon.md` brief remains the anatomy reference
    (`components/_schema.md` cites it, "Icon's grid/stroke optical metrics").
 3. **`size.*.padding-x-visual`** — the slot-side padding from §2.3, splitting `padding-x`
@@ -229,13 +229,16 @@ area alone.
 The floor governs the **comfortable and spacious** densities. At a control's default size the `md`
 rung is 44px on a comfortable brand and 56px on a spacious one, so a control meets the floor there by
 binding that rung directly; `select` additionally binds `size.md.min-height` = `max(size.md.height,
-44)` so its own control is never below 44 regardless of density (#1426/#1437).
+44)` at medium, so its default size is never below 44 regardless of density (#1426/#1437).
 
 There are **two documented, permanent exceptions**, and nothing else:
 
-1. **The small button** (owner, 2026-09-15). A small button knowingly sits below the floor, because
-   its compactness is the reason to reach for it; a consumer choosing it is choosing the smaller
-   target.
+1. **The small size** of a button (owner, 2026-09-15), a tag, and a field or Select (owner, 2026-12-22,
+   #4017). It knowingly sits below the floor, because its compactness is the reason to reach for it; a
+   consumer choosing it is choosing the smaller target. A small field and Select are the small Button's
+   height (28 / 36 / 44px at compact, comfortable and spacious), so the two line up. They don't grow on
+   touch screens: medium is the size to use for touch. 36px still clears WCAG 2.5.8 (24px). Medium and
+   large fields keep the 44px floor. This replaces Q6 on #2266 for small only.
 2. **Compact density** (owner, 2026-09-16). A compact-density brand is a deliberate dense/desktop
    mode, allowed below the floor. The exception is scoped to compact **alone** — comfortable and
    spacious are not exempt, so a control that drops below 44px there is a real failure, not a
@@ -249,9 +252,8 @@ or excluded with a stated reason (a nested atom whose target is the row above it
 are the targets, the fluid multi-line textarea, or a non-interactive part). Both exceptions are
 asserted to be **actually below** the floor, so if a change ever lifts a small button or the compact
 `md` to 44, the carve-out goes stale and fails by name rather than persisting unexamined. The floor is
-measured at each control's default size; whether non-default small variants — which sit at the same
-36px `sm` rung as the small button on a comfortable brand — should also be gated is a scope the owner
-has not extended.
+measured at each control's default size. The small sizes in the first exception are asserted to be below
+it; whether any other non-default small variant should also be gated is a scope the owner has not extended.
 
 ### 4.1 `nesting` — how a part relates to the component it points at (#681)
 
@@ -542,13 +544,14 @@ token names are the API. Where they collide the engine wins, and the def records
 **What collides.** The KB briefs and the emitted tier use **the same rung names for different values**,
 offset by exactly one rung:
 
-| | 16 | 20 | 24 | 32 | 40 |
-|---|---|---|---|---|---|
-| `components/icon.md` §15 | `sm` | `md` *(default)* | `lg` | `xl` | — |
-| engine `icon.size.*` | `xs` | `sm` | `md` *(default)* | `lg` | `xl` |
+| | 16 | 18 | 20 | 24 | 32 | 40 |
+|---|---|---|---|---|---|---|
+| `components/icon.md` §15 | `sm` | — | `md` *(default)* | `lg` | `xl` | — |
+| engine `icon.size.*` | `2xs` | `xs` | `sm` | `md` *(default)* | `lg` | `xl` |
 
 On the overlap the **values agree exactly**. Nothing is *wrong*; the two just name one ladder
-differently, and the engine carries one extra rung on top. That agreement is what makes it dangerous
+differently, and the engine carries an extra rung on top and, since #4017, an 18px one between 16 and 20. (Until then
+the engine's 16 was `xs`; `2xs` is the same step renamed.) That agreement is what makes it dangerous
 rather than obvious: a def adopting the brief's names makes `icon.size.md` mean **24** in the token layer
 and **20** in the component API. Both halves stay valid — the token resolves, the enum typechecks, every
 gate passes — and the divergence is visible only to someone reading two files side by side. It is #708's
@@ -717,7 +720,9 @@ text draws where the mode is denser than its brand:
 
 | Brand | Mode | Size | Minimum | Drawn |
 |---|---|---|---|---|
+| Comfortable | Compact | small | 28 | 31 |
 | Comfortable | Compact | large | 44 | 45 |
+| Spacious | Compact | small | 28 | 35 |
 | Spacious | Compact | medium | 44 | 50 |
 | Spacious | Compact | large | 44 | 53 |
 | Spacious | Comfortable | medium | 44 | 50 |
@@ -968,6 +973,17 @@ This replaced C1, which had been recorded by mistake.
 #### 5.7.37 Decided (2026-12-21, #5564): the text cursor binds its own role, `color.field.caret` (D3)
 
 It holds the value of `color.text.primary`.
+
+#### 5.7.38 Decided (2026-12-22, #5577): a field the user types into always shows its label; the other value controls can hide it
+
+- **Always shown:** Text field, Textarea, Password field and Card number field. They have no `hideLabel` and no `label`
+  switch. A typed form entry always needs a visible label: once the user types, the placeholder is gone and nothing else
+  says what the value is.
+- **Can be hidden, shown by default:** Select, Code input and Segmented control.
+- **Can be hidden, hidden by default:** Search field, Counter and Slider. What sits around them usually says what they are.
+
+A hidden label stays as the accessible name: in code it is visually hidden, never removed. Show it on Search field, Counter
+and Slider where the control sits in a form, beside others of its kind, or where nothing around it says what it is.
 
 ---
 

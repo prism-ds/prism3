@@ -511,6 +511,7 @@ import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERP
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { runLanes } from './chrome-lanes.mjs';
+import { KEPT as MARKS_KEPT, watchMarks } from './panel-marks.mjs';
 import { LANES, SHARDS } from './chrome-shards.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -713,7 +714,7 @@ const RAIL_R1 = {
     // `foreground.brand-subtle` (primary 025, #f2f7ff) read 1.08:1 off the page, fainter than R1's boards.
     sel: { fill: '#dfe9f9', icon: '#0060e2', label: '#0d0d0e', weight: '600' }, line: '#e9e9e9' },
   dark: { rest: { fill: null, icon: '#808284', label: '#808284', weight: '400' }, hover: { fill: '#171718', icon: '#f7f7f7', label: '#f7f7f7', weight: '400' },
-    sel: { fill: '#000a29', icon: '#3380fb', label: '#f7f7f7', weight: '600' }, line: '#37383a' },   // primary 950 and 400 on #026DFD (#5185 slice E)
+    sel: { fill: '#000a29', icon: '#6ba1f8', label: '#f7f7f7', weight: '600' }, line: '#37383a' },   // primary 950 and 300 (400 until #5792's status backgrounds) on #026DFD (#5185 slice E)
 };
 /** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777; on the
  *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
@@ -1270,6 +1271,13 @@ const evalBounds = browser ? await boundEvaluates(browser, {
  *  (QA-B9 and B17, its duration, curve and in-between positions) and 4465 (no step scrolls inside a frame callback).
  *  Section 4465 holds that list, and counts the scrolls an edit makes both ways. No other section clicks or types
  *  during a glide any more. */
+/** #5827: every page this suite opens on a built bundle is held to draw none of `⚠`, `✓` and `✗` (`panel-marks.mjs`), in
+ *  every section, by name. Section 5827 plants one on purpose; a page in `PLANTED` hands its hits there instead. */
+const PLANTED = new WeakMap();
+const onMark = (line, page) => {
+  if (PLANTED.has(page)) PLANTED.get(page).push(line);
+  else ok(false, `#5827: the panel drew a warning, success or failure character, where Studio's icon belongs — ${line}`);
+};
 const SETTLED_MOTION = ['--p3-motion-panel', '--p3-motion-fast', '--p3-motion-reduced'];
 if (browser) {
   const withFonts = browser.newContext.bind(browser);
@@ -1277,6 +1285,7 @@ if (browser) {
     const ctx = await withFonts(o);
     const settled = [...(liveMotion ? [] : SETTLED_MOTION), ...(liveGlide ? [] : [GLIDE_DUR])];
     if (settled.length) await settleMotion(ctx, settled);
+    await watchMarks(ctx, onMark);
     return ctx;
   };
 }
@@ -4782,7 +4791,7 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => { const r = document.querySelector('[data-p3="docs-specs-result"]'); return !!r && !r.hidden; }, null, { timeout: 5000 }).catch(() => {});
         const sp1 = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const r = document.querySelector('[data-p3="docs-specs-result"]');
           return { busy: b?.getAttribute('aria-busy') ?? null, result: r && !r.hidden ? r.textContent : null }; });
-        ok(sp1.busy === null && sp1.result === '✓ drew 2 spec panels. Drew 2 of 2.', `${where}: #2830 Q2830.3 A: the host's verdict ends the drawing and is Specs' result line (${JSON.stringify(sp1)})`);
+        ok(sp1.busy === null && sp1.result?.trim() === 'drew 2 spec panels. Drew 2 of 2.', `${where}: #2830 Q2830.3 A: the host's verdict ends the drawing and is Specs' result line (${JSON.stringify(sp1)})`);
         await settle(page);
         const spVD = await drawerState(page);
         const spV = spVD.ops['specs'];
@@ -6096,6 +6105,8 @@ const EMITTED_FLOOR = (() => {
   };
   const resolveHex = (tree, path, seen = 0) => {
     const v = leafAt(tree, path)?.$value;
+    // A see-through color (a quiet status background in dark, #5792) is an object in an overlay: its 8-digit hex.
+    if (v && typeof v === 'object' && typeof v.hex === 'string') return `${v.hex}${v.alpha < 1 ? Math.round(v.alpha * 255).toString(16).padStart(2, '0') : ''}`.toLowerCase();
     if (typeof v !== 'string' || seen > 20) return null;
     const m = /^\{(.+)\}$/.exec(v);
     return m ? resolveHex(tree, m[1], seen + 1) : v.toLowerCase();
@@ -6229,9 +6240,9 @@ const fillsGrounds = (page) => page.evaluate(() => {
     drawn: [...(host?.querySelectorAll('.psec') ?? [])].filter((x) => x.querySelector('.psec-t')?.textContent === 'Foreground')
       .flatMap((x) => [...x.querySelectorAll('.sg-cw')]).map((cw) => {
         const card = cw.querySelector('.sg-card'), lab = card?.querySelector('.sg-lab'), b = cw.querySelector('[data-p3="ratio-badge"][data-pair]');
-        const solid = (css) => { const c = parse(css); return c && c.a >= 0.999 ? hex(c) : null; };
+        const solid = (css) => { const c = parse(css); return c ? `${hex(c)}${c.a >= 0.999 ? '' : Math.round(c.a * 255).toString(16).padStart(2, '0')}` : null; };
         return { fillRole: card?.dataset.sgRole ?? null, inkRole: lab?.dataset.sgRole ?? null, fill: card ? solid(getComputedStyle(card).backgroundColor) : null, ink: lab ? solid(getComputedStyle(lab).color) : null,
-          badge: b ? b.querySelector('.sg-ratio-n')?.textContent ?? '' : null, mark: b ? b.querySelector('.sg-ratio-mk')?.textContent ?? null : null };
+          badge: b ? b.querySelector('.sg-ratio-n')?.textContent ?? '' : null, mark: b ? b.querySelector('.sg-ratio-mk svg')?.dataset.glyph ?? null : null };
       }),
     labels: Object.fromEntries([...(host?.querySelectorAll('.psec') ?? [])].map((x) => [x.querySelector('.psec-t')?.textContent ?? '?', x.querySelector('.sg-ground [data-p3="ground-label"]')?.textContent ?? null])),
     levers: hex(groundOf(document.querySelector('[data-p3="levers-pane"]'))) };
@@ -6286,10 +6297,13 @@ for (const host of ['web', 'figma']) {
         if (d.inkRole !== inkRole) return [`${fillRole}: its text is ${d.inkRole}, not ${inkRole}`];
         if (d.badge === null) return [`${fillRole}: no badge of its drawn pairing`];
         if (d.fill !== floor.roles[fillRole] || d.ink !== floor.roles[inkRole]) return [`${inkRole} on ${fillRole}: renders ${d.ink} on ${d.fill}, the emission says ${floor.roles[inkRole]} on ${floor.roles[fillRole]}`];
-        const r = wcagHex(d.ink, d.fill);
+        // A see-through card (#5792) is measured as drawn, blended over the floor this section sits on.
+        const a = d.fill.length === 9 ? parseInt(d.fill.slice(7), 16) / 255 : 1;
+        const seen = `#${[1, 3, 5].map((i) => { const u = parseInt(floor.hex.slice(i, i + 2), 16), t = parseInt(d.fill.slice(i, i + 2), 16); return Math.round(u + (t - u) * a).toString(16).padStart(2, '0'); }).join('')}`;
+        const r = wcagHex(d.ink, seen);
         if (!(Math.abs(parseFloat(d.badge) - Math.floor(r * 100) / 100) <= 0.011)) return [`${inkRole} on ${fillRole} prints ${d.badge}, the drawn ${d.ink} on ${d.fill} measures ${r.toFixed(3)}:1`];
         // #2121: and its mark is the verdict of that measured ratio against the text's minimum, typed here (ON_FILL_MIN).
-        const wantMark = r + 1e-9 < ON_FILL_MIN(mode, inkRole) ? '✗' : '✓';
+        const wantMark = r + 1e-9 < ON_FILL_MIN(mode, inkRole) ? 'x' : 'check';
         return d.mark === wantMark ? [] : [`${inkRole} on ${fillRole} marks ${JSON.stringify(d.mark)}, the drawn ${r.toFixed(3)}:1 against the ${ON_FILL_MIN(mode, inkRole)}:1 minimum is ${wantMark}`];
       });
       ok(offDrawn.length === 0, `#1971 Q13(a) surfaces & fills ${where}: every Subtle and Inverse card in Foreground badges its text on its own fill, as drawn${offDrawn.length ? ` — ${offDrawn.join(' | ')}` : ''}`);
@@ -10719,9 +10733,9 @@ if (runs('20d')) {
 console.log(`\n#2103 — the plugin's font status, in the brand's status text roles on its page\n${'='.repeat(78)}`);
 /** The figma host's three labels, literal. `lists` names which of the two posted font lists draw it. */
 const FIGMA_FONT_STATUS = [
-  { cls: 'tf-stat ok', text: '✓ 36 styles', role: 'text.success', lists: ['styles'] },
-  { cls: 'tf-stat ok', text: '✓ Figma has it', role: 'text.success', lists: ['bare'] },
-  { cls: 'tf-stat no', text: '⚠ Figma lacks it', role: 'text.warning', lists: ['styles', 'bare'] },
+  { cls: 'tf-stat ok', icon: 'check', text: '36 styles', role: 'text.success', lists: ['styles'] },
+  { cls: 'tf-stat ok', icon: 'check', text: 'Figma has it', role: 'text.success', lists: ['bare'] },
+  { cls: 'tf-stat no', icon: 'warn', text: 'Figma lacks it', role: 'text.warning', lists: ['styles', 'bare'] },
 ];
 const FIGMA_FONT_LISTS = { styles: { families: ['Inter'], styles: [36] }, bare: { families: ['Inter'], styles: [0] } };
 /** #4806: whether a brand's committed emission names Inter as its only typeface (the oracle is the emission, not the
@@ -10768,7 +10782,7 @@ const FONT_STATUS_PROBE = () => {
     const cs = getComputedStyle(n);
     const g = groundOf(n);
     const fg = parse(cs.color) ?? { r: 0, g: 0, b: 0, a: 1 };
-    return { text: n.textContent, cls: n.className, color: hex(fg), ground: hex(g), ratio: Math.floor(ratio(over(fg, g), g) * 100) / 100,
+    return { text: n.textContent.trim(), cls: n.className, icon: n.querySelector('svg')?.dataset.glyph ?? null, iconInk: n.querySelector('svg') ? getComputedStyle(n.querySelector('svg')).color === cs.color : null, color: hex(fg), ground: hex(g), ratio: Math.floor(ratio(over(fg, g), g) * 100) / 100,
       visible: n.getClientRects().length > 0 && cs.visibility !== 'hidden' };
   });
 };
@@ -10807,12 +10821,13 @@ const figmaStatusSeen = new Map();   // `${brand} / ${mode} / ${text}` -> { draw
         for (const [list, msg] of Object.entries(FIGMA_FONT_LISTS)) {
           await page.evaluate((m) => window.postMessage({ pluginMessage: { type: 'font-list', ...m } }, '*'), msg);
           const allowed = FIGMA_FONT_STATUS.filter((l) => l.lists.includes(list)).map((l) => l.text);
-          await page.waitForFunction((a) => { const s = [...document.querySelectorAll('[data-p3="preview-body"] span.tf-stat')]; return s.length > 0 && s.every((n) => a.includes(n.textContent)); }, allowed, WAIT).catch(() => {});
+          await page.waitForFunction((a) => { const s = [...document.querySelectorAll('[data-p3="preview-body"] span.tf-stat')]; return s.length > 0 && s.every((n) => a.includes(n.textContent.trim())); }, allowed, WAIT).catch(() => {});
           drawn.push(...(await page.evaluate(FONT_STATUS_PROBE)).filter((d) => d.visible));
         }
         const where = `#2103 (figma) ${brand} / type / ${mode}`;
         for (const lab of FIGMA_FONT_STATUS) {
           const mine = drawn.filter((d) => d.text === lab.text && d.cls === lab.cls);
+          ok(mine.every((d) => d.icon === lab.icon && d.iconInk), `#5827 ${where}: the font status "${lab.text}" leads with the drawn ${lab.icon} icon in the label's own ink (${JSON.stringify(mine.filter((d) => d.icon !== lab.icon || !d.iconInk).slice(0, 2))})`);
           figmaStatusSeen.set(`${brand} / ${mode} / ${lab.text}`, { drawn: mine.length, worst: mine.length ? Math.min(...mine.map((d) => d.ratio)) : null });
           const under = mine.filter((d) => d.ratio < 4.5);
           ok(under.length === 0, `${where}: the font status "${lab.text}" clears 4.5:1 on the brand's page color in all ${mine.length} place(s) drawn${
@@ -18989,11 +19004,19 @@ for (const host of ['web', 'figma']) {
 // Mutations, each failing by name: the sketch back to a fixed 44px (no small rule) → `#2437 flush hit area small: two …
 // flush buttons at the skill's 12px bound … overlap`; the skill's 22px bound lowered to 16px → `… two 1px flush buttons at the skill's 16px
 // bound … keep their 44px hit areas apart — overlap …` (and the 6px pair: 16px is enough from a 12px label on); the
-// sketch's 44px raised to 48px → the same arm at the bound AND at the exact gap, the neighbor's own box included.
+// sketch's hit size raised to 48px → the same arm at the bound AND at the exact gap, the neighbor's own box included;
+// the sketch's token back to a raw 44px → `#2437 flush hit area: the sketch's medium and large hit size is the token`.
 {
   const where = '#2437 flush hit area';
   const skill = readFileSync(join(REPO, 'skills/prism3-build-ui/controls.md'), 'utf8');
-  const css = /```css\n(\.flush-button[\s\S]*?)```/.exec(skill)?.[1];
+  const sketch = /```css\n(\.flush-button[\s\S]*?)```/.exec(skill)?.[1];
+  // #5705: the sketch's 44px is the token `size.md.min-height`, so the page defines that property as the house brand emits
+  // it. `<root>` is the skill's own placeholder for a brand's prefix. A token that is gone or under 44px fails here.
+  const { pds3 } = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.tokens.json'), 'utf8'));
+  const minHeight = pds3.size.md['min-height']?.$extensions?.prism3?.px;
+  ok(minHeight >= 44 && /^\.flush-button \{[^}]*--flush-hit: var\(--<root>-size-md-min-height\);/.test(sketch ?? '') && !/44px/.test(sketch ?? ''),
+    `${where}: the sketch's medium and large hit size is the token size.md.min-height, which the house brand emits at ${minHeight}px, and it writes no 44px`);
+  const css = sketch && `:root{--pds3-size-md-min-height:${minHeight}px}\n${sketch.replaceAll('<root>', 'pds3')}`;
   const para = (/\*\*Keep a flush button's hit area clear of its neighbors\.\*\*([\s\S]*?)\n\n/.exec(skill)?.[1] ?? '').replace(/\s+/g, ' ');
   const bound = /(\d+)px is always enough at medium and large, and (\d+)px at small/.exec(para);
   ok(!!css && !!bound, `${where}: the skill carries the CSS sketch and a per-side spacing bound for both sizes (${css ? 'css' : 'no css'}; ${bound ? `${bound[1]}px / ${bound[2]}px` : 'no bound'})`);
@@ -29634,23 +29657,26 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     check(mr, `${where} / running`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-stop"]'] });
     ok(b0.liveRole === 'status' && b0.live === 'Button, 1 of 3', `${where}: the polite line names the row as it starts, "Button, 1 of 3" (${JSON.stringify([b0.liveRole, b0.live])})`);
     step = 'Tag starts while the drawer is collapsed';
-    // Owner call 10: the polite line speaks only while the drawer is open; collapsed, Activity and the button carry the run.
+    // Owner call 10: the polite line speaks only while the drawer is open; collapsed, the rail carries the run (#5823).
     await page.locator('[data-p3="update-tab-queue"]').focus();
     await page.keyboard.press('Escape');
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
     await settle(page);
     const q0 = await runRead(page);
+    const railSays = await page.evaluate(() => document.querySelector('[data-p3="update-rail-live"]')?.textContent ?? null);
+    // #5823: closed, the drawer leaves the rail, whose own polite line names Tag; the drawer, opened again, does not repeat it.
+    ok(railSays === 'Tag, 2 of 3', `${where}: #5823: collapsed, the rail's polite line names Tag as it starts, "Tag, 2 of 3" (${JSON.stringify(railSays)})`);
     // MUTATION: the polite line kept beside the closed drawer and written as a row starts → this arm, by name.
     ok(!q0.open && (q0.live === null || q0.live === '') && q0.btnBusy === 'Updating· 1 of 3',
-      `${where}: collapsed, the polite line says nothing as Tag starts, while the button reads "Updating · 1 of 3" (${JSON.stringify([q0.open, q0.live, q0.btnBusy])})`);
+      `${where}: collapsed, the drawer's polite line says nothing as Tag starts, while the button reads "Updating · 1 of 3" (${JSON.stringify([q0.open, q0.live, q0.btnBusy])})`);
     step = 'Tag runs';
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     const t0 = await runRead(page);
     ok(JSON.stringify(t0.rows) === JSON.stringify([['badge', 'waiting', 'Badge', 'Waiting'], ['button', 'done', 'Button', 'Done'], ['tag', 'running', 'Tag', 'Updating']])
       && JSON.stringify(t0.marks.find((m) => m[0] === 'button')) === '["button","ok","check"]'
-      && new RegExp(`^1 of 3 done · ${CLOCK}$`).test(t0.head ?? '') && JSON.stringify(t0.headBar) === '[1,3]' && t0.live === 'Tag, 2 of 3',
-      `${where}: Tag runs: Button "Done" with the check before it, the head "1 of 3 done", the polite line "Tag, 2 of 3" (${JSON.stringify([t0.rows, t0.marks, t0.head, t0.headBar, t0.live])})`);
+      && new RegExp(`^1 of 3 done · ${CLOCK}$`).test(t0.head ?? '') && JSON.stringify(t0.headBar) === '[1,3]' && t0.live === '',
+      `${where}: Tag runs: Button "Done" with the check before it, the head "1 of 3 done"; the polite line does not say Tag again, since the rail said it (#5823) (${JSON.stringify([t0.rows, t0.marks, t0.head, t0.headBar, t0.live])})`);
     // MUTATION: `runBadge` never written → this arm, by name.
     ok(t0.busy === 'true' && t0.btnBusy === 'Updating· 1 of 3' && t0.runCount === '· 1 of 3' && t0.btnName === 'Updates, updating, 1 of 3 done',
       `${where}: the top bar's button is the run's status: "Updating · 1 of 3", named "Updates, updating, 1 of 3 done" (${JSON.stringify([t0.busy, t0.btnBusy, t0.runCount, t0.btnName])})`);
@@ -30384,6 +30410,8 @@ const railRead = (page) => page.evaluate(() => {
     focus: a?.dataset.key ?? a?.getAttribute('data-p3') ?? null, focusInRail: !!(rail && rail.contains(a)),
   };
 });
+// #5823: the rail stays about a second after its run ends, so an arm on the run's end waits for it to go.
+const railGone = (page) => page.waitForFunction(() => !document.querySelector('[data-p3="update-rail"]'), null, WAIT).catch(() => {});
 if (runs('4992-S3')) {
 console.log(`\n#4992 S3 — the run in the right rail, and the minimized strip\n${'='.repeat(78)}`);
 const S3_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['badge'],
@@ -30436,13 +30464,17 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const noCollapse = await page.evaluate(() => [...(document.querySelector('[data-p3="update-drawer"]')?.querySelectorAll('button') ?? [])].filter((x) => /Collapse/.test(x.textContent ?? '') || x.dataset.p3 === 'update-collapse-run').length);
     ok(r0.drawer && !r0.rail && JSON.stringify(r0.foot) === JSON.stringify([['update-stop', 'Stop after Button']]) && noCollapse === 0,
       `${where}: while the run goes the foot holds Stop alone, and the drawer has no Collapse (#5198 slice 1) (${JSON.stringify([r0.drawer, r0.rail, r0.foot, noCollapse])})`);
-    step = 'Escape still hides';
+    step = 'Escape leaves the rail';
     await page.locator('[data-p3="update-tab-queue"]').focus();
     await page.keyboard.press('Escape');
     await settle(page);
     const h0 = await railRead(page);
-    ok(!h0.drawer && !h0.rail && h0.focus === 'update-file' && h0.frameRight === h0.vw,
-      `${where}: Escape during a run closes the drawer outright, as approved: no rail, focus on the Updates button, the page at full width (${JSON.stringify([h0.drawer, h0.rail, h0.focus, h0.frameRight, h0.vw])})`);
+    // #5823 (owner decision, 2026-12-22, replacing S3's and #5198 slice 1's outright close): a close leaves the rail.
+    // MUTATION: a close takes the rail (`railed = false` back in `close`) → this arm, by name.
+    ok(!h0.drawer && h0.rail && h0.focus === 'update-file' && h0.frameRight === h0.vw - 60,
+      `${where}: #5823: Escape during a run closes the drawer and leaves the rail, focus on the Updates button, the page giving up only the rail's 60 (${JSON.stringify([h0.drawer, h0.rail, h0.focus, h0.frameRight, h0.vw])})`);
+    // MUTATION: `railSaid = said` dropped from `close` → this arm, by name.
+    ok(JSON.stringify(h0.railLive) === '["status",""]', `${where}: #5823: the rail a close leaves does not say again the row the drawer said (${JSON.stringify(h0.railLive)})`);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     step = 'the head minimizes the run';
@@ -31581,6 +31613,239 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 4992-S5
+// #5823 (owner decision, 2026-12-22): THE RAIL SHOWS FOR ANY RUN WHILE THE DRAWER IS CLOSED, an agent's or a person's, and goes
+// with it. Held in the plugin at 1280 in both themes and at 380:
+//   · an agent's update that starts with the drawer closed brings the rail after a wait, never the drawer; focus stays put;
+//   · the rail names the set the update is on, its ring filled by the sets, with a clock and Stop, which asks for that run;
+//   · an agent's Apply theme fills its ring by its stages and offers no Stop; a run that sends no count draws a track alone;
+//   · a run over before the wait never shows it; closing the drawer mid-run leaves it at once;
+//   · it stays about a second after the run ends, its Stop unavailable, then goes (owner decision, 2026-12-22); runs one after
+//     another in that time show one rail, the page at one width and focus where it was;
+//   · in small windows the brand switcher keeps its icon's width, with no control drawn over another;
+//   · a person's Draw specs brings it too, untagged in the Queue; a drawer drawn while a run is out shows it.
+// EXPECTED is typed here: the 60 the rail takes, its words, and the messages the host really sends (`agent-progress`).
+if (runs('5823')) {
+console.log(`\n#5823 — the rail for any run, while the drawer is closed\n${'='.repeat(78)}`);
+const R23_WAITED = 1000;
+const r23Shown = (page) => page.waitForFunction(() => !!document.querySelector('[data-p3="update-rail"]'), null, WAIT).then(() => true, () => false);
+const r23Beat = (page, ms) => page.evaluate((t) => new Promise((r) => setTimeout(r, t)), ms);
+const r23Start = (page, id, cmd, more = {}) => postMsg(page, { type: 'agent-started', id, cmd, busy: true, ...more });
+const r23Progress = (page, id, phase, done, total, item) => postMsg(page, { type: 'agent-progress', id, progress: { at: '2026-12-22T00:00:00.000Z', phase, done, total, chunkMs: 0 }, ...(item ? { item } : {}) });
+for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
+  const where = `#5823 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  let step = 'a short run';
+  try {
+    await page.evaluate(() => { window.__r23 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type === 'agent-stop') window.__r23.push(m.id); });
+      window.__r23rail = 0; new MutationObserver(() => { if (document.querySelector('[data-p3="update-rail"]')) window.__r23rail++; }).observe(document.body, { childList: true, subtree: true }); });
+    await r23Start(page, 'q0', 'update-file', { apply: true });
+    await r23Beat(page, 200);
+    await postMsg(page, { type: 'agent-finished', id: 'q0', cmd: 'update-file' });
+    await r23Beat(page, R23_WAITED + 300);
+    // MUTATION: the wait dropped (`RAIL_WAIT_MS` 0) → this arm, by name.
+    ok((await page.evaluate(() => window.__r23rail)) === 0, `${where}: a run over in a fifth of a second never shows the rail, then or later`);
+    step = "an agent's update";
+    await page.locator('[data-p3="brand-menu"], [data-p3="update-file"]').first().focus();
+    const held = await page.evaluate(() => document.activeElement?.getAttribute('data-p3'));
+    await r23Start(page, 'q1', 'update-file', { apply: true });
+    await r23Progress(page, 'q1', 'update', 1, 4, 'button');
+    const a0 = await r23Shown(page);
+    await settle(page);
+    const a1 = await railRead(page);
+    // MUTATION: the rail for Update file's run alone (`jobOf` → `r.run ? 'run' : null`) → this arm, by name.
+    ok(a0 && a1.rail && !a1.drawer && a1.frameRight === a1.vw - 60 && a1.focus === held,
+      `${where}: an agent's update brings the rail by itself, 60 wide, never the drawer, and focus stays on ${held} (${JSON.stringify([a1.rail, a1.drawer, a1.frameRight, a1.vw, a1.focus])})`);
+    // MUTATION: an update's readings dropped as before (`m.phase === 'update'` out of `write-adapter.ts`) → this arm, by name.
+    ok(JSON.stringify(a1.ring) === '["img","1 of 4 done","1/4","25 100"]' && /^Button · \d+:\d\d$/.test(a1.now ?? '') && a1.stop?.[0] === 'Stop the agent’s Update file',
+      `${where}: the rail shows the agent's update as a person's: "1 of 4 done", "Button · m:ss", and Stop (${JSON.stringify([a1.ring, a1.now, a1.stop])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5823-agent-${theme}-${w}.png`) });
+    ok(a1.stopOverGrip === 0, `${where}: Stop clears the window's resize grip (overlap ${a1.stopOverGrip} px²)`);
+    await r23Beat(page, 1200);
+    const a2 = await railRead(page);
+    ok(a2.now !== a1.now && /^Button · /.test(a2.now ?? ''), `${where}: the agent's clock ticks in the rail (${JSON.stringify([a1.now, a2.now])})`);
+    step = 'minimized';
+    await postMsg(page, { type: 'ui-minimized', minimized: true });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="agent-strip"]')?.hidden, null, WAIT).catch(() => {});
+    const mz = await railRead(page);
+    ok(mz.strip !== null && !/Updating/.test(mz.strip), `${where}: minimized, the strip keeps its own status, not the rail's (${JSON.stringify(mz.strip)})`);
+    await postMsg(page, { type: 'ui-minimized', minimized: false });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-strip"]')?.hidden, null, WAIT).catch(() => {});
+    await settle(page);   // the restore moves focus to Minimize a frame later
+    step = 'Stop';
+    await page.locator('[data-p3="update-rail-stop"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const s1 = await railRead(page);
+    const stops = await page.evaluate(() => window.__r23.splice(0));
+    ok(JSON.stringify(stops) === '["q1"]' && JSON.stringify(s1.stop) === '["Stopping after this set",false,"true","stop"]' && s1.focus === 'rail-stop',
+      `${where}: Stop in the rail asks for the agent's run once, then reads "Stopping after this set", unavailable, and keeps focus (${JSON.stringify([stops, s1.stop, s1.focus])})`);
+    step = 'the run ends';
+    await postMsg(page, { type: 'agent-finished', id: 'q1', cmd: 'update-file' });
+    await r23Beat(page, 500);
+    const z0 = await railRead(page);
+    ok(z0.rail && z0.frameRight === z0.vw - 60 && /^Button · /.test(z0.now ?? '') && z0.stop?.[2] === 'true' && z0.focus === 'rail-stop' && z0.busy !== 'true',
+      `${where}: half a second after the run ends the rail is still there as it last read, Stop unavailable and focus on it (${JSON.stringify([z0.rail, z0.frameRight, z0.now, z0.stop, z0.focus, z0.busy])})`);
+    await railGone(page);
+    await settle(page);
+    const z1 = await railRead(page);
+    ok(!z1.rail && !z1.drawer && z1.frameRight === z1.vw && z1.focus === 'update-file',
+      `${where}: the run's end takes the rail, the page gets its width back, and focus that was in the rail goes to the Updates button (${JSON.stringify([z1.rail, z1.drawer, z1.frameRight, z1.focus])})`);
+    step = "an agent's Apply theme";
+    await r23Start(page, 'q2', 'apply-theme');
+    await r23Shown(page);
+    await settle(page);
+    const t0 = await railRead(page);
+    ok(JSON.stringify(t0.ring) === '["img","Apply theme","","0 100"]' && /^Apply theme · /.test(t0.now ?? '') && t0.stop === null,
+      `${where}: before a count arrives the ring is a track alone, named "Apply theme"; it has no safe place to stop, so no Stop (${JSON.stringify([t0.ring, t0.now, t0.stop])})`);
+    await r23Progress(page, 'q2', 'apply-theme', 3, 7);
+    await settle(page);
+    const t1 = await railRead(page);
+    ok(t1.ring?.[2] === '3/7', `${where}: an agent's Apply theme fills the ring by its stages, "3/7" (${JSON.stringify(t1.ring)})`);
+    step = 'the drawer, opened and closed mid-run';
+    await hooks.click(page.locator('[data-p3="update-expand"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-agent-row"]', WAIT);
+    await settle(page);
+    const o0 = await railRead(page);
+    const bar = await page.evaluate(() => { const b = document.querySelector('[data-p3="update-agent-bar"]'); return [b?.value, b?.max]; });
+    await page.locator('[data-p3="update-drawer"]').press('Escape');
+    await settle(page);
+    const o1 = await railRead(page);
+    ok(o0.drawer && !o0.rail && JSON.stringify(bar) === '[3,7]' && !o1.drawer && o1.rail && o1.focus === 'update-file',
+      `${where}: the rail opens the drawer on the run's row, 3 of 7; closed mid-run by Escape, the drawer leaves the rail at once (${JSON.stringify([o0.drawer, o0.rail, bar, o1.drawer, o1.rail, o1.focus])})`);
+    await postMsg(page, { type: 'agent-finished', id: 'q2', cmd: 'apply-theme' });
+    step = 'an agent read';
+    await postMsg(page, { type: 'agent-started', id: 'q3', cmd: 'context' });
+    await r23Beat(page, R23_WAITED + 300);
+    ok(!(await railRead(page)).rail, `${where}: an agent's read writes nothing, so it brings no rail`);
+    await postMsg(page, { type: 'agent-finished', id: 'q3', cmd: 'context' });
+    step = "a person's Draw specs";
+    await postMsg(page, { type: 'spec-page', defs: ['button'] });
+    await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
+    if (w === 380) await hooks.selectOption(page.locator('[data-p3="docs-select"]'), 'specs');
+    else await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
+    const d0 = await r23Shown(page);
+    await settle(page);
+    const d1 = await railRead(page);
+    // MUTATION: a person's other writes left out (`own: null` in `soloViews`) → this arm, by name.
+    ok(d0 && !d1.drawer && JSON.stringify(d1.ring) === '["img","Specs","","0 100"]' && /^Specs · /.test(d1.now ?? '') && d1.stop === null,
+      `${where}: a person's Draw specs brings the rail, a track alone named "Specs" (${JSON.stringify([d1.drawer, d1.ring, d1.now, d1.stop])})`);
+    await hooks.click(page.locator('[data-p3="update-expand"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-agent-row"]', WAIT);
+    ok((await page.locator('[data-p3="update-agent-tag"]').count()) === 0, `${where}: a person's run is listed under "Running now" with no Agent tag`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The rail takes 60 of the page's width; coming and going by itself, it must not turn the page to the other layout. 640 is a
+// wide window whose page less the rail is under NARROW_MAX (560); 600 is a narrow one, with the rail or without.
+for (const [w, tier] of [[640, 'wide'], [600, 'narrow']]) {
+  const where = `#5823 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: 760 });
+  try {
+    const read = () => page.evaluate(() => { const f = document.querySelector('[data-p3="frame"]'); return [f.dataset.w, Math.round(f.getBoundingClientRect().right)]; });
+    await settle(page);
+    const before = await read();
+    await r23Start(page, 'w1', 'apply-theme');
+    const came = await r23Shown(page);
+    await settle(page);
+    const during = await read();
+    await postMsg(page, { type: 'agent-finished', id: 'w1', cmd: 'apply-theme' });
+    await railGone(page);
+    await settle(page);
+    const after = await read();
+    // MUTATION: the tier read from the frame's own width again (`frame.ts`) → this arm at 640, by name.
+    ok(came && JSON.stringify([before, during, after]) === JSON.stringify([[tier, w], [tier, w - 60], [tier, w]]),
+      `${where}: the page keeps its ${tier} layout as the rail comes and goes (${JSON.stringify([came, before, during, after])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Runs one after another: three of 2 s, 30 ms apart. Every frame is read, so a blink of one frame is seen.
+await Promise.all([['light', 1280, 900], ['dark', 1280, 900], ['light', 380, 420], ['dark', 420, 420]].map(async ([theme, w, h]) => {
+  const where = `#5823 figma ${theme} ${w}, three runs one after another`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h });
+  try {
+    await page.evaluate(() => {
+      window.__r23log = [];
+      const read = () => {
+        const f = document.querySelector('[data-p3="frame"]').getBoundingClientRect(), a = document.activeElement;
+        const now = JSON.stringify([!!document.querySelector('[data-p3="update-rail"]'), Math.round(f.width), Math.round(document.querySelector('[data-p3="top-bar"]').getBoundingClientRect().height), a?.dataset.key ?? a?.getAttribute('data-p3') ?? null]);
+        if (window.__r23log.at(-1) !== now) window.__r23log.push(now);
+        requestAnimationFrame(read);
+      };
+      read();
+    });
+    for (let i = 0; i < 3; i++) {
+      await r23Start(page, `s${i}`, 'build-components');
+      if (i === 0) {
+        await r23Shown(page);
+        await page.locator('[data-p3="update-expand"]').focus();
+        await settle(page);
+        await page.evaluate(() => { window.__r23log.splice(0, window.__r23log.length - 1); });
+        await r23Beat(page, 900);
+      } else await r23Beat(page, 2000);
+      await postMsg(page, { type: 'agent-finished', id: `s${i}`, cmd: 'build-components' });
+      if (i < 2) await r23Beat(page, 30);
+    }
+    const ended = await page.evaluate(() => performance.now());
+    const during = await page.evaluate(() => window.__r23log.map((x) => JSON.parse(x)));
+    // MUTATION: the rail taken as its run ends (`RAIL_LINGER_MS` 0) → this arm, by name.
+    ok(during.length === 1 && during[0][0] && during[0][1] === w - 120 && during[0][3] === 'expand',
+      `${where}: one rail throughout, the page at one width and the bar at one height, focus on Expand (${JSON.stringify(during)})`);
+    await railGone(page);
+    const stayed = await page.evaluate((t) => performance.now() - t, ended);
+    await settle(page);
+    const after = await railRead(page);
+    ok(stayed > 700 && stayed < 3000 && !after.rail && after.focus === 'update-file', `${where}: about a second after the last one the rail goes, and focus goes to the Updates button (${JSON.stringify([Math.round(stayed), after.rail, after.focus])})`);
+    // The next run waits as the first did: a short one after a long one shows no rail.
+    await page.evaluate(() => { window.__r23log.splice(0); });
+    await r23Start(page, 's9', 'build-components');
+    await r23Beat(page, 200);
+    await postMsg(page, { type: 'agent-finished', id: 's9', cmd: 'build-components' });
+    await r23Beat(page, R23_WAITED + 300);
+    // MUTATION: the end of the stay leaves `railed` set → this arm, by name.
+    ok(!(await page.evaluate(() => window.__r23log.some((x) => JSON.parse(x)[0]))), `${where}: a short run once the rail has gone shows none`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}));
+// The top bar in small windows. The switcher at its least is 34 wide, typed here: a 16 px chevron, 8 px each side, two 1 px
+// edges. 320 with no run is the same fault with no rail in it.
+await Promise.all(['light', 'dark'].flatMap((theme) => [380, 420, 320].map(async (w) => {
+  const where = `#5823 figma ${theme} ${w}, the top bar`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: 420, scale: SHOTS ? 2 : 1 });
+  try {
+    const bar = () => page.evaluate(() => {
+      const box = (n) => { const r = n.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+      const q = (p) => document.querySelector(`[data-p3="${p}"]`);
+      const sw = q('brand-switcher'), main = box(q('bar-main'));
+      const parts = [['switcher', box(sw)], ['chevron', box(sw.querySelector('svg'))], ...['bar-reset', 'bar-agent', 'update-file'].map((p) => [p, box(q(p))])];
+      const over = [];
+      for (const [i, [a, x]] of parts.entries()) for (const [b, y] of parts.slice(i + 1)) if (`${a} ${b}` !== 'switcher chevron' && Math.min(x.r, y.r) - Math.max(x.l, y.l) > 0.5 && Math.min(x.b, y.b) - Math.max(x.t, y.t) > 0.5) over.push(`${a} over ${b}`);
+      const [s, c] = [parts[0][1], parts[1][1]];
+      return { w: Math.round((s.r - s.l) * 10) / 10, wrap: Math.round(sw.parentElement.getBoundingClientRect().width * 10) / 10, chevronIn: c.l >= s.l && c.r <= s.r, over,
+        out: parts.filter(([, x]) => x.l < main.l - 0.5 || x.r > main.r + 0.5).map(([n]) => n), resetGap: Math.round(parts[2][1].l - s.r) };
+    });
+    const good = (b) => b.w >= 34 && b.wrap >= b.w - 0.5 && b.chevronIn && b.over.length === 0 && b.out.length === 0 && b.resetGap === 6;
+    const idle = await bar();
+    await r23Start(page, 'b1', 'update-file', { apply: true });
+    const came = await r23Shown(page);
+    await settle(page);
+    const run = await bar();
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5823-bar-${theme}-${w}.png`) });
+    // MUTATION: the switcher's least width dropped (`min-width: 0` on `.p3-brandwrap`) → this arm, by name.
+    ok(good(idle), `${where}: with no run the switcher holds its icon and nothing is drawn over anything (${JSON.stringify(idle)})`);
+    ok(came && good(run), `${where}: with the rail the switcher holds its icon and nothing is drawn over anything (${JSON.stringify(run)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+})));
+} // 5823
 
 // =============================================================================================
 // 5134. The Updates drawer's rows on the page's lines
@@ -32508,6 +32773,113 @@ const judge = (rows, setting) => rows.flatMap((r) => r.text.map((t, i) => {
   } finally { await ctx.close(); }
 }
 } // 5480
+
+// =============================================================================================
+// 5827. The panel shows Studio's drawn icon for a warning, a success or a failure, never `⚠`, `✓` or `✗` (owner decision,
+//       2026-12-22). Every page in this suite is watched for the characters (`onMark`); this section posts messages that
+//       carry them, leading and mid-line, to each surface that shows one, and reads the icons drawn and the names they
+//       have. The words and icons expected are typed here. A line under a mark of its own state draws no second icon,
+//       and that heading's mark is then named where its words don't say the state.
+//       MUTATION: `marked` returning its text as it is → `#5827: the panel drew a warning, … character …`, by name.
+// =============================================================================================
+if (runs('5827')) {
+console.log(`\n#5827 — the panel draws its icons, never the text characters\n${'='.repeat(78)}`);
+for (const theme of ['light', 'dark']) {
+  const where = `5827 figma ${theme} 1280`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900, scale: SHOTS ? 2 : 1 });
+  /** What `sel` draws, node by node: its words, each icon with the name a screen reader gets, and whether the icon is in the status ink. */
+  const drawn = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((n) => n.checkVisibility()).map((n) => [n.textContent.replace(/\s+/g, ' ').trim(),
+    ...[...n.querySelectorAll('svg.p3-mark')].map((v) => `${v.dataset.glyph}:${v.getAttribute('aria-hidden') === 'true' ? '' : `${v.getAttribute('role')} ${v.getAttribute('aria-label')}`}`)]), sel);
+  /** The marks that head `sel`'s rows, as [state, name]. */
+  const heads = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((n) => n.checkVisibility()).map((n) => [n.dataset.state, n.getAttribute('aria-hidden') === 'true' ? '' : n.getAttribute('aria-label')]), sel);
+  const same = (got, want, what) => ok(JSON.stringify(got) === JSON.stringify(want), `#5827 ${where}: ${what} (${JSON.stringify(got)})`);
+  const shot = async (name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `s5827-${name}-${theme}.png`) }); };
+  const OPEN = '[data-p3="activity-op"]:not([hidden]) > [data-p3="op-body"]:not([hidden])';
+  let step = 'History, a run on its own';
+  try {
+    await postMsg(page, { type: 'apply-result', ok: false, headline: '⚠ 4 misses', summary: 's', lines: ['412 variables', '⚠ 2 variables left in place', "set 'Button', ⚠ 4 misses", 'contract holds ✓', '✗ 1 not written'] });
+    await historyOpen(page, 'apply');
+    await settle(page);
+    same(await drawn(`${OPEN} [data-p3="op-line"]`), [['412 variables'], ['2 variables left in place', 'warn:img Warning'], ["set 'Button', 4 misses", 'warn:img Warning'], ['contract holds', 'check:'], ['1 not written', 'error:img Failed']],
+      "a run's lines draw each mark as its icon, where the mark stood, named for a warning or a failure");
+    const live = await page.evaluate(() => document.querySelector('[data-p3="activity-status"]')?.textContent ?? '');
+    ok(/^Apply theme finished with a warning: 412 variables\.$/.test(live) || live === '', `#5827 ${where}: the status line says the run's end in words alone (${JSON.stringify(live)})`);
+    await shot('history');
+
+    step = 'causes';
+    await postMsg(page, { type: 'component-result', ok: false, completed: true, headline: '⚠ 648, 4 missed', summary: 's', lines: ['Button: 4 missed'],
+      causes: [{ kind: 'warn', subject: 'button', what: '⚠ 4 members missed', reasons: ['⚠ focus/ring/offset', '✗ icon/size'], why: '⚠ The file has none.', stays: '✓ The set', todo: '⚠ Apply the theme' }] });
+    await historyOpen(page, 'components');
+    await settle(page);
+    same(await drawn(`${OPEN} :is([data-p3="op-cause-what"], [data-p3="op-cause-reason"], .p3-op-cause-say)`),
+      [['4 members missed'], ['focus/ring/offset'], ['icon/size', 'error:img Failed'], ['The file has none.'], ['What stays: The set', 'check:'], ['What to do: Apply the theme']],
+      "a cause's lines draw no second warning icon under its own, and draw another state's");
+    same(await heads(`${OPEN} [data-p3="op-cause"] > summary > .p3-op-mark`), [['warn', 'Warning']], "the cause's icon is named, since its words don't say it is a warning");
+    await shot('causes');
+
+    step = 'steps';
+    await postMsg(page, { type: 'history-kept', you: 'Someone', runs: [{ op: 'update', kind: 'warn', verdict: 'File updated', at: '2026-12-12T15:10:00.000Z', took: '1:04', agent: false, by: 'Someone', summary: null, lines: [], causes: [],
+      steps: [{ title: 'Theme', op: 'apply', state: 'ok', words: '✓ applied', lines: ['✓ 12 variables', '⚠ 2 left in place'], causes: [], publish: null },
+        { title: 'Style guides', op: 'styleguide', state: 'warn', words: '⚠ drew 3 of 4 tables', lines: ['⚠ Radius: not drawn'], causes: [], publish: '⚠ Copied as it is' },
+        { title: 'Set up file', op: 'filesetup', state: 'bad', words: '✗ setup failed', lines: ['✗ setup failed'], causes: [], publish: null }],
+      publish: null, failed: 0, engine: '0.240.0' }] });
+    await historyOpen(page, 'update');
+    await page.evaluate((s) => { for (const d of document.querySelectorAll(`${s} details`)) d.open = true; }, OPEN);
+    await settle(page);
+    same(await drawn(`${OPEN} [data-p3="op-step-line"]`), [['12 variables'], ['2 left in place', 'warn:img Warning'], ['Radius: not drawn'], ['setup failed']],
+      "a step's lines draw no second icon of the step's own state, and draw another state's");
+    same(await heads(`${OPEN} [data-p3="op-step"] .p3-op-mark`), [['ok', ''], ['warn', 'Warning'], ['bad', '']], "a step's icon is named only where its words don't say the state (\"Setup failed\" does)");
+    ok((await page.locator(`${OPEN} [data-p3="op-publish-text"]`).textContent()) === '⚠ Copied as it is', `#5827 ${where}: the kept exception op-publish-text shows the text its Copy copies (${MARKS_KEPT['op-publish-text']})`);
+    await shot('steps');
+
+    step = 'Clean up';
+    await hooks.click(page.locator('[data-p3="update-tab-clean"]'), WAIT);
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 2, summary: '⚠ 2 stale items' });
+    await hooks.need(page, '[data-p3="clean-prune-summary"]', WAIT);
+    same(await drawn('[data-p3="clean-prune-summary"]'), [['2 stale items', 'warn:img Warning']], 'Clean up says what it found with the drawn icon');
+    await postMsg(page, { type: 'prune-result', ok: false, applied: false, count: 0, summary: '✗ Nothing removed' });
+    await hooks.need(page, '[data-p3="clean-prune-result"]', WAIT);
+    same(await drawn('[data-p3="clean-prune-result"]'), [['Nothing removed', 'error:img Failed']], "Clean up's answer draws the failure icon");
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+
+    step = 'Docs';
+    await openStyleGuides(page);
+    await hooks.click(page.locator('[data-p3="docs-tab-specs"]'), WAIT);
+    await hooks.need(page, '[data-p3="docs-specs-draw"]');
+    await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
+    await postMsg(page, { type: 'component-update-result', ok: false, headline: '⚠ drew 1 of 2 spec panels', summary: 'Tag: ⚠ not drawn', lines: ['Tag: ⚠ not drawn'] });
+    await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-result"]')?.hidden === false, null, WAIT).catch(() => {});
+    same(await drawn('[data-p3="docs-specs-result"]'), [['drew 1 of 2 spec panels. Tag: not drawn', 'warn:img Warning', 'warn:img Warning']], "Specs' result draws both icons");
+    await page.evaluate(() => { window.__said = 0; new MutationObserver((r) => { window.__said += r.length; }).observe(document.querySelector('[data-p3="docs-specs-result"]'), { childList: true, characterData: true, subtree: true }); });
+    await postMsg(page, { type: 'component-progress', phase: 'build', done: 1, total: 2, chunkMs: 40 });
+    await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
+    await settle(page);
+    ok((await page.evaluate(() => window.__said)) === 0, `#5827 ${where}: another message leaves Specs' live line as it is, so it is not announced twice`);
+    await shot('specs');
+
+    step = 'the report';
+    await pressFoot(page, 'report-open');
+    await hooks.need(page, '[data-p3="report-text"]', WAIT);
+    ok((await page.locator('[data-p3="report-text"]').inputValue()).includes('✓ applied'), `#5827 ${where}: the kept exception report-text shows the text its Copy copies (${MARKS_KEPT['report-text']})`);
+
+    step = 'the watch sees one';
+    PLANTED.set(page, []);
+    await page.evaluate(() => { const p = document.createElement('p'); p.textContent = '⚠ planted'; p.title = '✗ planted'; document.getElementById('app').append(p); });
+    await settle(page);
+    const hits = PLANTED.get(page).map((l) => l.split(' ')[0]).sort();
+    PLANTED.delete(page);
+    same(hits, ['text', 'title'], 'the watch this suite holds every page with reports a character planted as text and as a tooltip');
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5827 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// A stylesheet can draw text too: no `content` in either built bundle carries one.
+for (const [name, file] of [['studio', join(REPO, 'apps/studio/dist/main.js')], ['plugin', join(REPO, 'apps/plugin/dist/ui.html')]]) {
+  const drew = [...readFileSync(file, 'utf8').matchAll(/content:\s*\\?["'][^"';}]*(?:[⚠✓✗]|\\+(?:26a0|2713|2717))/giu)].map((m) => m[0]);
+  ok(drew.length === 0, `#5827: no stylesheet in the built ${name} bundle draws one of the characters (${JSON.stringify(drew.slice(0, 2))})`);
+}
+} // 5827
 
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest

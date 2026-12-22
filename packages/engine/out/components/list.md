@@ -1,6 +1,6 @@
 # List
 
-> Short UI items after a bullet, number or icon. For running text, use a native text list. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
+> Short UI items after a bullet, number or icon. For running text, use a native text list.
 
 - **ID:** `list`
 - **Category:** data

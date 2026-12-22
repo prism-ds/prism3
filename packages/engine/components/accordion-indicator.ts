@@ -55,7 +55,7 @@ export const accordionIndicator: ComponentDef = {
     // The header's own glyph ink, an icon role (#1471). Approved (Q241).
     'icon': 'color.interactive.neutral.icon.rest',
     // The glyph size per Accordion size (owner QA, 2026-10-12, superseding Q241.3): one rung below the control's, 16/20/24.
-    'size.small.icon': 'icon.size.xs',
+    'size.small.icon': 'icon.size.2xs',
     'size.medium.icon': 'icon.size.sm',
     'size.large.icon': 'icon.size.md',
   },
@@ -108,7 +108,7 @@ export const accordionIndicator: ComponentDef = {
     role: 'none: the glyph is decorative and hidden from assistive technology (aria-hidden="true"); the Accordion header button carries the role and the expanded state',
     wcag: [
       '1.4.1 Use of Color — open and closed differ by glyph, never by color alone',
-      '1.4.11 Non-text Contrast — the glyph clears 3:1 against the page in the header\'s icon ink',
+      '1.4.11 Non-text Contrast — the glyph clears 3:1 against the page in the header\'s icon color',
     ],
     focus: 'None. The Accordion header around the glyph takes focus.',
     aria: 'Hide the glyph from assistive technology with aria-hidden="true". The header button\'s aria-expanded says whether the section is open.',
@@ -132,7 +132,7 @@ export const accordionIndicator: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show whether an Accordion section is open, with a chevron or a plus and minus inside its header.',
-    whenToUse: 'Only as a child of an Accordion. Generate an Accordion, which places the indicator in each header.',
+    whenToUse: 'Only inside an Accordion. Use the Accordion, which adds the indicator to each header.',
     avoidWhen: 'Always on its own. Use an Accordion; for a plain icon, use an Icon.',
     commonPartners: ['accordion', 'icon'],
     triggerKeywords: ['accordion indicator', 'accordion chevron', 'expand collapse glyph'],
@@ -161,7 +161,7 @@ export const accordionIndicator: ComponentDef = {
   notes: {
     contested: [
       'THE BUILDING-BLOCK SHAPE (owner Q183): four glyphs in one subcomponent. Its `indicator` was exposed on the Accordion until #2878 (Q-block A) made it an Accordion axis the nested instance follows, doubling the Accordion to 48 members. The name `_accordion-indicator` is the owner\'s; `Accordion.Indicator` as the display name is approved (Q241).',
-      'THE GLYPH SIZES (owner QA, 2026-10-12, superseding Q241.3): one rung below the control\'s, `icon.size.xs`, `sm`, `md` (16/20/24px). The first set, 20/24/32px, as Tab and Tag mapped theirs until #2725, read too large on the live build.',
+      'THE GLYPH SIZES (owner QA, 2026-10-12, superseding Q241.3): one rung below the control\'s, `icon.size.2xs`, `sm`, `md` (16/20/24px). The first set, 20/24/32px, as Tab and Tag mapped theirs until #2725, read too large on the live build.',
     ],
   },
 };

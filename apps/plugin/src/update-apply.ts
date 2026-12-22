@@ -49,7 +49,7 @@
  */
 import { failureDetail, missesLine } from './apply-summary';
 import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
-import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
+import { coordKey, keptSwitch, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
@@ -66,6 +66,7 @@ import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
+import { keepShown, keptDefaultLine, showing, type KeepNode, type KeptDefault } from './keep-default';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
 import { keepCarry, keptCarry, readCarry, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
 import { saveVersion } from './version-title';
@@ -267,6 +268,8 @@ export type SetOutcome = {
   /** #5094 — the placed instances whose nested text was carried onto the set's own TEXT property. A miss is also in
    *  `content`; what could not carry over is in its `lost`, listed after the update as the dry run listed it before. */
   carriedNest?: NestTextOutcome;
+  /** #5577 — the switches whose default moved and that placed instances kept, with how many. Absent when none. */
+  keptDefaults?: KeptDefault[];
   /** #2831 — what this update broke for library consumers, as its dry run listed it (`breakingOf`). Absent for a set
    *  that is not published, or where nothing broke. */
   breaking?: Breaking[];
@@ -823,8 +826,10 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // removed, so the rename block below never sees two members land on one coordinate.
   for (const mg of p.merges ?? []) {
     const kids = kidsOf(live);
-    const gone = kids.find((c) => coordKey(String(c.name ?? '')) === coordKey(mg.member)) as MergeNode | undefined;
-    const into = kids.find((c) => coordKey(String(c.name ?? '')) === coordKey(mg.into)) as MergeNode | undefined;
+    // By coordinate: a single component's own name is `<def>/<value>` (#4017).
+    const at = (c: LiveNode): string | null => coordKey(namesFor(t).coordOf(String(c.name ?? '')));
+    const gone = kids.find((c) => at(c) === coordKey(mg.member)) as MergeNode | undefined;
+    const into = kids.find((c) => at(c) === coordKey(mg.into)) as MergeNode | undefined;
     if (!gone || !into) continue;
     const placed = (await gone.getInstancesAsync?.()) ?? [];
     for (const i of placed) {
@@ -833,6 +838,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       if (Number.isFinite(w) && Math.abs(Number(i.width) - w) > 0.5) i.resize?.(w, Number.isFinite(Number(i.height)) ? Number(i.height) : h);
     }
     gone.remove?.();
+    // A single def's `live` is a list the reader made, which the host doesn't keep (#4017).
+    if (t.single) (live as { children?: LiveNode[] }).children = kids.filter((c) => c !== gone);
     (out.merged ??= []).push({ member: mg.member, into: mg.into, instances: placed.length });
   }
 
@@ -877,11 +884,20 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     const k = keyByBare.get(x.name);
     if (k) live.deleteComponentProperty?.(k);
   }
+  const keepMisses: string[] = [];
   for (const x of p.properties.edit) {
     const k = keyByBare.get(x.name);
     if (!k) continue;
     const want = x.type === 'BOOLEAN' ? x.to === 'true' : String(x.to);
+    // #5577: read before the default moves, written after, with no `await` between the two (`keep-default.ts`).
+    const keep = x.type === 'BOOLEAN' ? keptSwitch(t.def, x.name, opts.ledger) : undefined;
+    const shown = keep !== undefined && keep !== want ? await showing(kidsOf(live) as KeepNode[], k, keep, opts.yieldTo) : [];
     live.editComponentProperty?.(k, { defaultValue: want });
+    if (shown.length) {
+      const r = keepShown(p.set, x.name, k, keep!, shown);
+      if (r.kept.instances) (out.keptDefaults ??= []).push(r.kept);
+      keepMisses.push(...r.misses);
+    }
   }
   // AN INSTANCE_SWAP DEFAULT is a node id, which the dry run cannot compare (it has no plan-side id). The plan names
   // its target; where the set's default points elsewhere, it is moved to that target's id, so an instance placed
@@ -945,6 +961,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     return out;
   }
   out.updated = r.updatedInPlace ?? [];
+  out.content.push(...keepMisses);
   out.added = r.added;
   // The build's notes on the members it was told to leave alone are this run's skips, already reported above. So is a
   // miss that names one (#2477): the build's footprint check comparing a designer's own member, which the update left
@@ -1759,6 +1776,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       if (o.carriedNest.lost.length) causes.push(cause('warn', o.def, CAUSE_WHAT.updated, o.carriedNest.lost));
     }
     if (o.carried) lines.push(`${o.set}: ${n(o.carried.instances, 'instance')} carried into the slot, ${n(o.carried.items, 'item')} in all.${o.carried.limits.length ? ` Outside the slot's limits: ${o.carried.limits.join('; ')}.` : ''}`);
+    for (const k of o.keptDefaults ?? []) lines.push(keptDefaultLine(o.set, k));
     // #4068 (DRAFT wording for the owner): a declared font fallback, one line per part and face, never ⚠.
     for (const f of o.fallbacks ?? []) lines.push(fallbackLine(o.set, f));
     const at = lines.length;
