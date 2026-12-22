@@ -695,6 +695,25 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   store.setPath(store.brandState, 'radiusScale', 1); store.rebuild();
   ok(store.lastError === null && both({ tempo: 'snappy' }) && same(store.lastGoodInput, store.brandState), '#5734 once the other edit is fixed, the setting lands with it');
 
+  // Two added brands: a setting reaches the brand it is made in and no other. Brand C is Brand B's modes under new names,
+  // so the engine takes it. Mutation that fails here BY NAME: `setModeLever` writing every added brand's modes
+  // (`m.brand !== undefined`) → `#5734 two added brands, …`.
+  const [CL, CK] = ['brand-c-light', 'brand-c-dark'];
+  const twoBrands = structuredClone(shipped) as BrandInput & Record<string, unknown>;
+  twoBrands.customModes = [...twoBrands.customModes!, { name: CL, base: 'light', brand: 'brand-c' }, { name: CK, base: 'dark', brand: 'brand-c' }];
+  for (const per of Object.values(twoBrands) as Record<string, unknown>[])
+    if (per && typeof per === 'object' && !Array.isArray(per)) for (const [b, c] of [[L, CL], [K, CK]]) if (b in per) per[c] = structuredClone(per[b]);
+  const bootTwo = (): void => store.initSession(structuredClone(twoBrands), { kind: 'file' });
+  bootTwo();
+  ok(both({}) && [CL, CK].every((m) => same(levers(m), SHIPPED) && store.rp.modes.includes(m)), '#5734 premise: a second added brand resolves beside Brand B, with the same settings');
+  for (const [name, want, set] of SETTINGS) for (const [mode, own, other] of [[K, [L, K], [CL, CK]], [CL, [CL, CK], [L, K]]] as const) {
+    bootTwo();
+    set(mode, true);
+    store.rebuild();
+    ok(own.every((m) => same(levers(m), over(SHIPPED, want))) && other.every((m) => same(levers(m), SHIPPED)) && store.lastError === null,
+      `#5734 two added brands, ${name}: set in ${mode}, it reaches that brand's modes and leaves the other brand as it was (${JSON.stringify([...own, ...other].map(levers))}; ${store.lastError ?? 'no error'})`);
+  }
+
   // Reset and its Undo each move both modes in one step.
   boot();
   D.setTempo(L, 'snappy'); store.rebuild();
