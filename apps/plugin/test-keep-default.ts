@@ -123,7 +123,7 @@ console.log('placed instances keep their look when a default moves (#5577)');
 {
   // 60 untouched fields, 30 on each of two members, so a pause every 24 writes would fall between them. The run is stopped
   // at its 1st pause, then its 2nd, and so on through the whole update; after each stop, and after the run that finishes
-  // the set, all 60 must still show their label. The first stops land before the default moves, the later ones after.
+  // the set, all 60 must still show their label.
   const now = defOf('search-field');
   const fp = now.figmaProperties!;
   const was: ComponentDef = { ...now, figmaProperties: { ...fp, booleans: { ...fp.booleans, showLabel: { ...(fp.booleans!.showLabel as object), default: true } as NonNullable<typeof fp.booleans>[string] } } };
