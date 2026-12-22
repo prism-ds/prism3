@@ -108,7 +108,7 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
     const key = keysOf(w.set).find((k) => k.startsWith('label#'))!;
     const defs = w.set.componentPropertyDefinitions as Record<string, { type: string }>;
     const { [key]: label, ...rest } = defs;
-    const swapped = { ...rest, [record ? 'label#900:1' : key]: { ...label, type: 'BOOLEAN' } };
+    const swapped = { ...rest, [record ? 'label#9:1' : key]: { ...label, type: 'BOOLEAN' } };
     Object.defineProperty(w.set, 'componentPropertyDefinitions', { configurable: true, get: () => swapped });
     const p = (await previewUpdate(w.host, [{ def: 'tag', plans: dropped }])).sets[0];
     ok(p.blockers.some((b) => b.includes('"label"') && b.includes('Rename or delete')) && !p.properties.retype.length,
