@@ -975,7 +975,7 @@ const targetsOf = (plans: AnatomyPlan[]): string[] => [...new Set(plans.flatMap(
 }))].sort();
 // BOTH DIRECTIONS, because a `retarget` that silently did nothing would drive the whole block with one
 // target, find every advice naming it, and report a vacuous pass on the exact property under test.
-// The pending spinner nominates its OWN component since #1670 (`spinner/small` here), which `fullFor` puts
+// The pending spinner nominates its OWN component since #1670 (`spinner/x-small` here), which `fullFor` puts
 // in the file; the icon slots are what this block retargets, so the count is over the icon targets.
 const iconTargetsOf = (plans: AnatomyPlan[]): string[] => targetsOf(plans).filter((t) => !t.startsWith('spinner/'));
 ok(iconTargetsOf(twoSlot).length === 1 && iconTargetsOf(twoSlot)[0] === SWAP,
@@ -3676,8 +3676,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
     };
   };
   const base = medium({});
-  ok(base.type === 'type.label.md.emphasis' && base.style === 'label/md/emphasis' && base.icon === 'icon.size.sm' && base.floor === 104 && base.pins === '',
-    `#1667 plugin button settings: ref-legacy-redesign unset builds the medium label at type.label.md.emphasis (label/md/emphasis), icon.size.sm, a 104px floor and no pinned icons (got ${JSON.stringify(base)})`);
+  ok(base.type === 'type.label.md.emphasis' && base.style === 'label/md/emphasis' && base.icon === 'icon.size.xs' && base.floor === 104 && base.pins === '',
+    `#1667 plugin button settings: ref-legacy-redesign unset builds the medium label at type.label.md.emphasis (label/md/emphasis), icon.size.xs, a 104px floor and no pinned icons (got ${JSON.stringify(base)})`);
   const weight = medium({ buttonLabelWeight: 'default' });
   ok(weight.type === 'type.label.md.default' && weight.style === 'label/md/default',
     `#1752 plugin button settings: buttonLabelWeight 'default' builds the medium label at type.label.md.default (label/md/default) (got ${weight.type} / ${weight.style})`);
@@ -5625,16 +5625,17 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   // 794 since #4599, measured on that branch: the shim now resolves `space/*` and `border-width/*` at their real px
   // (the literal reserve has to agree with the bound paddings), and each button lays its border out, as CSS does.
   // 210 high since #1758: each button hugs its content above the shim's height value, where it was fixed at it.
-  ok(at(first) === '0,0' && box(first) === '794x210',
+  // 710x174 since #4017: medium and large bind other icon variables, which the shim sizes by name.
+  ok(at(first) === '0,0' && box(first) === '710x174',
     `#1750 the first set on an empty page stays at 0,0; its box is pinned here as the input to the arms below (${at(first)}, ${box(first)})`);
 
   // (b) TWO DEFS ON ONE PAGE, in the taxonomy's order (`↳ Buttons`: button, then button-destructive): the
-  // second lands 160 right of the first (794 + 160 = 954), top-aligned: #2723's visible gap, frame to frame here
+  // second lands 160 right of the first (710 + 160 = 870), top-aligned: #2723's visible gap, frame to frame here
   // because the executor draws no labels (`main.ts` places the set again once they are drawn, `seatNewSet`).
   const rDestructive = await run(destructive, { ...fullFor(destructive), page: pg });
   const second = pg.children[1];
-  ok(rDestructive.set === 'button-destructive' && second.name === 'button-destructive' && at(second) === '954,0',
-    `#1750 the second set on a page lands beside the first, 160px clear and top-aligned, at 954,0 (got ${String(second?.name)} at ${second ? at(second) : '—'})`);
+  ok(rDestructive.set === 'button-destructive' && second.name === 'button-destructive' && at(second) === '870,0',
+    `#1750 the second set on a page lands beside the first, 160px clear and top-aligned, at 870,0 (got ${String(second?.name)} at ${second ? at(second) : '—'})`);
 
   // (c) WHAT SHARES THE ROW PUSHES IT RIGHT; WHAT SITS ABOVE DOES NOT. A header-wide frame above the sets
   // (bottom edge at -80, where `page-header.ts` puts it) and a designer's note in the row at 900..1300.
@@ -5660,7 +5661,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   // (c') A NODE THAT STARTS ABOVE THE ROW AND REACHES INTO IT still shares the row. A frame at x 1000..2900,
   // y -500..500: its top edge is above the sets' top (0), its bottom is inside the new set's row. Expected
   // x: 2900 + 160 = 3060. A check that counted only nodes whose TOP edge falls inside the row would miss it
-  // and land the set at 954,0, over the frame.
+  // and land the set at 870,0, over the frame.
   const pgTall: Page = { children: [] };
   await run(grid, { ...full(), page: pgTall });
   pgTall.children.push({ type: 'FRAME', name: 'tall', x: 1000, y: -500, width: 1900, height: 1000 } as Node);
@@ -5679,7 +5680,7 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   first.x = 5000;
   first.y = 7000;
   const rAgain = await run(grid, { ...full(), page: pg });
-  ok(rAgain.set === 'button' && rAgain.added === 0 && at(first) === '5000,7000' && at(second) === '954,0',
+  ok(rAgain.set === 'button' && rAgain.added === 0 && at(first) === '5000,7000' && at(second) === '870,0',
     `#1750 a rebuild leaves a set the designer moved where they put it, and its sibling where it was (button at ${at(first)}, button-destructive at ${at(second)})`);
 
   // (f) #2405 — A PAGE THAT HOLDS ONLY ITS SECTION HEADER. Live: the sets on a component page were deleted and
@@ -5693,14 +5694,14 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   const underHeader = pgH.children.find((n) => n.name === 'button')!;
   ok(at(underHeader) === '100,0',
     `#2405 on a page holding only its section header, a rebuilt set lands under it on its left edge, 80 below, at 100,0, never beside it (got ${at(underHeader)})`);
-  // ...and its sibling then top-aligns with it, beside it, as on a fresh page: 100 + 794 + 160 = 1054.
+  // ...and its sibling then top-aligns with it, beside it, as on a fresh page: 100 + 710 + 160 = 970.
   await run(destructive, { ...fullFor(destructive), page: pgH });
   const besideRebuilt = pgH.children.find((n) => n.name === 'button-destructive')!;
-  ok(at(besideRebuilt) === '1054,0',
-    `#2405 the rebuilt set's sibling lands beside it under the header at 1054,0 (got ${at(besideRebuilt)})`);
+  ok(at(besideRebuilt) === '970,0',
+    `#2405 the rebuilt set's sibling lands beside it under the header at 970,0 (got ${at(besideRebuilt)})`);
 
   // (g) #2405 — A HEADER AND AN EXISTING SET THE DESIGNER PLACED. The existing set stays where it is (300,500),
-  // and the new one top-aligns with it, beside it: 300 + 794 + 160 = 1254, y 500 — not under the header.
+  // and the new one top-aligns with it, beside it: 300 + 710 + 160 = 1170, y 500 — not under the header.
   const pgHS: Page = { children: [header()] };
   await run(grid, { ...full(), page: pgHS });
   const kept = pgHS.children.find((n) => n.name === 'button')!;
@@ -5709,8 +5710,8 @@ const FIELD_PX = { 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size
   await run(grid, { ...full(), page: pgHS });
   await run(destructive, { ...fullFor(destructive), page: pgHS });
   const nextToKept = pgHS.children.find((n) => n.name === 'button-destructive')!;
-  ok(at(kept) === '300,500' && at(nextToKept) === '1254,500',
-    `#2405 with a header and an existing set, the existing set stays at 300,500 and the new one lands beside it at 1254,500 (got ${at(kept)} and ${at(nextToKept)})`);
+  ok(at(kept) === '300,500' && at(nextToKept) === '1170,500',
+    `#2405 with a header and an existing set, the existing set stays at 300,500 and the new one lands beside it at 1170,500 (got ${at(kept)} and ${at(nextToKept)})`);
 
   // (h) #2405 — A DETACHED HEADER. A designer who detaches the header instance leaves a FRAME of the same name;
   // it is still the header, so the set goes under it at 100,0 as in (f), not beside it at 1260,-300 (1100 + 160).

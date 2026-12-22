@@ -10507,11 +10507,11 @@ arm: {
 
 // ---- #1670: THE SPINNER — the button's pending state nests it, and its motion is two tokens ----------------
 // Expectations are the OWNER'S (2026-09-26), written here rather than read from the def or the geometry
-// module: the icon ladder 16 / 18 / 20 / 24 / 32 (18 since #4017), a button slot one rung below its size (#1350), 0.8s per turn
+// module: the icon ladder 16 / 18 / 20 / 24 / 32 (18 since #4017), a button slot at 16 / 18 / 20 (#4017), 0.8s per turn
 // and a 2.6s slow turn under reduced motion. The drawing itself is measured by `lint-glyph-geometry.ts`.
 {
   const LADDER: Record<string, number> = { '2x-small': 16, 'x-small': 18, small: 20, medium: 24, large: 32 };
-  const SLOT_PX: Record<string, number> = { small: 16, medium: 20, large: 24 };
+  const SLOT_PX: Record<string, number> = { small: 16, medium: 18, large: 20 };
   const walkNodes = (n: any, out: any[] = []): any[] => { out.push(n); for (const c of n.children ?? []) walkNodes(c, out); return out; };
   ok(spinner.figmaProperties?.emitAsComponents === true && JSON.stringify(spinner.variants.size) === JSON.stringify(Object.keys(LADDER)),
     `#1670 spinner: five standalone members on the icon ladder (${JSON.stringify(spinner.variants.size)})`);
@@ -22058,7 +22058,7 @@ arm: {
         compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 },
       };
       const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
-      const ICON_PX: Record<string, number> = { 'icon/size/2xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 };
+      const ICON_PX: Record<string, number> = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24 };
       const BORDER_PX = { hairline: 1, thick: 2 } as const;
       const spacePx = new Map(spaceScale(SPACE_BASE).map((sp) => [`space/${sp.key}`, sp.px]));
       const lineBoxes = BL_BRANDS.map(([bid, t]) => {
@@ -25891,7 +25891,8 @@ arm: {
   }
 
   // ---- #2725: THE TEXT-BEARING CONTROLS STEP THEIR GLYPH DOWN ONE RUNG — owner decision Q337 A (2026-10-15) ----
-  // Segmented control, Tab and Tag follow Button (#1350): small 16, medium 20, large 24 (`icon.size.2xs` / `sm` / `md`).
+  // Segmented control, Tab and Tag step down one rung: small 16, medium 20, large 24 (`icon.size.2xs` / `sm` / `md`).
+  // They followed Button, which has since moved to 16 / 18 / 20 (#4017, owner decision 3 of 2026-12-22), typed below.
   // Icon button keeps its 1:1 rung (20 / 24 / 32); Flush icon button its own (20 / 20 / 24, asserted above). EXPECTED is
   // the decision, transcribed here as literals (the variable name AND the px), never read off a def or the icon ladder
   // (docs/34). ACTUAL is every projected member's glyph parts, at any depth, with each bound variable's px read from the
@@ -25900,7 +25901,9 @@ arm: {
   {
     const STEP_DOWN: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/sm', 20], large: ['icon/size/md', 24] };
     const ONE_TO_ONE: Record<string, [string, number]> = { small: ['icon/size/sm', 20], medium: ['icon/size/md', 24], large: ['icon/size/lg', 32] };
+    const BUTTON_ICONS: Record<string, [string, number]> = { small: ['icon/size/2xs', 16], medium: ['icon/size/xs', 18], large: ['icon/size/sm', 20] };
     const GLYPH_CASES: Array<{ id: string; parts: string[]; want: Record<string, [string, number]> }> = [
+      ...['button', 'button-destructive', 'button-neutral'].map((id) => ({ id, parts: ['leadingVisual', 'trailingVisual', 'spinner'], want: BUTTON_ICONS })),
       { id: 'segmented-control-segment', parts: ['leadingVisual'], want: STEP_DOWN },
       { id: 'tab-item', parts: ['leadingVisual'], want: STEP_DOWN },
       { id: 'tag', parts: ['leadingVisual', 'checkGlyph', 'closeGlyph'], want: STEP_DOWN },
@@ -32219,8 +32222,8 @@ arm: {
     // reason it exists — geometry that throws nothing and reports nothing is only caught by measuring.
     {
       const pend = figmaAnatomyPlan(button, 'medium', { intent: 'primary', appearance: 'filled', state: 'pending', leading: false, trailing: false, swapTarget: 'placeholder' });
-      // `spinner/small` — the component a medium button's pending overlay swaps in since #1670.
-      const pendOpts = { vars: [...planBoundVars(pend.root), ...planPaintVars(pend.root)], styles: planTextStyles(pend.root), comps: ['placeholder', 'spinner/small'] };
+      // `spinner/x-small` — the component a medium button's pending overlay swaps in since #1670.
+      const pendOpts = { vars: [...planBoundVars(pend.root), ...planPaintVars(pend.root)], styles: planTextStyles(pend.root), comps: ['placeholder', 'spinner/x-small'] };
       const pendJs = planToPluginJs(pend);
       const pendPage: StubPage = { children: [] };
       const pendRun = await runPayload(pendJs, { ...pendOpts, page: pendPage });
@@ -32284,7 +32287,7 @@ arm: {
       const askewPage: StubPage = { children: [] };
       const askewRun = await runPayload(planToPluginJs(askew), {
         vars: [...planBoundVars(askew.root), ...planPaintVars(askew.root)], styles: planTextStyles(askew.root),
-        comps: ['placeholder', 'spinner/small'], page: askewPage,
+        comps: ['placeholder', 'spinner/x-small'], page: askewPage,
       });
       ok(askewRun.misses.length === 0, `anatomy/pending: the asymmetric tree pastes CLEAN${askewRun.misses.length ? ` — ${JSON.stringify(askewRun.misses)}` : ''}`);
       const aRoot = askewPage.children[0] as Record<string, unknown>;
@@ -32375,7 +32378,7 @@ arm: {
       const fullSet = {
         vars: grid.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
         styles: grid.flatMap((p) => planTextStyles(p.root)),
-        comps: ['placeholder', 'focus-ring', 'spinner/small'],
+        comps: ['placeholder', 'focus-ring', 'spinner/x-small'],
       };
       const setRun = await runPayload(planSetToPluginJs(grid), fullSet);
       ok(setRun.misses.length === 0, `set properties: the set payload runs CLEAN end to end${setRun.misses.length ? ` — ${JSON.stringify(setRun.misses)}` : ''}`);
@@ -32957,16 +32960,16 @@ arm: {
       // rather than a degraded one. (Both parts nominate one target, so the identity cannot distinguish a
       // sentence that names its subject from one that assumes it — that claim is row 0's `build X FIRST`
       // anchor above, which reads the name out of the advice itself.)
-      // SINCE #1670 THE SPINNER NOMINATES ITS OWN COMPONENT (`spinner/small` on this medium grid), so starving
+      // SINCE #1670 THE SPINNER NOMINATES ITS OWN COMPONENT (`spinner/x-small` on this medium grid), so starving
       // the icon no longer starves it: every row's file holds the spinner and it reports nothing. Its own
       // diagnosis is asserted on a run that starves IT instead — the same full build-order sentence, naming
       // the spinner member rather than the icon.
       ok(swapRows.every((r) => r.spinner === '(none)'),
         `#1288 / #1670 the pending spinner swaps in its OWN component, so a file missing the icon does not starve it (${swapRows.map((r) => r.spinner).join(' | ')})`);
       {
-        const noSpin = await runPayload(planSetToPluginJs(grid), { ...fullSet, comps: (fullSet.comps ?? []).filter((c) => c !== 'spinner/small') });
+        const noSpin = await runPayload(planSetToPluginJs(grid), { ...fullSet, comps: (fullSet.comps ?? []).filter((c) => c !== 'spinner/x-small') });
         const spinMiss = swapMissesOf(noSpin.misses, 'spinner')[0] ?? '(none)';
-        ok(spinMiss === `spinner.swapTarget -> spinner/small (${swapMissAdvice('ABSENT', 'spinner/small')}; ${SWAP_PLACEHOLDER})`,
+        ok(spinMiss === `spinner.swapTarget -> spinner/x-small (${swapMissAdvice('ABSENT', 'spinner/x-small')}; ${SWAP_PLACEHOLDER})`,
           `#1288 / #1670 a file without the spinner gets the full build-order diagnosis naming the spinner member (${spinMiss})`);
       }
       // PARITY WITH THE PLUGIN, composed rather than pinned. The expected string is built from the SHARED
@@ -33493,28 +33496,28 @@ arm: {
         await paste(btn, placePage);
         const first = setOf(placePage);
         const box = (n: Record<string, unknown> | undefined) => `${String(n?.width)}x${String(n?.height)}`;
-        // 496 since #4599, measured on that branch: the stub resolves `space/*` at its real px (a heavier state's literal
+        // 512 since #4017, whose buttons bind other icon variables, which the stub sizes by name; 496 since #4599: the stub resolves `space/*` at its real px (a heavier state's literal
         // reserve must agree with the bound paddings), and each button lays its border out, as CSS does. 648 high since #1758: the stub's control heights are the
         // real 36/44/56, floors the buttons hug above. The kept-set fixtures below stay at a literal 504x348: they are inputs, not measurements.
-        ok(at(first) === '0,0' && box(first) === '496x648',
+        ok(at(first) === '0,0' && box(first) === '512x648',
           `#1809 the first set on an empty page stays at 0,0; its box is pinned as the input to the arms below (${at(first)}, ${box(first)})`);
-        // (f) A SECOND DEF ON THE SAME PAGE lands 160 right of the first (#2723's visible gap; neither set has labels here) (496 + 160 = 656), top-aligned. Chunk 2
+        // (f) A SECOND DEF ON THE SAME PAGE lands 160 right of the first (#2723's visible gap; neither set has labels here) (512 + 160 = 672), top-aligned. Chunk 2
         // onward append into it and do not move it.
         const dRuns = await paste(destructive, placePage);
         const second = setOf(placePage, 'button-destructive');
-        ok(dRuns.length >= 2 && placePage.children.length === 2 && at(second) === '656,0' && at(first) === '0,0',
-          `#1809 a second set pasted onto the page lands beside the first, 160px clear and top-aligned, at 656,0 (${dRuns.length} chunks; button-destructive at ${at(second)}, button at ${at(first)})`);
+        ok(dRuns.length >= 2 && placePage.children.length === 2 && at(second) === '672,0' && at(first) === '0,0',
+          `#1809 a second set pasted onto the page lands beside the first, 160px clear and top-aligned, at 672,0 (${dRuns.length} chunks; button-destructive at ${at(second)}, button at ${at(first)})`);
         // PARITY: the plugin places the same set at the same coordinate on the same page.
         const placePlug: StubPage = { children: [] };
         await plug(btn, placePlug);
         await plug(destructive, placePlug);
-        ok(at(setOf(placePlug, 'button-destructive')) === '656,0' && at(setOf(placePlug, 'button-destructive')) === at(second),
+        ok(at(setOf(placePlug, 'button-destructive')) === '672,0' && at(setOf(placePlug, 'button-destructive')) === at(second),
           `#1809 parity: the plugin places the second set at the same coordinate (plugin ${at(setOf(placePlug, 'button-destructive'))}, paste ${at(second)})`);
         // (g) A REBUILD NEVER MOVES A SET: re-pasting `button` after the designer moved it leaves it there.
         first!.x = 5000;
         first!.y = 7000;
         const again = await paste(btn, placePage);
-        ok(again.every((r) => r.added === 0) && at(first) === '5000,7000' && at(second) === '656,0',
+        ok(again.every((r) => r.added === 0) && at(first) === '5000,7000' && at(second) === '672,0',
           `#1809 a re-paste leaves a set the designer moved where they put it, and its sibling where it was (button at ${at(first)}, button-destructive at ${at(second)})`);
 
         // (h) WHAT SHARES THE ROW PUSHES IT RIGHT; WHAT SITS ABOVE DOES NOT. A header-wide frame above the sets
@@ -33547,7 +33550,7 @@ arm: {
           `#1809 on a page with content and no set, the set lands right of it, top-aligned, at 760,40 (got ${at(setOf(introPage))})`);
 
         // (i') A NODE WHOLLY BELOW THE ROW DOES NOT PUSH THE SET. A note at x 600..1000, y 700..800, under the
-        // `button` set's 648-high row. Expected: 496 + 160 = 656,0, not the note's 1000 + 160, in both executors.
+        // `button` set's 648-high row. Expected: 512 + 160 = 672,0, not the note's 1000 + 160, in both executors.
         const belowPage: StubPage = { children: [] };
         const belowPlug: StubPage = { children: [] };
         for (const pg of [belowPage, belowPlug]) {
@@ -33555,16 +33558,16 @@ arm: {
           pg.children.push({ type: 'FRAME', name: 'below', x: 600, y: 700, width: 400, height: 100 });
           if (pg === belowPage) await paste(destructive, pg); else await plug(destructive, pg);
         }
-        ok(at(setOf(belowPage, 'button-destructive')) === '656,0' && at(setOf(belowPlug, 'button-destructive')) === '656,0',
-          `#1809 a node wholly below the row does not push the set: 656,0 in both executors (paste ${at(setOf(belowPage, 'button-destructive'))}, plugin ${at(setOf(belowPlug, 'button-destructive'))}; destructive set ${String(setOf(belowPage, 'button-destructive')?.height)} high)`);
+        ok(at(setOf(belowPage, 'button-destructive')) === '672,0' && at(setOf(belowPlug, 'button-destructive')) === '672,0',
+          `#1809 a node wholly below the row does not push the set: 672,0 in both executors (paste ${at(setOf(belowPage, 'button-destructive'))}, plugin ${at(setOf(belowPlug, 'button-destructive'))}; destructive set ${String(setOf(belowPage, 'button-destructive')?.height)} high)`);
 
         // (j) THE REMEDY THE MISS STATES IS TRUE, and the new set lands beside the old: rename the refused set
-        // aside and paste again. The renamed set is 496 wide (the same 36 members), so the new one lands at 656,0.
+        // aside and paste again. The renamed set is 512 wide (the same 36 members), so the new one lands at 672,0.
         setOf(renPage)!.name = 'button (earlier axes)';
         const remedy = await paste(btn, renPage);
         ok(remedy.every((r) => !r.misses.length) && renPage.children.length === 2 && kids(setOf(renPage)).length === 36
-          && at(setOf(renPage)) === '656,0' && kids(setOf(renPage, 'button (earlier axes)')).every((m, i) => m === renBefore[i]),
-          `#1809 after renaming the old set aside, the paste makes a fresh 36-member set beside it at 656,0 and leaves the old one as it was (${renPage.children.length} top-level, new set at ${at(setOf(renPage))}, misses ${JSON.stringify(remedy.map((r) => r.misses.length))})`);
+          && at(setOf(renPage)) === '672,0' && kids(setOf(renPage, 'button (earlier axes)')).every((m, i) => m === renBefore[i]),
+          `#1809 after renaming the old set aside, the paste makes a fresh 36-member set beside it at 672,0 and leaves the old one as it was (${renPage.children.length} top-level, new set at ${at(setOf(renPage))}, misses ${JSON.stringify(remedy.map((r) => r.misses.length))})`);
 
         // (k) #2610 — UNDER THE PAGE'S SECTION HEADER, as the plugin's \`placeNewSet\` places it (#2405, #2598). Every coordinate is a
         // literal worked by hand from the rule: the row's top is the sets' top, else the header's bottom + 80; the set takes the
@@ -33606,25 +33609,25 @@ arm: {
         // MOVES NOTHING. Chunk 1 places the set by its own height: 9 members, the three `filled` rows, 232 high (pinned
         // below as the input this arm rests on). An `intro` frame at x -560..-160, y 0..40 anchors the row at y 0 and puts
         // the set 160 right of it, at 0,0. Every other node sits below chunk 1's 232 rows, so chunk 1 does not count it,
-        // against the finished set's 0..496 x 0..648:
+        // against the finished set's 0..512 x 0..648:
         //   `caption`    x 100..300, y 250..290 — well inside, so a later chunk grows the set over it: REPORTED;
-        //   `one-px-in`  x 495..600, y 300..320 — overlaps the right edge by 1px: REPORTED;
-        //   `edge-right` x 496..600, y 240..280 — touches the right edge only: NOT reported;
+        //   `one-px-in`  x 511..600, y 300..320 — overlaps the right edge by 1px: REPORTED;
+        //   `edge-right` x 512..600, y 240..280 — touches the right edge only: NOT reported;
         //   `edge-below` x 100..200, y 648..700 — touches the bottom edge only: NOT reported.
         // The plugin places once, at the finished height, so it counts every node whose top is above 648 and pushes the
         // set past the rightmost of them: 600 + 160 = 760,0.
         // The miss wording is the owner's (decision B on #5063, 2026-12-07), typed here in full: the set, the node and its
         // position, and the set's finished box.
         const WANT = [
-          "button -> OVERLAPS 'caption' at 100,250 (button now spans 0,0–496x648; nothing was moved: move one of them clear)",
-          "button -> OVERLAPS 'one-px-in' at 495,300 (button now spans 0,0–496x648; nothing was moved: move one of them clear)",
+          "button -> OVERLAPS 'caption' at 100,250 (button now spans 0,0–512x648; nothing was moved: move one of them clear)",
+          "button -> OVERLAPS 'one-px-in' at 511,300 (button now spans 0,0–512x648; nothing was moved: move one of them clear)",
         ];
         const band = () => [
           { type: 'FRAME', name: 'intro', x: -560, y: 0, width: 400, height: 40 },
           { type: 'FRAME', name: 'caption', x: 100, y: 250, width: 200, height: 40 },
-          { type: 'FRAME', name: 'edge-right', x: 496, y: 240, width: 104, height: 40 },
+          { type: 'FRAME', name: 'edge-right', x: 512, y: 240, width: 88, height: 40 },
           { type: 'FRAME', name: 'edge-below', x: 100, y: 648, width: 100, height: 52 },
-          { type: 'FRAME', name: 'one-px-in', x: 495, y: 300, width: 105, height: 20 },
+          { type: 'FRAME', name: 'one-px-in', x: 511, y: 300, width: 89, height: 20 },
         ];
         // THE PARTITION IS PINNED, not the default budget's (#2884): the arithmetic above rests on chunk 1 holding 9 members,
         // and the #2884 trim packs 16 into a default chunk. 32,906 B cuts the 36 members 9, 9, 9, 8, 1, pinned first.
@@ -33639,8 +33642,8 @@ arm: {
         };
         const oneChunkPage: StubPage = { children: band() };
         await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: oneChunkPage });
-        ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '472x232',
-          `#1856 fixture: chunk 1 alone places the set at 0,0, 472x232 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
+        ok(at(setOf(oneChunkPage)) === '0,0' && box(setOf(oneChunkPage)) === '452x232',
+          `#1856 fixture: chunk 1 alone places the set at 0,0, 452x232 (its widest member is not built yet), above every node but intro (${at(setOf(oneChunkPage))}, ${box(setOf(oneChunkPage))})`);
         const overPage: StubPage = { children: band() };
         const overRuns = await paste1856(overPage);
         const overOf = (r: PayloadResult) => r.misses.filter((m) => m.includes(' -> OVERLAPS '));
@@ -33649,8 +33652,8 @@ arm: {
         ok(overRuns.every((r) => !overOf(r).some((m) => m.includes("'edge-right'") || m.includes("'edge-below'"))),
           `#1856 a node that only touches the grown set's right or bottom edge is not an overlap; one 1px inside is (per chunk ${JSON.stringify(overRuns.map(overOf))})`);
         const caption = overPage.children.find((n) => n.name === 'caption');
-        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '496x648' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => m.startsWith("button -> OVERLAPS 'caption' at 100,250 (") || m.startsWith("button -> OVERLAPS 'one-px-in' at 495,300 ("))),
-          `#1856 ...and nothing moves: the set stays at 0,0 at its finished 496x648, the caption at 100,250, and no other node is named in any chunk (an earlier chunk's box is smaller, so only the node and its position are compared there) (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
+        ok(at(setOf(overPage)) === '0,0' && box(setOf(overPage)) === '512x648' && at(caption) === '100,250' && overRuns.every((r) => overOf(r).every((m) => m.startsWith("button -> OVERLAPS 'caption' at 100,250 (") || m.startsWith("button -> OVERLAPS 'one-px-in' at 511,300 ("))),
+          `#1856 ...and nothing moves: the set stays at 0,0 at its finished 512x648, the caption at 100,250, and no other node is named in any chunk (an earlier chunk's box is smaller, so only the node and its position are compared there) (set ${at(setOf(overPage))} ${box(setOf(overPage))}, caption ${at(caption)})`);
         // CHUNK 1 DOES NOT CHECK, even when it could report: re-run against the finished set, which now covers the caption,
         // chunk 1 appends (skipping every member by name) rather than placing, and still names nothing.
         const rerun1 = await runPayload(chunks1856[0]!.js, { ...optsOf(btn), page: overPage });
@@ -34071,8 +34074,8 @@ arm: {
         // `spinner/<member>` and would otherwise give the icon's swap property two defaults across the set.
         const realPend = figmaAnatomyPlan(button, 'medium', { leading: true, trailing: false, state: 'pending', intent: 'primary', appearance: 'filled', swapTarget: 'placeholder' });
         const realSpin = realPend.root.children.find((c) => c.name === 'spinner');
-        ok(realSpin?.swapTarget === 'spinner/small' && realSpin.propertyRef === undefined,
-          `#1670 the real pending spinner swaps in spinner/small and carries no swap property (${JSON.stringify([realSpin?.swapTarget, realSpin?.propertyRef])})`);
+        ok(realSpin?.swapTarget === 'spinner/x-small' && realSpin.propertyRef === undefined,
+          `#1670 the real pending spinner swaps in spinner/x-small and carries no swap property (${JSON.stringify([realSpin?.swapTarget, realSpin?.propertyRef])})`);
         const spinOpts = {
           vars: spinGrid.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
           styles: spinGrid.flatMap((p) => planTextStyles(p.root)),
@@ -34989,19 +34992,11 @@ arm: {
       const perSizeIb = iconButton.variants.size.map((s) => planBoundVars(ibPlan(s).root).join('|'));
       ok(new Set(perSizeIb).size === iconButton.variants.size.length,
         `anatomy/icon-button: each size binds a distinct variable set (${new Set(perSizeIb).size}/${iconButton.variants.size.length})`);
-      // THE #1350 ONE-RUNG OFFSET (owner-decided 2026-09-08). This USED to assert that a medium
-      // IconButton's glyph and a medium Button's leading visual were the SAME rung (#324's 1:1 identity).
-      // The owner has re-pointed the composition identity for the TEXT-BEARING button family alone: a
-      // medium Button's icon is now `icon.size.sm` = 20 where the IconButton's glyph stays `icon.size.md`
-      // = 24 — the button icon is exactly ONE RUNG SMALLER, because a label already carries the button
-      // while an icon-only control does not (see `button.ts`'s `size.*.icon` note and `lint-rung-names.ts`
-      // arm 3). So icon-button still matches a standalone icon; buttons deliberately do not.
-      //
-      // The assertion is still compared against BUTTON's projection (not a literal `icon.size.sm` that
-      // would keep passing after either ladder moved), and it still BITES: the two must DIVERGE (equality
-      // would mean the offset was reverted) AND the button's rung must be exactly one below the
-      // IconButton's on the `ICON_SIZES` ladder (a two-rung slip, e.g. to `xs`, fails here too). The
-      // ladder ORDER is the independent oracle — read from `scale.ts`, never from either def's binding.
+      // A BUTTON'S ICON IS SMALLER THAN AN ICON BUTTON'S (#1350, then #4017). A medium Button's icon is 18px (owner
+      // decision 3 of 2026-12-22, the field's own icon size) where the IconButton's glyph stays 24: a label already
+      // carries the button, and an icon-only control has none. So icon-button still matches a standalone icon; buttons
+      // deliberately do not. Both numbers are the owner's, typed below and resolved through the `ICON_SIZES` ladder, so a
+      // button put back to 20 and an icon button moved with it each fail by name.
       // THE ICON IS PRESENT WITHOUT BEING ASKED FOR, and this assertion comes first because it is the
       // def's entire reason for existing (§10) and because every check below it would otherwise CRASH
       // rather than fail. `figmaAnatomyPlan` materializes an optional slot only when the caller fills it,
@@ -35013,18 +35008,10 @@ arm: {
       ok(!!ibIconNode, 'anatomy/icon-button: the icon materializes with NO caller filling it — it is required, and an optional one would project an empty square (the "button, unlabelled" failure with the visual half missing too)');
       const ibIcon = ibIconNode;
       const btnIcon = figmaAnatomyPlan(button, 'medium', { leading: true, swapTarget: 'placeholder' }).root.children.find((c) => c.name === 'leadingVisual')!;
-      // The rung is the last segment of the bound-variable NAME (`icon/size/md` → `md`), placed on the
-      // `ICON_SIZES` ladder. The offset is asserted on the NAME, not resolved pixels, for the same reason
-      // lint-rung-names does it: the defect this guards is a wrong-NAME-that-resolves, and 20-vs-24 could
-      // be mistaken for a legitimate value tweak while `sm`-vs-`md` cannot.
-      const rungOf = (v: string | undefined): number => ICON_SIZES.findIndex((s) => s.name === String(v).split('/').pop());
-      const ibRung = rungOf(ibIcon?.bound.width);
-      const btnRung = rungOf(btnIcon.bound.width);
-      ok(ibRung >= 0 && btnRung >= 0, `anatomy/icon-button: both glyph bindings name a real icon rung (ib '${ibIcon?.bound.width}' → ${ibRung}, btn '${btnIcon.bound.width}' → ${btnRung})`);
-      ok(!!ibIcon && ibIcon.bound.width !== btnIcon.bound.width,
-        `anatomy/icon-button: #1350 — the button's icon is NOT the same rung as the icon-button's glyph; equality would mean the sanctioned offset was reverted (ib ${ibIcon?.bound.width} vs btn ${btnIcon.bound.width})`);
-      ok(!!ibIcon && btnRung === ibRung - 1,
-        `anatomy/icon-button: #1350 — the button's leading visual is EXACTLY ONE ICON RUNG BELOW the icon-button's glyph (btn ${btnIcon.bound.width} @${btnRung}, ib ${ibIcon?.bound.width} @${ibRung}); the icon-only control still matches a standalone icon, the labelled button is offset one smaller`);
+      const pxOfRung = (v: string | undefined): number | undefined => ICON_SIZES.find((q) => q.name === String(v).split('/').pop())?.px;
+      const [ibPx, btnPx] = [pxOfRung(ibIcon?.bound.width), pxOfRung(btnIcon.bound.width)];
+      ok(ibPx === 24, `anatomy/icon-button: a medium icon button's glyph is 24px, as a standalone medium icon is (${ibIcon?.bound.width} → ${ibPx})`);
+      ok(btnPx === 18, `anatomy/icon-button: #4017 — a medium button's leading visual is 18px, smaller than the icon button's glyph (${btnIcon.bound.width} → ${btnPx})`);
       ok(!!ibIcon && btnIcon.bound.width === btnIcon.bound.height,
         `anatomy/icon-button: the button's leading visual is square too — one key, both axes (${btnIcon.bound.width} / ${btnIcon.bound.height})`);
       // The glyph is square too, and by the same mechanism — one key, both axes.
@@ -40349,12 +40336,12 @@ arm: {
   // every other brand's key is byte-identical. The chunk ships `PIN_AT` and reaches the same key from the member name.
   // MUTATION: `PIN_AT` shipped as null → `#5388 the chunk`; the segment dropped from `planSetLayout` → `#5388 the cohort key`.
   {
-    // A hand resolver for `applyButtonLayout` (no brand), as #2350's below: heights 36/44/56, icons 16/20/24, `space.N` = N% of 8px.
+    // A hand resolver for `applyButtonLayout` (no brand), as #2350's below: heights 36/44/56, icons 16/18/20, `space.N` = N% of 8px.
     const refLegacyHeights = (ref: string): number | undefined => {
       const [head, a, b] = ref.split('.');
       if (head === 'space') return (Number(a) * 8) / 100;
       if (head === 'size') return ({ sm: 36, md: 44, lg: 56 } as Record<string, number>)[a];
-      if (head === 'icon') return ({ '2xs': 16, sm: 20, md: 24 } as Record<string, number>)[b];
+      if (head === 'icon') return ({ '2xs': 16, xs: 18, sm: 20, md: 24 } as Record<string, number>)[b];
       return undefined;
     };
     const edgePlans = figmaAnatomySet(applyButtonLayout(button, { ...DEFAULT_BUTTON_LAYOUT, icons: 'edges' }, refLegacyHeights), { swapTarget: 'placeholder' });
@@ -46204,12 +46191,12 @@ arm: {
 {
   const FAMILY = [button, buttonDestructive, buttonNeutral];
   const ZERO = 'space/0';
-  // A hand resolver for `applyButtonLayout` (no brand): comfortable heights 36/44/56, icons 16/20/24, `space.N` = N% of 8px.
+  // A hand resolver for `applyButtonLayout` (no brand): comfortable heights 36/44/56, icons 16/18/20, `space.N` = N% of 8px.
   const px = (ref: string): number | undefined => {
     const [head, a, b] = ref.split('.');
     if (head === 'space') return (Number(a) * 8) / 100;
     if (head === 'size') return ({ sm: 36, md: 44, lg: 56 } as Record<string, number>)[a];
-    if (head === 'icon') return ({ '2xs': 16, sm: 20, md: 24 } as Record<string, number>)[b];
+    if (head === 'icon') return ({ '2xs': 16, xs: 18, sm: 20, md: 24 } as Record<string, number>)[b];
     return undefined;
   };
   const axis = (name: string, a: string) => new RegExp(`(?:^|, )${a}=([\\w-]+)`).exec(name)?.[1] ?? '';
