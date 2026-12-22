@@ -6586,7 +6586,7 @@ section('kept slots — an Update that moves a native slot, or a part holding on
   const DEF = 'banner', SLOT = 'body content';
   // The nested Link, Button and close declare the properties the plans override on them, as a real file's do.
   const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
-  const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
+  const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
   const clone = (n: PlanNode): PlanNode => JSON.parse(JSON.stringify(n)) as PlanNode;
   const edit = (f: (root: PlanNode) => void): AnatomyPlan[] => plansOf(DEF).map((p) => { const q = { ...p, root: clone(p.root) }; f(q.root); return q; });
   // Found by search, never by a fixed path, so a change to Banner's own columns does not move these arms.
@@ -6706,7 +6706,7 @@ section('slot names — Figma names a slot\'s layer for its property, and an Upd
 {
   const DEF = 'banner', PART = 'body content', NAMED = '↳ body content';
   const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
-  const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
+  const componentProps = { link: label, 'button-neutral': label, button: label, 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } };
   type Kid = { name: string; type?: string; children?: Kid[] };
   const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
   const slotsUnder = (n: Node): Node[] => (n.type === 'SLOT' ? [n] : n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(slotsUnder));
