@@ -559,6 +559,8 @@ const DEFAULT_FIRST: Record<string, string> = {
   badge: Q1B,
   // #4109: the text skeleton's two body sizes, medium first (Q1 B).
   skeleton: Q1B,
+  // #2456: the shared title, List.Item's four sizes, medium first (Q1 B).
+  title: Q1B,
 };
 
 const SIZE_BY_FOLLOW_ONLY: Record<string, string> = {
@@ -622,6 +624,7 @@ const MUST_COVER = [
   'breadcrumb-item', 'breadcrumbs',
   'code-input-cell', 'code-input',
   'step-item', 'steps',
+  'title',
 ];
 
 /** Every token path in a brand's canonical tree, below the root — `icon.size.md`, `size.lg.height`. */

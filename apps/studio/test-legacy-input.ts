@@ -25,11 +25,12 @@
  * Mutations that fail here by name: drop the icon step → `#5729 …` for each name; drop the note for a setting left out →
  * `#5729 conflict: …`; move the icon step below the anchor loop → `#5729 beside an off-ramp anchor …`.
  */
-import { brandTheme, buildTree, type BrandInput } from '@prism3/engine';
+import { brandTheme, buildTree, renameClashingModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { migrateStoredInput, migratedLine, migratedWebLine } from './src/state/legacy-input';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { savedFrom } from './src/state/reset-brand';
+import { MODE_REFS, renameMode } from './src/state/name-refs';
 
 let failed = 0;
 let executed = 0;
@@ -289,6 +290,47 @@ console.log('\n9. #4538: a minimum viewport of 0 or below (Studio saved a 0 unti
   }
   const none = withVp({ minViewport: -5, maxViewport: 0 }), n = migrateStoredInput(none);
   ok(n.input === none && n.notes.length === 0 && refusal(none) !== null, `#4538 a maximum of 0: left as stored, and still refused (${refusal(none)})`);
+}
+
+console.log('\n#4472, Q-HC2 A: a custom mode saved on a name generated high contrast takes since #5779');
+// Mutations: the rename dropped from `migrateStoredInput` → `#4472 clash: …`; a field dropped from `BY_MODE`
+// (`packages/engine/mode-clash.ts`) → `#4472 clash fields: …`.
+{
+  const N = 'brand-b-hc-light', shipped = (exampleBrands as Record<string, BrandInput>).prism3;
+  const b = { ...structuredClone(shipped), customModes: [...shipped.customModes!, { name: N, base: 'light' }], modeAnchors: { [N]: { primary: 333 } } } as BrandInput;
+  const m = migrateStoredInput(b), again = migrateStoredInput(m.input);
+  ok(/already has a custom mode named/.test(refusal(b) ?? '') && !restores(b) && refusal(m.input) === null && restores(m.input) && again.input === m.input,
+    `#4472 clash: refused as stored, the brand loads once migrated, and is migrated once only (${refusal(m.input)})`);
+  ok(JSON.stringify(m.notes) === JSON.stringify(["The custom mode 'brand-b-hc-light' is now named 'brand-b-hc-light-2', because 'brand-b-hc-light' is the name of brand-b's generated high contrast mode.",
+    "The brand-b-hc-light-2 anchor for 'primary' moved from 333 to 350, the nearest step on its ramp."]),
+    `#4472 clash: the note says what was renamed, from what to what, and a later note uses the new name (${JSON.stringify(m.notes)})`);
+  ok(savedFrom(b)?.customModes?.at(-1)?.name === `${N}-2`, '#4472 clash: Reset returns to the renamed brand');
+  // Every field Studio's own rename moves (`MODE_REFS`, the table a rename by hand runs) moves here too.
+  const planted = structuredClone(shipped) as BrandInput & Record<string, any>;
+  planted.customModes = [...planted.customModes!, { name: N, base: 'light' }];
+  const fields = MODE_REFS.map((r) => r.field.split('.')[0]!);
+  for (const f of fields) planted[f] = { ...planted[f], [N]: { planted: f } };
+  const want = structuredClone(planted);
+  renameMode(want, N, `${N}-2`);
+  want.customModes!.at(-1)!.name = `${N}-2`;
+  const sorted = (x: unknown): string => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => (p < q ? -1 : 1))) : v));
+  ok(fields.length >= 6 && sorted(renameClashingModes(planted).input) === sorted(want), `#4472 clash fields: each setting a rename by hand moves follows (${fields.join(', ')})`);
+}
+
+console.log('\n#4538 with #4472: a saved brand that needs its custom mode renamed and its minimum viewport raised');
+// Mutations: `raiseMinViewport` or `renameClashingModes` dropped from `migrateStoredInput` → `#4538+#4472 both: …`.
+{
+  const N = 'brand-b-hc-light', shipped = (exampleBrands as Record<string, BrandInput>).prism3;
+  const b = { ...structuredClone(shipped), customModes: [...shipped.customModes!, { name: N, base: 'light' }],
+    typography: { ...structuredClone(shipped.typography ?? {}), responsive: { minViewport: 0 } } } as BrandInput;
+  const before = JSON.stringify(b);
+  const is = (x: BrandInput | null | undefined): boolean => x?.customModes?.at(-1)?.name === `${N}-2` && x.typography?.responsive?.minViewport === 1;
+  const m = migrateStoredInput(b), again = migrateStoredInput(m.input);
+  ok(is(m.input as BrandInput) && refusal(m.input) === null && restores(m.input) && !restores(b), `#4538+#4472 both: one load renames the mode and raises the viewport, and the brand opens (${refusal(m.input)})`);
+  ok(JSON.stringify(m.notes) === JSON.stringify([`The custom mode '${N}' is now named '${N}-2', because '${N}' is the name of brand-b's generated high contrast mode.`,
+    'The minimum viewport moved from 0px to 1px, because it must be above 0px.']), `#4538+#4472 both notes: one for each change (${JSON.stringify(m.notes)})`);
+  ok(again.input === m.input && again.notes.length === 0 && JSON.stringify(b) === before, '#4538+#4472 again: a second open changes nothing and says nothing, and the stored blob itself is not changed');
+  ok(is(savedFrom(b)), '#4538+#4472 Reset: returns to the brand with both changes');
 }
 
 console.log(`\n${executed - failed}/${executed} legacy-input assertions passed.`);

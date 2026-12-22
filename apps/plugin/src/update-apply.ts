@@ -135,6 +135,8 @@ export type UpdateChoices = {
   /** #4100 — the icons, by node id, the person ticked to remove once nothing uses them. The panel's alone: the agent
    *  protocol refuses the key (`parseChoices`). */
   retire?: readonly string[];
+  /** #5415 — the panel's Cover row is held, so this run leaves the cover as it is. The panel's alone, as `retire` is. */
+  holdCover?: boolean;
 };
 const choiceFor = (c: UpdateChoices | undefined, set: string): HandEditChoice => c?.sets?.[set]?.handEdits ?? c?.handEdits ?? 'keep';
 const noRecordFor = (c: UpdateChoices | undefined, set: string): NoRecordChoice => c?.sets?.[set]?.noBaseline ?? c?.noBaseline ?? 'update';
@@ -1250,6 +1252,8 @@ export const applyUpdate = async (
     res.refusedAll = staleRefusal(previewHash, options.issued);
     return res;
   }
+  // #5415: a held Cover row: the check still lists the cover, so the hash above holds, and this run leaves it.
+  if (opts.choices?.holdCover) delete preview.cover;
   // PREFLIGHT EVERY SET, before anything is written anywhere.
   const ordered = nestedFirst(targets);
   const ready: { t: UpdateTarget; p: SetPreview; live: LiveSet; stampOnly?: boolean; carryOnly?: boolean; descOnly?: boolean }[] = [];

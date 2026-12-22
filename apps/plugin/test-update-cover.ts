@@ -14,6 +14,8 @@
  *   2. `run`: on a fresh file, Set up file then Theme, as the run posts them, then a queued set, then the `cover` step's
  *      two posts. Before it, the Cover page holds neither frame, and Set up file said why. After it, the Cover page
  *      holds the cover and About this library, and the step's verdict is ok.
+ *   3. `add` (#5414, #5415): a new file has no cover until one is added in Docs, and Update file says so of none; added, its
+ *      row is listed until it is drawn; a held row leaves it; an older file's own cover counts as added.
  *
  * THE HOST is #3323's (`test-update-owner-run.ts`): the shared component shim with its strict default (#3215), a fresh
  * file's pages added as properties the host lacks, and the shim's own `liveRoot` search over every page (`pages`).
@@ -25,6 +27,7 @@
  * posting nothing (`startStep`) → the chrome arm.
  */
 import { makeShim } from './component-shim';
+import { envelope } from './agent-snippets';
 import type { Node } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles } from '@prism3/engine/components';
 import type { BrandInput } from '@prism3/engine';
@@ -108,11 +111,11 @@ Object.assign(shim, {
   getLocalGridStylesAsync: empty,
 });
 const g = globalThis as Record<string, unknown>;
-g.figma = shim; g.__html__ = ''; g.PRISM3_BUILD = '2026-11-02T00:00:00Z tree-test0000';
+g.figma = shim; g.__html__ = ''; g.PRISM3_DEV = false; g.PRISM3_BUILD = '2026-11-02T00:00:00Z tree-test0000';
 const log = console.log;
 console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
 
-await import('./src/main');
+const mainModule = await import('./src/main');
 
 const realTimeout = globalThis.setTimeout;
 /** Post `msg` ONCE, as the panel does, and return its first answer: a message of one of `kinds`, or `refused`. */
@@ -157,6 +160,23 @@ ok(fixedOn(shim, 'getNodeByIdAsync') && fixedOn(root, 'findAllWithCriteria'), 'f
 }
 
 /* ── 2. the run ───────────────────────────────────────────────────────────────────────────────────────────────── */
+// #5414, #5415. Words and states typed here. Mutations, each failing by name: a record with nothing in it reading as added
+// (`storedDocSettingsOf`) → `#5414 new file`; `coverRowNow` ignoring the add → `#5415 no row`; `holdCover` not read by the
+// apply → `#5415 held`; `holdsCover` always false → `#5414 older file`; `settleCover` writing nothing → `#5414 deleted later`.
+const rowOf = async (): Promise<unknown> => (await send({ type: 'file-sets-request' }, ['file-sets']))?.cover ?? null;
+const coverRun = async (extra: object = {}): Promise<any> => {
+  const check = await send({ type: 'update-check-request', defs: [], input: brand }, ['update-check']);
+  return send({ type: 'update-sets', defs: [], previewHash: check?.previewHash, handEdits: 'keep', input: brand, ...extra }, ['component-update-result']);
+};
+{
+  const fresh = await send({ type: 'file-setup' }, ['file-setup-result']);
+  ok(fresh?.ok === true && String(fresh?.summary ?? '').includes('Cover: not drawn, no cover is added in Docs') && !frameOn('Cover'),
+    `#5414 new file: Set up file draws no cover, and says none is added (${JSON.stringify(String(fresh?.summary ?? '').split('\n').find((l) => l.startsWith('Cover')))})`);
+  ok(await rowOf() === null, '#5415 no row: with no cover added, Update file is told of none');
+  await send({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null }, add: 'new' }, ['doc-settings']);
+  const row = await rowOf();
+  ok(row === 'missing', `#5415 row: once added, Update file is told there is a cover to draw (${JSON.stringify(row)})`);
+}
 {
   const setup = await send({ type: 'file-setup' }, ['file-setup-result']);
   ok(setup?.ok === true && String(setup?.summary ?? '').includes('Cover: the file has no brand yet. Run Update file with Theme ticked, then it draws the cover.'),
@@ -167,6 +187,25 @@ ok(fixedOn(shim, 'getNodeByIdAsync') && fixedOn(root, 'findAllWithCriteria'), 'f
   const set = await send({ type: 'build-components', def: 'badge' }, ['component-result']);
   ok(set?.type === 'component-result' && set.completed === true, `run: the queued set is built (${said(set)})`);
   ok(!!coverPage() && !frameOn('Cover') && !frameOn('About this library'), `run: before the cover step, the Cover page holds neither the cover nor About this library (${(coverPage()?.children ?? []).map((n) => n.name).join(', ') || 'empty'})`);
+  // #5415: with its row held, the run's last step draws About this library and leaves the cover.
+  const heldRun = await coverRun({ holdCover: true });
+  ok(heldRun?.ok === true && !frameOn('Cover') && frameOn('About this library') && await rowOf() === 'missing',
+    `#5415 held: with the Cover row held, the run draws no cover, and the row is still listed (${said(heldRun)})`);
+  // The file says the same of Set up file with the row held, in its own words, now that it holds a brand to draw with.
+  // (mutation: `|| held` dropped, or its words the "none added" ones → `#5415 held: Set up file`)
+  const heldSetup = await send({ type: 'file-setup', holdCover: true }, ['file-setup-result']);
+  ok(heldSetup?.ok === true && !frameOn('Cover') && String(heldSetup?.summary ?? '').includes('Cover: not drawn, held for a later update.'),
+    `#5415 held: Set up file draws no cover, and says it is held (${JSON.stringify(String(heldSetup?.summary ?? '').split('\n').find((l) => l.startsWith('Cover')))})`);
+  // #5799 review: a save of anything else says nothing of the cover (null), and leaves the file's answer, on or off. An agent's
+  // too. (mutations: null saved as off → `#5414 other saves`; `panelsAdd` sending the cover it last read → `… an agent's add`)
+  const cov = (): unknown => JSON.parse(sharedData.get('prism3:prism3:docSettings')!).coverAdded;
+  const answers: unknown[] = [];
+  for (const on of [false, true]) {
+    await send({ type: 'doc-settings-save', settings: { panels: false, cover: on, styleGuide: null } }, ['doc-settings']);
+    const r = await send({ type: 'doc-settings-save', settings: { panels: false, cover: null, styleGuide: { tables: null } } }, ['doc-settings']);
+    answers.push(cov(), r?.settings?.cover);
+  }
+  ok(JSON.stringify(answers) === '[false,false,true,true]', `#5414 other saves: a save with no answer for the cover keeps the file's, off then on (${JSON.stringify(answers)})`);
   // The cover step, as the panel posts it: the check over no sets, then the apply with its hash.
   const check = await send({ type: 'update-check-request', defs: [], input: brand }, ['update-check']);
   ok(check?.type === 'update-check' && typeof check.previewHash === 'string' && check.previewHash !== '' && !check.error,
@@ -175,6 +214,51 @@ ok(fixedOn(shim, 'getNodeByIdAsync') && fixedOn(root, 'findAllWithCriteria'), 'f
   ok(apply?.type === 'component-update-result' && apply.ok === true, `run: the cover step's apply answers ok (${said(apply)}; ${JSON.stringify(apply?.lines)})`);
   ok(frameOn('Cover') && frameOn('About this library'),
     `run: the run ends with the cover and About this library on the Cover page (${(coverPage()?.children ?? []).map((n) => n.name).join(', ') || 'empty'})`);
+  ok(await rowOf() === null, '#5415 drawn: once the cover is drawn, its row goes');
+}
+
+/* ── 3. a file an older version set up, and an agent ──────────────────────────────────────────────────────────── */
+{
+  const DOCS = 'prism3:docSettings';
+  const older = (value: object | null): void => { sharedData.delete(`prism3:${DOCS}`); pluginData.delete(DOCS); if (value) sharedData.set(`prism3:${DOCS}`, JSON.stringify(value)); };
+  const removeCover = (): void => { const p = coverPage()!; p.children.splice(p.children.findIndex((n) => n.name === 'Cover'), 1); };
+  // Its record is an older plugin's: a switch, on, which never meant someone chose a cover.
+  // Usage panels are decided in it, so only the cover's own rule can keep the cover's answer.
+  older({ panels: false, panelsAdded: false, cover: true, styleGuide: null });
+  await rowOf();
+  const told = posted.filter((m) => m?.type === 'doc-settings').at(-1)?.settings;
+  ok(told?.cover === true && !JSON.parse(sharedData.get(`prism3:${DOCS}`)!).coverAdded, `#5414 older file: its cover counts as added, and reading it writes nothing (${JSON.stringify(told)})`);
+  await coverRun();
+  removeCover();
+  ok(await rowOf() === 'missing', '#5414 deleted later: after its next run, a cover deleted by hand is listed to be drawn again');
+  // An agent's update-file says the same, and its confirm draws it.
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-link', on: true });
+  const agent = async (args: object): Promise<any> => {
+    const id = `cover-${Math.random()}`;
+    return (await send({ type: 'agent-command', command: envelope('update-file', args, id) }, ['agent-result']))?.result;
+  };
+  const dry = (await agent({}))?.result?.data?.updateFile;
+  const run = await agent({ confirm: true, previewHash: dry?.previewHash });
+  ok(dry?.groups?.cover === 'missing' && run?.ok === true && frameOn('Cover') && (await agent({}))?.result?.data?.updateFile?.groups?.cover === null,
+    `#5415 agent: update-file lists the cover as the panel does, and its confirm draws it (${JSON.stringify({ groups: dry?.groups, ok: run?.ok, error: run?.error })})`);
+  // An older file whose cover was gone when the file was last read, then brought back: an agent's add of usage panels keeps
+  // the record undecided, so the next read finds the cover.
+  const cover = coverPage()!.children.find((n) => n.name === 'Cover')!;
+  removeCover();
+  older({ panels: false, panelsAdded: false, cover: true, styleGuide: null });
+  await rowOf();
+  coverPage()!.appendChild(cover);
+  await mainModule.ACTIONS.panelsAdd({ post: () => undefined, data: () => undefined } as never);
+  const undecided = JSON.parse(sharedData.get(`prism3:${DOCS}`)!);
+  await rowOf();
+  const back = posted.filter((m) => m?.type === 'doc-settings').at(-1)?.settings;
+  ok(undecided.panelsAdded === true && !('coverAdded' in undecided) && back?.cover === true, `#5414 other saves: an agent's add of usage panels never decides an older file's cover (${JSON.stringify(undecided)}, then ${JSON.stringify(back?.cover)})`);
+  // An older file whose cover was turned off, or that never had one, gets none.
+  older({ panels: true, cover: false, styleGuide: null });
+  const off = await rowOf();
+  removeCover();
+  older({ panels: true, cover: true, styleGuide: null });
+  ok(off === null && await rowOf() === null, `#5414 older file, no cover: one with the cover off, or with none drawn, is offered none (${JSON.stringify(off)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

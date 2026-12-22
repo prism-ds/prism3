@@ -12,6 +12,8 @@
  *     <brand>.base.tokens.json          every DTCG-typed token, default-mode values, NO `$extensions`
  *     <brand>.<mode>.overlay.tokens.json  ONLY the leaves whose value differs from base, NO `$extensions`
  *     <brand>.web.base.tokens.json      the base, each typeface's `$value` its fallback stack (#4155; web only)
+ *     <brand>.reduced-motion.media.tokens.json, <brand>.mobile.media.tokens.json
+ *                                       overlays a media query applies, not a theme (#4146, #4152)
  *
  * Since #2552 (owner decision Q250 A) this set IS the consumer handoff: no `$extensions` anywhere, so no
  * vendor key, no build data and no internal prose travels to a client — see `buildOverlaySet`.
@@ -580,4 +582,91 @@ export const buildReducedMotionMedia = (base: unknown): unknown => {
   if (preset) out.preset = preset;
   // Rebuild the path down to `motion`, so the overlay merges onto the base at the same place.
   return motion.path.reduceRight<Node>((acc, k) => ({ [k]: acc }), out);
+};
+
+/**
+ * THE MOBILE MEDIA OVERLAYS (#4152, owner decisions of 2026-11-19 and 2026-12-22): `out/<brand>.mobile.media.tokens.json`,
+ * and `out/<brand>.mobile.<mode>.media.tokens.json` for a mode that needs its own.
+ *
+ * The base and each theme overlay hold a fluid style at its desktop size; its phone size is only in the canonical tree's
+ * `$extensions.prism3.responsive`, which the projection drops. These files carry it: every fluid type style with its
+ * `fontSize` at the responsive minimum. `.media.`, like the reduced-motion overlay, because a media query applies it.
+ *
+ * TRACKING IS RESOLVED AGAIN. The projection writes `letterSpacing` in px at the style's font size (#4128), so moving
+ * `fontSize` alone would keep the desktop tracking on a phone. The sizes move first and `trackingInPx` runs after.
+ * `lineHeight` is an alias of a unitless role, so it follows the size as it stands.
+ *
+ * WHY A MODE CAN NEED ITS OWN FILE. A typography value is one composite: restating it restates the slant, the weight and
+ * the size with it. So the base's phone values, applied under every theme, would undo a mode that sets any of those
+ * itself (the house brand's Brand B is italic where the base is upright). A mode's file holds only the styles whose
+ * phone value differs from the base's; most modes have none, and then there is no file.
+ *
+ * The base's tree is `{}` when the brand's type is static (`responsive.fluid: false`).
+ * PURE — no I/O. The writers are `emit-dtcg.ts` and `brand-css.ts`.
+ */
+export const buildMobileMedia = (tree: unknown): { base: unknown; modes: Array<{ mode: string; tree: unknown }> } => {
+  type Responsive = { fluid?: boolean; min?: { ref: string } };
+  const modes = overlayModes(tree);
+  const prism3 = (n: Node): Node => ((n.$extensions as Node | undefined)?.prism3 ?? {}) as Node;
+  const entryOf = (n: Node, mode: string): Node | undefined => (prism3(n).modes as Record<string, Node> | undefined)?.[mode];
+  // A mode that re-sizes a style carries its own pair; one that doesn't shares the base's.
+  const responsive = (n: Node, mode?: string): Responsive =>
+    ((mode ? entryOf(n, mode)?.responsive : undefined) ?? prism3(n).responsive ?? {}) as Responsive;
+  const isType = (n: Node): boolean => n.$type === 'typography' && !!n.$value && typeof n.$value === 'object';
+  const atMin = (value: unknown, r: Responsive): unknown => (r.fluid && r.min ? { ...(value as Node), fontSize: r.min.ref } : value);
+
+  const copy = JSON.parse(JSON.stringify(tree)) as unknown;
+  const shrink = (n: unknown): void => {
+    if (!n || typeof n !== 'object') return;
+    if (isLeaf(n)) {
+      if (!isType(n)) return;
+      for (const mode of modes) {
+        const entry = entryOf(n, mode);
+        if (entry) entry.$value = atMin(entry.$value, responsive(n, mode));
+      }
+      n.$value = atMin(n.$value, responsive(n));
+      return;
+    }
+    for (const [k, v] of Object.entries(n as Node)) if (!k.startsWith('$')) shrink(v);
+  };
+  shrink(copy);
+  const phone = trackingInPx(copy);
+
+  const pick = (valueOf: (n: Node) => unknown): unknown => {
+    const walk = (n: unknown): unknown => {
+      if (!n || typeof n !== 'object') return undefined;
+      if (isLeaf(n)) {
+        const $value = isType(n) ? valueOf(n) : undefined;
+        return $value === undefined ? undefined : { $type: 'typography', $value };
+      }
+      const out: Node = {};
+      for (const [k, v] of Object.entries(n as Node)) {
+        const child = k.startsWith('$') ? undefined : walk(v);
+        if (child !== undefined) out[k] = child;
+      }
+      return Object.keys(out).length ? out : undefined;
+    };
+    return walk(phone);
+  };
+  return {
+    base: pick((n) => (responsive(n).fluid ? n.$value : undefined)) ?? {},
+    modes: modes.flatMap((mode) => {
+      const own = pick((n) => {
+        const entry = entryOf(n, mode);
+        if (!entry) return undefined;
+        // Where the base is fluid its phone value reaches this theme too, so any difference has to be restated.
+        // Where it isn't, the theme's own block still stands, unless the style is fluid in this mode alone.
+        return (responsive(n).fluid ? JSON.stringify(entry.$value) !== JSON.stringify(n.$value) : responsive(n, mode).fluid)
+          ? entry.$value : undefined;
+      });
+      return own === undefined ? [] : [{ mode, tree: own }];
+    }),
+  };
+};
+
+/** Every mobile media overlay of a brand, by file name: the base's always, then each mode's that has one (#4152). */
+export const mobileMediaFiles = (tree: unknown, id: string): Array<{ name: string; tree: unknown }> => {
+  const { base, modes } = buildMobileMedia(tree);
+  return [{ name: `${id}.mobile.media.tokens.json`, tree: base },
+    ...modes.map((m) => ({ name: `${id}.mobile.${m.mode}.media.tokens.json`, tree: m.tree }))];
 };
