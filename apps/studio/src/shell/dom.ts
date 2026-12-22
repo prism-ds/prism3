@@ -294,10 +294,31 @@ export const tile = (role: string, label: string | null, start = false): Tile =>
   btn.type = 'button';
   return tileParts(btn, role, label);
 };
+/** Escape closes a hover or focus tooltip and moves neither the pointer nor focus (WCAG 1.4.13, #4872). The press goes on,
+ *  so an open menu, picker or search field closes with it (owner decision B, 2026-12-22): a tip can show only because the
+ *  pointer was left there. The ⓘ's tip, opened on purpose, takes the press itself (#4225). The tip stays closed until the
+ *  pointer or keyboard focus next arrives. `drawn` reads whether it shows; `set` puts it in or out. */
+export const escapeTip = (host: HTMLElement, drawn: () => boolean, set: (on: boolean) => void): void => {
+  let off = false;
+  const key = (e: KeyboardEvent): void => {
+    if (!host.isConnected) { removeEventListener('keydown', key, true); return; }
+    if (e.key !== 'Escape' || off || !drawn()) return;
+    set(false);
+    off = true;
+  };
+  const arrive = (): void => {
+    if (off) { set(true); off = false; }
+    addEventListener('keydown', key, true);
+  };
+  host.addEventListener('pointerenter', arrive);
+  // A press focuses a tile too; only keyboard focus draws the tip, so only it brings the tip back.
+  host.addEventListener('focus', () => { if (host.matches(':focus-visible')) arrive(); });
+};
 const tileParts = <B extends HTMLElement>(btn: B, role: string, label: string | null): { readonly btn: B; readonly mark: HTMLElement; readonly tip: HTMLElement } => {
   const mark = h('span', 'p3-tile-mark');
   const tip = hook(h('span', 'p3-tile-tip'), `${role}-tip`);
   tip.setAttribute('aria-hidden', 'true');
+  escapeTip(btn, () => tip.getClientRects().length > 0, (on) => { if (on) btn.append(tip); else tip.remove(); });
   if (label === null) { btn.classList.add('p3-tile-bare'); btn.append(mark, tip); return { btn, mark, tip }; }
   const lab = h('span', 'p3-tile-label', label);
   lab.setAttribute('aria-hidden', 'true');
