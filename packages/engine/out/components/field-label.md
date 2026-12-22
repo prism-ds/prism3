@@ -227,7 +227,7 @@ Keyed by `emphasis`, `weight`, `state`.
 | --- | --- | --- |
 | `label` | text | `Label` |
 | `required` | boolean | `false` |
-| `↳ required marker` | text | `*` |
+| `↳ required text` | text | `*` |
 
 ---
 

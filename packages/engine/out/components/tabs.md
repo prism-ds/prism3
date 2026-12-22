@@ -141,7 +141,7 @@ Keyed by `size`, `alignment`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.0` | — | — | — | — |
-| `container/baseline` | — | — | `border-width.hairline` | — | — | — |
+| `container/baseline` | — | — | `border-width.hairline` | — | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.hairline`; left stroke `border-width.none` |
 | `container/items` | — | `space.0` | — | — | — | — |
 
 **size=small, alignment=start**
@@ -149,7 +149,7 @@ Keyed by `size`, `alignment`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.0` | — | — | — | — |
-| `container/baseline` | — | — | `border-width.hairline` | — | — | — |
+| `container/baseline` | — | — | `border-width.hairline` | — | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.hairline`; left stroke `border-width.none` |
 | `container/items` | — | `space.0` | — | — | — | — |
 
 **size=large, alignment=start**
@@ -157,7 +157,7 @@ Keyed by `size`, `alignment`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.0` | — | — | — | — |
-| `container/baseline` | — | — | `border-width.hairline` | — | — | — |
+| `container/baseline` | — | — | `border-width.hairline` | — | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.hairline`; left stroke `border-width.none` |
 | `container/items` | — | `space.0` | — | — | — | — |
 
 **size=medium, alignment=center**
@@ -165,7 +165,7 @@ Keyed by `size`, `alignment`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.0` | — | — | — | build width 480px (literal) |
-| `container/baseline` | — | — | `border-width.hairline` | — | — | — |
+| `container/baseline` | — | — | `border-width.hairline` | — | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.hairline`; left stroke `border-width.none` |
 | `container/items` | — | `space.0` | — | — | — | — |
 
 **size=small, alignment=center**
@@ -173,7 +173,7 @@ Keyed by `size`, `alignment`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.0` | — | — | — | build width 480px (literal) |
-| `container/baseline` | — | — | `border-width.hairline` | — | — | — |
+| `container/baseline` | — | — | `border-width.hairline` | — | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.hairline`; left stroke `border-width.none` |
 | `container/items` | — | `space.0` | — | — | — | — |
 
 **size=large, alignment=center**
@@ -181,7 +181,7 @@ Keyed by `size`, `alignment`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.0` | — | — | — | build width 480px (literal) |
-| `container/baseline` | — | — | `border-width.hairline` | — | — | — |
+| `container/baseline` | — | — | `border-width.hairline` | — | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.hairline`; left stroke `border-width.none` |
 | `container/items` | — | `space.0` | — | — | — | — |
 
 ### Color
@@ -192,13 +192,13 @@ Keyed by `alignment`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/baseline` | `color.border.primary` | — | — | — |
+| `container/baseline` | — | `color.border.primary` | — | — |
 
 **alignment=center**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/baseline` | `color.border.primary` | — | — | — |
+| `container/baseline` | — | `color.border.primary` | — | — |
 
 ### Nesting and properties
 

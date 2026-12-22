@@ -85,7 +85,7 @@ Type: dimension. Bound by 3 component(s).
 
 ### `border-width.none`
 
-Type: dimension. Bound by 3 component(s).
+Type: dimension. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -93,6 +93,8 @@ Type: dimension. Bound by 3 component(s).
 | nav-item | `edge-none`, `edge-start.horizontal.selected`, `edge-start.horizontal.unselected`, `edge-start.vertical.unselected` | container | every member (48 of 48) |
 | step-item | `connector-side` | connectorH | orientation: horizontal (8 of 16) |
 |  |  | connectorV | orientation: vertical (8 of 16) |
+| tab-item | `indicator-none` | indicator | every member (30 of 30) |
+| tabs | `baseline-none` | baseline | every member (6 of 6) |
 
 ### `border-width.thick`
 
@@ -214,7 +216,7 @@ Type: color. Bound by 3 component(s).
 |  |  | rule | emphasis: subtle · labeled: false (5 of 14) |
 |  |  | trailingRule | emphasis: subtle · inset: none · labeled: true (2 of 14) |
 | provider-logo | `tile.border` | glyph | name: payment/affirm, payment/amazon-pay, payment/apple-pay, payment/diners-club, payment/discover, payment/google-pay, payment/klarna, payment/maestro, payment/mastercard, payment/paypal, payment/visa (11 of 86) |
-| tabs | `fill` | baseline | every member (6 of 6) |
+| tabs | `border` | baseline | every member (6 of 6) |
 
 ### `color.border.secondary`
 
@@ -231,7 +233,7 @@ Type: color. Bound by 8 component(s).
 | menu | `border` | panel | every member (1 of 1) |
 | pagination-item | `selected.border.page.border.focus-visible`, `selected.border.page.border.rest` | container | labeled: false · selection: selected · state: focus-visible, rest · style: border · type: page (6 of 87) |
 | popover | `border` | panel | every member (1 of 1) |
-| tab-item | `unselected.fill.hover`, `unselected.fill.pressed` | indicator | selection: unselected · state: hover, pressed (6 of 30) |
+| tab-item | `unselected.border.hover`, `unselected.border.pressed` | indicator | selection: unselected · state: hover, pressed (6 of 30) |
 
 ### `color.border.success`
 
@@ -300,7 +302,7 @@ Type: color. Bound by 24 component(s).
 | search-field | `disabled.border` | control | state: disabled (12 of 84) |
 | select | `disabled.border` | control | state: disabled (12 of 84) |
 | switch-control | `disabled.border` | track | selection: off · state: disabled (4 of 40) |
-| tab-item | `disabled.fill` | indicator | selection: selected · state: disabled (3 of 30) |
+| tab-item | `disabled.border` | indicator | selection: selected · state: disabled (3 of 30) |
 | tag | `disabled.border` | container | state: disabled (9 of 45) |
 | text-field | `disabled.border` | control | state: disabled (12 of 84) |
 | textarea | `disabled.border` | control | state: disabled (48 of 336) |
@@ -501,7 +503,8 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `danger.count.contained.bold.fill`, `danger.dot.contained.bold.fill`, `danger.status.contained.bold.fill` | surface | emphasis: bold · style: contained · tone: danger (4 of 50) |
+| badge | `danger.count.contained.bold.fill`, `danger.dot.contained.bold.fill`, `danger.status.contained.bold.fill`, `danger.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: danger · type: status (2 of 50) |
+|  |  | surface | emphasis: bold · style: contained · tone: danger (4 of 50) |
 
 ### `color.foreground.danger-subtle`
 
@@ -518,7 +521,8 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `info.count.contained.bold.fill`, `info.dot.contained.bold.fill`, `info.status.contained.bold.fill` | surface | emphasis: bold · style: contained · tone: info (4 of 50) |
+| badge | `info.count.contained.bold.fill`, `info.dot.contained.bold.fill`, `info.status.contained.bold.fill`, `info.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: info · type: status (2 of 50) |
+|  |  | surface | emphasis: bold · style: contained · tone: info (4 of 50) |
 
 ### `color.foreground.info-subtle`
 
@@ -566,7 +570,8 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `success.count.contained.bold.fill`, `success.dot.contained.bold.fill`, `success.status.contained.bold.fill` | surface | emphasis: bold · style: contained · tone: success (4 of 50) |
+| badge | `success.count.contained.bold.fill`, `success.dot.contained.bold.fill`, `success.status.contained.bold.fill`, `success.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: success · type: status (2 of 50) |
+|  |  | surface | emphasis: bold · style: contained · tone: success (4 of 50) |
 
 ### `color.foreground.success-subtle`
 
@@ -595,7 +600,8 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `warning.count.contained.bold.fill`, `warning.dot.contained.bold.fill`, `warning.status.contained.bold.fill` | surface | emphasis: bold · style: contained · tone: warning (4 of 50) |
+| badge | `warning.count.contained.bold.fill`, `warning.dot.contained.bold.fill`, `warning.status.contained.bold.fill`, `warning.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: warning · type: status (2 of 50) |
+|  |  | surface | emphasis: bold · style: contained · tone: warning (4 of 50) |
 
 ### `color.foreground.warning-subtle`
 
@@ -619,11 +625,10 @@ Type: color. Bound by 2 component(s).
 
 ### `color.icon.danger`
 
-Type: color. Bound by 6 component(s).
+Type: color. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `danger.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: danger · type: status (2 of 50) |
 | banner | `danger.icon` | toneGlyph | tone: danger (2 of 10) |
 | field-message | `error.icon` | errorGlyph | status: error (1 of 4) |
 | icon | `tone.danger` | (not drawn) | — |
@@ -634,11 +639,10 @@ Type: color. Bound by 6 component(s).
 
 ### `color.icon.info`
 
-Type: color. Bound by 3 component(s).
+Type: color. Bound by 2 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `info.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: info · type: status (2 of 50) |
 | banner | `info.icon` | toneGlyph | tone: info (2 of 10) |
 | icon | `tone.info` | (not drawn) | — |
 
@@ -705,7 +709,7 @@ Type: color. Bound by 9 component(s).
 
 ### `color.icon.secondary`
 
-Type: color. Bound by 6 component(s).
+Type: color. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -713,18 +717,16 @@ Type: color. Bound by 6 component(s).
 |  |  | slashGlyph | type: slash (1 of 2) |
 | avatar | `icon` | organizationGlyph | shape: square · type: icon (5 of 30) |
 |  |  | personGlyph | shape: circular · type: icon (5 of 30) |
-| badge | `neutral.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: neutral · type: status (2 of 50) |
 | field-message | `default.icon` | (not drawn) | — |
 | icon | `tone.secondary` | (not drawn) | — |
 | textarea | `icon` | gripGlyph | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (288 of 336) |
 
 ### `color.icon.success`
 
-Type: color. Bound by 5 component(s).
+Type: color. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `success.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: success · type: status (2 of 50) |
 | banner | `success.icon` | toneGlyph | tone: success (2 of 10) |
 | field-message | `success.icon` | successGlyph | status: success (1 of 4) |
 | icon | `tone.success` | (not drawn) | — |
@@ -744,11 +746,10 @@ Type: color. Bound by 2 component(s).
 
 ### `color.icon.warning`
 
-Type: color. Bound by 4 component(s).
+Type: color. Bound by 3 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `warning.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: warning · type: status (2 of 50) |
 | banner | `warning.icon` | toneGlyph | tone: warning (2 of 10) |
 | field-message | `warning.icon` | warningGlyph | status: warning (1 of 4) |
 | icon | `tone.warning` | (not drawn) | — |
@@ -1331,7 +1332,7 @@ Type: color. Bound by 6 component(s).
 | nav-item | `selected.fill.hover`, `vertical.selected.border.hover` | bar | orientation: horizontal · selection: selected · state: hover (3 of 48) |
 |  |  | container | orientation: vertical · selection: selected · state: hover (3 of 48) |
 | radio-control | `checked.border.hover` | control | selection: checked · state: hover · status: default (3 of 60) |
-| tab-item | `selected.fill.hover` | indicator | selection: selected · state: hover (3 of 30) |
+| tab-item | `selected.border.hover` | indicator | selection: selected · state: hover (3 of 30) |
 | tag | `selected.border.hover` | container | selection: selected · state: hover · type: select (3 of 45) |
 | toggle-button | `selected.outline.border.hover`, `selected.text.border.hover` | container | selection: selected · state: hover (12 of 120) |
 | toggle-icon-button | `selected.ghost.border.hover`, `selected.outline.border.hover` | container | selection: selected · state: hover (6 of 60) |
@@ -1345,7 +1346,7 @@ Type: color. Bound by 6 component(s).
 | nav-item | `selected.fill.pressed`, `vertical.selected.border.pressed` | bar | orientation: horizontal · selection: selected · state: pressed (3 of 48) |
 |  |  | container | orientation: vertical · selection: selected · state: pressed (3 of 48) |
 | radio-control | `checked.border.pressed` | control | selection: checked · state: pressed · status: default (3 of 60) |
-| tab-item | `selected.fill.pressed` | indicator | selection: selected · state: pressed (3 of 30) |
+| tab-item | `selected.border.pressed` | indicator | selection: selected · state: pressed (3 of 30) |
 | tag | `selected.border.pressed` | container | selection: selected · state: pressed · type: select (3 of 45) |
 | toggle-button | `selected.outline.border.pressed`, `selected.text.border.pressed` | container | selection: selected · state: pressed (12 of 120) |
 | toggle-icon-button | `selected.ghost.border.pressed`, `selected.outline.border.pressed` | container | selection: selected · state: pressed (6 of 60) |
@@ -1359,7 +1360,7 @@ Type: color. Bound by 6 component(s).
 | nav-item | `selected.fill.focus-visible`, `selected.fill.rest`, `vertical.selected.border.focus-visible`, `vertical.selected.border.rest` | bar | orientation: horizontal · selection: selected · state: focus-visible, rest (6 of 48) |
 |  |  | container | orientation: vertical · selection: selected · state: focus-visible, rest (6 of 48) |
 | radio-control | `checked.border` | control | selection: checked · state: focus-visible, rest · status: default (6 of 60) |
-| tab-item | `selected.fill` | indicator | selection: selected · state: focus-visible, rest (6 of 30) |
+| tab-item | `selected.border` | indicator | selection: selected · state: focus-visible, rest (6 of 30) |
 | tag | `selected.border` | container | selection: selected · state: focus-visible, rest · type: select (6 of 45) |
 | toggle-button | `selected.outline.border`, `selected.text.border` | container | selection: selected · state: focus-visible, rest (24 of 120) |
 | toggle-icon-button | `selected.ghost.border`, `selected.outline.border` | container | selection: selected · state: focus-visible, rest (12 of 60) |
@@ -1554,7 +1555,8 @@ Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
-| badge | `neutral.count.contained.bold.fill`, `neutral.dot.contained.bold.fill`, `neutral.status.contained.bold.fill` | surface | emphasis: bold · style: contained · tone: neutral (4 of 50) |
+| badge | `neutral.count.contained.bold.fill`, `neutral.dot.contained.bold.fill`, `neutral.status.contained.bold.fill`, `neutral.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: neutral · type: status (2 of 50) |
+|  |  | surface | emphasis: bold · style: contained · tone: neutral (4 of 50) |
 
 ### `color.inverse.icon.link.default`
 
@@ -4243,9 +4245,9 @@ Declared, not drawn: `color.border.focus`
 
 ### badge
 
-46 token(s); 50 design-file member(s).
+41 token(s); 50 design-file member(s).
 
-`border-width.hairline`, `color.background.primary`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger`, `color.foreground.danger-subtle`, `color.foreground.info`, `color.foreground.info-subtle`, `color.foreground.secondary`, `color.foreground.success`, `color.foreground.success-subtle`, `color.foreground.warning`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.secondary`, `color.icon.success`, `color.icon.warning`, `color.inverse.foreground.tertiary`, `color.inverse.text.primary`, `color.text.danger`, `color.text.info`, `color.text.on-danger`, `color.text.on-info`, `color.text.on-success`, `color.text.on-warning`, `color.text.primary`, `color.text.success`, `color.text.warning`, `radius.none`, `radius.round`, `radius.sm`, `space.0`, `space.025`, `space.075`, `space.100`, `space.150`, `type.caption.md.default`, `type.caption.md.line-box`, `type.caption.md.strong`, `type.label.sm.default`, `type.label.sm.emphasis`, `type.label.sm.line-box`
+`border-width.hairline`, `color.background.primary`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger`, `color.foreground.danger-subtle`, `color.foreground.info`, `color.foreground.info-subtle`, `color.foreground.secondary`, `color.foreground.success`, `color.foreground.success-subtle`, `color.foreground.warning`, `color.foreground.warning-subtle`, `color.inverse.foreground.tertiary`, `color.inverse.text.primary`, `color.text.danger`, `color.text.info`, `color.text.on-danger`, `color.text.on-info`, `color.text.on-success`, `color.text.on-warning`, `color.text.primary`, `color.text.success`, `color.text.warning`, `radius.none`, `radius.round`, `radius.sm`, `space.0`, `space.025`, `space.075`, `space.100`, `space.150`, `type.caption.md.default`, `type.caption.md.line-box`, `type.caption.md.strong`, `type.label.sm.default`, `type.label.sm.emphasis`, `type.label.sm.line-box`
 
 ### banner
 
@@ -4663,17 +4665,17 @@ Declared, not drawn: `color.disabled.text`
 
 ### tab-item
 
-41 token(s); 30 design-file member(s).
+42 token(s); 30 design-file member(s).
 
-`border-width.thick`, `color.border.focus`, `color.border.secondary`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.icon.hover`, `color.interactive.primary.icon.pressed`, `color.interactive.primary.icon.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.text.hover`, `color.interactive.primary.text.pressed`, `color.interactive.primary.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `icon.size.xs`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
+`border-width.none`, `border-width.thick`, `color.border.focus`, `color.border.secondary`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.icon.hover`, `color.interactive.primary.icon.pressed`, `color.interactive.primary.icon.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.text.hover`, `color.interactive.primary.text.pressed`, `color.interactive.primary.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `icon.size.xs`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
 
 Declared, not drawn: `color.border.focus`
 
 ### tabs
 
-3 token(s); 6 design-file member(s).
+4 token(s); 6 design-file member(s).
 
-`border-width.hairline`, `color.border.primary`, `space.0`
+`border-width.hairline`, `border-width.none`, `color.border.primary`, `space.0`
 
 ### tag
 

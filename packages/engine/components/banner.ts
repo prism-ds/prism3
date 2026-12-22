@@ -39,8 +39,8 @@
  * part, `bodyText`, driven by the `body text` property (code `children`), beside the slot, which stays for rich content
  * behind the Figma-only `rich body` toggle and holds nothing by default. `body` (on by default) hides the sentence when
  * the slot is used: one Figma boolean cannot invert, so "text or slot" takes two toggles. The slot part is renamed
- * `richBody` so its SLOT property no longer takes the name `body`, which the boolean needs (a set holds one property per
- * name; held as DRAFT in the PR). Update carries placed instances across (`slot-text` in `component-renames.ts`).
+ * `body content` (#5577, owner; `richBody` until then) so its SLOT property no longer takes the name `body`, which the
+ * boolean needs (a set holds one property per name). The panel shows it as `↳ body content`, under `rich body`. Update carries placed instances across (`slot-text` in `component-renames.ts`).
  *
  * NEUTRAL. A fifth tone, last on the axis so info stays the default: `foreground.primary` fill (the first surface step;
  * `background.secondary` until the owner moved component fills off the page ladder, 2026-12-08, #5185), `border.tertiary`
@@ -202,7 +202,7 @@ export const banner: ComponentDef = {
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         grow: true,
         gap: 'content-gap',
-        children: ['titleBox', 'bodyRow', 'richBody', 'actions'],
+        children: ['titleBox', 'bodyRow', 'body content', 'actions'],
         note: 'The title, the body and the action, stacked. It fills the row between the glyph and the close button.',
       },
       titleBox: {
@@ -252,8 +252,9 @@ export const banner: ComponentDef = {
         note: 'The inline link: a Link, inline, default weight, medium, after the body\'s last word. Off by default, and never shown with the action.',
       },
       // The rich body: the native slot, kept for content a sentence cannot hold (a list, a run of links). Off by default
-      // and empty: a designer turns it on, turns the body off, and fills it (Q-BN2.1 A). Renamed from `body` (#3225).
-      richBody: {
+      // and empty: a designer turns it on, turns the body off, and fills it (Q-BN2.1 A). Renamed from `body` (#3225), then
+      // from `richBody` (#5577): the part's name is the layer's, and the panel shows the property as `↳ body content`, since `rich body` shows it.
+      'body content': {
         kind: 'box',
         role: 'presentation',
         optional: true,
@@ -417,7 +418,7 @@ export const banner: ComponentDef = {
       // #3225: the sentence and the rich slot, two toggles because one boolean cannot invert. Neither has a code prop:
       // in code both are `children`.
       body: { part: 'bodyRow', default: true, figmaName: 'body', figmaOnly: true },
-      richBody: { part: 'richBody', default: false, figmaName: 'rich body', figmaOnly: true },
+      richBody: { part: 'body content', default: false, figmaName: 'rich body', figmaOnly: true },
       icon: { part: 'toneGlyph', default: true },
       actions: { part: 'actions', default: false },
       link: { part: 'link', default: false, figmaName: '↳ link' },
@@ -500,11 +501,11 @@ export const banner: ComponentDef = {
       'HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the title text property reads "title text" beside the "title" toggle, as Dialog\'s description does; the action row offset (space.150); the page under Components rather than a new feedback section.',
       'HELD FOR THE OWNER (Q533.4): full-bleed is built on the recommended answer, a 960 bar, square, edged top and bottom only (the proposal\'s own top and bottom edge, now that the stroke binds per side, #2695). The alternatives are on #2786.',
       'The brief\'s bold (high-contrast) emphasis is not built (Q327.1 A); it can follow, held on #3038.',
-      'HELD FOR THE OWNER (#3225, DRAFT): the slot part is renamed `richBody`, so its SLOT property reads richBody in the panel, because a set holds one property per name and the approved `body` boolean needs `body`; the link gap is space.050, about one word space; the link text is the nested Link\'s own label, set on the instance as the action\'s "Action" is, because a host property cannot reach a nested instance\'s layer.',
+      'HELD FOR THE OWNER (#3225, DRAFT): the link gap is space.050, about one word space; the link text is the nested Link\'s own label, set on the instance as the action\'s "Action" is, because a host property cannot reach a nested instance\'s layer.',
     ],
     unverified: [
       'That a live host keeps `layoutWrap: WRAP` together with BASELINE alignment on the body row, and wraps the link under the hugging body text at a narrow width (#3225). The shim reads both fields back; it does not model the second line.',
-      'That a boolean can toggle a native slot\'s visibility on a live host (`rich body`), and that Update\'s property rename carries the SLOT property from body to richBody in place (#3225).',
+      'That a boolean can toggle a native slot\'s visibility on a live host (`rich body`), and that Update\'s property rename carries the SLOT property from richBody to ↳ body content in place, with the layer keeping the plain name (#3225, #5577).',
       'That a placed banner with a host narrower than its built width keeps the body inside the banner: the body text hugs at a max width frozen at the built width, as every hugging text does (#1762).',
       'That the native slot keeps a designer\'s body content across a tone or edge switch, as it does across the accordion\'s expansion switch.',
       'Whether the nested buttons\' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466).',

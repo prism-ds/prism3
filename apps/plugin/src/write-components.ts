@@ -3874,16 +3874,29 @@ const writeComponentSet = async (
   // `slotContentId` at another SLOT property is accepted, and the property it leaves can be deleted, with a
   // designer's content kept across a switch (also measured). So: the first property of each name is kept, every
   // slot of that name points at it, and the rest are deleted. A no-op on a fresh build, which the combine merged.
+  // Where the property's name is not the layer's (`layer`, #5577), one named for the layer counts as the same property,
+  // the one already under the plan's name is kept, and the kept one is then renamed in place, so it keeps its id.
   if (readable) {
     let consolidated = false;
     for (const p of props) {
       if (p.type !== 'SLOT') continue;
-      const keys = Object.keys(defs).filter((k) => defs[k].type === 'SLOT' && k.split('#')[0] === p.name);
-      if (keys.length < 2) continue;
+      const layer = p.layer ?? p.name;
+      const named = (k: string, name: string): boolean => defs[k].type === 'SLOT' && k.split('#')[0] === name;
+      const keys = Object.keys(defs).filter((k) => named(k, p.name));
+      if (layer !== p.name) keys.push(...Object.keys(defs).filter((k) => named(k, layer)));
+      if (!keys.length) continue;
       const keep = keys[0];
+      const rename = (): void => {
+        if (named(keep, p.name)) return;
+        const edit = liveSet().editComponentProperty;
+        if (!edit) { misses.push(`property ${p.name} -> NOT RENAMED from ${layer} (this host cannot edit a component property)`); return; }
+        try { edit.call(liveSet(), keep, { name: p.name }); consolidated = true; }
+        catch (err) { misses.push(`property ${p.name} -> NOT RENAMED from ${layer}, REFUSED (${failureDetail(err)})`); }
+      };
+      if (keys.length < 2) { rename(); continue; }
       for (const m of (liveSet().children ?? []) as CompNode[])
         for (const n of [m, ...((m.findAll?.(() => true) ?? []) as CompNode[])]) {
-          if (n.type !== 'SLOT' || n.name !== p.name) continue;
+          if (n.type !== 'SLOT' || n.name !== layer) continue;
           const r = (n.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
           if (r?.slotContentId === keep) continue;
           try { wr(n).componentPropertyReferences = { ...(r ?? {}), slotContentId: keep }; }
@@ -3893,6 +3906,7 @@ const writeComponentSet = async (
         try { liveSet().deleteComponentProperty?.(k); consolidated = true; }
         catch (err) { misses.push(`property ${k} -> a second SLOT property named ${p.name}, NOT DELETED (${failureDetail(err)})`); }
       }
+      rename();
     }
     if (consolidated) { try { defs = liveSet().componentPropertyDefinitions ?? defs; } catch { /* the read-back below reports an unreadable set */ } }
   }

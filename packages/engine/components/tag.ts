@@ -549,7 +549,7 @@ export const tag: ComponentDef = {
     wcag: [
       '1.4.1 Use of Color (a selected tag adds a 2px outline and, by default, a check mark to its tint, never color alone)',
       '1.4.3 Contrast (the label ink clears 4.5:1 on the tag at rest in every mode, on the page unselected and on the tint selected)',
-      '1.4.11 Non-text Contrast (the unselected outline and the selected 2px outline clear 3:1 against the page; the check mark clears 3:1 on the tint and the × clears 3:1 on its ground)',
+      '1.4.11 Non-text Contrast (the unselected outline and the selected 2px outline clear 3:1 against the page; the selected outline, or the selected line under Tag style Underline, targets 3:1 on background.primary, background.secondary, background.tertiary, foreground.primary, foreground.secondary, foreground.tertiary and foreground.raised, measured against the selection tint where there is one; the check mark clears 3:1 on the tint and the × clears 3:1 on its ground)',
       '1.4.4 Resize Text / 1.4.10 Reflow (a long label wraps rather than truncating, so the full text stays visible at 200% zoom)',
       '2.1.1 Keyboard (every tag can be toggled or removed from the keyboard)',
       '2.4.3 Focus Order (after a removal, focus moves to the next tag, the previous one or the group, never to the top of the page)',

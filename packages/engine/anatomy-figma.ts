@@ -637,6 +637,9 @@ export type FigmaNodePlan = {
   /** For a `CONTENT_SLOT` (#2661): the part's `preferredWhenBuilt`, as DEF IDS. Written with `slotPreferred` when the
    *  file has the set; a def not built is left out without a miss, because the slot does not need it (Q386). */
   slotPreferredWhenBuilt?: string[];
+  /** For a `CONTENT_SLOT` a switch shows (#5577): its SLOT property's panel name, `↳ <layer name>`. The layer keeps the
+   *  plain name. Absent, the property is named for the layer, as Figma names it. */
+  slotProp?: string;
   children: FigmaNodePlan[];
 };
 
@@ -694,7 +697,10 @@ export type FigmaPropertyPlan =
       preferIcons?: true }
   /** A NATIVE SLOT (#2417): no default (Figma refuses one for SLOT), and declared by the slot node itself, which
    *  `createSlot` makes and the combine merges by name. The executors verify it rather than add it. */
-  | { name: string; type: 'SLOT'; slotSettings?: SlotSettingsPlan; preferred?: string[]; preferredWhenBuilt?: string[] };
+  | { name: string; type: 'SLOT'; slotSettings?: SlotSettingsPlan; preferred?: string[]; preferredWhenBuilt?: string[];
+      /** #5577: the slot's layer name, where the property's differs. Figma names the property for the layer, so the
+       *  executors rename the property from this to `name`. */
+      layer?: string };
 
 export type AnatomyPlan = {
   component: string;
@@ -2446,6 +2452,8 @@ export const figmaAnatomyPlan = (
       ...(p.contentSlot && p.slotSettings ? { slotSettings: { ...p.slotSettings } } : {}),
       ...(p.contentSlot && p.preferred ? { slotPreferred: slotPreferredOf(def.id, name, p.preferred) } : {}),
       ...(p.contentSlot && p.preferredWhenBuilt ? { slotPreferredWhenBuilt: slotPreferredOf(def.id, name, p.preferredWhenBuilt) } : {}),
+      // A slot a switch shows is that switch's child in the panel, so its property takes the `↳ ` (#5577).
+      ...(p.contentSlot && booleanParts.has(name) ? { slotProp: `↳ ${name}` } : {}),
       // THE GEOMETRY, resolved from the vocabulary at projection (#864). A name that no longer resolves
       // THROWS rather than projecting an empty outline, which is the whole reason the def carries a name
       // instead of path data: #864 was four artboards that built without throwing and contained nothing,
@@ -3655,6 +3663,8 @@ export const STROKE_OUTSIDE_LAYOUT: Readonly<Record<string, string>> = {
   'divider/rule': 'a line drawn as a stroke on a frame its row stretches, with no auto layout',
   "divider/leadingRule": "the rule before a labeled divider's text, drawn as divider/rule is",
   "divider/trailingRule": "the rule after a labeled divider's text, drawn as divider/rule is",
+  'tab-item/indicator': "the tab's bar, a line drawn as a bottom stroke on a box pinned across the tab's foot, with no auto layout",
+  'tabs/baseline': "the list's line, drawn as tab-item/indicator is, pinned across the list's foot",
 };
 
 /** THE AUTO-LAYOUT PARTS WHOSE EDGE ADDS NO SIZE (#5637), by name, each with why. Their def draws the edge in code as an
@@ -3914,11 +3924,12 @@ export const planSetProperties = (plans: AnatomyPlan[]): FigmaPropertyPlan[] => 
         throw new Error(`planSetProperties: '${prop.name}' is declared two different ways across the set — ${JSON.stringify(prev)} vs ${JSON.stringify(prop)}`);
       byName.set(prop.name, prop);
     }
-    // NATIVE SLOTS (#2417): one SLOT property per slot node NAME, which is what Figma's combine merges by. The
+    // NATIVE SLOTS (#2417): one SLOT property per slot node NAME, which is what Figma's combine merges by (`layer` keeps
+    // that name where `slotProp` gives the property another, #5577). The
     // node declares it (`createSlot`), so this records what the set will hold for the read-back, not a write.
     // Its constraints (#2646) ride the property, and two members declaring the slot two ways is refused as above.
     for (const n of slotNodes(plan.root)) {
-      const prop: FigmaPropertyPlan = { name: n.name, type: 'SLOT', ...(n.slotSettings ? { slotSettings: n.slotSettings } : {}), ...(n.slotPreferred ? { preferred: n.slotPreferred } : {}), ...(n.slotPreferredWhenBuilt ? { preferredWhenBuilt: n.slotPreferredWhenBuilt } : {}) };
+      const prop: FigmaPropertyPlan = { name: n.slotProp ?? n.name, type: 'SLOT', ...(n.slotProp ? { layer: n.name } : {}), ...(n.slotSettings ? { slotSettings: n.slotSettings } : {}), ...(n.slotPreferred ? { preferred: n.slotPreferred } : {}), ...(n.slotPreferredWhenBuilt ? { preferredWhenBuilt: n.slotPreferredWhenBuilt } : {}) };
       const prev = byName.get(prop.name);
       if (prev && JSON.stringify(prev) !== JSON.stringify(prop))
         throw new Error(`planSetProperties: '${prop.name}' is declared two different ways across the set — ${JSON.stringify(prev)} vs ${JSON.stringify(prop)}`);
@@ -3963,7 +3974,11 @@ export const planSetProperties = (plans: AnatomyPlan[]): FigmaPropertyPlan[] => 
   const leadsAlone = (p: FigmaPropertyPlan): boolean => p.type === 'TEXT' && kids(p.name).length === 0;
   for (const r of roots) if (leadsAlone(r)) emit(r);
   for (const r of roots) if (kids(r.name).length > 0) emit(r);
-  for (const r of roots) if (!leadsAlone(r) && kids(r.name).length === 0) emit(r);
+  // A switch that shows a native SLOT is the last of them (#5577), so the slot, which Figma lists last, sits under it.
+  const slotSwitches = new Set(plans.flatMap((p) => slotNodes(p.root)).map((n) => n.visibleProp));
+  const rest = roots.filter((r) => !leadsAlone(r) && kids(r.name).length === 0);
+  for (const r of rest) if (!slotSwitches.has(r.name)) emit(r);
+  for (const r of rest) if (slotSwitches.has(r.name)) emit(r);
   // Slots last: Figma places a slot's property where its node creates it, so the order here is the read-back's.
   for (const p of all) if (p.type === 'SLOT') grouped.push(p);
   return grouped;

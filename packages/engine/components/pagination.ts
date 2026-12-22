@@ -445,11 +445,12 @@ export const paginationItem: ComponentDef = {
     ],
     // "1" (call 16 A) on a page. The ellipsis is an icon (Q404 A), so this is the set's one TEXT property and its one
     // caption: a set-level TEXT property holds one default that every bound member shows (#1567).
-    // Q414 A: a labeled previous and next each have their own part and property, one caption each (#1567).
+    // Q414 A: a labeled previous and next each have their own part and property, one caption each (#1567). The variants
+    // show each, so each takes `↳ ` (#5577).
     texts: {
       label: { part: 'label', default: '1', also: ['labelReserve', 'underlineLabel'] },
-      previousLabel: { part: 'previousText', default: 'Previous', figmaName: 'previous label' },
-      nextLabel: { part: 'nextText', default: 'Next', figmaName: 'next label' },
+      previousLabel: { part: 'previousText', default: 'Previous', figmaName: '↳ previous label' },
+      nextLabel: { part: 'nextText', default: 'Next', figmaName: '↳ next label' },
     },
     booleans: {},
   },
@@ -509,7 +510,7 @@ export const paginationItem: ComponentDef = {
   notes: {
     contested: [
       'HELD FOR THE OWNER (#2665): the name Pagination.Item (the proposal said PaginationItem; the skill names a family part Family.Part; the id is `pagination-item` by Q394 A), the aliases page-item and pagination-page, the label inset past two digits (space.100), and the forced-colors system color on the current page.',
-      'HELD FOR THE OWNER (Q414 A built): the `labeled` axis name and its false/true values (the word beside the chevron in simple), the two TEXT properties "previous label" and "next label" with their props previousLabel and nextLabel (one caption per property, #1567), the 4px (space.050) gap between chevron and word, the chevrons at the gap icon\'s glyph rung in the neutral icon ink, and the disabled inks at an end.',
+      'HELD FOR THE OWNER (Q414 A built): the `labeled` axis name and its false/true values (the word beside the chevron in simple), the two TEXT properties "↳ previous label" and "↳ next label" with their props previousLabel and nextLabel (one caption per property, #1567), the 4px (space.050) gap between chevron and word, the chevrons at the gap icon\'s glyph rung in the neutral icon ink, and the disabled inks at an end.',
       'HELD FOR THE OWNER: the gap icon\'s ink role, color.icon.primary: the owner asked for the page numbers\' ink (QA, 2026-10-19), and this is the plain icon role with that value in every brand and mode, rather than the numbers\' interactive.neutral.text.rest itself, since the icon is not a control.',
     ],
     unverified: [
