@@ -1830,10 +1830,12 @@ export const NAME_CELL_KEY = 'prism3-style-guide-name';
 /** On a table: `{ <row ID>: { auto, text } }`, the generated default and the text shown, per row, the last time the
  *  title column was drawn. A cell whose text is not its `auto` is a designer's edit, and survives the rerun. */
 const NAMES_KEY = 'prism3-style-guide-names';
-/** #4154: every mark a table's or a group's frame, header or grid may carry. A name cell's (`NAME_CELL_KEY`) is shared
- *  with them, from the grid's children: a filtered or stopped run draws only some tables' cells again, and the other
- *  build reads a designer's edited name only from a cell whose mark it can see. */
-const MARK_KEYS = [TABLE_KEY, ROWS_KEY, GROUP_KEY, GROUP_TITLE_KEY, GROUP_MARK_KEY, GROUP_AT_KEY, IN_GROUP_KEY, PART_KEY, TITLE_KEY, DESC_KEY, AT_KEY, PRINT_KEY, MARK_KEY, NAMES_KEY] as const;
+/** #4154: every mark a table's or a group's own frame may carry. */
+const MARK_KEYS = [TABLE_KEY, ROWS_KEY, GROUP_KEY, GROUP_TITLE_KEY, GROUP_MARK_KEY, GROUP_AT_KEY, IN_GROUP_KEY, TITLE_KEY, DESC_KEY, AT_KEY, PRINT_KEY, MARK_KEY, NAMES_KEY] as const;
+/** #4154: the marks on a layer inside one: its header, its grid, its name cells. They are read at any depth (a designer may
+ *  have put a frame around one), so they are shared at any depth. A filtered or stopped run draws only some tables again,
+ *  and the other build reads a typed name, and whether a table was edited, only from marks it can see. */
+const INNER_KEYS = [PART_KEY, NAME_CELL_KEY] as const;
 /** The `NAME_CELL_KEY` value on the title column's header cell, which holds no row. */
 const NAME_HEADER = '#header';
 /** "Space: 050, 100, 150 and 15 more; Radius: md", from `<table>\u241f<token>` entries, per table in order. */
@@ -2649,11 +2651,11 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const framesOn = (p: SgPage): SgNode[] =>
     ((p.findAllWithCriteria ? p.findAllWithCriteria({ types: ['FRAME'] }) : p.children) as readonly SgNode[]).filter((n) => n.type === 'FRAME');
   // #4154: a table or group drawn before its marks were shared keeps them in this build's private data, and an update in
-  // place writes only the marks that move. So each one is shared here, with the marks on its header, its grids and their name cells.
+  // place writes only the marks that move. So each one is shared here, with the marks on its header, its grids and their name cells, at any depth.
   for (const p of api.root.children) for (const f of framesOn(p))
-    if (f.getPluginData?.(TABLE_KEY) || f.getPluginData?.(GROUP_KEY)) for (const n of [f, ...((f.children ?? []) as SgNode[])]) {
-      shareRecords(n, MARK_KEYS);
-      for (const cell of (n.children ?? []) as SgNode[]) shareRecords(cell, [NAME_CELL_KEY]);
+    if (f.getPluginData?.(TABLE_KEY) || f.getPluginData?.(GROUP_KEY)) {
+      shareRecords(f, MARK_KEYS);
+      for (const n of (f.findAll?.((k) => INNER_KEYS.some((key) => !!(k as SgNode).getPluginData?.(key))) ?? []) as SgNode[]) shareRecords(n, INNER_KEYS);
     }
   // WHERE A NEW TABLE GOES (owner decision 16, 2026-09-29: "build these horizontal … a new category of tokens …
   // ideally starts on a new 'row'"). A table goes at the END of its category's row: TABLE_GAP right of the rightmost
