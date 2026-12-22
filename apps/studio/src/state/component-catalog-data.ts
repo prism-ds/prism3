@@ -668,7 +668,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.small.pad-y",
-        "ref": "space.075"
+        "ref": "space.050"
       },
       {
         "key": "size.large.pad-y",
@@ -704,7 +704,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-x",
-        "ref": "space.300"
+        "ref": "space.200"
       },
       {
         "key": "size.medium.pad-y",
@@ -968,7 +968,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-x",
-        "ref": "space.300"
+        "ref": "space.200"
       },
       {
         "key": "size.medium.pad-y",
@@ -976,7 +976,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.small.pad-y",
-        "ref": "space.075"
+        "ref": "space.050"
       },
       {
         "key": "size.large.pad-y",
@@ -1577,7 +1577,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.small.pad-y",
-        "ref": "space.075"
+        "ref": "space.050"
       },
       {
         "key": "size.large.pad-y",
@@ -1825,7 +1825,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.small.pad-y",
-        "ref": "space.075"
+        "ref": "space.050"
       },
       {
         "key": "size.large.pad-y",
@@ -1881,7 +1881,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.small.pad-y",
-        "ref": "space.075"
+        "ref": "space.050"
       },
       {
         "key": "size.large.pad-y",
