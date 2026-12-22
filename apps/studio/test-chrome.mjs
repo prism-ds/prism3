@@ -26156,7 +26156,8 @@ if (runs('3553-q1')) {
       for (const m of ['brand-b-light', 'brand-b-dark']) {
         await hooks.click(page.locator('[data-p3="custom-mode-remove"]').first());
         await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
-        await page.waitForFunction((x) => !document.querySelector(`[data-p3="mode-option"][data-mode="${x}"], [data-p3="mode-select"] option[value="${x}"]`), m, { timeout: 5000 });
+        // Its row, not the preview's list: until the second goes, the brand's missing appearance is generated from the other (#5642).
+        await page.waitForFunction((x) => ![...document.querySelectorAll('[data-p3="custom-mode-name"]')].some((n) => n.value === x), m, { timeout: 5000 });
       }
       for (const place of ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'motion', 'layout']) {
         step = place;
