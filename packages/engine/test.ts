@@ -52828,8 +52828,10 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     const REPO = resolve(HERE, '..', '..');
     const under = (dir: string, ext: RegExp): string[] => (readdirSync(resolve(REPO, dir), { recursive: true }) as string[]).filter((f) => ext.test(f)).map((f) => `${dir}/${f}`);
     const groups = { components: under('packages/engine/out/components', /\.(?:md|json)$/), sidecars: under('packages/engine/out', /\.ai\.json$/), guides: under('docs/public/guides', /\.md$/), skills: under('skills', /\.md$/) };
+    // A JSON string is prose of its own: an unescaped quote ends the sentence, so two fields are never read as one.
+    const prose = (f: string): string => { const t = readFileSync(resolve(REPO, f), 'utf8'); return f.endsWith('.json') ? t.replace(/(?<!\\)"/g, ' . ') : t; };
     const empty = Object.entries(groups).filter(([, fs]) => fs.length === 0).map(([g]) => g);
-    const found = [...new Set(Object.values(groups).flat())].flatMap((f) => claims(readFileSync(resolve(REPO, f), 'utf8')).map((s) => `${f}: ${s.slice(-200)}`));
+    const found = [...new Set(Object.values(groups).flat())].flatMap((f) => claims(prose(f)).map((s) => `${f}: ${s.slice(-200)}`));
     ok(empty.length === 0 && found.length === 0, `#5123 no shipped prose says a replaced icon name still resolves (nothing read for: ${empty.join(', ') || 'none'}; ${found.join(' | ') || 'none found'})`);
     const nameProp = componentDefs.find((d) => d.id === 'icon')!.props.find((p) => p.name === 'name')!.description;
     ok(nameProp.includes('A name that has been replaced is refused.'), `#5123 Icon's name prop says a replaced name is refused (got ${JSON.stringify(nameProp.slice(-120))})`);
