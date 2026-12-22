@@ -82,7 +82,8 @@ import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComp
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
-import { restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
+import { pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
+import { contractAsHeld, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { setNodeOf, showSetNode } from './show-set';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
@@ -751,6 +752,8 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
   let held: BrandInput | null;
   try { held = restoreInput(figma.root); } catch { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: PRUNE_COPY.unreadableBrand }); return; }
   if (!held) { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: PRUNE_COPY.noBrand }); return; }
+  // Q-HC2: a custom mode renamed at load is still in the file under its old name until Theme writes, and is not stale.
+  const renames = pendingModeRenames(figma.root);
   try {
     // The plans, exactly as `applyTheme` builds them (`themePlans`) — the plan is what defines "stale". No write. Since
     // #4472 the same call, so a two-brand file's `brand` collection and its regrouped modes are planned here too: built
@@ -771,7 +774,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     // "stale" means the same thing for a grid style as it does for a variable.
     const plannedStyles = {
       text: textPlan.map((r) => r.name),
-      effect: stylesPlan.effects.map((r) => r.name),
+      effect: withOldNames(stylesPlan.effects.map((r) => r.name), renames),
       paint: stylesPlan.paints.map((r) => r.name),
       grid: gridPlan.map((r) => r.name),
     };
@@ -785,7 +788,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
       ...[...new Set(colorFiles.color.map((c) => c.$collection))].map((collection) => ({ collection, modes: wp.color.modes })),
       ...floatPlan.map((p) => ({ collection: p.name, modes: p.modes })),
       ...varPlans.map((p) => ({ collection: p.name, modes: p.modes })),
-    ];
+    ].map((p) => ({ ...p, modes: withOldNames(p.modes, renames) }));
     // The brand root every emitted variable carries — read positionally off any planned name (#1097), so
     // no prefix is spelled here. Empty (no planned vars) disables the namespace guard, which prunes nothing.
     const root = rootOf(plannedVariables[0] ?? '');
@@ -2057,7 +2060,7 @@ const themeDetailOf = (input: BrandInput | undefined, due: boolean): ThemeDetail
   if (!input || !due) return null;
   try {
     const was = readValueRecord(figma.root);
-    return was ? detailOf(was, emissionMemoOf(input).record) : null;
+    return was ? detailOf(recordAsRenamed(was, pendingModeRenames(figma.root)), emissionMemoOf(input).record) : null;
   } catch { return null; }
 };
 /** #3081 Q810 A, #3422 Q44.1 A: whether Theme would change the file: it does not hold the panel's brand, or the brand's
@@ -2649,7 +2652,7 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
 const savedContract = (): { contract: SgContract | null; note: string } => {
   try {
     const input = restoreInput(figma.root);
-    return { contract: input ? resolveAllModes(brandTheme(input)) : null, note: '' };
+    return { contract: input ? contractAsHeld(resolveAllModes(brandTheme(input)), pendingModeRenames(figma.root)) : null, note: '' };
   } catch (e) {
     return { contract: null, note: `The saved brand did not resolve (${failureDetail(e)}), so the contrast column reads "—"` };
   }
@@ -3171,7 +3174,7 @@ const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-
 const dispatch = createDispatcher({
   actions: ACTIONS,
   // Streamed to the panel, which forwards them to the desktop bridge for the commands it delivered.
-  onProgress: (id, progress) => postToUi({ type: 'agent-progress', id, progress }),
+  onProgress: (id, progress, item) => postToUi({ type: 'agent-progress', id, progress, ...(item ? { item } : {}) }),
   onLog: (id, line) => postToUi({ type: 'agent-log', id, line }),
   // The Activity drawer's agent rows (UI redesign S11): when a command starts, and when it has ended.
   // #2087: a build names its set (no def builds Button, as `buildComponents` does), so the Components page records its verdict.

@@ -27,14 +27,15 @@ import { conflictKey, resolveCollisions, type CollisionChoices, type ChoiceTally
 /** How many times one apply resolves the person's choices before the guarded pre-flight decides (#1909). Each pass needs
  *  a choice for a collision the last pass made, which only a renamed name already taken does; this bounds it. */
 const RESOLVE_PASSES = 8;
-import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces } from './preload-fonts';
+import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces, followScripts } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
-import { persistInput, restoreInput } from './persist-figma';
+import { pendingModeRenames, persistInput, restoreInput } from './persist-figma';
+import { beforeMoves, modeMovesOf, modeStyleRules } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
 import { clearRecord, recordOf, stampRecord } from './theme-record';
 import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
-import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree } from '@prism3/engine/figma';
+import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree, STYLE_RENAMES } from '@prism3/engine/figma';
 import { writeBrandTwins, bindBrandTwins } from './write-brand';
 import { staleModesOf, supersededBrandMode, supersededBrandModes } from './prune-figma';
 import { brandTheme, type BrandInput } from '@prism3/engine';
@@ -128,11 +129,14 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // #4472 (JOB 137's second lesson): every brand's family, crossed with each text style's cut, so a style whose family a
   // brand switch resolves to another face never meets an unloaded cut (`brandFamilyFaces`). #5376: and every mode's own
   // family, as a custom mode sets it with no `brand` layer (`modeFamilyFaces`).
-  const pf = await preloadFonts(textPlan, fontPreloadApiOf(host), [...brandFamilyFaces(brandPlan, textPlan), ...modeFamilyFaces(fontPlan, textPlan)]);
+  // #5510: with `scripts`, through the `script` variables each text style binds, so the same three readers find the `core`
+  // family and cut behind Latin, and the script's own font beside them (`followScripts`).
+  const faced = followScripts(textPlan, fontPlan);
+  const pf = await preloadFonts(textPlan, fontPreloadApiOf(host), [...brandFamilyFaces(brandPlan, faced), ...modeFamilyFaces(fontPlan, faced)]);
   // EVERY BRAND'S FONTS, CHECKED BEFORE THE WRITE (#5355), with the brand-layer preflight: each brand's families and cuts
   // against this Figma's font list (or, with no list, the preload's own loads). Named in the run log, never refused: a
   // frame switched to that brand shows Figma's missing-font state, and the rest of the theme still applies. None for one brand.
-  const brandFonts = brandFontGaps(brandFacesByBrand(brandPlan, textPlan), stylesByFamily, pf.unavailable);
+  const brandFonts = brandFontGaps(brandFacesByBrand(brandPlan, faced), stylesByFamily, pf.unavailable);
   // THE CUT VARIABLES IN EACH FAMILY'S OWN SPELLING (#1728), resolved before the variable stage writes them, so no
   // stage writes a cut the family lacks under that name (Playfair's `SemiBold Italic`, not the engine's `Semi Bold
   // Italic`). Only the values the variable stage writes change: the pre-flight and the print read the plans as built.
@@ -141,12 +145,17 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // field style moved (`field-style-note.ts`). An unreadable store reads as none, as every other restore here does.
   let before: BrandInput | null = null;
   try { before = restoreInput(host.root); } catch { /* untrusted/absent → none */ }
+  // A CUSTOM MODE RENAMED AT LOAD (Q-HC2): the file's own mode takes the new name in place, below, before any writer
+  // looks for it. Found here because the capacity check counts it as the mode the file already has.
+  const renames = pendingModeRenames(host.root);
+  const plan = preflightPlanOf(exec, names);
+  const moves = renames.length ? modeMovesOf(await host.variables.getLocalVariableCollectionsAsync(), plan.modes ?? [], renames) : [];
   // THE PRE-FLIGHT (#506): read everything the write below will touch, BEFORE the first write, and on
   // any conflict — a same-named collection or style Prism3 did not create, or a variable of another
   // type — write NOTHING and report every conflict. The rename pre-pass is inside the guarded write
   // because it renames collections, so it is a write too. See `preflight.ts`.
   const guarded = await guardApply(
-    preflightPlanOf(exec, names),
+    beforeMoves(plan, moves),
     preflightApiOf(host),
     async () => {
       // THE NAMED VERSION (#2828), after the pre-flight passed and before the first write, so a refused apply saves none.
@@ -170,6 +179,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // `beginMigration` is independent of how many entries the map holds, and a future entry can
       // reintroduce a chain without a change on this line.
       const mig = await beginMigration(host.variables);
+      for (const m of moves) m.collection.renameMode(m.modeId, m.to);
       // THE BINDING TARGETS' COLLECTIONS (#1904): the ones the pre-flight checked, so every style, text-style and wash
       // binding below resolves where it looked. After the rename pre-pass, so each carries the name the writers find.
       const bindIn = bindingCollectionsOf(preflightPlanOf(exec, names));
@@ -192,7 +202,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       await pace?.stage('styles', 2);
       // THE STYLE RENAME PASS (#1040): a style the engine renamed takes its new name in place first, so the writer
       // finds it under that name and the layers using it follow. A no-op while the record is empty.
-      const sr = await renameStylesForPlan(stylesPlan, host);
+      const sr = await renameStylesForPlan(stylesPlan, host, renames.length ? [...modeStyleRules(renames), ...STYLE_RENAMES] : undefined);
       const s = await applyStylesPlan(stylesPlan, host, pace?.tick, bindIn);
       // GRID STYLES (#1480): one reusable Figma Grid Style per breakpoint (`sm`, …; renamed in place from `Grid / sm`, #2467), sourced from
       // the same layout data as the numeric `layout` collection. STATIC — a grid style cannot mode-switch

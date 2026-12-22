@@ -15,7 +15,7 @@
  * slice of the node API the adapter touches, so it's unit-testable against an in-memory shim
  * (`apps/plugin/test-persist.ts`) with no live Figma; `figma.root` structurally satisfies it.
  */
-import { type BrandInput, serializeBrandInput, deserializeBrandInput, migrateIconNames, UnrecognizedPersistedInputError } from '@prism3/engine';
+import { type BrandInput, type ModeRename, serializeBrandInput, deserializeBrandInput, migrateIconNames, renameClashingModes, raiseMinViewport, UnrecognizedPersistedInputError } from '@prism3/engine';
 import { failureDetail } from './host-detail';
 
 /** The minimal shared-plugin-data surface the adapter needs — the slice of Figma's `PluginDataMixin`
@@ -46,8 +46,10 @@ export const persistInput = (root: SharedDataPort, input: BrandInput): void =>
  * mis-parse.
  */
 export const restoreInput = (root: SharedDataPort): BrandInput | null => {
-  const input = storedInput(root);
-  if (!input) return input;
+  const stored = storedInput(root);
+  if (!stored) return stored;
+  const { input } = renameClashingModes(stored);
+  raiseMinViewport(input);   // #4538: 0 or below, which the engine now refuses; `input` is this read's own copy
   const { icons, renamed } = migrateIconNames(input.icons);
   if (!renamed.length) return input;
   const { icons: _old, ...rest } = input;
@@ -55,9 +57,19 @@ export const restoreInput = (root: SharedDataPort): BrandInput | null => {
 };
 
 /**
+ * Q-HC2 (owner decision A, 2026-12-22): the custom modes `restoreInput` renames that the file still holds under their old
+ * names, because no Theme write has stored the change yet. What reads the file's own modes by name needs them until then
+ * (`rename-modes.ts`). None for a file with no brand, or one this build can't read.
+ */
+export const pendingModeRenames = (root: SharedDataPort): readonly ModeRename[] => {
+  try { const stored = storedInput(root); return stored ? renameClashingModes(stored).renamed : []; } catch { return []; }
+};
+
+/**
  * The brand exactly as the file stores it. `restoreInput` above is what the main thread builds from: since #5729 it moves
- * an icon name #5131 removed to its successor, in memory only, so a build, a Clean up or a style guide run on a file saved
- * with one works before the next Theme write stores the change. The two readers that need the stored names take this one:
+ * an icon name #5131 removed to its successor (and since Q-HC2 a custom mode off a generated high-contrast name), in memory only, so a build, a Clean up or a style guide run on a file saved
+ * with one works before the next Theme write stores the change. A minimum viewport of 0 or below is raised the same way
+ * (#4538). The two readers that need the stored names take this one:
  * what goes to the panel, which migrates it and says what changed (`legacy-input.ts`), and `holdsInput`, for which the
  * migrated brand is not the stored one, so Update file has Theme due and saves it.
  */

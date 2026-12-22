@@ -61,6 +61,9 @@ export const PAIRS: ReadonlyArray<readonly [string, string, Kind]> = [
   ['foreground', 'background', 'text'],
   ['card-foreground', 'card', 'text'],
   ['popover-foreground', 'popover', 'text'],
+  ['muted-foreground', 'popover', 'text'], // the Select label and a menu item's shortcut
+  ['ring', 'popover', 'non-text'],
+  ['input', 'popover', 'non-text'], // a field inside a popover
   ['primary-foreground', 'primary', 'text'],
   ['secondary-foreground', 'secondary', 'text'],
   ['muted-foreground', 'muted', 'text'],

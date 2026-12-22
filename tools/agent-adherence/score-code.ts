@@ -18,7 +18,9 @@
  *     must be one of that component's `props` or `variants`; an enum prop's value must be one of its `values`.
  *   · R2 raw value or primitive: in CSS declarations (`<style>` blocks and `style` attributes) and SVG paint attributes,
  *     each hex color, `rgb()`/`rgba()` and non-zero `px` literal, plus each `var(--<root>-core-…)` read (a primitive, `eval.ts`'s
- *     `core` tier). A `px` in an `@media` prelude is not counted: a media query can't read a custom property.
+ *     `core` tier). A `px` in an `@media` prelude is not counted: a media query can't read a custom property. Nor is a
+ *     `1px` width or height in a rule that also clips the box and takes it out of flow, the visually hidden pattern
+ *     (#5704, owner decision A, 2026-12-22): nobody sees that size. A `1px` anywhere else still counts.
  *   · R4 below the contrast floor: rendered in Chromium once per mode with that mode's token values injected, then each
  *     visible text run's computed color on its composited background, and each text field's boundary on its parent,
  *     is scored with the engine's `contrast()`. Floors: 4.5 for text, 3 for large text (≥ 24px, or ≥ 14pt, which is
@@ -333,10 +335,15 @@ const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
  *  nesting, `.card { outline: …; & h1 { … } }`) keeps its own declarations: the nested block is cut out of it, and so is
  *  the nested rule's selector, the text after the body's last `;` or `}` before the `{`. An `@media (…)` prelude is a
  *  selector the same way, and top-level text is never read, so a prelude's px is never read. */
-const declarations = (css: string): { prop: string; value: string }[] => {
-  const out: { prop: string; value: string }[] = [];
+type Declaration = { prop: string; value: string };
+const declarations = (css: string): Declaration[] => ruleBodies(css).flat();
+/** The same, one list per rule body, for a check that reads a rule's declarations together. */
+const ruleBodies = (css: string): Declaration[][] => {
+  const out: Declaration[][] = [];
   const read = (body: string): void => {
-    for (const d of body.split(';')) { const i = d.indexOf(':'); if (i > 0) out.push({ prop: d.slice(0, i).trim(), value: d.slice(i + 1).trim() }); }
+    const own: Declaration[] = [];
+    for (const d of body.split(';')) { const i = d.indexOf(':'); if (i > 0) own.push({ prop: d.slice(0, i).trim(), value: d.slice(i + 1).trim() }); }
+    out.push(own);
   };
   const stack: string[] = [''];
   for (const ch of stripComments(css)) {
@@ -378,6 +385,16 @@ export const scoreR1 = (page: Pick<PageRead, 'css' | 'marks'>, o: Oracle): Viola
   return v;
 };
 
+/** Is this rule the visually hidden pattern (#5704): out of flow, and clipped? Read as the browser resolves the rule, so
+ *  the last declaration of a property wins, and `clip: auto` or `clip-path: none` clips nothing. */
+const hidesVisually = (rule: readonly Declaration[]): boolean => {
+  const last = (prop: string): string => (rule.filter((d) => d.prop.toLowerCase() === prop).pop()?.value ?? '').replace(/\s*!important$/i, '').toLowerCase();
+  const clips = !['', 'auto'].includes(last('clip')) || !['', 'none'].includes(last('clip-path')) || last('overflow') === 'hidden';
+  return clips && ['absolute', 'fixed'].includes(last('position'));
+};
+const BOX_SIZE = ['width', 'height', 'inline-size', 'block-size'];
+const isHiddenSize = (d: Declaration): boolean => BOX_SIZE.includes(d.prop.toLowerCase()) && /^1px(\s*!important)?$/i.test(d.value);
+
 export const scoreR2 = (page: Pick<PageRead, 'css' | 'paints'>, o: Oracle): Violation[] => {
   const v: Violation[] = [];
   const raw = (value: string, where: string, label: string) => {
@@ -386,7 +403,10 @@ export const scoreR2 = (page: Pick<PageRead, 'css' | 'paints'>, o: Oracle): Viol
     for (const m of value.matchAll(PX_RE)) if (parseFloat(m[1]) !== 0) v.push({ rule: 'R2', what: `${m[0]} in ${label}`, where });
     for (const m of value.matchAll(VAR_RE)) { const p = o.cssToPath.get(m[1]); if (p && p.split('.')[0] === 'core') v.push({ rule: 'R2', what: `primitive ${p} in ${label}`, where }); }
   };
-  for (const c of page.css) for (const d of declarations(c.text)) raw(d.value, c.where, d.prop);
+  for (const c of page.css) for (const rule of ruleBodies(c.text)) {
+    const hidden = hidesVisually(rule);
+    for (const d of rule) if (!(hidden && isHiddenSize(d))) raw(d.value, c.where, d.prop);
+  }
   for (const p of page.paints) raw(p.value, p.where, `${p.attr}=`);
   return v;
 };

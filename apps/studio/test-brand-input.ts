@@ -302,6 +302,17 @@ B.removeCustomMode(0);
 ok(JSON.stringify(Object.keys(store.brandState.modePalettes ?? {})) === '["brand-b-dark"]' && JSON.stringify(Object.keys(store.brandState.modeLevers ?? {})) === '["brand-b-dark"]' && takes(),
   `#1729 removing brand-b-light takes its palette swap and its font with it, and the engine still builds (${JSON.stringify({ modePalettes: store.brandState.modePalettes, modeLevers: store.brandState.modeLevers })})`);
 
+// Q-HC2: a custom mode can't take a name Brand B's high contrast uses, on or off, so no file is saved with the clash.
+// Mutation: the check dropped from `renameCustomMode` → `#4472 … off`.
+for (const hc of [true, false]) {
+  resetShipped();
+  if (!hc) store.brandState.modes = ['light', 'dark'];
+  B.addCustomMode();
+  const bytes = JSON.stringify(store.brandState);
+  ok(!B.renameCustomMode(2, 'brand-b-hc-light') && !B.renameCustomMode(2, 'brand-b-hc-dark') && JSON.stringify(store.brandState) === bytes && B.renameCustomMode(2, 'brand-b-hc'),
+    `#4472 a custom mode can't be named brand-b-hc-light or brand-b-hc-dark with high contrast ${hc ? 'on' : 'off'}, and nothing is written`);
+}
+
 // The removal confirm names each mode as the mode control shows it, "Brand B Light" and "Brand B Dark", never the slug
 // (owner decision 2026-11-19 on #4269). The lines are typed here, not read from `name-refs.ts` or the label rule.
 resetShipped();
