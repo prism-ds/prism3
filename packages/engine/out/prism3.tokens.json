@@ -14763,6 +14763,68 @@
               }
             }
           }
+        },
+        "caret": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.neutral.950}",
+          "$description": "Form field caret — the text insertion point, the same color as `text.primary`, 7:1 on `background.secondary` behind the transparent fill",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "pds3.core.palette.neutral.950",
+              "contrast": 16,
+              "against": "background.secondary",
+              "min": 7,
+              "modes": {
+                "dark": {
+                  "$value": "{pds3.core.palette.neutral.025}",
+                  "aliasOf": "pds3.core.palette.neutral.025",
+                  "contrast": 16.72,
+                  "against": "background.secondary",
+                  "min": 7
+                },
+                "hc-light": {
+                  "$value": "{pds3.core.palette.black}",
+                  "aliasOf": "pds3.core.palette.black",
+                  "contrast": 21,
+                  "against": "background.secondary",
+                  "min": 15,
+                  "description": "Form field caret — the text insertion point, the same color as `text.primary`, 15:1 on `background.secondary` behind the transparent fill"
+                },
+                "hc-dark": {
+                  "$value": "{pds3.core.palette.white}",
+                  "aliasOf": "pds3.core.palette.white",
+                  "contrast": 21,
+                  "against": "background.secondary",
+                  "min": 15,
+                  "description": "Form field caret — the text insertion point, the same color as `text.primary`, 15:1 on `background.secondary` behind the transparent fill"
+                },
+                "brand-b-light": {
+                  "$value": "{pds3.core.palette.neutral.950}",
+                  "aliasOf": "pds3.core.palette.neutral.950",
+                  "contrast": 16,
+                  "against": "background.secondary",
+                  "min": 7
+                },
+                "brand-b-dark": {
+                  "$value": "{pds3.core.palette.neutral.025}",
+                  "aliasOf": "pds3.core.palette.neutral.025",
+                  "contrast": 16.72,
+                  "against": "background.secondary",
+                  "min": 7
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
         }
       },
       "track": {
@@ -22489,6 +22551,68 @@
                     "contrast": 4.54,
                     "against": "inverse.background.secondary",
                     "min": 4.5
+                  }
+                },
+                "figma": {
+                  "collection": "color",
+                  "modes": [
+                    "light",
+                    "dark",
+                    "hc-light",
+                    "hc-dark"
+                  ]
+                }
+              }
+            }
+          },
+          "caret": {
+            "$type": "color",
+            "$value": "{pds3.core.palette.neutral.025}",
+            "$description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 7:1 on `inverse.background.secondary` behind the transparent fill",
+            "$extensions": {
+              "prism3": {
+                "role": "semantic",
+                "aliasOf": "pds3.core.palette.neutral.025",
+                "contrast": 16.72,
+                "against": "inverse.background.secondary",
+                "min": 7,
+                "modes": {
+                  "dark": {
+                    "$value": "{pds3.core.palette.neutral.950}",
+                    "aliasOf": "pds3.core.palette.neutral.950",
+                    "contrast": 16,
+                    "against": "inverse.background.secondary",
+                    "min": 7
+                  },
+                  "hc-light": {
+                    "$value": "{pds3.core.palette.white}",
+                    "aliasOf": "pds3.core.palette.white",
+                    "contrast": 21,
+                    "against": "inverse.background.secondary",
+                    "min": 15,
+                    "description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 15:1 on `inverse.background.secondary` behind the transparent fill"
+                  },
+                  "hc-dark": {
+                    "$value": "{pds3.core.palette.black}",
+                    "aliasOf": "pds3.core.palette.black",
+                    "contrast": 21,
+                    "against": "inverse.background.secondary",
+                    "min": 15,
+                    "description": "Form field caret on an inverse surface — the text insertion point, the same color as `inverse.text.primary`, 15:1 on `inverse.background.secondary` behind the transparent fill"
+                  },
+                  "brand-b-light": {
+                    "$value": "{pds3.core.palette.neutral.025}",
+                    "aliasOf": "pds3.core.palette.neutral.025",
+                    "contrast": 16.72,
+                    "against": "inverse.background.secondary",
+                    "min": 7
+                  },
+                  "brand-b-dark": {
+                    "$value": "{pds3.core.palette.neutral.950}",
+                    "aliasOf": "pds3.core.palette.neutral.950",
+                    "contrast": 16,
+                    "against": "inverse.background.secondary",
+                    "min": 7
                   }
                 },
                 "figma": {

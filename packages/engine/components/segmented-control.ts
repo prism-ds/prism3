@@ -95,7 +95,6 @@ export const segmentedControlSegment: ComponentDef = {
     // THE BOLD RESERVE (Q269.3, Tab's Q226 A construction): a zero-height, clipping frame holding the label in the
     // selected weight, so the label box is always as wide as the bold label.
     'reserve-height': 'space.0',
-    'focus-ring': 'color.border.focus',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 

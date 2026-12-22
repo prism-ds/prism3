@@ -265,6 +265,11 @@ accepts('style-guide-result with a malformed stopped leaves it off', { type: 'st
 // #2831: a checked set's consumer-breaking line crosses as given; one that is not a string is left off, the set kept.
 {
   const base = { def: 'button', hash: 'h', members: 4, update: 2, add: 0, drop: 1, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false };
+  // #4100: the icon offer. A malformed one offers nothing: a delete is never offered on a guess. (mutation: `iconOfferOf`
+  // passing `offer` through unchecked → `update-check with a malformed icon offer`)
+  const RT = { offer: [{ id: '1:1', name: 'icon/plus' }], kept: [{ name: 'icon/check', why: 'edited by hand' }] };
+  accepts('update-check with an icon offer', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [], retire: RT }, { kind: 'update-check', previewHash: 'H', missing: [], sets: [], error: null, retire: RT });
+  accepts('update-check with a malformed icon offer', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [], retire: { offer: [{ name: 'icon/plus' }, { id: 7, name: 'icon/minus' }, null], kept: 'x' } } as never, { kind: 'update-check', previewHash: 'H', missing: [], sets: [], error: null });
   accepts('update-check with a published set\'s breaks line', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, breaks: '2 changes affect files that use this library: 2 Button members retired. Their instances keep working and show as deprecated.' }, base] },
     { kind: 'update-check', previewHash: 'H', missing: [], sets: [{ ...base, breaks: '2 changes affect files that use this library: 2 Button members retired. Their instances keep working and show as deprecated.' }, base], error: null });
   accepts('update-check with a malformed breaks line leaves it off', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, breaks: 7 }] },

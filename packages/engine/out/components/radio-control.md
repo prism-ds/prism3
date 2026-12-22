@@ -27,9 +27,9 @@ Shown on the default member: selection `unchecked`, size `medium`, status `defau
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `selection` | `unchecked`, `checked` | at runtime | — |
+| `selection` | `unchecked`, `checked` | at runtime | Set by `checked`. The selected appearance — the inner dot present. Driven by the host row from the group's scalar value — a bare Radio.Control is styled by the coordinate, not wired to state here, and never holds a boolean of its own (selection is group.value === option.value). |
 | `size` | `medium`, `small`, `large` | once, when authored | Scales the control circle (both axes from one key, round by construction) and the inner dot. Both read control.size.*, which moves a rung with brand density; icon.size.* would resolve and measure the wrong thing (the glyph artboard ladder). The host row passes its own size through by follow, so the nested control tracks the row. |
-| `status` | `default`, `error` | at runtime | — |
+| `status` | `default`, `error` | at runtime | Set by `validation`. The validation status, set by the Radio group and never by one radio alone: the group passes it to every option, so error draws the danger ring on all of them at once. default is neutral. |
 
 ### States
 

@@ -406,7 +406,7 @@ better** by Prism3's generated families and must **not** be duplicated. So `fiel
 **minimal**: only the chrome that is genuinely field-specific. Everything stateful is composed from
 the existing gated families (per §15: *the field's interaction states come from `interactive.*`*).
 
-**Generated `field.*` roles (four):**
+**Generated `field.*` roles (five):**
 
 | role | what | contract |
 |---|---|---|
@@ -414,6 +414,7 @@ the existing gated families (per §15: *the field's interaction states come from
 | `field.border.rest` | the resting boundary | **gated `nonTextMin` (3:1 / 4.5 HC) against `background.primary`** — SC 1.4.11. **This is the improvement over Prism2**, whose resting input border sat sub-3:1 and leaned entirely on focus |
 | `field.border.hover` | a *stronger* boundary on pointer hover: four ramp steps above rest since #2926 (two before), about 1.9–2.2:1 rest→hover, and the field's only drawn hover cue (a field takes no hover wash since #2926; buttons keep theirs) | **gated `nonTextMin` (3:1 / 4.5 HC) against `background.secondary`**, the darkest permissible ground |
 | `field.placeholder` | placeholder / hint ink on the field fill | **gated `secondaryMin` (4.5) against `field.fill`** — a *readable* hint, not the sub-AA placeholder Prism2 (and most systems) ship |
+| `field.caret` | the text insertion point, a filled bar (#5564, owner decision 2026-12-21). It holds `text.primary`'s value in every brand and mode, override included; `caret-color` in code | **gated `primaryMin` (7:1 / 15 HC) against `background.secondary`**, the ground `field.border.*` is gated on. Its twin is `inverse.field.caret` |
 
 `field.border` is the one **stateful** field slot, nested `rest`/`hover` in the same shape as `interactive.*.fill.<state>` — so the field family stays self-describing rather than borrowing a generic border for hover. All other states still compose (below).
 

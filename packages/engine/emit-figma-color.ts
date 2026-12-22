@@ -156,11 +156,12 @@ const DISABLED_SLOT_SCOPES: Record<string, string[]> = {
   border: ['STROKE_COLOR'],
 };
 // `field.<slot>` (docs/20 §17) — form-element chrome, scoped by slot: the field fill paints,
-// the resting border strokes, the placeholder is text.
+// the resting border strokes, the placeholder is text, the caret is a filled bar (#5564).
 const FIELD_SLOT_SCOPES: Record<string, string[]> = {
   fill: ['FRAME_FILL', 'SHAPE_FILL'],
   border: ['STROKE_COLOR'],
   placeholder: ['TEXT_FILL'],
+  caret: ['FRAME_FILL', 'SHAPE_FILL'],
 };
 
 // color.<family>.… → scopes. `interactive` defers to its slot (segment[3]),

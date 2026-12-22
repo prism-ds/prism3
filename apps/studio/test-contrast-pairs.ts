@@ -111,11 +111,12 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
   // 221 of 1254 since #4472, measured on that tree: Brand B is a brand, its dark a sixth mode of 209 pairs, 43 in the band.
   // 222 of 1260 since #5196, measured on that tree: the control track `track.fill` is one gated role in each of the six
   // modes, and high contrast dark's (3.13 on 3) is in the band.
+  // 222 of 1272 since #5564: the text caret and its inverse twin join every mode, neither near its floor.
   const { all, modes, pairs } = build(base);
   let near = 0;
   for (const m of all) if (modes.includes(m.mode)) for (const r of Object.values(m.roles)) if (r && r.min > 0 && r.against !== 'self' && r.ratio + 1e-9 >= r.min && r.ratio - r.min < 0.25) near++;
   const t = tallyOf(pairs, modes);
-  ok(near === 222 && t.near === 222 && t.total === 1260, `#5095 near floor on the default theme is 222 of 1260, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+  ok(near === 222 && t.near === 222 && t.total === 1272, `#5095 near floor on the default theme is 222 of 1272, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
 }
 // Where a pair is set, and its kind.
 for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],
