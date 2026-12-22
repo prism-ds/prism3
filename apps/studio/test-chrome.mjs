@@ -701,7 +701,7 @@ const PRISM3_DISABLED = (() => {
  *  Q2909.24 A's `fill-2` selected fill and the `fill-1` hover. Hand-typed from the rail-state boards' value table (the
  *  default theme's values at main 1bc1aed57), never read from the studio's CSS, `chrome/spec.mjs` or the emission, so a
  *  move in any of them is seen here (docs/34). Rest: icon and label share the muted ink (`icon.secondary`,
- *  `text.secondary`). Hover: the levers panel's wash (neutral 025 in light, neutral 900 in dark) and full ink. Selected:
+ *  `text.secondary`). Hover: the levers panel's wash (neutral 025 in light, neutral 850 in dark) and full ink. Selected:
  *  the blue tint (`foreground.brand-subtle`, primary 050, in light; primary 950 in dark, owner-approved 2026-12-07,
  *  softer than the role's 900), the blue icon (`icon.brand`, primary 600 and 450) and the label in full ink at 600. Divider: the hairline. */
 /** #5205 item 8 (the owner, 2026-12-09): the current tile's tint reads about as visible as R1's boards did (#e2eafb,
@@ -713,8 +713,8 @@ const RAIL_R1 = {
     // neutral 050 for the owner. The tint is primary 050 (#dfe9f9), the owner's item 8 on #5205 (2026-12-09): the derived
     // `foreground.brand-subtle` (primary 025, #f2f7ff) read 1.08:1 off the page, fainter than R1's boards.
     sel: { fill: '#dfe9f9', icon: '#0060e2', label: '#0d0d0e', weight: '600' }, line: '#e9e9e9' },
-  dark: { rest: { fill: null, icon: '#808284', label: '#808284', weight: '400' }, hover: { fill: '#171718', icon: '#f7f7f7', label: '#f7f7f7', weight: '400' },
-    sel: { fill: '#000a29', icon: '#6ba1f8', label: '#f7f7f7', weight: '600' }, line: '#37383a' },   // primary 950 and 300 (400 until #5792's status backgrounds) on #026DFD (#5185 slice E)
+  dark: { rest: { fill: null, icon: '#a6a7a9', label: '#a6a7a9', weight: '400' }, hover: { fill: '#212223', icon: '#e9e9e9', label: '#e9e9e9', weight: '400' },
+    sel: { fill: '#000a29', icon: '#6ba1f8', label: '#e9e9e9', weight: '600' }, line: '#424346' },   // primary 950 and 300 on #026DFD (#5185 slice E, #5792)
 };
 /** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777; on the
  *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
@@ -724,7 +724,7 @@ const RAIL_R1 = {
  *  (every `color.disabled.*` edge is the live edge's own step in light, so none would dim it). The held fill (the owner on
  *  the fix, 2026-12-03, comment 7368325758) is a gray visibly darker than the live white fill and apart from the track,
  *  read off the neutral ramp: `core.palette.neutral.150` in light (track `color.background.secondary`, neutral 050) and
- *  `core.palette.neutral.800` in dark (track `color.background.tertiary`, neutral 850). Typed here and
+ *  `core.palette.neutral.750` in dark (track `color.background.tertiary`, neutral 800). Typed here and
  *  resolved in Node from the committed emission per chrome theme, as `PRISM3_DISABLED` resolves its roles; never read
  *  from the studio's CSS or `chrome/spec.mjs` (docs/34). `HELD_HEX` pins the resolved values by hand, so a move in the
  *  emission is seen here too. */
@@ -746,7 +746,7 @@ const LIVE_SELECTED = (() => {
   // `border.tertiary` in dark, so the held edge can be held to differ from it.
   const two = (tree, live, held, track) => ({ fill: hex(tree, `${root}.color.background.primary`), ink: hex(tree, `${root}.color.text.primary`), edge: hex(tree, `${root}.color.border.secondary`),
     live: hex(tree, `${root}.color.${live}`), held: hex(tree, `${root}.${held}`), track: hex(tree, `${root}.color.${track}`) });
-  return { light: two(base, 'field.border.rest', 'core.palette.neutral.150', 'background.secondary'), dark: two(dark, 'border.tertiary', 'core.palette.neutral.800', 'background.tertiary') };
+  return { light: two(base, 'field.border.rest', 'core.palette.neutral.150', 'background.secondary'), dark: two(dark, 'border.tertiary', 'core.palette.neutral.750', 'background.tertiary') };
 })();
 /** #4803: the held selected segment's values, typed by hand from the review's measurement and the second fix's choice
  *  (2026-12-03): the gray fill, the hairline edge, the ink, and the track and live fill it is held apart from. */
@@ -754,7 +754,7 @@ const HELD_HEX = {
   // The edge is `border.secondary` since #5205 item 1 (the owner, 2026-12-09). It was `border.primary`, which the Prism3
   // file holds on neutral 050 (#e9e9e9), the light track's own step, so the edge vanished against the track.
   light: { held: '#cececf', edge: '#b3b4b5', ink: '#0d0d0e', track: '#e9e9e9', fill: '#ffffff' },
-  dark: { held: '#2c2c2e', edge: '#4e5052', ink: '#f7f7f7', track: '#212223', fill: '#0d0d0e' },   // track #212123 until item 6's hue (#5205)
+  dark: { held: '#37383a', edge: '#4e5052', ink: '#e9e9e9', track: '#2c2c2e', fill: '#171718' },   // each but the edge a step lighter with the dark page (#5792)
 };
 /** #4803's floors, typed: the held fill against the live fill (the owner's "visibly darker than the live white fill"),
  *  against the track ("distinct from the track"), and the hairline edge against the held fill ("still visible"). */
@@ -841,7 +841,7 @@ const DISABLED_SKIN = (appearance, scheme) => {
   const live = LIVE_SELECTED[scheme];
   if (!d || !live) return null;
   return {
-    'held-selected': { fill: live.held, edge: live.edge, ink: live.ink, glyph: d.icon, roles: 'a gray fill past the track (light core.palette.neutral.150, dark core.palette.neutral.800), a dimmed solid edge color.border.secondary (#5205), label color.text.primary, glyph color.disabled.icon (#4803)' },
+    'held-selected': { fill: live.held, edge: live.edge, ink: live.ink, glyph: d.icon, roles: 'a gray fill past the track (light core.palette.neutral.150, dark core.palette.neutral.750), a dimmed solid edge color.border.secondary (#5205), label color.text.primary, glyph color.disabled.icon (#4803)' },
     field: { fill: d.fill, edge: d.edge, ink: d.ink, glyph: d.ink, roles: 'fill color.disabled.fill, a solid edge color.disabled.border, ink color.disabled.on-fill' },
     filled: { fill: d.fill, edge: 'none', ink: d.ink, glyph: d.ink, roles: 'fill color.disabled.fill, no edge, label and glyph color.disabled.on-fill' },
     outline: { fill: 'none', edge: d.icon, ink: d.text, glyph: d.icon, roles: 'no fill, a solid edge color.disabled.icon, label color.disabled.text, glyph color.disabled.icon' },
@@ -7432,8 +7432,8 @@ if (runs('18-s4f')) {
           // Elsewhere there is no committed emission to read, and the tooltip stands in, as before.
           // The surface controls edit Light and Dark only; any other mode shows, read-only, the surfaces of the mode it is
           // drawn from (`SURFACE_MODES`, Q22), so the floor row in HC light describes Light's floor. Restated here, not
-          // read from the studio: HC light is drawn from Light, HC dark from Dark.
-          const SURFACE_SOURCE = { 'hc-light': 'light', 'hc-dark': 'dark' };
+          // read from the studio. HC dark is measured on its own step (#5792), so its row describes that.
+          const SURFACE_SOURCE = { 'hc-light': 'light' };
           const emitted = brand === 'prism3' ? EMITTED_FLOOR[SURFACE_SOURCE[mode] ?? mode] : undefined;
           const follows = emitted ? emitted.step === emitted.secondary : floor.title === `Auto · follows background.secondary (${step})`;
           if (emitted && follows) followedSeen++;
@@ -7550,12 +7550,12 @@ for (const theme of ['light', 'dark']) {
 }
 // #2227 (owner decision Q57 A): the contrast floor picker offers only a step a page ground sits on; the engine
 // refuses any other. THE ORACLE is literal: prism3's grounds, Light white/050/100 and Dark 950/900/850, so the floor's
-// steps are 050 and 100, and 850, 900 and 950. Each offered step, picked, builds: the error bar stays quiet.
+// steps are 050 and 100, and 800, 850 and 900. Each offered step, picked, builds: the error bar stays quiet.
 {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
     await goPlace(page, 'color-contrast');   // #4804: the floor's page
-    const WANT = { light: ['050', '100'], dark: ['850', '900', '950'] };
+    const WANT = { light: ['050', '100'], dark: ['800', '850', '900'] };
     for (const mode of ['light', 'dark']) {
       await showMode(page, mode);
       await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="surface-floor-pick"]'));
@@ -15096,7 +15096,7 @@ for (const { w, h } of WIDTHS) {
 if (runs('29b')) console.log('\n29b. The menu bar: Contrast per verdict, the plugin Theme menu');
 const LOW_FIXTURE = {
   light: { 'text.secondary': { palette: 'neutral', step: '100' }, 'icon.secondary': { palette: 'neutral', step: '550' } },
-  dark: { 'text.secondary': { palette: 'neutral', step: '900' }, 'icon.secondary': { palette: 'neutral', step: '450' } },
+  dark: { 'text.secondary': { palette: 'neutral', step: '900' }, 'icon.secondary': { palette: 'neutral', step: '300' } },
 };
 const LOW_BRAND = { root: 'lo', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true },
   id: 'low-brand', overrides: { light: LOW_FIXTURE.light } };
@@ -25668,7 +25668,7 @@ if (runs('3553-shell')) {
 // glyph at rest draws a 1.5 stroke at 16px in the bar's icon ink`; the narrow swatch rule dropped → `#4808 4808-bar figma
 // … 380: the switcher drops the swatch …` and `#3553 Q-UI10 … no trim`.
 const BAR_GLYPH = { stroke: '1.5px', size: 16 };
-const BAR_ICON_INK = { 'web light': 'rgb(103, 105, 107)', 'web dark': 'rgb(128, 130, 132)', 'figma light': 'rgb(103, 105, 107)', 'figma dark': 'rgb(128, 130, 132)' };
+const BAR_ICON_INK = { 'web light': 'rgb(103, 105, 107)', 'web dark': 'rgb(166, 167, 169)', 'figma light': 'rgb(103, 105, 107)', 'figma dark': 'rgb(166, 167, 169)' };
 if (runs('4808-bar')) {
   console.log(`\nThe bar's glyphs share one stroke and one ink; the switcher's whole name beside Reset (#4808)\n${'='.repeat(78)}`);
   for (const host of ['web', 'figma']) for (const [w, h] of [[1280, 900], [1024, 768], [640, 800], [380, 420]]) for (const theme of ['light', 'dark']) {
@@ -27800,7 +27800,7 @@ if (runs('4889')) {
 console.log(`\n#4889: a check row draws no hover; only its box answers the pointer\n${'='.repeat(78)}`);
 const CR_NONE = 'rgba(0, 0, 0, 0)';   // the row's edge and fill, at rest and under the pointer
 // #808284 → #4e5052 light, #67696b → #999a9c dark: the field's rest and hover edges, read off the build once (2026-12-04).
-const CR_BOX = { light: { rest: 'rgb(128, 130, 132)', hover: 'rgb(78, 80, 82)' }, dark: { rest: 'rgb(103, 105, 107)', hover: 'rgb(153, 154, 156)' } };
+const CR_BOX = { light: { rest: 'rgb(128, 130, 132)', hover: 'rgb(78, 80, 82)' }, dark: { rest: 'rgb(116, 118, 120)', hover: 'rgb(166, 167, 169)' } };
 /** The row's four edges, fill and shadow, its box's edge and fill, and whether it is ticked. */
 const crRead = (loc) => loc.evaluate((n) => {
   const cs = getComputedStyle(n), b = n.querySelector('.p3-check-box'), bs = b && getComputedStyle(b);
@@ -30101,14 +30101,14 @@ for (const w of [1280, 380]) {
     ok(JSON.stringify(shut) === '["false",null,false]' && det.exp === 'true' && det.controls === 'cv-detail-p1' && det.controlled,
       `#5095 ${where}: a By ground tile is a disclosure: aria-expanded false and no aria-controls shut, then true and naming the detail it opened (${JSON.stringify({ shut, exp: det.exp, controls: det.controls, controlled: det.controlled })})`);
     ok(det.focus === 'text.secondary', `#5095 ${where}: Enter on a tile opens its detail and keeps focus on the tile (${det.focus})`);
-    // text.secondary is measured on the floor, neutral.050 in Light and neutral.900 in Dark: the detail names each mode's.
-    ok(det.grounds.find(([m]) => m === 'light')?.[1] === 'neutral.050' && det.grounds.find(([m]) => m === 'dark')?.[1] === 'neutral.900',
+    // text.secondary is measured on the floor, neutral.050 in Light and neutral.850 in Dark: the detail names each mode's.
+    ok(det.grounds.find(([m]) => m === 'light')?.[1] === 'neutral.050' && det.grounds.find(([m]) => m === 'dark')?.[1] === 'neutral.850',
       `#5095 ${where}: a role whose ground moves by mode names each mode's ground (${JSON.stringify(det.grounds)})`);
     ok(det.modes.length === g.chips.length && det.modes.find(([m]) => m === 'light')?.[1] === 'below',
       `#5095 ${where}: the detail gives every mode, Light below floor (${JSON.stringify(det.modes)})`);
     ok(det.why.some((t) => /^Below its floor in Light/.test(t)) && det.why.some((t) => /picked by hand/.test(t)),
       `#5095 ${where}: the detail says why: below in Light, a step picked by hand (${JSON.stringify(det.why)})`);
-    ok(JSON.stringify(det.pages) === '["fills","contrast"]' && JSON.stringify(det.tokens) === '["text.secondary","neutral.050","neutral.900"]',
+    ok(JSON.stringify(det.pages) === '["fills","contrast"]' && JSON.stringify(det.tokens) === '["text.secondary","neutral.050","neutral.850","neutral.900"]',
       `#5095 ${where}: the detail links to Surfaces & fills and Contrast, and to its tokens, each mode's ground among them (${JSON.stringify([det.pages, det.tokens])})`);
     await page.keyboard.press('Escape');
     await settle(page);
@@ -30164,7 +30164,7 @@ for (const w of [1280, 380]) {
       const d = document.getElementById(b?.getAttribute('aria-controls') ?? '');
       return { exp: b?.getAttribute('aria-expanded'), inRow: !!d?.closest('[data-p3="contrast-detail-row"]'), links: [...(d?.querySelectorAll('[data-p3="contrast-links"] button') ?? [])].map((x) => x.textContent) };
     });
-    ok(row.exp === 'true' && row.inRow && row.links.length === 5, `#5095 ${where}: a row opens to say why, in a row of its own, with its links (${JSON.stringify(row)})`);
+    ok(row.exp === 'true' && row.inRow && row.links.join() === 'Set on Surfaces & fills,Set on Contrast,text.secondary in Tokens,neutral.050 in Tokens,neutral.850 in Tokens,neutral.900 in Tokens', `#5095 ${where}: a row opens to say why, in a row of its own, with its links (${JSON.stringify(row)})`);
     await hooks.click(page.locator('[data-p3="contrast-tab-components"]'));
     const comp = await page.evaluate(() => ({ sel: document.querySelector('[data-p3="contrast-tab-components"]')?.getAttribute('aria-selected'), rows: document.querySelectorAll('[data-p3="contrast-component-row"]').length }));
     ok(comp.sel === 'true' && comp.rows > 0, `#5095 ${where}: Component pairs lists the component pairs (${JSON.stringify(comp)})`);

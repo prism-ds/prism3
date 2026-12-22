@@ -239,8 +239,8 @@ disabled state) covering the disabled case for any intent. Role keys nest
 **Contrast is measured against the floor surface, not the pure extreme.** The
 saturated, contract-bearing foregrounds (action + states, vivid semantic text,
 secondary/tertiary text) clear their ratio against the most-tinted supported
-surface — `neutral.50` in light/hc-light (a step off white), `neutral.950` in
-dark/hc-dark (a step off black) — because pure white is the *most forgiving*
+surface — `neutral.50` in light/hc-light (a step off white), `neutral.850` in
+dark (a step off its `neutral.900` page) and `neutral.900` in hc-dark — because pure white is the *most forgiving*
 light background and a color that only passes there fails on a `neutral.50`
 card. Passing the floor implies passing the base surface, so colors hold across
 the elevation range.
@@ -251,7 +251,7 @@ tinted base floors one step further toward mid, and the engine flags the choice
 in notes for confirmation. Aurora exercises this: its light page is `neutral.50`,
 so the floor is `neutral.100` and `interactive.primary.fill.rest` resolves to
 `accent.500` (3.76:1 on that page) — a step off the naive white-only pick. Ref Legacy sets no
-surface override, so it keeps the white/`neutral.950` defaults unchanged.
+surface override, so it keeps the white/`neutral.900` defaults unchanged.
 
 ## DTCG output (`out/*.tokens.json`)
 

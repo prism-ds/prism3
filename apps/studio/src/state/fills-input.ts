@@ -175,6 +175,13 @@ const resetStrandedFloor = (mode: string): void => {
   setSurfaceFloor(mode, '');
   floorReset = { mode, brand: brandState, text: floorResetText(mode, g.palette, key) };
 };
+/** The mode the contrast floor's row reads for the previewed `mode`: the one its controls show, unless that mode is
+ *  measured on another step. High contrast dark is drawn from dark and keeps its own floor (#5792). */
+export const floorModeOf = (mode: string): string => {
+  const { source } = surfaceSourceOf(mode);
+  const at = (m: string): string | undefined => rolesIn(m)['foreground.brand']?.against;
+  return at(source) === at(mode) ? source : mode;
+};
 /** The contrast floor's Auto option, in `mode`: the floor the ENGINE derives with no `floorStep`, read off the
  *  resolved theme (`foreground.brand`'s `against`, the floor every floor-gated role is measured on). With nothing
  *  declared that is `background.secondary`'s step, and the option says it follows the tier; at the ladder's ends it
