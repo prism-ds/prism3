@@ -17,11 +17,15 @@
  * `#5068 [body.lg, caption] …`; always add the note → `#5068 compliant …: … no note`; return a copy of a compliant brand
  * (`input: b`) → `#5068 compliant …: returned as given` and `#4206 current: …`.
  *
+ * #4538 (section 9): a stored minimum viewport of 0 or below. Mutations that fail here by name: drop the
+ * `raiseMinViewport` call → `#4538 0: …`; raise to the 375 default → `#4538 0: becomes 1` and `… a 48px heading`; compare
+ * with `=== 0` → `#4538 -100: …`; always raise to 1 → `#4538 0 under a maximum of 1: …`.
+ *
  * #5729 (section 8): an `icons` block with a name #5131 removed. The 23 pairs are typed here, never read off the engine's table.
  * Mutations that fail here by name: drop the icon step → `#5729 …` for each name; drop the note for a setting left out →
  * `#5729 conflict: …`; move the icon step below the anchor loop → `#5729 beside an off-ramp anchor …`.
  */
-import { brandTheme, renameClashingModes, type BrandInput } from '@prism3/engine';
+import { brandTheme, buildTree, renameClashingModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { migrateStoredInput, migratedLine, migratedWebLine } from './src/state/legacy-input';
 import { initialHostSession, reduce } from './src/state/host-session';
@@ -246,6 +250,48 @@ console.log('\n8. #5729: an icon name #5131 removed');
     `#5729 the web's line says what saves a brand that was not written back ("${migratedWebLine(['N.'], false)}")`);
 }
 
+console.log('\n9. #4538: a minimum viewport of 0 or below (Studio saved a 0 until the engine refused it)');
+{
+  const typo = (aurora as { typography?: Record<string, unknown> }).typography ?? {};
+  const withVp = (responsive: unknown): Record<string, unknown> => plant({ typography: { ...structuredClone(typo), responsive } });
+  const vpOf = (b: unknown): Record<string, unknown> => (b as { typography: { responsive: Record<string, unknown> } }).typography.responsive;
+  /** Every shipped `clamp()` as px at `vw`, read off the emitted tree. */
+  const sizesAt = (b: unknown, vw: number): number[] =>
+    [...JSON.stringify(buildTree(brandTheme(structuredClone(b) as BrandInput))).matchAll(/clamp\(([\d.]+)rem, (-?[\d.]+)rem \+ (-?[\d.]+)vw, ([\d.]+)rem\)/g)]
+      .map(([, lo, rem, slope, hi]) => Math.min(Number(hi) * 16, Math.max(Number(lo) * 16, Number(rem) * 16 + (Number(slope) * vw) / 100)));
+  const cases: [string, Record<string, unknown>, number, string][] = [
+    ['0', { fluid: true, minViewport: 0 }, 1, 'The minimum viewport moved from 0px to 1px, because it must be above 0px.'],
+    ['0 with fluid type off', { fluid: false, minViewport: 0 }, 1, 'The minimum viewport moved from 0px to 1px, because it must be above 0px.'],
+    ['-100', { minViewport: -100, maxViewport: 800 }, 1, 'The minimum viewport moved from -100px to 1px, because it must be above 0px.'],
+    ['0 under a maximum of 1', { minViewport: 0, maxViewport: 1 }, 0.5, 'The minimum viewport moved from 0px to 0.5px, because it must be above 0px.'],
+  ];
+  for (const [name, stored, want, note] of cases) {
+    const b = withVp(stored), before = JSON.stringify(b);
+    ok(/must be above 0px/.test(refusal(b) ?? '') && !restores(b), `#4538 ${name} premise: the engine refuses it, and so does the restore (${refusal(b)})`);
+    const m = migrateStoredInput(b);
+    ok(JSON.stringify(vpOf(m.input)) === JSON.stringify({ ...stored, minViewport: want }), `#4538 ${name}: becomes ${want}, and the rest is kept (${JSON.stringify(vpOf(m.input))})`);
+    ok(refusal(m.input) === null && restores(m.input), `#4538 ${name}: the migrated brand loads (${refusal(m.input)})`);
+    ok(JSON.stringify(m.notes) === JSON.stringify([note]), `#4538 ${name}: one note (${JSON.stringify(m.notes)})`);
+    ok(JSON.stringify(b) === before, `#4538 ${name}: the stored blob itself is not changed`);
+    const again = migrateStoredInput(m.input);
+    ok(again.input === m.input && again.notes.length === 0, `#4538 ${name}: migrating again changes nothing and adds no note`);
+  }
+  // Type looks the same, on the Prism3 example, which has a 36px to 48px heading. 39.5px is the review's reading on
+  // `main` (#5757), of that heading on a 375px phone with the 0 still in place: 36 + 12 × 375 / 1280 = 39.52. Raised to 1
+  // it must be within a tenth of that; the 375 default would draw it at 36.
+  const p3 = structuredClone((exampleBrands as Record<string, BrandInput>).prism3) as unknown as { typography?: Record<string, unknown> };
+  p3.typography = { ...(p3.typography ?? {}), responsive: { minViewport: 0 } };
+  const heads = sizesAt(migrateStoredInput(p3).input, 375);
+  ok(heads.some((px) => Math.abs(px - 39.5) < 0.1), `#4538 0: a 48px heading still draws at 39.5px on a 375px phone (${[...new Set(heads.map((p) => p.toFixed(1)))].join(', ')})`);
+  // Left alone: a brand already in range, and a maximum no minimum fits under.
+  for (const [name, r] of [['0.5', { minViewport: 0.5 }], ['unset', { fluid: true }]] as const) {
+    const b = withVp(r), m = migrateStoredInput(b);
+    ok(refusal(b) === null && m.input === b && m.notes.length === 0, `#4538 ${name}: returned as given, with no note (${JSON.stringify(m.notes)})`);
+  }
+  const none = withVp({ minViewport: -5, maxViewport: 0 }), n = migrateStoredInput(none);
+  ok(n.input === none && n.notes.length === 0 && refusal(none) !== null, `#4538 a maximum of 0: left as stored, and still refused (${refusal(none)})`);
+}
+
 console.log('\n#4472, Q-HC2 A: a custom mode saved on a name generated high contrast takes since #5779');
 // Mutations: the rename dropped from `migrateStoredInput` → `#4472 clash: …`; a field dropped from `BY_MODE`
 // (`packages/engine/mode-clash.ts`) → `#4472 clash fields: …`.
@@ -269,6 +315,22 @@ console.log('\n#4472, Q-HC2 A: a custom mode saved on a name generated high cont
   want.customModes!.at(-1)!.name = `${N}-2`;
   const sorted = (x: unknown): string => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => (p < q ? -1 : 1))) : v));
   ok(fields.length >= 6 && sorted(renameClashingModes(planted).input) === sorted(want), `#4472 clash fields: each setting a rename by hand moves follows (${fields.join(', ')})`);
+}
+
+console.log('\n#4538 with #4472: a saved brand that needs its custom mode renamed and its minimum viewport raised');
+// Mutations: `raiseMinViewport` or `renameClashingModes` dropped from `migrateStoredInput` → `#4538+#4472 both: …`.
+{
+  const N = 'brand-b-hc-light', shipped = (exampleBrands as Record<string, BrandInput>).prism3;
+  const b = { ...structuredClone(shipped), customModes: [...shipped.customModes!, { name: N, base: 'light' }],
+    typography: { ...structuredClone(shipped.typography ?? {}), responsive: { minViewport: 0 } } } as BrandInput;
+  const before = JSON.stringify(b);
+  const is = (x: BrandInput | null | undefined): boolean => x?.customModes?.at(-1)?.name === `${N}-2` && x.typography?.responsive?.minViewport === 1;
+  const m = migrateStoredInput(b), again = migrateStoredInput(m.input);
+  ok(is(m.input as BrandInput) && refusal(m.input) === null && restores(m.input) && !restores(b), `#4538+#4472 both: one load renames the mode and raises the viewport, and the brand opens (${refusal(m.input)})`);
+  ok(JSON.stringify(m.notes) === JSON.stringify([`The custom mode '${N}' is now named '${N}-2', because '${N}' is the name of brand-b's generated high contrast mode.`,
+    'The minimum viewport moved from 0px to 1px, because it must be above 0px.']), `#4538+#4472 both notes: one for each change (${JSON.stringify(m.notes)})`);
+  ok(again.input === m.input && again.notes.length === 0 && JSON.stringify(b) === before, '#4538+#4472 again: a second open changes nothing and says nothing, and the stored blob itself is not changed');
+  ok(is(savedFrom(b)), '#4538+#4472 Reset: returns to the brand with both changes');
 }
 
 console.log(`\n${executed - failed}/${executed} legacy-input assertions passed.`);
