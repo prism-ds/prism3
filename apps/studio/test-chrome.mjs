@@ -2947,6 +2947,7 @@ const SEARCH_STANDS_IN_HOOK = { interactivePalettes: 'column-add',
  *  nowhere, and a control that lands fails here until its entry goes. */
 const SEARCH_NOT_SURFACED = {
   componentSizes: 'the Sizes control is parked (#5556, owner Q7 C)',
+  rtlComponents: 'its Languages section waits for the owner’s wireframe review (#5510, owner 2026-12-22)',
 };
 /** Every place a lever can live, in the tab row's order (`PLACE_CLICKS`, typed above). */
 const SEARCH_PLACES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'color-contrast', 'type', 'shape', 'motion', 'layout', 'components'];   // #4812
