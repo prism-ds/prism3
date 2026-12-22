@@ -74,7 +74,7 @@ import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
 import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, LISTED_WAIT_MS, type DocBlockApi, type DocBlockResult } from './doc-block';
 import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 import { clearOrphanSpecPanels, drawSpecPanel, specItems, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
-import { COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { readRecord, writeRecord } from './file-record';
+import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot } from './panel-census';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
@@ -1667,10 +1667,11 @@ const panelsAddedNow = async (): Promise<boolean> => {
   const stored = readStoredPanels(figma.root);
   if (stored !== 'legacy') return stored;
   try { legacyHasPanels = livePanels(await panelRootYielding()).length > 0; } catch { legacyHasPanels = false; }
+  // The cover's own answer is left as the record has it (null): this decides usage panels alone.
   const s = docSettingsNow();
   // #4809 review must-fix 1: and Docs is told, so it never holds a stale "not added" for a file whose record now says added
   // (its next save could not lower it, `saveDocSettings`, but it would show the add meanwhile).
-  try { postToUi({ type: 'doc-settings', settings: writeDocSettings(figma.root, s) }); } catch { /* decided again by the next run */ }
+  try { postToUi({ type: 'doc-settings', settings: { ...writeDocSettings(figma.root, { ...s, cover: null }), cover: s.cover } }); } catch { /* decided again by the next run */ }
   return s.panels;
 };
 /** #3137 Q3137.3 A: the sets Update file offers a usage panel for, sent only while usage panels are added (#4809). While
@@ -2602,7 +2603,8 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     // `drawCover` reads the brand the file holds; with none it draws nothing and says so.
     let cover: CoverOutcome;
     // #5414: only once a cover is added; else nothing is drawn and the thumbnail is left. Nor while its row is held.
-    if (!docSettingsNow().cover || held) cover = { did: 'none', skipped: COVER_OFF, fontMisses: [] };
+    const added = docSettingsNow().cover;
+    if (!added || held) cover = { did: 'none', skipped: added ? COVER_HELD : COVER_OFF, fontMisses: [] };
     else try { cover = await drawCover(figma as unknown as CoverApi, figma.root as unknown as CoverRoot); }
     catch (e) { cover = { did: 'none', skipped: `not drawn, Figma refused the write (${failureDetail(e)})`, fontMisses: [] }; }
     const coverNote = coverLine(cover);
@@ -3032,7 +3034,7 @@ const saveDocs = (settings: unknown, add: AddKind | undefined, sink: ActionSink)
  *  the add notice's kind as Docs works it out (`again` when they already were). */
 const panelsAdd = async (sink: ActionSink): Promise<void> => {
   const was = docSettingsNow();
-  saveDocs({ ...was, panels: true }, was.panels ? 'again' : 'new', sink);
+  saveDocs({ ...was, cover: null, panels: true }, was.panels ? 'again' : 'new', sink);
 };
 /** #4994 PR B: Docs › Style guides' selection and its add (`shell/style-guides.ts`), from the catalog the page lists
  *  (`readStyleGuideCatalog`) with the page's own record rules: `savedOf` keeps the selection by table key (`null` for
@@ -3051,7 +3053,7 @@ const styleGuideSelect = async (a: { tables?: string[] | null; view?: string | n
     const own = savedOf(cat, sel, view, rec?.opt ?? readSaved({})!.opt);
     const queued = rec?.added ?? [];
     const added = a.add ? addedWith(cat, sel, view) : queued;
-    saveDocs({ ...was, styleGuide: { ...own, added } }, a.add ? (queued.length === added.length && added.every((k) => queued.includes(k)) ? 'again' : 'new') : undefined, sink);
+    saveDocs({ ...was, cover: null, styleGuide: { ...own, added } }, a.add ? (queued.length === added.length && added.every((k) => queued.includes(k)) ? 'again' : 'new') : undefined, sink);
   } catch (e) {
     sink.post({ type: 'doc-settings', ok: false, settings: docSettingsNow(), error: (e as Error)?.message ?? String(e) });
   }

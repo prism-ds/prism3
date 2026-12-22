@@ -291,7 +291,7 @@ console.log('\nselection and options, saved in the file (P2–P5, H4–H9, Q2909
   st = await read(page);
   ok(st.kinds.color === 'false' && st.groups.find((g) => g.name === 'color')?.box === 'false' && st.groups.find((g) => g.name === 'core')?.box === 'mixed' && st.summary?.startsWith('3 tables'),
     `P2: the color kind box clears every color table: the color collection unchecks, core goes mixed, the summary counts 3 (${JSON.stringify({ kinds: st.kinds, summary: st.summary })})`);
-  ok(canon(lastSave(st)) === canon({ panels: true, cover: true, styleGuide: { tables: [ALL_KEYS[2], ALL_KEYS[5], ALL_KEYS[6]], view: null, opt: DEFAULT_OPT, added: [] } }),
+  ok(canon(lastSave(st)) === canon({ panels: true, cover: null, styleGuide: { tables: [ALL_KEYS[2], ALL_KEYS[5], ALL_KEYS[6]], view: null, opt: DEFAULT_OPT, added: [] } }),
     `Q2909.23 A: the change is kept in the file, the whole record: both switches as the file had them, the tables by key, the defaults (${JSON.stringify(lastSave(st))})`);
   ok(JSON.stringify(st.groupsShown) === JSON.stringify(['all', 'dimension', 'font', 'text']) && st.rem === false,
     `options: with no color selected, no Color group; REM shows for the lengths (${st.groupsShown})`);
@@ -678,7 +678,7 @@ console.log('\nthe Usage panels add and the Cover switch (#4809, #2977)');
   await hooks.click(page.locator('[data-p3="docs-panels-add"]'));
   await posted(page, 'doc-settings-save', 1);
   let st = await read(page);
-  ok(canon(lastSave(st)) === canon({ panels: true, cover: true, styleGuide: SAVED }), `#4809 add saves: the add saves the whole record, panels added, the rest as the file had it (${JSON.stringify(lastSave(st))})`);
+  ok(canon(lastSave(st)) === canon({ panels: true, cover: null, styleGuide: SAVED }), `#4809 add saves: the add saves the whole record, panels added, and says nothing of the cover (${JSON.stringify(lastSave(st))})`);
   await post(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: SAVED } });
   await until(page, 'the add gone', () => !document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility());
   const added = await page.evaluate(() => !!document.querySelector('[data-p3="docs-panels-add"]')?.checkVisibility());
@@ -697,7 +697,7 @@ console.log('\nthe Usage panels add and the Cover switch (#4809, #2977)');
   await post(page, { type: 'doc-settings', settings: { panels: true, cover: false, styleGuide: SAVED } });
   await until(page, 'the cover add drawn', () => !!document.querySelector('[data-p3="docs-cover-add"]')?.checkVisibility());
   const none = await coverTab();
-  ok(canon(none) === canon({ add: 'Add cover to file', off: false, sw: null, line: 'Update file leaves the Cover page and the file thumbnail alone until you add the cover.' }),
+  ok(canon(none) === canon({ add: 'Add cover to file', off: false, sw: null, line: 'Update file draws no cover, and leaves the file thumbnail alone, until you add one.' }),
     `#5414 panel: none: with no cover added, the tab offers the add and no switch (${JSON.stringify(none)})`);
   await hooks.click(page.locator('[data-p3="docs-cover-add"]'));
   await posted(page, 'doc-settings-save', 3);

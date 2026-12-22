@@ -115,7 +115,7 @@ g.figma = shim; g.__html__ = ''; g.PRISM3_DEV = false; g.PRISM3_BUILD = '2026-11
 const log = console.log;
 console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
 
-await import('./src/main');
+const mainModule = await import('./src/main');
 
 const realTimeout = globalThis.setTimeout;
 /** Post `msg` ONCE, as the panel does, and return its first answer: a message of one of `kinds`, or `refused`. */
@@ -191,6 +191,21 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   const heldRun = await coverRun({ holdCover: true });
   ok(heldRun?.ok === true && !frameOn('Cover') && frameOn('About this library') && await rowOf() === 'missing',
     `#5415 held: with the Cover row held, the run draws no cover, and the row is still listed (${said(heldRun)})`);
+  // The file says the same of Set up file with the row held, in its own words, now that it holds a brand to draw with.
+  // (mutation: `|| held` dropped, or its words the "none added" ones → `#5415 held: Set up file`)
+  const heldSetup = await send({ type: 'file-setup', holdCover: true }, ['file-setup-result']);
+  ok(heldSetup?.ok === true && !frameOn('Cover') && String(heldSetup?.summary ?? '').includes('Cover: not drawn, held for a later update.'),
+    `#5415 held: Set up file draws no cover, and says it is held (${JSON.stringify(String(heldSetup?.summary ?? '').split('\n').find((l) => l.startsWith('Cover')))})`);
+  // #5799 review: a save of anything else says nothing of the cover (null), and leaves the file's answer, on or off. An agent's
+  // too. (mutations: null saved as off → `#5414 other saves`; `panelsAdd` sending the cover it last read → `… an agent's add`)
+  const cov = (): unknown => JSON.parse(sharedData.get('prism3:prism3:docSettings')!).coverAdded;
+  const answers: unknown[] = [];
+  for (const on of [false, true]) {
+    await send({ type: 'doc-settings-save', settings: { panels: false, cover: on, styleGuide: null } }, ['doc-settings']);
+    const r = await send({ type: 'doc-settings-save', settings: { panels: false, cover: null, styleGuide: { tables: null } } }, ['doc-settings']);
+    answers.push(cov(), r?.settings?.cover);
+  }
+  ok(JSON.stringify(answers) === '[false,false,true,true]', `#5414 other saves: a save with no answer for the cover keeps the file's, off then on (${JSON.stringify(answers)})`);
   // The cover step, as the panel posts it: the check over no sets, then the apply with its hash.
   const check = await send({ type: 'update-check-request', defs: [], input: brand }, ['update-check']);
   ok(check?.type === 'update-check' && typeof check.previewHash === 'string' && check.previewHash !== '' && !check.error,
@@ -226,6 +241,18 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   const run = await agent({ confirm: true, previewHash: dry?.previewHash });
   ok(dry?.groups?.cover === 'missing' && run?.ok === true && frameOn('Cover') && (await agent({}))?.result?.data?.updateFile?.groups?.cover === null,
     `#5415 agent: update-file lists the cover as the panel does, and its confirm draws it (${JSON.stringify({ groups: dry?.groups, ok: run?.ok, error: run?.error })})`);
+  // An older file whose cover was gone when the file was last read, then brought back: an agent's add of usage panels keeps
+  // the record undecided, so the next read finds the cover.
+  const cover = coverPage()!.children.find((n) => n.name === 'Cover')!;
+  removeCover();
+  older({ panels: false, panelsAdded: false, cover: true, styleGuide: null });
+  await rowOf();
+  coverPage()!.appendChild(cover);
+  await mainModule.ACTIONS.panelsAdd({ post: () => undefined, data: () => undefined } as never);
+  const undecided = JSON.parse(sharedData.get(`prism3:${DOCS}`)!);
+  await rowOf();
+  const back = posted.filter((m) => m?.type === 'doc-settings').at(-1)?.settings;
+  ok(undecided.panelsAdded === true && !('coverAdded' in undecided) && back?.cover === true, `#5414 other saves: an agent's add of usage panels never decides an older file's cover (${JSON.stringify(undecided)}, then ${JSON.stringify(back?.cover)})`);
   // An older file whose cover was turned off, or that never had one, gets none.
   older({ panels: true, cover: false, styleGuide: null });
   const off = await rowOf();

@@ -90,7 +90,7 @@ export const DOCS_COPY = {
   coverDesc: 'The brand’s name and Prism3 version, on the Cover page. Update file keeps it current, and makes it the thumbnail unless you set your own.',
   /** #5414, DRAFT for the owner: the add, and the line while no cover is added. */
   coverAdd: 'Add cover to file',
-  coverOff: 'Update file leaves the Cover page and the file thumbnail alone until you add the cover.',
+  coverOff: 'Update file draws no cover, and leaves the file thumbnail alone, until you add one.',
   specs: 'Spec drawings',  // #4184 decision 5 A: "Spec drawings" (DRAFT), so "specs" alone is Export's Component specs.
   specsDesc: 'Measured drawings of each set on this page, beside its usage panel. Drawn only from here.',
   specsDraw: 'Draw specs',
@@ -168,11 +168,12 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     return { panels: d?.panels ?? false, cover: d?.cover ?? null, styleGuide: d?.styleGuide ?? null };
   };
 
-  /** The whole record, with one field changed. */
+  /** The whole record, with one field changed. The cover's answer is sent only when it is what changed (null leaves the file's):
+   *  this panel's may be out of date, and a save of anything else must never turn an added cover off (#5799 review). */
   const saveWith = (patch: Partial<DocRecord>, add?: AddKind): void => {
     const record = { ...known(), ...patch };
     pending = { record, unanswered: (pending?.unanswered ?? 0) + 1 };
-    lend.save(record, add);
+    lend.save({ ...record, cover: patch.cover ?? null }, add);
   };
 
   /** A switch card: its title and switch on one row, its description, the line for off, and the add that turns it on:

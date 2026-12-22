@@ -2367,7 +2367,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
     // run leaves the queue as it was.
     const rec = readSaved(host.docSettings?.styleGuide);
     if (m.ok && rec && host.docSettings && rec.added.some((k) => guidesDrawn.includes(k))) {
-      commit.saveDocSettings({ panels: host.docSettings.panels, cover: host.docSettings.cover, styleGuide: { ...rec, added: addedAfter(rec, guidesDrawn) } });
+      commit.saveDocSettings({ panels: host.docSettings.panels, cover: null, styleGuide: { ...rec, added: addedAfter(rec, guidesDrawn) } });
     }
     guidesDrawn = [];
     endStep(m.ok, m.headline, false, true);
